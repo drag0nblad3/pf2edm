@@ -226,6 +226,24 @@ function makeEncounter(): CombatEncounterData {
     assert.ok(!('status' in cast('Heal', friends[0].id, state.map((a) => (a.id === caster.id ? { ...a, feats: [] } : a)))), 'the feat is required');
   }
 
+  // Tender Ministrations: a slot spell on one frightened creature also lowers its fear.
+  {
+    const { caster, friends, state: calm, g, pick } = setup('Cleric', 'Tender Ministrations', 'divine', [{ x: 1, y: 2 }]);
+    const state = calm.map((a) => (a.id === friends[0].id ? { ...a, currentHp: 5, conditions: [{ name: 'Frightened' as const, value: 2 }] } : a));
+    const cast = (from: typeof state) => {
+      const request = withSpellshape(compiledEffectSpellRequest('tender', { actorId: caster.id, optionKey: pick('Heal').key, rank: 1, actionCost: 2 }, friends[0].id), 'tender-ministrations');
+      const start = initialCombatantSnapshot(from), preview = previewCompiledEffectSpell(start, request, g);
+      return preview.allowed ? executeCompiledEffectSpell(start, request, 0, g, { next: () => 0.4 }) : preview;
+    };
+    const done = cast(state);
+    assert.ok('status' in done && done.status === 'completed', JSON.stringify(done).slice(0, 400));
+    const eased = done.snapshot.state.find((a) => a.id === friends[0].id)!;
+    assert.deepEqual([eased.conditions.find((c) => c.name === 'Frightened')?.value, eased.currentHp > 5, done.snapshot.state[0].actionsRemaining], [1, true, 0]);
+    assert.ok(!('status' in cast(calm)), 'nothing to ease');
+    assert.ok(!('status' in cast(state.map((a) => (a.id === caster.id ? { ...a, feats: [] } : a)))), 'the feat is required');
+    assert.equal(shapeSpell({ ...pick('Heal').spell, rank: 0 }, 'tender-ministrations', 1), undefined, 'no cantrips');
+  }
+
   // Restorative Strike: a 1-action Heal on yourself without manipulate, then a melee Strike whose hit heals a second creature.
   {
     const { caster, friends, state: opening, g, pick } = setup('Cleric', 'Restorative Strike', 'divine', [{ x: 2, y: 2 }]);

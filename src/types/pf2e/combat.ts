@@ -278,6 +278,8 @@ export interface ConditionInstance {
   escapeBound?: true;
   /** Ends as soon as the creature regains a Hit Point. */
   endsWhenHealed?: true;
+  /** Extra persistent bleed damage each time, and a harder flat check to end it. */
+  bleedWeakness?: number;
   /** The printed type of an Escape-bound Speed penalty; circumstance when absent. */
   speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */

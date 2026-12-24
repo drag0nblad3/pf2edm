@@ -57,15 +57,21 @@ export function mergePersistentCondition(conditions:readonly ConditionInstance[]
 import {rollPersistentDamage,rollPersistentRecovery} from '../effects/persistentDamage';
 import type {ConditionEffect} from '../effects/conditions';
 
+/** Weakness to persistent bleed damage (exsanguinating ammunition). The highest counts. */
+const bleedWeakness=(conditions:readonly ConditionInstance[],type:string)=>type==='bleed'?Math.max(0,...conditions.map(c=>c.bleedWeakness??0)):0;
+const weakened=(conditions:readonly ConditionInstance[],type:string,amount:number)=>amount>0?amount+bleedWeakness(conditions,type):amount;
 /** Snapshot one simultaneous damage event. The selected condition identity
  * travels with the batch until damage (including a defensive prompt) settles. */
 export function planPersistentDamageBatch(conditions:readonly ConditionInstance[],roll:DieRoller){
  const selected=strongestPersistentConditions(conditions);
  const effects:ConditionEffect[]=selected.map((c,i)=>({id:String(i),name:'persistent-damage',sourceId:c.sourceId??'unattributed',duration:{kind:'until-removed'},damage:{type:persistentDamageType(c),formula:c.damageFormula!,min:0,max:0}}));
  const ticks=rollPersistentDamage(effects,f=>Math.max(0,rollFormula(f,sides=>checkedDie(roll,sides)).total));
- return ticks.map(t=>({type:t.damageType,rawDamage:scaled(selected[Number(t.effectId)],t.amount),condition:selected[Number(t.effectId)],formula:selected[Number(t.effectId)].damageFormula!}));
+ return ticks.map(t=>({type:t.damageType,rawDamage:weakened(conditions,t.damageType,scaled(selected[Number(t.effectId)],t.amount)),condition:selected[Number(t.effectId)],formula:selected[Number(t.effectId)].damageFormula!}));
 }
 export function persistentRecoveryDC(actor:Combatant|undefined,type:string,assisted=false){
+ return unweakenedRecoveryDC(actor,type,assisted)+(actor&&bleedWeakness(actor.conditions,type)?2:0);
+}
+function unweakenedRecoveryDC(actor:Combatant|undefined,type:string,assisted:boolean){
  const worn=actor&&wornPersistentRecoveryDC(actor,type,assisted);
  const quenching=actor&&armorPropertyPersistentRecovery(actor.wornArmorPropertyRunes,type,assisted);
  const stifle=actor&&actor.side==='pc'&&type==='fire'&&ownsActionSource(actor,'feats:TZDQM59QbGDLheEM')&&(['nature','survival'] as const).some(k=>(effectiveCombatSkillRank(actor,k)??0)>=2);
@@ -108,7 +114,7 @@ export function settlePersistentRecovery(actor:Combatant,selected:readonly Condi
 export function planPersistentDamageTicks(conditions:readonly ConditionInstance[],roll:DieRoller,actor?:Combatant|((type:string)=>number)){
  return strongestPersistentConditions(conditions).map(condition=>{
   const type=persistentDamageType(condition);
-  const rawDamage=scaled(condition,rollFormula(condition.damageFormula!,sides=>checkedDie(roll,sides)).total);
+  const rawDamage=weakened(conditions,type,scaled(condition,rollFormula(condition.damageFormula!,sides=>checkedDie(roll,sides)).total));
   const recovery=rollPersistentRecovery(typeof actor==='function'?actor(type):persistentRecoveryDC(actor,type),roll);
   return {type,rawDamage,recovery,formula:condition.damageFormula!};
  });

@@ -1,3 +1,4 @@
+import {hasCondition,reduceLiveCondition} from '../combat/conditionState';
 import type {Combatant,ConditionInstance,SpellEntry,WeaponAttack} from '../../../types/pf2e';
 import type {ActionRequest,Json,RuleEvent,StateChange} from '../core/contracts';
 import {vitalityEffectMode} from '../../spellEffects';
@@ -29,6 +30,7 @@ const healed=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undefi
  const polarity=spell?.publishedSpellSourceId===HEAL_SOURCE?'vitality' as const:spell?.publishedSpellSourceId===HARM_SOURCE?'void' as const:undefined;
  return caster&&target&&polarity&&vitalityEffectMode(polarity,target,target.side===caster.side)==='heal'?{target,polarity}:undefined;
 };
+const frightened=(state:readonly Combatant[],id:string|undefined)=>{const a=id===undefined?undefined:alive(state,id);return !!a&&hasCondition(a,'Frightened');};
 /** Restorative Strike: a melee weapon that can reach some foe right after the healing. */
 const meleeFoe=(state:readonly Combatant[],caster:Combatant)=>state.some(t=>t.side!==caster.side&&!t.defeated&&caster.weapons.some(w=>!w.isRanged&&weaponReady(caster,w)&&creatureDistanceFt(caster,t)<=Math.max(5,w.reachFt??5)));
 /** Why this cast's creatures don't suit the shape. */
@@ -39,6 +41,7 @@ export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionR
   if(healed(state,request.actorId,spell,request.targetIds)?.target.id!==request.actorId)return 'Restorative Strike heals yourself';
   return caster&&meleeFoe(state,caster)?undefined:'Restorative Strike needs a foe within reach of a melee attack';
  }
+ if(kind==='tender-ministrations')return request.targetIds.length===1&&frightened(state,request.targetIds[0])?undefined:'Tender Ministrations needs a spell on a single frightened creature';
  if(kind==='snowdrift')return snowdriftTargets(state,request.targetIds).some(a=>a.id===spellshapeCreatureId(choice))?undefined:'Choose a creature on the ground that the spell affects for Snowdrift Spell';
  if(kind==='in-tune')return caster&&inTuneOrigin(state,caster,choice)?undefined:'In Tune needs a willing ally within 60 feet';
 }
@@ -68,6 +71,7 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
   const done=healed(before,request.actorId,spell,request.targetIds),amount=changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===request.actorId)?.data.amount;
   return done&&typeof amount==='number'&&amount>0?[change(request.actorId,{kind,amount,damageType:done.polarity})]:[];
  }
+ if(kind==='tender-ministrations')return frightened(before,request.targetIds[0])?[change(request.targetIds[0],{kind})]:[];
  if(kind==='snowdrift'){
   const grant=affected(events,spellshapeCreatureId(choice)!)?snow(before,request,g):undefined;
   return grant?[change(request.actorId,{kind,terrainGrant:JSON.parse(JSON.stringify(grant)) as Json})]:[];
@@ -93,6 +97,10 @@ export function applySpellshapeRider(state:readonly Combatant[],change:StateChan
   if(change.entityId!==request.actorId||typeof data.amount!=='number'||!['vitality','void'].includes(String(data.damageType)))throw Error('Invalid Restorative Strike');
   const ready:ConditionInstance={name:'Restorative Strike',value:data.amount,damageType:String(data.damageType),sourceId:request.actorId,applicationId:change.id,firstActionWindow:{phase:'active',condition:'Restorative Strike'}};
   return state.map(a=>a.id!==request.actorId?a:{...a,conditions:[...a.conditions.filter(c=>c.name!=='Restorative Strike'),ready]});
+ }
+ if(kind==='tender-ministrations'){
+  if(!request.targetIds.includes(change.entityId))throw Error('Invalid Tender Ministrations');
+  return state.map(a=>a.id===change.entityId?{...a,conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:a);
  }
  if(kind!=='divine-infusion'||!request.targetIds.includes(change.entityId)||![1,2,3].includes(Number(data.dice))||typeof data.damageType!=='string')throw Error('Invalid spellshape rider');
  const mark:ConditionInstance={name:'Divine Infusion',value:Number(data.dice),damageType:data.damageType,sourceId:request.actorId,durationRounds:g.turnOwnerId===change.entityId?2:1,expiresAt:'end',expiresOnId:change.entityId};

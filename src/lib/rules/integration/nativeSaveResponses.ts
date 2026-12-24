@@ -15,6 +15,9 @@ import type {DieRoller} from '../resolution/checks';
 import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 
 /** spell: the save is against a spell (not merely a magical effect). */
 /** turnOwnerId: whose turn it is, for effects lasting "until the end of your next turn". */
@@ -38,6 +41,37 @@ export interface SaveResponseReceipt {
  ancestrySaveReaction?:AncestryMagicSaveReaction;
  ancestrySaveLuck?:AncestryLuckName;
  ancestryFirstDegree?:DegreeOfSuccess;
+ saveReroll?:{reactorId:string;feat:string;first:DegreeOfSuccess};
+}
+/** Reactions that reroll a failed save with +1 circumstance. `ally`: used by
+ * someone within 30 feet of the creature that failed, which is then immune to
+ * that feat for 10 minutes. */
+interface SaveReroll {id:string;name:string;ally?:true;will?:true;against?:string;keepsHigher?:true;daily?:true;traits:readonly string[]}
+export const SAVE_REROLLS:readonly SaveReroll[]=[
+ {id:'feats:ACVze8hUm9L5Slrg',name:'Such a Disgrace!',ally:true,will:true,against:'mental',keepsHigher:true,traits:['archetype','fortune']},
+ {id:'feats:13bMIkqXpKt9pxAm',name:"You're an Embarrassment!",ally:true,will:true,against:'incapacitation',traits:['archetype','fortune']},
+ {id:'feats:3aG0gkHulBIHqqGE',name:'Turn Back the Clock',daily:true,traits:['archetype','concentrate','fortune']},
+];
+const rerollId=(r:SaveReroll)=>'fortune:save-reroll:'+r.id;
+const IMMUNE_ROUNDS=100;
+export function saveRerolls(state:readonly Combatant[],targetId:string,c:SaveResponseContext,degree:DegreeOfSuccess):{reactor:Combatant;feat:SaveReroll}[]{
+ const target=state.find(a=>a.id===targetId);
+ if(!target||target.side!=='pc'||target.defeated||degree!=='failure'&&degree!=='criticalFailure')return [];
+ const traits=new Set(c.traits.map(t=>t.trim().toLowerCase()));
+ return state.flatMap(reactor=>reactor.side!==target.side||reactor.masterCombatantId||reactor.defeated?[]:SAVE_REROLLS.filter(feat=>
+  (feat.ally?reactor.id!==target.id&&creatureDistanceFt(reactor,target)<=30:reactor.id===target.id)&&
+  (!feat.will||c.save==='will')&&(!feat.against||traits.has(feat.against))&&ownsPublishedFeat(reactor,feat.id)&&
+  combatReactionEligible(reactor,{id:feat.id,traits:[...feat.traits],reaction:true})&&
+  !(feat.daily&&reactor.daily?.classFeatureDailyUses?.includes(feat.id))&&
+  !(feat.ally&&state.some(o=>hasScopedEffect(o.sourceScopedEffects??[],{ownerId:o.id,targetId,sourceId:feat.id,option:'immune'})))).map(feat=>({reactor,feat})));
+}
+function paySaveReroll(state:readonly Combatant[],targetId:string,reactorId:string,feat:SaveReroll):Combatant[]{
+ return state.map(a=>{
+  if(a.id!==reactorId)return a;
+  const paid=spendCombatReaction(a,{id:feat.id,traits:[...feat.traits],reaction:true});
+  return {...paid,...(feat.daily?{daily:{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],feat.id]}}:{}),
+   ...(feat.ally?{sourceScopedEffects:refreshScopedEffect(paid.sourceScopedEffects??[],{ownerId:a.id,targetId,sourceId:feat.id,option:'immune'},{kind:'turns',actorId:targetId,boundary:'start',remaining:IMMUNE_ROUNDS})}:{})};
+ });
 }
 const reactionId=(n:AncestryMagicSaveReaction)=>'reaction:ancestry-save:'+n;
 const luckId=(n:AncestryLuckName)=>'fortune:ancestry-save:'+n;
@@ -91,7 +125,9 @@ export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
  * incapacitation and outcome; this adapter owns only choices and expenditure. */
 export function resolveNativeSaveResponses<C extends Check>(target:Combatant,context:SaveResponseContext,
  resolve:(actor:Combatant,natural:number,extra:readonly NumericModifier[])=>C,roll:DieRoller,
- windows:ReturnType<typeof createDamageWindows>|undefined,enabled:boolean):C&SaveResponseReceipt{
+ windows:ReturnType<typeof createDamageWindows>|undefined,enabled:boolean,
+ /** The creatures as they are now: allies whose reaction can reroll the save. */
+ around:readonly Combatant[]=[]):C&SaveResponseReceipt{
  let actor=target;
  const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
  const ward=rootMagicSaveBonus(actor,rootMagicKind(context));
@@ -154,14 +190,23 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  const selected=windows.chooseSaveAfterRoll(actor,first,[...(canHero(actor)?[heroId]:[]),...luck.map(luckId)]);
  if(selected===heroId)return {...resolve(actor,roll(20),extra),...receipt,heroPointSpent:true};
  const selectedLuck=luck.find(n=>luckId(n)===selected);
- if(!selectedLuck)return {...first,...receipt};
+ if(!selectedLuck){
+  // One fortune effect at most: the first reroll taken closes the rest.
+  for(const {reactor,feat} of saveRerolls(around.map(a=>a.id===actor.id?actor:a),actor.id,context,first.degree)){
+   if(!windows.chooseSaveReroll(reactor,actor,first,rerollId(feat)))continue;
+   const again=resolve(actor,roll(20),[...extra,{source:feat.id,type:'circumstance',value:1}]);
+   const kept=feat.keepsHigher&&degrees.indexOf(again.degree)>degrees.indexOf(first.degree)?first:feat.keepsHigher&&again.degree===first.degree&&again.rollTotal<first.rollTotal?first:again;
+   return {...kept,...receipt,saveReroll:{reactorId:reactor.id,feat:feat.id,first:first.degree}};
+  }
+  return {...first,...receipt};
+ }
  const second=resolve(actor,roll(20),extra);
  const kept=selectAncestryLuckRoll(selectedLuck,first.natural,second.natural,n=>n===first.natural?first.degree:second.degree);
  return {...(kept===first.natural?first:second),...receipt,ancestrySaveLuck:selectedLuck,ancestryFirstDegree:first.degree};
 }
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
- return {...charmed,...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...charmed,...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -175,6 +220,15 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
  if(spent!==undefined){
   if(typeof spent!=='string')throw Error('Invalid next-save receipt');
   state=state.map(a=>a.id===targetId?{...a,conditions:consumeNextSaveModifiers(a.conditions,spent)}:a);
+ }
+ const again=data.saveReroll as {reactorId?:unknown;feat?:unknown;first?:unknown}|undefined;
+ if(again!==undefined){
+  const degree=degrees.find(d=>d===again?.first),target=state.find(a=>a.id===targetId);
+  // A reaction of the target's own before the roll is still unpaid here.
+  const spentBefore=!!target&&again.reactorId===targetId&&[data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction].some(x=>x!==undefined);
+  const chosen=degree&&saveRerolls(state,targetId,context,degree).find(r=>r.reactor.id===again.reactorId&&r.feat.id===again.feat);
+  if(!enabled||!chosen||spentBefore||bit!==undefined||hero!==undefined||luck!==undefined)throw Error('Invalid save reroll receipt');
+  state=paySaveReroll(state,targetId,chosen.reactor.id,chosen.feat);
  }
  const root=data.rootMagicSpent;
  if(root!==undefined){

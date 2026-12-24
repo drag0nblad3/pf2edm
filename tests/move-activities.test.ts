@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import { dispatchCombatAction, initialCombatantSnapshot, previewBasicAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
+import { MANEUVER_FLURRY, maneuverFlurryRequest, ownsManeuverFlurry, type FlurryStep } from '../src/lib/rules/integration/maneuverFlurry';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { BLUNT_SHOT, projectWeaponInnovation, weaponModificationChoices } from '../src/lib/rules/integration/inventorInnovation';
 import type { GroundGeometry } from '../src/lib/rules/integration/groundMovement';
-import { MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, type MoveActivitySelection, type MoveKind } from '../src/lib/rules/integration/moveActivities';
+import { graspable, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, swapPartners, type MoveActivitySelection, type MoveKind } from '../src/lib/rules/integration/moveActivities';
 
 const row = (name: string) => MOVE_ACTIVITIES.find((a) => a.name === name)!;
 const tileMap = new Map<string, GridTile>();
@@ -136,5 +137,69 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   assert.deepEqual([away.hero.y, away.hero.actionsRemaining, away.hero.currentHp, away.foe.reactionAvailable], [4, 2, 40, true]);
   const pauses = (state: Combatant[], s: MoveActivitySelection) => !!dispatchCombatAction(initialCombatantSnapshot(state), moveActivityRequest('past', s), 0, g, rolls(15)).snapshot.pending;
   assert.deepEqual([pauses(ghoul, leap), pauses([hero('Monk', 'Flying Kick'), guard], { ...leap, actionId: row('Flying Kick').id })], [false, true], 'an ordinary leap past it offers a Reactive Strike');
+}
+// Interpose: Stride next to an ally, trade places, then an optional melee Strike.
+{
+  const id = row('Interpose').id, friend = { ...hero('Monk', 'Flying Kick'), id: 'friend', name: 'Friend', feats: [], x: 5, y: 2 } as Combatant;
+  for (const [key, tile] of tileMap) tileMap.set(key, { ...tile, terrain: 'normal' as GridTile['terrain'] });
+  const guard = hero('Fighter', 'Interpose', { feats: [{ ...hero('Fighter', 'Interpose').feats![0], category: 'Archetype' }] });
+  const state = [guard, foe({ x: 6, y: 2 }), friend], path = route(state, 'stride', '4,2');
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'stride', path };
+  assert.deepEqual(swapPartners(state, s, g).map((c) => c.id), ['friend']);
+  denied(state, s);
+  denied(state, { ...s, swapWithId: 'foe' });
+  const swapped = { ...s, swapWithId: 'friend' };
+  assert.deepEqual(moveActivityStrikes(state, swapped, g).map((x) => x.targetId + x.weaponId), ['foesword', 'foefist'], 'in reach only after the swap');
+  const done = play(state, { ...swapped, strike: { targetId: 'foe', weaponId: 'sword' } });
+  assert.deepEqual([done.hero.x, done.state.find((c) => c.id === 'friend')!.x, done.hero.actionsRemaining, done.hero.attacksThisTurn, done.hero.flourishUsed], [5, 4, 1, 1, true]);
+  assert.ok(done.foe.currentHp < 40);
+  assert.equal(play(state, swapped).hero.attacksThisTurn, 0, 'the Strike is optional');
+  const far = [guard, state[1], { ...friend, x: 9 }];
+  denied(far, { ...swapped, strike: undefined });
+}
+// Ravenous Charge: Stride, Grapple a living creature, and bite only when the hold succeeds.
+{
+  const id = row('Ravenous Charge').id, bite = weapon({ id: 'bite', name: 'Jaws', damageDie: 6, damageType: 'piercing', traits: ['unarmed'] });
+  const ghoul = hero('Fighter', 'Ravenous Charge', { feats: [{ ...hero('Fighter', 'Ravenous Charge').feats![0], category: 'Archetype' }], weapons: [weapon({}), bite] });
+  const state = [ghoul, foe({ x: 6, y: 2 })], path = route(state, 'stride', '5,2');
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'stride', path };
+  assert.deepEqual(graspable(state, s, g).map((c) => c.id), ['foe']);
+  assert.deepEqual(graspable([ghoul, foe({ x: 6, y: 2, traits: ['undead'] })], s, g), [], 'living only');
+  assert.deepEqual(graspable([{ ...ghoul, weapons: [weapon({})] }, state[1]], s, g), [], 'jaws needed');
+  const grab: MoveActivitySelection = { ...s, at: path.length - 1, maneuver: { targetId: 'foe', actionId: 'basic:grapple' } };
+  const held = play(state, grab);
+  assert.deepEqual([held.hero.x, held.hero.actionsRemaining, held.hero.attacksThisTurn], [5, 1, 2], 'the Grapple and the Strike');
+  assert.ok(held.foe.currentHp < 40 && held.foe.conditions.some((c) => c.name === 'Grabbed' || c.name === 'Restrained'));
+  const missed = play(state, grab, 3);
+  assert.deepEqual([missed.hero.attacksThisTurn, missed.foe.currentHp], [1, 40], 'no bite without a hold');
+  assert.equal(play(state, s).hero.attacksThisTurn, 0, 'the Grapple is optional');
+  denied(state, { ...grab, maneuver: { targetId: 'foe', actionId: 'basic:trip' } });
+}
+// Flurry of Maneuvers: a maneuver for one or both Strikes of a Flurry of Blows, each counted as an attack.
+{
+  const sheet = buildCharacterSheetFromDraft(createRecommendedDraft('Monk', 4)), made = hero('Monk', 'Flying Kick');
+  const flurry = { ...made.feats![0], id: MANEUVER_FLURRY, publishedFeatSourceId: MANEUVER_FLURRY, name: 'Flurry of Maneuvers' };
+  const monk: Combatant = { ...made, x: 1, freeHands: 2, feats: [...sheet.feats.filter((f) => f.name === 'Flurry of Blows'), flurry] }, target = foe({ x: 2, y: 2 }), state = [monk, target];
+  assert.ok(ownsManeuverFlurry(monk), 'the feat and Flurry of Blows');
+  const go = (steps: FlurryStep[], d20 = 15, from: Combatant[] = state) => {
+    let r = dispatchCombatAction(initialCombatantSnapshot(from), maneuverFlurryRequest('flurry', 'hero', steps), 0, g, rolls(d20));
+    for (let n = 0, prompt = pendingCombatPrompt(r.snapshot); prompt && n < 10; n++, prompt = pendingCombatPrompt(r.snapshot)) r = resumeCombatAction(r.snapshot, combatPromptDecision(prompt, null), r.snapshot.revision, g, rolls(d20));
+    return { done: r.snapshot.receipts[0]?.status === 'completed', why: JSON.stringify(r.route).slice(0, 500), hero: r.snapshot.state[0], foe: r.snapshot.state[1] };
+  };
+  const trip: FlurryStep = { targetId: 'foe', maneuver: 'basic:trip' }, grapple: FlurryStep = { targetId: 'foe', maneuver: 'basic:grapple' }, punch: FlurryStep = { targetId: 'foe', weaponId: 'fist' };
+  const knocked = go([trip, punch]);
+  assert.ok(knocked.done, knocked.why);
+  assert.deepEqual([knocked.hero.actionsRemaining, knocked.hero.attacksThisTurn, knocked.hero.flourishUsed], [2, 2, true]);
+  assert.ok(knocked.foe.conditions.some((c) => c.name === 'Prone') && knocked.foe.currentHp < 40);
+  const both = go([grapple, trip]);
+  assert.ok(both.done && both.foe.currentHp === 40 && both.foe.conditions.some((c) => c.name === 'Grabbed' || c.name === 'Restrained') && both.foe.conditions.some((c) => c.name === 'Prone'), both.why);
+  // The second attack has the penalty of the first: Athletics 10 against Reflex DC 16.
+  assert.ok(go([trip, trip], 6).foe.conditions.some((c) => c.name === 'Prone'));
+  assert.ok(!go([punch, trip], 6).foe.conditions.some((c) => c.name === 'Prone'));
+  assert.ok(go([punch, trip], 15).foe.currentHp < 40, 'the Strike may come first');
+  const other = foe({ id: 'other', name: 'Orc', x: 1, y: 3 }), split = go([trip, { targetId: 'other', weaponId: 'fist' }], 15, [monk, target, other]);
+  assert.ok(split.done && split.foe.conditions.some((c) => c.name === 'Prone'), 'two foes');
+  for (const [steps, from] of [[[punch, punch], state], [[trip], state], [[{ targetId: 'foe', weaponId: 'sword' }, trip], state], [[trip, punch], [{ ...monk, flourishUsed: true }, target]], [[trip, punch], [{ ...monk, className: 'Fighter', feats: [flurry] }, target]],
+    [[trip, punch], [monk, { ...target, x: 8 }]], [[{ targetId: 'foe', maneuver: 'basic:disarm' }, punch], state]] as [FlurryStep[], Combatant[]][]) assert.ok(!go(steps, 15, from).done, JSON.stringify(steps) + from[0].feats?.map((f) => f.name));
 }
 console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap and Black Powder Boost in play');

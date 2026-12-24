@@ -21,7 +21,7 @@ import {innovationWeaponDieStep} from './inventorInnovation';
 import {overdriveStrikeDamage} from './inventorOverdrive';
 import {collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
 import {twofoldTineIntensified} from './magusTwofoldTine';
-import {arcaneCascadeStrikeDamage,floodedRiverAttack} from '../../earlyClassFeatures';
+import {powderPunchDamage,arcaneCascadeStrikeDamage,floodedRiverAttack} from '../../earlyClassFeatures';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {pointBlankDamage} from './fighterStances';
 import {championStrikeSpiritDamage} from '../progression/champion';
@@ -297,6 +297,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const ordinaryCascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
     const cascade=ordinaryCascade&&twofoldTineIntensified(attacker,weapon,options?.weaponHistoryTurnId)?{...ordinaryCascade,amount:ordinaryCascade.amount*2}:ordinaryCascade;
     if(cascade){extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});weaponComponentPackets++;}
+    const powder=powderPunchDamage(attacker,weapon,options?.weaponHistoryTurnId);
+    if(powder){extraPackets.push({amount:powder*immediateMultiplier,type:'fire'});weaponComponentPackets++;}
     const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;
     for(const d of options?.activatedDamage??[])if(d.category==='persistent'&&(d.requires!=='sneak-attack'||sneakDealt)){
       const published=d.formula??String(baseProfile.count*(isCrit?d.perWeaponDieOnCritical??2*d.perWeaponDie!:d.perWeaponDie!)),amount=isCrit&&d.formula?doubledDamageFormula(published):published;
@@ -318,6 +320,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${immediateMultiplier===2?' (doubled on critical hit)':''}`);
     if(cascade)runeNotes.push(`+${cascade.amount*immediateMultiplier} ${cascade.type} (Arcane Cascade)`);
+    if(powder)runeNotes.push(`+${powder*immediateMultiplier} fire (Powder Punch Stance)`);
     if(intrinsicPersistent)runeNotes.push(`${intrinsicPersistent.formula} persistent ${intrinsicPersistent.type}`);
     if(!weapon.isRanged&&inSpiritTrance(attacker)){
       extraPackets.push({amount:immediateMultiplier,type:'spirit'});

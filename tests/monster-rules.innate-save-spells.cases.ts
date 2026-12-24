@@ -5,6 +5,7 @@ import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import assert from 'node:assert/strict';
+import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
 import {RAW_WATCHFORT_BREACH_ENCOUNTER as enc} from '../src/data/campaigns/starstone/sessionFourEncounterPart02';
 import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
 import {publishedInnateSpellFact,publishedEnemyInnateSaveSpell} from '../src/lib/monsterSpells';
@@ -124,6 +125,61 @@ console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurren
  assert.ok(result.kind==='native'&&result.result.status==='completed');
  assert.equal(result.result.snapshot.state.filter(c=>c.conditions.some(x=>x.name==='Frightened')).length,5);
  assert.equal(result.result.snapshot.state[0].abilityResources?.entries[0].uses.length,1);
+}
+
+// A failed Will save against a mental effect can be rolled again through an
+// ally's reaction: +1, the higher result, once for each reaction, and the
+// creature that was helped is immune for a while.
+{
+ const feat=(sourceId:string,name:string)=>({id:sourceId,publishedFeatSourceId:sourceId,name,category:'Archetype' as const,level:4,summary:'',ruleStatus:'resolved' as const});
+ const disgrace=feat('feats:ACVze8hUm9L5Slrg','Such a Disgrace!'),back=feat('feats:3aG0gkHulBIHqqGE','Turn Back the Clock');
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core-2:Ipbn4WsIT4DxAWEH',id:'reroll-fear',spawnX:1,spawnY:1});
+ const arena={...enc,id:'reroll-fear',gridWidth:12,gridHeight:12,terrainTiles:[],enemies:[placed],ambientLight:'bright' as const};
+ const owner=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!;
+ const key=enemySaveSpellId(placed.id,owner.abilities!.find(a=>a.name==='Fear')!),dc=owner.abilities!.find(a=>a.name==='Fear')!.dc??bindPublishedMonsterSave(owner,key,{...g,encounter:arena,turnOwnerId:owner.id})!.dc;
+ const geometry={...g,encounter:arena,turnOwnerId:owner.id};
+ const scared={...target,id:'scared',x:2,y:1,saves:{...target.saves,will:dc-10}},friend={...target,id:'friend',x:5,y:5,reactionAvailable:true,feats:[disgrace]};
+ // Dice: the first save, then the second one.
+ const cast=(state:Combatant[],targets:string[],dice:number[],take:(actionId:string)=>boolean)=>{
+  const start=initialCombatantSnapshot([owner,...state]),first=[...publishedMonsterSaveCandidates(start,owner.id,'again',geometry)].find(r=>r.actionId===key)!,request={...first,targetIds:targets};
+  assert.ok(request,'cast at '+targets);
+  const queue=[...dice],rng={next:()=>((queue.length>1?queue.shift()!:queue[0])-.5)/20};
+  let r=routePublishedMonsterSave(start,request,geometry,rng);const seen:string[]=[];
+  for(let n=0;n<8&&r.kind==='native'&&r.result.status==='pending';n++){
+   const prompt=pendingCombatPrompt(r.result.snapshot)!,choice=prompt.choices.find(c=>take(c.actionId));
+   seen.push(prompt.reactorId+' '+prompt.choices.map(c=>c.label).join('/'));
+   r=routePublishedMonsterSave(r.result.snapshot,request,geometry,rng,combatPromptDecision(prompt,choice?.id??null));
+  }
+  assert.ok(r.kind==='native'&&r.result.status==='completed',JSON.stringify(r).slice(0,600));
+  const state2=r.result.snapshot.state,by=(id:string)=>state2.find(c=>c.id===id)!;
+  return {seen,by,state:state2,fear:(id:string)=>by(id).conditions.find(c=>c.name==='Frightened')?.value??0};
+ };
+ const again=(id:string)=>id.startsWith('fortune:save-reroll:');
+ const saved=cast([scared,friend],['scared'],[5,15],again);
+ assert.deepEqual(saved.seen,['friend Such a Disgrace! (reaction) — reroll the save with +1, keep the higher result']);
+ assert.deepEqual([saved.fear('scared'),saved.by('friend').reactionAvailable,saved.by('scared').reactionAvailable],[1,false,false]);
+ assert.equal(cast([scared,friend],['scared'],[9,9],again).fear('scared'),1,'9 fails and 9 with the bonus succeeds');
+ assert.equal(cast([scared,friend],['scared'],[5,1],again).fear('scared'),2,'the higher result stays');
+ const declined=cast([scared,friend],['scared'],[5,15],()=>false);
+ assert.deepEqual([declined.fear('scared'),declined.by('friend').reactionAvailable],[2,true]);
+ assert.deepEqual(cast([scared,friend],['scared'],[15],again).seen,[],'only after a failure');
+ // Immune for 10 minutes, too far, no reaction, no feat, or not an ally.
+ const helped=[{...saved.by('scared'),conditions:[]},{...saved.by('friend'),reactionAvailable:true}] as Combatant[];
+ for(const state of [helped,[scared,{...friend,x:9,y:9}],[scared,{...friend,reactionAvailable:false}],[scared,{...friend,feats:[]}],[{...scared,feats:[disgrace],reactionAvailable:true}]] as Combatant[][])
+  assert.deepEqual(cast(state,['scared'],[5,15],again).seen,[]);
+ // One reaction helps one of two creatures that failed in the same cast.
+ const second={...scared,id:'second',x:2,y:2},both=cast([scared,second,friend],['scared','second'],[5,15,5,15],again);
+ assert.equal(both.seen.length,1);assert.deepEqual([both.fear('scared'),both.fear('second')].sort(),[1,2]);
+ // Your own: the new result counts even when it is worse, once a day.
+ const clock={...scared,feats:[back],reactionAvailable:true};
+ assert.equal(cast([clock],['scared'],[5,15],again).fear('scared'),1);
+ const worse=cast([clock],['scared'],[5,1],again);
+ assert.equal(worse.fear('scared'),3,'a critical failure replaces the failure');
+ assert.deepEqual(cast([{...worse.by('scared'),conditions:[],reactionAvailable:true}] as Combatant[],['scared'],[5,15],again).seen,[]);
+ // A Hero Point closes the other rerolls.
+ const lucky=cast([{...scared,heroPoints:1},friend],['scared'],[5,6],id=>id==='fortune:hero-point');
+ assert.deepEqual([lucky.seen.length,lucky.by('friend').reactionAvailable],[1,true]);
+ console.log('Save rerolls through an ally or your own reaction passed.');
 }
 
 // Burst targets are derived from the shared area geometry (including allies),
@@ -303,7 +359,7 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
  const {createRecommendedDraft,buildCharacterSheetFromDraft}=await import('../src/lib/pf2eBuilderData');
  const {pendingCombatPrompt,combatPromptDecision}=await import('../src/lib/rules/integration/combatPrompt');
  const {resolveSpellEntry}=await import('../src/lib/pf2eCompendium');
- const {COUNTERSPELL_REACTION}=await import('../src/lib/rules/integration/counterspell');
+ const {COUNTERSPELL_REACTION,COUNTER_THOUGHT_REACTION}=await import('../src/lib/rules/integration/counterspell');
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',3),selectedFeats:[]});
  const base=initializeCombatants([sheet],enc,[]).find(c=>c.side==='pc')!;
  const fear=resolveSpellEntry('Fear',1,'arcane',3,false);
@@ -317,7 +373,7 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
   assert.ok(offered.kind==='native',JSON.stringify(offered));
   if(offered.result.status!=='pending')return {offered:false as const};
   const prompt=pendingCombatPrompt(offered.result.snapshot)!;
-  const choice=prompt.choices.find(c=>c.actionId===COUNTERSPELL_REACTION);
+  const choice=prompt.choices.find(c=>c.actionId===COUNTERSPELL_REACTION||c.actionId===COUNTER_THOUGHT_REACTION);
   assert.ok(choice,JSON.stringify(prompt.choices.map(c=>c.actionId)));
   const done=routePublishedMonsterSave(offered.result.snapshot,req,g,{next:()=>die},combatPromptDecision(prompt,accept?choice.id:null));
   assert.ok(done.kind==='native'&&done.result.status==='completed',JSON.stringify(done.kind==='native'?done.result.status:done));
@@ -347,6 +403,15 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
  const used=(c:Combatant)=>Object.values(c.spellcasters![0].slotsUsed).reduce((n,v)=>n+v,0);
  assert.equal(used(spent.wizard)-used(sorcerer),1,'for one slot');
  assert.equal(run(true,0.99,{...sorcerer,spellcasters:[{...pool,spells:pool.spells.filter(s=>s.name!=='Fear')}]}).offered,false,'only a spell in the repertoire');
+ // Counter Thought: a psychic needs no Fear, only a slot for some mental spell.
+ const mindful=initializeCombatants([buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),selectedFeats:[]})],enc,[]).find(c=>c.side==='pc')!,slots=mindful.spellcasters![0];
+ const daze={...resolveSpellEntry('Command',1,'occult',3,false),name:'Command'},plain=slots.spells.filter(s=>s.rank===0);
+ const psychic:Combatant={...mindful,id:wizard.id,x:2,y:2,zFt:0,heroPoints:0,reactionAvailable:true,conditions:[],feats:[...(mindful.feats??[]),{...feat,name:'Counter Thought'}],spellcasters:[{...slots,spells:[...plain,daze]},...mindful.spellcasters!.slice(1)]};
+ const thought=run(true,0.99,psychic);
+ assert.ok(thought.offered&&!thought.target.conditions.some(c=>c.name==='Frightened')&&!thought.wizard.reactionAvailable,'Fear is mental');
+ assert.equal(used(thought.wizard)-used(psychic),1);
+ assert.equal(run(true,0.99,{...psychic,spellcasters:[{...slots,spells:plain}]}).offered,false,'a slot that can cast no mental spell');
+ assert.equal(run(true,0.99,{...psychic,feats:mindful.feats}).offered,false);
  console.log('Counterspell (Prepared): expends the matching preparation and counteracts an enemy save spell.');
 }
 import { RAW_CARAVAN_AMBUSH_ENCOUNTER } from '../src/data/campaigns/starstone/sessionFourEncounterPart01';
