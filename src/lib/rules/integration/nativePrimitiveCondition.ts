@@ -8,6 +8,7 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {actionEffectTargeting,explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {validSpellOutcomeCondition} from './spellSaveOutcomes';
 import {bindDurationTemplate,durationTemplateIssue,type DurationTemplate,type DurationBindingContext} from '../effects/durationBinding';
+import {startTurnSustainClock} from '../effects/durations';
 import {commandedConditionId,isCommandedCondition} from '../effects/commandedTurn';
 import {validCounteractTarget,type CounteractTarget} from '../effects/counteract';
 import {lowerReviewedDuration,type DurationReviewPolicy} from '../effects/reviewedDurationTranslation';
@@ -48,7 +49,7 @@ const linkedLifetime=(v:unknown):v is LinkedLifetime=>exact(v,['effectId','damag
 const nonnegative=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
 type ClockProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>DurationBindingContext['clock']|undefined;
-const turnTemplate=(v:unknown):v is DurationTemplate=>isRecord(v)&&['origin-start-or-elapsed','actor-boundary','next-turn-boundary'].includes(String(v.kind))&&!durationTemplateIssue(v);
+const turnTemplate=(v:unknown):v is DurationTemplate=>isRecord(v)&&['origin-start-or-elapsed','actor-boundary','next-turn-boundary','sustained'].includes(String(v.kind))&&!durationTemplateIssue(v);
 /** A condition whose recovery DC is the origin's class DC ("recoveryDC":"class-dc",
  * e.g. a feat action's Sickened) reads that DC from the acting creature. */
 function withOriginClassDC(v:unknown,state:readonly Combatant[],originId:string):unknown{
@@ -148,6 +149,10 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   if(!data.duration)return data.condition;
   const current=clock?.(state,originId,recipientId,source);
   if(!current||current.kind!=='combat'||!state.some(a=>a.id===current.turnOwnerId))throw Error('Missing authoritative native condition clock');
+  if(data.duration.kind==='sustained'){
+   const sustainClock=startTurnSustainClock(originId,data.duration.maximumSeconds/6,current.turnOwnerId===originId);
+   return {...data.condition,sustainClock,sustainSourceKind:'spell',durationRounds:sustainClock.remainingEnds,expiresOnId:originId,expiresAt:'end'};
+  }
   const duration=bindDurationTemplate(data.duration,{originId,recipientId,clock:current});
   if(duration.kind!=='turns')throw Error('Condition duration is not a supported native turn clock');
   // Use the existing live condition fields. tickConditionDurations already
@@ -165,6 +170,8 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   return {data,recipientId,instance};
  }
  function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,applicationId:string,transactionId:string){
+  // One Sustain keeps the effect on everyone the casting reached.
+  if(data.duration?.kind==='sustained')applicationId=JSON.stringify([transactionId,action.id]);
   const recipient=target(state,originId,recipientId,action.source,true,!!data.lifetime||data.carryHpLoss);
   // A paid simultaneous area has already validated its living recipients.
   // If its preceding damage defeats one, skip that rider, not the cast.

@@ -175919,6 +175919,823 @@
    }
   },
   {
+   "sourceId": "spells:b515AZlB0sridKSq",
+   "sourceFingerprint": "fff97da914657b38c1a283a771b374efa8156d49b06b35cd3c14b49de619f536",
+   "name": "Calm",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "emotion",
+    "incapacitation",
+    "manipulate",
+    "mental"
+   ],
+   "traditions": [
+    "divine",
+    "occult"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:deeply-calmed",
+          "name": "Deeply Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calmed",
+          "name": "Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calming-urges",
+          "name": "Calming Urges",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:deeply-calmed",
+          "name": "Deeply Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calmed",
+          "name": "Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calming-urges",
+          "name": "Calming Urges",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:deeply-calmed",
+          "name": "Deeply Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calmed",
+          "name": "Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calming-urges",
+          "name": "Calming Urges",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:deeply-calmed",
+          "name": "Deeply Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calmed",
+          "name": "Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calming-urges",
+          "name": "Calming Urges",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:deeply-calmed",
+          "name": "Deeply Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calmed",
+          "name": "Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calming-urges",
+          "name": "Calming Urges",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:deeply-calmed",
+          "name": "Deeply Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calmed",
+          "name": "Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calming-urges",
+          "name": "Calming Urges",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:deeply-calmed",
+          "name": "Deeply Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calmed",
+          "name": "Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calming-urges",
+          "name": "Calming Urges",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:deeply-calmed",
+          "name": "Deeply Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calmed",
+          "name": "Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calming-urges",
+          "name": "Calming Urges",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:deeply-calmed",
+          "name": "Deeply Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calmed",
+          "name": "Calmed",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:calming-urges",
+          "name": "Calming Urges",
+          "value": null,
+          "duration": {
+           "kind": "maximum",
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 10
+   },
+   "areaConditionOnly": true,
+   "manualFollowups": [
+    "Emotion effects on a calmed creature are not suppressed."
+   ]
+  },
+  {
    "sourceId": "spells:WPu3UE3kTXSLqO40",
    "sourceFingerprint": "7a4ca9171ac9d3466579878b99aa09ad9065381717a10dd622507b8bf0b02eb6",
    "name": "Spiritual Armament",

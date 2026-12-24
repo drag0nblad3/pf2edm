@@ -230,6 +230,9 @@ export type ConditionName =
   | 'Spiritual Armament'
   | 'Forbidding Ward'
   | 'Spirit Link'
+  | 'Calmed'
+  | 'Deeply Calmed'
+  | 'Calming Urges'
   /** A timed or Escape-bound effect of an item on a creature: its check modifiers
    * or Speed penalty are all it does. */
   | 'Item Effect'

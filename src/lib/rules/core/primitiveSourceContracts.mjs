@@ -8,7 +8,8 @@ const actor=v=>['origin','recipient','each-recipient'].includes(v);
 const issue=message=>({code:'unsupported-input',message});
 const units=['round','turn','minute','hour','day','week','month'];
 const unit=v=>typeof v==='string'&&units.includes(v.replace(/s$/,''));
-const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit)||exact(v,['boundary','owner','turn'])&&['start','end'].includes(v.boundary)&&['origin','recipient','subject'].includes(v.owner)&&v.turn==='next';
+// A maximum is the cap of a sustained duration.
+const duration=v=>v===null||exact(v,['kind','value','unit'])&&v.kind==='maximum'&&pos(v.value)&&unit(v.unit)||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit)||exact(v,['boundary','owner','turn'])&&['start','end'].includes(v.boundary)&&['origin','recipient','subject'].includes(v.owner)&&v.turn==='next';
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={

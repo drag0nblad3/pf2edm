@@ -175,3 +175,22 @@ export function linkedConditionRows(sources,excluded,fingerprint,checkProgram){
    target:'ally',targetText:sys.target.value,linkedCondition:true,...(w?{secondaryRecipient:'enemy'}:{}),profiles}];
  });
 }
+
+/** Calm: a Will save in an area that takes the fight out of creatures while its caster Sustains it. */
+export function calmingAreaRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+; each creature must attempt a Will save\.<\/p>\s*<hr \/>\s*<p><strong>Critical Success<\/strong> The creature is unaffected\.<\/p>\s*<p><strong>Success<\/strong> Calming urges impose a -1 status penalty to the creature's attack rolls\.<\/p>\s*<p><strong>Failure<\/strong> Any emotion effects that would affect the creature are suppressed and the creature can't use hostile actions\. If the target is subject to hostility from any other creature, it ceases to be affected by <em>calm<\/em>\.<\/p>\s*<p><strong>Critical Failure<\/strong> As failure, but hostility doesn't end the effect\.<\/p>\s*<p>@UUID\[[^\]]+\]<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster||!said.test(html))return [];
+  const range=/^(\d+) feet$/.exec(sys.range.value);
+  if(sys.area?.type!=='burst'||!range||sys.defense?.save?.statistic!=='will'||sys.defense.save.basic||sys.duration.value!=='1 minute'||!sys.duration.sustained||sys.target.value||sys.heightening)throw Error('Unread calming spell '+s.id);
+  const apply=name=>[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:'+name.toLowerCase().replace(' ','-'),name,value:null,duration:{kind:'maximum',value:10,unit:'round'}}}],profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'will',actor:'recipient',basic:false}},
+    ...Object.entries({criticalFailure:'Deeply Calmed',failure:'Calmed',success:'Calming Urges'}).map(([degree,name])=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree},then:apply(name)}}))];
+   checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+  }
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:sys.level.value,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'area',targetText:'',profiles,area:{type:'burst',value:sys.area.value},areaConditionOnly:true,manualFollowups:['Emotion effects on a calmed creature are not suppressed.']}];
+ });
+}

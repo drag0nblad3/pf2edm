@@ -188,6 +188,7 @@ export function decideEnemyAction(
     return {type:'end'};
   }
 
+  if(hasCondition(enemy,'Calmed')||hasCondition(enemy,'Deeply Calmed'))return {type:'end'};
   // Fear and commands come before its own plans; a creature held in place tries to get free.
   const compelled=compelledStride(enemy,allCombatants,encounter,tileMap);
   if(compelled){
