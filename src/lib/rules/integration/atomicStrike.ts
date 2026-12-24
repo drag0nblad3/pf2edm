@@ -40,8 +40,8 @@ import {spiritCompanionBlessed} from './spiritCompanion';
 import {armedDefenseModifiers} from './armedDefense';
 import {PLAYER_AMMUNITION_CHANGE,ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt} from './playerAmmunition';
 import {readyAmmunitionIssue} from './ammunitionActivation';
-import {ammunitionStrikeDamage} from '../effects/compiledAmmunition';
-import {planStrikeAmmunition} from './strikeAmmunition';
+import {ammunitionStrikeDamage,readyAmmunition} from '../effects/compiledAmmunition';
+import {planStrikeAmmunition,settleStrikeAmmunition} from './strikeAmmunition';
 import {commonerMobModifiers,elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {STRIKE_CRITICAL_RECHARGE,planPublishedCriticalRecharge} from './publishedCriticalRecharge';
@@ -631,6 +631,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    }:roll;
    const damageRollOwner=working.find(c=>c.id===attacker.id)??attacker;
    const retaliation=attackRetaliationModifiers(damageRollOwner,weapon,targetId).length>0;
+   const shot=readyAmmunition(attacker,weaponId)?.piece;
    const damage=planStrikeDamage(
      attacker,
      target,
@@ -652,7 +653,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
        unitedAssault:instance.actionId===UNITED_ASSAULT,
        gorillaPound:instance.actionId===GORILLA_POUND,
        ...(finisherIds.includes(instance.actionId)&&preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))?{bonusPrecisionDice:finisherPrecisionDice(attacker)}:{}),
-       ...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:instance.actionId===PROUD_NAIL_ACTION?{extraDice:proudNailStrikeExtraDice(attacker,target,instance.actionId)}:monkStrikeIds.includes(instance.actionId)?{extraDice:monkStrikeExtraDice(attacker,instance.actionId)}:{})
+       ...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:instance.actionId===PROUD_NAIL_ACTION?{extraDice:proudNailStrikeExtraDice(attacker,target,instance.actionId)}:monkStrikeIds.includes(instance.actionId)?{extraDice:monkStrikeExtraDice(attacker,instance.actionId)}:shot?.extraDice?{extraDice:shot.extraDice}:{})
      },
      damageRoll
    );
@@ -736,7 +737,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const spirit=spiritCompanionBlessed(state,attacker);
    const primaryType=spirit?'spirit':instance.actionId===FORCE_FLING?forceFlingDamageType(weapon.damageType):weapon.damageType;
    const suplexExtra=instance.actionId===SUPLEX&&critical?[{amount:roll(6)+roll(6),type:'bludgeoning' as const}]:[];
-   const packets=groupDamage(aquaticNonFireComponents(attacker,geometry.tileMap,[
+   const packets=shot?.noDamage?[{amount:0,type:primaryType}]:groupDamage(aquaticNonFireComponents(attacker,geometry.tileMap,[
      {amount:primary,type:primaryType,precision:Math.min(primary,damage.precisionDmg)},
      ...damage.extraPackets,
      ...suplexExtra,
@@ -746,7 +747,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const planned=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
    const affliction=planned&&attacker.side==='pc'?{...planned,injury:packets.some(p=>(p.type==='piercing'||p.type==='slashing')&&p.amount>0),critical}:planned;
    const saveRider=planStrikeSaveRider(attacker,weapon,geometry,critical);
-   const ammunition=planStrikeAmmunition(attacker,weaponId,targetId,critical,plan.blastCorner);
+   const ammunition=planStrikeAmmunition(attacker,weaponId,targetId,critical,plan.blastCorner,plan.natural+plan.bonus);
    const damagePlan:PendingStrikeDamage={
      ...(instance.actionId===TIGER_SLASH_PUSH?{tigerPushWeaponId:weaponId}:{}),
      ...(submergedWaterFootprint(target,geometry.tileMap)?{aquaticResistance:true}:{}),
@@ -758,7 +759,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      damageType:primaryType,
      ...(!historyTurn&&retaliation?{strikeWeaponId:weaponId}:{}),
      packets,
-     persistent:weaponRuneGrants(weapon,'merciful')?[]:aquaticNonFireComponents(attacker,geometry.tileMap,[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:instance.actionId===FORCE_FLING?{...p,type:forceFlingDamageType(p.type)}:p)),
+     persistent:weaponRuneGrants(weapon,'merciful')||shot?.noDamage?[]:aquaticNonFireComponents(attacker,geometry.tileMap,[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:instance.actionId===FORCE_FLING?{...p,type:forceFlingDamageType(p.type)}:p)),
      critical,
      attackerId:attacker.id,
      turnOwnerId:geometry.turnOwnerId,
@@ -783,6 +784,12 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration,geometry);
    changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
+ }
+ // A piece that goes off where it lands does so on a miss as well.
+ const stray=check.degree==='failure'?planStrikeAmmunition(attacker,weaponId,targetId,false,undefined,undefined,true):undefined;
+ if(stray){
+   const shot=settleStrikeAmmunition(working,instance,stray,{vitality:false,damage:false},geometry,random);
+   changes.push(...shot.changes);events.push(...shot.events);working=shot.state;
  }
  // Failure effects that deal half of a precision dice pool: Certain
  // Stratagem and Confident Finisher (each halved separately).

@@ -49,12 +49,26 @@
     "This tangy gum cracks and pops in your mouth as you chew it."
    ]
   },
+  "equipment:16INAWEN5mkuGTga": {
+   "flavor": [
+    "A glistening, tar-like substance that's displeasing to the touch coats a black tendril shot."
+   ]
+  },
   "equipment:2APHVWkqnFvecrfx": {
    "worn": [
     {
      "index": 0,
      "text": "While wearing a bootstrap respirator, you gain a +1 item bonus to any saves that require you to smell or taste, such as inhaled poisons and airborne diseases."
     }
+   ]
+  },
+  "equipment:2Rnw5hTlMd0YSozb": {
+   "flavor": [
+    "This craggy stone ammunition is warm to the touch."
+   ],
+   "unplayed": [
+    "In addition, the Strike gains the following critical failure effect.",
+    "Critical Failure The weapon misfires."
    ]
   },
   "equipment:2RuepCemJhrpKKao": {
@@ -84,9 +98,20 @@
     }
    ]
   },
+  "equipment:5Q6EFM1MSRX6WNTE": {
+   "flavor": [
+    "This ammunition includes a small reservoir of a tacky red substance that coats the ammunition when you activate it.",
+    "The substance makes a creature bleed more freely."
+   ]
+  },
   "equipment:5RGNjhDxZ0yMhTds": {
    "flavor": [
     "This spider venom erodes a target's defenses."
+   ]
+  },
+  "equipment:5RJivM5SShjbqFf0": {
+   "flavor": [
+    "Shiny gray metal that slightly thrums when touched makes up the metal parts of a magnetic shot."
    ]
   },
   "equipment:6nJZGgIJIY3x0b1Q": {
@@ -120,6 +145,19 @@
   "equipment:7Y2yOr4ltpP2tyuL": {
    "flavor": [
     "After you drink this elixir, you notice subtle visual details."
+   ]
+  },
+  "equipment:7fS4k3K3p6SFLxKe": {
+   "flavor": [
+    "Freeze ammunition carries chilling reagents that activate on contact with the target."
+   ],
+   "unplayed": [
+    "Hitting a 5-foot-square surface successfully with freeze ammunition deals 2 cold splash damage and covers the space in a layer of ice.",
+    "Each creature standing on the icy surface must succeed at a @Check[reflex|dc:20] save or @Check[acrobatics|dc:20] check or else fall Prone.",
+    "Creatures using an action to move onto the icy surface must attempt either a Reflex save or an Acrobatics check to Balance.",
+    "Creatures that Step or Crawl don't need to attempt a check or save.",
+    "The ice melts after 1 minute, although unusually hot or cold temperatures can change this duration at the GM's discretion.",
+    "Dealing at least 1 point of fire damage to the ice removes it instantly"
    ]
   },
   "equipment:7fSnvJ2xoSfa6JXD": {
@@ -178,6 +216,11 @@
   "equipment:9hdT05ywPVyh9vQX": {
    "flavor": [
     "This poison is infamous for making the victim's blood vessels glow with a bright blue light before painfully bursting."
+   ]
+  },
+  "equipment:A8Rv4EWEiQEaNSEX": {
+   "flavor": [
+    "Shiny gray metal that slightly thrums when touched makes up the metal parts of a magnetic shot."
    ]
   },
   "equipment:AFX1V0Go9DqPWBlN": {
@@ -299,6 +342,15 @@
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
    ]
   },
+  "equipment:ENrhapQe2Gw8HdwR": {
+   "flavor": [
+    "This craggy stone ammunition is warm to the touch."
+   ],
+   "unplayed": [
+    "In addition, the Strike gains the following critical failure effect.",
+    "Critical Failure The weapon misfires."
+   ]
+  },
   "equipment:ETLSXa4Po518z9Qx": {
    "flavor": [
     "This gelatinous, sticky fluid is made from the silk glands of giant spiders."
@@ -313,6 +365,12 @@
    "flavor": [
     "First created using the same principles as the antiplague and antivenom elixirs, an affliction suppressant is a broadly useful medicine, but sacrifices potency.",
     "It applies to a wide variety of afflictions, but lasts a much shorter time."
+   ]
+  },
+  "equipment:G411ErUAIfMMlOMz": {
+   "flavor": [
+    "Pulsing, cracked glyphs scar the surface of runeveil ammunition, seeming to flake and crumble when handled roughly.",
+    "When activated runeveil ammunition hits a target that can Cast Spells, it's engulfed in a personal cloud of glowing dust."
    ]
   },
   "equipment:G7haQ5gDt30ftJLC": {
@@ -383,6 +441,11 @@
      "index": 1,
      "text": "Additionally, you gain resistance 5 to fire."
     }
+   ]
+  },
+  "equipment:JqKNiEJxSZX1sD06": {
+   "flavor": [
+    "Shiny gray metal that slightly thrums when touched makes up the metal parts of a magnetic shot."
    ]
   },
   "equipment:K1sodTXiNV4NumOS": {
@@ -466,6 +529,11 @@
      "index": 0,
      "text": "While wearing the necklace, you gain a +5-foot status bonus to your Speeds when you have the Fleeing condition."
     }
+   ]
+  },
+  "equipment:NOPrIz6UNxof1M5d": {
+   "flavor": [
+    "A glistening, tar-like substance that's displeasing to the touch coats a black tendril shot."
    ]
   },
   "equipment:NZDZzVgW2Pu8blar": {
@@ -580,6 +648,20 @@
     "Once injected, this synthetic toxin sinks into the extremities, numbing them nearly to paralysis."
    ]
   },
+  "equipment:QMJryxEtM9mWijDy": {
+   "flavor": [
+    "Crafted out of spite to counter a caster's animated objects, shatterpoint ammunition hums quiet songs of destruction."
+   ],
+   "unplayed": [
+    "When activated shatterpoint ammunition hits a target, the damage the ammunition deals ignores the target's Hardness if it's 4 or lower."
+   ]
+  },
+  "equipment:QMTW4MjXMIUGp41b": {
+   "flavor": [
+    "This ammunition includes a small reservoir of a tacky red substance that coats the ammunition when you activate it.",
+    "The substance makes a creature bleed more freely."
+   ]
+  },
   "equipment:RK03uy9os4H0dUfS": {
    "flavor": [
     "This sweet and refreshing tea is made with a mixture of honey, lemon slices, and sliced ginger.",
@@ -589,6 +671,11 @@
   "equipment:RM7WoJYfd2edlNZ8": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
+   ]
+  },
+  "equipment:ROdjFw7wby982qf5": {
+   "flavor": [
+    "This black-and-gray ammunition is etched with occult symbols and tiny, grinning skulls."
    ]
   },
   "equipment:RSxLBjGTCADULQV3": {
@@ -607,9 +694,29 @@
     }
    ]
   },
+  "equipment:RcQ4ZIzRK2xLf4G5": {
+   "flavor": [
+    "Sleep arrows often have shafts of deep blue or black, and their fletching is exceptionally soft and downy.",
+    "Craft Requirements Supply one casting of sleep."
+   ]
+  },
   "equipment:RhOx5wenvlljzOku": {
    "flavor": [
     "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:RpvH9EDquO0jS3Jz": {
+   "flavor": [
+    "The head of this arrow is made from gleaming copper."
+   ]
+  },
+  "equipment:SEToMRNTXAVVRwyd": {
+   "flavor": [
+    "Ooze ammunition is a capsule containing a sticky substance."
+   ],
+   "unplayed": [
+    "Other creatures can provide the action, although doing so deals half the ammunition's persistent acid damage to the assisting creature.",
+    "A creature that ends the effect still takes the persistent damage that turn."
    ]
   },
   "equipment:SUnKoeqNBsGvUAGe": {
@@ -623,6 +730,15 @@
   "equipment:ScclzFrjyB0YJlrb": {
    "flavor": [
     "Adder venom is a simple but effective way to enhance a weapon."
+   ]
+  },
+  "equipment:SfqfTak3o0cuSqhL": {
+   "flavor": [
+    "Ooze ammunition is a capsule containing a sticky substance."
+   ],
+   "unplayed": [
+    "Other creatures can provide the action, although doing so deals half the ammunition's persistent acid damage to the assisting creature.",
+    "A creature that ends the effect still takes the persistent damage that turn."
    ]
   },
   "equipment:SlQ6KsMUnmG6FhtW": {
@@ -655,6 +771,11 @@
     "This tincture lets you pinpoint your foes."
    ]
   },
+  "equipment:T7o5nMvWS8YeJOst": {
+   "flavor": [
+    "A glistening, tar-like substance that's displeasing to the touch coats a black tendril shot."
+   ]
+  },
   "equipment:TFnr9Gq7VXPJu0GQ": {
    "flavor": [
     "You rig vines and ropes to hold a creature in place."
@@ -684,6 +805,11 @@
   "equipment:UeUPNFw600HEdDgF": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
+   ]
+  },
+  "equipment:Uq1mOFaOx9HamrRs": {
+   "flavor": [
+    "The bronze inlays of daybreak ammunition glow noticeably, even under direct sunlight."
    ]
   },
   "equipment:UqinuuCWePTYGhVO": {
@@ -722,6 +848,15 @@
      "index": 0,
      "text": "You gain a +3 item bonus to Occultism (though some entities might grant a bonus to a different skill, as determined by your GM)."
     }
+   ]
+  },
+  "equipment:XQjGhnBWOIh1uB2w": {
+   "flavor": [
+    "Wiry designs mark the silvery coating on a garrote shot."
+   ],
+   "unplayed": [
+    "On a critical hit, it wraps around the target's throat if it has one, and the target can't breathe until the persistent damage ends.",
+    "If the persistent damage kills the target, the garrote severs the appendage it's wrapped around."
    ]
   },
   "equipment:XWkeL34yJK6t5qUE": {
@@ -810,6 +945,14 @@
     }
    ]
   },
+  "equipment:aExm45aCAqzF1Tj2": {
+   "flavor": [
+    "Crafted out of spite to counter a caster's animated objects, shatterpoint ammunition hums quiet songs of destruction."
+   ],
+   "unplayed": [
+    "When activated shatterpoint ammunition hits a target, the damage the ammunition deals ignores the target's Hardness if it's 8 or lower."
+   ]
+  },
   "equipment:aSRUX4WGfalK4A5J": {
    "flavor": [
     "This fluorite crystal glows with a strange phosphorescence."
@@ -838,6 +981,12 @@
   "equipment:c21stU5rhN4F2fZl": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:c6HS4K7omXsmZiZT": {
+   "flavor": [
+    "This ammunition includes a small reservoir of a tacky red substance that coats the ammunition when you activate it.",
+    "The substance makes a creature bleed more freely."
    ]
   },
   "equipment:craWRj7jI2mLs1Ok": {
@@ -874,6 +1023,15 @@
   "equipment:e0vSAQfxhHauiAoD": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
+   ]
+  },
+  "equipment:fSO6mFltCGuSapsi": {
+   "flavor": [
+    "Ooze ammunition is a capsule containing a sticky substance."
+   ],
+   "unplayed": [
+    "Other creatures can provide the action, although doing so deals half the ammunition's persistent acid damage to the assisting creature.",
+    "A creature that ends the effect still takes the persistent damage that turn."
    ]
   },
   "equipment:fTQ5e4utVfgtXV1e": {
@@ -1036,6 +1194,15 @@
     "This snare hides a tiny humanoid figurine made of enchanted ice among leaves or just beneath a thin layer of dirt in the square."
    ]
   },
+  "equipment:mPta1oQq0IWp5uE3": {
+   "flavor": [
+    "This craggy stone ammunition is warm to the touch."
+   ],
+   "unplayed": [
+    "In addition, the Strike gains the following critical failure effect.",
+    "Critical Failure The weapon misfires."
+   ]
+  },
   "equipment:mYozcVg9fQY6zO7C": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
@@ -1045,6 +1212,11 @@
    "flavor": [
     "After eating a mud pie, your skin thickens and cracks slightly, resembling dried mud.",
     "After the effects wear off, the extra skin flakes off and falls to the ground."
+   ]
+  },
+  "equipment:mzk9ekUydT8zpy4A": {
+   "flavor": [
+    "This ammunition bears a rune with three lines radiating out, each ending in a circle."
    ]
   },
   "equipment:n5xlR7ApXgfJRkbF": {
@@ -1142,6 +1314,15 @@
     "The light-brown liquid of a sure-step potion helps you find your footing."
    ]
   },
+  "equipment:qJaIfdtDrysjcy37": {
+   "flavor": [
+    "Ooze ammunition is a capsule containing a sticky substance."
+   ],
+   "unplayed": [
+    "Other creatures can provide the action, although doing so deals half the ammunition's persistent acid damage to the assisting creature.",
+    "A creature that ends the effect still takes the persistent damage that turn."
+   ]
+  },
   "equipment:qK964kZz1ALcysOa": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
@@ -1162,6 +1343,15 @@
   "equipment:rJqth4cFwWnSiCr1": {
    "flavor": [
     "This sharp metal claw is used to inflict additional pain upon your enemies."
+   ]
+  },
+  "equipment:rab0x5F9KpRxxlnH": {
+   "flavor": [
+    "Eroding bullets cast a faint green glow, and smell like the sickly- sweet organic gases that rise from corpses.",
+    "Upon Striking an enemy, the glass casing inside the bullet bursts, releasing a splattering of bubbling green acid that coats the target."
+   ],
+   "unplayed": [
+    "Handling an eroding bullet without gloves deals @Damage[1[acid]] damage and leaves the putrid scent coated on your fingers."
    ]
   },
   "equipment:riLNCaVS9zGvt4Nn": {
@@ -1210,6 +1400,15 @@
     "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs."
    ]
   },
+  "equipment:taAjenWKjBJpQyrE": {
+   "flavor": [
+    "The shaft of a beacon shot is studded with tiny flecks of glimmering gemstones."
+   ],
+   "unplayed": [
+    "The sparks also negate the Concealed condition if the target was otherwise concealed.",
+    "A creature can remove the arrow or bolt by using an Interact basic action and succeeding at a @Check[athletics|dc:20|name:Remove Beacon Shot] check."
+   ]
+  },
   "equipment:txmX5ghhPS72GKXy": {
    "flavor": [
     "Giant centipede venom causes severe muscle stiffness and general fatigue."
@@ -1244,6 +1443,14 @@
   "equipment:xWCdsGSwLLTeX6tQ": {
    "flavor": [
     "After you drink this elixir, you notice subtle visual details."
+   ]
+  },
+  "equipment:yoSK6PAtgv0DDkAP": {
+   "flavor": [
+    "Crafted out of spite to counter a caster's animated objects, shatterpoint ammunition hums quiet songs of destruction."
+   ],
+   "unplayed": [
+    "When activated shatterpoint ammunition hits a target, the damage the ammunition deals ignores the target's Hardness if it's 12 or lower."
    ]
   },
   "equipment:zA2UPGE9RYwlLPZJ": {

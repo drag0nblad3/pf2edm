@@ -318,7 +318,8 @@ for(const [id,expect,problem] of [
  ['equipment:CGmJzsdRb5aJ4eFn',{splash:9},/to splash/],['equipment:kR53wN4yZ30PxysG',{runes:{potency:3,striking:1}},/attack changed by/],
  ['equipment:arNOPU7h8nNbnZ1N',{persistent:{formula:'5d6',type:'bleed'}},/persistent damage is/],['equipment:kIz1DYlJdkPc95zb',{push:15},/pushed to/],
  ['equipment:Xnmx6SJ6OkJOfYxF',{save:{save:'fortitude',dc:40}},/wrong save/],['equipment:rKknk8odXDBpON5l',{radius:20},/blast caught/],
- ['equipment:JMvp1ca4IhLy4cGj',{scatter:[0,0]},/moved/],['equipment:eEnzHpPEbdGgRETM',{escape:5},/hold is/]] as const)
+ ['equipment:JMvp1ca4IhLy4cGj',{scatter:[0,0]},/moved/],
+ ['equipment:5RJivM5SShjbqFf0',{metal:4},/attack changed by/],['equipment:QMJryxEtM9mWijDy',{extra:4},/./],['equipment:5Q6EFM1MSRX6WNTE',{bleed:9},/./],['equipment:2Rnw5hTlMd0YSozb',{rubble:false},/./],['equipment:16INAWEN5mkuGTga',{save:{save:'fortitude',dc:40}},/wrong save/],['equipment:eEnzHpPEbdGgRETM',{escape:5},/hold is/]] as const)
  assert.deepEqual([shot(id),problem.test(shot(id,expect as never))],['',true],id);
 
 // Items that are one save against an area: a wrong number or shape is caught.

@@ -7,6 +7,7 @@ import {advanceDuration,isValidDurationEvent,isValidEffectDuration,type Duration
 import {lowerReviewedDuration} from '../effects/reviewedDurationTranslation';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import {boundSpellArea,type SpellAreaBinding} from '../imports/compiledSpellAreas';
+import {compiledAmmunition} from '../effects/compiledAmmunition';
 import {compiledSnare} from '../effects/compiledSnares';
 import type {TransactionReceipt} from '../core/transactions';
 import {equalJson,isJson,isRecord} from '../core/predicates';
@@ -288,21 +289,21 @@ export function advanceCombatTerrain(state:Combatant[],board:Board,events:readon
  });
 }
 
-const snareGrounds=(v:unknown):TemporaryTerrainGrant[]=>Array.isArray(v)?v.flatMap(snareGrounds):isRecord(v)?Object.entries(v).flatMap(([k,x])=>k==='snareGround'?[x as TemporaryTerrainGrant]:snareGrounds(x)):[];
+const laidGrounds=(v:unknown):TemporaryTerrainGrant[]=>Array.isArray(v)?v.flatMap(laidGrounds):isRecord(v)?Object.entries(v).flatMap(([k,x])=>k==='laidGround'?[x as TemporaryTerrainGrant]:laidGrounds(x)):[];
 /** Checkpoint authority: committed cast receipts introduce fixed applications;
  * turn receipts may only retain, decrement or expire those applications.
  * Pending damage windows cannot publish a terrain change. */
 export function validateCombatTerrainHistory(state:readonly Combatant[],receipts:readonly TransactionReceipt[],board:Board|undefined,pending?:readonly Combatant[]){
- const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||c.type===TERRAIN_SUSTAIN_CHANGE||Object.hasOwn(c.data,'terrainAfter')||Object.hasOwn(c.data,'terrainGrant')||Object.hasOwn(c.data,'snareGround')));
+ const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||c.type===TERRAIN_SUSTAIN_CHANGE||Object.hasOwn(c.data,'terrainAfter')||Object.hasOwn(c.data,'terrainGrant')||Object.hasOwn(c.data,'laidGround')));
  if(!relevant)return;
  if(!board)throw Error('Terrain checkpoint requires authoritative battlefield');
  let active:TemporaryTerrainGrant[]=[];
  const same=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
  for(const receipt of receipts)for(const change of receipt.changes){
-  // A snare lays its ground during a walk or a push, wherever that is recorded.
-  for(const grant of snareGrounds(change.data)){
-   const rule=compiledSnare(grant.sourceId)?.ground;
-   if(!rule||grant.difficult!==!!rule.difficult||(grant.darkness===true)!==!!rule.darkness||grant.damage||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining>10)throw Error('Invalid snare ground history');
+  // A snare lays its ground during a walk or a push, and a shot with its Strike, wherever that is recorded.
+  for(const grant of laidGrounds(change.data)){
+   const shot=compiledAmmunition(grant.sourceId)?.area?.difficult,rule=shot?{difficult:true,darkness:undefined}:compiledSnare(grant.sourceId)?.ground;
+   if(!rule||grant.difficult!==!!rule.difficult||(grant.darkness===true)!==!!rule.darkness||grant.damage||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining>(shot?600:10))throw Error('Invalid snare ground history');
    active=[...active,grant];validateRoster(active,board);
   }
   if(change.type==='primitive.native-terrain'){
