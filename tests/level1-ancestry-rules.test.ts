@@ -2132,7 +2132,6 @@ import {
   } = await import('../src/lib/rules/integration/combatSourceImmunity');
   const {
     dragonetBreathRequest,
-    koboldBreathRequest,
     perfectDiveRequest,
     oneToedHopRequest,
     phantomVisageRequest,
@@ -2353,21 +2352,7 @@ import {
   const tiles = openTiles();
   tiles.set('5,5', { x: 5, y: 5, terrain: 'water', elevation: 0, cover: 'none' } as GridTile);
 
-  // Dragonet Breath: Homing (acid 30 ft line), Fey (Stupefied 1), House (mental + silver), Pearl (good/bad luck + 1h immunity), Tidepool (fire + underwater 20 ft)
-  const homingDrg = makePc('drg-h', 'Dragonet', 'Homing Dragonet', ['Dragonet Breath'], { x: 2, y: 2, level: 3, classDC: 18 });
-  const breathFoe = makeEnemy('br-foe', 4, 2, { currentHp: 30, maxHp: 30, saves: { fortitude: 3, reflex: 3, will: 3 } });
-  const hRes = dispatchCombatAction(initialCombatantSnapshot([homingDrg, breathFoe]), dragonetBreathRequest('db-h', homingDrg.id, [breathFoe.id]), 0, geometryFor(tiles, homingDrg.id), seqRandom([dRoll(4, 3), dRoll(4, 4), dRoll(4, 3), d20Roll(8)]));
-  assert.equal(hRes.route.route === 'resolver' && hRes.route.result.status, 'completed');
-  assert.equal(hRes.snapshot.state.find((c) => c.id === breathFoe.id)!.currentHp, 23, 'Homing Dragonet deals 2d4 (7) acid on failed Reflex');
-  // Recharging blocks immediate second use
-  const hCd = dispatchCombatAction(hRes.snapshot, dragonetBreathRequest('db-h2', homingDrg.id, [breathFoe.id]), hRes.snapshot.revision, geometryFor(tiles, homingDrg.id), seqRandom([dRoll(4, 2), d20Roll(8)]));
-  assert.equal(hCd.route.route === 'resolver' && hCd.route.result.status, 'rejected');
-
-  const feyDrg = makePc('drg-f', 'Dragonet', 'Fey Dragonet', ['Dragonet Breath'], { x: 2, y: 2, classDC: 18 });
-  const fRes = dispatchCombatAction(initialCombatantSnapshot([feyDrg, breathFoe]), dragonetBreathRequest('db-f', feyDrg.id, [breathFoe.id]), 0, geometryFor(tiles, feyDrg.id), seqRandom([dRoll(4, 2), d20Roll(8)]));
-  assert.equal(fRes.route.route === 'resolver' && fRes.route.result.status, 'completed');
-  assert.equal(fRes.snapshot.state.find((c) => c.id === breathFoe.id)!.conditions.find((c) => c.name === 'Stupefied')?.value, 1);
-
+  // Pearl Dragonet Breath: good luck and 1h immunity. Every other breath is a save activity, tested below.
   const pearlDrg = makePc('drg-p', 'Dragonet', 'Pearl Dragonet', ['Dragonet Breath'], { x: 2, y: 2, classDC: 18 });
   const allyPc = makePc('ally-1', 'Human', 'Skilled Human', [], { x: 3, y: 2, skills: { athletics: 5 } });
   const pRes = dispatchCombatAction(initialCombatantSnapshot([pearlDrg, allyPc]), dragonetBreathRequest('db-p', pearlDrg.id, [allyPc.id], { luckMode: 'good' }), 0, geometryFor(tiles, pearlDrg.id), seqRandom([dRoll(4, 1)]));
@@ -2376,15 +2361,6 @@ import {
   assert.equal(blessedAlly.conditions.find((c) => c.name === 'Dragonet Luck')?.value, 1);
   assert.equal(resolveCombatSkillCheck(blessedAlly, 'athletics').total, 6, 'Dragonet Luck adds +1 status bonus to skill checks');
   assert.equal(sourceImmunityBlocks(blessedAlly, PEARL_DRAGONET_BREATH_IMMUNITY, pearlDrg.id, { encounterId: encounter.id, nowSeconds: 0 }), true);
-
-  // Kobold Breath (Dragonscaled Kobold)
-  const kobold = makePc('kb-1', 'Kobold', 'Dragonscaled Kobold', ['Kobold Breath'], {
-    x: 2, y: 2, level: 3, classDC: 18,
-    versatileChoices: { koboldBreathBenefactor: { damageType: 'fire', shape: 'cone', save: 'reflex', tradition: 'arcane' } },
-  });
-  const kbRes = dispatchCombatAction(initialCombatantSnapshot([kobold, breathFoe]), koboldBreathRequest('kb-b1', kobold.id, [breathFoe.id]), 0, geometryFor(tiles, kobold.id), seqRandom([dRoll(4, 4), dRoll(4, 4), dRoll(4, 2), d20Roll(8)]));
-  assert.equal(kbRes.route.route === 'resolver' && kbRes.route.result.status, 'completed');
-  assert.equal(kbRes.snapshot.state.find((c) => c.id === breathFoe.id)!.currentHp, 22, 'Kobold Breath deals 2d4 (8) fire on failed Reflex');
 
   // Perfect Dive (Azarketi) & One-Toed Hop (Tengu)
   const azarketi = makePc('az-pd', 'Azarketi', 'River Azarketi', ['Perfect Dive'], { x: 2, y: 2, zFt: 30 });
@@ -2524,7 +2500,163 @@ import {
   assert.equal(arSecond.route.route === 'resolver' && arSecond.route.result.status, 'rejected');
 }
 
+// Ancestry feat actions from the board: a click on the feat, the choices it
+// asks for, and the use, through the same handler the map calls.
+{
+  const { handleAdditionalClassAction } = await import('../src/lib/rules/integration/boardAdditionalClassActions');
+  const { FEAT_ACTION_OFFERS } = await import('../src/lib/rules/integration/featActionOffers');
+  const { ancestryBreath, ancestryBreathIds } = await import('../src/lib/rules/integration/dragonbloodBreath');
+  const { aimAreaAbility, routePlayerSaveAbility } = await import('../src/lib/rules/integration/playerSaveAbilities');
+  const { reconcileMutagenWeapons } = await import('../src/lib/rules/integration/mutagenWeapons');
+  type Ports = Parameters<typeof handleAdditionalClassAction>[2];
+  type Ability = Parameters<Ports['startAreaAim']>[0];
+  /** One click. `answers` are the labels picked, in order; each must be offered. */
+  function click(state: Combatant[], featName: string, o: { target?: string; answers?: string[]; rolls?: number[]; tiles?: Map<string, GridTile>; round?: number } = {}) {
+    const actor = state[0], tiles = o.tiles ?? openTiles(), geometry = geometryFor(tiles, actor.id), answers = [...(o.answers ?? [])];
+    if (geometry.strike && o.round) geometry.strike.round = o.round;
+    const seen = { state, log: [] as string[], asked: [] as string[][], aim: undefined as Ability | undefined, sent: 0 };
+    const ports = {
+      boardStrikeGeometry: () => geometry, selectedTarget: state.find((c) => c.id === o.target), encounter, tileMap: tiles, storedCombatants: state, round: o.round ?? 1,
+      pilotSequence: { current: 0 }, startAreaAim: (a: Ability) => { seen.aim = a; }, pushLog: (l: { detail: string }) => { seen.log.push(l.detail); },
+      setBoardChoice: (c: { options: { label: string }[]; onPick: (i: number) => void }) => {
+        const labels = c.options.map((x) => x.label), answer = answers.shift();
+        seen.asked.push(labels);
+        assert.ok(answer !== undefined && labels.includes(answer), featName + ' asked ' + labels.join(' / ') + ', answered ' + answer);
+        c.onPick(labels.indexOf(answer));
+      },
+      dispatchBoardTransaction: (request: Parameters<typeof dispatchCombatAction>[1]) => {
+        const done = dispatchCombatAction(initialCombatantSnapshot(state), request, 0, geometry, seqRandom(o.rolls ?? [0.5]));
+        assert.equal(done.route.route === 'resolver' && done.route.result.status, 'completed', featName + ' completes: ' + JSON.stringify(done.route).slice(0, 400));
+        seen.sent++; seen.state = done.snapshot.state; return true;
+      },
+    } as unknown as Ports;
+    const feat = actor.feats!.find((f) => f.name === featName)!;
+    assert.ok(feat.combatActionKey, featName + ' is listed on the board');
+    assert.equal(handleAdditionalClassAction(feat, actor, ports), true, featName + ' has its own handler');
+    assert.equal(answers.length, 0, featName + ' asked for every answer');
+    return seen;
+  }
+  const played = new Set<string>();
+  const use = (actor: Combatant, others: Combatant[], o: Parameters<typeof click>[2] = {}, featName = actor.feats![0].name) => {
+    const r = click([actor, ...others], featName, o);
+    assert.equal(r.sent, 1, featName + ' was used: ' + r.log.join('; '));
+    played.add(actor.feats!.find((f) => f.name === featName)!.publishedFeatSourceId!);
+    return { ...r, me: r.state.find((c) => c.id === actor.id)!, who: (id: string) => r.state.find((c) => c.id === id)! };
+  };
+  const refused = (r: ReturnType<typeof click>, why: RegExp) => { assert.equal(r.sent, 0); assert.match(r.log.join('; '), why); };
+  const bandit = (id: string, x: number, y = 2, o: Partial<Combatant> = {}) => makeEnemy(id, x, y, { name: id, ...o });
 
+  // On oneself, with nothing to choose.
+  for (const [ancestry, heritage, name, actions] of [
+    ['Azarketi', 'River Azarketi', 'Hydraulic Deflection', 1], ['Conrasu', 'Rite of Knowing', 'Ceremony of Protection', 1],
+    ['Goloma', 'Vigilant Goloma', 'Watchful Gaze', 1], ['Faun', 'Fey-Touched Faun', 'Invigorating Melody', 1],
+    ['Yaksha', 'Weeping Yaksha', 'Howling Aspect', 1], ['Android', 'Warrior Android', 'Radiant Circuitry', 1],
+    ['Kashrishi', 'Athamasi', 'Crystal Luminescence', 1],
+  ] as const) {
+    const r = use(makePc('self-' + name.replace(/ /g, '-').toLowerCase(), ancestry, heritage, [name]), []);
+    assert.equal(r.asked.length, 0, name + ' asks nothing');
+    assert.equal(r.me.actionsRemaining, 3 - actions, name + ' costs its printed actions');
+    assert.notDeepEqual(r.me.conditions, [], name + ' leaves its effect');
+  }
+  // A benefit once per 10 minutes is refused the second time, and costs nothing.
+  const howler = use(makePc('howl', 'Yaksha', 'Weeping Yaksha', ['Howling Aspect']), []).me;
+  refused(click([howler], 'Howling Aspect'), /./);
+  assert.equal(howler.weapons.filter((w) => w.id.startsWith('howling-aspect-')).length, 2);
+  assert.equal(reconcileMutagenWeapons(howler).weapons.length, howler.weapons.length, 'the attacks stay while the form lasts');
+  assert.deepEqual(reconcileMutagenWeapons({ ...howler, conditions: [] }).weapons.map((w) => w.id), ['w-main'], 'and go with it');
 
+  // Elemental Assault asks for the element.
+  const suli = use(makePc('suli', 'Human', 'Suli', ['Elemental Assault']), [], { answers: ['Water (cold)'] });
+  assert.equal(suli.asked[0].length, 4);
+  assert.ok(JSON.stringify(suli.me.conditions.find((c) => c.name === 'Elemental Assault')).includes('cold'));
+  refused(click([suli.me], 'Elemental Assault'), /./);
 
+  // Decompose burns only plants and wood within 5 feet.
+  const rot = use(makePc('rot', 'Human', 'Ardande', ['Moldersoul'], { classDC: 18 }), [bandit('Shrub', 3, 2, { traits: ['plant'] }), bandit('Guard', 2, 3)], { rolls: [dRoll(6, 5), d20Roll(6)] });
+  assert.ok(rot.who('Shrub').currentHp < 30);
+  assert.equal(rot.who('Guard').currentHp, 30);
 
+  // At one creature: only legal ones are offered, and a lone one is not asked about.
+  const mirror = makePc('mirror', 'Human', 'Reflection', ['Warped Reflection'], { classDC: 18 });
+  const near = bandit('Near', 4), far = bandit('Far', 11, 11);
+  const warped = use(mirror, [near, far], { rolls: [d20Roll(3)] });
+  assert.equal(warped.asked.length, 0);
+  assert.ok(warped.who('Near').conditions.some((c) => c.name === 'Frightened') && warped.who('Near').conditions.some((c) => c.name === 'Stupefied'));
+  const second = bandit('Second', 5);
+  assert.deepEqual(use(mirror, [near, second], { rolls: [d20Roll(3)], answers: ['Second'] }).asked, [['Near', 'Second']]);
+  assert.equal(use(mirror, [near, second], { rolls: [d20Roll(3)], target: 'Second' }).asked.length, 0, 'a selected creature is the target');
+  refused(click([mirror, far], 'Warped Reflection', { target: 'Far' }), /range|30 feet/i);
+
+  const odor = use(makePc('odor', 'Athamaru', 'Coral Athamaru', ['Emit Defensive Odor'], { classDC: 18 }), [bandit('Close', 3), near], { rolls: [dRoll(6, 4), dRoll(6, 4), d20Roll(8)] });
+  assert.ok(odor.who('Close').currentHp < 30, 'only the adjacent creature can be sprayed');
+
+  // Sudden Terror is a Demoralize: it both respects and leaves that immunity.
+  const poppet = makePc('poppet', 'Poppet', 'Tsukumogami Poppet', ['Sudden Terror'], { skills: { intimidation: 12 } });
+  const spooked = use(poppet, [near], { rolls: [d20Roll(12)] });
+  assert.equal(spooked.who('Near').conditions.find((c) => c.name === 'Frightened')?.value, 1);
+  assert.deepEqual(spooked.me.demoralizedTargetIds, ['Near']);
+  refused(click([{ ...poppet, demoralizedTargetIds: ['Near'] }, near], 'Sudden Terror', { target: 'Near' }), /immune to your Demoralize/);
+
+  const croak = use(makePc('croak', 'Tripkee', 'Windweb Tripkee', ['Terrifying Croak'], { skills: { intimidation: 12 } }), [near], { rolls: [d20Roll(12)] });
+  assert.ok(croak.who('Near').conditions.some((c) => c.name === 'Terrifying Croak'));
+
+  // The dance takes more creatures as Performance improves.
+  const dancer = (rank: number) => makePc('dancer', 'Wayang', 'Shadow of the Smith', ['Dance of the Mousedeer'], { skills: { performance: 12 }, skillRanks: { performance: rank } as Combatant['skillRanks'] });
+  const crowd = [near, second, bandit('Third', 4, 4)];
+  assert.equal(use(dancer(2), crowd, { rolls: [d20Roll(12)], answers: ['Third'] }).me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').length, 1);
+  const pair = use(dancer(4), crowd, { rolls: [d20Roll(12)], answers: ['Near', 'Third'] });
+  assert.deepEqual(pair.me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').map((c) => c.vsId).sort(), ['Near', 'Third']);
+  assert.equal(use(dancer(4), crowd, { rolls: [d20Roll(12)], answers: ['Near', 'Go'] }).me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').length, 1, 'the player may stop early');
+
+  // Leech-Clip offers only flails, against creatures in reach.
+  const hob = makePc('hob', 'Hobgoblin', 'Elfbane Hobgoblin', ['Leech-Clip'], { weapons: [makeWeapon(), makeWeapon({ id: 'w-flail', name: 'Flail', group: 'flail' })], heldWeaponHands: { 'w-main': 1, 'w-flail': 1 }, freeHands: 0 });
+  const clipped = use(hob, [bandit('Close', 3), near], { rolls: [d20Roll(15), 0.5] });
+  assert.equal(clipped.asked.length, 0);
+  assert.equal(clipped.me.actionsRemaining, 1);
+  assert.ok(clipped.who('Close').currentHp < 30);
+  refused(click([hob, near], 'Leech-Clip', { target: 'Near' }), /target in reach/);
+  assert.deepEqual([...FEAT_ACTION_OFFERS.map((r) => r.id)].filter((id) => !played.has(id)), [], 'every offered action is played here');
+
+  // Breaths: aimed on the map as their printed cone or line.
+  const profile = { damageType: 'fire', shape: 'cone', save: 'reflex', tradition: 'arcane' } as const;
+  const breather = (heritage: string, o: Partial<Combatant> = {}) => makePc('breather', heritage.includes('Kobold') ? 'Kobold' : 'Dragonet', heritage, [heritage.includes('Kobold') ? 'Kobold Breath' : 'Dragonet Breath'], { level: 3, classDC: 18, spellcasters: [], ...o });
+  const ahead = bandit('Ahead', 4), beside = bandit('Beside', 2, 4);
+  const breathe = (actor: Combatant, others: Combatant[], aim: { x: number; y: number }, rolls: number[], tiles = openTiles(), round = 1) => {
+    const aimed = click([actor, ...others], actor.feats![0].name, { tiles, round }), g = { ...geometryFor(tiles, actor.id).strike!, round, nowSeconds: 1000 + round * 6 };
+    assert.ok(aimed.aim, actor.feats![0].name + ' is aimed on the map: ' + aimed.log.join('; '));
+    const area = aimAreaAbility([actor, ...others], actor, aimed.aim, { aim }, g as Parameters<typeof aimAreaAbility>[4])!;
+    assert.ok(area.choice, area.issue);
+    const done = routePlayerSaveAbility(initialCombatantSnapshot([actor, ...others]), 'breath:' + round, actor.id, area.choice, g as Parameters<typeof aimAreaAbility>[4], seqRandom(rolls));
+    assert.equal(done.kind === 'native' && done.result.status, 'completed', JSON.stringify(done).slice(0, 500));
+    const state = done.kind === 'native' && done.result.status !== 'rejected' ? done.result.snapshot.state : [];
+    return { area, me: state.find((c) => c.id === actor.id)!, who: (id: string) => state.find((c) => c.id === id)! };
+  };
+  const low = [0.3];
+  const kobold = breathe(breather('Dragonscaled Kobold', { versatileChoices: { koboldBreathBenefactor: { ...profile } } }), [ahead, beside], { x: 4, y: 2 }, low);
+  assert.deepEqual(kobold.area.targetIds, ['Ahead'], 'the cone leaves out a creature that is only close by');
+  assert.ok(kobold.who('Ahead').currentHp < 30);
+  assert.equal(kobold.who('Beside').currentHp, 30);
+  assert.equal(kobold.me.actionsRemaining, 1);
+  const again = click([{ ...kobold.me, actionsRemaining: 3 }, ahead], 'Kobold Breath');
+  refused(again, /recharging/);
+  assert.equal(again.aim, undefined);
+  refused(click([breather('Dragonscaled Kobold'), ahead], 'Kobold Breath'), /benefactor/);
+  refused(click([breather('Homing Drake', { actionsRemaining: 1 }), ahead], 'Dragonet Breath'), /Not enough actions/);
+  refused(click([breather('Pearl Dragonet'), ahead], 'Dragonet Breath'), /luck/);
+
+  const homing = breathe(breather('Homing Drake'), [bandit('Line', 8), ahead, beside], { x: 8, y: 2 }, low);
+  assert.deepEqual([...homing.area.targetIds].sort(), ['Ahead', 'Line'], 'a 30-foot line');
+  const fey = breathe(breather('Fey Dragonet'), [ahead], { x: 4, y: 2 }, low);
+  assert.equal(fey.who('Ahead').conditions.find((c) => c.name === 'Stupefied')?.value, 1);
+  assert.equal(fey.who('Ahead').currentHp, 30);
+  const plain = breathe(breather('House Drake'), [ahead], { x: 4, y: 2 }, low);
+  const silver = breathe(breather('House Drake'), [bandit('Ahead', 4, 2, { weaknesses: [{ type: 'silver', value: 5 }] })], { x: 4, y: 2 }, low);
+  assert.equal(plain.who('Ahead').currentHp - silver.who('Ahead').currentHp, 5, 'it meets a weakness to silver');
+  const clock = { encounterId: encounter.id, round: 1 }, sea = openTiles();
+  for (const [k, t] of sea) sea.set(k, { ...t, terrain: 'water' } as GridTile);
+  const tidepool = breather('Tidepool Dragonet'), dry = ancestryBreath(tidepool, ancestryBreathIds[1], clock, openTiles());
+  assert.ok(typeof dry !== 'string' && dry.target.kind === 'area' && dry.target.shape === 'line' && dry.target.rangeFt === 15 && dry.damage[0].formula === '2d4');
+  const boiling = breathe(tidepool, [bandit('Diver', 6)], { x: 6, y: 2 }, [0.9, 0.05, 0.9, 0.9], sea);
+  assert.deepEqual(boiling.area.targetIds, ['Diver'], 'underwater it is a 20-foot cone');
+  assert.equal(boiling.who('Diver').currentHp, 19, 'a critical failure doubles 8, less the 5 that water resists');
+}

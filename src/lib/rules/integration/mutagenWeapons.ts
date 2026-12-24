@@ -7,6 +7,8 @@ import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 
 const prefix='mutagen-grant:';
 const spellPrefix='spell-strike:';
+/** The attacks of Howling Aspect last only as long as its condition. */
+const isAspect=(w:WeaponAttack)=>w.id.startsWith('howling-aspect-');
 const isMutagen=(w:WeaponAttack)=>w.id.startsWith(prefix);
 const isGrant=(w:WeaponAttack)=>isMutagen(w)||w.id.startsWith(spellPrefix);
 const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
@@ -102,6 +104,7 @@ export function grantedStrikeIssue(a:Combatant):string|undefined{
  * damage dice deliberately ignore handwrap striking runes. */
 export function reconcileMutagenWeapons(a:Combatant):Combatant{
  if(!Array.isArray(a.weapons))return a;
+ if(!a.conditions?.some(c=>c.name==='Howling Aspect')&&a.weapons.some(isAspect))a={...a,weapons:a.weapons.filter(w=>!isAspect(w))};
  // A battle form has only the Strikes it lists.
  if(a.battleForm)return a;
  const effect=bestialEffect(a.conditions??[]),strikes=liveEffectRules(a).some(r=>r.rule.key==='Strike')||improvesUnarmed(a);

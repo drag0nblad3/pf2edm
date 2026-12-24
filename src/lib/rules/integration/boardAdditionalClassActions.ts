@@ -13,6 +13,9 @@ import {overdriveRequest} from './inventorOverdriveAction';
 import {L4_CLASS_FEAT_ACTION_SPECS,l4ActionFeatId,type L4ActionSpec} from './l4ClassFeatActionSpecs';
 import {l4ActionIssue,l4ActionModes,l4ActionNeedsSquare,l4ActionTargets,l4ClassFeatRequest} from './l4ClassFeatActions';
 import {SOCIAL_STYLES,openingAllies,socialStyleWeapons} from './socialStyles';
+import {ancestryBreath,ancestryBreathIds} from './dragonbloodBreath';
+import {featActionIssue,featActionOffer,featActionRequest} from './featActionOffers';
+import type {Json} from '../core/contracts';
 import type {SocialChoice} from './nativeSocialChecks';
 import {demoralizeRequest,feintRequest,socialStyleAvailable} from './ordinaryTacticalActions';
 type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encounter'|'tileMap'|'lightSources'|'darknessZones'|'storedCombatants'|'setCombatants'|'pushLog'|'round'|'dispatchBoardTransaction'|'pilotSequence'|'setBoardChoice'|'startAreaAim'>;
@@ -76,9 +79,61 @@ function handleSocialStyle(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometr
     else setBoardChoice({title:feat.name+': '+target.name,options:options.map(o=>({label:o.label})),onPick:(i:number)=>send(options[i].choice)});
     return true;
 }
+/** Feat actions from the offer table, and ancestry breaths: ask for what is
+ * open, then dispatch. The action's own checks decide what is legal, and a
+ * refused use costs nothing. */
+function handleFeatActionOffer(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,round,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}:Ports):boolean{
+    const refuse=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:feat.name,detail}),sourceId=feat.publishedFeatSourceId;
+    if(sourceId&&ancestryBreathIds.includes(sourceId)){
+      const breath=ancestryBreath(actor,sourceId,{encounterId:encounter.id,round},tileMap);
+      if(typeof breath==='string')refuse(breath);
+      else if(actor.actionsRemaining<breath.actions)refuse('Not enough actions.');
+      else startAreaAim({kind:'ancestry-breath',sourceId});
+      return true;
+    }
+    const offer=featActionOffer(feat);
+    if(!offer)return false;
+    const geometry=boardStrikeGeometry(),choose:Choose=(title,labels,onPick)=>labels.length===1||!setBoardChoice?onPick(0):setBoardChoice({title,options:labels.map(label=>({label})),onPick});
+    const request=(targetIds:readonly string[],choices?:Record<string,Json>)=>featActionRequest('board:feat-action:'+(++pilotSequence.current),actor.id,offer,targetIds,choices);
+    const issue=(targetIds:readonly string[],choices?:Record<string,Json>)=>featActionIssue(state,featActionRequest('preview:feat-action',actor.id,offer,targetIds,choices),geometry);
+    const send=(targetIds:readonly string[],choices?:Record<string,Json>)=>{const refused=issue(targetIds,choices);if(refused)refuse(refused);else dispatchBoardTransaction(request(targetIds,choices),geometry);};
+    if(offer.target==='self'){
+      const options=offer.choice?.options.map(o=>({label:o.label,choices:{[offer.choice!.key]:o.value}}));
+      const refused=issue([],options?.[0].choices);
+      if(refused)refuse(refused);
+      else if(options)choose(offer.choice!.title,options.map(o=>o.label),i=>send([],options[i].choices));
+      else send([]);
+      return true;
+    }
+    const others=state.filter(c=>c.id!==actor.id&&!c.defeated);
+    if(offer.target==='strike'){
+      const uses=others.flatMap(t=>actor.weapons.map(w=>({t,w}))).filter(({t,w})=>!issue([t.id],{weaponId:w.id}));
+      const aimed=uses.filter(u=>u.t.id===selectedTarget?.id),open=aimed.length?aimed:uses;
+      if(!open.length){refuse(actor.actionsRemaining<2?'Not enough actions.':'No weapon that fits has a target in reach.');return true;}
+      choose(feat.name,open.map(u=>u.w.name+' at '+u.t.name),i=>send([open[i].t.id],{weaponId:open[i].w.id}));
+      return true;
+    }
+    const legal=others.filter(t=>!issue([t.id]));
+    if(!legal.length){refuse((selectedTarget?issue([selectedTarget.id]):undefined)??'No legal target.');return true;}
+    const most=offer.target==='creatures'?offer.most?.(actor)??1:1,chosen=legal.find(t=>t.id===selectedTarget?.id);
+    if(most===1||legal.length===1){
+      if(chosen)send([chosen.id]);
+      else choose(feat.name+': choose a target',legal.map(t=>t.name),i=>send([legal[i].id]));
+      return true;
+    }
+    // One creature at a time, until the player stops or the limit is reached.
+    const pick=(ids:readonly string[]):void=>{
+      const left=legal.filter(t=>!ids.includes(t.id));
+      if(ids.length>=most||!left.length||!setBoardChoice){send(ids.length?ids:[left[0].id]);return;}
+      setBoardChoice({title:feat.name+': '+(ids.length?ids.length+' of '+most+' chosen':'choose up to '+most),options:[...(ids.length?[{label:'Go'}]:[]),...left.map(t=>({label:t.name}))],
+        onPick:i=>{if(ids.length&&i===0)send(ids);else pick([...ids,left[i-(ids.length?1:0)].id]);}});
+    };
+    pick(chosen?[chosen.id]:[]);
+    return true;
+}
 /** Keep the board adapter separate from class mechanics and the large action dispatcher. */
 export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Combatant,ports:Ports):boolean {
-    if(handleSharedFeatAction(feat,activeCombatant,ports)||handleSocialStyle(feat,activeCombatant,ports))return true;
+    if(handleSharedFeatAction(feat,activeCombatant,ports)||handleSocialStyle(feat,activeCombatant,ports)||handleFeatActionOffer(feat,activeCombatant,ports))return true;
     const {boardStrikeGeometry,selectedTarget,encounter,tileMap,storedCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}=ports;
     if(feat.combatActionKey==='monk_strike'||monkStrikeIds.includes(feat.publishedFeatSourceId??'')){
       if(!selectedTarget)return true;

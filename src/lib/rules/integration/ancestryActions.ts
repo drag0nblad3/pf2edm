@@ -1332,6 +1332,8 @@ export function createSuddenTerrorHandler(geometry: StrikeGeometry | undefined):
       return 'Invalid Sudden Terror target';
     if (creatureDistanceFt(actor, target) > 30 || checkCreatureLine(actor, target, geometry.tileMap).blocked)
       return 'Sudden Terror target must be within 30 feet with clear line of effect';
+    if (actor.demoralizedTargetIds?.includes(target.id))
+      return `${target.name} is temporarily immune to your Demoralize`;
     if (sourceImmunityBlocks(target, SUDDEN_TERROR_IMMUNITY, actor.id, combatImmunityClock(geometry)))
       return `${target.name} is temporarily immune to your Sudden Terror`;
     return undefined;
@@ -1368,9 +1370,11 @@ export function createSuddenTerrorHandler(geometry: StrikeGeometry | undefined):
         (c) => c.id !== actor.id && !c.defeated && c.currentHp > 0 && !hasCondition(c, 'Blinded') &&
           (c.id === target.id || !checkCreatureLine(actor, c, geometry.tileMap).blocked),
       );
-      const changes: StateChange[] = witnesses.map((w) =>
-        sourceImmunityChange(`${i.occurrenceId}:immune:${w.id}`, suddenTerrorSource, actor.id, w.id, clock),
-      );
+      const changes: StateChange[] = [
+        ...witnesses.map((w) => sourceImmunityChange(`${i.occurrenceId}:immune:${w.id}`, suddenTerrorSource, actor.id, w.id, clock)),
+        // It is still a Demoralize, so the target can't be Demoralized again.
+        { id: `${i.occurrenceId}:demoralized`, type: 'ancestry.demoralize-record', entityId: actor.id, source: suddenTerrorSource, data: { targetId: target.id } },
+      ];
       const events: RuleEvent[] = [{
         id: `${i.occurrenceId}:check`,
         type: 'check.degree',
