@@ -1,3 +1,4 @@
+import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
 import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
@@ -696,9 +697,15 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       const cost=investigationCheckModifier(activeCombatant,target.id)>0||personOfInterestMarked(activeCombatant,target)?0:1;
       if(boardStrikeGeometry().strike?.turnOwnerId!==activeCombatant.id||activeCombatant.devisedRound===round||activeActionsRemaining<cost||!canPay(activeCombatant,cost)||combatActionRestrictions(activeCombatant,{id:'devise-stratagem',traits:['concentrate']}).length)return;
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked||getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones).state==='hidden')return;
-      const preRoll = rollD20();
       if(cost)spendActions(activeCombatant.id, cost);
-      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll,devisedTargetId:target.id,stratagemTargetId:target.id,devisedThisTurn:true,devisedRound:round,stratagemMode:activeCombatant.className?.toLowerCase()==='investigator'?'pending':'attack',stratagemUseInt:true } : c)));
+      if(ownsKnownWeaknesses(activeCombatant)){
+        // The Recall Knowledge check comes first; closing its dialog rolls the d20.
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,devisedRound:round,combatAssessmentOffer:{id:'known-weaknesses:'+target.id+':'+round,targetId:target.id,bonus:0,stratagem:true}}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:cost?'Devise a Stratagem (1◆)':'Devise a Stratagem (Free · Investigation)',detail:'Known Weaknesses: attempt to Recall Knowledge about '+target.name+' first.'});
+        return;
+      }
+      const preRoll = rollD20();
+      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? withStratagemRoll(c,target.id,preRoll,round) : c)));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: cost?'Devise a Stratagem (1◆)':'Devise a Stratagem (Free · Investigation)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
       dispatchBoardTransaction(exploitRequest('board:exploit:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());

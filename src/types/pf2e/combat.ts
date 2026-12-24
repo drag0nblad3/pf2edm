@@ -154,6 +154,7 @@ export type ConditionName =
   | 'Kin Hunter'
   | 'Avowed Insight'
   | 'Monster Hunter'
+  | 'Known Weaknesses'
   | 'Monster Warden'
   | 'Predictable!'
   | 'Gravity Weapon'
