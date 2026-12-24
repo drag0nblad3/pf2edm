@@ -28,13 +28,10 @@ export const NONCORE_MARTIAL_FEAT_SPECS = {
   plantBanner: { id: 'feats:xEeCaJsQeDtRAVk1', name: 'Plant Banner', level: 1, classes: ['commander'] },
   adaptiveStratagem: { id: 'feats:44pzixSVmRQiUoba', name: 'Adaptive Stratagem', level: 2, classes: ['commander'] },
   defensiveSwap: { id: 'feats:l3YdGb3S9f4dVdUz', name: 'Defensive Swap', level: 2, classes: ['commander'] },
-  guidingShot: { id: 'feats:3OHdjgDGn4yzMD9b', name: 'Guiding Shot', level: 2, classes: ['commander'] },
-  setUpStrike: { id: 'feats:f0fpsr8ZSNrWlfAt', name: 'Set-Up Strike', level: 2, classes: ['commander'] },
   tacticalExpansion: { id: 'feats:7CbjQCIEiGRp9Q2n', name: 'Tactical Expansion', level: 2, classes: ['commander'] },
   bannerTwirl: { id: 'feats:9L0iFYeSCMvrzme4', name: 'Banner Twirl', level: 4, classes: ['commander'] },
   bannersInspiration: { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", level: 4, classes: ['commander'] },
   observationalAnalysis: { id: 'feats:bYyou5TjkCmzoizu', name: 'Observational Analysis', level: 4, classes: ['commander'] },
-  unsteadyingStrike: { id: 'feats:1rbB6bYDqjR4gVTH', name: 'Unsteadying Strike', level: 4, classes: ['commander'] },
   // Exemplar (11)
   energizedSpark: { id: 'feats:9rHQn9Hn8JhY2e4V', name: 'Energized Spark', level: 1, classes: ['exemplar'] },
   twinStars: { id: 'feats:pJaJUmTrQkXW2s9G', name: 'Twin Stars', level: 1, classes: ['exemplar'] },
@@ -51,30 +48,22 @@ export const NONCORE_MARTIAL_FEAT_SPECS = {
   blastLock: { id: 'feats:XLoRtMn48f2KKvsu', name: 'Blast Lock', level: 1, classes: ['gunslinger'] },
   coverFire: { id: 'feats:IzkL60LlKzbKIhY1', name: 'Cover Fire', level: 1, classes: ['gunslinger'] },
   hitTheDirt: { id: 'feats:6LFBPpPPJjDq07fg', name: 'Hit the Dirt!', level: 1, classes: ['gunslinger'] },
-  swordAndPistol: { id: 'feats:dWbISC0di0r4oPCi', name: 'Sword and Pistol', level: 1, classes: ['gunslinger'] },
   bulletAndABroadside: { id: 'feats:Id6C7qTQ3EX4ui2o', name: 'Bullet and a Broadside', level: 2, classes: ['gunslinger'] },
   fakeOut: { id: 'feats:Stydu9VtrhQZFZxt', name: 'Fake Out', level: 2, classes: ['gunslinger'] },
-  pistolTwirl: { id: 'feats:A2EBy2L4acrehiAA', name: 'Pistol Twirl', level: 2, classes: ['gunslinger'] },
   riskyReload: { id: 'feats:BmAk6o14CutgnIOG', name: 'Risky Reload', level: 2, classes: ['gunslinger'] },
-  warningShot: { id: 'feats:XQEoKoFtq8n3wgA3', name: 'Warning Shot', level: 2, classes: ['gunslinger'] },
   alchemicalShot: { id: 'feats:Q1O4P1YIkCfeedHH', name: 'Alchemical Shot', level: 4, classes: ['gunslinger'] },
-  blackPowderBoost: { id: 'feats:vPZxFpq7XkRmE3Uc', name: 'Black Powder Boost', level: 4, classes: ['gunslinger'] },
   instantBackup: { id: 'feats:dC14a0DZqDBA9B8g', name: 'Instant Backup', level: 4, classes: ['gunslinger'] },
   ostentatiousReload: { id: 'feats:KU6nyh8DyQ7NoRQj', name: 'Ostentatious Reload', level: 4, classes: ['gunslinger'] },
   // Inventor (13)
   builtInTools: { id: 'feats:gFQFgREm3HaFx1mf', name: 'Built-In Tools', level: 1, classes: ['inventor'] },
-  explosiveLeap: { id: 'feats:UVsMJwHpQHjVZLTK', name: 'Explosive Leap', level: 1, classes: ['inventor'] },
   noNoICreatedYou: { id: 'feats:XHy9inDi3oGZNd43', name: 'No! No! I Created You!', level: 1, classes: ['inventor'] },
   prototypeCompanion: { id: 'feats:8zHsIubGREIrGfAA', name: 'Prototype Companion', level: 1, classes: ['inventor'] },
-  variableCore: { id: 'feats:4KkzwOu2OKYLKSXQ', name: 'Variable Core', level: 1, classes: ['inventor'] },
   collapseArmor: { id: 'feats:DFusBl7CyNkuDTRa', name: 'Collapse Armor', level: 2, classes: ['inventor'] },
   collapseConstruct: { id: 'feats:wKFQreilUASJkKzV', name: 'Collapse Construct', level: 2, classes: ['inventor'] },
   oilFire: { id: 'feats:cexPKeX0kBKGd2TR', name: 'Oil Fire', level: 2, classes: ['inventor'] },
-  wukongExtension: { id: 'feats:aJBnBvbwqxQRhNZF', name: 'Wukong Extension', level: 2, classes: ['inventor'] },
   dualFormWeapon: { id: 'feats:XWtNGOkMHcrdrRw8', name: 'Dual-Form Weapon', level: 4, classes: ['inventor'] },
   duoDragonKick: { id: 'feats:wOb5YGq1EcRn3lwl', name: 'Duo Dragon Kick', level: 4, classes: ['inventor'] },
   gadgetSpecialist: { id: 'feats:DQN7YC7s7T0pL6Aa', name: 'Gadget Specialist', level: 4, classes: ['inventor'] },
-  megatonStrike: { id: 'feats:BEqXsP6UqARzpEFD', name: 'Megaton Strike', level: 4, classes: ['inventor'] },
 } as const satisfies Record<string, ClassFeatSpec>;
 
 export type NonCoreMartialFeatKey = keyof typeof NONCORE_MARTIAL_FEAT_SPECS;
@@ -134,12 +123,6 @@ export function tacticalExpansionExtraTactics(actor: Combatant): number {
   return ownsNonCoreMartialFeat(actor, 'tacticalExpansion') ? 2 : 0;
 }
 
-export function settleSetUpStrike(state: readonly Combatant[], actorId: string, targetId: string, hit: boolean): Combatant[] {
-  const actor = state.find((c) => c.id === actorId);
-  if (!actor || !hit || !ownsNonCoreMartialFeat(actor, 'setUpStrike')) return [...state];
-  return settleCombatConditionGrants([...state], targetId, [{ name: 'Off-Guard', durationRounds: 1, expiresAt: 'start', expiresOnId: actorId }], { sourceId: NONCORE_MARTIAL_FEAT_SPECS.setUpStrike.id, applicationId: `sus:${actorId}:${targetId}` });
-}
-
 // --- Exemplar ---
 export function hurlAtTheHorizonRangeFt(actor: Combatant, baseRangeFt: number): number {
   if (!ownsNonCoreMartialFeat(actor, 'hurlAtTheHorizon')) return baseRangeFt;
@@ -168,12 +151,6 @@ export function fakeOutAidBonus(actor: Combatant, degree: DegreeOfSuccess): numb
 }
 
 // --- Inventor ---
-export function megatonStrikeExtraDice(actor: Combatant, unstable: boolean): number {
-  if (!ownsNonCoreMartialFeat(actor, 'megatonStrike')) return 0;
-  const base = actor.level >= 18 ? 3 : actor.level >= 10 ? 2 : 1;
-  return unstable ? base + 1 : base;
-}
-
 export function gadgetSpecialistDailyCount(actor: Combatant): number {
   if (!ownsNonCoreMartialFeat(actor, 'gadgetSpecialist')) return 0;
   return actor.level >= 14 ? 4 : actor.level >= 8 ? 3 : 2;
