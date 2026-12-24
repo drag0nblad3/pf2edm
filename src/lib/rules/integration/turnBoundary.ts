@@ -1,3 +1,4 @@
+import {actFromReflection,mirrorSpace} from '../effects/mirrorSelf';
 import {reconcileCreatedShield} from '../effects/createdArmor';
 import {reconcileApproachGrants} from './approachCompulsionLifecycle';
 import { renewPlantedBannerTempHp } from './classFeatsL4NonCoreMartial';
@@ -226,6 +227,9 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantGrindylowTurnReaction(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         c=reconcileCreatedShield(c);
+        // Whoever acts next deals with the nearer image, foe or friend.
+        const image=c.id===nextActor.id?undefined:mirrorSpace(c);
+        if(image&&creatureDistanceFt(nextActor,{...c,...image})<creatureDistanceFt(nextActor,c))c=actFromReflection(c);
         if(c.side!=='pc')return c.id===nextActor.id&&c.lastRideFt?{...c,lastRideFt:0}:c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,chargeStrike:undefined,quickTemperAvailable:false});
         c=reconcilePsychicUnconscious(c);

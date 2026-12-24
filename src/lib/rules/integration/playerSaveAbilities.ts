@@ -1,3 +1,5 @@
+import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
+import {l4ActionIssue} from './l4ClassFeatActions';
 import {areaCatches} from '../combat/areaGeometry';
 import {routeTimberStrike,type TimberStrikeChoice} from './nativeTimberStrike';
 import {routeTimberSentinel} from './nativeTimberSentinel';
@@ -81,6 +83,12 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   if(!at)return {...base,issue:'Tap a square to aim'};
   const open=validateSpellPoint(actor,{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},30,g.encounter,g.tileMap).ok;
   return open?{...base,cells:new Set([at.x+','+at.y]),choice:{kind:'timber-sentinel',aim:at}}:{...base,issue:'That square is out of range or blocked'};
+ }
+ if(ability.kind==='class-feat-burst'&&ability.actionId===MIRRORS_REFLECTION){
+  const base={label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',around:false,targetIds:[]};
+  if(!at)return {...base,issue:'Tap an empty space within 15 ft'};
+  const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,undefined,mode,g);
+  return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode}};
  }
  if(ability.kind==='class-feat-burst'){
   const base={label:'Spell Protection Array',actions:1,summary:'A 5-foot burst within 30 ft: +1 status to saves against magic',around:false,targetIds:[]};
