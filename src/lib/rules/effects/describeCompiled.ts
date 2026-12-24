@@ -157,6 +157,7 @@ const grants:Record<string,(g:Data)=>string|string[]>={
  'sense':g=>upper(words(g.sense)),
  'targeting':g=>'Within '+g.rangeFt+' ft you ignore concealment'.slice(0,g.ignoresConcealed?undefined:0)+', and the flat check to target hidden creatures is DC '+g.hiddenDC,
  'cover-reduction':g=>'Targets of your '+words(g.attack)+'s get '+g.value+' less AC from cover',
+ 'chosen-resistance':g=>'Resistance '+g.value+' to one of '+list(g.damageTypes,'or')+', fixed when it is made',
  'resistance':g=>'Resistance '+g.value+' to '+energy(g.damageType)+defends(g),
  'weakness':g=>'Weakness '+g.value+' to '+energy(g.damageType)+defends(g),
  'damage-defense':g=>upper(g.defense)+' '+g.value+' to '+energy(g.damageType)+defends(g),

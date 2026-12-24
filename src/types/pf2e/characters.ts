@@ -177,6 +177,8 @@ export interface ConsumableItem {
   mutagenSkillChoice?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillChoice;
   /** The bane creature type this oil was made for; fixed once recorded. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
+  /** The damage type this potion was made to resist; fixed once recorded. */
+  resists?: string;
   /** Exact published spell and fixed rank inscribed on an owned scroll. */
   scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
