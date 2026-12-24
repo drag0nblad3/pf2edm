@@ -104,7 +104,7 @@ import { dockhandSwigDefinition,dockhandLooseSwigDefinition } from './dockhandSw
 import { applyPoisonDefinition, poisonWeaponDefinition } from './injuryPoison';
 import {snareDefinitions} from './snares';
 import {activateAffixedDefinition} from './affixedArmorActivation';
-import { applyCoatingDefinition } from './itemCoating';
+import { applyCoatingDefinitions } from './itemCoating';
 import { activateAmmunitionDefinitions } from './ammunitionActivation';
 import { meddlingFuturesDefinition } from './meddlingFutures';
 import { personOfInterestDefinition } from './personOfInterest';
@@ -335,7 +335,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(dockhandSwigDefinition);
  registry.registerAction(applyPoisonDefinition);
  registry.registerAction(poisonWeaponDefinition);
- registry.registerAction(applyCoatingDefinition);
+ for(const d of applyCoatingDefinitions)registry.registerAction(d);
  for(const definition of activateAmmunitionDefinitions)registry.registerAction(definition);
  registry.registerAction(activateAffixedDefinition);
  registry.registerAction(meddlingFuturesDefinition);
