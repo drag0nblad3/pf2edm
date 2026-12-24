@@ -47,7 +47,7 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
  if(change.type!==STRIKE_FOLLOWUP||!b||!equal(change.source,b.definition.source)||!a||!t||!w||!b.weapon(a,w)||
     Object.keys(d).length!==(d.regenerationBound===true?7:6)+(d.innerFireDice===undefined?0:1)||!degrees.has(String(d.degree))||typeof d.renew!=='boolean'||
     typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice)||
-    a.defeated||a.currentHp<=0||t.defeated||t.currentHp<=0||t.side==='enemy'||a.zFt!==t.zFt||
+    a.defeated||a.currentHp<=0||t.defeated||t.currentHp<=0||t.side==='enemy'||
     a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||
     state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon')||
     creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||!withinCreatureReach(a,t,meleeReachFt(a,w)))throw Error('Invalid strike followup receipt');

@@ -52,7 +52,7 @@ export function timberInterception(state:readonly Combatant[],target:Combatant,i
  const total=packets.reduce((n,p)=>n+p.amount,0);
  if(!Number.isSafeInteger(total)||total<1)return;
  const entry=timberTrees(state).find(({owner,row,tree,ordinary})=>{
-  if(ordinary||owner.side!==target.side||tree.zFt!==target.zFt||row.duration.kind!=='turns'||row.duration.elapsedExpiresAtSeconds!==undefined&&e.nowSeconds!==undefined&&e.nowSeconds>=row.duration.elapsedExpiresAtSeconds)return false;
+  if(ordinary||owner.side!==target.side||row.duration.kind!=='turns'||row.duration.elapsedExpiresAtSeconds!==undefined&&e.nowSeconds!==undefined&&e.nowSeconds>=row.duration.elapsedExpiresAtSeconds)return false;
   const point={...target,x:tree.x,y:tree.y,zFt:tree.zFt,size:'Medium' as const,spaceSquares:1};
   return withinCreatureReach(target,point,5)&&!checkCreatureLine(target,point,tiles,5,true).blocked;
  });

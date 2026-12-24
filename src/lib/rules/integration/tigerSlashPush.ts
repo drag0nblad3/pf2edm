@@ -12,7 +12,7 @@ const source={id:TIGER_SLASH,kind:'feat',name:'Tiger Slash'} as const;
  * directly-away paths. Unavailable or ambiguous paths leave the target in place. */
 export function tigerPushDestination(state:readonly Combatant[],a:Combatant,t:Combatant,weaponId:string,g:StrikeGeometry){
  const w=a.weapons.find(w=>w.id===weaponId);
- if(!w||!monkStrikeAvailable(a,w,TIGER_SLASH_PUSH)||t.defeated||a.side===t.side||a.zFt!==t.zFt||
+ if(!w||!monkStrikeAvailable(a,w,TIGER_SLASH_PUSH)||t.defeated||a.side===t.side||
   g.turnOwnerId!==a.id||g.regeneration?.grants.length||!withinCreatureReach(a,t,meleeReachFt(a,w))||
   t.conditions.some(c=>['Flying','Climbing'].includes(c.name)))return;
  const dx=t.x-a.x,dy=t.y-a.y;
