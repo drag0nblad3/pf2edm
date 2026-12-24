@@ -261,7 +261,7 @@ function* plannedMonsterSaves(snapshot:RuleSnapshot<Combatant[]>,actorId:string,
  yield* between;
  yield* risky;
 }
-function midpoints(foes:readonly Combatant[]):{x:number;y:number}[]{
+export function midpoints(foes:readonly Combatant[]):{x:number;y:number}[]{
  const taken=new Set(foes.map(f=>f.x+','+f.y)),out:{x:number;y:number}[]=[];
  for(const [i,a] of foes.entries())for(const b of foes.slice(i+1)){
   const x=Math.round((a.x+b.x)/2),y=Math.round((a.y+b.y)/2),key=x+','+y;
@@ -274,22 +274,29 @@ function midpoints(foes:readonly Combatant[]):{x:number;y:number}[]{
  * actions left over still allow. None, when Strikes alone would do more: the
  * ability stays available for a later action or turn. A mindless creature
  * weighs nothing and uses the first that works on whoever is nearest. */
-export function choosePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry,known:Knowledge={}):ActionRequest|undefined{
+export const choosePublishedMonsterSave=(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry,known:Knowledge={}):ActionRequest|undefined=>
+ bestPublishedMonsterSave(snapshot,actorId,id,g,known)?.request;
+export function bestPublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry,known:Knowledge={}):{request:ActionRequest;turn:number}|undefined{
  const actor=snapshot.state.find(a=>a.id===actorId),plans=[...plannedMonsterSaves(snapshot,actorId,id,g)];
  if(!actor||!plans.length)return;
  const usable=(p:PlannedSave)=>previewReviewedSaveAbility(snapshot,p.d,p.request,g).allowed;
  // A spell sent through a weapon keeps its place ahead of both.
  const delivered=plans.find(p=>p.request.choices?.deliveryWeaponId&&usable(p));
- if(delivered)return delivered.request;
+ if(delivered)return {request:delivered.request,turn:Infinity};
  const told:Knowledge={difficulty:g.encounter.enemyDifficulty,round:g.round,...known};
- if(enemyAIProfile(actor,told.difficulty).sentience==='mindless')return plans.find(usable)?.request;
- const foes=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)),series=seriesWorth(actor,snapshot.state,g);
- const strikes=(actions:number)=>strikesWorth(actor,foes,actions,told,series);
+ if(enemyAIProfile(actor,told.difficulty).sentience==='mindless'){const first=plans.find(usable);return first&&{request:first.request,turn:0};}
+ const strikes=turnStrikes(actor,snapshot.state,g,told);
  const alone=strikes(actor.actionsRemaining);
- return plans.flatMap(p=>{
+ const best=plans.flatMap(p=>{
   const own=areaWorth(actor,p.reached,saveEffect(p.d),told)*(recharges(p.d)?1.1:1),turn=own+strikes(actor.actionsRemaining-p.d.actions);
   return own>0&&turn>=alone?[{p,turn}]:[];
- }).sort((a,b)=>b.turn-a.turn).find(c=>usable(c.p))?.p.request;
+ }).sort((a,b)=>b.turn-a.turn).find(c=>usable(c.p));
+ return best&&{request:best.p.request,turn:best.turn};
+}
+/** What a number of actions is worth to the creature if it only Strikes. */
+export function turnStrikes(actor:Combatant,state:readonly Combatant[],g:SaveAbilityGeometry,told:Knowledge):(actions:number)=>number{
+ const foes=state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)),series=seriesWorth(actor,state,g);
+ return actions=>strikesWorth(actor,foes,actions,told,series);
 }
 /** An ability that recharges is better used early: waiting wastes its clock. */
 const recharges=(d:ReviewedSaveAbility)=>d.frequency!=='unlimited'&&d.frequency.kind==='recharge';
