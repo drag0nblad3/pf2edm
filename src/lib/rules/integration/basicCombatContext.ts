@@ -80,6 +80,7 @@ import {WISP_DARK} from './wispVisibility';
 import {pairedActivityIds, pairedActionId} from './pairedActivities';
 import {STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE} from './atomicStrike';
 import {RESTORATIVE_STRIKE,strikeVariantIds} from './strikeVariants';
+import {CHANNEL_SMITE,channelSmiteSlot} from './vitalityRiders';
 import {isBespellAction} from './bespellStrikes';
 import {finisherIds,RETREATING_FINISHER,retreatStepChoice} from './swashbucklerFinishers';
 import {openingMoveProfile, openingMoveDestination} from './gunslingerOpeningMove';
@@ -155,6 +156,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(d.traits.action?.some(t=>t.id==='auditory')){
         facts['trait.canProduceRequiredSound']=!!a&&!cannotAct(a);
       }
+      if(d.traits.action?.some(t=>t.id==='flourish'))facts['trait.flourishAvailable']=!!a&&!a.flourishUsed;
       if(typeof r.choices?.mode==='string')facts['l4.mode']=r.choices.mode;
       if(a?.psychicPsyche?.activeTurns===2&&a.psychicPsyche.unleashedAtActions===a.actionsRemaining)facts['l4.afterUnleash']=true;
     }
@@ -295,6 +297,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     }
     if(moveActivity(d.id)){
       facts['activity.moveActivity']=r.choices?.moveActivity??null;
+      if(d.traits.action?.some(t=>t.id==='press')){
+        facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId;
+        facts['trait.affectedByMAP']=(actorFor(state,r.actorId)?.attacksThisTurn??0)>0;
+      }
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }
@@ -348,6 +354,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
       if(r.choices?.sharedAllyId!==undefined){
         if((d.id===STRIKE||d.id===RESTORATIVE_STRIKE)&&typeof r.choices.sharedAllyId==='string')facts['strike.sharedAllyId']=r.choices.sharedAllyId;
+        else facts['strike.invalidChoice']=true;
+      }
+      if(d.id===CHANNEL_SMITE||r.choices?.expendSlot!==undefined){
+        if(d.id===CHANNEL_SMITE&&channelSmiteSlot(actorFor(state,r.actorId),r.choices?.expendSlot))facts['strike.expendSlot']=r.choices!.expendSlot;
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.pressMove!==undefined){

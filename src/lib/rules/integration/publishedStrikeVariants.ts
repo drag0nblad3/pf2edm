@@ -4,17 +4,19 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {animistApparitions} from '../../animistApparitions';
 import {rangerPreyActive} from '../../playerRules';
 import {receivesVoidHealing} from '../../spellEffects';
-import {verifiedOwnedRecord} from '../imports/ownedRuleAdmission';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {ownedActivatedRules,type OwnedCheck} from '../imports/ownedCheckRules';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {StrikeDamageContributions} from './strikeContributions';
 import {PERFECT_FINISHER} from './swashbucklerFinishers';
+import {channelSmiteSlots} from './vitalityRiders';
 import type {StrikeVariant} from './strikeVariants';
 
 /** Feats that read "make a Strike" and publish what it gains behind a switch
  * the player sets in Foundry. Here using the action is the switch, so the
  * numbers come from the feat's own rules and nobody sets anything. A row
  * holds only what the text says and the rules leave out. */
+const SLAYERS_STRIKE='feats:jr2LYiMvjnTNhfMM';
 interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
@@ -75,6 +77,13 @@ const rows:readonly PublishedStrike[]=[
   rest:{onHit:(a,critical)=>[{name:'Stupefied',value:critical?3:2,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]}},
  {id:'feats:EDZ1MwbNM9EcdTsh',name:'Rip and Tear',cost:1,traits:['barbarian','druid'],needs:(a,t,w)=>formFollowUp(a,t,w,['piercing','slashing']),
   rest:{onHit:a=>[{name:'Persistent Damage',damageType:'bleed',damageFormula:a.level>=12?'2d6':'1d6',sourceId:a.id}]}},
+ // Cleric: the choice of slot travels with the request (vitalityRiders.ts).
+ {id:'feats:o5q9FBrPsAYqEl5w',name:'Channel Smite',cost:2,traits:['cleric','divine'],needs:(a,_t,w)=>w.isRanged?'Channel Smite is a melee Strike':!channelSmiteSlots(a).length?'You need a Heal or Harm spell to expend':undefined},
+ {id:'feats:0VOzclP73W0txuvF',name:'Ivy Playhouse Strike',cost:1,traits:['archetype','flourish'],needs:(_a,_t,w)=>w.isRanged?'Ivy Playhouse Strike is a melee Strike':undefined,
+  rest:{weapon:w=>has(w,'nonlethal')?w:{...w,traits:[...w.traits,'Nonlethal']},onHit:(a,_critical,turn)=>[{name:'Clumsy',value:1,sourceId:a.id,durationRounds:turn===a.id?2:1,expiresOnId:a.id,expiresAt:'end'}]}},
+ {id:SLAYERS_STRIKE,name:"Slayer's Strike",cost:2,traits:['archetype','flourish','occult','vitality'],needs:(_a,t)=>targetIs(t,'undead')?undefined:'The target must be undead',
+  rest:{attacks:2,damage:(a,w)=>({activatedDamage:[{category:'ordinary',damageType:'vitality',formula:(a.level>=18?3:a.level>=10?2:1)+'d'+w.damageDie}]}),
+   onHit:(a,_critical,_turn,w)=>[{name:"Slayer's Strike",sourceId:a.id,...(w?{weaponId:w.id}:{}),...untilYourNextTurn(a)}]}},
 ];
 const slugged=(s:string)=>s.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-');
 const checkOf=(w:WeaponAttack,t:Combatant):OwnedCheck=>({kind:'skill',statistic:'athletics',body:true,weapon:w,weaponDice:w.damageDice,targetTraits:t.traits??[],targetVoidHealing:receivesVoidHealing(t)});
@@ -112,11 +121,6 @@ export function publishedStrikeDamage(id:string,a:Combatant,t:Combatant,w:Weapon
  }
  return {...(out.damageModifiers.length?{damageModifiers:out.damageModifiers}:{}),...(out.activatedDamage.length?{activatedDamage:out.activatedDamage}:{}),...(out.extraDice?{extraDice:out.extraDice}:{})};
 }
-const owns=(a:Combatant,id:string)=>a.side==='pc'&&!a.masterCombatantId&&!!a.feats?.some(f=>{
- const found=verifiedOwnedRecord(a,f);
- // The inventory lists only feats with rules of their own; the others are known by their published id.
- return (found?!('code' in found)&&found.id===id:f.publishedFeatSourceId===id&&f.level<=a.level)&&(f.category==='Class'||f.category==='Archetype');
-});
 export const PUBLISHED_STRIKE_VARIANTS:readonly StrikeVariant[]=rows.map(row=>({id:row.id,source:{id:row.feat??row.id,kind:'feat',name:row.name},cost:row.cost,traits:['attack',...row.traits],flourish:row.traits.includes('flourish'),boardKey:row.boardKey,
-  issue:(a,t,w)=>owns(a,row.feat??row.id)?row.needs(a,t,w):'Acquired '+row.name+' required',
+  issue:(a,t,w)=>ownsPublishedFeat(a,row.feat??row.id)?row.needs(a,t,w):'Acquired '+row.name+' required',
   attackModifiers:(a,t,w)=>publishedStrikeAttack(row.feat??row.id,a,t,w),damage:(a,w,t)=>publishedStrikeDamage(row.feat??row.id,a,t,w),...row.rest}));
