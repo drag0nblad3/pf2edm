@@ -141,13 +141,24 @@ export function withinCreatureReach(a:Footprint,b:Footprint,reachFt:number):bool
   return near===0&&middle===2&&far===2;
 }
 export function footprintCenter(c:Footprint){const half=footprintWidth(c)/2;return {x:c.x+half,y:c.y+half};}
-/** Centers must be joined by a line crossing opposite target sides or corners. */
+/** Flanking: a line between the flankers' centers must cross opposite sides or
+ * corners of the target's space. The line may rise: top and bottom are sides too.
+ * A flanker taller than the target counts from the part of its space level with it. */
 export function oppositeSides(a:Footprint,b:Footprint,target:Footprint):boolean {
-  const p=footprintCenter(a),q=footprintCenter(b),n=footprintWidth(target),dx=q.x-p.x,dy=q.y-p.y;
-  const sides:{t:number;side:string}[]=[];
-  if(dx!==0)for(const [x,side] of [[target.x,'left'],[target.x+n,'right']] as const){const t=(x-p.x)/dx,y=p.y+t*dy;if(t>=0&&t<=1&&y>=target.y-1e-9&&y<=target.y+n+1e-9)sides.push({t,side});}
-  if(dy!==0)for(const [y,side] of [[target.y,'top'],[target.y+n,'bottom']] as const){const t=(y-p.y)/dy,x=p.x+t*dx;if(t>=0&&t<=1&&x>=target.x-1e-9&&x<=target.x+n+1e-9)sides.push({t,side});}
-  return sides.some(s=>sides.some(t=>Math.abs(s.t-t.t)>1e-9&&((s.side==='left'&&t.side==='right')||(s.side==='top'&&t.side==='bottom'))));
+  const n=footprintWidth(target),floor=(target.zFt??0)/5,middle=floor+n/2;
+  const center=(c:Footprint)=>{const low=(c.zFt??0)/5+0.5,high=low+footprintWidth(c)-1;return {...footprintCenter(c),z:Math.min(high,Math.max(low,middle))};};
+  const p=center(a),q=center(b),from=[p.x,p.y,p.z],to=[q.x,q.y,q.z],low=[target.x,target.y,floor];
+  // Up and down, a quarter of a square of leeway: a 5-foot ledge under one flanker does not spoil it.
+  const leeway=[1e-9,1e-9,0.25+1e-9],sides:{t:number;axis:number;far:boolean}[]=[];
+  for(let axis=0;axis<3;axis++){
+    const delta=to[axis]-from[axis];
+    if(Math.abs(delta)<1e-9)continue;
+    for(const far of [false,true]){
+      const t=(low[axis]+(far?n:0)-from[axis])/delta;
+      if(t>=0&&t<=1&&[0,1,2].every(o=>{if(o===axis)return true;const at=from[o]+t*(to[o]-from[o]);return at>=low[o]-leeway[o]&&at<=low[o]+n+leeway[o];}))sides.push({t,axis,far});
+    }
+  }
+  return sides.some(s=>!s.far&&sides.some(t=>t.far&&t.axis===s.axis&&Math.abs(s.t-t.t)>1e-9));
 }
 export function nearestLegalAnchor(c:Footprint&{id?:string},grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:Parameters<typeof canPlaceFootprint>[3],maxRadius=Math.max(grid.gridWidth,grid.gridHeight),includeOrigin=true):{x:number;y:number}|undefined {
   for(let r=includeOrigin?0:1;r<=maxRadius;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){

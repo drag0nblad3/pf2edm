@@ -130,6 +130,8 @@ export interface SpellEntry {
   targetCount?:SpellTargetCount;
   rangeFt: number;
   areaRadiusFt?: number;
+  /** A burst published as a cylinder: how tall it stands. */
+  areaHeightFt?: number;
   saveType?: SaveKey;
   isSpellAttack?: boolean;
   damageFormula?: string;
