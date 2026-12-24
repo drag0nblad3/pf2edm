@@ -219,6 +219,11 @@ export type ConditionName =
   | 'Deferred Condition'
   | 'Terrifying Resistance'
   | 'Consumable Effect'
+  /** A timed or Escape-bound effect of an item on a creature: its check modifiers
+   * or Speed penalty are all it does. */
+  | 'Item Effect'
+  /** Powder that gives an invisible creature away: 1 only hidden, 2 only concealed. */
+  | 'Clinging Powder'
   /** An oil on a weapon (weaponId) or on worn armor; sourceId names the oil. */
   | 'Item Coating'
   /** What a spellheart gives after a spell; sourceId names the heart, applicationId the carried item. */
@@ -269,6 +274,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** Ends as soon as the creature regains a Hit Point. */
+  endsWhenHealed?: true;
   /** The printed type of an Escape-bound Speed penalty; circumstance when absent. */
   speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */
@@ -468,6 +475,8 @@ export interface DarknessZone {
    * these tile keys conceal creatures in them and everything seen from them,
    * and leave light levels alone. */
   concealCells?: readonly string[];
+  /** Never brightens: dim light over darkness stays dark. */
+  reducesOnly?: true;
 }
 
 export interface EnemyAbility {

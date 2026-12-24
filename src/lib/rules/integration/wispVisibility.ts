@@ -60,7 +60,13 @@ export function settleWispSeek(actor:Combatant,observerId:string,degree:DegreeOf
 // as naturally invisible creatures, without inheriting the Wisp's Shock rule.
 export const spellInvisibleState=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Invisible'&&!!c.sourceId&&!!c.applicationId&&(c.value===1||c.value===2));
 export const invisibleState=(actor:Combatant)=>spellInvisibleState(actor)??wispDarkState(actor);
+/** Powder on an invisible creature: 1 leaves it only hidden, 2 only concealed. */
+export const clingingPowder=(actor:Combatant):number=>Math.max(0,...actor.conditions.filter(c=>c.name==='Clinging Powder').map(c=>c.value??1));
 export function invisibleUnseenFor(actor:Combatant,observer:Combatant):'hidden'|'undetected'|undefined{
+ const powder=clingingPowder(actor),seen=unpowdered(actor,observer);
+ return seen&&powder?powder===2?undefined:'hidden':seen;
+}
+function unpowdered(actor:Combatant,observer:Combatant):'hidden'|'undetected'|undefined{
  const invisible=spellInvisibleState(actor);
  if(!invisible)return wispUnseenFor(actor,observer);
  if(actor.id===observer.id||actor.conditions.some(c=>c.name==='Champion Revealing Light'||c.name==='Revealing Light'))return;

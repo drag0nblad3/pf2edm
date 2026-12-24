@@ -80,7 +80,8 @@ export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly 
  return actor.conditions.flatMap((c,index)=>{
    if(c.name==='Impaled'){return impalementGrantValid(c)?[{condition:c,index,dc:c.spellDC!}]:[];}
    // One hold can both slow and immobilize: it is a single Escape.
-   if(c.name==='Escape-bound Speed Penalty'&&actor.conditions.some(o=>sameEscapeHold(o,c)))return [];
+   const rank=(k:ConditionInstance,i:number)=>(k.name==='Escape-bound Speed Penalty'?1000:0)+i;
+   if(actor.conditions.some((o,i)=>sameEscapeHold(o,c)&&rank(o,i)<rank(c,index)))return [];
    if(c.escapeBound||c.name==='Escape-bound Speed Penalty')return validConditionRecoveryRiders(c)?[{condition:c,index,dc:c.spellDC!}]:[];
    if(!['Grabbed','Restrained','Immobilized'].includes(c.name)||linkedImpalementParent(c,actor.conditions))return [];
    const source=state.find(x=>x.id===c.sourceId&&(!x.defeated||!!c.internalContainment));

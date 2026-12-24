@@ -33,5 +33,5 @@ export function resolveStand(effects:readonly ConditionEffect[],completed:boolea
 export function resolveEscape(effects:readonly ConditionEffect[],applicationIds:readonly string[],degree:SaveDegree){
   if(degree==='failure'||degree==='criticalFailure')return {effects:[...effects],mayStride:false,escapeLockedThisTurn:degree==='criticalFailure'};
   const chosen=new Set(applicationIds);
-  return {effects:effects.filter(e=>!chosen.has(e.id)||!['grabbed','restrained','immobilized','escape-bound-speed-penalty'].includes(e.name)),mayStride:degree==='criticalSuccess',escapeLockedThisTurn:false};
+  return {effects:effects.filter(e=>!chosen.has(e.id)||!['grabbed','restrained','immobilized','escape-bound-speed-penalty','item-effect','slowed','persistent-damage'].includes(e.name)),mayStride:degree==='criticalSuccess',escapeLockedThisTurn:false};
 }
