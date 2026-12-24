@@ -4,7 +4,7 @@ import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombat
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import type * as CoreFixtures from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import {projectCombatReadState,hasLegacyDynamicEffects} from '../src/lib/rules/integration/combatReadProjection';
+import {projectCombatReadState} from '../src/lib/rules/integration/combatReadProjection';
 import {createPrototypeConstruct} from '../src/lib/rules/integration/constructCompanion';
 import {minionCommandRequest,CONSTRUCT_INNOVATION} from '../src/lib/rules/integration/minionCommand';
 import {classLevelFeatureRequirements} from '../src/lib/characterSourceFacts';
@@ -19,16 +19,13 @@ export function runExtendedStrikeCases({hero,enemy,sword,tileMap,geometry,blocke
  const raw=[actor,defender,source],initial=initialCombatantSnapshot(raw);
  const before=JSON.stringify(raw);
  const view=projectCombatReadState(raw,tileMap);
- assert.equal(hasLegacyDynamicEffects(raw),true);
  assert.equal(JSON.stringify(raw),before);
  assert.equal(view[0].conditions.some(k=>k.name==='Blessed'),true);
  assert.equal(view[1].conditions.some(k=>k.name==='Baned'),true);
  assert.equal(view[0].weapons[0].attackBonus,sword.attackBonus+1);
  assert.equal(view[0].weapons[0].damageDice,2);
  const r=strikeRequest('dynamic-read','hero','enemy','sword');
- const g={...geometry,strike:{...geometry.strike,legacyDynamicStrike:true}};
- const unavailable=previewBasicAction(initial,r,geometry);
- assert.ok(unavailable.route==='resolver'&&!unavailable.result.allowed);
+ const g=geometry;
  const done=dispatchCombatAction(initial,r,0,g,{next:()=>0.5});
  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
  const roll=done.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack');
@@ -39,9 +36,10 @@ export function runExtendedStrikeCases({hero,enemy,sword,tileMap,geometry,blocke
  assert.equal(done.snapshot.state[0].conditions.some(k=>k.name==='Blessed'),false);
  assert.equal(done.snapshot.state[1].conditions.some(k=>k.name==='Baned'),false);
  assert.deepEqual(dispatchCombatAction(done.snapshot,r,0,g,new SeededRandom(99)).snapshot,done.snapshot);
- const movement=moveRequest('not-strike','hero','step',0,1);
- const denied=previewBasicAction(initial,movement,g);
- assert.ok(denied.route==='resolver'&&!denied.result.allowed);
+ // Any other native action stays available beside the auras.
+ const free=[[1,1],[1,0],[0,1]].find(([x,y])=>!raw.some(c=>c.x===x&&c.y===y)&&Math.max(Math.abs(x-actor.x),Math.abs(y-actor.y))===1)!;
+ const step=previewBasicAction(initial,moveRequest('beside-auras','hero','step',free[0],free[1]),g);
+ assert.ok(step.route==='resolver'&&step.result.allowed,JSON.stringify(step));
  const baneGeometry={...g,strike:{...g.strike,turnOwnerId:'enemy'}};
  const bane=dispatchCombatAction(initial,strikeRequest('dynamic-bane','enemy','hero','sword'),0,baneGeometry,{next:()=>0.5});
  assert.ok(bane.route.route==='resolver'&&bane.route.result.status==='completed',JSON.stringify(bane.route));

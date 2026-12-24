@@ -116,7 +116,7 @@ function handIssue(a:Combatant,b:Binding,reloading:boolean){
     map[b.weaponId]!==b.hands||Object.values(map).reduce((sum,h)=>sum+h,0)+Number(a.shieldHeld)+(a.combatGrabHands??0)>2)return 'Exact current held weapon required';
  if(reloading&&b.hands===1&&availableHands(a)<1)return 'A free hand is required to reload';
 }
-export function publishedCarriedStrikeIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{encounter:CombatEncounterData;round:number;legacyDynamicStrike?:boolean}):string|undefined{
+export function publishedCarriedStrikeIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{encounter:CombatEncounterData;round:number}):string|undefined{
  if(standaloneExtraPhysicalId(a,w.id)){
   const pair=standalonePhysicalBinding(a);
   if(!pair||publishedPhysicalThrowPlacementIssue(a,pair,g.encounter))return 'Unbound additional physical weapon';
@@ -127,9 +127,9 @@ export function publishedCarriedStrikeIssue(a:Combatant,w:WeaponAttack,mode:stri
  }
  if(isPublishedPhysicalThrowId(w.id)){
   const pair=publishedPhysicalThrowBinding(a,w.id);
-  if(!pair||mode!=='ordinary'||actionId!=='basic:strike'||g.legacyDynamicStrike||publishedPhysicalThrowPlacementIssue(a,pair,g.encounter))return 'Unbound physical thrown Strike';
+  if(!pair||mode!=='ordinary'||actionId!=='basic:strike'||publishedPhysicalThrowPlacementIssue(a,pair,g.encounter))return 'Unbound physical thrown Strike';
  }
- if(a.side==='enemy'&&isPublishedReloadWeaponId(w.id)&&(!publishedReloadBinding(a,w.id)||mode!=='ordinary'||actionId!=='basic:strike'||g.legacyDynamicStrike||
+ if(a.side==='enemy'&&isPublishedReloadWeaponId(w.id)&&(!publishedReloadBinding(a,w.id)||mode!=='ordinary'||actionId!=='basic:strike'||
   publishedReloadStrikeIssue(a,w,{encounterId:g.encounter.id,round:g.round},g.encounter)))return 'Published ammunition or grip unavailable';
 }
 function stockIssue(a:Combatant,b:Binding,clock:AbilityClock){

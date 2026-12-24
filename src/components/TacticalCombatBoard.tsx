@@ -17,7 +17,6 @@ import {accompanist} from '../lib/rules/integration/familiarSupport';
 import type {GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {tryBoardObjectItem} from './boardObjectItems';
 import {createNativeDamageRoutes,resumeNativeBoardDamage} from './createNativeDamageRoutes';
-import {hasLegacyDynamicEffects} from '../lib/rules/integration/combatReadProjection';
 import {useTacticalBoardPresentationState} from './useTacticalBoardPresentationState';
 import {reviewedHorizontalFlightCells} from '../lib/rules/combat/reachability';
 import {battleMapFocus,battleMapPresentation} from '../lib/rules/integration/battleMapPresentation';
@@ -249,12 +248,11 @@ function useTacticalBoardController({
   };
 
   const {reviewedAuras,setReviewedAuras}=useBoardReviewedAuras(encounter,combatantSnapshot,setCombatantSnapshot,encounterRoundSeconds(trustedStartSeconds,round),!nativeRegeneration,setPilotError,encounterState.restoredAuras);
-  const boardStrikeGeometry=(allowDynamicStrike=false):GroundGeometry=>{
+  const boardStrikeGeometry=():GroundGeometry=>{
     const liveEncounter=projectLinkedCombatantEncounter(encounter,storedCombatants);
     const base:GroundGeometry={encounter:liveEncounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled:nativeRegeneration?false:hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
-    const dynamic=hasLegacyDynamicEffects(storedCombatants);
-    if(!turnOwner||(dynamic&&!allowDynamicStrike&&!nativeRegeneration))return base;
-    return {...base,strike:{encounter:liveEncounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,regeneration,...(reviewedAuras.applications.length?{reviewedAuras}:{}),...(dynamic?{legacyDynamicStrike:true}:{})}};
+    if(!turnOwner)return base;
+    return {...base,strike:{encounter:liveEncounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,regeneration,...(reviewedAuras.applications.length?{reviewedAuras}:{}),}};
   };
   const {canRaiseShield,raiseShield,canStand,standFree,stand}=useBoardConditionActions({activeCombatant,pendingReaction,pendingHeroReroll,battleOutcome,combatantSnapshot,setCombatantSnapshot,pilotSequence,setSpellshapeActive,nativeRegeneration,boardStrikeGeometry,dispatchBoardTransaction:(request,geometry)=>dispatchBoardTransaction(request,geometry)});
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
@@ -290,7 +288,7 @@ function useTacticalBoardController({
       publishTurnBoundary(resumeEndTurn(combatantSnapshot,combatPromptDecision(resolverPending,choiceId),turnGeometry(),resolverPending.revision,new SeededRandom(0)));
       return;
     }
-    const geometry=boardStrikeGeometry(resolverPending.actionId==='basic:strike');
+    const geometry=boardStrikeGeometry();
     if(!geometry.strike){setPilotError('Reaction geometry is unavailable. No changes have been committed.');return;}
     const decision=combatPromptDecision(resolverPending,choiceId);
     if(resumeNativeBoardDamage(combatantSnapshot,decision,geometry.strike,{pilotBusyRef,setPilotError,setCombatantSnapshot,setConsumablesUsedByPc}))return;

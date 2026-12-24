@@ -12,7 +12,7 @@ import {ancestryOpposedSkillDefenseModifiers} from '../../ancestrySaveRules';
 import {accompanist} from './familiarSupport';
 import {deceptiveTacticsFeatRank} from './commanderWarfareLore';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
-import {commanderBannerFearModifiers} from './commanderBannerAura';
+import {auraSaveModifiers} from './commanderBannerAura';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey, SaveKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, Json, RandomSource, RuleEvent, RuleIssue, StateChange, EventResolution } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
@@ -169,7 +169,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
         const skillDefense=ancestryOpposedSkillDefenseModifiers(target,policy.skill);
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,[...skillDefense,...(history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor,performanceDiversion):[]),...feyTrackerModifiers(target,actor.traits,history?.condition==='Diversion Alert'?'diversion':undefined)],policy.skill).dc:10+resolveEffectiveSave(target,policy.defense,[...skillDefense,...commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)]).total;
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,[...skillDefense,...(history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor,performanceDiversion):[]),...feyTrackerModifiers(target,actor.traits,history?.condition==='Diversion Alert'?'diversion':undefined)],policy.skill).dc:10+resolveEffectiveSave(target,policy.defense,[...skillDefense,...auraSaveModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)]).total;
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;

@@ -22,7 +22,7 @@ import {finisherIds,planFinisherAftermath} from './swashbucklerFinishers';
 import {applyStrikeChange} from './strikeChanges';
 
 export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[],skipSacrifice=false):PhaseResult{
- if(!skipSacrifice&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&input.targetId===plan.targetId&&!plan.splashFollowup&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&!plan.persistent.length&&!plan.orcFerocity&&!plan.nonlethal&&!plan.blockHardness&&!plan.magicShieldHardness&&!plan.phaseFamiliarResistance&&!plan.damageSource?.physicalDefenseAlternative){
+ if(!skipSacrifice&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&input.targetId===plan.targetId&&!plan.splashFollowup&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&!plan.persistent.length&&!plan.orcFerocity&&!plan.nonlethal&&!plan.blockHardness&&!plan.magicShieldHardness&&!plan.phaseFamiliarResistance&&!plan.damageSource?.physicalDefenseAlternative){
    const defender=target(state,plan.targetId);
    if(defender){
      const mitigated=resolveCombatDamageMitigation(state,defender,strikeDamageInput(plan,geometry.nowSeconds));
@@ -37,14 +37,14 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
  const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
  // A direct ordinary lethal Strike settles first. Then the shared reaction
  // driver offers corpse-space creation; the damage is not replayed.
- const death=geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&!geometry.ownedEntityStrikeActorId&&!input.activity&&!plan.splashFollowup&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&plan.targetId===input.targetId?ordinaryDeathEvent(state,done.state,input.instance,plan.targetId,plan.nonlethal===true):undefined;
+ const death=geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.ownedEntityStrikeActorId&&!input.activity&&!plan.splashFollowup&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&plan.targetId===input.targetId?ordinaryDeathEvent(state,done.state,input.instance,plan.targetId,plan.nonlethal===true):undefined;
  if(death){
   if(defensiveCandidates(done.state,death,geometry).length)return {status:'window',event:death,continuation:json({kind:'death-placement',input}),changes,events,trace:[]};
   events.push(death);
  }
  const next=reducedEnemyToZero(target(state,plan.targetId),target(done.state,plan.targetId))?youreNextWindow(done.state,input,geometry):undefined;
  if(next)return {status:'window',event:next,continuation:json({kind:'youre-next',input}),changes,events,trace:[]};
- if(geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&!geometry.regeneration?.grants.length&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&input.targetId===plan.targetId&&!plan.lifelinkOwnerId){
+ if(geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&input.targetId===plan.targetId&&!plan.lifelinkOwnerId){
   const receipt=done.events.find(e=>e.type==='damage.after'&&e.actionId===STRIKE&&e.actorId===input.instance.actorId&&e.targetIds[0]===plan.targetId&&Number(e.data.amount)>0);
   if(receipt){const trigger=event(input,'damage.after',{window:'dutiful-retaliation',responsePolicy:'first-accepted',amount:receipt.data.amount});
    if(defensiveCandidates(done.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[]};
@@ -63,21 +63,21 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
  return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):finishAllyAttackResponse(done.state,input,geometry,changes,events);
 }
 export function cleverGambitWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,settled:readonly RuleEvent[]):RuleEvent|undefined{
- if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||geometry.ownedEntityStrikeActorId||input.instance.mode!=='ordinary')return;
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.ownedEntityStrikeActorId||input.instance.mode!=='ordinary')return;
  const receipt=settled.find(e=>e.type==='damage.after'&&e.actorId===input.instance.actorId&&e.targetIds[0]===input.targetId&&Number(e.data.amount)>0);
  if(!receipt)return;
  const trigger=event(input,'damage.after',{window:CLEVER_GAMBIT_WINDOW,responsePolicy:'first-accepted',amount:receipt.data.amount});
  return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
 }
 export function rapidResponseWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry):RuleEvent|undefined{
- if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||input.instance.actionId!==STRIKE)return;
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||input.instance.actionId!==STRIKE)return;
  const trigger=event(input,'creature.defeated',{window:RAPID_RESPONSE_WINDOW,responsePolicy:'first-accepted'});
  return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
 }
 /** You're Next: the striker's own reaction after reducing an enemy to 0 HP.
  * Ordinary root Strikes only, like the corpse-space window above. */
 export function youreNextWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry):RuleEvent|undefined{
- if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||geometry.ownedEntityStrikeActorId||input.activity||input.instance.mode!=='ordinary'||input.instance.actionId!==STRIKE&&!finisherIds.includes(input.instance.actionId))return;
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.ownedEntityStrikeActorId||input.activity||input.instance.mode!=='ordinary'||input.instance.actionId!==STRIKE&&!finisherIds.includes(input.instance.actionId))return;
  const trigger=event(input,'creature.defeated',{window:YOURE_NEXT_WINDOW,responsePolicy:'first-accepted'});
  return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
 }
@@ -88,7 +88,7 @@ export function finishAllyAttackResponse(state:readonly Combatant[],input:Strike
  const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource,true);
  if(expiry.length){state=expiry.reduce((s,c)=>applyStrikeChange(s,c,geometry.regeneration,geometry.encounter.id,geometry),[...state]);changes=[...changes,...expiry];}
  const carry=collected?{collected}:{};
- if(geometry.defensiveWindows&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&!geometry.ownedEntityStrikeActorId&&!!input.weaponId&&
+ if(geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&!geometry.ownedEntityStrikeActorId&&!!input.weaponId&&
     (input.instance.mode==='ordinary'||input.instance.mode==='subordinate'&&!!input.instance.parentId)){
   const trigger=event(input,'check.after',{window:'ally-attacked',responsePolicy:'first-accepted'});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[],...carry};
@@ -96,7 +96,7 @@ export function finishAllyAttackResponse(state:readonly Combatant[],input:Strike
  return {status:'finished',changes,events,trace:[],...carry};
 }
 export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipIntercept=false,skipChampion=false):PhaseResult{
- if(!skipIntercept&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.persistent.length&&!plan.boneArmor&&!plan.splashFollowup&&!plan.damageSource?.physicalDefenseAlternative&&rawGuardianRedirectPackets(plan.packets,true)){
+ if(!skipIntercept&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.persistent.length&&!plan.boneArmor&&!plan.splashFollowup&&!plan.damageSource?.physicalDefenseAlternative&&rawGuardianRedirectPackets(plan.packets,true)){
   const original=target(state,plan.targetId)!;
   const damage=resolveCombatDamageMitigation(state,original,strikeDamageInput(plan,geometry.nowSeconds));
   const trigger=event(input,'damage.before',{window:'redirect',responsePolicy:'first-accepted',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0),...(!plan.affliction&&!plan.saveRider&&damage.total>0?{speakerPrivilegeEligible:true}:{})});

@@ -37,7 +37,7 @@ import {commanderTacticIds, commanderPrepared, commanderTacticBannerReady} from 
 import {hasRagingIntimidation} from '../../playerBarbarianRules';
 import {ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {WEAPON_PARRY} from '../traits/weaponParry';
-import {projectCombatReadState} from './combatReadProjection';
+import {projectSpellAuras} from './combatReadProjection';
 import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
 import {FLING_MAGIC, DRINK_CHALICE} from './thaumaturgeActions';
 import {combatStanceActionIds, combatStancePlan} from './classStanceActions';
@@ -400,7 +400,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         }
       }
     }
-    const readState=geometry?.strike?.legacyDynamicStrike&&d.id===STRIKE?projectCombatReadState(state,geometry.strike.tileMap):state;
+    const readState=geometry?.strike?projectSpellAuras(state,geometry.strike.tileMap):state;
     const actor=actorFor(readState,r.actorId);
     if(d.id===RAISE_SHIELD&&actor)facts['shield.hefty-cost']=raiseShieldActionCost(actor)===2;
     const selectedTarget=r.targetIds.length===1?actorFor(readState,r.targetIds[0]):undefined;

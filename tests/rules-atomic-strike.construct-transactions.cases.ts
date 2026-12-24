@@ -12,7 +12,7 @@ import {PINCER_ATTACK,pincerStepOptions} from '../src/lib/rules/integration/comm
 import {pincerAttackOffGuard,pincerCheckpointIssue} from '../src/lib/rules/integration/commanderTacticAuthority';
 import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
-import {commanderBannerFearModifiers} from '../src/lib/rules/integration/commanderBannerAura';
+import {auraSaveModifiers} from '../src/lib/rules/integration/commanderBannerAura';
 import {resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
 import {DEFENSIVE_RETREAT,defensiveRetreatOptions} from '../src/lib/rules/integration/commanderTactics';
 import {COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
