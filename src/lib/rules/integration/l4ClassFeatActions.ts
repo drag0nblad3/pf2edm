@@ -72,6 +72,8 @@ import { MORTAL_VOW } from './bespellStrikes';
 import { availableHands, equipWeapon } from '../../playerEquipmentRules';
 import { commanderBannerReady } from './commanderBanner';
 import { THERMAL_NIMBUS_SOURCE, markThermalNimbus } from './kineticistAuraJunctions';
+import { HARDWOOD_ARMOR, canCreateShield, createdArmor, endCreatedArmor, freeForImpulses, growArmor } from '../effects/createdArmor';
+import { actorVerifiedArmorClassBasis } from './stagedEquipmentModifiers';
 import { THOUSAND_VISIONS_SOURCE, thousandVisionsActive } from '../combat/classFeatPassives';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
@@ -610,6 +612,24 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(acquiredClassFeat(r.actor, 'kineticist', 'thermal nimbus', 4), 'Thermal Nimbus is not acquired');
       need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
       return markThermalNimbus(enterFeatStance(r), r.actor.id, r.mode as 'fire' | 'cold');
+    },
+  },
+  [HARDWOOD_ARMOR]: {
+    modes: (r) => [...(canCreateShield(r.actor, HARDWOOD_ARMOR) ? [{ key: 'shield', label: 'Armor and a wooden shield' }] : []), { key: 'armor', label: 'Armor only' }],
+    run(r) {
+      need(acquiredClassFeat(r.actor, 'kineticist', 'hardwood armor', 1), 'Hardwood Armor is not acquired');
+      need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
+      need(freeForImpulses(r.actor), 'Impulses need a free hand');
+      need(!r.actor.battleForm && actorVerifiedArmorClassBasis(r.actor)?.unarmoredRank !== undefined, 'Your own armor statistics are not known here');
+      need(r.mode !== 'shield' || canCreateShield(r.actor, HARDWOOD_ARMOR), 'The shield needs a free hand');
+      r.note({ detail: `+3 item bonus to AC (Dexterity up to +2) for 10 minutes${r.mode === 'shield' ? ', and a wooden shield you can Raise and Shield Block with' : ''}` });
+      return patch(r.state, r.actor.id, (c) => growArmor(c, HARDWOOD_ARMOR, r.mode === 'shield', r.g.nowSeconds));
+    },
+  },
+  [HARDWOOD_ARMOR + ':dismiss']: {
+    run(r) {
+      need(createdArmor(r.actor)?.sourceId === HARDWOOD_ARMOR, 'Hardwood Armor is not active');
+      return patch(r.state, r.actor.id, (c) => endCreatedArmor(c));
     },
   },
   [HELLBREAKERS_RESOLVE]: {

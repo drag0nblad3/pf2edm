@@ -56,7 +56,7 @@ function outcomes(table:Data,ds:readonly unknown[]):string[]{
 function area(t:Data):string{
  if(t.kind!=='area')return (t.upTo?'Up to '+t.upTo+' creatures':'1 creature')+' within '+t.rangeFt+' ft';
  const away=t.shape==='burst'||t.rangeFt>t.sizeFt;
- return t.sizeFt+'-foot '+t.shape+(away?' within '+t.rangeFt+' ft':'')+(t.includeOrigin&&t.shape!=='burst'?', including its own space':'');
+ return (t.secondRow?'10-foot-wide, ':'')+t.sizeFt+'-foot '+t.shape+(away?' within '+t.rangeFt+' ft':'')+(t.includeOrigin&&t.shape!=='burst'?', including its own space':'');
 }
 function limits(m:Data):string{
  return [m.livingOnly&&'living creatures only',m.hostileOnly&&'enemies only',m.groundedOnly&&'creatures on the ground only',m.sharesSpace&&'creatures in its own space only',
@@ -82,6 +82,7 @@ export function saveLines(m:Data):string[]{
   m.exposure&&(m.exposure.anyResult?'Then its own affliction, whatever the save':'A failed save also brings its own affliction')+((name?:string)=>name?': '+name:'')(findCompiledEntry(m.exposure.sourceItemId)?.actions[0]?.source.name),
   m.reducedSizeFt&&m.reducedSizeFt+' ft while it has lost segments',
   ...(m.damageByActions??[]).map((ds:Data,i:number)=>plural(i+1,'action')+': '+damage(ds)),
+  m.clearsArea&&'Whoever fails is also pushed out of the area',
   m.leaves&&'Leaves '+(m.leaves.terrain==='concealment'?'concealment':m.leaves.terrain+' terrain')+' for '+(m.leaves.rounds==='recharge'?'as long as it recharges':spanText(m.leaves.rounds*6)),
   m.immunity&&immunity(m.immunity),
   m.recovered&&'Recovering from '+m.recovered+' also ends in immunity'+(m.family?' to every '+m.family+' aura':''),

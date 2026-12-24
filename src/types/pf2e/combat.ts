@@ -221,6 +221,7 @@ export type ConditionName =
   | 'Deferred Condition'
   | 'Terrifying Resistance'
   | 'Consumable Effect'
+  | 'Created Armor'
   /** A timed or Escape-bound effect of an item on a creature: its check modifiers
    * or Speed penalty are all it does. */
   | 'Item Effect'

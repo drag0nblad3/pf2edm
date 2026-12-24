@@ -1,7 +1,7 @@
 import {traitDamageSource} from '../imports/monsterDamageDefenses';
 import {grantTemporaryImmunity} from '../effects/temporaryImmunity';
 import { withMentalEffectSave, withCounteractOrigin } from '../effects/effectSaveOrigin';
-import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
+import {settlePushOutOfArea,settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
 import {EXTRACT_ELEMENT,extractedImpulseDefense,settleExtractElement} from './kineticistExtractElement';
 import {avoidsSaveDamage,scaleDamageRoll} from '../resolution/damage';
@@ -22,6 +22,7 @@ import {commanderBannerFearModifiers} from './commanderBannerAura';
 import {movementSaveContext} from './deadweightMutagenRules';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {checkCreatureLine} from '../combat/visibility';
+import {resolveSpellArea} from './spellTargeting';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {effectiveSpellRank} from './spellChecks';
 import {applyDegreeAdjustments} from '../resolution/checks';
@@ -84,6 +85,11 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
   const brake=!!windows&&trial.status==='moved'&&!!origin&&!!target&&bladeBrakeEligible(next,origin,target,g.tileMap)&&
    windows.offerReaction(targetId,BLADE_BRAKE,targetId,'movement.leave',{window:'blade-brake',feet:forced.feet});
   next=(brake?settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,{bladeBrake:true}):trial).state;
+ }
+ if(isOwnedSaveAbility(d)&&d.clearsArea&&degree==='failure'&&d.target.kind==='area'){
+  const origin=next.find(c=>c.id===r.actorId),{aimX:x,aimY:y}=r.choices??{};
+  const area=origin&&typeof x==='number'&&typeof y==='number'?resolveSpellArea({targetType:'aoeLine',rangeFt:d.target.rangeFt,areaRadiusFt:d.target.sizeFt,secondRow:d.target.secondRow},origin,{x,y},d.target.rangeFt,g.encounter,g.tileMap):undefined;
+  if(area)next=settlePushOutOfArea(next,targetId,area.cells,g.encounter,g.tileMap).state;
  }
  return {...transition,state:next,outcome,affliction};
 }
