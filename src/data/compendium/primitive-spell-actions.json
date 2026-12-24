@@ -127215,6 +127215,701 @@
    "rangeText": "touch"
   },
   {
+   "sourceId": "spells:0JWyMwVnLxX9CDYQ",
+   "sourceFingerprint": "4fce3fc47cae4a2f68a7ad14078bb14870a7e5b459a205ea4af4c5329c282dd0",
+   "name": "Rouse Skeletons",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 3,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:0JWyMwVnLxX9CDYQ",
+        "rank": 3
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "2d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:0JWyMwVnLxX9CDYQ",
+        "rank": 4
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "2d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:0JWyMwVnLxX9CDYQ",
+        "rank": 5
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "3d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:0JWyMwVnLxX9CDYQ",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "3d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:0JWyMwVnLxX9CDYQ",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "4d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:0JWyMwVnLxX9CDYQ",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "4d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:0JWyMwVnLxX9CDYQ",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "5d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:0JWyMwVnLxX9CDYQ",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "5d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "slashing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 10
+   },
+   "areaTerrain": true,
+   "areaTerrainDamage": true,
+   "areaGroundedOnly": true
+  },
+  {
    "sourceId": "spells:23cv1p49NFd0Onng",
    "sourceFingerprint": "253385163d185732f6ec297483049c6a0e287d2280ff0e8f5994f8381c90efad",
    "name": "Ash Cloud",
@@ -131569,6 +132264,453 @@
    }
   },
   {
+   "sourceId": "spells:7idCEYHnPpVNL9vX",
+   "sourceFingerprint": "74675307dc3bf3b1b2416d1d8b89342683a9847b4139158fb67eee2427e2372f",
+   "name": "Phantom Orchestra",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 6,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "air",
+    "concentrate",
+    "manipulate",
+    "sonic"
+   ],
+   "traditions": [
+    "arcane",
+    "occult",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:7idCEYHnPpVNL9vX",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "8d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:7idCEYHnPpVNL9vX",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "9d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:7idCEYHnPpVNL9vX",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "10d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:7idCEYHnPpVNL9vX",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "11d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:7idCEYHnPpVNL9vX",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "12d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "sonic",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 10
+   },
+   "areaTerrain": true,
+   "areaTerrainDamage": true
+  },
+  {
    "sourceId": "spells:8TQiFzGf4feoHeH0",
    "sourceFingerprint": "a013a6ad7022804209170b791bd2b6351fef0b4363552f946ff265c3f0e4af8e",
    "name": "Chilling Spray",
@@ -133089,6 +134231,148 @@
     "type": "line",
     "value": 120
    }
+  },
+  {
+   "sourceId": "spells:9AZEObUdLI2fwmPl",
+   "sourceFingerprint": "a87f61e66409984082292a058f1791f61e530c27fe66937751f51b2567a07e65",
+   "name": "Freezing Rain",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 5,
+   "cost": 3,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "cold",
+    "concentrate",
+    "manipulate",
+    "water"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:9AZEObUdLI2fwmPl",
+        "rank": 5
+       },
+       "duration": {
+        "sustained": true,
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:9AZEObUdLI2fwmPl",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:9AZEObUdLI2fwmPl",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:9AZEObUdLI2fwmPl",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:9AZEObUdLI2fwmPl",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:9AZEObUdLI2fwmPl",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "manualFollowups": [
+    "It can extinguish non-magical fires."
+   ]
   },
   {
    "sourceId": "spells:B4p4cD9Q71mHTpOP",
@@ -149805,6 +151089,827 @@
    ]
   },
   {
+   "sourceId": "spells:Z4X5whSqSvgiiJ05",
+   "sourceFingerprint": "47b6b9fb848a771fa1e382a8ef315e4fc395aef4eb57fbb795d43cbb19aa0304",
+   "name": "Ancestral Winds",
+   "publication": "Pathfinder #209: Destroyer's Doom",
+   "baseRank": 5,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "emotion",
+    "fear",
+    "manipulate",
+    "mental",
+    "void"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Z4X5whSqSvgiiJ05",
+        "rank": 5
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d6",
+        "1d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Z4X5whSqSvgiiJ05",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d6",
+        "1d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Z4X5whSqSvgiiJ05",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d6",
+        "1d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Z4X5whSqSvgiiJ05",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d6",
+        "1d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Z4X5whSqSvgiiJ05",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d6",
+        "1d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Z4X5whSqSvgiiJ05",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d6",
+        "1d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "void",
+            "mental"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "areaTerrainDamage": true,
+   "areaSparesNonliving": true
+  },
+  {
    "sourceId": "spells:ZW8ovbu1etdfMre3",
    "sourceFingerprint": "627aad94c6ecb13f517009938d539db29814d4325d161f6088919ba3884e5d22",
    "name": "Acid Storm",
@@ -152116,6 +154221,743 @@
     "value": 20
    },
    "areaRecipients": "enemies"
+  },
+  {
+   "sourceId": "spells:hghGRzOSzEl4UXdS",
+   "sourceFingerprint": "dba91ff5f915b511b738d84f817288f92b5dc8a576bb46d2f70a57011cc1549c",
+   "name": "Invoke Spirits",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 5,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "emotion",
+    "fear",
+    "manipulate",
+    "mental",
+    "void"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:hghGRzOSzEl4UXdS",
+        "rank": 5
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d4",
+        "2d4"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+           "name": "Fleeing",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:hghGRzOSzEl4UXdS",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d4",
+        "2d4"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+           "name": "Fleeing",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:hghGRzOSzEl4UXdS",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "3d4",
+        "3d4"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+           "name": "Fleeing",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:hghGRzOSzEl4UXdS",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "3d4",
+        "3d4"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+           "name": "Fleeing",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:hghGRzOSzEl4UXdS",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d4",
+        "4d4"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+           "name": "Fleeing",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:hghGRzOSzEl4UXdS",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d4",
+        "4d4"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+           "name": "Fleeing",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "mental",
+            "void"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 10
+   },
+   "areaTerrain": true,
+   "areaTerrainDamage": true,
+   "areaSparesNonliving": true
   },
   {
    "sourceId": "spells:jBGAYmR0BkkbpJvG",
@@ -155060,10 +157902,7 @@
     "value": 20
    },
    "areaTerrain": true,
-   "delayedAreaSaves": true,
-   "manualFollowups": [
-    "You can Sustain the spell once per round to move the fog up to 10 feet."
-   ]
+   "delayedAreaSaves": true
   },
   {
    "sourceId": "spells:rnNGALRtsjspFTws",

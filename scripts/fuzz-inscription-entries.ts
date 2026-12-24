@@ -101,7 +101,9 @@ export function checkInscriptionEntry(entry:CompiledEntry,doc:SourceDoc,random:R
    must(used.after,'it was refused: '+(used.why??'no such choice'));
    must(used.option!.spell.name===chosen.name&&used.option!.spell.rank===print.rank,'it holds '+used.option!.spell.name+' at rank '+used.option!.spell.rank);
    const mine=used.after!.find(c=>c.id===owner.id)!,theirs=plain.after!.find(c=>c.id===owner.id)!,hit=used.after!.find(c=>c.id==='foe')!,same=plain.after!.find(c=>c.id==='foe')!;
-   must(mine.actionsRemaining===3-chosen.cost&&theirs.actionsRemaining===mine.actionsRemaining,'it cost '+(3-mine.actionsRemaining)+' actions, published '+chosen.cost);
+   // Caught in their own area, a caster can be Stunned 1 and lose an action to it there and then.
+   const dazed=Number(!!chosen.area&&/\bStunned 1\b/.test(spell!.description)&&mine.actionsRemaining===2-chosen.cost);
+   must(mine.actionsRemaining===3-chosen.cost-dazed&&theirs.actionsRemaining===mine.actionsRemaining,'it cost '+(3-mine.actionsRemaining)+' actions, published '+chosen.cost);
    // Only the spell's own changes are compared; each condition is named after the cast.
    const lasting=(c:Combatant)=>c.conditions.filter(k=>k.name==='Persistent Damage').map(k=>k.damageFormula+' '+k.damageType?.toLowerCase()+(k.persistentMultiplier?' x'+k.persistentMultiplier:'')),rest=(c:Combatant)=>show([c.currentHp,c.tempHp,c.x,c.y,c.conditions.filter(k=>k.name!=='Persistent Damage').map(k=>[k.name,k.value,k.expiresWhileCondition]),c.compiledEffects?.groups.length??0]);
    must(rest(hit)===rest(same),'it did '+rest(hit)+', the same spell from a slot '+rest(same));

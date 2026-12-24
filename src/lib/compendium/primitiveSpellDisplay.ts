@@ -64,9 +64,9 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
 /** Whom an area leaves out although they stand in it. */
-export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean}{
- const row=spell.ruleStatus==='custom'?undefined:programs.records.find(r=>(r.areaRecipients==='enemies'||r.areaGroundedOnly===true)&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook);
- return {enemiesOnly:row?.areaRecipients==='enemies',groundedOnly:row?.areaGroundedOnly===true};
+export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean;livingOnly:boolean}{
+ const row=spell.ruleStatus==='custom'?undefined:programs.records.find(r=>(r.areaRecipients==='enemies'||r.areaGroundedOnly===true||r.areaSparesNonliving===true)&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook);
+ return {enemiesOnly:row?.areaRecipients==='enemies',groundedOnly:row?.areaGroundedOnly===true,livingOnly:row?.areaSparesNonliving===true};
 }
 type SizedRow={readonly baseRank:number;readonly rangeFt:number;readonly area:{readonly type:string;readonly value:number};readonly areaHeightening?:{readonly rank:number;readonly value:number}|{readonly every:number;readonly by:number}};
 /** How wide the area is at a rank, and how far it reaches: a burst is placed at

@@ -50,7 +50,8 @@ export interface NativeDamageAuthority {
  readonly nowSeconds?:number;
  /** Source-bound independent weak/elite adjustment, once per recipient roll. */
  readonly templateDamageAdjustment?:number;
- readonly spellDamageBonus?:{amount:number;rank:number};
+ /** `type` is the caster's choice when one roll deals several types. */
+ readonly spellDamageBonus?:{amount:number;rank:number;type?:string};
  /** Original cast statistic captured by the authoritative spell owner. */
  readonly persistentSource?:import('../effects/counteract').CounteractTarget;
  /** A paid, already-rolled simultaneous area action finishes even if its origin is defeated by its own effect. */
@@ -75,6 +76,8 @@ type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:
 const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&damageTypes.includes(String(v.type));
 type ImmediatePacket={formula:string;type:string;recipientTrait?:string};
 const validImmediate=(v:unknown):v is ImmediatePacket=>validPacket(v)||exact(v,['formula','type','recipientTrait'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&['holy','unholy','plant','wood','undead'].includes(String(v.recipientTrait));
+/** Several types and a bonus that none of them has been chosen for. */
+const unplacedBonus=(packets:readonly {type:string}[],bonus:NativeDamageAuthority['spellDamageBonus'])=>new Set(packets.map(p=>p.type)).size>1&&(bonus?.amount??0)>0&&!packets.some(p=>p.type===bonus!.type);
 function activePackets(packets:readonly ImmediatePacket[],recipient:Combatant){
  if(packets.some(p=>p.recipientTrait!==undefined)&&(!Array.isArray(recipient.traits)||!recipient.traits.every(t=>typeof t==='string')))throw Error('Missing authoritative recipient traits for conditional damage');
  const traits=new Set((recipient.traits??[]).map(t=>t.toLowerCase()));
@@ -151,7 +154,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const recipient=state.find(a=>a.id===v.targetId)!;
   const packets=activePackets(data.packets,recipient);
   activePersistent(data.persistent,recipient);
-  if(new Set(packets.map(p=>p.type)).size>1&&(authority.spellDamageBonus?.amount??0)>0)throw Error('Mixed damage requires a selected status bonus type');
+  if(unplacedBonus(packets,authority.spellDamageBonus))throw Error('Mixed damage requires a selected status bonus type');
   return {data,recipientId:v.targetId,instance};
  }
  function settle(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,roll:DieRoller,applicationId:string,transactionId:string,sharedAmounts?:readonly number[],windows?:ReturnType<typeof createDamageWindows>){
@@ -181,8 +184,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const raw=rolled.reduce((sum,p)=>sum+p.amount,0);
   if(!Number.isSafeInteger(raw)||rolled.some(p=>!Number.isSafeInteger(p.amount)||p.amount<0))throw Error('Invalid rolled damage');
   const bonus=authority.spellDamageBonus;
-  if(new Set(rolled.map(p=>p.type)).size>1&&(bonus?.amount??0)>0)throw Error('Mixed damage requires a selected status bonus type');
-  const previous=bonus?addSpellStatusDamage(rolled,bonus.amount,origin,bonus.rank):rolled;
+  if(unplacedBonus(rolled,bonus))throw Error('Mixed damage requires a selected status bonus type');
+  const previous=bonus?addSpellStatusDamage(rolled,bonus.amount,origin,bonus.rank,bonus.type):rolled;
   const includedStatus=bonus?Math.max(bonus.amount,burnItSpellBonus(origin,bonus.rank,rolled)):0;
   const base=action.source.kind==='hazard'?previous:applyTargetScopedDamageModifiers(previous,origin,recipientId,includedStatus);
   const packets=data.rounding?scaleDamageRoll(base.map((p,i)=>({...p,source:String(i)})),data.multiplier,data.rounding).components.map(({type,amount})=>({type,amount})).filter(p=>p.amount>0):data.degree===null?scaleSpellDamagePackets(base,data.multiplier):scaleBasicPackets(base,data.degree);
