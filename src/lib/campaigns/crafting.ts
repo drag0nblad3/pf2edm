@@ -39,7 +39,7 @@ function medicalCraftRank(pc:CharacterSheet,item:EquipmentRecord):ProficiencyRan
 }
 function craftable(item:EquipmentRecord|undefined,pc:CharacterSheet):item is EquipmentRecord{
  const rank=pc.skills?.crafting?.profRank??0;
- if(!item||isReplacedAdventuringGear(item.n)||!item.rm||!['ORC','OGL'].includes(item.license)||item.ra!=='common'||item.l>pc.level||(![2,4,6,8].includes(rank)&&medicalCraftRank(pc,item)===undefined)||
+ if(!item||isReplacedAdventuringGear(item.n)||!['ORC','OGL'].includes(item.license)||item.ra!=='common'||item.l>pc.level||(![2,4,6,8].includes(rank)&&medicalCraftRank(pc,item)===undefined)||
   !Number.isSafeInteger(item.pricePer)||item.pricePer<1||item.priceGp===undefined||(merchantCopper(item.priceGp)??0)<=0)return false;
  const dose=reviewedCraftConsumable(item,'craft-preview');
  if(dose)return item.t.includes('alchemical')?ownsActionSource(pc,'feats:is3Oz9wt11lNq62K'):
