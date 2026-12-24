@@ -69,5 +69,5 @@ export function eidolonWeaponLinkIssue(state:readonly Combatant[],actor:Combatan
  const source=ownerWeapon(state,actor,link);
  if(!source)return 'Eidolon weapon source or owner unavailable';
  const p=source.held?link.potency:0,s=source.held?link.striking:0;
- if(actor.weapons.length!==link.attacks.length||link.attacks.some(a=>actor.weapons.filter(w=>w.id===a.id&&w.attackBonus===a.attackBonus+p&&w.damageDice===a.damageDice+s&&w.potency===p&&w.striking===s).length!==1))return 'Stale eidolon weapon projection';
+ if(actor.weapons.filter(w=>!w.isRanged).length!==link.attacks.length||link.attacks.some(a=>actor.weapons.filter(w=>w.id===a.id&&w.attackBonus===a.attackBonus+p&&w.damageDice===a.damageDice+s&&w.potency===p&&w.striking===s).length!==1))return 'Stale eidolon weapon projection';
 }

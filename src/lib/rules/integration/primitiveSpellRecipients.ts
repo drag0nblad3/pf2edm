@@ -1,3 +1,4 @@
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import type {primitiveSpellRow} from './primitiveSpellProfile';
@@ -17,9 +18,16 @@ export function directedChannelAvailable(caster:Combatant,profile:BoundPlan):boo
  return !!profile.emanation&&!!profile.vitality&&['spells:rfZpqmj0AIIdkVIs','spells:wdA52JJnsuQWeyqz'].includes(profile.row.sourceId)&&caster.side==='pc'&&caster.level>=4&&
   !isDniFeat('Directed Channel',DIRECTED_CHANNEL)&&!!caster.feats?.some(f=>(f.publishedFeatSourceId===DIRECTED_CHANNEL||f.name.trim().toLowerCase()==='directed channel')&&f.level<=caster.level&&['Class','Archetype'].includes(f.category));
 }
-/** The profile with the chosen cone, or undefined when the choice is invalid. */
+/** Overwhelming Harm (necromancer L4): the area Harm may reach 60 feet. It is a
+ * choice of shape like Directed Channel, so it travels in the same cast choice. */
+export const WIDE_HARM='60-ft-emanation';
+export type ChannelShape={x:number;y:number}|typeof WIDE_HARM;
+export const wideHarmAvailable=(caster:Combatant,profile:BoundPlan):boolean=>
+ !!profile.emanation&&profile.row.sourceId==='spells:wdA52JJnsuQWeyqz'&&acquiredClassFeat(caster,'necromancer','overwhelming harm',4);
+/** The profile with the chosen cone or wider emanation, or undefined when the choice is invalid. */
 export function withDirectedChannel<P extends BoundPlan>(profile:P,caster:Combatant,aim:unknown):P|undefined{
  if(aim===undefined)return profile;
+ if(aim===WIDE_HARM)return wideHarmAvailable(caster,profile)?{...profile,rangeFt:60}:undefined;
  const point=aim&&typeof aim==='object'&&!Array.isArray(aim)&&Object.keys(aim).length===2?aim as {x:unknown;y:unknown}:undefined;
  if(!point||!Number.isSafeInteger(point.x)||!Number.isSafeInteger(point.y)||!directedChannelAvailable(caster,profile))return;
  return {...profile,directedCone:{x:point.x as number,y:point.y as number}};

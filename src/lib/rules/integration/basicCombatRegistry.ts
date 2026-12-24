@@ -62,7 +62,7 @@ import { moveActivityDefinitions } from './moveActivities';
 import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
 import { desperatePrayerDefinition } from './desperatePrayer';
 import { evenTheOddsDefinition } from './evenTheOdds';
-import { bespellStrikesDefinition } from './bespellStrikes';
+import { bespellStrikesDefinitions } from './bespellStrikes';
 import { raiseSymbolDefinition } from './raiseSymbol';
 import {reloadingStrikeDefinition} from './reloadingStrike';
 import {openingMoveDefinitions,openingMoveProfile} from './gunslingerOpeningMove';
@@ -297,7 +297,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(brandishingDrawDefinition);
  registry.registerAction(desperatePrayerDefinition);
  registry.registerAction(evenTheOddsDefinition);
- registry.registerAction(bespellStrikesDefinition);
+ for(const d of bespellStrikesDefinitions)registry.registerAction(d);
  registry.registerAction(raiseSymbolDefinition);
  registry.registerAction(reloadingStrikeDefinition);
  registry.registerAction(circleOfSpiritsDefinition);

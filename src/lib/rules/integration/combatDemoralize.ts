@@ -31,9 +31,9 @@ export function ordinaryDemoralizeEligible(actor:Combatant,target:Combatant){
   !target.immunities?.some(i=>[glare?'visual':'auditory'].includes(i.toLowerCase()))&&
   !hasCondition(target,glare?'Blinded':'Deafened');
 }
-export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefined,tiles:Map<string,GridTile>){
+export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefined,tiles:Map<string,GridTile>,rangeFt=30){
  return !!target&&ordinaryDemoralizeEligible(actor,target)&&unseenStateFor(target,actor)!=='undetected'&&
-  creatureDistanceFt(actor,target)<=30&&!checkCreatureLine(actor,target,tiles,30).blocked;
+  creatureDistanceFt(actor,target)<=rangeFt&&!checkCreatureLine(actor,target,tiles,rangeFt).blocked;
 }
 export function resolveDemoralizeCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,roll:DieRoller,circumstanceBonus=0){
  const shared=shareCreatureLanguage(actor,target);

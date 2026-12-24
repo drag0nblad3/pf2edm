@@ -4716,5 +4716,53 @@
     "integrationEvidence": [
       "Board class actions dispatch every row of the shared feat table"
     ]
+  },
+  {
+    "id": "combat.social-styles",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/socialStyles.ts",
+      "symbol": "SOCIAL_STYLES"
+    },
+    "testCandidate": "tests/l4-class-feat-actions.test.ts",
+    "integrationEvidence": [
+      "Warning Shot, Pistol Twirl and Misdirecting Composition change how Demoralize and Feint are made"
+    ]
+  },
+  {
+    "id": "combat.move-activity-rider",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/moveActivities.ts",
+      "symbol": "applyMoveRider"
+    },
+    "testCandidate": "tests/move-activities.test.ts",
+    "integrationEvidence": [
+      "Moves that recharge, jump farther, fire a gun or pass through foes"
+    ]
+  },
+  {
+    "id": "spell.channel-shape",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/primitiveSpellRecipients.ts",
+      "symbol": "withDirectedChannel"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-vitality.cases.ts",
+    "integrationEvidence": [
+      "Directed Channel cone or Overwhelming Harm 60-foot emanation, one cast choice"
+    ]
+  },
+  {
+    "id": "combat.next-attack-help",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/nextAttack.ts",
+      "symbol": "nextAttackHelp"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-feats-l4-books.cases.ts",
+    "integrationEvidence": [
+      "Set-Up Strike and Guiding Shot help the next attack by someone else"
+    ]
   }
 ]

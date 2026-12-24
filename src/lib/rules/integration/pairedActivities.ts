@@ -14,7 +14,7 @@ import {rollSpellDisruption,spellCastingIssue} from './spellDisruption';
 import {INNER_UPHEAVAL_DEBIT,innerUpheavalSource,innerUpheavalCast,innerUpheavalChoice,innerUpheavalIssue,innerUpheavalContributions,type InnerUpheavalChoice} from './monkInnerUpheaval';
 import {bindPublishedStrikeSeries,publishedStrikeSeriesIssues,publishedSeriesTargets} from './publishedStrikeSeries';
 import {planBoneArmor} from './ruggedTravel';
-import {pairedMeleeHands,pairedDoubleSliceHands,combinationWeapons} from './pairedHandOwnership';
+import {pairedMeleeHands,pairedDoubleSliceHands,pairedShotHands,combinationWeapons} from './pairedHandOwnership';
 import {hasActionGrant} from '../imports/actionGrants';
 import {PAIRED_RECHARGE,pairedRechargeIssue,planPairedRecharge} from './pairedActivityRecharge';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} from './bosunPike';
@@ -34,20 +34,26 @@ import {criticalSpecializationActive} from './criticalSpecialization';
 import {getEffectiveAC} from '../../combatEngine';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 
-export const pairedActivityIds=['overwhelming-combination','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series','spinning-staff','rebounding-toss','inner-upheaval','double-shot','quick-reversal','swipe','impaling-finisher'] as const;
+export const pairedActivityIds=['overwhelming-combination','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series','spinning-staff','rebounding-toss','inner-upheaval','double-shot','quick-reversal','swipe','impaling-finisher','paired-shots','recharging-flurry'] as const;
 export type PairedActivityId=typeof pairedActivityIds[number];
 export const pairedActionId=(id:PairedActivityId)=>'activity:'+id;
 /** One weapon against two different enemies. */
 export const twoTargetActivity=(id:PairedActivityId)=>id==='double-shot'||id==='quick-reversal'||id==='swipe'||id==='impaling-finisher';
+/** Recharging Flurry (magus L4, feats:8uyo7y5zqRUT1kbt): the second Strike may
+ * go to another foe, with a smaller penalty if you haven't attacked it this turn. */
+const freshTargetBonus=(actor:Combatant,id:PairedActivityId,index:number,targetId:string)=>
+ id!=='recharging-flurry'||index!==1||actor.targetsAttackedThisTurn?.includes(targetId)||!actor.attacksThisTurn?0:actor.attacksThisTurn>1?2:1;
+/** Each hit's damage is settled on its own. */
+const separateDamage=(id:PairedActivityId)=>id==='inner-upheaval'||id==='pike-and-strike'||id==='twin-feint'||id==='spinning-staff'||id==='rebounding-toss'||id==='recharging-flurry'||twoTargetActivity(id);
 /** One attack roll compared to both. */
 const sharedAttack=(id:PairedActivityId)=>id==='swipe'||id==='impaling-finisher';
 const title=(id:PairedActivityId)=>id.split('-').map(p=>p[0].toUpperCase()+p.slice(1)).join(' ');
-export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'||id==='rebounding-toss'||id==='double-shot'||id==='swipe'||id==='pike-and-strike'||id==='twin-feint'||id==='published-strike-series'?2:1;
-export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice'&&id!=='inner-upheaval'&&id!=='pike-and-strike'&&id!=='twin-feint'&&id!=='published-strike-series'&&id!=='spinning-staff'&&id!=='impaling-finisher';
+export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'||id==='rebounding-toss'||id==='double-shot'||id==='swipe'||id==='pike-and-strike'||id==='twin-feint'||id==='published-strike-series'||id==='paired-shots'||id==='recharging-flurry'?2:1;
+export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice'&&id!=='inner-upheaval'&&id!=='pike-and-strike'&&id!=='twin-feint'&&id!=='published-strike-series'&&id!=='spinning-staff'&&id!=='impaling-finisher'&&id!=='paired-shots'&&id!=='recharging-flurry';
 export function pairedActivityDefinition(id:PairedActivityId):ActionDefinition{
  const actionId=pairedActionId(id),source=id==='impaling-finisher'?impalingFinisherSource:id==='spinning-staff'?spinningStaffSource:id==='inner-upheaval'?innerUpheavalSource:{id:actionId,kind:id==='pike-and-strike'||id==='published-strike-series'?'creature' as const:'feat' as const,name:title(id)};
  return {id:actionId,source,automation:'automated',traits:{action:id==='spinning-staff'?[{id:'concentrate'},{id:'focus'},{id:'magus'}]:id==='inner-upheaval'?[{id:'concentrate'},{id:'focus'},{id:'monk'}]:pairedActivityFlourish(id)?[{id:'flourish'}]:id==='impaling-finisher'?[{id:'finisher'}]:[]},
-   costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:id==='spinning-staff'||twoTargetActivity(id)?2:1,max:id==='spinning-staff'||id==='rebounding-toss'||twoTargetActivity(id)?2:id==='published-strike-series'?4:1,kind:'creature'},
+   costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:id==='spinning-staff'||twoTargetActivity(id)?2:1,max:id==='spinning-staff'||id==='rebounding-toss'||id==='recharging-flurry'||twoTargetActivity(id)?2:id==='published-strike-series'?4:1,kind:'creature'},
    effects:[{id:actionId+':resolve',type:'activity.paired-strikes',data:{activity:id}},...pairedSaveRiderEffects(id,actionId,actionId+':resolve')]};
 }
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
@@ -55,8 +61,9 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 /** All choices are checked against the saved actor and exact feature grant.
  * This version covers same-target paired attacks; distinct-target Flurry
  * remains a separate selection variant, not silently redirected. */
-export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],geometry:StrikeGeometry):string[]{
- const a=find(state,actorId),t=find(state,targetId);
+export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],geometry:StrikeGeometry,secondTargetId=targetId):string[]{
+ const a=find(state,actorId),t=find(state,targetId),other=find(state,secondTargetId);
+ if(!other||other.side!=='enemy'&&secondTargetId!==targetId||other.defeated)return ['Both targets must be foes'];
  if(id==='pike-and-strike'){
    if(!a||!t||geometry.turnOwnerId!==a.id||cannotAct(a)||hasCondition(a,'Stunned')||(weaponIds.length!==1&&weaponIds.length!==2)||reviewedBosunPike(a)?.id!==weaponIds[0])return ['Exact Bosun pike activity unavailable'];
    if(weaponIds.length===1&&!bosunPikeShift(a,t,state,geometry.encounter,geometry.tileMap))return ['No supported reposition destination'];
@@ -79,21 +86,22 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  if(weaponIds.length!==2)return ['Two Strike weapon selections required'];
  const first=a.weapons.find(w=>w.id===weaponIds[0]),second=a.weapons.find(w=>w.id===weaponIds[1]);
  if(!first||!second||!weaponReady(a,first)||!weaponReady(a,second))return ['Selected weapons not ready'];
- if(id==='double-slice'||id==='twin-takedown'||id==='twin-feint'){
+ if(id==='double-slice'||id==='twin-takedown'||id==='twin-feint'||id==='recharging-flurry'){
    if(!(id==='double-slice'?pairedDoubleSliceHands(a,first,second):pairedMeleeHands(a,first,second)))return ['Requires distinct eligible weapons held in separate hands'];
  }
+ if(id==='paired-shots'&&!pairedShotHands(a,first,second))return ['Paired Shots needs a loaded one-handed firearm or crossbow in each hand'];
  if(id==='flurry-of-blows'&&(!monkFlurryWeaponEligible(a,first)||!monkFlurryWeaponEligible(a,second)))return ['Flurry requires unarmed attacks or eligible Monastic Weaponry'];
  if(id==='hunted-shot'&&(!first.isRanged||first.reload!==0||first.id!==second.id))return ['Hunted Shot requires one reload-0 ranged weapon'];
  if((id==='hunted-shot'||id==='twin-takedown')&&a.huntedPreyId!==t.id)return ['Target must be hunted prey'];
- for(const w of [first,second]){
-   const issues=strikePilotIssues(state,a.id,t.id,w.id,geometry,'subordinate',0,false,STRIKE,true);
+ for(const [w,foe] of [[first,t],[second,other]] as const){
+   const issues=strikePilotIssues(state,a.id,foe.id,w.id,geometry,'subordinate',0,false,STRIKE,true);
    if(issues.length)return issues;
  }
  // Some critical specializations have immediate or choice-dependent effects
  // whose timing relative to combined damage must be authored separately.
  const scopedBrawlingFlurry=id==='flurry-of-blows'&&[first,second].every(w=>w.group==='brawling'&&brawlingFocusCritical(a,w));
  const activeSpecialization=[first,second].some(w=>criticalSpecializationActive(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard));
- if(activeSpecialization&&id!=='twin-feint'&&!scopedBrawlingFlurry)return ['Paired critical specialization timing not migrated'];
+ if(activeSpecialization&&!separateDamage(id)&&!scopedBrawlingFlurry)return ['Paired critical specialization timing not migrated'];
  return [];
 }
 /** Rebounding Toss (PC1 fighter L2, feats:5SBFayX7JqKYANwa): a ranged Strike
@@ -185,7 +193,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      spellCastingIssue(a,innerUpheavalCast(a,{actorId:a.id,optionKey:s.upheaval.optionKey,rank:s.upheaval.rank})!.spell,geometry.tileMap);
     if(issue)return [{code:'unsupported-activity',ruleId:invocation.action.definition.id,message:issue}];
    }
-   return (s.id==='rebounding-toss'?reboundingIssues(state,s,geometry):twoTargetActivity(s.id)?twoTargetIssues(state,s.id,s,geometry):s.id==='spinning-staff'?spinningIssues(state,s,geometry):s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry,s.stepTargets):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
+   return (s.id==='rebounding-toss'?reboundingIssues(state,s,geometry):twoTargetActivity(s.id)?twoTargetIssues(state,s.id,s,geometry):s.id==='spinning-staff'?spinningIssues(state,s,geometry):s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry,s.stepTargets):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry,s.id==='recharging-flurry'?s.targetIds[1]:undefined)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
  };
  function run(state:readonly Combatant[],invocation:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):RegisteredEffectResolution{
    const parent=invocation.action.context.instance!;
@@ -303,7 +311,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      if(saved.stumblingFeint){const prelude=settleMonkPrelude(working,parent,saved.targetId,'feint',random);append(prelude);saved.feintOffGuard=prelude.offGuard;}
    }
    while(saved.activity.status==='running'){
-     const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,saved.id==='spinning-staff'||saved.id==='rebounding-toss'||twoTargetActivity(saved.id)?saved.targetIds![index]:series?stepTargets![index]:saved.targetId);
+     const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,saved.id==='spinning-staff'||saved.id==='rebounding-toss'||twoTargetActivity(saved.id)?saved.targetIds![index]:saved.id==='recharging-flurry'?saved.targetIds![index]??saved.targetId:series?stepTargets![index]:saved.targetId);
      if(series?.followup==='disarm'&&index===saved.weapons.length){
        const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
        const definition=ordinaryAthleticsDefinitions.find(d=>d.id==='basic:disarm')!;
@@ -340,13 +348,13 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
      const r=windows.begin(shotReadState(working,index),invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
        combination:saved.id==='overwhelming-combination',
-       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:series?.penalty??(saved.id==='double-shot'?-2:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0),collectDamage:!series&&saved.id!=='inner-upheaval'&&saved.id!=='pike-and-strike'&&saved.id!=='twin-feint'&&saved.id!=='spinning-staff'&&saved.id!=='rebounding-toss'&&!twoTargetActivity(saved.id),combinedDamageWindow:saved.id!=='spinning-staff'&&saved.id!=='rebounding-toss'&&!twoTargetActivity(saved.id),...((sharedAttack(saved.id)||series?.sharedShot)&&index===1&&saved.sharedNatural!==undefined?{presetNatural:saved.sharedNatural}:{}),...(saved.id==='impaling-finisher'?{sharedDamageRolls:saved.sharedDamageRolls,damageContributions:{bonusPrecisionDice:finisherPrecisionDice(actor)}}:{}),...(series?.sharedShot?{sharedDamageRolls:saved.sharedDamageRolls,ignoreLesserCoverActorId:saved.targetIds![1-index]}:{}),offGuard:saved.id==='twin-feint'&&index===1||saved.stumblingFeint===true&&saved.feintOffGuard===true,...(saved.upheaval?innerUpheavalContributions(saved.upheaval):{})}},random);
+       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:series?.penalty??(saved.id==='double-shot'?-2:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):freshTargetBonus(actor,saved.id,index,target.id)),collectDamage:!series&&!separateDamage(saved.id),combinedDamageWindow:saved.id!=='spinning-staff'&&saved.id!=='rebounding-toss'&&!twoTargetActivity(saved.id),...((sharedAttack(saved.id)||series?.sharedShot)&&index===1&&saved.sharedNatural!==undefined?{presetNatural:saved.sharedNatural}:{}),...(saved.id==='impaling-finisher'?{sharedDamageRolls:saved.sharedDamageRolls,damageContributions:{bonusPrecisionDice:finisherPrecisionDice(actor)}}:{}),...(series?.sharedShot?{sharedDamageRolls:saved.sharedDamageRolls,ignoreLesserCoverActorId:saved.targetIds![1-index]}:{}),offGuard:saved.id==='twin-feint'&&index===1||saved.stumblingFeint===true&&saved.feintOffGuard===true,...(saved.upheaval?innerUpheavalContributions(saved.upheaval):{})}},random);
      const pending=settleChild(r,child.id);
      if(pending)return pending;
    }
    if(saved.hits.length){
      const first=saved.hits[0];
-     const plan:PendingStrikeDamage={...first,damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
+     const plan:PendingStrikeDamage={...first,damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'||saved.id==='paired-shots'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
      const target=find(working,saved.targetId);
      // Plan the single damage-triggered reaction from the final combined
      // packets, including bludgeoning contributed only by the second Strike.
@@ -357,6 +365,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    }
    settleOath();
    settleFinisher();
+   if(saved.id==='recharging-flurry')delta(parent.id+':recharge-spellstrike','strike.recharge-spellstrike',{});
    return finish(saved.activity.status==='disrupted');
  }
  return {type:'activity.paired-strikes',outcomes:[...PAIRED_RIDER_OUTCOMES],validate,

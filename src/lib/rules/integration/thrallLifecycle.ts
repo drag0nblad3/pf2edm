@@ -12,6 +12,7 @@ import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources'
 import {planOwnedEncounterEntities,advanceOwnedEncounterEntities} from './ownedEncounterEntities';
 import {spendCombatDailyOwnedResource} from './dailyOwnedResources';
 import {combatActionRestrictions} from './combatConditionProjection';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {isRecord} from '../core/predicates';
 import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION,CONSUME_THRALL} from './thrallSourceIds';
 export {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION} from './thrallSourceIds';
@@ -50,6 +51,12 @@ export function ownsLifeDeathMastery(owner:Owner){
 export function selectedFascination(owner:Owner):Fascination|undefined{
  const matches=(Object.keys(fascinationIds) as Fascination[]).filter(k=>ownedChoice(owner,fascination,fascinationIds[k]));
  return matches.length===1?matches[0]:undefined;
+}
+/** The Hallowed Dead and The Unholy Dead (necromancer L1): you and your thralls
+ * gain the trait, and thrall Strikes carry it with a little spirit damage. */
+const sanctifiedDead={'the hallowed dead':'holy','the unholy dead':'unholy'} as const;
+export function thrallSanctification(owner:Pick<Combatant,'side'|'className'|'level'|'feats'>):'holy'|'unholy'|undefined{
+ return Object.entries(sanctifiedDead).find(([name])=>acquiredClassFeat(owner,'necromancer',name,1))?.[1];
 }
 export type ThrallPlacement={x:number;y:number;size:'Small'|'Medium'};
 /** Source: Impossible Magic pp. 27–31, class Thralls text (journal not in
@@ -214,8 +221,10 @@ export function ownsCommandThrall(owner:Owner){
 export function thrallCombatProjection(t:ThrallEntity,owner:Combatant):Combatant|undefined{
  const p=thrallProfile(owner);
  if(!p||t.ownerId!==owner.id||!validThrall(t,t.encounterId))return;
- const weapon:WeaponAttack={id:t.id+':unarmed',name:'Thrall Strike',weaponCategory:'unarmed',group:'brawling',attackBonus:0,damageDice:p.damageDice,damageDie:6,damageBonus:0,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed']};
- return {id:t.id,name:'Thrall',side:owner.side,level:-1,traits:p.traits,vision:'normal',x:t.x,y:t.y,zFt:t.zFt,size:t.size,maxHp:1,currentHp:1,tempHp:0,ac:0,speedFt:p.speedFt,perception:0,initiative:owner.initiative,
+ const kind=thrallSanctification(owner);
+ const weapon:WeaponAttack={id:t.id+':unarmed',name:'Thrall Strike',weaponCategory:'unarmed',group:'brawling',attackBonus:0,damageDice:p.damageDice,damageDie:6,damageBonus:0,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed',...(kind?[kind]:[])],
+  ...(kind?{damageComponents:[{formula:p.damageDice+'d6',type:'bludgeoning'},{formula:owner.level>=10?'2':'1',type:'spirit'}]}:{})};
+ return {id:t.id,name:'Thrall',side:owner.side,level:-1,traits:[...p.traits,...(kind?[kind]:[])],vision:'normal',x:t.x,y:t.y,zFt:t.zFt,size:t.size,maxHp:1,currentHp:1,tempHp:0,ac:0,speedFt:p.speedFt,perception:0,initiative:owner.initiative,
   saves:{fortitude:0,reflex:0,will:0},skills:{},weapons:[weapon],immunities:p.immunities,
   hasReactiveStrike:false,hasShieldBlock:false,hasNimbleDodge:false,hasChampionsReaction:false,hasBattleMedicine:false,hasGangUp:false,hasCatFall:false,hasBravery:false,battleMedicineUsedOn:[],sneakAttackDice:0,
   actionsRemaining:0,reactionAvailable:false,attacksThisTurn:0,conditions:t.prone?[{name:'Prone'}]:[],heroPoints:0,tokenColor:owner.tokenColor,subtitle:'Thrall',defeated:false,masterCombatantId:owner.id};

@@ -12,6 +12,9 @@ import {OVERDRIVE,overdriveIssue} from './inventorOverdrive';
 import {overdriveRequest} from './inventorOverdriveAction';
 import {L4_CLASS_FEAT_ACTION_SPECS,l4ActionFeatId,type L4ActionSpec} from './l4ClassFeatActionSpecs';
 import {l4ActionIssue,l4ActionModes,l4ActionNeedsSquare,l4ActionTargets,l4ClassFeatRequest} from './l4ClassFeatActions';
+import {SOCIAL_STYLES,openingAllies,socialStyleWeapons} from './socialStyles';
+import type {SocialChoice} from './nativeSocialChecks';
+import {demoralizeRequest,feintRequest,socialStyleAvailable} from './ordinaryTacticalActions';
 type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encounter'|'tileMap'|'lightSources'|'darknessZones'|'storedCombatants'|'setCombatants'|'pushLog'|'round'|'dispatchBoardTransaction'|'pilotSequence'|'setBoardChoice'|'startAreaAim'>;
 type Choose=(title:string,labels:readonly string[],onPick:(index:number)=>void)=>void;
 /** Actions from the shared class feat table: ask for every open choice (which
@@ -52,9 +55,30 @@ function handleSharedFeatAction(feat:ImportedFeat,actor:Combatant,{boardStrikeGe
     });
     return true;
 }
+/** Feats that make an ordinary Feint or Demoralize another way: ask for the
+ * weapon and, where the feat allows it, who gets the opening. */
+function handleSocialStyle(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometry,selectedTarget,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice}:Ports):boolean{
+    const name=feat.name.trim().toLowerCase(),style=SOCIAL_STYLES.find(s=>feat.publishedFeatSourceId?s.id===feat.publishedFeatSourceId:s.name.toLowerCase()===name);
+    if(!style)return false;
+    const geometry=boardStrikeGeometry(),refuse=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:feat.name,detail});
+    const target=selectedTarget&&state.find(c=>c.id===selectedTarget.id&&c.side==='enemy');
+    if(!target){refuse('Choose an enemy.');return true;}
+    const weapons=style.weapon?socialStyleWeapons(actor,style):[undefined];
+    if(!weapons.length){refuse('No loaded weapon that fits.');return true;}
+    const allies=style.allyOpening?openingAllies(state,actor,target):[];
+    const options=weapons.flatMap(w=>[undefined,...allies].map(ally=>({choice:{style:style.id,...(w?{weaponId:w.id}:{}),...(ally?{allyId:ally.id}:{})},label:[w?.name,style.allyOpening?ally?'Opening for '+ally.name:'Opening for you':undefined].filter(Boolean).join(', ')})));
+    const send=(choice:SocialChoice)=>{
+      const issue=socialStyleAvailable(state,actor.id,target.id,choice,geometry.strike);
+      if(issue){refuse(issue);return;}
+      dispatchBoardTransaction((style.kind==='feint'?feintRequest:demoralizeRequest)('board:social-style:'+(++pilotSequence.current),actor.id,target.id,choice),geometry);
+    };
+    if(options.length===1||!setBoardChoice)send(options[0].choice);
+    else setBoardChoice({title:feat.name+': '+target.name,options:options.map(o=>({label:o.label})),onPick:(i:number)=>send(options[i].choice)});
+    return true;
+}
 /** Keep the board adapter separate from class mechanics and the large action dispatcher. */
 export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Combatant,ports:Ports):boolean {
-    if(handleSharedFeatAction(feat,activeCombatant,ports))return true;
+    if(handleSharedFeatAction(feat,activeCombatant,ports)||handleSocialStyle(feat,activeCombatant,ports))return true;
     const {boardStrikeGeometry,selectedTarget,encounter,tileMap,storedCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}=ports;
     if(feat.combatActionKey==='monk_strike'||monkStrikeIds.includes(feat.publishedFeatSourceId??'')){
       if(!selectedTarget)return true;

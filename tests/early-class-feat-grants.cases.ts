@@ -237,6 +237,17 @@ assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).senseRanges?.scent,30
  assert.equal(nativeEidolonEvolutionStats({...owner,feats:[{...amphibious,publishedFeatSourceId:'feats:wrong'}]},eidolon!).alternateSpeeds?.swim,undefined);
  assert.equal(nativeEidolonEvolutionStats({...owner,level:2},eidolon!).senseRanges?.tremorsense,undefined);
 }
+// Evolutions that change the eidolon's attacks, with the player's saved choice.
+{
+ const evolve=(name:string,level:number,extra?:string)=>({...classifyImportedFeat(name,'Class',level),slot:'Class Feat '+level,...(extra?{extra}:{})});
+ const owner={...evolved,level:4,feats:[evolve('Energy Heart',1,'Secondary attack: Fire'),evolve('Dual Energy Heart',4,'Cold'),evolve('Ranged Combatant',2,'Spirit'),evolve('Bloodletting Claws',4)]};
+ const stats=nativeEidolonEvolutionStats(owner,eidolon!),[first,second,ranged]=stats.weapons!;
+ assert.deepEqual([first.damageType,first.critPersistentDamage],[eidolon!.weapons[0].damageType,['slashing','piercing'].includes(first.damageType)?{formula:'1d6+1',type:'bleed'}:undefined]);
+ assert.deepEqual([second.damageType,second.traits.at(-1),second.critPersistentDamage],['fire','Versatile cold',undefined]);
+ assert.deepEqual([ranged.isRanged,ranged.rangeIncrementFt,ranged.damageDie,ranged.damageType],[true,30,4,'spirit']);
+ assert.deepEqual(stats.resistances,[{type:'fire',value:2},{type:'cold',value:2}]);
+ assert.equal(nativeEidolonEvolutionStats({...owner,feats:[evolve('Energy Heart',1)]},eidolon!).weapons,undefined,'nothing without a choice');
+}
 assert.equal(nativeEidolonEvolutionStats({...evolved,feats:[]},eidolon!).speedFt,eidolon!.speedFt);
 
 // Existing Bard feat spell grants must also work when acquired in campaign

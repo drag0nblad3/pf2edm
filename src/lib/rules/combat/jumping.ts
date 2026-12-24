@@ -41,6 +41,7 @@ function winglets(actor:Combatant):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='kobold'&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Winglets',sourceId:'feats:juLtvliSzYPCmMa3'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
 }
 export function horizontalLeapDistance(actor:Combatant,nowSeconds?:number):number{
+ if(actor.activityLeap)return actor.activityLeap.setFt??horizontalLeapDistance({...actor,activityLeap:undefined},nowSeconds)+(actor.activityLeap.bonusFt??0);
  if(actor.leapDistanceFt!==undefined)return actor.leapDistanceFt;
  const speed=jumpLandSpeed(actor,nowSeconds);
  const magical=timedConsumableLeapDistance(actor.conditions);
@@ -49,6 +50,7 @@ export function horizontalLeapDistance(actor:Combatant,nowSeconds?:number):numbe
  return Math.max(magical,ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance);
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess,nowSeconds?:number):number{
+ if(actor.activityLeap?.bonusFt&&(degree==='success'||degree==='criticalSuccess'))return longJumpDistance({...actor,activityLeap:undefined},total,degree,nowSeconds)+actor.activityLeap.bonusFt;
  if(degree!=='success'&&degree!=='criticalSuccess')return horizontalLeapDistance(actor,nowSeconds);
  const speed=jumpLandSpeed(actor,nowSeconds),base=Math.max(0,Math.min(speed,Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
  return winglets(actor)?Math.max(base,Math.min(speed,base+10)):base;
@@ -65,7 +67,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
  const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',longJumpDC(actor))):undefined;
  if(assured&&!fixed)return result;
- const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds):mode==='leap'?horizontalLeapDistance(actor,nowSeconds):Math.max(horizontalLeapDistance(actor,nowSeconds),jumpLandSpeed(actor,nowSeconds)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
+ const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds):mode==='leap'?horizontalLeapDistance(actor,nowSeconds):Math.max(horizontalLeapDistance(actor,nowSeconds),jumpLandSpeed(actor,nowSeconds)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(actor.activityLeap?.bonusFt??0));
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    let from={...actor},cost=0,diags=diagonalSteps(actor);
    let path=[tileKey(actor.x,actor.y)];

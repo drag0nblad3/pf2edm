@@ -250,7 +250,7 @@ function sensedVisibilityState(
     };
   }
   if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'See the Unseen reveals invisible creature as concealed'};
-  if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||!spellRevealed&&rangedAttack&&elementalRageConceals(target)) {
+  if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||!spellRevealed&&rangedAttack&&(elementalRageConceals(target)||hasCondition(target,'Banner Twirl'))) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   // Concealing clouds (Smoke Bomb): a creature inside is concealed, and

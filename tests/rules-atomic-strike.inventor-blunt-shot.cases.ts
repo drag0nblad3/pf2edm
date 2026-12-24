@@ -6,7 +6,7 @@ import {BLUNT_SHOT,weaponModificationChoices,projectWeaponInnovation,ownedBluntS
 import {bindStrikePhysicalDefense,concussiveAdmissionTraits} from '../src/lib/rules/integration/strikePhysicalDefense';
 import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
 import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../src/lib/rules/integration/ordinaryAthleticsActions';
-import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {strikeRequest,dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 
 const draft=createRecommendedDraft('Inventor',1);
 const value=weaponModificationChoices.find(m=>m.id===BLUNT_SHOT)!.label;
@@ -42,4 +42,8 @@ assert.equal(done.snapshot.state[1].currentHp,target.currentHp);
 assert.ok(done.snapshot.state[1].conditions.some(c=>c.name==='Prone'));
 const check=done.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.skill==='athletics');
 assert.equal(check?.data.total,21);
+// The player's own Strike settles too, not only an enemy's.
+const shot=dispatchCombatAction(initialCombatantSnapshot([a,target]),strikeRequest('blunt-strike',a.id,target.id,bow.id),0,g,{next:()=>.7});
+assert.equal(shot.snapshot.receipts[0]?.status,'completed',JSON.stringify('result' in shot.route&&shot.route.result).slice(-400));
+assert.ok(shot.snapshot.state[1].currentHp<target.currentHp);
 console.log('Blunt Shot: native exact-item Concussive and Ranged Trip with paid Athletics MAP and first-increment range.');

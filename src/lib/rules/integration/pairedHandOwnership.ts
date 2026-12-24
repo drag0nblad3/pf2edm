@@ -65,6 +65,11 @@ function dualRangedHand(actor:Combatant,w:WeaponAttack):boolean{
   weaponHands(w)===1&&weaponAttackHands(w)===1&&actor.heldWeaponHands?.[w.id]===1&&weaponReady(actor,w)&&
   (w.reload===0||w.loaded===true);
 }
+/** Two loaded one-handed firearms or crossbows (Paired Shots). */
+export function pairedShotHands(actor:Combatant,first:WeaponAttack,second:WeaponAttack):boolean{
+ const shot=(w:WeaponAttack)=>(w.group==='firearm'||w.group==='crossbow')&&w.loaded!==false&&dualRangedHand(actor,w);
+ return first.id!==second.id&&!actor.shieldHeld&&shot(first)&&shot(second);
+}
 export function pairedDoubleSliceHands(actor:Combatant,first:WeaponAttack,second:WeaponAttack):boolean{
  if(pairedMeleeHands(actor,first,second))return true;
  if(first.id===second.id||!ownedArchetypeGrant(actor,'dualThrower')||!first.isRanged&&!second.isRanged||actor.shieldHeld||

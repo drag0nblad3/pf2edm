@@ -24,6 +24,8 @@ const bindings=[
  {id:'activity:double-shot',names:['Double Shot']},
  {id:'activity:swipe',names:['Swipe']},
  {id:'activity:impaling-finisher',names:['Impaling Finisher']},
+ {id:'activity:paired-shots',names:['Paired Shots']},
+ {id:'activity:recharging-flurry',names:['Recharging Flurry']},
  {id:'activity:quick-reversal',names:['Quick Reversal']},
  {id:'activity:twin-feint',names:['Twin Feint']},
  {id:'reaction:reactive-strike',names:['Reactive Strike','Attack of Opportunity'],flag:'hasReactiveStrike'},

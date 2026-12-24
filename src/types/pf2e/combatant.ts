@@ -218,6 +218,8 @@ export interface Combatant {
   attacksThisTurn: number;
   /** Foes whose spaces this creature may move through until its current activity ends (Barreling Charge). */
   barrelsThroughIds?: string[];
+  /** How far the jump now being made goes (Explosive Leap, Black Powder Boost). */
+  activityLeap?: {readonly setFt?:number;readonly bonusFt?:number};
   /** Voluntary diagonal movement count; reset at the turn boundary. */
   diagonalStepsThisTurn?: number;
   conditions: ConditionInstance[];
@@ -337,6 +339,10 @@ export interface Combatant {
   combatAssessmentUsed?: boolean;
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */
   lastRaiseShieldAction?: boolean;
+  /** The Strike that was this creature's most recent action; any later paid action clears it. */
+  lastActionStrike?: {readonly targetId:string;readonly weaponId:string;readonly hit:boolean};
+  /** What lastActionStrike held when the current action was paid for. */
+  strikeBeforeThisAction?: Combatant['lastActionStrike'];
   /** Deprecated compatibility field; current shield mode is source-owned. */
   shieldAgileGrip?: boolean;
   /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
@@ -375,7 +381,9 @@ export interface Combatant {
   /** Facts about this creature's most recent action, for "your most recent
    * action was..." requirements. Set by the action's settlement; cleared when
    * the next paid action starts and at turn boundaries. */
-  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly grantedSelfBloodMagic:boolean;readonly damageTypes?:readonly string[]};
+  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly grantedSelfBloodMagic:boolean;readonly composition?:true;/** Cast from a spell slot, not a focus or innate spell. */readonly fromSlot?:true;readonly damageTypes?:readonly string[]};
+  /** What mostRecentAction was when the action now being taken was paid for, for feats that ask what came just before. */
+  castBeforeThisAction?: Combatant['mostRecentAction'];
   innateSlow?: boolean;
   monsterSneakFormula?: string;
   packAttackFormula?: string;

@@ -1,21 +1,26 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
-import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import type {Combatant,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
 import {refreshScopedEffect,hasScopedEffect} from '../effects/sourceScopedEffects';
 
 const feintSource='native:basic-feint';
+/** Pistol Twirl: the same Feint results, for ranged attacks as well as melee ones. */
+const rangedFeintSource='native:basic-feint:ranged';
 const tumbleSource='native:tumble-behind';
 const scope=(actor:Combatant,targetId:string,sourceId:string,option:string)=>({ownerId:actor.id,targetId,sourceId,option});
 const has=(actor:Combatant,targetId:string,sourceId:string,option:string)=>hasScopedEffect(actor.sourceScopedEffects??[],scope(actor,targetId,sourceId,option));
-function mark(actor:Combatant,targetId:string,sourceId:string,option:string,remaining:number):Combatant{
+function mark(actor:Combatant,targetId:string,sourceId:string,option:string,remaining:number,turnOf=actor.id):Combatant{
  if(actor.id===targetId)return actor;
- return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scope(actor,targetId,sourceId,option),{kind:'turns',actorId:actor.id,boundary:'end',remaining})};
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scope(actor,targetId,sourceId,option),{kind:'turns',actorId:turnOf,boundary:'end',remaining})};
 }
-/** Basic Feint has a melee-only success, independent longer critical success,
+/** turnOf: the feinter, when an ally gets the opening (Misdirecting Composition).
+ * Basic Feint has a melee-only success, independent longer critical success,
  * and a reversed critical failure clock on the feinter. */
-export function recordBasicFeint(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
+export function recordBasicFeint(actor:Combatant,targetId:string,degree:DegreeOfSuccess,{bothRanges,turnOf}:{bothRanges?:boolean;turnOf?:string}={}):Combatant{
  if(degree==='failure')return actor;
- return mark(actor,targetId,feintSource,degree,degree==='success'?1:2);
+ const remaining=degree==='success'?1:2,melee=mark(actor,targetId,feintSource,degree,remaining,turnOf);
+ return bothRanges?mark(melee,targetId,rangedFeintSource,degree,remaining,turnOf):melee;
 }
 export function ownsTumbleBehind(actor:Combatant):boolean{
  return actor.side==='pc'&&actor.level>=1&&!!actor.feats?.some(f=>/^tumble behind(?: \(rogue\)| \(swashbuckler\))?$/i.test(f.name.trim())&&f.category==='Class'&&f.level<=actor.level);
@@ -56,13 +61,28 @@ export const DIVINE_DISHARMONY_SOURCE='feats:fUR72e3t7p2IcqqG';
 export function recordDivineDisharmony(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
  return degree==='success'||degree==='criticalSuccess'?mark(actor,targetId,DIVINE_DISHARMONY_SOURCE,'attacks',degree==='success'?1:2):actor;
 }
+/** Sword and Pistol (gunslinger L1): a hit with one hand's weapon opens the foe to the other's next attack. */
+export const SWORD_AND_PISTOL_SOURCE='feats:dWbISC0di0r4oPCi';
+export type SwordAndPistolOpening='next-melee'|'next-ranged';
+export const recordSwordAndPistol=(actor:Combatant,targetId:string,opening:SwordAndPistolOpening):Combatant=>
+ ({...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],scope(actor,targetId,SWORD_AND_PISTOL_SOURCE,opening),{kind:'until-removed'})});
+/** The opening a landed Strike makes, if any. */
+export function swordAndPistolOpening(actor:Combatant,weapon:WeaponAttack,inReach:boolean):SwordAndPistolOpening|undefined{
+ if(!acquiredClassFeat(actor,'gunslinger','sword and pistol',1)||(weapon.attackHands??weapon.handsRequired)!==1)return;
+ return oneHandGun(weapon)?inReach?'next-melee':undefined:!weapon.isRanged&&weapon.weaponCategory!=='unarmed'?'next-ranged':undefined;
+}
+const oneHandGun=(w:WeaponAttack)=>w.isRanged&&['firearm','crossbow'].includes(w.group)&&(w.attackHands??w.handsRequired)===1;
+/** That next shot at this foe triggers no reactions. */
+export const shotIgnoresReactions=(actor:Combatant,targetId:string|undefined,weapon:WeaponAttack|undefined)=>!!targetId&&!!weapon&&oneHandGun(weapon)&&has(actor,targetId,SWORD_AND_PISTOL_SOURCE,'next-ranged');
 /** Off-Guard is one typed circumstance penalty even if effects overlap. */
 export function feintAttackOffGuard(target:Combatant,attacker:Combatant,melee:boolean):boolean{
- return melee&&(has(attacker,target.id,feintSource,'success')||has(attacker,target.id,feintSource,'criticalSuccess')||has(target,attacker.id,feintSource,'criticalFailure'))||
+ const feint=melee?feintSource:rangedFeintSource;
+ return has(attacker,target.id,feint,'success')||has(attacker,target.id,feint,'criticalSuccess')||has(target,attacker.id,feint,'criticalFailure')||
   ownsTumbleBehind(attacker)&&has(attacker,target.id,tumbleSource,'next-attack')||
   !!ownedArchetypeGrant(attacker,'contortionist')&&has(attacker,target.id,contortionistSource,'next-attack')||
   ownsEmotionalPush(attacker)&&has(attacker,target.id,EMOTIONAL_PUSH_SOURCE,'next-attack')||
   has(attacker,target.id,SHARED_STRATAGEM_SOURCE,'next-attack')||
+  melee&&has(attacker,target.id,SWORD_AND_PISTOL_SOURCE,'next-melee')||
   has(attacker,target.id,DIVINE_DISHARMONY_SOURCE,'attacks');
 }
 /** Consume an attempted attack, including an unsuccessful targeting check.
@@ -71,7 +91,8 @@ export function feintAttackOffGuard(target:Combatant,attacker:Combatant,melee:bo
 export function consumeFeintAttackEffects(actor:Combatant,targetId:string,melee:boolean):Combatant{
  const effects=actor.sourceScopedEffects;
  if(!effects?.length)return actor;
- const next=effects.filter(e=>e.ownerId!==actor.id||!(e.sourceId===tumbleSource&&e.option==='next-attack'||(e.sourceId===contortionistSource||e.sourceId===EMOTIONAL_PUSH_SOURCE||e.sourceId===SHARED_STRATAGEM_SOURCE)&&e.targetId===targetId&&e.option==='next-attack'||melee&&e.targetId===targetId&&e.sourceId===feintSource&&e.option==='success'));
+ const bothRanges=has(actor,targetId,rangedFeintSource,'success');
+ const next=effects.filter(e=>e.ownerId!==actor.id||!(e.sourceId===SWORD_AND_PISTOL_SOURCE&&e.targetId===targetId&&e.option===(melee?'next-melee':'next-ranged')||e.sourceId===tumbleSource&&e.option==='next-attack'||(e.sourceId===contortionistSource||e.sourceId===EMOTIONAL_PUSH_SOURCE||e.sourceId===SHARED_STRATAGEM_SOURCE)&&e.targetId===targetId&&e.option==='next-attack'||(melee||bothRanges)&&e.targetId===targetId&&(e.sourceId===feintSource||e.sourceId===rangedFeintSource)&&e.option==='success'));
  return next.length===effects.length?actor:{...actor,sourceScopedEffects:next};
 }
 

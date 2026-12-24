@@ -57,5 +57,14 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", target: 'self', traits: ['auditory', 'commander', 'concentrate', 'emotion', 'mental'] },
   // Kineticist (#1140)
   { id: 'feats:XJCsa3UbQtsKcqve', name: 'Thermal Nimbus', target: 'self', traits: ['fire', 'impulse', 'kineticist', 'primal', 'stance'] },
+  // Other books: alchemist, animist, commander, exemplar, gunslinger, inventor, rogue
+  { id: 'feats:vEpM7qYZmBiwBiNT', name: 'Fermenting Liquors', target: 'creature', ally: true, traits: ['alchemist', 'healing', 'manipulate'] },
+  { id: 'feats:oLE64eHT9sB82lTP', name: "Channeler's Stance", target: 'self', traits: ['animist', 'stance'] },
+  { id: 'feats:vgR68JyGFRCcTSew', name: 'Channeled Protection', target: 'self', traits: ['animist', 'apparition', 'aura'] },
+  { id: 'feats:9L0iFYeSCMvrzme4', name: 'Banner Twirl', target: 'self', traits: ['brandish', 'commander', 'manipulate'] },
+  { id: 'feats:KFM6XeDnQoYQsIM5', name: 'Vow of Mortal Defiance', target: 'creature', traits: ['auditory', 'concentrate', 'exemplar', 'linguistic', 'mental'] },
+  { id: 'feats:KU6nyh8DyQ7NoRQj', name: 'Ostentatious Reload', target: 'self', traits: ['gunslinger'] },
+  { id: 'feats:cexPKeX0kBKGd2TR', name: 'Oil Fire', target: 'creature', traits: ['fire', 'inventor', 'manipulate', 'unstable'] },
+  { id: 'feats:B6jXVgfPuPWWLx2K', name: 'Battle Assessment', target: 'creature', traits: ['rogue', 'secret'] },
 ];
 export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;

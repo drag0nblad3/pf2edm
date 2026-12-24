@@ -24,7 +24,6 @@ export const CORE_REST_FEAT_SPECS = {
   doubleTake: { id: 'feats:Zgau1J17u6WOzNfV', name: 'Double Take', level: 2, classes: ['bard'] },
   combatReading: { id: 'feats:kqW6d3Dfk4nApd7y', name: 'Combat Reading', level: 4, classes: ['bard'] },
   inTune: { id: 'feats:6FCWkhOo9NqfLKqV', name: 'In Tune', level: 4, classes: ['bard'] },
-  misdirectingComposition: { id: 'feats:0HoViOwAXOAb6uBy', name: 'Misdirecting Composition', level: 4, classes: ['bard'] },
   ritualResearcher: { id: 'feats:DUuCOQ9FiZf7vS5b', name: 'Ritual Researcher', level: 4, classes: ['bard'] },
   versatileSignature: { id: 'feats:toFhkS9QbObxg6cp', name: 'Versatile Signature', level: 4, classes: ['bard'] },
   zoophonicComposition: { id: 'feats:bVPsAMxvUsSPHC1D', name: 'Zoophonic Composition', level: 4, classes: ['bard'] },
@@ -51,7 +50,6 @@ export const CORE_REST_FEAT_SPECS = {
   snowdriftSpell: { id: 'feats:ds9dNclMMiDBKRtm', name: 'Snowdrift Spell', level: 4, classes: ['druid'] },
   shelteringCave: { id: 'feats:RzElsoBGTjKWjPgY', name: 'Sheltering Cave', level: 4, classes: ['druid'] },
   // Ranger (5 unique; Favored Prey already landed in #1130)
-  relentlessStalker: { id: 'feats:e9NcDk6ds5YebGvb', name: 'Relentless Stalker', level: 2, classes: ['ranger'] },
   gallopingLaunch: { id: 'feats:asELpoofuVihcqJ1', name: 'Galloping Launch', level: 4, classes: ['ranger'] },
   naturalConduit: { id: 'feats:nLlbcEZ5w4bsgMye', name: 'Natural Conduit', level: 4, classes: ['ranger'] },
   wolfInSheepsClothing: { id: 'feats:Kxckxf4G9URXNc07', name: "Wolf in Sheep's Clothing", level: 4, classes: ['ranger'] },

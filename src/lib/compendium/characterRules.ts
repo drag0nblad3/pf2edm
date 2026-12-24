@@ -242,6 +242,7 @@ function classifyFeatDisplay(
     'battle medicine': { actions: 1, summary: 'Medicine DC 15/20 to heal an adjacent ally 2d8 / 2d8+10 HP once per day.', combatActionKey: 'battle_medicine' },
     'lay on hands': { actions: 1, summary: 'Focus spell healing 6 HP per rank and granting +2 status AC for 1 round.', combatActionKey: 'lay_on_hands' },
     'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
+    'spiritual expansion spell': { actions: 1, summary: 'Spellshape: Your next burst, cone or line spell with no duration covers a larger area.', combatActionKey: 'widen_spell' },
     'melodious spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'melodious_spell' },
     'conceal spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'conceal_spell' },
     'poison weapon': { actions: 1, summary: 'Apply an injury poison to a wielded weapon, drawing it with a free hand. Each day you also have one simple injury poison per level: 1d4 poison damage, no save.', combatActionKey: 'poison_weapon' },

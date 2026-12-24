@@ -1,6 +1,7 @@
 import {CONSTRUCT_INNOVATION,ownedPrototype,isOwnedConstructInnovation} from './constructCompanion';
 import type {CharacterSheet,Combatant,DailyResources,WeaponAttack,InventoryItemEntry} from '../../../types/pf2e';
 import {ARMOR_INNOVATION,ownedArmorInnovation,wornArmorInnovationId} from './inventorArmorInnovation';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {equipmentWeaponRange,lookupEquipment} from '../../equipmentCompendium';
@@ -8,6 +9,10 @@ import {equipmentWeaponRange,lookupEquipment} from '../../equipmentCompendium';
 export const INNOVATION='class-features:jIAgXe2FetAKBwt7';
 export const WEAPON_INNOVATION='class-features:bok3P78CMchFibxC';
 export const ENTANGLING_FORM='class-features:Z1au5zxYcjZvdQpd';
+export const UNSTABLE_EFFECT='innovation.unstable-check';
+/** Feats whose action has the unstable trait. */
+export const MEGATON_STRIKE='feats:BEqXsP6UqARzpEFD',WUKONG_EXTENSION='feats:aJBnBvbwqxQRhNZF',OIL_FIRE='feats:cexPKeX0kBKGd2TR',EXPLOSIVE_LEAP='feats:UVsMJwHpQHjVZLTK';
+export const UNSTABLE_FEATS:ReadonlySet<string>=new Set([MEGATON_STRIKE,WUKONG_EXTENSION,OIL_FIRE,EXPLOSIVE_LEAP]);
 export const EXPLODE='actions:naKVqd8POxcnGclz';
 export const DYNAMIC_WEIGHTING='class-features:O9wpXEKtKYJOMIlK';
 export const COMPLEX_SIMPLICITY='class-features:qIOKqT93h6CX6V4k';
@@ -188,6 +193,13 @@ export function wieldedInnovation(a:Combatant):WeaponAttack|undefined{
 /** Exact acquired innovation, not a trait copied onto a different item. */
 export function ownedBluntShot(a:Combatant,w:WeaponAttack){
  return a.weaponInnovation?.modification===BLUNT_SHOT&&wieldedInnovation(a)?.id===w.id&&w.equipmentSourceId===a.weaponInnovation.documentId&&w.isRanged;
+}
+/** Variable Core (inventor L1): the damage type of Explode and of an innovation that blows up. */
+export const VARIABLE_CORE='feats:4KkzwOu2OKYLKSXQ';
+export const VARIABLE_CORE_TYPES=['Acid','Cold','Electricity'] as const;
+export function innovationCoreType(owner:Pick<Combatant,'side'|'className'|'level'|'feats'>):string{
+ const extra=owner.feats?.find(f=>f.publishedFeatSourceId===VARIABLE_CORE)?.extra;
+ return acquiredClassFeat(owner,'inventor','variable core',1)&&VARIABLE_CORE_TYPES.some(t=>t===extra)?extra!.toLowerCase():'fire';
 }
 export function activeInnovationItemId(a:Combatant):string|undefined{
  if(a.defeated)return;

@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 import {
-  MANEUVERS, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, ownsMoveActivity, planMoveActivity,
+  activityFirearms, MANEUVERS, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, ownsMoveActivity, planMoveActivity,
   type MoveActivity, type MoveActivitySelection,
 } from '../lib/rules/integration/moveActivities';
 
 const select = 'w-full bg-black/30 text-xs';
 /** One feat: the player picks the move, where it ends, and the attack that follows. */
 function MoveActivityPanel({ row, context }: { row: MoveActivity; context: TacticalBoardViewContext }) {
-  const [moveKind, setMoveKind] = useState(row.moves[0].kind), [routeKey, setRouteKey] = useState(''), [followKey, setFollowKey] = useState(''), [at, setAt] = useState('');
+  const [moveKind, setMoveKind] = useState(row.moves[0].kind), [routeKey, setRouteKey] = useState(''), [followKey, setFollowKey] = useState(''), [at, setAt] = useState(''), [gun, setGun] = useState('');
   const { activeCombatant: a, selectedTarget: t, storedCombatants: state, boardStrikeGeometry, dispatchBoardTransaction, pilotSequence, canPay } = context;
   if (!a) return null;
   const g = boardStrikeGeometry();
-  const routes = moveActivityRoutes(state, a.id, moveKind, g);
+  const routes = moveActivityRoutes(state, a.id, moveKind, g, row);
   const path = routes.find((r) => r.path.join(' ') === routeKey)?.path;
-  const base: MoveActivitySelection | undefined = path ? { actorId: a.id, actionId: row.id, move: moveKind, path: [...path] } : undefined;
+  const guns = row.fires ? activityFirearms(a) : [], firearmId = guns.length === 1 ? guns[0].id : guns.find((w) => w.id === gun)?.id;
+  const base: MoveActivitySelection | undefined = path ? { actorId: a.id, actionId: row.id, move: moveKind, path: [...path], ...(firearmId ? { firearmId } : {}) } : undefined;
   const strikes = base ? moveActivityStrikes(state, base, g) : [];
   const strike = strikes.find((s) => s.targetId + '|' + s.weaponId === followKey);
   const maneuver = row.then.kind === 'maneuver' && t && at !== '' ? MANEUVERS.find((m) => m.actionId === followKey) : undefined;
@@ -30,6 +31,9 @@ function MoveActivityPanel({ row, context }: { row: MoveActivity; context: Tacti
     <div className="text-[10px] text-[#9CA3AF]">{row.text}{plan && !plan.ok ? ' ' + plan.reason : ''}</div>
     {row.moves.length > 1 && <select aria-label={row.name + ' move'} className={select} value={moveKind} onChange={(e) => { setMoveKind(e.target.value as typeof moveKind); pickRoute(''); }}>
       {row.moves.map((m) => <option key={m.kind} value={m.kind}>{m.label}</option>)}</select>}
+    {guns.length > 1 && <select aria-label={row.name + ' firearm'} className={select} value={gun} onChange={(e) => setGun(e.target.value)}>
+      <option value="">Firearm to fire</option>
+      {guns.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}
     <select aria-label={row.name + ' destination'} className={select} value={routeKey} onChange={(e) => pickRoute(e.target.value)}>
       <option value="">Move to</option>
       {routes.map((r) => <option key={r.path.join(' ')} value={r.path.join(' ')}>Square {r.path.at(-1)}{r.foes.length ? ' through ' + r.foes.map((f) => f.name).join(', ') : ''}</option>)}

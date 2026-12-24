@@ -11,8 +11,9 @@ import {geometry,hero,enemy} from './rules-atomic-strike.core-reactions-checkpoi
 
 for(const v of PUBLISHED_STRIKE_VARIANTS){
  const feat=lookupCompendiumFeat(v.source.name)!;
- assert.deepEqual([feat.sourceId,Number(feat.a),['attack',...feat.t]],[v.id,v.cost,[...v.traits]],v.source.name);
- assert.equal(classifyImportedFeat(feat.n,'Class',feat.l).combatActionKey,v.boardKey,'the board offers '+feat.n);
+ assert.deepEqual([feat.sourceId,Number(feat.a),['attack',...feat.t.filter(t=>t!=='unstable')]],[v.id.replace(':unstable',''),v.cost,v.traits.filter(t=>t!=='unstable')],v.source.name);
+ assert.equal(v.traits.includes('unstable'),!!v.unstable,'only the version that says so is unstable');
+ assert.equal(classifyImportedFeat(feat.n,'Class',feat.l).combatActionKey,v.boardKey??'custom_active','the board offers '+feat.n);
 }
 const variant=(name:string)=>PUBLISHED_STRIKE_VARIANTS.find(v=>v.source.name===name)!;
 const w=(patch:Partial<WeaponAttack>)=>({id:'w',name:'Weapon',attackBonus:20,damageDice:1,damageDie:8,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:60,reachFt:5,reload:0,traits:[],propertyRunes:[],weaponCategory:'martial',...patch}) as WeaponAttack;
