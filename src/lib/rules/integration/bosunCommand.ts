@@ -1,3 +1,4 @@
+import {withinCreatureReach} from '../combat/gridGeometry';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {meleeReachFt} from '../combat/sizeEffects';
 import type {Combatant,CombatEncounterData,GridTile,ConditionName} from '../../../types/pf2e';
@@ -52,7 +53,7 @@ export function chooseBosunCommand(actor:Combatant,state:readonly Combatant[],cl
  if(actor.actionsRemaining<1||!ownsCommand(actor))return;
  const opponents=state.filter(c=>c.side!==actor.side&&!c.defeated);
  for(const target of state.filter(c=>c.side===actor.side&&c.id!==actor.id&&!c.defeated)){
-  const inReach=opponents.some(c=>target.weapons.some(w=>!w.isRanged&&creatureDistanceFt(target,c)<=meleeReachFt(target,w)&&!checkCreatureLine(target,c,tileMap).blocked));
+  const inReach=opponents.some(c=>target.weapons.some(w=>!w.isRanged&&withinCreatureReach(target,c,meleeReachFt(target,w))&&!checkCreatureLine(target,c,tileMap).blocked));
   const mode:BosunCommandMode=inReach?'attack':'speed';
   // Redundant grants are legal; only the tactical chooser avoids them.
   if(!hasCondition(target,condition(mode))&&!bosunCommandIssue(actor,target,mode,clock,tileMap,board))return {targetId:target.id,mode};

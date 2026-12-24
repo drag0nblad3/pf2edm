@@ -64,7 +64,7 @@ const ownsTeamwork=(a:Combatant)=>a.side==='pc'&&ordinary(a)&&(effectiveCombatSk
 function teamworkOptions(state:readonly Combatant[],moverId:string,enemyId:string,allyId:string,g:GroundGeometry){
  const mover=state.find(a=>a.id===moverId),enemy=state.find(a=>a.id===enemyId),ally=state.find(a=>a.id===allyId);
  if(!mover||!enemy||!ally||!ownsTeamwork(mover)||!ordinary(enemy)||!ordinary(ally)||ally.id===mover.id||ally.side!==mover.side||enemy.side===mover.side||
-  enemy.zFt!==ally.zFt||creatureDistanceFt(ally,enemy)!==5||!combatReactionEligible(ally,action))return [];
+  creatureDistanceFt(ally,enemy)!==5||!combatReactionEligible(ally,action))return [];
  return reactionStepPlans(state,ally,g).filter(p=>creatureDistanceFt({...ally,x:p.x,y:p.y,zFt:p.zFt},enemy)===5);
 }
 /** Freeze one eligible ally in the existing completion event. No Step

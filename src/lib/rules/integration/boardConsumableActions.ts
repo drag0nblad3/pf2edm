@@ -1,3 +1,4 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {isSpecialAmmunition} from '../effects/compiledAmmunition';
 import {isActivityItem} from '../effects/compiledItemActivities';
 import {isUtilityOil} from '../effects/compiledUtilityOils';
@@ -19,7 +20,7 @@ import type { Combatant, CombatLogEntry, DegreeOfSuccess, FloatingText, GridTile
 import { burnItSpellBonus } from '../../spellEffects';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
-import { getPf2eDistanceFt3D, getEffectiveAttackBonus, getEffectiveAC } from '../../combatEngine';
+import { getEffectiveAttackBonus, getEffectiveAC } from '../../combatEngine';
 import { rollD20, rollFormula, evaluateDegreeOfSuccess, formatMod, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import { cellsForCombatant, countFormulaDice, effectiveVfxDiceCount } from '../combat/attackVfx';
@@ -126,7 +127,7 @@ export function executeBoardConsumable({ tryItemActivity, tryActivateAffixed, tr
     if(item.category==='scroll'&&item.scrollSpell){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cast from scroll',detail:'Draw the scroll and use its entry in the Spells tab.',tone:'info'});return;}
 
     const distBetween = (a: Combatant, b: Combatant) =>
-      getPf2eDistanceFt3D(a.x, a.y, a.zFt, b.x, b.y, b.zFt);
+      creatureDistanceFt(a, b);
 
     // Alchemical bombs (versatile vials included) Strike through the alchemist rules engine.
     if (item.category === 'bomb' && item.damageFormula && !item.autoHit) {

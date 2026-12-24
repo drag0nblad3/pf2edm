@@ -199,6 +199,10 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   assert.ok(go([punch, trip], 15).foe.currentHp < 40, 'the Strike may come first');
   const other = foe({ id: 'other', name: 'Orc', x: 1, y: 3 }), split = go([trip, { targetId: 'other', weaponId: 'fist' }], 15, [monk, target, other]);
   assert.ok(split.done && split.foe.conditions.some((c) => c.name === 'Prone'), 'two foes');
+  // Maneuvers inherit the reach rule: up a ledge, but not to a foe overhead out of reach.
+  const ledge = go([grapple, trip], 15, [monk, { ...target, zFt: 5 }]);
+  assert.ok(ledge.done && ledge.foe.conditions.some((c) => c.name === 'Prone') && ledge.foe.conditions.some((c) => c.name === 'Grabbed' || c.name === 'Restrained'), ledge.why);
+  assert.ok(!go([trip, punch], 15, [monk, { ...target, zFt: 10 }]).done);
   for (const [steps, from] of [[[punch, punch], state], [[trip], state], [[{ targetId: 'foe', weaponId: 'sword' }, trip], state], [[trip, punch], [{ ...monk, flourishUsed: true }, target]], [[trip, punch], [{ ...monk, className: 'Fighter', feats: [flurry] }, target]],
     [[trip, punch], [monk, { ...target, x: 8 }]], [[{ targetId: 'foe', maneuver: 'basic:disarm' }, punch], state]] as [FlurryStep[], Combatant[]][]) assert.ok(!go(steps, 15, from).done, JSON.stringify(steps) + from[0].feats?.map((f) => f.name));
 }
