@@ -1,4 +1,4 @@
-import type { Combatant, DegreeOfSuccess, RecallQuestionKey } from '../../../types/pf2e';
+import type { Combatant, DegreeOfSuccess } from '../../../types/pf2e';
 import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
 import { exclusiveScopedEffect, replaceExclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
@@ -9,9 +9,6 @@ import { resolveRolledEffectSave } from '../combat/statistics';
 import { evaluateCheckDegree, resolveFlatCheck, dieRollerFromRandom } from '../resolution/checks';
 import type { RandomSource } from '../core/contracts';
 import { isThaumaturge, implementHeld, exploitCreatureKey } from './thaumaturge';
-import { buildTrueAnswer } from '../combat/recallAnswers';
-import { updateCombatantsWithEnemyIntel } from '../combat/enemyDeduction';
-import { RECALL_QUESTIONS } from '../combat/recallKnowledge';
 
 export const THAUMATURGE_FEAT_IDS = {
   ammunitionThaumaturgy: 'feats:tn1PajS2DrHeBlGg',
@@ -129,31 +126,6 @@ export function breachedDefenseForTarget(actor: Combatant, targetId: string): st
   if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.breachedDefenses, 'Breached Defenses', 4)) return undefined;
   const mark = exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, BREACHED_DEFENSE_SOURCE);
   return mark?.targetId === targetId ? mark.option : undefined;
-}
-
-// --- Instructive Strike (L4, 1 action; Strike resolved by caller) ---
-export function settleInstructiveStrikeRecall(
-  state: readonly Combatant[],
-  actorId: string,
-  targetId: string,
-  degree: DegreeOfSuccess,
-  question: RecallQuestionKey,
-): { state: Combatant[]; circumstanceBonus: number } | undefined {
-  const actor = state.find((c) => c.id === actorId);
-  const target = state.find((c) => c.id === targetId);
-  const spec = RECALL_QUESTIONS.find((q) => q.key === question);
-  if (!actor || !target || !spec || (degree !== 'success' && degree !== 'criticalSuccess')) return undefined;
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.instructiveStrike, 'Instructive Strike', 4)) return undefined;
-  const answer = buildTrueAnswer(target, question, degree === 'criticalSuccess');
-  const next = updateCombatantsWithEnemyIntel([...state], targetId, (intel) => ({
-    ...answer.applyIntel(intel),
-    recalledFacts: [
-      ...intel.recalledFacts,
-      { id: `instructive-strike:${actorId}:${targetId}:${question}`, question, questionLabel: spec.label, askedByName: actor.name, skillUsed: 'Instructive Strike', text: answer.text },
-    ],
-    rkAskedQuestions: [...new Set([...intel.rkAskedQuestions, question])],
-  }));
-  return { state: next, circumstanceBonus: degree === 'criticalSuccess' ? 2 : 0 };
 }
 
 // --- Thaumaturgic Ritualist (L4, passive) ---

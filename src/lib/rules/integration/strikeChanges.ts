@@ -384,6 +384,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(tape.length)throw Error('Unused shock arc recovery die');
    return result.state;
  }
+ if(change.type==='strike.recall-offer'){
+    if(!state.some(c=>c.id===d.targetId)||![0,2].includes(Number(d.bonus)))throw Error('Invalid Recall Knowledge offer');
+    return state.map(c=>c.id===change.entityId?{...c,combatAssessmentOffer:{id:change.id,targetId:String(d.targetId),bonus:Number(d.bonus)}}:c);
+ }
  if(change.type==='strike.assessment'){
     const target=state.find(c=>c.id===d.targetId),actor=state.find(c=>c.id===change.entityId);
     if(!actor||!target||target.combatAssessmentUsed||actor.combatAssessmentOffer||![-1,0,2].includes(Number(d.bonus)))throw Error('Invalid Combat Assessment occurrence');

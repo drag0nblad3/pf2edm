@@ -92,5 +92,12 @@ export function applyChosenArchetypeFocusGrant(before:CharacterSheet,after:Chara
  const nextMax=Math.min(3,max+1);
  return {...after,focusSpells:[...after.focusSpells,spell],focusPointsMax:nextMax,focusPointsCurrent:current+nextMax-max};
 }
+/** The same grants for a character created above level 4, whose feats are all on the sheet at once. */
+export function withCreatedArchetypeFocus(pc:CharacterSheet):CharacterSheet{
+ return grants.reduce((sheet,g)=>{
+  const feat=sheet.feats.some(f=>f.publishedFeatSourceId===g.id)?lookupCompendiumFeat(g.name):undefined;
+  return feat&&applyChosenArchetypeFocusGrant({...sheet,feats:sheet.feats.filter(f=>f.publishedFeatSourceId!==g.id)},sheet,feat)||sheet;
+ },pc);
+}
 
 export {grants as chosenArchetypeFocusBindings};

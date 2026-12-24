@@ -21,7 +21,7 @@ interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -79,6 +79,8 @@ const rows:readonly PublishedStrike[]=[
   rest:{onHit:a=>[{name:'Persistent Damage',damageType:'bleed',damageFormula:a.level>=12?'2d6':'1d6',sourceId:a.id}]}},
  // Cleric: the choice of slot travels with the request (vitalityRiders.ts).
  {id:'feats:o5q9FBrPsAYqEl5w',name:'Channel Smite',cost:2,traits:['cleric','divine'],needs:(a,_t,w)=>w.isRanged?'Channel Smite is a melee Strike':!channelSmiteSlots(a).length?'You need a Heal or Harm spell to expend':undefined},
+ // The free Recall Knowledge opens from the same offer as Combat Assessment.
+ {id:'feats:6TlBZSPr18Y8WiNk',name:'Instructive Strike',cost:1,traits:['thaumaturge'],needs:()=>undefined,rest:{recalls:true}},
  {id:'feats:0VOzclP73W0txuvF',name:'Ivy Playhouse Strike',cost:1,traits:['archetype','flourish'],needs:(_a,_t,w)=>w.isRanged?'Ivy Playhouse Strike is a melee Strike':undefined,
   rest:{weapon:w=>has(w,'nonlethal')?w:{...w,traits:[...w.traits,'Nonlethal']},onHit:(a,_critical,turn)=>[{name:'Clumsy',value:1,sourceId:a.id,durationRounds:turn===a.id?2:1,expiresOnId:a.id,expiresAt:'end'}]}},
  {id:SLAYERS_STRIKE,name:"Slayer's Strike",cost:2,traits:['archetype','flourish','occult','vitality'],needs:(_a,t)=>targetIs(t,'undead')?undefined:'The target must be undead',

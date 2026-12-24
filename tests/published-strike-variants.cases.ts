@@ -154,6 +154,15 @@ const strikeOnce=(a:Combatant,t:Combatant,id:string,d20:number,o:{slot?:string;d
  for(const slot of [undefined,'9|nothing'])assert.equal(strikeOnce(a,zombie,CHANNEL_SMITE,10,{slot}).status,'rejected','a slot must be chosen');
  assert.equal(strikeOnce({...a,feats:a.feats!.filter(f=>f.publishedFeatSourceId!==CHANNEL_SMITE)},zombie,CHANNEL_SMITE,10,{slot:heal.key}).status,'rejected');
 }
+// Instructive Strike: a hit offers a free Recall Knowledge, a critical hit adds +2 to it.
+{
+ const id='feats:6TlBZSPr18Y8WiNk',blade={...sword,attackBonus:8},foe={...enemy,ac:15,currentHp:200,maxHp:200};
+ const a=who('Instructive Strike','Thaumaturge',4,'Class',blade,{actionsRemaining:3,attacksThisTurn:0});
+ const offer=(d20:number)=>{const r=strikeOnce(a,foe,id,d20);assert.equal(r.status,'completed');return r.me.combatAssessmentOffer&&[r.me.combatAssessmentOffer.targetId,r.me.combatAssessmentOffer.bonus];};
+ assert.deepEqual([offer(10),offer(20),offer(2)],[[foe.id,0],[foe.id,2],undefined]);
+ assert.equal(strikeOnce(a,foe,id,10).foe.currentHp,strikeOnce(a,foe,'basic:strike',10).foe.currentHp);
+ assert.equal(strikeOnce({...a,feats:[]},foe,id,10).status,'rejected');
+}
 // Archetype stances, for any class and in armor.
 {
  const enter=(a:Combatant,stance:'Golden Erinys Stance'|'Powder Punch Stance')=>dispatchCombatAction(initialCombatantSnapshot([a,enemy]),classStanceRequest('stance',a.id,stance),0,geometry,new SeededRandom(1));
