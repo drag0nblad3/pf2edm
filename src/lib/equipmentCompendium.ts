@@ -36,6 +36,9 @@ export function searchEquipment(opts:{query?:string;type?:string;maxLevel?:numbe
   &&(!opts.commonOnly||e.ra==='common')
   &&(!q||[e.n,e.src,e.category??'',...e.t].some(v=>normalize(v).includes(q))));
 }
+/** ORC records before OGL ones, each in catalog order, so that where only one
+ * version of a base item can be offered, the ORC one is. */
+export const orcFirst=(records:readonly EquipmentRecord[]):EquipmentRecord[]=>[...records.filter(e=>e.license==='ORC'),...records.filter(e=>e.license!=='ORC')];
 export function equipmentPrice(e:EquipmentRecord){
  return Object.entries(e.price).filter(([,v])=>v!==0).map(([k,v])=>v+' '+k).join(' ')+(e.pricePer>1?' / '+e.pricePer:'');
 }
