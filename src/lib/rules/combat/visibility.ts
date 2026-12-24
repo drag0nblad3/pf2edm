@@ -10,7 +10,7 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {detectionFor} from './stealthDetection';
 import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '../integration/timedConsumableEffects';
 import {targetingRequirement,type Detection} from '../effects/conditionChecks';
-import { invisibleState,invisibleUnseenFor } from '../integration/wispVisibility';
+import { clingingPowder,invisibleState,invisibleUnseenFor } from '../integration/wispVisibility';
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
 import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
@@ -118,7 +118,7 @@ export function computeSquareLightLevel(
     if (dz.concealCells) continue;
     const dist = getPf2eDistanceFt(dz.x, dz.y, x, y);
     if (dist <= dz.radiusFt) {
-      level = dz.level;
+      if(!dz.reducesOnly||level!=='dark')level = dz.level;
     }
   }
 
@@ -249,6 +249,7 @@ function sensedVisibilityState(
       reason: `Target is in Darkness (${vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
+  if(!seeWisp&&clingingPowder(target)===2&&invisibleState(target))return {state:'concealed',flatCheckDC:concealedDC,reason:'Powder clings to the invisible creature'};
   if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'See the Unseen reveals invisible creature as concealed'};
   if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||!spellRevealed&&rangedAttack&&(elementalRageConceals(target)||hasCondition(target,'Banner Twirl'))) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };

@@ -30,6 +30,20 @@
     }
    ]
   },
+  "equipment:03Jfj5QE7twaY5nW": {
+   "flavor": [
+    "This simple clockwork bird is no larger than a sparrow, designed to be wound up and perched on a tree branch or ledge.",
+    "It can't attack or otherwise damage other creatures."
+   ],
+   "unplayed": [
+    "Once activated, it flies around making a loud chirping sound that can be heard up to 500 feet away.",
+    "The bird then follows the creature that activated it for up to one hour or until it is destroyed, doing its best to stay just above the creature and out of reach, and continuing its string of loud chirps.",
+    "The bird is an object with a Speed 10 feet, and a fly Speed of 25 feet.",
+    "It has AC 15, Hardness 5, HP 10 (BT 5) and object immunities.",
+    "Once broken, it can no longer fly.",
+    "After an hour has passed after its activation, the clockwork chirper falls into a pile of useless components."
+   ]
+  },
   "equipment:0Y0fmvvKSgFvUtA2": {
    "flavor": [
     "This tangy gum cracks and pops in your mouth as you chew it."
@@ -108,6 +122,15 @@
     "After you drink this elixir, you notice subtle visual details."
    ]
   },
+  "equipment:7fSnvJ2xoSfa6JXD": {
+   "flavor": [
+    "These four-pronged metal spikes can damage a creature's feet.",
+    "Otherwise, enough are ruined that they can't be salvaged."
+   ],
+   "unplayed": [
+    "Deployed caltrops can be salvaged and reused if no creatures took damage from them."
+   ]
+  },
   "equipment:88pGCHV0uKMskTVO": {
    "flavor": [
     "After you drink this elixir, your sight becomes sharper in darkness."
@@ -143,9 +166,24 @@
     "This fluorite crystal glows with a strange phosphorescence."
    ]
   },
+  "equipment:9fKNH0ktIYs4f7Dl": {
+   "flavor": [
+    "These cute and unassuming toy monkeys are often dressed in loud clothing and carry a percussion instrument."
+   ],
+   "unplayed": [
+    "The creature being assaulted by the monkey must find a way to escape its agitator either via flinging the monkey off with the [[/act escape show-dc=all dc=18]] action or by breaking the monkey.",
+    "The monkey has AC 19, Hardness 2, HP 10 (BT 5) and object immunities."
+   ]
+  },
   "equipment:9hdT05ywPVyh9vQX": {
    "flavor": [
     "This poison is infamous for making the victim's blood vessels glow with a bright blue light before painfully bursting."
+   ]
+  },
+  "equipment:AFX1V0Go9DqPWBlN": {
+   "flavor": [
+    "You create an alarm snare by rigging one or more noisy objects to a trip wire or pressure plate.",
+    "When you create an alarm snare, you designate a range between 100 to 500 feet at which it can be heard."
    ]
   },
   "equipment:AJ1dC7EtTIfBey0M": {
@@ -249,6 +287,11 @@
       ]
      }
     }
+   ]
+  },
+  "equipment:DIQg2Tml1wWjSC1q": {
+   "flavor": [
+    "You arrange a spiky cage of bones, particularly tough vegetation, or other material to spring up when disturbed."
    ]
   },
   "equipment:EAgWYY1C4mDRfwqo": {
@@ -355,6 +398,14 @@
     "This mash of Cinderlands peppers has been fermented into a potent poultice to expel toxins from the body."
    ]
   },
+  "equipment:Km4lSOsyrip5q6iD": {
+   "flavor": [
+    "You arrange brambles, wires, sticky goo, or other materials to interfere with a creature's movement."
+   ],
+   "unplayed": [
+    "A creature can use an Interact action to clear the difficult terrain out of a single square early."
+   ]
+  },
   "equipment:L4Db3CncPcZFPzGN": {
    "flavor": [
     "This gelatinous, sticky fluid is made from the silk glands of giant spiders."
@@ -400,6 +451,13 @@
       "value": 10
      }
     }
+   ]
+  },
+  "equipment:Mqayp3cYaZItkPsj": {
+   "flavor": [
+    "The snare takes the form of a Tiny frost worm clockwork toy.",
+    "For instance, if a creature entered the square coming from the south, the worm would shoot the line south, to hit any allies of the triggering creature.",
+    "After spitting its frost, the snare falls apart."
    ]
   },
   "equipment:NHQJQK9aHA1AROsi": {
@@ -597,6 +655,11 @@
     "This tincture lets you pinpoint your foes."
    ]
   },
+  "equipment:TFnr9Gq7VXPJu0GQ": {
+   "flavor": [
+    "You rig vines and ropes to hold a creature in place."
+   ]
+  },
   "equipment:TSrbwHW8zm0mhkwb": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
@@ -664,6 +727,11 @@
   "equipment:XWkeL34yJK6t5qUE": {
    "flavor": [
     "An antidote protects you against toxins."
+   ]
+  },
+  "equipment:XcD8p1o71tPohZWT": {
+   "flavor": [
+    "A subtle snare used in hunting or tracking, a signaling snare often consists of carefully prepared earth, piled sand or stones, specific arrangements of vegetation, and so forth."
    ]
   },
   "equipment:Y8115p3cmQJBqk5d": {
@@ -770,6 +838,11 @@
   "equipment:c21stU5rhN4F2fZl": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:craWRj7jI2mLs1Ok": {
+   "flavor": [
+    "This snare is made of magnetized weights and heavy ropes rigged to a trip wire or pressure plate."
    ]
   },
   "equipment:cw3onzGfq0Ori5Mn": {
@@ -891,12 +964,24 @@
     "This long, hollow proboscis is harvested from the notorious bloodseeker beast and drips a trickle of blood."
    ]
   },
+  "equipment:kF761P3ibBIFmLm9": {
+   "flavor": [
+    "This snare consists of a hidden canister of Caltrops attached to a trip wire."
+   ]
+  },
   "equipment:kNJADasb0PatkMlc": {
    "worn": [
     {
      "index": 0,
      "text": "You gain a +2 item bonus to Perception checks and DCs against Hide, Sneak, and Steal actions."
     }
+   ]
+  },
+  "equipment:kaIKYTrvw4qa1khc": {
+   "flavor": [
+    "The snare takes the form of a Tiny, drake-like clockwork toy.",
+    "For instance, if a creature entered the square coming from the east, the cone would point east, to hit any allies behind the triggering creature.",
+    "After spitting its fire, the snare falls apart"
    ]
   },
   "equipment:ktjFOp3U0wQD9t0Z": {
@@ -944,6 +1029,11 @@
   "equipment:mHTOxBHwCnChS12G": {
    "flavor": [
     "Silver shavings, purified through secret alchemical processes, gleam like a starry night sky suspended in this thick black oil, which grants some of silver's protection against devils."
+   ]
+  },
+  "equipment:mK3ScHbO28hlnSg8": {
+   "flavor": [
+    "This snare hides a tiny humanoid figurine made of enchanted ice among leaves or just beneath a thin layer of dirt in the square."
    ]
   },
   "equipment:mYozcVg9fQY6zO7C": {
@@ -1000,6 +1090,20 @@
   "equipment:obER4cKi8UbGhSg7": {
    "flavor": [
     "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:onI4XByaLFqD9Ci6": {
+   "flavor": [
+    "You add a touch of illusion magic to a magical sensor that makes the target believe a bottomless pit opens below it when the snare is triggered."
+   ]
+  },
+  "equipment:oplQpQSTyTvHDDtq": {
+   "flavor": [
+    "This snare is often used to mark intruders for later tracking or identification."
+   ],
+   "unplayed": [
+    "When you create this snare, you must decide whether to make it a dye or a scent marker.",
+    "Either type of marking grants a +2 circumstance bonus to Track the creature for up to 24 hours or until the dye or scent is washed off (requiring at least a gallon of water and 10 minutes of scrubbing)."
    ]
   },
   "equipment:p3ppzFSsZXFRe3H8": {
@@ -1060,6 +1164,12 @@
     "This sharp metal claw is used to inflict additional pain upon your enemies."
    ]
   },
+  "equipment:riLNCaVS9zGvt4Nn": {
+   "flavor": [
+    "Using bioluminescent matter or alchemical reagents, you rig a short-lived flare to a trip wire or pressure plate.",
+    "To creatures with a clear view of the sky, this flare is visible from up to 2 miles away on a clear day or up to 5 miles away on a clear night."
+   ]
+  },
   "equipment:rikanygoG7zWhb59": {
    "worn": [
     {
@@ -1083,6 +1193,11 @@
       "value": 3
      }
     }
+   ]
+  },
+  "equipment:s9dtRS2SRTqzGdOF": {
+   "flavor": [
+    "This snare explodes in a burst of cloying powder that can cling to a creature stepping into its square."
    ]
   },
   "equipment:sWPkbSlWAEAStBqD": {
@@ -1113,6 +1228,12 @@
   "equipment:wuVD3kolQaFAEeBK": {
    "flavor": [
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
+   ]
+  },
+  "equipment:x6V1tlDDBTVj5XnW": {
+   "flavor": [
+    "A spirit trap consists of a net dipped in water that has been steeped with sacred herbs to better combat phantoms.",
+    "This snare's components function as a net when not set up."
    ]
   },
   "equipment:xAgcrpDlBU77FNlf": {

@@ -118,7 +118,7 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
  * @param {string} [html] The text with its links, for a snare.
  * @returns {{effects:any[],unplayed:string[]}|undefined} */
 export function parseItemFacts(kind,text,{flavor=[],unplayed:reviewed=[]}={},html=text){
- if(kind==='snare'){const data=parseSnare(html,[...flavor,...reviewed]);return data&&{effects:[{id:kind,type:'snare.set',data}],unplayed:[...reviewed]};}
+ if(kind==='snare'){const read=parseSnare(html,[...flavor,...reviewed]);if(!read)return;const {unplayed:open=[],...data}=read;return {effects:[{id:kind,type:'snare.set',data}],unplayed:[...reviewed,...open]};}
  const unused=new Set([...flavor,...reviewed]),list=sentences(text).filter(s=>!unused.delete(s)).map(s=>normal(s).replaceAll('–','-'));
  if(unused.size||!list.length)return;
  const type=kind==='bomb'?'strike.bomb':'item.'+kind;

@@ -1,3 +1,4 @@
+import {expireSnares,snareEvents,snaresAtTurnEnd,springSnare} from './snares';
 import {END_TURN} from '../effects/durations';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {traitDamageSource} from '../imports/monsterDamageDefenses';
@@ -143,10 +144,23 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    if(result.facts.damage)event('damage.after',actorId,result.facts.damage);
   }
  };
+ // A snare that keeps working catches whoever ends their turn on it.
+ const snares=(actorId:string)=>{
+  const board=g.auraGeometry?.encounter,now=encounterRoundSeconds(g.encounterStartSeconds,g.round);
+  if(!board||!g.sizeGeometry||!working.some(a=>a.snares?.length))return;
+  for(const {snare} of snaresAtTurnEnd(working,board,working.find(c=>c.id===actorId)!,now)){
+   const live=snaresAtTurnEnd(working,board,working.find(c=>c.id===actorId)!,now).find(s=>s.snare.id===snare.id);
+   if(!live||working.find(c=>c.id===actorId)!.defeated)break;
+   const id=r.id+':snare:'+snare.id+':'+actorId,result=springSnare(working,actorId,live,{encounter:board,tileMap:g.sizeGeometry.tileMap,turnOwnerId:r.actorId,nowSeconds:now,regeneration:g.regeneration},id,roll);
+   working=result.state;
+   for(const e of snareEvents(live,result,actorId,{id,transactionId:r.id,actionId:END_TURN}))events.push({...e,id:r.id+':turn:'+events.length});
+  }
+ };
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
    terrain(current.id,'turn-end',r.actorId,encounterRoundSeconds(g.encounterStartSeconds,g.round));
+   if(!working.find(a=>a.id===current.id)!.defeated)snares(current.id);
    const survivor=working.find(a=>a.id===current.id);
    if(!survivor||survivor.defeated)continue;
    const immersed=extinguishSubmergedFire(survivor,g.sizeGeometry?.tileMap);
@@ -183,6 +197,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  const owner=working.find(c=>c.id===r.actorId)!;
  const curse=oracleCurseFireDamage(owner);
  if(curse>0&&!owner.defeated)damage(owner.id,{targetId:owner.id,rawDamage:curse,damageType:'fire'},'Curse of Engulfing Flames');
+ working=expireSnares(working,encounterRoundSeconds(g.encounterStartSeconds,g.round));
  event('turn.end',r.actorId,{round:g.round});
  const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,(actors,nextId,skipped,now)=>{
   // After the turn's own end ticks, so that what an aura leaves lasts into the next turn.
