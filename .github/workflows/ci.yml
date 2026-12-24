@@ -2213,6 +2213,7 @@ jobs:
         bun tests/defend-summoner-and-devastating-spellstrike.test.ts
         bun tests/l4-aura-engine-hooks.test.ts
         bun tests/l4-class-feat-actions.test.ts
+        bun tests/move-activities.test.ts
         bun tests/l4-defensive-reactions-triggers.test.ts
         bun tests/l4-defensive-reactions.test.ts
         bun tests/l4-hampering-and-hurl.test.ts

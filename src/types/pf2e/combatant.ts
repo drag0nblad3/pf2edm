@@ -216,6 +216,8 @@ export interface Combatant {
   reserveReactiveStrike?: boolean;
   reserveAid?: boolean;
   attacksThisTurn: number;
+  /** Foes whose spaces this creature may move through until its current activity ends (Barreling Charge). */
+  barrelsThroughIds?: string[];
   /** Voluntary diagonal movement count; reset at the turn boundary. */
   diagonalStepsThisTurn?: number;
   conditions: ConditionInstance[];

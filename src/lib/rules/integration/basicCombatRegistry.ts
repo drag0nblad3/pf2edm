@@ -58,6 +58,7 @@ import {underhandedAssaultDefinition} from './underhandedAssault';
 import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, defensiveAdvanceDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
 import { partingShotDefinition } from './partingShot';
+import { moveActivityDefinitions } from './moveActivities';
 import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
 import { desperatePrayerDefinition } from './desperatePrayer';
 import { evenTheOddsDefinition } from './evenTheOdds';
@@ -310,6 +311,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
  registry.registerAction(runningReloadDefinition);
  registry.registerAction(partingShotDefinition);
+ for(const definition of moveActivityDefinitions)registry.registerAction(definition);
  registry.registerAction(suddenChargeDefinition);
  registry.registerAction(authoredChargeDefinition);
  registry.registerAction(defensiveAdvanceDefinition);
