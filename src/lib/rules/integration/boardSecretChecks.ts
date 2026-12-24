@@ -1,3 +1,4 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {settleAncestryRecallRewards} from './ancestryRecallRewards';
 import {clueInBonus,spendClueIn} from './investigatorLead';
 import {inspectionAvailable,spendInspection} from './investigatorInspection';
@@ -7,7 +8,7 @@ import {applyRecallResult,trainingAvailable,spendTraining} from '../combat/recal
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
 import { getEnemyKnowledge, getRecallEscalationInfo, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, type RecallSkillOption, automaticRecallOptions,automaticRecallOption,spendAutomaticRecall } from '../../enemyIntel';
-import { cannotAct, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
+import { cannotAct, getEffectiveSkill, checkLineAndCover } from '../../combatEngine';
 import { formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {invisibleState,invisibleUnseenFor,settleInvisibleSeek} from './wispVisibility';
 import {canConcentrateWhileRaging,consumeGuidance} from '../../playerRules';
@@ -213,7 +214,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       const hiddenFoes = combatants.filter(c=>{
         if(c.side!=='enemy'||c.defeated)return false;
         if(invisibleState(c))return invisibleUnseenFor(c,activeCombatant)==='undetected'&&
-          getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=15&&
+          creatureDistanceFt(activeCombatant,c)<=15&&
           !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked;
         return detectionFor(c.conditions,activeCombatant.id)!=='observed';
       });
@@ -222,7 +223,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       // RAW: one secret Perception roll, separately compared to each DC.
       const natural=rollD20();
       for (const foe of hiddenFoes) {
-        const sought={distanceFt:getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,foe.x,foe.y,foe.zFt),state:detectionFor(foe.conditions,activeCombatant.id),traits:foe.traits};
+        const sought={distanceFt:creatureDistanceFt(activeCombatant,foe),state:detectionFor(foe.conditions,activeCombatant.id),traits:foe.traits};
         const imprecise=impreciseArchetypeSense(activeCombatant,foe,tileMap);
         const onlyImprecise=preciseSight?.(activeCombatant,foe)===false;
         if(onlyImprecise&&!imprecise&&(activeCombatant.conditions.some(c=>c.name==='Deafened')||checkCreatureLine(activeCombatant,foe,tileMap,15).blocked))continue;

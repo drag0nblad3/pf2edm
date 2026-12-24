@@ -1,6 +1,6 @@
 import {interiorLine} from '../effects/internalContainment';
 import type {DegreeOfSuccess,GridTile} from '../../../types/pf2e';
-import {creatureDistanceFt,footprintCells,getPf2eDistanceFt3D,type Footprint} from '../combat/gridGeometry';
+import {verticalDistanceFt,creatureDistanceFt,footprintCells,getPf2eDistanceFt3D,type Footprint} from '../combat/gridGeometry';
 import {checkLineAndCover,isWall} from './visibility';
 
 type SplashActor=Footprint&{id:string;defeated?:boolean};
@@ -18,7 +18,7 @@ export function splashRecipients<T extends SplashActor>(
  for(const actor of actors){
   if(actor.defeated||actor.burrowDepthFt||seen.has(actor.id)||interiorLine(target,actor)===false||creatureDistanceFt(actor,target)>radiusFt)continue;
   if(tiles&&!footprintCells(target).some(from=>!isWall(from.x,from.y,tiles)&&footprintCells(actor).some(to=>
-    getPf2eDistanceFt3D(from.x,from.y,target.zFt??0,to.x,to.y,actor.zFt??0)<=radiusFt&&
+    getPf2eDistanceFt3D(from.x,from.y,0,to.x,to.y,verticalDistanceFt(target,actor))<=radiusFt&&
     !isWall(to.x,to.y,tiles)&&!checkLineAndCover(from.x,from.y,to.x,to.y,tiles).blocked)))continue;
   seen.add(actor.id);
   result.push(actor);
