@@ -13,12 +13,13 @@ interface Heightening {readonly type:'interval'|'fixed';readonly interval?:numbe
 /** When a penalty ends: after a number of rounds, or at one turn's edge. */
 export type PenaltyEnd={readonly rounds:number}|{readonly turn:'origin-end'|'recipient-start'};
 /** A penalty or weakness one degree of the save leaves behind. */
-export type SavePenalty={readonly until:PenaltyEnd}&({readonly kind:'modifier';readonly selector:string;readonly type:'status'|'circumstance';readonly value:number}|{readonly kind:'weakness';readonly damageType:string;readonly value:number});
+export type SavePenalty={readonly until:PenaltyEnd}&({readonly kind:'modifier';readonly selector:string;readonly type:'status'|'circumstance';readonly value:number}|{readonly kind:'weakness';readonly damageType:string;/** A number, or a share of the caster's level. */readonly value:number|LevelShare});
+export type LevelShare='level'|'half-level';
 export interface SpellSaveRank {readonly penalties?:Readonly<Record<string,readonly SavePenalty[]>>;/** Conditions of a degree that an Escape against the spell DC ends. */readonly escapes?:Readonly<Record<string,readonly string[]>>;readonly rank:number;readonly damage:readonly {readonly formula:string;readonly type:string}[];readonly sizeFt?:number;readonly targets?:number;readonly outcomes:Json}
 export interface SpellSave {
  readonly save:'fortitude'|'reflex'|'will';readonly basic:boolean;
  readonly target:{readonly kind:'creature';readonly rangeFt:number}|{readonly kind:'area';readonly shape:'burst'|'cone'|'line'|'emanation';readonly rangeFt:number};
- readonly hostileOnly?:true;readonly livingOnly?:true;readonly immunity?:Json;readonly ranks:readonly SpellSaveRank[];
+ readonly hostileOnly?:true;readonly livingOnly?:true;readonly groundedOnly?:true;readonly immunity?:Json;readonly ranks:readonly SpellSaveRank[];
 }
 /** Traits that need nothing beyond what the shared spell save already does. */
 const plainTraits=new Set(['curse','cursebound','illusion','cantrip','focus','cleric','druid','sorcerer','bard','witch','wizard','oracle','psychic','champion','monk','ranger','magus','animist','necromancer','dream','plant','fungus','sanctified','prediction','scrying','subtle','spellshape','detection','teleportation','morph','death','disease','fire','rage','linguistic','contingency','structure','extradimensional','shadow','olfactory','amp','healing','aura','revelation','move','chronomancy','domain']);
@@ -35,7 +36,7 @@ function raised(formula:string,more:string|undefined,times:number):string|undefi
  return Number(a[1])+times*Number(b[1])+'d'+a[2]+(bonus?'+'+bonus:'');
 }
 /** "(floor(@item.rank/2))d6" and "(@item.level)d6[persistent,fire]" at a rank. */
-function atRank(text:string,rank:number):string{
+export function atRank(text:string,rank:number):string{
  return text.replace(/@Damage\[((?:[^[\]]|\[[^[\]]*\])*)\]/g,(all,body:string)=>'@Damage['+body.replace(/\((?:[^()]|\([^()]*\))*\)(?=d\d|\[)/g,part=>{
   const value=resolveFoundryFormula(part,{'item:level':rank,'item:rank':rank});
   return value.ok?String(value.value):part;
@@ -51,8 +52,8 @@ const clean=(tale:string)=>story(tale.replace(/\b(?:each|all) (?:nearby )?(?:cre
 function clause(sentence:string):{damage?:string;save?:string;who?:string}|undefined{
  const D='@Damage\\[((?:[^[\\]]|\\[[^\\]]*\\])*)\\](?: damage)?',S='(basic )?(Fortitude|Reflex|Will) (?:save|saving throw)',
   tail='(?:[,;]? ?\\(?(?:(?:with|and must attempt|and attempts?|and can attempt|depending on|based on|modified by) )?(?:an? |its |their |the results? of (?:its|their|an?) )?'+S+'\\)?)?',
-  who='(?:(?:to )?((?:[Ee]ach|[Aa]ll|[Aa]ny)?(?: ?living)? ?(?:creatures?|enem(?:y|ies)|foes?)) (?:in|within|caught in) the (?:area|cone|line|burst|emanation)|(?:to )?(?:the|your) (?:target|creature)|it|them)?';
- const whose=(said?:string)=>said?{who:'each '+(/living/.test(said)?'living ':'')+(/enem|foe/i.test(said)?'enemy':'creature')}:{};
+  who='(?:(?:to )?((?:[Ee]ach|[Aa]ll|[Aa]ny)?(?: ?living)? ?(?:creatures?|enem(?:y|ies)|foes?)) (?:(?:in|within|caught in) the (?:area|cone|line|burst|emanation)|within an? \\d+-foot (?:burst|cone|line|emanation)|along the line(?: and on solid ground)?)|(?:to )?(?:the|your) (?:target|creature)|it|them)?';
+ const whose=(said?:string)=>said?{who:'each '+(/living/.test(said)?'living ':'')+(/enem|foe/i.test(said)?'enemy':'creature')+(ground.test(sentence)?' on the ground':'')}:{},ground=/ and on solid ground\b/;
  const kind=(basic?:string,name?:string)=>name?{save:name.toLowerCase()+(basic?' basic':'')}:{};
  const said=sentence.trim().replace(/; they must each (attempt an? [^.]+)\.$/,' and must $1.').replace(/, with the following (?:results|effects)\.$/,'.');
  // "You ..., dealing 6d6 fire damage to creatures in the area (basic Reflex save)."
@@ -75,7 +76,7 @@ const labelled=(sentence:string)=>sentence.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?
 const DEGREE_KEYS:Readonly<Record<string,string>>={'Critical Success':'criticalSuccess',Success:'success',Failure:'failure','Critical Failure':'criticalFailure'};
 const degree=/^(?:Critical Success|Success|Failure|Critical Failure) /;
 
-const raising=new Set(['the','initial','persistent','damage','increases','increase','by','and','each','dealt','to','target','creatures','spell','spell’s','type','of','on','a','success','failure','critical','or']);
+const raising=new Set(['the','initial','persistent','damage','increases','increase','by','and','each','dealt','to','target','creatures','spell','spell’s','type','of','on','a','success','failure','critical','or','a','creature','takes']);
 const counts=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
 /** How much each rank-based formula in the text rises between two ranks. */
 function formulaSteps(told:string,from:number,to:number):string[]{
@@ -83,7 +84,7 @@ function formulaSteps(told:string,from:number,to:number):string[]{
  return low.length===high.length?low.flatMap(([n,die],i)=>high[i][1]===die&&high[i][0]>n?[high[i][0]-n+die]:[]):[];
 }
 /** Heightened lines the numbers above already carry. Others end the ranks. */
-function heightenedBy(line:string,height:Heightening|undefined,base:number,told:string):{upTo:number;targets?:readonly [number,number]}|undefined{
+function heightenedBy(line:string,height:Heightening|undefined,base:number,told:string):{upTo:number;targets?:readonly [number,number];wider?:{readonly every:number;readonly by:number}}|undefined{
  const m=/^Heightened \((?:\+(\d+)|(\d+)(?:st|nd|rd|th))\) (.+?)\.?$/.exec(line);
  if(!m)return;
  const every=m[1]?Number(m[1]):undefined,at=m[2]?Number(m[2]):undefined,upTo=at?at-1:base+every!-1;
@@ -96,6 +97,12 @@ function heightenedBy(line:string,height:Heightening|undefined,base:number,told:
  const step=every!==undefined?height?.damage:undefined,amounts=new Set([...Object.values(step??{}).filter(v=>v&&v!=='0'),...stepped]);
  // "The piercing damage increases by 2d4, and the persistent bleed damage by 1."
  const raise=new Set<string>(said.match(/\d+(?:d\d+)?(?:\+\d+)?/g)??[]);
+ // "... and the area increases by 5 feet", which the data gives as its area.
+ const wide=every!==undefined&&height?.area?/^(.*?)(?:,? and )?the area increases by (\d+) feet(?: \(to an? [^()]*\))?$/i.exec(said):undefined;
+ if(wide&&Number(wide[2])===height!.area&&!/\barea\b/.test(wide[1])){
+  const rest=wide[1]?heightenedBy('Heightened (+'+every+') '+wide[1]+'.',{...height!,area:0},base,told):amounts.size?undefined:{upTo:10};
+  return rest?.upTo===10&&!rest.targets?{upTo:10,wider:{every:every!,by:height!.area}}:{upTo};
+ }
  const words=said.toLowerCase().replace(/[\d+,.]|(?<=\d)d(?=\d)/g,' ').split(/\s+/).filter(Boolean);
  if(amounts.size&&!height?.area&&/\bdamage\b/.test(said)&&/\bincreases? (?:the damage )?by\b/i.test(said)&&words.every(w=>raising.has(w)||DAMAGE_TYPES.has(w))&&raise.size===amounts.size&&[...raise].every(v=>amounts.has(v)))return {upTo:10};
  return {upTo};
@@ -105,7 +112,7 @@ const spelled=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /** What a penalty is to, as spells print it, by the name the rules program gives
  * it, with the statistic Foundry's own rule names. */
 const penalized:readonly [RegExp,string,string][]=[
- [/^(?:all )?(?:its|their) speeds$/i,'all Speeds','all-speeds'],[/^(?:its|their) speed$/i,'Speed','land-speed'],[/^ac$/i,'AC','ac'],
+ [/^(?:(?:all )?(?:its|their) )?speeds$/i,'all Speeds','all-speeds'],[/^(?:its|their) speed$/i,'Speed','land-speed'],[/^ac$/i,'AC','ac'],
  [/^(?:attacks|attack rolls)$/i,'attack rolls','attack'],[/^damage rolls$/i,'damage rolls','damage'],[/^perception(?: checks)?$/i,'Perception checks','perception'],
  [/^will (?:saves|saving throws)$/i,'Will saves','will'],[/^reflex (?:saves|saving throws)$/i,'Reflex saves','reflex'],[/^fortitude (?:saves|saving throws)$/i,'Fortitude saves','fortitude'],
  [/^(?:saves|saving throws|all saves|all saving throws)$/i,'saving throws','saving-throw'],[/^skill checks$/i,'skill checks','skill-check'],
@@ -138,6 +145,12 @@ function takePenalties(line:string,own:number|undefined):{line:string;penalties:
   if(!end||!DAMAGE_TYPES.has(damageType)){lost=true;return all;}
   penalties.push({kind:'weakness',damageType,value:Number(n??n2),until:end});return both(said,at);
  });
+ // "Gains a weakness to spirit damage equal to half your level."
+ left=left.replace(new RegExp(lead+'a weakness to ([a-z]+) damage equal to (half )?your level'+until+'(?: as ([^.,;@\\d]+))?(?=[.,;]| and )','g'),(all,damageType,half,said,count,unit,tale,at)=>{
+  const end=endOf(said,count,unit,own,holds);
+  if(!end||!DAMAGE_TYPES.has(damageType)||tale&&!story(tale)){lost=true;return all;}
+  penalties.push({kind:'weakness',damageType,value:half?'half-level':'level',until:end});return both(said,at);
+ });
  if(lost)return;
  left=left.replace(/^((?:Critical )?(?:Success|Failure) (?:The (?:target|creature)|It))\.$/,'$1 is unaffected.');
  return {line:left,penalties};
@@ -151,8 +164,9 @@ function sameAsLinked(effects:readonly LinkedSource[],told:readonly SavePenalty[
   const values:unknown[]=set?set.choices.map((c:{value:unknown})=>c.value):[rule.value];
   for(const raw of values){
    const value=typeof raw==='string'?resolveFoundryFormula(raw,{'item:level':rank,'item:rank':rank}):undefined,n=typeof raw==='number'?raw:value?.ok?value.value:undefined;
-   if(n===undefined)return false;
-   if(rule.key==='Weakness'){if(![rule.type].flat().every(t=>told.some(p=>p.kind==='weakness'&&p.damageType===t&&p.value===n)))return false;}
+   const share=raw==='@item.origin.level'?'level':raw==='(@item.origin.level / 2)'?'half-level':undefined;
+   if(n===undefined&&!share)return false;
+   if(rule.key==='Weakness'){if(![rule.type].flat().every(t=>told.some(p=>p.kind==='weakness'&&p.damageType===t&&p.value===(share??n))))return false;}
    else if(rule.key==='FlatModifier'){
     const known=literalModifier({...Object.fromEntries(Object.entries(rule).filter(([k])=>k!=='predicate')),value:n},undefined,['attack']);
     if(!known||![rule.selector].flat().every(to=>told.some(p=>p.kind==='modifier'&&p.type===rule.type&&p.value===n&&penalized.some(([,name,statistic])=>name===p.selector&&(statistic===to||to==='attack-roll'&&statistic==='attack')))))return false;
@@ -163,18 +177,28 @@ function sameAsLinked(effects:readonly LinkedSource[],told:readonly SavePenalty[
 }
 /** "As failure, but the target takes double damage" repeats the other degree. */
 function repeated(line:string,said:ReadonlyMap<string,string>):string{
+ const whole=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), but the weakness is equal to your level\.$/i.exec(line),half=whole&&said.get(whole[2].toLowerCase());
+ if(half?.includes(' equal to half your level'))return whole![1]+' '+half.replace(' equal to half your level',' equal to your level');
  const m=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), (?:but|except) (?:that )?(?:the (?:target|creature)|it) takes double damage\.$/i.exec(line),also=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), (?:but|except|and) ((?:the (?:target|creature)|it) also (?:takes|has|gains) .+)$/i.exec(line),from=m&&said.get(m[2].toLowerCase());
  return from&&/\btakes full damage\b/.test(from)?m![1]+' '+from.replace(/\btakes full damage\b/,'takes double damage'):also&&said.get(also[2].toLowerCase())?also[1]+' '+said.get(also[2].toLowerCase())!.replace(/\.$/,'')+', and '+also[3]:line;
 }
 
+/** "1d4 persistent fire damage" in the text whose rise only a Heightened line
+ * tells: the data of such a spell leaves its persistent damage out. */
+function saidPersistent(told:readonly string[],rises:readonly string[],data:Readonly<Record<string,Damage>>|undefined):{part:Damage;more:string}|undefined{
+ if(Object.values(data??{}).some(p=>p.category==='persistent'||p.type==='bleed'))return;
+ const tags=[...told.join('\n').matchAll(/@Damage\[(\d+d\d+)\[persistent,([a-z]+)\]\]/g)],more=/\bpersistent (?:([a-z]+) )?damage(?: a creature takes)?(?: on a (?:critical )?failure)? increases by (\d+d\d+)\b/.exec(rises.join('\n'));
+ if(tags.length!==1||!more||more[1]&&more[1]!==tags[0][2])return;
+ return {part:{formula:tags[0][1],type:tags[0][2],category:'persistent',kinds:['damage']},more:more[2]};
+}
 /** "... and the weakness on a critical failure increases by 1", taken out of a Heightened line. */
 function weaknessStep(line:string):{line:string;every?:number;by?:number}{
  const m=/^(Heightened \(\+(\d+)\) .+?),? and (?:the )?weakness(?: to [a-z]+)?(?: on a critical failure)? increases by (\d+)\.$/.exec(line);
  return m?{line:m[1]+'.',every:Number(m[2]),by:Number(m[3])}:{line};
 }
 /** The spell as one save at every rank the text settles, or why not. */
-export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[]):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
- const {system}=spell,save=system.defense?.save,traits:readonly string[]=system.traits?.value??[],height=system.heightening as Heightening|undefined;
+export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[],met=false):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
+ const {system}=spell,save=system.defense?.save,traits:readonly string[]=system.traits?.value??[],height=(system.heightening&&{...system.heightening}) as {-readonly [K in keyof Heightening]:Heightening[K]}|undefined;
  if(!save)return {refused:'no save'};
  if(![1,2,3].includes(Number(system.time?.value)))return {refused:'cost'};
  if(system.publication?.remaster!==true)return {refused:'not a Remaster spell'};
@@ -195,9 +219,11 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   living=!!who[2];most=Number(who[1]??1);target={kind:'creature',rangeFt:feet};
  }
  const base=Number(system.level.value),lines=plainText(String(system.description?.value??'')),rises=lines.filter(l=>l.startsWith('Heightened (')),told=lines.filter(l=>!l.startsWith('Heightened ('));
+ const lingering=saidPersistent(told,rises,system.damage);
+ if(lingering&&height)height.damage={...height.damage,said:lingering.more};
  let last=10;
  const unplayed:string[]=[],targetSteps:(readonly [number,number])[]=[];
- let weaker:{readonly every:number;readonly by:number}|undefined;
+ let weaker:{readonly every:number;readonly by:number}|undefined,wider:typeof weaker;
  for(const printed of rises){
   const {line,every,by}=weaknessStep(printed);
   if(every&&by)weaker={every,by};
@@ -205,13 +231,14 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   if(!read||read.upTo<base)return {refused:'heightening'};
   if(read.upTo<10){last=Math.min(last,read.upTo);unplayed.push(printed);}
   if(read.targets)targetSteps.push(read.targets);
+  if(read.wider)wider=read.wider;
  }
  if(!rises.length&&height)return {refused:'heightening without text'};
  // Bleed is always persistent, however the data marks it.
- const parts=(Object.entries(system.damage??{}) as [string,Damage][]).map(([id,p])=>[id,p.type==='bleed'?{...p,category:'persistent'}:p] as const);
+ const parts=(Object.entries({...system.damage,...(lingering?{said:lingering.part}:{})}) as [string,Damage][]).map(([id,p])=>[id,p.type==='bleed'?{...p,category:'persistent'}:p] as const);
  if(parts.some(([,p])=>p.applyMod||p.materials?.length||p.kinds?.length!==1||p.kinds[0]!=='damage'||p.category&&p.category!=='persistent'))return {refused:'damage'};
- // An area's damage is one shared roll of one type.
- if(area&&new Set(parts.filter(([,p])=>!p.category).map(([,p])=>p.type)).size>1)return {refused:'two damage types in an area'};
+ // An area's damage is one shared roll, of at most three types.
+ if(area&&new Set(parts.filter(([,p])=>!p.category).map(([,p])=>p.type)).size>3)return {refused:'four damage types in an area'};
  const ranks:SpellSaveRank[]=[];
  let shared:Omit<SpellSave,'ranks'>|undefined;
  for(let rank=base;rank<=last;rank++){
@@ -232,7 +259,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
    return own.length?rest.length?[rest.join(' ')]:[]:[line];
   });
   const text=said.flatMap(line=>{
-   let s=atRank(line,rank);
+   let s=atRank(line,rank).replace(/\bthe beginning of (?=(?:its|their|your) next turn)/g,'the start of ');
    for(const p of now){
     const kind=(p.category?'persistent,':'')+p.type,plain=p.was+' '+(p.category?'persistent ':'')+p.type+' damage',tagged=new RegExp('@Damage\\['+spelled(p.was)+'\\['+kind+'\\][^\\]]*\\](?:\\{[^}]*\\})?');
     const put=(all:string)=>{stated.push(kind);return '@Damage['+p.formula+'['+kind+']]'+(all.endsWith(' damage')?' damage':'');};
@@ -271,13 +298,16 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   });
   if(unclear)return {refused:'unread damage or save'};
   if(lostPenalty)return {refused:'unread penalty'};
-  if(weaker)for(const [d,list] of Object.entries(penalties))penalties[d]=list.map(p=>p.kind==='weakness'?{...p,value:p.value+weaker.by*Math.floor((rank-base)/weaker.every)}:p);
+  if(weaker)for(const [d,list] of Object.entries(penalties))penalties[d]=list.map(p=>p.kind==='weakness'&&typeof p.value==='number'?{...p,value:p.value+weaker.by*Math.floor((rank-base)/weaker.every)}:p);
   const every=Object.values(penalties).flat();
+  // Only an area met later settles where the caster's level is known.
+  if(!met&&every.some(p=>typeof p.value!=='number'))return {refused:'a weakness by level'};
   if(every.length&&!sameAsLinked(effects,every,rank))return {refused:'penalties differ from the linked effect'};
   const own=save.statistic+(save.basic?' basic':'');
   // The save is part of the spell's data; the text need not repeat it.
   if(spoken.save!==undefined&&spoken.save!==own&&spoken.save+' basic'!==own)return {refused:'another save'};
-  const each=target.kind==='area'?(spoken.who??'each creature')+' in a @Template['+target.shape+'|distance:'+area!.value+']'+(target.shape==='burst'?' within '+target.rangeFt+' feet':''):'a creature within '+target.rangeFt+' feet';
+  const sizeFt=area&&area.value+(wider?Math.floor((rank-base)/wider.every)*wider.by:0);
+  const each=target.kind==='area'?(spoken.who??'each creature')+' in a @Template['+target.shape+'|distance:'+sizeFt+']'+(target.shape==='burst'?' within '+target.rangeFt+' feet':''):'a creature within '+target.rangeFt+' feet';
   const check='@Check['+save.statistic+'|dc:20'+(save.basic?'|basic':'')+']';
   // A burst's own distance is not one of its recipients.
   text.unshift(...(target.kind==='area'?[each[0].toUpperCase()+each.slice(1)+(spoken.damage?' takes @Damage['+spoken.damage+'] damage ('+check+' save).':' must attempt a '+check+' save.')]
@@ -285,14 +315,14 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   const item={type:'action',name:spell.name,system:{actionType:{value:'action'},actions:{value:1},traits:{value:traits.filter(t=>SAVE_TRAITS.has(t))},description:{value:text.map(l=>'<p>'+l.replace(degree,m=>'<strong>'+m.trim()+'</strong> ')+'</p>').join('')}}};
   const read=readSaveActivity(item,undefined,[]) as {mechanics?:any;reason?:string;said?:string};
   if(!read.mechanics)return {refused:read.reason+(read.said?': '+read.said:'')};
-  const {save:kind,target:at,damage,outcomes,immunity,hostileOnly,livingOnly,magical:_m,dc:_d,actions:_a,traits:_t,frequency:_f,requiresVisualOrigin:_v,...rest}=read.mechanics;
+  const {save:kind,target:at,damage,outcomes,immunity,hostileOnly,livingOnly,groundedOnly,magical:_m,dc:_d,actions:_a,traits:_t,frequency:_f,requiresVisualOrigin:_v,...rest}=read.mechanics;
   if(Object.keys(rest).length)return {refused:'recipients '+Object.keys(rest)};
   if(kind!==save.statistic)return {refused:'another save'};
   if(new Set(stated).size!==new Set(parts.map(([,p])=>(p.category?'persistent,':'')+p.type)).size)return {refused:'damage the text does not state'};
   void at;
-  shared={save:kind,basic:!!save.basic,target,...(hostileOnly?{hostileOnly}:{}),...(living||livingOnly?{livingOnly:true}:{}),...(immunity?{immunity}:{})};
+  shared={save:kind,basic:!!save.basic,target,...(hostileOnly?{hostileOnly}:{}),...(living||livingOnly?{livingOnly:true}:{}),...(groundedOnly?{groundedOnly:true}:{}),...(immunity?{immunity}:{})};
   const targets=targetSteps.filter(([r])=>rank>=r).at(-1)?.[1]??most;
-  ranks.push({rank,damage,...(area?{sizeFt:area.value}:{}),...(targets>1?{targets}:{}),outcomes,...(every.length?{penalties}:{}),...(Object.keys(escapes).length?{escapes}:{})});
+  ranks.push({rank,damage,...(sizeFt?{sizeFt}:{}),...(targets>1?{targets}:{}),outcomes,...(every.length?{penalties}:{}),...(Object.keys(escapes).length?{escapes}:{})});
  }
  return shared?{data:{...shared,ranks},unplayed}:{refused:'no rank settled'};
 }

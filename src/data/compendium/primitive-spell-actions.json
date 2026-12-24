@@ -128123,6 +128123,1151 @@
    "delayedAreaSaves": true
   },
   {
+   "sourceId": "spells:3GXU3ugrwLv0P7AH",
+   "sourceFingerprint": "03dd5f567896ca72c5bd0312cf09a8d425d223dfcb099ddeaf6310fb8d1a6968",
+   "name": "Ignite Fireworks",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "fire",
+    "manipulate",
+    "sonic"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "1d8",
+        "1d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll",
+           "persistent": [
+            {
+             "formula": "1d4",
+             "type": "fire"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 3,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "1d8",
+        "1d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll",
+           "persistent": [
+            {
+             "formula": "1d4",
+             "type": "fire"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 3,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d8",
+        "2d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll",
+           "persistent": [
+            {
+             "formula": "2d4",
+             "type": "fire"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 3,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d8",
+        "2d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll",
+           "persistent": [
+            {
+             "formula": "2d4",
+             "type": "fire"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 3,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "3d8",
+        "3d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll",
+           "persistent": [
+            {
+             "formula": "3d4",
+             "type": "fire"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 3,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "3d8",
+        "3d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll",
+           "persistent": [
+            {
+             "formula": "3d4",
+             "type": "fire"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 3,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d8",
+        "4d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll",
+           "persistent": [
+            {
+             "formula": "4d4",
+             "type": "fire"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 3,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d8",
+        "4d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll",
+           "persistent": [
+            {
+             "formula": "4d4",
+             "type": "fire"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 3,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d8",
+        "5d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll",
+           "persistent": [
+            {
+             "formula": "5d4",
+             "type": "fire"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 3,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "fire",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 10
+   }
+  },
+  {
    "sourceId": "spells:3ZNuJm5LDA8GkFsH",
    "sourceFingerprint": "3ab20d7534172f060eed09476af94dd8e5c186c7ec52e465a979c89b8f8e3869",
    "name": "Defy the Gods",
@@ -139519,6 +140664,878 @@
    ]
   },
   {
+   "sourceId": "spells:LFSwMtQVP05EzlZe",
+   "sourceFingerprint": "38b2ecb6028e20a258323a5b8e21ae6aab943480877143ea99ee014436d6e2a1",
+   "name": "Thunderburst",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 3,
+   "cost": 2,
+   "rangeFt": 100,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "air",
+    "concentrate",
+    "focus",
+    "manipulate",
+    "oracle",
+    "sonic"
+   ],
+   "traditions": [],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d6",
+        "2d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 600,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d6",
+        "2d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 600,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d6",
+        "4d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 600,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d6",
+        "4d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 600,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "6d6",
+        "6d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 600,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "6d6",
+        "6d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 600,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "8d6",
+        "8d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 600,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "8d6",
+        "8d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 600,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+           "name": "Deafened",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "sonic"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaHeightening": {
+    "every": 2,
+    "by": 5
+   }
+  },
+  {
    "sourceId": "spells:LiGbewa9pO0yjbsY",
    "sourceFingerprint": "cd8e20756bad3f592d0e6f771f703994bc92fd95d1a0653bb2d6c100c9acf08c",
    "name": "Confusion",
@@ -141092,6 +143109,618 @@
    "manualFollowups": [
     "If the creature is killed by fire during this time it's reduced to ashes, though its gear remains."
    ]
+  },
+  {
+   "sourceId": "spells:OYOCWWefZPEfp8Nl",
+   "sourceFingerprint": "b81cc78e79238f982f9ab27e55d57bbec0c4ec9bcb5569494e26c76f2ae1b416",
+   "name": "Blazing Fissure",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 5,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "earth",
+    "fire",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d6",
+        "6d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d6",
+        "7d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "6d6",
+        "8d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "7d6",
+        "9d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "8d6",
+        "10d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "9d6",
+        "11d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:j91X7x0XSomq8d60",
+           "name": "Prone",
+           "value": null
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "fire"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "line",
+    "value": 120
+   },
+   "areaGroundedOnly": true
   },
   {
    "sourceId": "spells:PHVHBbdHeQRfjLmE",
@@ -149853,6 +152482,893 @@
    ]
   },
   {
+   "sourceId": "spells:kHyjQbibRGPNCixx",
+   "sourceFingerprint": "9ecc84ad6e25693ca282c5f2304b6e473988318a358b4f3c68c104c1ba09c666",
+   "name": "Ice Storm",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 4,
+   "cost": 3,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "cold",
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:kHyjQbibRGPNCixx",
+        "rank": 4
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d8",
+        "2d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:kHyjQbibRGPNCixx",
+        "rank": 5
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d8",
+        "2d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:kHyjQbibRGPNCixx",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "3d8",
+        "3d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:kHyjQbibRGPNCixx",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "3d8",
+        "3d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:kHyjQbibRGPNCixx",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d8",
+        "4d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:kHyjQbibRGPNCixx",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d8",
+        "4d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:kHyjQbibRGPNCixx",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d8",
+        "5d8"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "cold"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "areaTerrainDamage": true,
+   "manualFollowups": [
+    "If you Cast this Spell outdoors, you can create two nonoverlapping clouds instead of one.",
+    "As normal, if a Large or larger creature is in both clouds, it still only takes the initial damage once and the continuing damage once per turn."
+   ]
+  },
+  {
+   "sourceId": "spells:lQbfgAu9uVJQC7x4",
+   "sourceFingerprint": "fb27d06e52eaec74c9da52cc719ebc10566fda79821fa497b53a2ee86b83cd1a",
+   "name": "Veil of Spirits",
+   "publication": "Pathfinder Lost Omens Shining Kingdoms",
+   "baseRank": 2,
+   "cost": 3,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "spirit"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:lQbfgAu9uVJQC7x4",
+        "rank": 2
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:lQbfgAu9uVJQC7x4",
+        "rank": 3
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:lQbfgAu9uVJQC7x4",
+        "rank": 4
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:lQbfgAu9uVJQC7x4",
+        "rank": 5
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:lQbfgAu9uVJQC7x4",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:lQbfgAu9uVJQC7x4",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:lQbfgAu9uVJQC7x4",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:lQbfgAu9uVJQC7x4",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:lQbfgAu9uVJQC7x4",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "manualFollowups": [
+    "You can Dismiss the veil.",
+    "A creature with spiritsense can't use that imprecise sense while it's dazzled in this way."
+   ]
+  },
+  {
    "sourceId": "spells:mAMEt4FFbdqoRnkN",
    "sourceFingerprint": "17c8d6b9fbf38d30cc05076798723c495c1f0801d91a6c4772dee47adb47ce43",
    "name": "Void Warp",
@@ -151425,6 +154941,129 @@
     "type": "cone",
     "value": 15
    }
+  },
+  {
+   "sourceId": "spells:nOVSmPZsCm1C1sI3",
+   "sourceFingerprint": "2847fa640a550b44ad5d7e1166ec4aec51abcdecc85fdbd0f40f18766f0be07c",
+   "name": "Frozen Fog",
+   "publication": "Pathfinder Battlecry!",
+   "baseRank": 6,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "cold",
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:nOVSmPZsCm1C1sI3",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:nOVSmPZsCm1C1sI3",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:nOVSmPZsCm1C1sI3",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:nOVSmPZsCm1C1sI3",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:nOVSmPZsCm1C1sI3",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "manualFollowups": [
+    "You can Sustain the spell once per round to move the fog up to 10 feet."
+   ]
   },
   {
    "sourceId": "spells:rnNGALRtsjspFTws",

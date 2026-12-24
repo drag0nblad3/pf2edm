@@ -223,9 +223,11 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
         }
         const zones=primitiveProfile?.areaTerrain&&result.status==='completed'?combatTerrainRoster(result.snapshot.state,geometry.encounter):[];
         if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!zones.some(z=>z.difficult||!!z.balance||!!z.sustain||!!z.contact||!!z.damage||z.concealment===true))modeIssues.add('probe:terrain-not-settled');
-        // A sustained zone must also be Sustainable through the native action.
+        // A sustained zone must also be Sustainable through the native action: a
+        // spell's own area on the next turn, since the cast has sustained it for this one.
         for(const zone of zones.filter(z=>z.sustain&&z.originId===caster.id)){
-         const sustain=previewBasicAction(result.snapshot,sustainTerrainRequest('greenlight:sustain:'+seed,caster.id,zone.id),{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
+         const later=result.snapshot.state.map(c=>c.temporaryTerrain?{...c,actionsRemaining:3,temporaryTerrain:c.temporaryTerrain.map(z=>z.contact&&z.sustain?{...z,sustain:{remainingEnds:1 as const,spent:false}}:z)}:c);
+         const sustain=previewBasicAction({...result.snapshot,state:later},sustainTerrainRequest('greenlight:sustain:'+seed,caster.id,zone.id),{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
          if(sustain.route!=='resolver'||!sustain.result.allowed)modeIssues.add('probe:sustain-terrain-preflight-rejected');
         }
         if(primitiveProfile?.row.manualFollowups?.length)modeIssues.add(primitiveProfile.areaTerrain?'bind:terrain-manual-followup':'bind:manual-followup');
