@@ -7,7 +7,7 @@ import {reduceFixedConditionDurations} from '../effects/fixedConditionDuration';
 import {ancestryConditionDurationReductions} from '../../ancestryConditionDurations';
 import {avoidsSaveDamage,scaleDamageRoll} from '../resolution/damage';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
-import {consumeNextSaveModifiers} from './monsterHunter';
+import {spendNextSave} from './monsterHunter';
 import {applyBurnItPersistentFire} from '../../ancestryFeatEffects';
 import {applySpellSaveImmunity} from './spellImmunity';
 import {consumeOwnedCompiledSpell,VEIL_OF_CONFIDENCE_SOURCE} from '../effects/compiledEffects';
@@ -129,7 +129,7 @@ export function settleSpellSaveOutcome(state:readonly Combatant[],spell:SpellEnt
  const multiplier=spell.saveOutcomes?.[degree]?.damageMultiplier;
  if(base.length>1&&multiplier!==undefined)outcome.packets=scaleDamageRoll(base.map((p,i)=>({...p,source:String(i)})),multiplier,'whole-roll').components.map(({source:_source,...p})=>p).filter(p=>p.amount>0);
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
- const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeNextSaveModifiers(c.conditions,casterId)}:c);
+ const consumed=state.map(c=>c.id===targetId?spendNextSave(c,casterId):c);
  const nonlethal=spell.traits?.some(t=>t.trim().toLowerCase()==='nonlethal')===true;
  const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,...(spell.publishedSpellSourceId?{spellSourceId:spell.publishedSpellSourceId}:{}),originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,fallbackDamageType:spell.damageType??'force',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,containmentGeometry:g,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  const after=result.state.map(c=>{
