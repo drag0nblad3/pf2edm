@@ -12,6 +12,7 @@ import type {ProjectileRule} from './spellAllocation';
 import {ownsPsiCantrip} from '../spellcasting/psychicCantrips';
 import {lowerWeaponStrikeSteps} from './weaponStrikeProgram';
 import {parseReviewedMultiAreaLayout} from './atomicSpellTargetPlan';
+import {atCost,spellAtCost} from '../../compendium/actionCasts';
 import data from '../../../data/compendium/primitive-spell-actions.json';
 
 const rows=data.records;
@@ -25,7 +26,9 @@ const fortuneRow=(row:{profiles:unknown},name:string)=>Object.values(row.profile
 const withDuration=(steps:unknown,seconds:number):unknown=>Array.isArray(steps)&&steps.every(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.duration))&&seconds%60===0?
  steps.map(s=>({...s,input:{...s.input,duration:{value:seconds/60,unit:'minute'}}})):undefined;
 export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,programChoice?:string){
- const row=rows.find(r=>r.sourceId===spell.publishedSpellSourceId),hit=lookupCompendiumSpell(spell.name);
+ const found=rows.find(r=>r.sourceId===spell.publishedSpellSourceId),row=atCost(found,cost),published=lookupCompendiumSpell(spell.name);
+ // The published spell reads differently for each count of actions, too.
+ const chosen=found?.actionCasts?.find(c=>c.cost===cost),hit=published&&chosen?spellAtCost(published,chosen,effectiveSpellRank(spell,caster.level)):published;
  const allocated=row&&'allocation' in row?row.allocation:undefined;
  const vital=row&&'vitality' in row?row.vitality:undefined;
  // A devotion touch row is a fixed one-action touch spell with physiology branches.

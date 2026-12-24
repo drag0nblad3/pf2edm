@@ -8,6 +8,7 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
 import {primitiveProgramChoices,primitiveRankTargetMaximum} from '../rules/core/primitiveSpellProgramChoice.mjs';
 import programs from '../../data/compendium/primitive-spell-actions.json';
+import {atCost} from './actionCasts';
 import {isDniSpell} from './contentDni';
 /** Casting mode is an acquisition/resource concern, not a different save
  * program. Limit this bridge to the ordinary fixed-cost published save
@@ -65,7 +66,7 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
 }
 /** Whom an area leaves out although they stand in it. */
 export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean;livingOnly:boolean}{
- const row=spell.ruleStatus==='custom'?undefined:programs.records.find(r=>(r.areaRecipients==='enemies'||r.areaGroundedOnly===true||r.areaSparesNonliving===true)&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook);
+ const row=spell.ruleStatus==='custom'?undefined:atCost(programs.records.find(r=>r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook),spell.actions);
  return {enemiesOnly:row?.areaRecipients==='enemies',groundedOnly:row?.areaGroundedOnly===true,livingOnly:row?.areaSparesNonliving===true};
 }
 type SizedRow={readonly baseRank:number;readonly rangeFt:number;readonly area:{readonly type:string;readonly value:number};readonly areaHeightening?:{readonly rank:number;readonly value:number}|{readonly every:number;readonly by:number}};
@@ -202,7 +203,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   return {...spell,manualOnly:false,targetType:'aoeBurst',rangeFt:squares.rangeFt,areaRadiusFt:5,saveType:hit.sv,saveOutcomes:table,...(squares.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+squares.manualFollowups.join(' ')}:{})};
  }
  if(spell.isInnate&&!isPrimitiveInnateSaveSource(spell)||spell.ruleStatus==='custom'||!hit.sv)return spell;
- const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area'));
+ const row=atCost(programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area')),hit.a);
  const area=row&&'area' in row?row.area:undefined;
  const textualCone=!!row&&area?.type==='cone'&&'rangeText' in row&&row.rangeText===area.value+'-foot cone'&&row.targetText==='1 or more creatures';
  if(!row||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?(textualCone?!!hit.ar&&(hit.ar.t!==area.type||hit.ar.v!==area.value)||hit.rng!==row.rangeText:hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''))||(hit.tg??'')!==row.targetText:hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText))return spell;

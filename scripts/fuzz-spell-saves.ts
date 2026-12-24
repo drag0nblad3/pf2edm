@@ -11,6 +11,7 @@ import {compiledAreaSpellRequest,compiledEffectSpellRequest,executeCompiledEffec
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {psychicPsiNames,resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquisition';
+import {resolveCastVariant} from '../src/lib/rules/integration/spellCastVariants';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile,SpellEntry} from '../src/types/pf2e';
 import minds from '../src/data/compendium/psychic-mind-schedules.json';
@@ -70,8 +71,9 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
  const degrees=labels.map((label,i):Degree=>{
   const basic=[4,2,1,0][i];
   if(!graded){
-   const said=prose.split(/(?<=\.) /).filter(s=>i===0&&/^On a (?:critical )?failure/.test(s)||i===1&&/^On a failure/.test(s)).join(' ');
-   return {half:basic,conditions:conditionsIn(said),persistent:left(basic),pushed:0,penalties:penaltiesIn(said,length,rise)};
+   // "... are pushed 10 feet (or 20 feet on a critical failure)": the words in brackets are the critical failure's.
+   const said=prose.split(/(?<=\.) /).filter(s=>i===0&&/^On a (?:critical )?failure/.test(s)||i===1&&/^On a failure/.test(s)||i<2&&/\bfails? (?:its|their) saves?\b/.test(s)).map(s=>{const worse=/ \((?:or )?(.+?) on a critical failure\)/.exec(s);return !worse?s:i?s.replace(worse[0],''):s.replace(/(pushed )\d+ feet/,'$1'+worse[1]).replace(worse[0],'').replace(/\b(\w+) \d\b/,(all,name)=>worse[1].startsWith(name)?worse[1]:all);}).join(' ');
+   return {half:basic,conditions:conditionsIn(said),persistent:left(basic),pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise)};
   }
   const raw=section(label)??'',own=words(raw),like=/^As (success|failure)\b/i.exec(own)?.[1],said=((like?words(section(like[0].toUpperCase()+like.slice(1))??'')+' ':'')+own).replace(/@Damage\S+/g,''),half=/half (?:the initial )?damage/.test(said)?1:/double (?:initial )?damage/.test(said)?4:/full damage/.test(said)?2:0;
   return {half,conditions:conditionsIn(said),persistent:[...(/no persistent/.test(said)?[]:left(half)),...inline(raw).map(p=>scale(p.formula,p.fixed?grows?.[2]:undefined,grows?Math.floor((rank-base)/Number(grows[1])):0)+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise,level)};
@@ -86,10 +88,31 @@ export function penaltiesOf(now:Combatant,casterId:string):string[]{
  const until=(groupId:string)=>{const d=now.compiledEffects!.groups.find(g=>g.id===groupId)!.duration;return d.kind!=='turns'?d.kind:d.actorId===casterId?d.boundary==='start'?String(d.remaining):d.remaining<=2?'the end of the next turn':'later':d.actorId===now.id&&d.boundary==='start'&&d.remaining===1?'its own turn':'unknown';};
  return [...(now.compiledEffects?.modifiers??[]).map(m=>{const x=m.member as {selectors:readonly string[];type:string;value:number};return x.selectors.join()+' '+x.type+' '+x.value+' until '+until(m.groupId);}),...(now.compiledEffects?.damageDefenses??[]).map(m=>m.member.defense+' '+m.member.damageType+' '+m.member.value+' until '+until(m.groupId))].sort();
 }
+/** The pinned spell as it reads for each count of actions: the numbers its data
+ * gives for the count, the text all counts share, and the count's own paragraph. */
+export function countedDocs(doc:SourceDoc):SourceDoc[]{
+ const {system}=doc,span=/^(\d) to (\d)/.exec(String(system.time.value));
+ if(!span)return [doc];
+ const last=/rounds/.test(system.time.value)?3:Number(span[2]),changes=Object.values(system.overlays) as {system:Record<string,any>}[];
+ return Array.from({length:last-Number(span[1])+1},(_,i)=>{
+  const n=Number(span[1])+i,own=changes.find(c=>new RegExp('^'+n+'$|^'+n+' to|to '+n+'$').test(String(c.system.time?.value)))?.system??{},area=own.area||system.area?{type:own.area?.areaType??own.area?.type??system.area.type,value:Number(own.area?.value??system.area.value)}:null;
+  const damage=Object.fromEntries([...new Set([...Object.keys(system.damage??{}),...Object.keys(own.damage??{})])].map(id=>[id,{...system.damage?.[id],...own.damage?.[id]}])),rise=own.heightening?.damage??system.heightening?.damage;
+  const text=String(system.description.value).split(/(?<=<\/p>)/).filter(p=>!/<strong>Two Rounds|If you use \d actions to cast/.test(p)&&(!/action-glyph/.test(p)||p.includes('action-glyph">'+n+'<'))).join('')
+   // The number is checked once, against the data, and everything else is what the count does.
+   +(/If you use \d actions to cast/.test(system.description.value)?system.description.value.split(/(?<=<\/p>)/)[0].replace(/If you use \d actions to cast.*?\. /g,'')+system.description.value.replace(/^.*?<\/p>/,''):'');
+  return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:area&&area.type!=='burst'?'':system.range.value},target:{value:own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
+ });
+}
 const show=(v:unknown)=>JSON.stringify(v),health=5000;
 
 /** The harness's own tests change the document, never the entry. */
 export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96):ReactionResult{
+ const docs=countedDocs(doc);
+ if(entry.actions.map(a=>a.costs[0].amount).join()!==docs.map(d=>d.system.time.value).join())return {trials:0,accepted:0,disrupted:0,gaps:[],failures:[entry.sourceId+': it can be cast with other counts of actions']};
+ const each=docs.map(d=>checkSpellSaveCount(entry,d,random,trials,docs.length>1));
+ return {trials:each.reduce((n,r)=>n+r.trials,0),accepted:each.reduce((n,r)=>n+r.accepted,0),disrupted:0,gaps:[...new Set(each.flatMap(r=>r.gaps))],failures:each.flatMap(r=>r.failures)};
+}
+function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials:number,counted:boolean):ReactionResult{
  const {system}=doc,base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),cantrip=traits.includes('cantrip'),listed=system.traits.traditions as string[]|undefined,tradition=(listed?.[0]??'occult') as 'occult';
  const cost=Number(system.time.value),area=system.area as {type:string;value:number}|null,reach=system.range.value==='touch'?5:parseInt(system.range.value,10)||0,burst=area?.type==='burst',save=system.defense.save.statistic as 'fortitude'|'reflex'|'will';
  const text=words(system.description.value),living=/\bliving\b/.test(system.target.value),chases=/with a land Speed greater than yours/.test(system.target.value),foes=/\b(?:all |each )?enem(?:y|ies) in the area/i.test(text),grounded=/on solid ground/.test(text),wider=Number(system.heightening?.area??0),dc=30;
@@ -101,9 +124,9 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n),span=11-base,rank=base+trial%span,wanted=Math.floor(trial/span)%4,level=rank*2-(psi?0:1),face=roll(20),natural=face+1,bonus=dc-10+[-15,-5,5,15][wanted]-roll(3);
-  const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1,squares=((area?.value??0)+(wider?wider*Math.floor((rank-base)/system.heightening.interval):0))/5,want=published(doc,rank),/* The game refuses to push a flier. */flies=!!area&&!foes&&!want.degrees.some(d=>d.pushed)&&!roll(3),spares=flies&&grounded;
-  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!roll(6),slow=chases&&!roll(6),spent=!cantrip&&!roll(8),higher=!roll(4),split=want.damage.length>1&&!roll(3),/* Poison is a whole effect one can be immune to. */kept=want.damage[1]?.[1]==='poison'?1:0,crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
-  const label=entry.sourceId+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(undead?', undead':'')+(slow?', no faster':'')+(spent?', nothing left to cast with':'')+(crowd>1?', '+crowd+' targets':'');
+  const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1,squares=((area?.value??0)+(wider?wider*Math.floor((rank-base)/system.heightening.interval):0))/5,want=published(doc,rank),/* The game refuses to push a flier. */flies=!!area&&!foes&&!want.degrees.some(d=>d.pushed)&&!roll(3),spares=flies&&grounded||living&&!!area&&trial%3===0;
+  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!area&&!roll(6),slow=chases&&!roll(6),spent=!cantrip&&!roll(8),higher=!roll(4),split=want.damage.length>1&&!roll(3),/* Poison is a whole effect one can be immune to. */kept=want.damage[1]?.[1]==='poison'?1:0,crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
+  const label=entry.sourceId+(counted?' for '+cost:'')+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(undead?', undead':'')+(slow?', no faster':'')+(spent?', nothing left to cast with':'')+(crowd>1?', '+crowd+' targets':'');
   try{
    ran++;
    const spell=listed?.length||focus?resolveSpellEntry(doc.name,cantrip?0:focus?base:rank,focus?'focus':tradition,level,focus):resolvePsiAcquisition(doc.name,level);
@@ -113,14 +136,16 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
     spellcasters:[{name:psi?'Psychic':'Fuzz',tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:dc,slotsMax:pool,slotsUsed:spent&&!focus&&!cantrip?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],
     focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],...over});
    // A burst lands clear of its caster; a cone, line or emanation starts beside them; a lone target may stand at the very end of the range.
-   const near=burst?Math.min(reach/5,squares+2):area||crowd>1||roll(2)?1:reach/5,x=5+(far?reach/5+(burst?squares:0)+2:near),saves={fortitude:-50,reflex:-50,will:-50,[save]:bonus} as Combatant['saves'];
+   // Any other area holds its last square, and nobody one square further.
+   const pushes=want.degrees.some(d=>d.pushed),edge=!!area&&!burst&&squares>2&&!roll(2),near=burst?Math.min(reach/5,squares+2):edge?squares:area||crowd>1||roll(2)?1:reach/5,x=5+(far?reach/5+(burst?squares:0)+2:near),saves={fortitude:-50,reflex:-50,will:-50,[save]:bonus} as Combatant['saves'];
    const body=(id:string,side:'pc'|'enemy',over:Partial<Combatant>)=>person({id,name:id,side,level:higher?rank*2+1:rank*2,currentHp:health,maxHp:health,saves,x,y:20,...over} as Partial<Combatant>);
-   const hit=Array.from({length:crowd},(_,i)=>body('foe-'+i,'enemy',{y:20+(i%2?-1:1)*Math.ceil(i/2),...(crowd>1&&!far?{x:Math.min(x,5+Math.max(1,reach/5-6))}:{}),...(undead?{traits:['undead']}:{}),...(chases&&!slow?{speedFt:40}:{}),...(split?{immunities:[want.damage[1-kept][1]]}:{})})),ally=body('ally','pc',{...(flies?{conditions:[{name:'Flying'}]}:{}),x:area?.type==='emanation'?x:burst?x+squares-1:x+1,y:area?.type==='line'||burst?20:21}),outside=body('outside','enemy',{x:burst?x+squares:Math.min(119,x+2*squares+4),y:20});
+   const hit=Array.from({length:crowd},(_,i)=>body('foe-'+i,'enemy',{y:20+(i%2?-1:1)*Math.ceil(i/2),...(crowd>1&&!far?{x:Math.min(x,5+Math.max(1,reach/5-6))}:{}),...(undead?{traits:['undead']}:{}),...(chases&&!slow?{speedFt:40}:{}),...(split?{immunities:[want.damage[1-kept][1]]}:{})})),ally=body('ally','pc',{...(flies?{conditions:[{name:'Flying'}]}:{}),...(spares&&living?{traits:['undead']}:{}),x:area?.type==='emanation'?/* Behind the caster, so a push is a straight line. */pushes?4:x:burst?x+squares-1:edge?x-1:x+1,y:area?.type==='line'||burst||pushes&&area?.type==='emanation'?20:21}),outside=body('outside','enemy',{x:burst?x+squares:area?6+squares:Math.min(119,x+4),y:pushes?19:20});
    const owner=caster({}),people=[owner,...hit,ally,outside],start=initialCombatantSnapshot(people),option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
    if(!option)throw Error('the spell cannot be chosen');
+   const chosen=resolveCastVariant(option.spell,cost as 1|2|3,level),cast=chosen.ok?chosen.spell:option.spell;
    const selection={actorId:owner.id,optionKey:option.key,rank:cantrip?option.defaultRank??option.spell.rank:rank,actionCost:cost as 1|2|3},top=rank===10&&!open10,legal=actions>=cost&&!far&&!spent&&!undead&&!slow&&!top&&crowd<=want.targets;
-   const request=area?compiledAreaSpellRequest('cast-'+trial,selection,area.type==='emanation'?undefined:{x,y:20},people,option.spell,geometry):compiledEffectSpellRequest('cast-'+trial,selection,hit.map(h=>h.id));
-   const result=request&&executeCompiledEffectSpell(start,request,start.revision,geometry,fixed,option.spell);
+   const request=area?compiledAreaSpellRequest('cast-'+trial,selection,area.type==='emanation'?undefined:{x,y:20},people,cast,geometry):compiledEffectSpellRequest('cast-'+trial,selection,hit.map(h=>h.id));
+   const result=request&&executeCompiledEffectSpell(start,request,start.revision,geometry,fixed,cast);
    if((result?.status==='completed')!==legal)throw Error(legal?'a legal cast was refused: '+show(!result?'no area':'issues' in result?result.issues:result.status):'an illegal cast went through');
    for(const [is,name] of [[actions<cost,'too few actions'],[far,'too far'],[spent,'nothing left'],[undead,'not living'],[slow,'not faster'],[crowd>want.targets,'too many targets']] as const)if(is)seen.add(name);
    if(result?.status!=='completed'){if(result&&show(result.snapshot.state)!==show(start.state))throw Error('a refused cast changed something');continue;}
@@ -131,8 +156,8 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
    const degree=Math.min(3,degreeOf(natural,natural+bonus,dc)+(traits.includes('incapacitation')&&higher?1:0)),table=want.degrees[degree];
    if(!untouched(find('outside')))throw Error('it reached a creature it was not cast at');
    if((!area||foes)&&!untouched(find('ally')))throw Error('it affected an ally');
-   if(spares&&(find('ally').currentHp!==health||find('ally').conditions.length!==1))throw Error('it reached a creature in the air');
-   if(spares)seen.add('in the air');
+   if(spares&&(find('ally').currentHp!==health||find('ally').conditions.length!==(flies?1:0)))throw Error('it reached a creature it passes over');
+   if(spares)seen.add(living?'not living':'in the air');
    const sum=(formula:string)=>formula.split('+').reduce((m,t)=>{const [a,b]=t.split('d').map(Number);return m+(b?a*rolled(b):a);},0),total=want.damage.reduce((n,[formula])=>n+sum(formula),0),whole=!total||!table.half?0:table.half===1?Math.max(1,Math.floor(total/2)):total*table.half/2;
    for(const id of [...hit.map(h=>h.id),...(area&&!foes&&!spares?['ally']:[])]){
     // One immune to one type loses what the other does; a half of an odd roll may round either way.
@@ -148,11 +173,11 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
     if(show(burning)!==show(table.persistent))throw Error(labels[degree]+' left '+id+' persistent '+show(burning)+', published '+show(table.persistent));
     const held=penaltiesOf(now,owner.id);
     if(show(held)!==show(table.penalties))throw Error(labels[degree]+' left '+id+' with '+show(held)+', published '+show(table.penalties));
-    if((now.x-before.x)*5!==table.pushed)throw Error(labels[degree]+' pushed '+id+' '+(now.x-before.x)*5+' feet, published '+table.pushed);
+    if(Math.abs(now.x-before.x)*5!==table.pushed||table.pushed&&(now.x>before.x)!==(before.x>owner.x))throw Error(labels[degree]+' pushed '+id+' '+(now.x-before.x)*5+' feet, published '+table.pushed);
    }
    seen.add('rank '+rank);seen.add(labels[degree]);if(crowd>1)seen.add('several targets');
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,'too few actions',...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(grounded?['in the air']:[]),...(published(doc,base).damage.length>1?['immune to one type']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets']:[])];
+ const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,...(cost>1||!counted?['too few actions']:[]),...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(grounded?['in the air']:[]),...(published(doc,base).damage.length>1?['immune to one type']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets']:[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }

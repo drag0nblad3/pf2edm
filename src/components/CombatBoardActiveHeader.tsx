@@ -17,6 +17,7 @@ import { RECALL_QUESTIONS } from '../lib/rules/combat/recallKnowledge';
 import {openWitchPatronTrigger,witchPatronChoices,planWitchPatronBenefit} from '../lib/rules/integration/witchPatronEffects';
 import { planFreeWitchHex, planCompiledCackle } from '../lib/rules/integration/witchHexEffects';
 import { recordedDragonRageType, elementalRageChoices, canSecondWind } from '../lib/playerRules';
+import {getEffectiveAC} from '../lib/rules/combat/armorClass';
 import React from 'react';
 import { Gavel } from 'lucide-react';
 import { cannotAct, getTargetVisibilityState, hasCondition, removeCondition, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
@@ -66,7 +67,7 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                             <CombatBoardActionPips context={context}/>
                           </div>
         <div className="text-[10px] text-[#9CA3AF] font-mono tabular-nums truncate">
-                            HP {activeCombatant.currentHp}/{activeCombatant.maxHp} · AC {activeCombatant.ac}
+                            HP {activeCombatant.currentHp}/{activeCombatant.maxHp} · AC {getEffectiveAC(activeCombatant,null,context.combatants,context.tileMap).ac}
                             {!activeCombatant.masterCombatantId && ` · HPt ${activeCombatant.heroPoints}`}
                           </div>
                         </div>
