@@ -68,7 +68,7 @@ function healPlan(actor:CharacterSheet,casters:SpellcasterProfile[]|undefined,ke
  const plan=planCastExecution({...actor,spellcasters:casters,focusSpells:[]},{actorId:actor.id,optionKey:key,rank,actionCost:2});
  if(!plan.ok||!plan.resources.spellcasters)return;
  const {option,spell}=plan,sc=casters[option.casterIndex];
- if(!sc||!['divine','primal'].includes(sc.tradition)||!['prepared','spontaneous'].includes(option.kind)||option.bondedRecall||
+ if(!sc||!['divine','primal'].includes(sc.tradition)||!['prepared','spontaneous'].includes(option.kind)||option.bondedRecall||option.extraSlotSource||
     option.preparedPool==='curriculum'||spell.publishedSpellSourceId!==source.sourceId||spell.ruleStatus==='custom'||spell.manualOnly||
     spell.isFocus||spell.isInnate||spell.isCantrip||spell.rank!==rank||canonical(spell.name)!=='heal')return;
  const known=sc.spells.filter(s=>canonical(s.name)==='heal');

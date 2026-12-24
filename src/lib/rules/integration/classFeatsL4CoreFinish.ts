@@ -164,27 +164,6 @@ export function inspiringResilienceBonus(state: readonly Combatant[], ally: Comb
 }
 
 // --- Investigator ---
-export function settleStrategicAssessment(
-  state: readonly Combatant[],
-  actorId: string,
-  targetId: string,
-  question: RecallQuestionKey,
-): Combatant[] {
-  const actor = state.find((c) => c.id === actorId);
-  const target = state.find((c) => c.id === targetId);
-  const spec = RECALL_QUESTIONS.find((q) => q.key === question);
-  if (!actor || !target || !spec || !ownsCoreFinishFeat(actor, 'strategicAssessment')) return [...state];
-  const answer = buildTrueAnswer(target, question, false);
-  return updateCombatantsWithEnemyIntel([...state], targetId, (intel) => ({
-    ...answer.applyIntel(intel),
-    recalledFacts: [
-      ...intel.recalledFacts,
-      { id: `strategic-assessment:${actorId}:${targetId}:${question}`, question, questionLabel: spec.label, askedByName: actor.name, skillUsed: 'Strategic Assessment', text: answer.text },
-    ],
-    rkAskedQuestions: [...new Set([...intel.rkAskedQuestions, question])],
-  }));
-}
-
 export function strategicReposeDamageType(actor: Combatant, chooseVitality: boolean): 'vitality' | undefined {
   return chooseVitality && ownsCoreFinishFeat(actor, 'strategicRepose') ? 'vitality' : undefined;
 }
@@ -207,13 +186,4 @@ export function psiStrikesExtraDamage(actor: Combatant, castOrUnleashedLastActio
 }
 
 // --- Wizard ---
-export function elementalDefenseResistance(actor: Combatant, spellRank: number, hasElementTrait: boolean): number {
-  if (!hasElementTrait || spellRank < 1 || !ownsCoreFinishFeat(actor, 'elementalDefense')) return 0;
-  return spellRank * 2;
-}
-
 // --- Sorcerer ---
-export function evolutionExtraSlotRank(actor: Combatant, feat: 'divineEvolution' | 'primalEvolution'): number | undefined {
-  if (!ownsCoreFinishFeat(actor, feat)) return undefined;
-  return Math.min(10, Math.ceil(actor.level / 2));
-}

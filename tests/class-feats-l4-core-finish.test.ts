@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import type { Combatant, ImportedFeat } from '../src/types/pf2e';
+import type { CharacterSheet, Combatant, ImportedFeat } from '../src/types/pf2e';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+import {slotReplacements,planSlotReplacement} from '../src/lib/rules/spellcasting/preparedSlotReplacement';
+import {swapSignature,versatileSignatureSwaps} from '../src/lib/rules/spellcasting/bardAcquisition';
+import {refreshDailyResources} from '../src/lib/dailyResources';
+import {advancementParameterOptions} from '../src/lib/advancementFeatParameters';
+import {lookupCompendiumFeat,lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
 import {
   CORE_FINISH_FEAT_SPECS,
   ownsCoreFinishFeat,
@@ -11,23 +19,17 @@ import {
   prayerTouchedWeaponBonus,
   undyingConvictionStatusBonus,
   inspiringResilienceBonus,
-  settleStrategicAssessment,
   strategicReposeDamageType,
   peafowlStanceFreeStepEligible,
   tranceOfCeleritySpeedBonusFt,
   psiStrikesExtraDamage,
-  elementalDefenseResistance,
-  evolutionExtraSlotRank,
 } from '../src/lib/rules/integration/classFeatsL4CoreFinish';
 import {
   CORE_REST_FEAT_SPECS,
   ownsCoreRestFeat,
-  tenaciousToxinsDcBonus,
   ghostWranglerHasGhostTouch,
   ritualResearcherCircumstanceBonus,
   acceleratingTouchSpeedBonusFt,
-  divineInfusionDamageBonus,
-  leshyFamiliarExtraAbilities,
   snareSpecialistDailySnares,
   magicalTricksterSneakAttackAllowed,
 } from '../src/lib/rules/integration/classFeatsL4CoreRest';
@@ -117,7 +119,6 @@ const foe = actor({ id: 'e1', side: 'enemy', className: '', x: 2, y: 1, saves: {
 
 // Investigator
 const inv = actor({ className: 'Investigator', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.strategicAssessment), makeFeat(CORE_FINISH_FEAT_SPECS.strategicRepose)] });
-assert.equal(settleStrategicAssessment([inv, foe], 'pc1', 'e1', 'weaknesses').length, 2);
 assert.equal(strategicReposeDamageType(inv, true), 'vitality');
 
 // Monk
@@ -130,21 +131,55 @@ assert.deepEqual(psiStrikesExtraDamage(psychic, true), { dice: '1d6', type: 'for
 
 // Wizard
 const wizard = actor({ className: 'Wizard', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.elementalDefense), makeFeat(CORE_FINISH_FEAT_SPECS.spellProtectionArray)] });
-assert.equal(elementalDefenseResistance(wizard, 2, true), 4);
 
 // Sorcerer
 const sorc = actor({ className: 'Sorcerer', level: 5, feats: [makeFeat(CORE_FINISH_FEAT_SPECS.divineEvolution)] });
-assert.equal(evolutionExtraSlotRank(sorc, 'divineEvolution'), 3);
 
 // Core-rest behavioral spot checks
 const alch = actor({ className: 'Alchemist', feats: [makeFeat(CORE_REST_FEAT_SPECS.tenaciousToxins)] });
-assert.equal(tenaciousToxinsDcBonus(alch), 2);
 assert.equal(ghostWranglerHasGhostTouch(actor({ className: 'Barbarian', feats: [makeFeat(CORE_REST_FEAT_SPECS.ghostWrangler)] })), true);
 assert.equal(acceleratingTouchSpeedBonusFt(actor({ className: 'Champion', feats: [makeFeat(CORE_REST_FEAT_SPECS.acceleratingTouch)] })), 10);
-assert.equal(divineInfusionDamageBonus(actor({ className: 'Cleric', feats: [makeFeat(CORE_REST_FEAT_SPECS.divineInfusion)] }), 2), 2);
-assert.equal(leshyFamiliarExtraAbilities(actor({ className: 'Druid', feats: [makeFeat(CORE_REST_FEAT_SPECS.leshyFamiliarSecrets)] })), 1);
 assert.equal(snareSpecialistDailySnares(actor({ className: 'Ranger', feats: [makeFeat(CORE_REST_FEAT_SPECS.snareSpecialist)] }), 4), 4);
 const rogue = actor({ className: 'Rogue', feats: [makeFeat(CORE_REST_FEAT_SPECS.predictable), makeFeat(CORE_REST_FEAT_SPECS.magicalTrickster)] });
 assert.equal(magicalTricksterSneakAttackAllowed(rogue, true), true);
+
+// Feats that change spell slots: an extra restricted slot, one slot swapped in
+// ten minutes, and one signature spell changed at daily preparations.
+{
+  const own=(pc:CharacterSheet,name:string,sourceId:string,extra?:string):CharacterSheet=>({...pc,feats:[...pc.feats,{id:'slot-feat',name,category:'Class',level:4,slot:'Level 4 class feat',summary:'',ruleStatus:'resolved',publishedFeatSourceId:sourceId,...(extra?{extra}:{})}]});
+  const base=buildCharacterSheetFromDraft(createRecommendedDraft('Sorcerer',4));
+  const pool=base.spellcasters[0],divine:CharacterSheet=own({...base,spellcasters:[{...pool,tradition:'divine'}]},'Divine Evolution','feats:WHOCaVobY7N3UTtA');
+  const top=Math.max(...Object.entries(pool.slotsMax).filter(([,n])=>n>0).map(([r])=>Number(r)));
+  const extras=(pc:CharacterSheet)=>buildCastOptions(pc).filter(o=>o.extraSlotSource);
+  assert.deepEqual(extras(divine).map(o=>[o.spell.name,o.spell.rank,o.usable]),[['Heal',top,true],['Harm',top,true]]);
+  assert.equal(extras({...divine,feats:base.feats}).length,0);
+  assert.equal(extras({...divine,spellcasters:[{...pool,tradition:'primal'}]}).length,0,'the bloodline tradition must match the feat');
+  const cast=planCastResources(divine,{actorId:divine.id,optionKey:extras(divine)[0].key,rank:top});
+  assert.ok(cast.ok);assert.equal(cast.resources.spellcasters,undefined,'ordinary slots are untouched');
+  const spent={...divine,daily:cast.resources.daily};
+  assert.ok(extras(spent).every(o=>!o.usable),'Heal and Harm share the one slot');
+  assert.equal(planCastResources(spent,{actorId:divine.id,optionKey:extras(divine)[1].key,rank:top}).ok,false);
+  assert.ok(extras({...spent,daily:refreshDailyResources(spent,1)}).every(o=>o.usable),'daily preparations restore it');
+
+  const druid=own(buildCharacterSheetFromDraft(createRecommendedDraft('Druid',4)),'Elemental Summons','feats:011wnYpjIwCEzFtl');
+  const swaps=slotReplacements(druid);
+  assert.ok(swaps.length&&swaps.every(s=>s.rank>=2&&s.choices.join()==='Summon Elemental'),'only slots of its own rank or higher');
+  const swapped=planSlotReplacement(druid,{...swaps[0],newName:'Summon Elemental'},true)!;
+  assert.ok(buildCastOptions({...druid,spellcasters:swapped}).some(o=>o.spell.name==='Summon Elemental'&&o.defaultRank===swaps[0].rank&&o.usable));
+  assert.equal(slotReplacements({...druid,feats:druid.feats.slice(0,-1)}).length,0);
+
+  const witchBase=buildCharacterSheetFromDraft(createRecommendedDraft('Witch',4)),tradition=witchBase.spellcasters[0].tradition;
+  const rites=lookupCompendiumFeat('Rites of Convocation')!,options=advancementParameterOptions(witchBase,rites)!.options;
+  assert.ok(options.length&&options.every(n=>{const s=lookupCompendiumSpell(n)!;return s.t.includes('summon')&&s.tr.includes(tradition);}));
+  const chosen=options.find(n=>lookupCompendiumSpell(n)!.r<=2)!,witch=own(witchBase,'Rites of Convocation','feats:j01dM0ZAC7KzShx0',chosen);
+  assert.ok(slotReplacements(witch).every(s=>s.choices.join()===chosen)&&slotReplacements(witch).length>0);
+  assert.equal(slotReplacements(own(witchBase,'Rites of Convocation','feats:j01dM0ZAC7KzShx0')).length,0,'an unrecorded choice offers nothing');
+
+  const bard=own(buildCharacterSheetFromDraft(createRecommendedDraft('Bard',4)),'Versatile Signature','feats:toFhkS9QbObxg6cp'),songs=bard.spellcasters[0];
+  const first=songs.spells.find(s=>s.rank===1&&!s.isCantrip&&!s.isFocus)!,held={...songs,signatureSpells:[first.name]},changes=versatileSignatureSwaps(bard,held);
+  assert.ok(changes.length&&changes.every(c=>c.from===first.name&&c.rank===1&&c.to!==first.name));
+  assert.deepEqual(swapSignature(held,changes[0]),[changes[0].to]);assert.deepEqual(swapSignature(held,undefined),[first.name]);
+  assert.equal(versatileSignatureSwaps({...bard,feats:[]},held).length,0);
+}
 
 console.log(`Core finish L1-L4 class feats passed (${Object.keys(CORE_FINISH_FEAT_SPECS).length + Object.keys(CORE_REST_FEAT_SPECS).length} feats).`);

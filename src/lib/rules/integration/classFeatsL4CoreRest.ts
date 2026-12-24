@@ -84,11 +84,6 @@ export function ownsCoreRestFeat(actor: Partial<Combatant>, key: CoreRestFeatKey
 }
 
 // --- Alchemist ---
-/** @deprecated Tenacious Toxins extends poison maximum duration, not DC; use extendPoisonMaxDurationForTenaciousToxins in afflictions.ts. */
-export function tenaciousToxinsDcBonus(actor: Combatant): number {
-  return ownsCoreRestFeat(actor, 'tenaciousToxins') ? 2 : 0;
-}
-
 // --- Barbarian ---
 export function ghostWranglerHasGhostTouch(actor: Combatant): boolean {
   return ownsCoreRestFeat(actor, 'ghostWrangler');
@@ -105,15 +100,7 @@ export function acceleratingTouchSpeedBonusFt(actor: Combatant): number {
 }
 
 // --- Cleric ---
-export function divineInfusionDamageBonus(actor: Combatant, spellRank: number): number {
-  return ownsCoreRestFeat(actor, 'divineInfusion') && spellRank >= 1 ? spellRank : 0;
-}
-
 // --- Druid ---
-export function leshyFamiliarExtraAbilities(actor: Combatant): number {
-  return ownsCoreRestFeat(actor, 'leshyFamiliarSecrets') ? 1 : 0;
-}
-
 // --- Ranger ---
 export function snareSpecialistDailySnares(actor: Combatant, craftingProfRank: number): number {
   if (!ownsCoreRestFeat(actor, 'snareSpecialist') || craftingProfRank < 4) return 0;

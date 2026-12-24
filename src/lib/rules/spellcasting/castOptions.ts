@@ -10,6 +10,7 @@ import {scrollCastOptions,wandCastOptions,type ScrollHands} from './scrollCastin
 import {itemActivationCastOptions} from './itemSpellActivation';
 import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
+import { extraSlotOf,extraSlotSpent } from './extraSlotCasting';
 import {witchHex} from '../integration/witchPatrons';
 import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
 import { fontChoiceShapeValid,fontSlotSpellAllowed } from '../integration/fontChoice';
@@ -52,6 +53,8 @@ export interface CastOption {
   preparedPool?: 'ordinary' | 'divine-font' | 'curriculum';
   /** Drain Bonded Item and cast the previously expended preparation together. */
   bondedRecall?: true;
+  /** Cast from a feat's own extra slot (daily use), never from slotsMax. */
+  extraSlotSource?: string;
   isSignature?: boolean;
   psiAmp?: boolean;
   /** Staff spells: charges this casting costs. */
@@ -250,6 +253,12 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         usable: remaining > 0,
       });
     }
+    const extra=extraSlotOf(pc,sc);
+    for(const name of extra?.spells??[]){
+      const free=extraSlotSpent(pc,extra!.source)?0:1;
+      out.push({key:`x${ci}-${normalizeRulesName(name)}`,kind:'spontaneous',casterIndex:ci,spell:heightenSpell(findOrResolveSpell(sc,name,pc.level),extra!.rank),
+        ranks:[{rank:extra!.rank,free}],defaultRank:extra!.rank,remaining:free,extraSlotSource:extra!.source,usable:free>0});
+    }
   });
 
   out.push(...staffCastOptions(pc));
@@ -278,7 +287,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */
 export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
-  if (option.bondedRecall || (option.kind !== 'prepared' && option.kind !== 'spontaneous')) return spellcasters;
+  if (option.bondedRecall || option.extraSlotSource || (option.kind !== 'prepared' && option.kind !== 'spontaneous')) return spellcasters;
   return spellcasters.map((raw, i) => {
     if (i !== option.casterIndex || !curriculumShapeValid(raw) || !fontChoiceShapeValid(raw)) return raw;
     const sc = ensurePreparedSlots(raw);

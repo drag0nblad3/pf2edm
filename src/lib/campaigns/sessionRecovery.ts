@@ -13,7 +13,7 @@ import {nightlyArmorOption} from '../inventoryArmor';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
 import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects';
-import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
+import {planSlotReplacement,type SlotReplacementSelection} from '../rules/spellcasting/preparedSlotReplacement';
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
 import {validCommanderDailyPrep,validCommanderDrill} from '../commanderDrill';
@@ -364,16 +364,16 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     performShortRest(pc.name+' drills new tactics and squadmates',id);
   };
 
-  /** Spell Substitution occupies the wizard's own ten-minute activity. */
-  const handleWizardSubstitution=(pcId:string,selection:WizardSubstitutionSelection)=>{
+  /** Swapping a prepared spell occupies the caster's own ten-minute activity. */
+  const handleSlotReplacement=(pcId:string,selection:SlotReplacementSelection)=>{
     if(!shortRestCheck.allowed)return;
     const pc=eligible.find(p=>p.id===pcId);
     if(!pc)return;
-    const plan=planWizardSubstitution({...pc,spellcasters:partyCasters[pc.id]??pc.spellcasters},selection,true);
+    const plan=planSlotReplacement({...pc,spellcasters:partyCasters[pc.id]??pc.spellcasters},selection,true);
     if(!plan)return;
     setPartyCasters(prev=>({...prev,[pc.id]:plan}));
     const notes=runParallel10MinRecovery(pc.id);
-    const line=`${pc.name} substitutes ${selection.oldName} → ${selection.newName} (rank ${selection.rank}, 10 min).${notes.length?' Meanwhile: '+notes.join('; ')+'.':''}`;
+    const line=`${pc.name} replaces ${selection.oldName} → ${selection.newName} (rank ${selection.rank}, 10 min).${notes.length?' Meanwhile: '+notes.join('; ')+'.':''}`;
     setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
     advanceClockWithFatigue(10,line);
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
@@ -382,5 +382,5 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const {handleRestorativeFamiliar,handleFamiliarFocus}=createFamiliarRecoveryActions({eligible,partyCompanionHp,partyDaily,partyFocus,restClock,setPartyHp,setPartyDaily,setPartyFocus,setRecoveryLog,setRestClock});
 
   const {handleDailyRest,handleSaveDailyPrep}=createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck});
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus, handleCommanderDrill };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleSlotReplacement, handleAnimistRefocus, handleCommanderDrill };
 }
