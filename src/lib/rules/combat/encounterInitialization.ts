@@ -459,7 +459,7 @@ export function initializeEncounterWithExploration(
         if(comp.stabled&&comp.kind==='animal_companion')continue;
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';
-        const evolution=nativeEidolonEvolutionStats(pc,comp);
+        const {weapons:evolvedWeapons,...evolution}=nativeEidolonEvolutionStats(pc,comp);
         const familiarStats=comp.kind==='familiar'?familiarOwnerStatistics(comp,pc):undefined;
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;
@@ -491,7 +491,7 @@ export function initializeEncounterWithExploration(
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
           wornSaveAcquisition:sharedSaveProof,
           skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
-          weapons: comp.weapons.map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
+          weapons: (evolvedWeapons??comp.weapons).map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
           ...(steedTrait?{traits:[steedTrait]}:{}),
           hasReactiveStrike: false,
           hasShieldBlock: false,

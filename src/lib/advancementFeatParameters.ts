@@ -1,3 +1,4 @@
+import {ENERGY_HEART_OPTIONS,ENERGY_HEART_TYPES,RANGED_COMBATANT_TYPES} from './pf2eCompanions';
 import {VARIABLE_CORE,VARIABLE_CORE_TYPES} from './rules/integration/inventorInnovation';
 import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity} from '../data/characterBuilder/languages';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
@@ -224,6 +225,12 @@ const classFeatOptionTable:readonly {source:string;name:string;level:number;clas
   const traditions=new Set(pc.spellcasters.filter(sc=>sc.name.startsWith('Witch (')).map(sc=>sc.tradition));
   return listCompendiumSpells(s=>s.r>=1&&!s.fo&&!s.ra&&s.t.includes('summon')&&s.tr.some(t=>[...traditions].some(x=>x===t))).map(s=>s.n).sort();
  }},
+ {source:'feats:0PCDkVnRxVqxsp9j',name:'Energy Heart',level:1,className:'summoner',options:ENERGY_HEART_OPTIONS},
+ {source:'feats:XGZUjc9I3sjfniDg',name:'Dual Energy Heart',level:4,className:'summoner',options:pc=>{
+  const heart=pc.feats.find(f=>f.name==='Energy Heart')?.extra;
+  return heart?ENERGY_HEART_TYPES.filter(t=>!heart.endsWith(t)):[];
+ }},
+ {source:'feats:oVSlTmdmho8ZQo2k',name:'Ranged Combatant',level:2,className:'summoner',options:RANGED_COMBATANT_TYPES},
  {source:VARIABLE_CORE,name:'Variable Core',level:1,className:'inventor',options:VARIABLE_CORE_TYPES},
  {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
