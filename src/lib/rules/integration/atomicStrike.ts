@@ -1,3 +1,4 @@
+import {activeClassStance,stanceCriticalConditions} from '../../earlyClassFeatures';
 import {swordAndPistolOpening} from './feintAttackEffects';
 import {nextAttackHelp,nextAttackModifiers} from '../combat/nextAttack';
 import {ownedCriticalOn19} from '../imports/ownedStrikeRules';
@@ -706,6 +707,12 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
        working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
        events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:SNAGGING_STRIKE});
      }
+   }
+   for(const [index,condition] of (critical?stanceCriticalConditions(attacker,weapon):[]).entries()){
+     if(explicitConditionImmunity(target,condition))continue;
+     const rider:StateChange={id:instance.id+':stance:condition:'+index,type:'strike.condition',entityId:targetId,source:{id:attacker.stanceState!.active!.id,kind:'feat',name:activeClassStance(attacker)!},data:{condition:json(condition)}};
+     working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+     events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,value:condition.value??1}),id:rider.id,actionId:instance.actionId});
    }
    for(const [index,condition] of (strikeVariant(instance.actionId)?.onHit?.(attacker,critical,geometry.turnOwnerId??'',weapon)??[]).entries()){
      if(explicitConditionImmunity(target,condition))continue;
