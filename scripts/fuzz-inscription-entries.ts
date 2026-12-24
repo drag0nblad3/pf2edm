@@ -17,6 +17,8 @@ import {initializeCombatants} from '../src/lib/rules/combat/encounterInitializat
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledAreaSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellProfile';
+import {itemActivationDC,itemActivationAttack} from '../src/lib/rules/spellcasting/itemSpellActivation';
+import {primitiveCastChoices} from '../src/lib/compendium/primitiveSpellDisplay';
 import {wandSpellChoices} from '../src/lib/rules/spellcasting/scrollCasting';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
@@ -124,4 +126,67 @@ export function checkInscriptionEntry(entry:CompiledEntry,doc:SourceDoc,random:R
  }
  const gaps=['stowed','spent','not on the list','degree 0','degree 1','degree 2','degree 3'].filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k);
  return {trials:ran,accepted,disrupted:0,gaps:failures.length?[]:gaps,failures};
+}
+
+/** What a deck of cantrip cards prints. */
+export function printedDeck(doc:SourceDoc){
+ const text=String(doc.system.description.value),n=(p:RegExp)=>Number(p.exec(text)?.[1]);
+ return {cards:n(/contains (\d+) cards/),single:/cards of a single common cantrip/.test(text),dc:n(/a DC of (\d+)/),attack:n(/attack modifier of \+(\d+)/)};
+}
+/** The cantrips of Player Core that the board plays, and whom each is cast on. */
+const cantripTargets:Readonly<Record<string,'foe'|'undead'|'friend'|'dying'>>={'Caustic Blast':'foe',Daze:'foe','Divine Lance':'foe','Electric Arc':'foe',Figment:'foe',Frostbite:'foe','Gouging Claw':'foe',Guidance:'friend',Ignition:'foe',Light:'friend',Stabilize:'dying','Tangle Vine':'foe','Telekinetic Projectile':'foe','Vitality Lash':'undead','Void Warp':'foe'};
+/** A Fighter, who casts no spells, draws cards. A caster of the deck's own DC
+ * and attack modifier casts the same cantrip with the same dice. */
+export function checkDeckEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,expect:Partial<ReturnType<typeof printedDeck>>={}):ReactionResult{
+ const failures:string[]=[],seen=new Set<string>(),source=lookupEquipment(entry.sourceId),print={...printedDeck(doc),...expect},names=Object.keys(cantripTargets);
+ if(!source)return {trials:0,accepted:0,disrupted:0,gaps:['item has no live stock'],failures};
+ const base={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Owner'}),id:'owner'} as CharacterSheet;
+ const bare={...base,weapons:[],shield:undefined,inventory:[],consumables:[]} as CharacterSheet;
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const pick=<T>(all:readonly T[])=>all[Math.floor(random.next()*all.length)],name=names[trial%names.length],flaw=random.next()<.3?pick(['stowed','spent','tired',...(print.single?['unrecorded'] as const:[])] as const):undefined,label=entry.sourceId+' #'+trial+' '+name+(flaw?', '+flaw:'')+': ';
+  try{
+   const must=(ok:unknown,why:string)=>{if(!ok)throw Error(why);};
+   const bought=addInventoryItem(bare,{name:source.n,equipmentSourceId:source.id,carryState:'stowed'});
+   must(bought.ok,'it cannot be bought');
+   let sheet=(bought as {sheet:CharacterSheet}).sheet;
+   const item=computeInventorySummary(sheet).items.find(i=>i.equipmentSourceId===source.id)!,choices=wandSpellChoices(item);
+   must(print.single?show([...choices].sort())===show([...names].sort()):!choices.length,'it can hold '+show(choices));
+   if(print.single&&flaw!=='unrecorded'){const told=recordWandSpell(sheet,item.id,name);must(told.ok,'its cantrip cannot be recorded');sheet=(told as {sheet:CharacterSheet}).sheet;must(!recordWandSpell(sheet,item.id,names[0]).ok,'its cantrip can be changed');}
+   const spell=resolveSpellEntry(name,0,listCompendiumSpells(s=>s.n===name)[0].tr[0] as 'arcane',1),cost=Number(spell.actions) as 1|2|3,mark=cantripTargets[name],area=name==='Caustic Blast';
+   let owner={...initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!,x:5,y:20,level:1,actionsRemaining:flaw==='tired'?cost-1:3,conditions:[],currentHp:health,maxHp:health,heroPoints:0,feats:[],spellcasters:[]} as Combatant;
+   const link=owner.carriedItems?.find(i=>i.id===item.id);
+   must(link,'nobody can carry it into a fight');
+   if(flaw!=='stowed'){const held=changeOrdinaryHeldItem(owner,link!.id,true);must(held,'it cannot be drawn');owner={...owner,...held,actionsRemaining:owner.actionsRemaining};}
+   if(flaw==='spent')owner={...owner,daily:{...owner.daily,drawnCards:{[link!.id]:print.single?Array<string>(print.cards).fill(name):[name]}}};
+   const share=random.next(),bonus=pick([-20,-5,0,5,20]);
+   const other={id:'foe',name:'Foe',side:mark==='friend'||mark==='dying'?'pc':'enemy',size:'Medium',x:area?8:6,y:20,zFt:0,level:1,actionsRemaining:0,currentHp:mark==='dying'?0:health,maxHp:health,tempHp:0,conditions:mark==='dying'?[{name:'Dying',value:1},{name:'Unconscious'}]:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,feats:[],traits:mark==='undead'?['undead']:['humanoid'],skills:{},
+    reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,initiative:1,vision:'normal',saves:{fortitude:bonus,reflex:bonus,will:bonus},perception:0} as unknown as Combatant;
+   const way=random.next(),cast=(actor:Combatant,find:(o:CastOption)=>boolean,id='cast')=>{
+    const people=[actor,other],start=initialCombatantSnapshot(people),option=buildCastOptions(actor).find(o=>o.spell.name===name&&find(o));
+    if(!option)return {option,after:undefined,start};
+    const forms=primitiveCastChoices(option.spell),selection={actorId:actor.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:cost,...(forms?.length?{programChoice:forms[Math.floor(way*forms.length)].key}:{})};
+    const request=area?compiledAreaSpellRequest(id,selection,{x:other.x,y:other.y},people,option.spell,geometry):compiledEffectSpellRequest(id,selection,'foe');
+    const result=request&&executeCompiledEffectSpell(start,request,start.revision,geometry,{next:()=>share},option.spell);
+    return {option,start,after:result?.status==='completed'?result.snapshot.state:undefined,why:result&&'issues' in result?show(result.issues):result?.status};
+   };
+   const used=cast(owner,o=>o.kind==='item');
+   if(flaw){must(!used.after,'a cast that is not allowed went through');seen.add(flaw);continue;}
+   must(used.after,'it was refused: '+(used.why??'no such choice'));
+   must(itemActivationDC(used.option!.spell.itemActivation!)===print.dc&&itemActivationAttack(used.option!.spell.itemActivation)===print.attack&&used.option!.spell.itemActivation!.rank===1,'it casts at rank '+used.option!.spell.itemActivation!.rank+' with DC '+itemActivationDC(used.option!.spell.itemActivation!)+' and attack '+itemActivationAttack(used.option!.spell.itemActivation));
+   const plain=cast({...owner,spellcasters:[profile(spell.tradition!,{castingType:'prepared',attackBonus:print.attack,spellDC:print.dc,preparedCantrips:[name],spells:[spell]} as Partial<SpellcasterProfile>)]},o=>o.kind==='cantrip');
+   must(plain.after,'the same cantrip cannot be cast by a caster: '+plain.why);
+   const mine=used.after!.find(c=>c.id===owner.id)!,theirs=plain.after!.find(c=>c.id===owner.id)!,hit=used.after!.find(c=>c.id==='foe')!,same=plain.after!.find(c=>c.id==='foe')!;
+   must(mine.actionsRemaining===3-cost&&theirs.actionsRemaining===3-cost,'it cost '+(3-mine.actionsRemaining)+' actions, published '+cost);
+   const rest=(c:Combatant)=>show([c.currentHp,c.tempHp,c.x,c.y,c.conditions.map(k=>[k.name,k.value,k.durationRounds,k.damageFormula,k.damageType,k.spellDC])]);
+   must(rest(hit)===rest(same),'it did '+rest(hit)+', a caster '+rest(same));
+   must(mine.heldItemHands?.[link!.id]===1&&show(mine.daily?.drawnCards)===show({[link!.id]:[name]}),'the card was not used up');
+   // Sleeping on it brings no card back; the rest of the deck still works.
+   const next={...mine,actionsRemaining:3,daily:refreshDailyResources(sheet,mine.daily)},left=buildCastOptions(next).filter(o=>o.kind==='item');
+   must(print.single?left.length===1&&left[0].remaining===print.cards-1:left.filter(o=>o.usable).length===names.length-1&&!left.find(o=>o.spell.name===name)!.usable,'the wrong cards are left');
+   seen.add(name);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ const gaps=['stowed','spent','tired',...(print.single?['unrecorded']:[]),...names].filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k);
+ return {trials,accepted,disrupted:0,gaps:failures.length?[]:gaps,failures};
 }

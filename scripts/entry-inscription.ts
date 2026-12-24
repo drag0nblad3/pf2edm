@@ -39,3 +39,21 @@ export function readInscription(d:SourceDoc):Inscription|undefined{
 export const inscriptionEffect=(i:Inscription):EffectDefinition['data']=>({rank:i.rank,...(i.spell?{spell:i.spell}:{}),...(i.rider?{rider:{on:i.rider.on,persistent:{...i.rider.persistent}}}:{})});
 /** Stated for every wand, and never offered in play. */
 export const OVERCHARGE='Overcharging the wand to cast from it a second time in a day.';
+
+/** A deck whose cards each cast one cantrip, with the deck's own statistics. */
+export interface SpellCards {readonly cards:number;readonly holds:'one-cantrip'|'each-cantrip';readonly rank:number;readonly dc:number;readonly attack:number}
+const deckText=[
+ /^Worshippers of Nethys discovered a way to bind cantrips into cards, making them accessible even to non-spellcasters\. The deck contains thick parchment cards, each roughly half the size of a typical playing card\. In precise, no-nonsense script, each card simply states the name of its cantrip\.$/,
+ /^This pack contains (\d+) cards(?: of (a single common cantrip) \(such as [\w ]+\)|\u2014one of (each cantrip) in Player Core ?)\.$/,
+ /^Activate\u2014Pick a Card 1 or more \(manipulate\)$/,
+ /^Effect You envision your desired cantrip, causing its card to rise to the top of the deck, and draw the card\. The deck casts that cantrip as a (\d)st-rank spell, with a DC of (\d+) and a spell attack modifier of \+(\d+)\. The card crumbles into dust as the cantrip takes effect\. This activation takes the same number of actions as the cantrip you chose takes to cast\.$/];
+export function readSpellCards(d:SourceDoc):SpellCards|undefined{
+ const {uses,usage,rules,description}=d.system;
+ if(d.type!=='consumable'||usage?.value!=='held-in-one-hand'||uses?.autoDestroy!==true||rules?.length)return;
+ const lines=[...String(description?.value??'').matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m=>tidy(plain(m[1]))),said=lines.length===deckText.length?deckText.map((p,i)=>p.exec(lines[i])):[];
+ if(!said.length||said.some(m=>!m))return;
+ const [,pack,,effect]=said as RegExpExecArray[],cards=Number(pack[1]);
+ return cards===uses.max?{cards,holds:pack[2]?'one-cantrip':'each-cantrip',rank:Number(effect[1]),dc:Number(effect[2]),attack:Number(effect[3])}:undefined;
+}
+/** Stated for every deck: a cantrip that does nothing on the board is cast by hand. */
+export const OFF_BOARD='Cantrips that do nothing on the battle board, such as Detect Magic and Message.';

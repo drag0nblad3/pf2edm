@@ -28,7 +28,7 @@ export function recordWornForm(sheet:CharacterSheet,itemId:string,form:string):I
 /** Record once which spell a wand was made with. */
 export function recordWandSpell(sheet:CharacterSheet,itemId:string,spell:string):InventoryMutationResult{
  const items=ensureCharacterInventory(sheet),matches=items.filter(i=>i.id===itemId),item=matches[0];
- if(matches.length!==1||item.quantity!==1||!wandSpellChoices(item).includes(spell))return {ok:false,reason:'Choose one unrecorded wand and a spell of its rank or lower.'};
+ if(matches.length!==1||item.quantity!==1||!wandSpellChoices(item).includes(spell))return {ok:false,reason:'Choose one unrecorded wand or deck and a spell it can hold.'};
  return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===itemId?{...i,madeFor:spell}:i)}};
 }
 /** Record actual physical Bulk without changing identity, runes, price or size.

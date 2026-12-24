@@ -10,7 +10,13 @@ export interface StrikeSeries {
  count:'each'|'one';
  /** `deferred`: every Strike at another creature, and the penalty grows afterwards. */
  timing:'sequential'|'deferred';
+ /** One action, once per turn; otherwise two actions. */
+ cost?:1;oncePerTurn?:true;
+ /** Only while it is not flying. */
+ grounded?:true;
 }
+/** Extra damage on a Strike made right after casting a spell, once per turn. */
+export interface AfterCast {sourceId:string;name:string;formula:string;type:string}
 /** What the creature's critical hits with a Strike make ready again. */
 export interface CriticalRecharge {sourceId:string;name:string;ability:string;
  /** What it may regain a slot of instead. */
@@ -27,4 +33,5 @@ const read=<T>(type:string)=>new Map([...embeddedEntries].flatMap(([root,entries
  return rows.length?[[root,rows[0]] as const]:[];
 })) as ReadonlyMap<string,T>;
 export const compiledStrikeSeries=read<StrikeSeries>('strike.series');
+export const compiledAfterCast=read<AfterCast>('strike.after-cast');
 export const compiledCriticalRecharges=read<CriticalRecharge>('strike.critical-recharge');

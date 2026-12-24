@@ -258,7 +258,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(r.choices?.upheaval!==undefined)facts['activity.upheaval']=r.choices.upheaval;
       if(r.choices?.stunningBlows===true)facts['activity.stunningBlows']=true;
       if(r.choices?.stumblingFeint===true)facts['activity.stumblingFeint']=true;
-      if(paired==='published-strike-series'&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
+      if((paired==='published-strike-series'||paired==='published-flurry')&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }

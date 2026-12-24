@@ -306,6 +306,8 @@ export interface DailyResources {
   extraVialUsed?: boolean;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
   innateUsed?: Record<string,number>;
+  /** Cards drawn from each deck this character owns, by item. They never come back. */
+  drawnCards?: Record<string,string[]>;
   /** Medic Dedication: the once-per-day Battle Medicine immunity override is spent. */
   medicOverrideUsed?: boolean;
   /** Absolute campaign seconds when master Medicine's override can be reused. */

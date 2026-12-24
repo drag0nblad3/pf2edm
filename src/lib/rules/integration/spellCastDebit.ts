@@ -31,7 +31,7 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
   const issue=spellCastingIssue(actor,spell);if(issue)return {ok:false,reason:issue};
   const debit=planCombatActionDebit(state,actor.id,selection.actionCost,0,'cast-a-spell');
   if(!debit)return {ok:false,reason:'Action resources unavailable'};
-  return {ok:true,spell,state:applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?{...c,abilityResources:prepared.abilityResources}:c),casterIndex:-1,castKind:spell.isCantrip?'cantrip':'prepared',publishedStatistic:prepared.statistic,publishedDamageAdjustment:prepared.damageAdjustment};
+  return {ok:true,spell,state:applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?{...c,abilityResources:prepared.abilityResources,mostRecentAction:{kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:-1,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false}}:c),casterIndex:-1,castKind:spell.isCantrip?'cantrip':'prepared',publishedStatistic:prepared.statistic,publishedDamageAdjustment:prepared.damageAdjustment};
  }
  const plan=planCastExecution(actor,selection);
  if(!plan.ok)return plan;
