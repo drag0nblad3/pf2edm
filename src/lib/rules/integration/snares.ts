@@ -1,3 +1,4 @@
+import {areaCatches} from '../combat/areaGeometry';
 import type {Combatant,CombatEncounterData,ConditionInstance,DegreeOfSuccess,GridTile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,Json,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -215,7 +216,7 @@ export function springSnare(state:readonly Combatant[],moverId:string,sprung:Spr
  const aimed=rule.area&&(dx||dy)?(rule.area.shape==='line'?getLineCells:getConeCells)(snare.x,snare.y,snare.x+dx,snare.y+dy,rule.area.feet,g.encounter as CombatEncounterData,g.tileMap):undefined;
  const reach=rule.area?.feet??rule.radiusFt,area=rule.area?aimed??new Set<string>():rule.radiusFt===undefined?undefined:getEmanationCells(snare.x,snare.y,rule.radiusFt,g.encounter,g.tileMap);
  // Whoever sprang it is always caught.
- const recipients=working.filter(c=>!c.defeated&&(c.id===moverId||area&&Math.abs((c.zFt??0)-snare.elevationFt)<=reach!&&(rule.area||creatureDistanceFt(c,at)<=reach!)&&footprintCells(c).some(p=>area.has(tileKey(p.x,p.y))))).map(c=>c.id);
+ const recipients=working.filter(c=>!c.defeated&&(c.id===moverId||area&&areaCatches({shape:rule.area?.shape==='line'?'line':rule.area?'cone':'emanation',sizeFt:reach!,origin:at,aim:rule.area?{x:snare.x+dx,y:snare.y+dy,zFt:snare.elevationFt}:at,cells:area},c,[]))).map(c=>c.id);
  const listed=snareDamage(rule,snare.choice),base=listed.map((p,i)=>({type:p.type,amount:rollReviewedFormula(p.formula,roll),source:String(i)})),type=listed[0]?.type;
  const damaging=listed.length>0,movement=movementSaveContext(outcomes);let ruined=false;
  for(const recipientId of recipients){

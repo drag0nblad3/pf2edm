@@ -161,11 +161,14 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  if(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==(split?4:2)||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
  const area=saveAbilityArea(d.target,actor,emanation?undefined:{x:x as number,y:y as number},g);
  if(!area||isOwnedSaveAbility(d)&&!area.cells.size)return;
- if(split){const x2=r.choices?.aim2X,y2=r.choices?.aim2Y;if(typeof x2!=='number'||typeof y2!=='number'||!Number.isSafeInteger(x2)||!Number.isSafeInteger(y2))return;const second=resolveSpellArea({targetType:'aoeCone',rangeFt:15,areaRadiusFt:15},actor,{x:x2,y:y2},15,g.encounter,g.tileMap);if(!second?.cells.size||[...second.cells].some(k=>area.cells.has(k)))return;for(const k of second.cells)area.cells.add(k);}
+ let other:typeof area|undefined;
+ if(split){const x2=r.choices?.aim2X,y2=r.choices?.aim2Y;if(typeof x2!=='number'||typeof y2!=='number'||!Number.isSafeInteger(x2)||!Number.isSafeInteger(y2))return;const second=resolveSpellArea({targetType:'aoeCone',rangeFt:15,areaRadiusFt:15},actor,{x:x2,y:y2},15,g.encounter,g.tileMap);if(!second?.cells.size||[...second.cells].some(k=>area.cells.has(k)))return;other=second;}
  const column=isOwnedSaveAbility(d)&&d.id==='kineticist:scorching-column';
  const columnFloor=column?getTileElevationFt(area.origin.x,area.origin.y,g.tileMap):0;
  if(column&&[...area.cells].some(k=>{const [x,y]=k.split(',').map(Number);return getTileElevationFt(x,y,g.tileMap)!==columnFloor;}))return;
- return spellAreaTargets(area,state,actor.id,d.target.includeOrigin).filter(t=>(!column||t.zFt>=columnFloor&&t.zFt<columnFloor+30)&&d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)&&reaches(t)).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
+ if(column)area.anyHeight=true;
+ const origin=d.target.includeOrigin,caught=[...spellAreaTargets(area,state,actor.id,origin),...(other?spellAreaTargets(other,state,actor.id,origin):[])];
+ return caught.filter((t,i)=>caught.indexOf(t)===i).filter(t=>(!column||t.zFt>=columnFloor&&t.zFt<columnFloor+30)&&d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)&&reaches(t)).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
 }
 const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id));
 /** Independent animal companions and familiars do not share their master's

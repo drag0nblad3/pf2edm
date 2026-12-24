@@ -1,10 +1,11 @@
+import {areaCatches} from '../combat/areaGeometry';
 import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionInstance,Json,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
 import type {AmmunitionEffect,CompiledAmmunition} from '../effects/compiledAmmunition';
 import {readyAmmunition,shotAmmunition} from '../effects/compiledAmmunition';
 import {getBurstCells,getEmanationCells} from '../combat/areaGeometry';
-import {footprintCorners,occupiedSquareKeys} from '../combat/gridGeometry';
+import {footprintCorners} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
@@ -100,8 +101,9 @@ function run(state:readonly Combatant[],actorId:string,piece:CompiledAmmunition,
   const a=piece.area,origin=plan.corner;
   if(a.shape==='burst'&&(!origin||!footprintCorners(target).some(p=>p.x===origin.x&&p.y===origin.y)))throw Error('Invalid blast corner');
   const cells=a.shape==='burst'?getBurstCells(origin!.x,origin!.y,a.feet,g.encounter,g.tileMap):getEmanationCells(target.x,target.y,a.feet,g.encounter,g.tileMap,true,target.size,target.spaceSquares);
+  const at={x:origin?.x??target.x,y:origin?.y??target.y,zFt:target.zFt},blast=a.shape==='burst'?{shape:a.shape,sizeFt:a.feet,origin:at,aim:at,cells}:{shape:a.shape,sizeFt:a.feet,origin:target,aim:target,cells};
   // The target is always caught, whichever corner was chosen.
-  const victims=working.filter(c=>!c.defeated&&!c.mergedFamiliar&&!c.burrowDepthFt&&(c.id===target.id?!a.excludesTarget:occupiedSquareKeys(c).some(k=>cells.has(k)))&&Math.abs(c.zFt-target.zFt)<=a.feet).map(c=>c.id);
+  const victims=working.filter(c=>!c.defeated&&!c.mergedFamiliar&&!c.burrowDepthFt&&(c.id===target.id?!a.excludesTarget:areaCatches(blast,c,[]))).map(c=>c.id);
   const amount=a.damage?rollReviewedFormula(a.damage.formula,sides=>checkedDie(roll,sides)):0;
   for(const vid of victims){
    const c=live(vid);

@@ -1,7 +1,8 @@
+import {areaCatches} from '../lib/rules/combat/areaGeometry';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {accompanist} from '../lib/rules/integration/familiarSupport';
 import { Combatant, SpellEntry } from '../types/pf2e';
-import { resolveCombatSkillCheck, getConeCells, getEmanationCells, getTargetVisibilityState, occupiedSquareKeys, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { resolveCombatSkillCheck, getConeCells, getEmanationCells, getTargetVisibilityState, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
 import { degreeLabel, rollD20 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { spellEffectImmunity } from '../lib/rules/integration/spellDisruption';
@@ -41,7 +42,7 @@ export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spe
         const candidateTargets = linkedEidolon
           ? [linkedEidolon]
           : emanationCells
-          ? combatants.filter((c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some(k=>emanationCells.has(k)))
+          ? combatants.filter((c) => c.side === 'pc' && !c.defeated && areaCatches({shape:directedCone?'cone':'emanation',sizeFt:directedCone?.lengthFt??effectiveRange,origin:center,aim:directedCone?.aim??center,floorFt:center.zFt,cells:emanationCells},c,combatants))
           : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
         const targets=composition?candidateTargets.filter(c=>creatureDistanceFt(center,c)<=effectiveRange&&!checkCreatureLine(center,c,tileMap).blocked&&!spellEffectImmunity(c,spell,activeCombatant).length):candidateTargets;
         const targetIds = new Set(targets.map((t) => t.id));

@@ -1,5 +1,5 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, nearestLegalAnchor, footprintWidth } from './gridGeometry';
+import { tileKey, nearestLegalAnchor, footprintWidth, footprintCells, verticalDistanceFt, creatureDistanceFt, type Footprint } from './gridGeometry';
 export { sizeSquares, occupiedSquareKeys } from './gridGeometry';
 import { isWall, checkLineAndCover } from './visibility';
 
@@ -167,6 +167,69 @@ export function getEmanationCells(
     }
   }
   return cells;
+}
+
+/** An area as it lies on the map, and how high. The squares say where it is seen
+ * from above; `areaCatches` adds the height. */
+export interface AreaVolume {
+  shape: 'burst' | 'cone' | 'line' | 'emanation';
+  sizeFt: number;
+  origin: Footprint;
+  aim: Footprint;
+  cells: ReadonlySet<string>;
+  /** Ground height at the aimed square, when nobody is there. */
+  floorFt?: number;
+  /** Farthest the center of a burst may be from its caster. */
+  center?: { from: Footprint; rangeFt: number };
+  /** A shape with a height of its own, judged by its owner. */
+  anyHeight?: true;
+}
+type AreaActor = Footprint & { defeated?: boolean };
+/** Two distances at right angles, in feet, as one. */
+const joinFt = (a: number, b: number) => Math.max(a, b) + Math.floor(Math.min(a, b) / 10) * 5;
+/** Feet from the origin's space up (or down, below zero) to another space. */
+const rise = (from: Footprint, to: Footprint) => verticalDistanceFt(from, to) * Math.sign((to.zFt ?? 0) - (from.zFt ?? 0));
+/** The caster picks a square. The height follows from who is there: the lowest
+ * creature in that square, or else the ground. */
+export function areaAimHeight(area: AreaVolume, actors: readonly AreaActor[]): number {
+  const level = area.origin.zFt ?? 0, floor = area.floorFt ?? area.aim.zFt ?? level;
+  if (area.aim.zFt !== undefined) return area.aim.zFt;
+  const key = tileKey(area.aim.x, area.aim.y);
+  const heights = actors.filter((c) => !c.defeated && c.zFt !== undefined && footprintCells(c).some((p) => tileKey(p.x, p.y) === key)).map((c) => c.zFt!);
+  const height = heights.length ? Math.min(...heights) : floor;
+  // The center of a burst has a range; a creature too high up cannot carry it there.
+  return area.center && creatureDistanceFt(area.center.from, { ...area.aim, zFt: height }) > area.center.rangeFt ? floor : height;
+}
+/** Whether any part of a creature's space is inside the area, counting height.
+ * - Burst: a sphere around the corner, at the height aimed at.
+ * - Emanation: from every side of the caster's space, up and down too.
+ * - Cone: 45 degrees either side of level, or tilted by 45 degrees when the aim is above or below that.
+ * - Line: 5 feet thick, straight at the aim. Going down it stops at the aimed height and runs on level. */
+export function areaCatches(area: AreaVolume, c: AreaActor, actors: readonly AreaActor[]): boolean {
+  // The squares were drawn from the caster's own size, mounted or not.
+  const { x, y, zFt, size, spaceSquares } = area.origin, origin: Footprint = { x, y, zFt, size, spaceSquares };
+  const { aim, sizeFt } = area, n = footprintWidth(origin), up = c.zFt === undefined ? 0 : rise(origin, c);
+  const own = (x: number, y: number) => x >= origin.x && x < origin.x + n && y >= origin.y && y < origin.y + n;
+  const inside = footprintCells(c).filter((p) => area.cells.has(tileKey(p.x, p.y)) || area.shape === 'emanation' && up !== 0 && own(p.x, p.y));
+  if (!inside.length) return false;
+  if (area.anyHeight || c.zFt === undefined) return true;
+  if (area.shape === 'emanation') return inside.some((p) => joinFt(stepsFromSpaceFt(origin.x, origin.y, n, p.x, p.y), Math.abs(up)) <= sizeFt);
+  const height = areaAimHeight(area, actors);
+  if (area.shape === 'burst') {
+    const below = height - c.zFt - 5 * footprintWidth(c), gap = Math.max(0, c.zFt - height, below);
+    return inside.some((p) => joinFt(stepsFromPointFt(aim.x, aim.y, p.x, p.y), 5 * (Math.floor(gap / 5) + 1)) <= sizeFt);
+  }
+  const { px, py } = directionalOrigin(origin.x, origin.y, n, aim.x, aim.y);
+  const slope = rise(origin, { x: aim.x, y: aim.y, zFt: height }), aimFt = stepsFromPointFt(px, py, aim.x, aim.y);
+  const level = (h: number, v: number) => v <= 2.5 || v <= h - 2.5;
+  const tilt = level(aimFt, Math.abs(slope)) ? 0 : Math.sign(slope);
+  return inside.some((p) => {
+    const h = stepsFromPointFt(px, py, p.x, p.y);
+    if (joinFt(h, Math.abs(up)) > sizeFt) return false;
+    if (area.shape === 'cone') return tilt ? up * tilt >= -2.5 : level(h, Math.abs(up));
+    const along = slope * h / aimFt, lineFt = slope < 0 ? Math.max(slope, along) : along;
+    return verticalDistanceFt({ ...origin, zFt: (origin.zFt ?? 0) + lineFt }, c) <= 2.5;
+  });
 }
 
 export function findOpenTileNear(

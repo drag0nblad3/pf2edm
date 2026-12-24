@@ -355,6 +355,43 @@ assert.equal(spellAreaShape({targetType:'singleEnemy',rangeFt:30}),undefined);
  assert.equal(largeAura.cells.size,12); // 4x4 ring around a 2x2 space
  assert.deepEqual(spellAreaTargets(b5,[{id:'ogre',x:8,y:8,size:'Large',defeated:false}],'c').map(a=>a.id),['ogre']);
 }
+{
+ // Height. Every shape on one line of squares east of a Medium caster at 5,5.
+ const big={gridWidth:24,gridHeight:24} as CombatEncounterData,caster={id:'c',x:5,y:5,zFt:0,defeated:false};
+ type Foe={id:string;x:number;y:number;zFt?:number;size?:string;defeated:boolean};
+ const foe=(x:number,zFt:number,size?:string,y=5):Foe=>({id:x+'@'+zFt,x,y,zFt,size,defeated:false});
+ const hits=(targetType:'aoeBurst'|'aoeCone'|'aoeLine'|'emanation',feet:number,foes:Foe[],aim?:{x:number;y:number},from:typeof caster&{size?:string}=caster,range=feet,tiles=openGeometry)=>{
+  const area=resolveSpellArea({targetType,rangeFt:range,areaRadiusFt:feet},from,aim,range,big,tiles)!;
+  return spellAreaTargets(area,foes,'c').map(f=>f.id);
+ };
+ // Emanation: up as far as sideways, straight overhead, from the top of a tall caster.
+ const stack=[foe(6,0),foe(6,10),foe(6,15),foe(5,10),foe(5,15),foe(7,10)];
+ assert.deepEqual(hits('emanation',10,stack),['6@0','6@10','5@10']);
+ assert.deepEqual(hits('emanation',10,[foe(7,15),foe(7,20)],undefined,{...caster,size:'Large'}),['7@15']);
+ // Burst: on the ground it stays low; aimed at a flier it goes up and leaves the ground alone.
+ const field=[foe(12,0),foe(13,30),foe(13,0),foe(12,5),foe(12,15)];
+ assert.deepEqual(hits('aoeBurst',10,field,{x:12,y:5},caster,60),['12@0','13@0','12@5']);
+ assert.deepEqual(hits('aoeBurst',10,[foe(12,30),foe(12,0),foe(13,35),foe(13,45)],{x:13,y:5},caster,60),['12@30','13@35'],'at the height of the creature in the square');
+ assert.deepEqual(hits('aoeBurst',10,[foe(12,80),foe(13,0)],{x:12,y:5},caster,60),['13@0'],'not beyond its range');
+ assert.deepEqual(hits('aoeBurst',5,[foe(11,-10,'Large'),foe(12,-10)],{x:12,y:5},caster,60),['11@-10','12@-10'],'down in a pit');
+ // Cone: 45 degrees around level, or tilted at the creature aimed at.
+ const sky=[foe(6,0),foe(6,5),foe(8,5),foe(8,10),foe(7,10)];
+ assert.deepEqual(hits('aoeCone',15,sky,{x:9,y:5}),['6@0','8@5']);
+ assert.deepEqual(hits('aoeCone',20,sky,{x:9,y:5}),['6@0','8@5','8@10'],'15 feet out and 10 up is 20 feet away');
+ assert.deepEqual(hits('aoeCone',15,[foe(6,10),foe(7,0),foe(7,5)],{x:6,y:5}),['6@10','7@0','7@5'],'upward');
+ assert.deepEqual(hits('aoeCone',15,[foe(6,0),foe(7,20)],{x:6,y:5},{...caster,zFt:10}),['6@0'],'downward from the air');
+ assert.deepEqual(hits('aoeCone',15,[foe(8,15)],{x:8,y:5}),[],'too far on the slant');
+ // Line: straight at its aim, over the heads of those in between; downward it runs on along the ground.
+ assert.deepEqual(hits('aoeLine',30,[foe(7,0),foe(9,0),foe(9,20),foe(8,15)],{x:12,y:5}),['7@0','9@0']);
+ assert.deepEqual(hits('aoeLine',30,[foe(6,0),foe(7,10),foe(9,20)],{x:9,y:5}),['7@10','9@20']);
+ assert.deepEqual(hits('aoeLine',30,[foe(6,0),foe(9,0)],{x:6,y:5},{...caster,zFt:10}),['6@0','9@0']);
+ // A low step changes nothing, and terrain gives an empty square its height.
+ for(const shape of ['aoeCone','aoeLine','emanation'] as const)assert.deepEqual(hits(shape,15,[foe(6,2.5),foe(7,2.5)],shape==='emanation'?undefined:{x:9,y:5}),['6@2.5','7@2.5'],shape);
+ const plateau=new Map<string,GridTile>([['12,5',{x:12,y:5,terrain:'open',elevationFt:20} as GridTile]]);
+ assert.deepEqual(hits('aoeBurst',5,[foe(11,20),foe(11,0)],{x:12,y:5},caster,60,plateau),['11@20']);
+ // An older actor without a height is caught by its squares, as before.
+ assert.deepEqual(hits('aoeBurst',5,[{id:'plain',x:12,y:5,defeated:false}],{x:12,y:5},caster,60),['plain']);
+}
 console.log('Shared spell targeting: range, blocked burst origin, directional aim, emanation, friendly fire, duplicate targets and elevation passed.');
 
 import {templateForCreature,applySubtierTemplate} from '../src/lib/pf2eRules';
