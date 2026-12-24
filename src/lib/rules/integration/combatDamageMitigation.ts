@@ -78,11 +78,11 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     ...(elementalTraitRes>0?[{type:'all',value:elementalTraitRes}]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[]),...kept(inner>0?[{type:'cold',value:inner}]:[])]};
-  // Phase Familiar: resistance to all damage and immunity to precision for this event.
+  // A reaction's resistance to all damage of this event. Phase Familiar's familiar is also immune to precision.
   const phase=extra?.phaseFamiliarResistance??0;
   const breached=source&&(extra?.strike===true||extra?.physicalAttack===true)?breachedDefenseForTarget(source,target.id):undefined;
   const filteredRes=breached?(reacted.resistances??[]).filter(r=>canonicalDamageType(r.type)!==canonicalDamageType(breached)):(reacted.resistances??[]);
-  const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...filteredRes,{type:'all',value:phase}]}:{...reacted,resistances:filteredRes};
+  const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...filteredRes,{type:'all',value:phase}]}:{...reacted,resistances:phase>0?[...filteredRes,{type:'all',value:phase}]:filteredRes};
   const interception=timberInterception(prev,target,input);
   const packets=interception?.overflow ?? extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage',{nowSeconds:extra?.nowSeconds})?packets.map(p=>({...p,amount:0,precision:0})):packets;

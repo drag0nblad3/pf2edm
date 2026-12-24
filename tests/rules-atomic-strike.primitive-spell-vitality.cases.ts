@@ -1,3 +1,4 @@
+import {combatVitality} from '../src/lib/rules/integration/dyingState';
 import {necromancerInitialDirge} from '../src/lib/rules/spellcasting/necromancerAcquisition';
 import assert from 'node:assert/strict';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
@@ -177,6 +178,18 @@ import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquis
   const back=tickConditionDurations(held as Combatant[],[caster.id],'start').combatants.find(c=>c.id==='ailing-ally')!;
   assert.deepEqual(back.conditions.find(c=>c.name===condition),{name:condition,value:2,durationRounds:3,sourceId:'hex',counteractTarget:{kind:'spell',rank:rank+4,dc:20}},'its duration stood still');
   assert.deepEqual(names(cast(rank+6,20)),[condition,'Prone'],name+' is too weak to suppress it');
+ }
+ // Drained ends or waits like the others. The maximum Hit Points come back; those it took do not, and its return takes no more.
+ const spell=resolvePrimitiveSpell('Sound Body',4,'divine',7),caster={...spellHero,level:7,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{4:1},slotsUsed:{},spells:[spell]}]};
+ for(const [effectRank,cap] of [[4,60],[8,60]] as const){
+  const ally={...saveEnemy,id:'drained-ally',side:'pc' as const,level:5,x:caster.x+1,y:caster.y,currentHp:40,maxHp:60,conditions:[{name:'Drained' as const,value:2,sourceId:'hex',counteractTarget:{kind:'spell' as const,rank:effectRank,dc:20}}]};
+  const initial=initialCombatantSnapshot([caster,ally]),option=buildCastOptions(caster).find(o=>o.spell.name==='Sound Body')!;
+  const result=executeCompiledEffectSpell(initial,compiledEffectSpellRequest('undrain-'+effectRank,{actorId:caster.id,optionKey:option.key,rank:4,actionCost:2,programChoice:'drained'},ally.id),0,spellGeometry,{next:()=>.99});
+  assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Drained');
+  const now=result.snapshot.state.find(c=>c.id===ally.id)!;
+  assert.deepEqual([now.currentHp,combatVitality(now).maxHp],[40,cap]);
+  const later=tickConditionDurations(result.snapshot.state as Combatant[],[caster.id],'start').combatants.find(c=>c.id===ally.id)!;
+  assert.deepEqual([later.currentHp,combatVitality(later).maxHp],effectRank===4?[40,60]:[40,50]);
  }
 }
 

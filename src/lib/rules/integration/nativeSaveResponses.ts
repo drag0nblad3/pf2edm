@@ -1,4 +1,4 @@
-import {consumeNextSaveModifiers} from './monsterHunter';
+import {spendNextSave} from './monsterHunter';
 import {canRecognizeSpell,resolveSpellRecognition,RECOGNIZE_SPELL,type SpellRecognitionContext} from './spellRecognition';
 import {rootMagicSaveBonus,spendRootMagicWard} from '../exploration/rootMagic';
 import {BIT_OF_LUCK_SOURCE,compiledBitOfLuckAvailable,removeCompiledEffect} from '../effects/compiledEffects';
@@ -219,7 +219,7 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
  const spent=data.nextSaveSpentAgainst;
  if(spent!==undefined){
   if(typeof spent!=='string')throw Error('Invalid next-save receipt');
-  state=state.map(a=>a.id===targetId?{...a,conditions:consumeNextSaveModifiers(a.conditions,spent)}:a);
+  state=state.map(a=>a.id===targetId?spendNextSave(a,spent):a);
  }
  const again=data.saveReroll as {reactorId?:unknown;feat?:unknown;first?:unknown}|undefined;
  if(again!==undefined){
