@@ -66,5 +66,20 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:KU6nyh8DyQ7NoRQj', name: 'Ostentatious Reload', target: 'self', traits: ['gunslinger'] },
   { id: 'feats:cexPKeX0kBKGd2TR', name: 'Oil Fire', target: 'creature', traits: ['fire', 'inventor', 'manipulate', 'unstable'] },
   { id: 'feats:B6jXVgfPuPWWLx2K', name: 'Battle Assessment', target: 'creature', traits: ['rogue', 'secret'] },
+  // Archetype feats and skill feats of other books. The feat's published id is its ownership.
+  { id: 'feats:24LBBYT1op52Pm4J', name: "Hellbreaker's Resolve", target: 'self', traits: ['archetype'] },
+  { id: 'feats:SVdYJW5JsOMhAYd0', name: 'Fleet Tempo', target: 'self', traits: ['archetype', 'auditory'], cost: 2 },
+  { id: 'feats:tFoInIrUkGlWeNFF', name: 'Face Your Fears', target: 'self', traits: ['archetype', 'emotion', 'mental'] },
+  { id: 'feats:1RQLf09kpOO6ljmb', name: 'In Lightning, Life', target: 'creature', ally: true, traits: ['archetype', 'concentrate', 'electricity', 'healing', 'manipulate'] },
+  { id: 'feats:TMwqXqqggiblvEGZ', name: 'Commitment to Equality', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'mental', 'skill'], cost: 2 },
+  { id: 'feats:5op3m0gwZjL4udit', name: "Duelist's Challenge", target: 'creature', traits: ['archetype'] },
+  { id: 'feats:p2McwseYbPZrL5G3', name: 'Fabricate Truth', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'linguistic', 'mental'] },
+  { id: 'feats:FbzbZc4LGUTcz9tA', name: 'Gunpowder Gauntlet', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:81QUajz7ztbVayKK', name: 'Distracting Pratfall', target: 'creature', traits: ['general', 'mental', 'skill', 'visual'] },
+  { id: 'feats:xUaEpnfd1FMGNG1z', name: 'Frightful Moan', target: 'self', traits: ['archetype', 'auditory', 'divine', 'emotion', 'fear', 'mental'], cost: 2 },
+  { id: 'feats:JoFHG7NjJ6iUNnAY', name: 'Gossamer Blade', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:pKoW1X95LjmWn5Jq', name: "Poisoner's Twist", target: 'creature', traits: ['archetype'] },
+  { id: 'feats:9gEVyUjYrDLUWieq', name: 'Rend Mimicry', target: 'creature', traits: ['archetype', 'flourish'] },
+  { id: 'feats:obGGzuPcgO5Xiz6P', name: 'Searing Restoration', target: 'self', traits: ['fire', 'healing', 'inventor', 'manipulate', 'unstable'] },
 ];
 export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;

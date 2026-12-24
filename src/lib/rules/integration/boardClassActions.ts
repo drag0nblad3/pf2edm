@@ -1,6 +1,7 @@
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellRow,bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
+import {CHANNEL_SMITE,channelSmiteDamage,channelSmiteSlots} from './vitalityRiders';
 import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
 import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
 import {curseboundProblem} from '../../oracleClass';
@@ -237,8 +238,14 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     if(variants.length){const playVariant=(variant:(typeof variants)[number])=>{
       const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId;
       const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false).allowed):[];
-      const go=(w:WeaponAttack,ally?:string)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally),boardStrikeGeometry());};
+      const go=(w:WeaponAttack,ally?:string,slot?:string)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally,slot),boardStrikeGeometry());};
       const strike=(w:WeaponAttack)=>{
+        if(variant.id===CHANNEL_SMITE){
+          const slots=channelSmiteSlots(activeCombatant);
+          if(slots.length===1||!setBoardChoice)go(w,undefined,slots[0].key);
+          else setBoardChoice({title:variant.source.name,text:'Which spell do you expend? It is spent even if the Strike misses.',options:slots.map(s=>({label:(s.spell==='heal'?'Heal':'Harm')+', rank '+s.rank+(selectedTarget&&!channelSmiteDamage(activeCombatant,selectedTarget,s.key).length?' (does not hurt '+selectedTarget.name+')':'')})),onPick:i=>go(w,undefined,slots[i].key)});
+          return;
+        }
         const allies=variant.id===RESTORATIVE_STRIKE&&selectedTarget?restorativeAllies(combatants,activeCombatant,selectedTarget):[];
         if(!allies.length||!setBoardChoice){go(w);return;}
         setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)'})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});

@@ -4,6 +4,9 @@ import {reconcileBattleForm} from './battleFormState';
 import type {Combatant} from '../../../types/pf2e';
 import {grantTemporaryHp,expireTemporaryHp,effectiveMaxHp,type Vitality} from '../effects/vitality';
 import {advanceDuration,isValidEffectDuration,type Boundary,type EffectDuration} from '../effects/durations';
+import {removeCompiledEffect} from '../effects/compiledEffects';
+/** Its bonus to Will saves lasts only while its temporary Hit Points do. */
+export const HELLBREAKERS_RESOLVE='feats:24LBBYT1op52Pm4J';
 type TurnDuration=Extract<EffectDuration,{kind:'turns'}>;
 type Pool=Pick<Combatant,'tempHp'|'temporaryHpSource'|'temporaryHpExpiresWith'|'temporaryHpTurnDuration'|'rageTempHp'|'hymnTempHpSourceId'>;
 function vitality(actor:Pool):Vitality{
@@ -28,8 +31,10 @@ export function settleCombatTemporaryHp<T extends Pool>(actor:T,remaining:number
 }
 
 /** One generic condition-bound expiration, used at live condition boundaries. */
-export function reconcileCombatTemporaryHp<T extends Pool & Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'battleForm'>>>(actor:T):T{
+export function reconcileCombatTemporaryHp<T extends Pool & Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'battleForm'|'compiledEffects'>>>(actor:T):T{
  actor=reconcileBattleForm(actor);
+ const spent=actor.compiledEffects?.groups.find(g=>g.sourceId===HELLBREAKERS_RESOLVE&&actor.temporaryHpSource!==HELLBREAKERS_RESOLVE);
+ if(spent){const left=removeCompiledEffect(actor.compiledEffects!,spent.id,spent.ownerId).state;actor={...actor,compiledEffects:left.groups.length?left:undefined};}
  const expires=actor.temporaryHpExpiresWith;
  if(!expires||!actor.temporaryHpSource||actor.conditions.some(c=>c.name===expires.name&&c.sourceId===expires.sourceId&&c.applicationId===expires.applicationId))return actor;
  return expireCombatTemporaryHp(actor,actor.temporaryHpSource);

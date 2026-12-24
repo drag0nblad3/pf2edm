@@ -340,7 +340,7 @@ export interface Combatant {
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */
   lastRaiseShieldAction?: boolean;
   /** The Strike that was this creature's most recent action; any later paid action clears it. */
-  lastActionStrike?: {readonly targetId:string;readonly weaponId:string;readonly hit:boolean};
+  lastActionStrike?: {readonly targetId:string;readonly weaponId:string;readonly hit:boolean;/** It hit a creature that was off-guard to it. */readonly offGuard?:true};
   /** What lastActionStrike held when the current action was paid for. */
   strikeBeforeThisAction?: Combatant['lastActionStrike'];
   /** Deprecated compatibility field; current shield mode is source-owned. */
