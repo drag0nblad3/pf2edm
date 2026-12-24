@@ -69,7 +69,7 @@ import { planMidTurnStunSettlement } from './combatTurnSettlement';
 import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
 import {createEquipmentModeHandler} from './equipmentModeEffects';
 import { createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
-import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
+import { BURNING_CASCADE_EFFECT, applyBurningCascade, createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
 import {CREATE_DIVERSION,DISTRACTING_PERFORMANCE} from './createDiversion';
 import {createSustainTerrainHandler,applyTerrainSustain,TERRAIN_SUSTAIN_CHANGE} from './terrainSustain';
@@ -180,6 +180,7 @@ export function createResolver(geometry?:GroundGeometry){
  )
   :c.type===THRALL_EFFECT?applyNativeThrallChange(s,c,geometry)
   :c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike)
+  :c.type===BURNING_CASCADE_EFFECT?applyBurningCascade(s,c)
   :c.type===MOVE_RIDER?applyMoveRider(s,c)
   :c.type===BARREL_CHANGE?applyBarrelChange(s,c)
   :c.type===L4_CLASS_FEAT_EFFECT?applyL4ClassFeatChange(s,c,geometry?.strike)

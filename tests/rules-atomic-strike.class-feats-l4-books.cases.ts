@@ -1,3 +1,4 @@
+import {classStanceRequest} from '../src/lib/rules/integration/classStanceActions';
 import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentByName} from '../src/lib/equipmentCompendium';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
 import {scopedEffectId} from '../src/lib/rules/effects/sourceScopedEffects';
@@ -167,4 +168,16 @@ const blade=hero.weapons[0];
  assert.deepEqual([same.me.spellstrikeSpent,same.me.actionsRemaining,same.me.attacksThisTurn],[false,1,2],'recharged though both missed');
  assert.deepEqual([same,split,third].map(r=>r.totals[1]-same.totals[0]),[-5,-4,-8]);
  console.log('Paired Shots and Recharging Flurry');
+}
+// Burning Cascade: entering Arcane Cascade burns adjacent foes, once a minute each.
+{
+ const cascade={...feat('Burning Cascade',1),id:'cascade',name:'Arcane Cascade',publishedFeatSourceId:undefined,sourceLink:undefined},magus={...base('Magus',[]),feats:[cascade,feat('Burning Cascade')]} as Combatant,ally={...hero,id:'ally',x:0,y:1} as Combatant,far={...foe,id:'e2',x:5} as Combatant;
+ const cast=(state:Combatant[],id:string)=>{const d=dispatchCombatAction(initialCombatantSnapshot(state),classStanceRequest(id,'hero','Arcane Cascade'),0,geometry,{next:()=>.5});assert.ok(d.route.route==='resolver'&&d.route.result.status==='completed',JSON.stringify(d.route).slice(-400));return d.snapshot.state;};
+ const lost=(before:Combatant[],after:Combatant[])=>before.map((c,i)=>c.currentHp-after[i].currentHp);
+ const first=[magus,ally,foe,far],burned=cast(first,'bc');
+ assert.deepEqual(lost(first,burned),[0,0,1,0]);
+ const again=burned.map(c=>c.id==='hero'?{...c,stanceState:undefined,stanceTurnSequence:9}:c);
+ assert.deepEqual(lost(again,cast(again,'bc2')),[0,0,0,0],'immune for a minute');
+ const plain=[{...magus,feats:[cascade]} as Combatant,foe];assert.deepEqual(lost(plain,cast(plain,'bc3')),[0,0]);
+ console.log('Burning Cascade');
 }
