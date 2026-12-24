@@ -86,6 +86,7 @@ export interface ImportedFeat {
     | 'sympathetic_strike'
     | 'double_shot'
     | 'swipe'
+    | 'impaling_finisher'
     | 'quick_reversal'
     | 'bleed_out'
     | 'everstand_stance'
