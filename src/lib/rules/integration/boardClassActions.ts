@@ -1,7 +1,8 @@
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
 import {strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
-import {spellshapeName,spellshapeAction} from './spellshapes';
+import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
+import {curseboundProblem} from '../../oracleClass';
 import {personOfInterestReady,personOfInterestRequest,personOfInterestMarked} from './personOfInterest';
 import {desperatePrayerReady,desperatePrayerRequest} from './desperatePrayer';
 import {evenTheOddsReady,evenTheOddsRequest} from './evenTheOdds';
@@ -149,6 +150,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
+const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',snowdrift_spell:'snowdrift',in_tune:'in-tune'};
 export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
@@ -514,15 +516,24 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
       return;
     }
-    if(key==='reach_spell'||key==='widen_spell'||key==='conceal_spell'||key==='nonlethal_spell'||key==='energy_ablation'||key==='melodious_spell'){
+    const shapeMode=key&&SPELLSHAPE_KEYS[key];
+    if(shapeMode||key==='knowledge_of_shapes'){
       // The shape is chosen here and paid with the spell it shapes, so the
       // next action is that Cast a Spell by construction. Choosing it again cancels.
-      const mode=key==='reach_spell'?'reach':key==='widen_spell'?'widen':key==='conceal_spell'?'conceal':key==='nonlethal_spell'?'nonlethal':key==='melodious_spell'?'melodious':'energy-ablation';
-      const name=spellshapeName(mode);
-      if(spellshapeActive===mode){setSpellshapeActive(null);return;}
-      if(activeActionsRemaining<2||spellshapeActive||!canPay(activeCombatant,2)||!ownsSpellshape(activeCombatant,name)||combatActionRestrictions(activeCombatant,spellshapeAction(mode)).length)return;
-      setSpellshapeActive(mode);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:name+' (1◆)',detail:'Shapes the next spell you cast; its action is paid with the spell.'});
+      const choose=(mode:SpellshapeMode)=>{
+        const name=spellshapeName(mode),kind=spellshapeKind(mode)!,cost=spellshapeCost(mode);
+        if(!canPay(activeCombatant,1+cost)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind)).length)return;
+        const curse=cost?undefined:curseboundProblem(activeCombatant);
+        if(curse){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:curse+'.'});return;}
+        setSpellshapeActive(mode);
+        pushLog({actorName:activeCombatant.name,side:'pc',action:cost?name+' (1◆)':feat.name+' (free)',detail:cost?'Shapes the next spell you cast; its action is paid with the spell.':name+' shapes the next spell you cast at no action; your cursebound value rises when you cast it.'});
+      };
+      if(spellshapeActive&&(shapeMode?spellshapeActive===shapeMode:spellshapeActive.endsWith(':known'))){setSpellshapeActive(null);return;}
+      if(spellshapeActive)return;
+      if(shapeMode){choose(shapeMode);return;}
+      // Knowledge of Shapes: the player picks which shape is free.
+      const free=['reach:known','widen:known'] as const;
+      setBoardChoice?.({title:feat.name,options:free.map(mode=>({label:spellshapeName(mode)})),onPick:i=>choose(free[i])});
       return;
     }
     if (key === 'battle_medicine') {

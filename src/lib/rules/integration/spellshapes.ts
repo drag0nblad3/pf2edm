@@ -1,23 +1,28 @@
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {RuleSource} from '../core/contracts';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
-import {ownsSpellshape,spellshapeRange,applyWidenSpell,applyConcealSpell,type SpellshapeFeatName} from '../spellcasting/wizardSpellshape';
+import {ownsSpellshape,spellshapeRange,applyWidenSpell,applyConcealSpell,type SpellshapeFeatName,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 import {manipulateThreats} from './manipulateReactionDriver';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import type {StrikeGeometry} from './atomicStrike';
+import {curseboundProblem,raiseCursebound} from '../../oracleClass';
+import {isBardComposition} from './bardComposition';
+import {compiledAllyArea} from '../../compendium/compiledSpells';
+import {HEAL_SOURCE,HARM_SOURCE} from './vitalityRiders';
 import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
 
 /** Spellshapes composed with the Cast a Spell that follows them. The
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','snowdrift','in-tune'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
 export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
-const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell'};
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion',snowdrift:'Snowdrift Spell','in-tune':'In Tune'};
+const KNOWLEDGE_OF_SHAPES='Knowledge of Shapes';
 /** Energy Ablation's energy types (Player Core). */
 export const ABLATION_ENERGY=['acid','cold','electricity','fire','force','sonic','vitality','void'] as const;
 export type AblationEnergy=typeof ABLATION_ENERGY[number];
@@ -25,8 +30,20 @@ export type AblationEnergy=typeof ABLATION_ENERGY[number];
 export const ELEMENT_TRAITS=['air','earth','fire','metal','water','wood'] as const;
 export type ElementTrait=typeof ELEMENT_TRAITS[number];
 /** A request's spellshape: the kind, plus Energy Ablation's chosen resistance
- * ("energy-ablation:fire"); bare "energy-ablation" picks the spell's own energy. */
-export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`;
+ * ("energy-ablation:fire"); bare "energy-ablation" picks the spell's own energy.
+ * Snowdrift Spell names the creature on the snow and In Tune the ally the
+ * emanation spreads from. "reach:known" and "widen:known" are Knowledge of
+ * Shapes: the shape is free and raises the oracle's cursebound value. */
+export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`|`${'snowdrift'|'in-tune'}:${string}`|`${'reach'|'widen'}:known`;
+const isKnownShape=(choice:unknown)=>choice==='reach:known'||choice==='widen:known';
+/** Actions the shape itself costs, on top of the spell's. */
+export const spellshapeCost=(choice:unknown):0|1=>choice===undefined||choice===null||isKnownShape(choice)?0:1;
+/** The creature a Snowdrift Spell or In Tune choice names. */
+export function spellshapeCreatureId(choice:unknown):string|undefined{
+ return typeof choice==='string'?/^(?:snowdrift|in-tune):(.+)$/s.exec(choice)?.[1]:undefined;
+}
+/** Shapes with no effect outside the shared casting routes. */
+export const isNativeOnlySpellshape=(choice:unknown)=>choice!==undefined&&choice!==null&&!['reach','widen','conceal','melodious'].includes(String(choice));
 const spellEnergies=(spell:SpellEntry)=>[...new Set([spell.damageType,...(spell.damageComponents??[]).map(c=>c.type)].filter((t):t is string=>!!t).map(t=>t.toLowerCase()))].filter((t):t is AblationEnergy=>(ABLATION_ENERGY as readonly string[]).includes(t));
 export function spellElementTraits(spell:SpellEntry):ElementTrait[]{
  return [...new Set((spell.traits??[]).map(t=>t.trim().toLowerCase()))].filter((t):t is ElementTrait=>(ELEMENT_TRAITS as readonly string[]).includes(t));
@@ -37,14 +54,19 @@ export function ablationEnergy(choice:unknown,spell:SpellEntry):AblationEnergy|u
  const type=choice.slice('energy-ablation:'.length);
  return (ABLATION_ENERGY as readonly string[]).includes(type)?type as AblationEnergy:undefined;
 }
-export const spellshapeName=(kind:SpellshapeKind)=>names[kind];
+export const spellshapeName=(kind:SpellshapeMode)=>names[spellshapeKind(kind)!];
+/** Whether the caster can use this shape: their own feat, or Knowledge of Shapes. */
+export const ownsSpellshapeChoice=(caster:Combatant,choice:unknown)=>{const kind=spellshapeKind(choice);return !!kind&&ownsSpellshape(caster,isKnownShape(choice)?KNOWLEDGE_OF_SHAPES:names[kind]);};
 export function spellshapeKind(value:unknown):SpellshapeKind|undefined{
  if(typeof value==='string'&&value.startsWith('energy-ablation:'))return (ABLATION_ENERGY as readonly string[]).includes(value.slice(16))?'energy-ablation':undefined;
+ if(value==='reach:known')return 'reach';
+ if(value==='widen:known')return 'widen';
+ if(spellshapeCreatureId(value)!==undefined)return String(value).startsWith('snowdrift:')?'snowdrift':'in-tune';
  return SPELLSHAPE_KINDS.find(k=>k===value);
 }
-export function spellshapeSource(kind:SpellshapeKind):RuleSource{
- const feat=lookupCompendiumFeat(names[kind]);
- return {id:feat?.sourceId??'spellshape:'+kind,kind:'feat',name:names[kind]};
+export function spellshapeSource(kind:SpellshapeKind,choice?:unknown):RuleSource{
+ const name=isKnownShape(choice)?KNOWLEDGE_OF_SHAPES:names[kind],feat=lookupCompendiumFeat(name);
+ return {id:feat?.sourceId??'spellshape:'+kind,kind:'feat',name};
 }
 /** The shape action's own published traits (manipulate or concentrate). */
 export function spellshapeAction(kind:SpellshapeKind){
@@ -62,6 +84,10 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  if(kind==='elemental-defense')return spellElementTraits(spell).length?spell:undefined;
  // Vampiric Spell leaves the spell unchanged; it needs a spell that deals damage.
  if(kind==='vampiric-spell')return hasDamage(spell)?spell:undefined;
+ // Divine Infusion: a Heal or Harm that restores Hit Points (the recipient is checked with the cast).
+ if(kind==='divine-infusion')return [HEAL_SOURCE,HARM_SOURCE].includes(spell.publishedSpellSourceId??'')&&cost<3?spell:undefined;
+ if(kind==='snowdrift'){const t=traitSet(spell);return ['air','water','cold'].some(x=>t.has(x))&&!t.has('fire')?spell:undefined;}
+ if(kind==='in-tune')return isBardComposition(spell)&&(spell.targetType==='emanation'||!!compiledAllyArea(spell))?spell:undefined;
  if(kind==='reach'){
   const range=spellshapeRange(spell,cost,true);
   return range>spellshapeRange(spell,cost,false)?{...spell,rangeFt:range}:undefined;
@@ -76,7 +102,8 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
 }
 /** Why the caster cannot use this spellshape before this cast now. */
 export function spellshapeIssue(state:readonly Combatant[],caster:Combatant,kind:SpellshapeKind,spell:SpellEntry,cost:number,g:StrikeGeometry,choice:unknown=kind):string|undefined{
- if(!ownsSpellshape(caster,names[kind]))return names[kind]+' is not owned';
+ if(!ownsSpellshapeChoice(caster,choice))return names[kind]+' is not owned';
+ if(isKnownShape(choice)){const issue=curseboundProblem(caster);if(issue)return issue;}
  if(caster.masterCombatantId||caster.companionKind||caster.defeated||caster.currentHp<=0||g.turnOwnerId!==caster.id)return 'Spellshapes are used on the caster\'s own turn';
  if(!shapeSpell(spell,kind,cost))return names[kind]+' does not apply to this spell';
  if(kind==='energy-ablation'&&!ablationEnergy(choice,spell))return 'Choose an energy type for Energy Ablation';
@@ -85,13 +112,14 @@ export function spellshapeIssue(state:readonly Combatant[],caster:Combatant,kind
  // The shape is its own action: its Manipulate trigger and flat check need their own windows.
  if(action.traits.includes('manipulate')&&manipulateThreats(state,caster,{encounter:g.encounter,tileMap:g.tileMap,strike:g}).length)return names[kind]+' would provoke a reaction that has no window yet';
  if(actionDisruption(projectCombatConditions(caster),action))return names[kind]+' would need a flat check that has no window yet';
- if(!planCombatActionDebit(state,caster.id,1))return 'No action left for '+names[kind];
+ if(spellshapeCost(choice)&&!planCombatActionDebit(state,caster.id,1))return 'No action left for '+names[kind];
 }
 export const ENERGY_ABLATION_SOURCE='energy-ablation';
 export const ELEMENTAL_DEFENSE_SOURCE='elemental-defense';
 /** The shape's action; Energy Ablation and Elemental Defense also grant their
  * scoped resistances immediately until the applicable turn boundary. */
 export function payForSpellshape(state:readonly Combatant[],actorId:string,choice?:unknown,spell?:SpellEntry,rank?:number):Combatant[]{
+ if(isKnownShape(choice))return state.map(a=>a.id===actorId?raiseCursebound(a):a);
  const debit=planCombatActionDebit(state,actorId,1);
  if(!debit)throw Error('Invalid spellshape debit');
  const paid=applyCombatActionDebit(state,debit);
@@ -134,7 +162,7 @@ export function elementalDefenseResistances(actor:Combatant):{type:string;value:
 /** A bound primitive spell program as the shape changes it: range (Reach),
  * area (Widen) or the cast's traits (Conceal's subtle, Nonlethal). */
 export function shapePrimitiveProfile<P extends {rangeFt:number;row:{rangeFt:number;traits:readonly string[]};area?:{type:string;value:number}|undefined}>(profile:P,shaped:SpellEntry,kind:SpellshapeKind):P{
- if(kind==='energy-ablation'||kind==='elemental-defense'||kind==='vampiric-spell')return profile;
+ if(kind==='energy-ablation'||kind==='elemental-defense'||kind==='vampiric-spell'||kind==='divine-infusion'||kind==='snowdrift'||kind==='in-tune')return profile;
  if(kind==='reach')return {...profile,rangeFt:shaped.rangeFt,row:{...profile.row,rangeFt:shaped.rangeFt}};
  if(kind==='widen'){
   if(!profile.area)return profile;

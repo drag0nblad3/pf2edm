@@ -18,6 +18,7 @@ export interface TerrainDamagePolicy {
  readonly trigger:TerrainDamageTrigger;
  readonly save?:{readonly statistic:SaveKey;readonly basic:true};
 }
+import {SPELLSHAPE_RIDER,snowdriftGrant} from './spellshapeRiders';
 export interface TerrainBalancePolicy {readonly statistic:'reflex';readonly alternativeSkill:'acrobatics'}
 export interface TemporaryTerrainPolicy {
  readonly anchor:'target-space'|'target-and-adjacent'|'cast-area';
@@ -294,6 +295,8 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
     grant.sourceId!=='feats:ODnXQHvFoK7tIVpu'||grant.originId!==change.entityId||grant.concealment!==true||grant.difficult||grant.damage!==undefined||grant.balance!==undefined||grant.saveDC!==undefined||
     grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.sourceTraits!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining!==10)throw Error('Invalid smoke cloud history');
    active=[...active,grant];validateRoster(active,board);
+  }else if(change.type===SPELLSHAPE_RIDER&&Object.hasOwn(change.data,'terrainGrant')){
+   active=[...active,snowdriftGrant(receipt.request,change,receipt.status==='completed')];validateRoster(active,board);
   }else if(change.type===TERRAIN_CONSUMABLE_EFFECT){
    const d=change.data,grant=d.terrainGrant as unknown as TemporaryTerrainGrant,root=receipt.request.id;
    if(receipt.status!=='completed'||receipt.request.actionId!==TERRAIN_CONSUMABLE||change.source.id!==TERRAIN_CONSUMABLE||change.source.kind!=='basic'||change.entityId!==receipt.request.actorId||change.id!==root+':terrain-dose'||d.rootId!==root||d.itemId!==receipt.request.choices?.itemId||d.x!==receipt.request.choices?.x||d.y!==receipt.request.choices?.y||!isRecord(grant)||!smokeBallRadius(grant.sourceId)||grant.id!==JSON.stringify([root,'terrain-dose'])||grant.originId!==change.entityId||grant.concealment!==true||grant.difficult||grant.damage!==undefined||grant.balance!==undefined||grant.saveDC!==undefined||grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining!==10)throw Error('Invalid terrain consumable history');

@@ -47,7 +47,8 @@ import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcer
 
 import {costs,actionId,isAreaRequest,targetPlan,selectionFor,gustingActionId,gustingChoiceFor,shapedActionId,spellshapeFor} from './atomicSpellSaveRequest';
 import {effectiveSpellRank as castRank} from './spellChecks';
-import {shapeSpell,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP,spellshapeKind,type SpellshapeChoice} from './spellshapes';
+import {shapeSpell,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP,spellshapeKind,spellshapeCost,type SpellshapeChoice} from './spellshapes';
+import {planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {channelersStanceActiveSpellDamageBonus} from './classFeatsL4NonCoreCasters';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 const source:RuleSource={id:'spell:direct-save',kind:'spell',name:'Cast a Spell (direct save pilot)'};
@@ -57,9 +58,11 @@ for(const cost of costs)for(const area of [false,true])registry.registerAction({
  // Source-bound targetPlan enforces the actual spell's count; the registry
  // ceiling must not prevent an ordinary heightened multi-target cast.
  target:{min:area?0:1,max:128,kind:'creature'},effects:[{id:actionId(cost,area)+':resolve',type:'spell.direct-save',data:{}}]});
-for(const cost of costs)for(const area of [false,true])registry.registerAction({id:shapedActionId(cost,area),source,automation:'automated',traits:{},
- costs:[{id:shapedActionId(cost,area)+':actions',resource:'actions',amount:cost+1}],
- target:{min:area?0:1,max:128,kind:'creature'},effects:[{id:shapedActionId(cost,area)+':resolve',type:'spell.direct-save',data:{}}]});
+for(const cost of costs)for(const area of [false,true])for(const free of [false,true]){
+ const id=shapedActionId(cost,area,free);
+ registry.registerAction({id,source,automation:'automated',traits:{},costs:[{id:id+':actions',resource:'actions',amount:cost+(free?0:1)}],
+  target:{min:area?0:1,max:128,kind:'creature'},effects:[{id:id+':resolve',type:'spell.direct-save',data:{}}]});
+}
 for(const cost of [1,2] as const)registry.registerAction({id:gustingActionId(cost),source:gustingSource,automation:'automated',traits:{},costs:[{id:gustingActionId(cost)+':actions',resource:'actions',amount:cost+1}],target:{min:1,max:128,kind:'creature'},effects:[{id:gustingActionId(cost)+':resolve',type:'spell.direct-save',data:{}}]});
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function directSaveSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[],bloodMagic?:string):ActionRequest{
@@ -72,12 +75,12 @@ export function gustingSaveSpellRequest(id:string,selection:CastExecutionSelecti
 /** A spellshape composed with a direct or area save spell. Area recipients
  * come from the shaped spell (Widen Spell changes the area). */
 export function shapedSaveSpellRequest(id:string,selection:CastExecutionSelection,kind:SpellshapeChoice,target:{targetIds:string|readonly string[]}|{aim:{x:number;y:number}|undefined;state:readonly Combatant[];spell:SpellEntry;g:StrikeGeometry}):ActionRequest|undefined{
- if('targetIds' in target)return {id,actorId:selection.actorId,actionId:shapedActionId(selection.actionCost),targetIds:typeof target.targetIds==='string'?[target.targetIds]:[...target.targetIds],choices:{optionKey:selection.optionKey,rank:selection.rank,spellshape:kind}};
+ if('targetIds' in target)return {id,actorId:selection.actorId,actionId:shapedActionId(selection.actionCost,false,!spellshapeCost(kind)),targetIds:typeof target.targetIds==='string'?[target.targetIds]:[...target.targetIds],choices:{optionKey:selection.optionKey,rank:selection.rank,spellshape:kind}};
  const shapeKind=spellshapeKind(kind),shaped=shapeKind&&shapeSpell(target.spell,shapeKind,selection.actionCost);
  if(!shaped)return;
  const planned=planAtomicSaveTargets(target.state,selection.actorId,shaped,{kind:'area',aim:target.aim},target.g.encounter,target.g.tileMap);
  if(!planned.ok)return;
- return {id,actorId:selection.actorId,actionId:shapedActionId(selection.actionCost,true),targetIds:planned.plan.targets.map(t=>t.id),choices:{optionKey:selection.optionKey,rank:selection.rank,...(target.aim?{aimX:target.aim.x,aimY:target.aim.y}:{}),spellshape:kind}};
+ return {id,actorId:selection.actorId,actionId:shapedActionId(selection.actionCost,true,!spellshapeCost(kind)),targetIds:planned.plan.targets.map(t=>t.id),choices:{optionKey:selection.optionKey,rank:selection.rank,...(target.aim?{aimX:target.aim.x,aimY:target.aim.y}:{}),spellshape:kind}};
 }
 /** Recipients must match the freshly derived area plan. */
 export function areaSaveSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
@@ -112,9 +115,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const selection=selectionFor(request);
  const gusting=gustingChoiceFor(request);
  const shape=spellshapeFor(request);
- const shapeDebit=(gusting||shape)&&selection?planCombatActionDebit(snapshot.state,request.actorId,1):undefined;
+ const shapeActions=gusting?1:shape?spellshapeCost(request.choices?.spellshape):0;
+ const shapeDebit=shapeActions&&selection?planCombatActionDebit(snapshot.state,request.actorId,1):undefined;
  const preCast=shapeDebit?applyCombatActionDebit(snapshot.state,shapeDebit):snapshot.state;
- const plan=selection&&(!(gusting||shape)||shapeDebit)?planSpellCastDebit(preCast,selection):undefined;
+ const plan=selection&&(!shapeActions||shapeDebit)?planSpellCastDebit(preCast,selection):undefined;
  const spell=plan?.ok?plan.spell:undefined;
  // The spell as cast: a spellshape changes range, area or traits. Source
  // admission still checks the unshaped published spell.
@@ -130,7 +134,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      let castingState=state;
      if(shape){
        const castOption=caster&&planCastExecution(caster,selection);
-       issue=!caster||!cast?'Spellshape unavailable for this spell':castOption?.ok&&castOption.option.psiAmp?'An amp cannot be combined with a spellshape':spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape);
+       issue=!caster||!cast?'Spellshape unavailable for this spell':castOption?.ok&&castOption.option.psiAmp?'An amp cannot be combined with a spellshape':spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell);
      }
      if(gusting){
        const castOption=caster&&planCastExecution(caster,selection);
@@ -190,13 +194,11 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      },roll);
      windows?.finish();
      let bloodDegree:DegreeOfSuccess|undefined;
-     let maxVampiricHp=0;
      for(const entry of batch.entries){
        if(entry.kind!=='resolved')continue;
        const target=actorFor(state,entry.recipient.id)!;
        const {check:result,basePackets:base,recoveryDice,settlement:preview}=entry;
        bloodDegree=result.degree;
-       if(preview.damage>maxVampiricHp)maxVampiricHp=preview.damage;
        changes.push({id:request.id+':'+suffix('outcome',target.id),type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[save],basePackets:json(base),recoveryDice,...saveResponseData(result),...windows?.receipt(target.id)}});
        events.push(perTarget(target.id,'save','check.degree',{subjectId:target.id,degree:result.degree}));
        if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push({...perTarget(target.id,'damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage,damageType:spell.damageType??'force',...mitigationEventFields('mitigation' in preview?preview.mitigation:undefined)}),targetIds:[preview.damageRecipientId]});
@@ -206,17 +208,15 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        }
        for(const [i,condition] of preview.outcome.conditions.entries())events.push(perTarget(target.id,'condition:'+i,'condition.apply',{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}));
      }
-     const vampiricTempHp=shape==='vampiric-spell'?Math.floor(maxVampiricHp/2):0;
-     const vampiricChange:StateChange[]=vampiricTempHp>0?[{id:request.id+':vampiric-temp-hp',type:VAMPIRIC_SPELL_TEMP_HP,entityId:request.actorId,source:spellshapeSource('vampiric-spell'),data:{amount:vampiricTempHp}}]:[];
-     return {changes:[...changes,...vampiricChange,...bloodChange(bloodDegree)],events,trace};
+     return {changes:[...changes,...bloodChange(bloodDegree)],events,trace};
    };
  const ports:ResolverPorts<Combatant[]>={
    context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:spell?{action:spellActionTraits(cast??spell).map(id=>({id}))}:{},options:[],facts:{}}),
    validate:(state)=>validate(state),
    effectSupport:(state)=>validate(state),
    pay:(_state,action):readonly StateChange[]=>{
-     if(!selection||!spell||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+(gusting||shape?1:0))throw Error('Invalid cast payment');
-     return [...(gusting?[{id:request.id+':gusting-debit',entityId:request.actorId,type:'spell.gusting-debit',source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape),data:{spellshape:request.choices!.spellshape!}}]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
+     if(!selection||!spell||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+shapeActions)throw Error('Invalid cast payment');
+     return [...(gusting?[{id:request.id+':gusting-debit',entityId:request.actorId,type:'spell.gusting-debit',source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape,request.choices?.spellshape),data:{spellshape:request.choices!.spellshape!}}]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
    },
    finalize:(initial,state,request,action,status)=>[
      ...planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
@@ -247,6 +247,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        if(!plan?.ok||!bloodMagic)throw Error('Blood Magic unavailable');
        return settleBloodMagicModifier(state,request.actorId,request.targetIds[0],plan,bloodMagic,{kind:'save',degree:change.data.degree as DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'},{encounter:g.encounter,tileMap:g.tileMap,move:request.choices?.bloodMove});
      }
+     if(change.type===SPELLSHAPE_RIDER)return applySpellshapeRider(state,change,request,g);
      if(change.type===VAMPIRIC_SPELL_TEMP_HP){
        const amount=Number(change.data.amount);
        if(change.entityId!==request.actorId||!Number.isSafeInteger(amount)||amount<=0)throw Error('Invalid Vampiric Spell temp HP receipt');
@@ -271,9 +272,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const expiry=interruption.success?planHostileSaveActionExpiry(working,request.id,request.actorId,request.targetIds,actualSource):[];
      return {status:interruption.success?'continue':'disrupted',changes:[...(flight?.outcome.changes??[]),...expiry],events:[...(flight?.outcome.events??[]),...(interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})])],trace:flight?.outcome.trace??[]};
    },
-   settleLifecycle:(state,_request,_output,context)=>{
+   settleLifecycle:(state,_request,output,context)=>{
+     const riders=shape&&spell&&context.status==='completed'?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,actorFor(context.snapshot.state,request.actorId)?.level??1),output.events,g):[];
      const flight=gusting?.order==='after'&&context.status==='completed'?planGustingFlight(state,request,gusting,g,context.random):undefined;
-     return {changes:flight?.outcome.changes??[],events:flight?.outcome.events??[],trace:flight?.outcome.trace??[]};
+     return {changes:[...riders,...(flight?.outcome.changes??[])],events:flight?.outcome.events??[],trace:flight?.outcome.trace??[]};
    },
    resolve:(state,_action,random)=>run(state,random),
    resolvePhased:(state,_action,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),

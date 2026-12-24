@@ -25,6 +25,9 @@ import {devotionFeatsFor,mercyConditions,securityAllies} from '../lib/rules/inte
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {directedChannelAvailable,withDirectedChannel} from '../lib/rules/integration/primitiveSpellRecipients';
 import {compiledAllySpellRequest,compiledEmanationSpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+import {shapeSpell,spellshapeKind,spellshapeCost,isNativeOnlySpellshape} from '../lib/rules/integration/spellshapes';
+import {inTuneAllies,snowdriftTargets} from '../lib/rules/integration/spellshapeRiders';
+import type {ActionRequest} from '../lib/rules/core/contracts';
 import {compiledAllyArea} from '../lib/compendium/compiledSpells';
 import {hasSelfConditionSpellSource} from '../lib/rules/integration/selfConditionSpell';
 import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
@@ -61,7 +64,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"|"setBoardChoice"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>;recastSpell:(spell:SpellEntry,cost:1|2|3,target?:Combatant|null,tile?:{x:number;y:number}|null,selection?:CastPicksSelection)=>void};
 /** Player picks gathered before the cast is dispatched (asked one at a time). */
-export type CastPicks={bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:{x:number;y:number}|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
+export type CastPicks={shapeCreature?:string;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:{x:number;y:number}|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
 type CastPicksSelection=Parameters<typeof executeLegacyBoardSpell>[5];
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
@@ -75,12 +78,12 @@ export function executeLegacyBoardSpell(ports:Ports,
     const pushLog:typeof writeLog=entry=>writeLog(chosenTarget&&activeCombatant&&!entry.targetIds&&!combatants.some(c=>entry.detail.includes(c.name))?{actorId:activeCombatant.id,targetIds:[chosenTarget.id],...entry}:entry);
     let areaCovered:{cells:Iterable<string>;origin:{x:number;y:number}}|undefined;
     // Ask the player for one missing pick, then cast again with it.
-    const picks=selection?.picks??{};
+    const picks=selection?.picks??{},shapeKind=spellshapeKind(spellshapeActive);
     const ask=<T,>(title:string,options:readonly {label:string;value:T}[],apply:(v:T)=>CastPicks)=>ports.setBoardChoice({title,options,onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,picks:{...picks,...apply(options[i].value)}})});
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;
     // A chosen spellshape is paid with the cast it shapes (one more action).
-    if (!canPay(activeCombatant,cost+(spellshapeActive?1:0))) return;
+    if (!canPay(activeCombatant,cost+spellshapeCost(spellshapeActive))) return;
     // A temporary-rune program's cast choice is the weapon picked on the board.
     const weaponPick=!!castChoiceRef.current&&requiresPrimitiveWeaponChoice(spell);
     const castChoice=weaponPick&&selection?.weaponId?{...castChoiceRef.current!,programChoice:selection.weaponId}:castChoiceRef.current;
@@ -209,7 +212,22 @@ export function executeLegacyBoardSpell(ports:Ports,
     const effectiveRange=spellshapeRange(spell,cost,!composition&&reachSpellActive);
     // Directed Audience: the bard chooses the emanation or a cone direction.
     const directedConeFt=directedAudienceConeFt(activeCombatant,spell,effectiveRange);
-    if(directedConeFt&&picks.directedAim===undefined){ask('Directed Audience',[{label:'Keep the '+effectiveRange+'-ft emanation',value:null as {x:number;y:number}|null},...directedAudienceAims(activeCombatant).map(a=>({label:directedConeFt+'-ft cone toward the '+a.label,value:a.aim}))],directedAim=>({directedAim}));return;}
+    if(directedConeFt&&picks.directedAim===undefined){ask('Directed Audience',[{label:'Keep the '+effectiveRange+'-ft emanation',value:null as {x:number;y:number}|null},...directedAudienceAims(shapeKind==='in-tune'&&combatants.find(c=>c.id===picks.shapeCreature)||activeCombatant).map(a=>({label:directedConeFt+'-ft cone toward the '+a.label,value:a.aim}))],directedAim=>({directedAim}));return;}
+    // In Tune: the player names the ally the composition spreads from.
+    if(shapeKind==='in-tune'&&picks.shapeCreature===undefined){
+      const allies=shapeSpell(spell,'in-tune',cost)?inTuneAllies(combatantSnapshot.state,activeCombatant):[];
+      if(!allies.length){pushLog({actorName:activeCombatant.name,side:'pc',action:'In Tune',detail:shapeSpell(spell,'in-tune',cost)?'No willing ally is within 60 feet.':'In Tune shapes a composition with an emanation.'});return;}
+      ask('In Tune: spread from',allies.map(a=>({label:a.name,value:a.id})),shapeCreature=>({shapeCreature}));return;
+    }
+    // Snowdrift Spell: the player picks which affected creature on the ground the snow piles around.
+    const snowOn=(request:ActionRequest):ActionRequest|undefined=>{
+      if(shapeKind!=='snowdrift')return request;
+      const targets=snowdriftTargets(combatantSnapshot.state,request.targetIds),id=picks.shapeCreature??(targets.length===1?targets[0].id:undefined);
+      if(id!==undefined)return withSpellshape(request,`snowdrift:${id}`);
+      if(targets.length)ask('Snowdrift Spell: pile snow around',targets.map(a=>({label:a.name,value:a.id})),shapeCreature=>({shapeCreature}));
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Snowdrift Spell',detail:'The spell affects no creature on the ground.'});
+      return undefined;
+    };
     const directedCone=directedConeFt&&picks.directedAim?{aim:picks.directedAim,lengthFt:directedConeFt}:undefined;
 
     // Directional aim is not a ranged target. For ordinary area spells,
@@ -298,7 +316,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     // Exclusive reviewed effect route; never fall through after dispatch.
     if(!spell.manualOnly&&(spell.compiledEffect!==undefined||hasSelfConditionSpellSource(spell))){
       const geometry=boardStrikeGeometry().strike,recipient=spell.targetType==='self'||compiledAllyArea(spell)?activeCombatant:chosenTarget;
-      if(!castChoice||!castPlan?.ok||!recipient||!geometry||spellshapeActive||selection?.weaponId||selection?.targetIds&&!selectedTargets){
+      if(!castChoice||!castPlan?.ok||!recipient||!geometry||spellshapeActive&&!(shapeKind==='in-tune'&&picks.shapeCreature&&compiledAllyArea(spell))||selection?.weaponId||selection?.targetIds&&!selectedTargets){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Reviewed effect cast requires a supported target and casting selection.'});return;
       }
       if(geometry.regeneration?.grants.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Compiled spell replay is not bound to regeneration.'});return;}
@@ -308,7 +326,7 @@ export function executeLegacyBoardSpell(ports:Ports,
        if(allies.length){ask(spell.name,[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...allies.map(a=>({label:'Security (2 actions): companion shield for '+a.name,value:{kind:'security' as const,allyId:a.id}}))],devotionFeat=>({devotionFeat}));return;}
       }
       const effectId='board:spell-effect:'+(++pilotSequence.current),effectCast={...castChoice,actionCost:cost};
-      const plain=compiledAllyArea(spell)?compiledAllySpellRequest(effectId,effectCast,combatantSnapshot.state,spell,geometry,directedCone?.aim):compiledEffectSpellRequest(effectId,effectCast,selectedTargets?.map(t=>t.id)??recipient.id);
+      const plain=compiledAllyArea(spell)?compiledAllySpellRequest(effectId,effectCast,combatantSnapshot.state,spell,geometry,directedCone?.aim,shapeKind==='in-tune'?`in-tune:${picks.shapeCreature!}`:undefined):compiledEffectSpellRequest(effectId,effectCast,selectedTargets?.map(t=>t.id)??recipient.id);
       if(!plain){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'No ally is in the area.'});return;}
       const request=picks.devotionFeat?{...plain,choices:{...plain.choices,devotionFeat:picks.devotionFeat}}:plain;
       const expected=combatantSnapshot.revision;
@@ -357,7 +375,9 @@ export function executeLegacyBoardSpell(ports:Ports,
        const options=[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...(devotionKinds.includes('cruelty')?[{label:'Cruelty (2 actions): enfeeble on a failed save',value:{kind:'cruelty' as const}}]:[]),...mercy.map(condition=>({label:'Mercy (2 actions): also counteract '+condition,value:{kind:'mercy' as const,condition}}))];
        if(options.length>1){ask(spell.name,options,devotionFeat=>({devotionFeat}));return;}
       }
-      const request=castigated&&picks.devotionFeat?{...castigated,choices:{...castigated.choices,devotionFeat:picks.devotionFeat}}:castigated;
+      const devoted=castigated&&picks.devotionFeat?{...castigated,choices:{...castigated.choices,devotionFeat:picks.devotionFeat}}:castigated;
+      const request=devoted&&snowOn(devoted);
+      if(devoted&&!request)return;
       if(request&&geometry&&previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell).allowed){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
@@ -378,7 +398,9 @@ export function executeLegacyBoardSpell(ports:Ports,
       const bloodMove=picks.bloodMove??undefined;
       const unmoved=spellshapeActive?(preparedArea&&geometry?shapedSaveSpellRequest(id,cast,spellshapeActive,{aim,state:combatantSnapshot.state,spell,g:geometry}):chosenTarget?shapedSaveSpellRequest(id,cast,spellshapeActive,{targetIds:selectedTargets?selectedTargets.map(t=>t.id):chosenTarget.id}):undefined):
         preparedArea&&geometry&&!bloodChoice?areaSaveSpellRequest(id,cast,aim,combatantSnapshot.state,spell,geometry):chosenTarget?directSaveSpellRequest(id,cast,selectedTargets?selectedTargets.map(t=>t.id):chosenTarget.id,bloodChoice):undefined;
-      const request=unmoved&&bloodMove?{...unmoved,choices:{...unmoved.choices,bloodMove}}:unmoved;
+      const drifted=unmoved&&snowOn(unmoved);
+      if(unmoved&&!drifted)return;
+      const request=drifted&&bloodMove?{...drifted,choices:{...drifted.choices,bloodMove}}:drifted;
       if(request&&geometry&&canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
@@ -388,7 +410,8 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(castPlan?.ok&&bloodMagicSelection&&bloodMagicEligible(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex})){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Automatic Blood Magic is not yet supported for this casting route. Select manual Blood Magic before casting.'});return;
     }
-    if(spellshapeActive==='nonlethal'||spellshapeActive==='energy-ablation'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This spellshape runs only on the native spell routes; this cast is not supported there yet.'});return;}
+    const tunedFrom=shapeKind==='in-tune'?combatants.find(c=>c.id===picks.shapeCreature):undefined;
+    if(isNativeOnlySpellshape(spellshapeActive)&&!(tunedFrom&&spell.conditionApplied&&!spell.saveType&&!spell.damageFormula)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This spellshape runs only on the native spell routes; this cast is not supported there yet.'});return;}
     if(boardStrikeGeometry().strike?.regeneration?.grants.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Legacy spell settlement is disabled in a native regeneration encounter.'});return;}
     const castOrigin={sourceId:activeCombatant.id,applicationId:'legacy:spell:'+(++pilotSequence.current)};
     // Clear targeting mode once validated
@@ -420,7 +443,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     if(!castPlan&&witchHex(spell))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,hexCastThisTurn:true}:c));
 
-    spendActions(activeCombatant.id, cost+(spellshapeActive?1:0),0,'ordinary',true);
+    spendActions(activeCombatant.id, cost+spellshapeCost(spellshapeActive),0,'ordinary',true);
     if(composition)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,compositionUsedThisTurn:true}:c));
     setReachSpellActive(false);
 
@@ -510,7 +533,7 @@ export function executeLegacyBoardSpell(ports:Ports,
 
     if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
 
-    if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady,directedCone}))return;
+    if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady,directedCone,origin:tunedFrom}))return;
 
     // Offensive spells use the same validated area as preview.
     const primaryTarget = chosenTarget && chosenTarget.side==='enemy'&&!chosenTarget.defeated
