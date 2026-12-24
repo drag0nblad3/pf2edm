@@ -37,6 +37,8 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  if(mounted&&state.some(c=>c.id===mounted&&c.side===actor.side))mapIds.add(mounted);
  return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind,...(weaponId===undefined?{}:{weaponId})};
 }
+/** Saoc Astrology helps only the next action: that one takes the bonus up, and the one after it finds it gone. */
+const settleSaocAstrology=(conditions:Combatant['conditions'])=>conditions.flatMap(c=>c.name!=='Saoc Astrology'?[c]:c.note==='pending'?[{...c,note:'in use'}]:[]);
 /** Shared action-start invalidation. Payment, detection and root
  * completion remain owned by their existing settlement boundaries. */
 export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit=false):Combatant{
@@ -45,6 +47,7 @@ export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit
  if(next.quickTemperAvailable)next={...next,quickTemperAvailable:false};
  if(paid&&(next.lastActionStrike||next.strikeBeforeThisAction))next={...next,strikeBeforeThisAction:next.lastActionStrike,lastActionStrike:undefined};
  if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
+ if(paid&&next.conditions?.some(c=>c.name==='Saoc Astrology'))next={...next,conditions:settleSaocAstrology(next.conditions)};
  if(paid){
   next=closePsychicWindow(next);
   if(next.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};

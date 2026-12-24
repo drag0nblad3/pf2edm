@@ -94,10 +94,10 @@ export function scaleBasicPackets(packets:readonly DamagePacket[],degree:DegreeO
  return scaleSpellDamagePackets(packets,basicSaveMultiplier(degree));
 }
 export function receivesVoidHealing(c:Pick<Combatant,'traits'|'voidHealing'>):boolean{
- return Boolean(c.voidHealing||c.traits?.includes('undead'));
+ return Boolean(c.voidHealing||c.traits?.some(t=>t.trim().toLowerCase()==='undead'));
 }
 export function isLiving(c:Pick<Combatant,'traits'|'voidHealing'>):boolean {
- return !receivesVoidHealing(c)&&!c.traits?.includes('construct');
+ return !receivesVoidHealing(c)&&!c.traits?.some(t=>t.trim().toLowerCase()==='construct');
 }
 export type VitalityPolarity='vitality'|'void';
 type VitalityRecipient=Pick<Combatant,'traits'|'voidHealing'>&Partial<Pick<Combatant,'conditions'|'level'|'className'|'playerSubclass'|'playerSpecials'|'feats'|'side'>>;

@@ -112,7 +112,7 @@ export function isCompiledSpellEventValueMember(m:CompiledMember):boolean{
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
  if(d?.choices)return !Array.isArray(d.choices)||d.choices.length<2||new Set(d.choices.map(c=>c?.key)).size!==d.choices.length||d.choices.some(c=>!validId(c?.key)||!validId(c.label)||!Array.isArray(c.members))?'Invalid effect choices':d.choices.map(c=>validateCompiledEffect(chosenEffect(d,c.key)!)).find(issue=>issue);
- if(!d||d.recipient!==undefined&&d.recipient!=='living'&&d.recipient!=='undead'||d.counteractTarget!==undefined&&(!validCounteractTarget(d.counteractTarget)||d.counteractTarget.kind!=='spell'||d.source?.kind!=='spell')||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item'].includes(d.source.kind)||!validId(d.source.origin)||
+ if(!d||d.recipient!==undefined&&d.recipient!=='living'&&d.recipient!=='undead'||d.counteractTarget!==undefined&&(!validCounteractTarget(d.counteractTarget)||d.counteractTarget.kind!=='spell'||d.source?.kind!=='spell')||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item','feat'].includes(d.source.kind)||!validId(d.source.origin)||
    !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  // Creature modifier groups use the same duration binder, with ordinary
@@ -138,7 +138,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(!Array.isArray(m.selectors)||!m.selectors.length||new Set(m.selectors).size!==m.selectors.length||!m.selectors.every((s:unknown)=>typeof s==='string'&&concrete.has(s))||
     !['status','circumstance','item','untyped'].includes(m.type)||!Number.isSafeInteger(m.value)||!m.value||
     !isPredicate(m.predicate)||!boundPredicate(m.predicate)||typeof m.requiresEffectTraits!=='boolean')return 'Invalid modifier member';
-   if(m.selectors.includes('attack-other-than-origin')&&(!isCompiledRelativeAttackMember(m)||d.source.kind!=='spell'||d.members.length!==1||!(d.duration.kind==='origin-start-or-elapsed'||d.duration.kind==='next-turn-boundary'&&d.duration.subject==='recipient'&&d.duration.boundary==='end')))return 'Invalid source-relative attack penalty';
+   if(m.selectors.includes('attack-other-than-origin')&&(!isCompiledRelativeAttackMember(m)||d.source.kind!=='spell'&&d.source.kind!=='feat'||d.members.length!==1||!(d.duration.kind==='origin-start-or-elapsed'||d.duration.kind==='next-turn-boundary'&&d.duration.subject==='recipient'&&d.duration.boundary==='end')))return 'Invalid source-relative attack penalty';
    if(m.selectors.some(timedProperty)&&(!isCompiledTimedPropertyMember(m)||d.source.kind!=='spell'||d.members.length!==1||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10))return 'Invalid finite property grant';
    if(m.selectors.some((s:unknown)=>s===INVISIBILITY_SIGHT||s===SAVE_FORTUNE_GRANT||s===SOUND_SUPPRESSION||s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>(m.selectors.includes(INVISIBILITY_SIGHT)?4800:10)||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
    if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
@@ -185,7 +185,7 @@ export function independentWeaknessGroup(state:CompiledEffectState,g:CompiledEff
 /** Multiple origins retain independent clocks; normal status stacking selects the strongest applicable penalty. */
 export function independentRelativeAttackGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=state.modifiers.filter(m=>m.groupId===g.id),link=g.members[0];
- return !g.auraParent&&g.members.length===1&&link.kind==='modifier'&&g.ownerId!==link.entityId&&g.duration.kind==='turns'&&(g.duration.actorId===g.ownerId&&g.duration.boundary==='start'||g.duration.actorId===link.entityId&&g.duration.boundary==='end'&&g.duration.remaining===1)&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledRelativeAttackMember(rows[0].member);
+ return !g.auraParent&&g.members.length===1&&link.kind==='modifier'&&g.ownerId!==link.entityId&&g.duration.kind==='turns'&&(g.duration.actorId===g.ownerId&&g.duration.boundary==='start'||g.duration.actorId===link.entityId&&g.duration.boundary==='end'&&g.duration.remaining===1)&&rows.length===1&&(rows[0].source.kind==='spell'||rows[0].source.kind==='feat')&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledRelativeAttackMember(rows[0].member);
 }
 export function independentTimedPropertyGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=state.modifiers.filter(m=>m.groupId===g.id),link=g.members[0];

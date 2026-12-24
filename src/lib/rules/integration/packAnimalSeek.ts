@@ -66,7 +66,7 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   // Scent is imprecise and ordinary living prey only; its source radius
   // does not restrict a different precise or water-based sense.
   const scentTarget=!t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()));
-  const life=senses?.lifesense!==undefined&&!t.traits?.includes('construct')&&creatureDistanceFt(actor,t)<=senses.lifesense;
+  const life=senses?.lifesense!==undefined&&!t.traits?.some(x=>x.toLowerCase()==='construct')&&creatureDistanceFt(actor,t)<=senses.lifesense;
   const imprecise=bloodAcuity==='imprecise'||life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
   if(!precise&&(previous==='hidden'||!imprecise))continue;
   out.push({target:t,previous,precise,nonvisual:imprecise||preciseSurface||bloodAcuity==='precise'||!visualOrMotion,hearingOnly:precise&&!visualOrMotion&&!preciseSurface&&!imprecise&&bloodAcuity!=='precise'});

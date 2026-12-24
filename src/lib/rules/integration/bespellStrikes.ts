@@ -84,3 +84,18 @@ export const MORTAL_VOW_SOURCE={id:MORTAL_VOW,kind:'feat' as const,name:'Vow of 
 export const mortalVowDamage=(attacker:Combatant,target:Combatant):ActivatedStrikeDamage[]=>
  !attacker.turnSourceUses?.includes(MORTAL_VOW)&&hasScopedEffect(attacker.sourceScopedEffects??[],{ownerId:attacker.id,targetId:target.id,sourceId:MORTAL_VOW,option:'vow'})?
   [{category:'ordinary',damageType:'spirit',formula:'1d6'}]:[];
+
+/** Duelist's Challenge (Duelist 4): with one one-handed melee weapon and the
+ * other hand free, hits on the challenged foe deal more, and hits on anyone
+ * else always deal less, by the number of weapon damage dice. */
+export const DUELISTS_CHALLENGE='feats:5op3m0gwZjL4udit';
+export function duelistDamage(a:Combatant,w:WeaponAttack,target:Combatant):StrikeDamageContributions|undefined{
+ const challenged=(a.sourceScopedEffects??[]).find(e=>e.ownerId===a.id&&e.sourceId===DUELISTS_CHALLENGE);
+ if(!challenged)return;
+ const opponent=challenged.targetId===target.id,held=Object.entries(a.heldWeaponHands??{}).filter(([,hands])=>hands>0);
+ if(opponent&&(w.isRanged||w.weaponCategory==='unarmed'||held.length!==1||held[0][0]!==w.id||held[0][1]!==1||(a.freeHands??0)<1))return;
+ return {damageModifiers:[{source:"Duelist's Challenge",type:'circumstance',value:opponent?w.damageDice:-w.damageDice}]};
+}
+/** Slayer's Strike marks its target: more hits with that weapon burn it again. */
+export const slayerFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack):NonNullable<StrikeDamageContributions['activatedDamage']>=>
+ t.conditions.some(c=>c.name==="Slayer's Strike"&&c.sourceId===a.id&&c.weaponId===w.id)?[{category:'ordinary',damageType:'vitality',formula:String(w.damageDice)}]:[];

@@ -48,6 +48,7 @@ import { removeCondition, getConditionValue, hasCondition } from '../../combatEn
 import { canonicalDamageType, physicalDamage } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
+import { endJuryRig } from './mutagenWeapons';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { type DieRoller } from '../resolution/checks';
@@ -358,6 +359,8 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
  if(source&&extra?.strike===true&&dmg>0){
    updatedList=extendMartialPerformance(updatedList,source.id,targetId,dmg);
    updatedList=recordCompanionSupport(updatedList,source.id,target);
+   const used=source.weaponAttemptsThisTurn?.at(-1)?.weaponId??source.lastActionStrike?.weaponId;
+   if(used)updatedList=updatedList.map(c=>c.id===source.id?endJuryRig(c,used):c);
  }
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);
