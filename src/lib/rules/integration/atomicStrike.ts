@@ -17,6 +17,7 @@ import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbuc
 import {VITALITY_RIDER,channelSmiteDamage,channelSmiteSlot} from './vitalityRiders';
 import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
 import {bespellStrikeDamage} from './bespellStrikes';
+import {afterCastStrike} from './publishedStrikeSeries';
 import {MORTAL_VOW_SOURCE,mortalVowDamage,duelistDamage,slayerFollowUp} from './bespellStrikes';
 import {divineInfusionDamage} from './spellshapeRiders';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
@@ -477,6 +478,8 @@ export function resolvePilotStrike(
  if(lizard)append('strike.consume-draft-assist',lizard.id,{});
  if(defended)append('strike.consume-defense',targetId,{});
   if(nextAttackHelp(target,attacker).length)append('strike.next-attack-spent',targetId,{actorId:attacker.id});
+ const afterCast=mode==='ordinary'&&instance.actionId===STRIKE?afterCastStrike(attacker,geometry):undefined;
+ if(afterCast){const c:StateChange={id:instance.id+':after-cast',type:'strike.turn-source-use',entityId:attacker.id,source:afterCast.source,data:{}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  const plan:PendingStrikeCheck={
    ...(mode==='subordinate'&&options.combination?{combination:true}:{}),
    attacker,
@@ -505,7 +508,7 @@ export function resolvePilotStrike(
    ...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),
    ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
-   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...divineInfusionDamage(attacker,weapon),...mortalVowDamage(attacker,target),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon)]),
+   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...divineInfusionDamage(attacker,weapon),...mortalVowDamage(attacker,target),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon),...(afterCast?[afterCast.damage]:[])]),
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
  };
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};

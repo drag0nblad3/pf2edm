@@ -24,6 +24,7 @@ import {routeNativeAuthoredDamageFeat} from './nativeAuthoredDamageFeat';
 import {executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
 import {routeNativeAuthoredDamageItem,USE_AUTHORED_DAMAGE_ITEM} from './nativeAuthoredDamageItem';
 import {routeNativeBlast,ELEMENTAL_BLAST,type BlastActionChoice} from './nativeElementalBlast';
+import {FIRE_SPELLGUN,routeNativeSpellgun} from './nativeSpellgun';
 import {routeNativeBomb,THROW_BOMB,QUICK_BOMBER,type BombChoice} from './nativeBomb';
 import {routePlayerSaveAbility,ENERGY_MUTAGEN_BURST} from './playerSaveAbilities';
 import {ITEM_ACTIVITY} from '../effects/compiledItemActivities';
@@ -59,6 +60,10 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    if(!c||!['held','quick'].includes(c.kind))throw Error('Invalid pending bomb choice');
    if(c.kind==='held')itemId=c.itemId;
    route=routeNativeBomb(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===FIRE_SPELLGUN){
+   itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
+   if(!itemId||targetIds.length!==1||choices?.night!==undefined&&choices.night!==true)throw Error('Invalid spellgun request');
+   route=routeNativeSpellgun(snapshot,id,actorId,targetId,{itemId,...(choices?.night?{night:true}:{})},g,random,decision);
  }else if(actionId===USE_HEALING_CONSUMABLE){
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
    if(!itemId||targetIds.length!==1||typeof targetId!=='string')throw Error('Invalid healing consumable request');

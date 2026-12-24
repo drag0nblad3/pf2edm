@@ -1,7 +1,7 @@
 import type {SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import programs from '../../../data/compendium/primitive-spell-actions.json';
 import {lookupEquipment} from '../../equipmentCompendium';
-import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {listCompendiumSpells,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {isCompiledAllySpell} from '../../compendium/compiledSpells';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {resonantStone,wayfinderInterference} from '../../aeonStoneSockets';
@@ -10,13 +10,17 @@ import {carriedForUse,usedInHand} from '../effects/usedItems';
 import {weaponReady} from '../../playerEquipmentRules';
 import {armorSpellheart,weaponSpellheart} from '../effects/spellhearts';
 import {compiledUses,type CompiledUse} from '../effects/compiledUses';
+import {spellCards} from '../effects/inscribedItems';
+import {isDniCompendiumSpell} from '../../compendium/contentDni';
 import type {CastOption,CasterLike} from './castOptions';
 
 /** A worn item casts at a fixed rank with its own statistics, or lets its
  * wearer cast a cantrip as an innate spell. Both reuse the published spell
  * program; an innate cantrip keeps normal casting traits, targeting and
  * automatic heightening. */
-export interface ItemSpellActivation {useId:string;equipmentId:string;activationName:string;cost:1|2|3;traits:string[];spellSourceId:string;spellName:string;rank:number;recipient:'bearer'|'ally'|'enemy'|'area'|'utility';invested:boolean;/** Where the item must be. */usage:string;frequency?:'daily';dc?:number;attack?:number;seconds?:number;mode?:'innate-cantrip'|'spellheart';/** A cantrip that heightens to half its caster's level. */heightens?:true;tradition?:'arcane'|'divine'|'occult'|'primal';resonant?:true}
+export interface ItemSpellActivation {useId:string;equipmentId:string;activationName:string;cost:1|2|3;traits:string[];spellSourceId:string;spellName:string;rank:number;recipient:'bearer'|'ally'|'enemy'|'area'|'utility';invested:boolean;/** Where the item must be. */usage:string;frequency?:'daily';dc?:number;attack?:number;seconds?:number;mode?:'innate-cantrip'|'spellheart';/** A cantrip that heightens to half its caster's level. */heightens?:true;tradition?:'arcane'|'divine'|'occult'|'primal';resonant?:true;
+ /** One card of a deck, gone for good once it is drawn. */
+ card?:true}
 const targets=new Map<string|undefined,string>(programs.records.map(r=>[r.sourceId,r.target]));
 /** A timed spell from its compiled entry, as the item casts it: on the wearer
  * alone where the text says so, and for the time the text gives. */
@@ -45,13 +49,33 @@ function activation(u:CompiledUse):ItemSpellActivation|undefined{
  return {...common,activationName:u.name==='Activate'?s.spell:u.name,cost:u.cost as 1|2|3,traits:[...u.traits],rank,recipient:s.on==='wearer'&&target==='ally'?'bearer':battlefield?target:'utility',
   ...(s.spellheart?{mode:'spellheart' as const,...(spell.r===0?{heightens:true as const}:{})}:{}),...(u.every==='day'?{frequency:'daily' as const}:{}),...(s.dc===undefined?{}:{dc:s.dc}),...(s.attack===undefined?{}:{attack:s.attack}),...(s.seconds===undefined?{}:{seconds:s.seconds})};
 }
+/** Every common Player Core cantrip that this deck can cast on the board. */
+function deckActivations(equipmentId:string):ItemSpellActivation[]{
+ const deck=spellCards(equipmentId),source=lookupEquipment(equipmentId);
+ if(!deck||!source?.usage)return [];
+ return listCompendiumSpells(s=>s.r===0&&s.t.includes('cantrip')&&s.src==='Pathfinder Player Core'&&(s.ra??'common')==='common'&&!isDniCompendiumSpell(s)).flatMap((s):ItemSpellActivation[]=>{
+  const recipient=s.sourceId?targets.get(s.sourceId):undefined,cost=Number(s.a);
+  if(!s.sourceId||recipient!=='ally'&&recipient!=='enemy'&&recipient!=='area'||![1,2,3].includes(cost))return [];
+  return [{useId:equipmentId+'/use:'+s.n.toLowerCase().replace(/[^a-z]+/g,'-'),equipmentId,activationName:s.n,cost:cost as 1|2|3,traits:[...deck.traits],spellSourceId:s.sourceId,spellName:s.n,rank:deck.rank,recipient,invested:false,usage:source.usage!,dc:deck.dc,attack:deck.attack,card:true}];
+ });
+}
+/** The cantrips a deck of one kind of card can have been made with. */
+export const deckCantrips=(equipmentId:string|undefined):string[]=>spellCards(equipmentId)?.holds==='one-cantrip'?itemSpellActivations(equipmentId).map(u=>u.spellName):[];
+/** Cards left in a deck of one cantrip, or of this cantrip in a full pack. */
+export function cardsLeft(daily:CasterLike['daily'],itemId:string,equipmentId:string|undefined,spellName?:string):number{
+ const deck=spellCards(equipmentId),drawn=daily?.drawnCards?.[itemId]??[];
+ if(!deck||!Array.isArray(drawn)||drawn.length>deck.cards)return 0;
+ return deck.holds==='each-cantrip'&&spellName!==undefined?Number(!drawn.includes(spellName)):deck.cards-drawn.length;
+}
+/** Whether this deck holds the card: the kind recorded for it, or any in a full pack. */
+const holdsCard=(use:ItemSpellActivation,madeFor:string|undefined)=>!use.card||spellCards(use.equipmentId)!.holds==='each-cantrip'||madeFor===use.spellName;
 // Read lazily: the compendia are not initialized while modules load.
 const known=new Map<string,readonly ItemSpellActivation[]>();
 /** Every spell an item lets its owner cast. */
 export function itemSpellActivations(equipmentId:string|undefined):readonly ItemSpellActivation[]{
  if(!equipmentId)return [];
  let found=known.get(equipmentId);
- if(!found)known.set(equipmentId,found=compiledUses(equipmentId).flatMap(u=>activation(u)??[]));
+ if(!found)known.set(equipmentId,found=[...compiledUses(equipmentId).flatMap(u=>activation(u)??[]),...deckActivations(equipmentId)]);
  return found;
 }
 const activationOf=(a:SpellEntry['itemActivation'])=>itemSpellActivations(a?.equipmentId).find(r=>r.useId===a!.useId);
@@ -80,11 +104,11 @@ export function itemActivationCastOptions(pc:CasterLike):CastOption[]{
   return !!first&&(first.resonant?resonantStone(inventory)?.id===item.id:!item.aeonSocketId)&&!wayfinderInterference(inventory,item.id)&&source?.n===item.name&&item.quantity===1&&first.mode!=='spellheart'&&carriedForUse(item,first.usage)&&(!first.invested||item.invested)&&!item.containerId&&!item.linkedWeaponId&&!item.linkedConsumableId&&!item.linkedShield&&inventory.filter(i=>i.id===item.id).length===1;
  });
  const hearts=inventory.filter(i=>armorSpellheart(inventory)===i||!!i.affixedToWeaponId&&weaponSpellheart(inventory,i.affixedToWeaponId)===i);
- const links=[...(pc.carriedItems??[]).flatMap(i=>i.spellActivation?[{id:i.id,equipmentId:i.spellActivation.equipmentId,utility:false}]:[]),...[...worn,...hearts].map(i=>({id:i.id,equipmentId:i.equipmentSourceId!,utility:true}))];
+ const links=[...(pc.carriedItems??[]).flatMap(i=>i.spellActivation?[{id:i.id,equipmentId:i.spellActivation.equipmentId,madeFor:i.spellActivation.madeFor,utility:false}]:[]),...[...worn,...hearts].map(i=>({id:i.id,equipmentId:i.equipmentSourceId!,madeFor:i.madeFor,utility:true}))];
  for(const link of links){
   if(links.filter(i=>i.id===link.id&&i.utility===link.utility).length!==1||!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)continue;
   itemSpellActivations(link.equipmentId).forEach((use,index)=>{
-   if(use.mode==='spellheart'&&!ownSpellcasting(pc).length)return;
+   if(use.mode==='spellheart'&&!ownSpellcasting(pc).length||!holdsCard(use,link.madeFor))return;
    if(pc.carriedItems&&(use.recipient==='utility')!==link.utility)return;
    // Resolve from the published base rank; innate grants heighten normally.
    const hit=lookupCompendiumSpell(use.spellName),rank=castRank(use,pc.level);
@@ -92,9 +116,9 @@ export function itemActivationCastOptions(pc:CasterLike):CastOption[]{
    if(base.publishedSpellSourceId!==use.spellSourceId)return;
    const key=itemSpellKey(link.id,index,use);
    // The published program owns these spells, so its recipient and duration rules apply.
-   const spell:SpellEntry={...base,...(targets.has(use.spellSourceId)?{compiledEffect:undefined,rankProfiles:undefined,castVariants:undefined}:timedSpell(base,use,rank)),id:base.id+'-item-'+link.id,...(use.mode==='spellheart'&&use.heightens?{}:{rank}),actions:use.cost,
+   const spell:SpellEntry={...base,...(targets.has(use.spellSourceId)?{compiledEffect:undefined,rankProfiles:undefined,castVariants:undefined}:timedSpell(base,use,rank)),id:base.id+'-item-'+link.id,...(use.mode==='spellheart'&&use.heightens||use.card?{}:{rank}),actions:use.cost,
     itemActivation:{equipmentId:use.equipmentId,useId:use.useId,carriedItemId:link.id,activationName:use.activationName,rank,cost:use.cost,traits:[...use.traits],recipient:use.recipient,...(use.mode?{mode:use.mode}:{}),...(use.seconds?{seconds:use.seconds}:{})}};
-   const used=pc.daily?.innateUsed?.[key]??0,remaining=use.frequency==='daily'?(Number.isSafeInteger(used)&&used===0?1:0):Infinity;
+   const used=pc.daily?.innateUsed?.[key]??0,remaining=use.card?cardsLeft(pc.daily,link.id,use.equipmentId,use.spellName):use.frequency==='daily'?(Number.isSafeInteger(used)&&used===0?1:0):Infinity;
    out.push({key,kind:'item',casterIndex:-1,spell,ranks:[],defaultRank:rank,remaining,usable:remaining>0&&(use.mode!=='spellheart'||heartReady(pc,link.id))&&(link.utility||inHand(pc,link.id,use)),activationItemId:link.id});
   });
  }
@@ -108,7 +132,7 @@ export function itemActivationBound(spell:SpellEntry,row:{sourceId:string;target
   (use.mode!=='spellheart'||ownSpellcasting(caster).length>0&&heartReady(caster,a.carriedItemId))&&
   inHand(caster,a.carriedItemId,use)&&
   (use.mode!=='innate-cantrip'||spell.tradition===use.tradition&&spell.isCantrip===true)&&
-  JSON.stringify(use.traits)===JSON.stringify(a.traits)&&caster.carriedItems?.filter(i=>i.id===a.carriedItemId).length===1&&caster.carriedItems.some(i=>i.id===a.carriedItemId&&i.spellActivation?.equipmentId===use.equipmentId);
+  JSON.stringify(use.traits)===JSON.stringify(a.traits)&&caster.carriedItems?.filter(i=>i.id===a.carriedItemId).length===1&&caster.carriedItems.some(i=>i.id===a.carriedItemId&&i.spellActivation?.equipmentId===use.equipmentId&&holdsCard(use,i.spellActivation.madeFor));
 }
 /** The activation's own traits replace the spell's casting traits, unless the
  * activation is to Cast a Spell. */
@@ -118,6 +142,8 @@ export function itemActivationTraits(spellTraits:readonly string[],a:NonNullable
 }
 /** Whether each copy of the item casts this once a day. */
 export const itemSpellIsDaily=(a:SpellEntry['itemActivation']):boolean=>activationOf(a)?.frequency==='daily';
+/** Whether casting it draws a card for good. */
+export const itemSpellDrawsCard=(a:SpellEntry['itemActivation']):boolean=>activationOf(a)?.card===true;
 /** The spell attack modifier the item states, never its wearer's. */
 export const itemActivationAttack=(a:SpellEntry['itemActivation']):number|undefined=>activationOf(a)?.attack;
 /** An activated item that lists no DC of its own uses the standard DC for

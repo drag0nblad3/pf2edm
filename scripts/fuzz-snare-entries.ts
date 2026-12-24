@@ -20,13 +20,13 @@ interface Degree {times:number;conditions:Record<string,string>;persistent:strin
  push?:number;attack?:string;powder?:number;slow?:number;saves?:string;tied?:number;bomb?:true}
 export interface PublishedSnare {save:'fortitude'|'reflex'|'will';dc:number;feet:number;next:boolean;small:boolean;dice:[number,number][];type?:string;degrees:Degree[];
  /** A trait it waits for, a 10-foot square, how it is aimed, its two forms, bombs inside, the area behind the creature, and whether it goes on. */
- needs?:string;wide?:true;aim?:'direction'|'corner';forms?:Record<string,string>;bombs?:true;back?:['line'|'cone',number];again?:true}
+ needs?:string;wide?:true;aim?:'direction'|'corner';forms?:Record<string,string>;bombs?:true;back?:['line'|'cone',number];again?:true;/** Primed by anyone, for two actions. */mine?:true}
 /** What the pinned text says, in table form. */
 export function publishedSnare(doc:SourceDoc):PublishedSnare|undefined{
  const text=String(doc.system.description.value).replace(/@UUID\[[^\]]*\.(?:Effect: )?([^\].]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).replace(/[–−]/g,'-');
  const check=/@Check\[(fortitude|reflex|will)([^\]]*)\]/.exec(text),dc=/dc:(\d+)/.exec(check?.[2]??'');
  if(!check||!dc)return;
- const basic=/\|basic/.test(check[2]),intro=text.split('<strong>')[0],area=/@Template\[emanation\|distance:(\d+)/.exec(text);
+ const basic=/\|basic/.test(check[2]),intro=(/priming it to explode/.test(text)?text.replace(/^.*?<hr \/>/s,""):text).split("<strong>")[0],area=/@Template\[(?:type:)?emanation\|distance:(\d+)/.exec(text);
  const rolls=(s:string,persistent:boolean)=>[...s.matchAll(/@Damage\[((?:[^[\]]|\[[^\]]*\])*)\]/g)].flatMap(m=>[...m[1].matchAll(/(\w+)\[([^\]]*)\]/g)]).filter(m=>/persistent|bleed/.test(m[2])===persistent);
  const forms=/If you choose (\w+), .*?\[(\w+)\]\] damage; if you choose (\w+), it deals .*?\[(\w+)\]\]/.exec(intro),every=rolls(intro,false),base=forms?every.slice(0,1):every,lastingBase=rolls(intro,true);
  const back=/@Template\[type:(line|cone)\|distance:(\d+)\]/.exec(intro),needs=/an? (incorporeal) creature enters|with the (spirit) trait/.exec(intro);
@@ -57,7 +57,7 @@ export function publishedSnare(doc:SourceDoc):PublishedSnare|undefined{
  return {save:check[1] as PublishedSnare['save'],dc:Number(dc[1]),feet:Number(area?.[1]??0),next:/moves adjacent to it/.test(text),small:/Medium or smaller creature/.test(text),
   dice:used.map(m=>{const d=/^(\d+)d(\d+)$/.exec(m[1])!;return [Number(d[1]),Number(d[2])];}),type:used[0]?.[2],degrees:list,
   ...(needs?{needs:needs[1]??needs[2]}:{}),...(/set this snare up in a @Template\[square\|distance:10\]/.test(intro)?{wide:true,aim:'corner'}:/determine the direction/.test(intro)?{aim:'direction'}:{}),...(forms?{forms:{[forms[1]]:forms[2],[forms[3]]:forms[4]}}:{}),
-  ...(/three 3rd-level moderate alchemical bombs/.test(intro)?{bombs:true,feet:5}:{}),...(back?{back:[back[1] as 'line'|'cone',Number(back[2])]}:{}),...(/ends its turn in the space/.test(intro)?{again:true}:{})};
+  ...(/three 3rd-level moderate alchemical bombs/.test(intro)?{bombs:true,feet:5}:{}),...(back?{back:[back[1] as 'line'|'cone',Number(back[2])]}:{}),...(/ends its turn in the space/.test(intro)?{again:true}:{}),...(/priming it to explode/.test(text)?{mine:true}:{})};
 }
 const feats=['Quick Snares','Snarecrafter Dedication','Snare Genius','Lightning Snares'];
 const why=(route:ReturnType<typeof dispatchCombatAction>['route'])=>JSON.stringify(route.route==='resolver'?route.result.status==='rejected'?route.result.issues.map(i=>i.message):route.result.status:route).slice(0,200);
@@ -70,14 +70,14 @@ export function checkSnareEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
  const result={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
  if(!pinned)return {...result,gaps:['no headless harness for this snare shape']};
  if(!stock)return {...result,gaps:['item has no live stock']};
- const seen=new Set<string>(),need=['refused: no feat','refused: spent','refused: far','refused: occupied','refused: actions','refused: off turn','disarmed','tiny','higher DC',...degrees,...(pinned.feet?['bystander','out of area']:[]),...(pinned.small?['too large']:[]),...(pinned.needs?['other trait']:[]),...(pinned.back?['behind']:[]),...(pinned.aim?['refused: unaimed']:[]),...(pinned.forms||pinned.bombs?['refused: no form']:[]),...(pinned.needs==='incorporeal'?[]:['flying'])].filter(n=>n!=='bystander'&&n!=='out of area'||!pinned.back&&pinned.feet);
+ const seen=new Set<string>(),need=[...(pinned.mine?[]:['refused: no feat','disarmed','higher DC']),'refused: spent','refused: far','refused: occupied','refused: actions','refused: off turn','tiny',...degrees,...(pinned.feet?['bystander','out of area']:[]),...(pinned.small?['too large']:[]),...(pinned.needs?['other trait']:[]),...(pinned.back?['behind']:[]),...(pinned.aim?['refused: unaimed']:[]),...(pinned.forms||pinned.bombs?['refused: no form']:[]),...(pinned.needs==='incorporeal'?[]:['flying'])].filter(n=>n!=='bystander'&&n!=='out of area'||!pinned.back&&pinned.feet);
  for(let trial=0;trial<trials;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n),pick=<T,>(...list:T[])=>list[roll(list.length)];
   const encounter={id:'fuzz',name:'Fuzz',gridWidth:16,gridHeight:12,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap:GroundGeometry['tileMap']=new Map();
   const geometry=(turnOwnerId:string)=>({encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId,nowSeconds:0},movementConsequences:{turnOwnerId,encounterLevel:4}}) as unknown as GroundGeometry;
   // Mostly a legal attempt; each refusal is tried on its own.
-  const wrong=roll(4)?'':pick('no feat','spent','far','occupied','actions','off turn',...(pinned.aim?['unaimed']:[]),...(pinned.forms||pinned.bombs?['no form']:[])),feat=pick(...feats),fast=feat==='Lightning Snares',classDC=pick(10,60);
-  const at={x:8,y:5},crafter=person({id:'crafter',side:'pc',x:2,y:5,level:10,classDC,feats:wrong==='no feat'?[]:[{level:1,name:feat}],actionsRemaining:wrong==='actions'?(fast?0:2):3,consumables:[{...stock,usedThisSession:wrong==='spent'?1:0}]} as unknown as Partial<Combatant>);
+  const wrong=roll(4)?'':pick(...(pinned.mine?[]:['no feat']),'spent','far','occupied','actions','off turn',...(pinned.aim?['unaimed']:[]),...(pinned.forms||pinned.bombs?['no form']:[])),feat=pick(...feats),fast=feat==='Lightning Snares'&&!pinned.mine,cost=pinned.mine?2:fast?1:3,classDC=pick(10,60);
+  const at={x:8,y:5},crafter=person({id:'crafter',side:'pc',x:2,y:5,level:10,classDC,feats:wrong==='no feat'?[]:[{level:1,name:feat}],actionsRemaining:wrong==='actions'?cost-1:3,consumables:[{...stock,usedThisSession:wrong==='spent'?1:0}]} as unknown as Partial<Combatant>);
   crafter.x=wrong==='far'?6:7;
   const shape=compiledSnare(entry.sourceId)!,choice=pick(...snareChoices(shape),{id:'',name:''}),made=choice.id||snareChoices(shape)[0]?.id,bomb=pinned.bombs?compiledBomb(made):undefined;
   const toward:[number,number]=pinned.aim==='corner'?[pick(-1,1),pick(-1,1)]:pick([1,0],[1,1],[0,1],[-1,1],[-1,-1],[0,-1],[1,-1]);
@@ -86,12 +86,12 @@ export function checkSnareEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
   const saves={fortitude:bonus,reflex:bonus,will:bonus};
   const foe=person({id:'foe',side:'enemy',size,x:12,y:5,saves,speedFt:40,traits:pinned.needs&&trait?[pinned.needs]:['humanoid'],...(flies?{alternateSpeeds:{fly:40}}:{})});
   // One creature close by and one farther off show who an area reaches.
-  const near=person({id:'near',side:'enemy',...(pinned.back?{x:10,y:5}:pinned.bombs?{x:9,y:4}:{x:9,y:7}),saves}),far=person({id:'distant',side:'pc',x:8,y:11,saves}),block=person({id:'block',side:'pc',x:8,y:5});
+  const near=person({id:'near',side:'enemy',...(pinned.back?{x:10,y:5}:pinned.bombs||pinned.mine&&pinned.feet===5?{x:9,y:4}:{x:9,y:7}),saves}),far=person({id:'distant',side:'pc',x:8,y:11,saves}),block=person({id:'block',side:'pc',x:8,y:5});
   const label=entry.sourceId+' #'+trial+' '+[wrong,feat,size,flies&&'flying','save '+bonus].filter(Boolean).join(', ');
   try{
    result.trials++;
    const start=[crafter,foe,near,far,...(wrong==='occupied'?[block]:[])];
-   const request={id:'set-'+trial,actorId:'crafter',actionId:snareSetAction(crafter)??SET_SNARE,targetIds:[],choices:{itemId:'snare',...at,...form}};
+   const request={id:'set-'+trial,actorId:'crafter',actionId:pinned.mine?'basic:prime-mine':snareSetAction(crafter)??SET_SNARE,targetIds:[],choices:{itemId:'snare',...at,...form}};
    if(wrong!=='no feat'&&(request.actionId===SET_SNARE_FAST)!==fast)throw Error('sets with the wrong action');
    const set=dispatchCombatAction(initialCombatantSnapshot(start),request,0,geometry(wrong==='off turn'?'foe':'crafter'),random);
    const done=set.route.route==='resolver'&&set.route.result.status==='completed';
@@ -99,11 +99,12 @@ export function checkSnareEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    if(wrong){if(JSON.stringify(set.snapshot.state)!==JSON.stringify(start))throw Error('a refused attempt changed something');seen.add('refused: '+wrong);continue;}
    let snapshot=JSON.parse(JSON.stringify(set.snapshot)) as typeof set.snapshot;
    const owner=snapshot.state.find(c=>c.id==='crafter')!,placed=owner.snares?.[0];
-   if(!placed||owner.snares!.length!==1||placed.x!==at.x||placed.y!==at.y||owner.actionsRemaining!==(fast?2:0)||owner.consumables![0].usedThisSession!==1)throw Error('was not set for its published cost');
-   const dc=feat==='Snarecrafter Dedication'?Math.max(pinned.dc,classDC):pinned.dc;
+   if(!placed||owner.snares!.length!==1||placed.x!==at.x||placed.y!==at.y||owner.actionsRemaining!==3-cost||owner.consumables![0].usedThisSession!==1)throw Error('was not set for its published cost');
+   const dc=feat==='Snarecrafter Dedication'&&!pinned.mine?Math.max(pinned.dc,classDC):pinned.dc;
    if(placed.dc!==dc)throw Error('has DC '+placed.dc+', published '+dc);
    if(dc!==pinned.dc)seen.add('higher DC');
    validateSnareHistory(snapshot.state,snapshot.receipts);
+   if(pinned.mine&&JSON.stringify(dispatchCombatAction(snapshot,disarmSnareRequest('off-'+trial,'crafter',placed.id),snapshot.revision,geometry('crafter'),random).snapshot.state)!==JSON.stringify(snapshot.state))throw Error('a primed mine was taken back');
    if(fast&&roll(4)===0){
     const off=dispatchCombatAction(snapshot,disarmSnareRequest('off-'+trial,'crafter',placed.id),snapshot.revision,geometry('crafter'),random);
     if(off.route.route!=='resolver'||off.route.result.status!=='completed'||off.snapshot.state.some(c=>c.snares)||off.snapshot.state[0].actionsRemaining!==1)throw Error('its maker could not disarm it');

@@ -1,7 +1,7 @@
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
-import {compiledStrikeSeries} from '../imports/compiledCreatureStrikes';
+import {compiledAfterCast,compiledStrikeSeries} from '../imports/compiledCreatureStrikes';
 import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
@@ -9,6 +9,12 @@ import {samePublishedRangedWeapon} from './strikeTraitAdmission';
 import {STRIKE,strikePilotIssues,type StrikeGeometry} from './atomicStrike';
 import {unseenStateFor} from '../combat/conditionState';
 
+/** Extra damage on a Strike made right after casting a spell, once per turn. */
+export function afterCastStrike(actor:Combatant,g:StrikeGeometry){
+ const cast=actor.castBeforeThisAction,placed=actor.side==='enemy'&&cast?.kind==='spell-cast'?g.encounter.enemies?.filter(e=>e.id===actor.sourceEnemyId)??[]:[];
+ const rule=placed.length===1&&placed[0].compendiumId?compiledAfterCast.get(placed[0].compendiumId):undefined;
+ return rule&&!actor.turnSourceUses?.includes(rule.sourceId)?{source:{id:rule.sourceId,kind:'creature' as const,name:rule.name},damage:{category:'ordinary' as const,damageType:rule.type,formula:rule.formula}}:undefined;
+}
 /** Two activities say more than a compiled series can: one shot at two creatures,
  * and a Disarm after both hits. Their text must match exactly. */
 interface Profile {root:string;item:string;name:string;text:string;weapons:readonly string[];min:number;penalty:number;count:'each'|'one';timing:'sequential'|'deferred';followup?:'disarm';sharedShot?:true}
@@ -16,7 +22,7 @@ const profiles:readonly Profile[]=[
  {root:'pathfinder-npc-core:liMzj39g48s8ZtIf',item:'FyFIRoWjKDG22nQw',name:'Full Bore',text:"The sniper makes an arquebus Strike against two creatures that are adjacent to each other. The attack ignores any lesser cover one target provides the other. Roll damage once, and apply it to each creature the sniper hits. This counts as two attacks when determining the sniper's multiple attack penalty.",weapons:['Arquebus','Arquebus'],min:2,penalty:0,count:'each',timing:'deferred',sharedShot:true},
  {root:'pathfinder-npc-core:bMKM6SKTBN8M4I8K',item:'5iTqDt4fDSnYuJIg',name:'Dual Disarm',text:'The captain makes two Strikes, one with their rapier and one with their main-gauche (in either order). If both Strikes hit, the ship captain can attempt to [[/act disarm]] the target. Their multiple attack penalty increases only after all the attacks are made.',weapons:['Rapier','Main-Gauche'],min:2,penalty:0,count:'each',timing:'deferred',followup:'disarm'},
 ];
-export type StrikeSeriesSelection={targetIds:string[];weaponIds:string[];stepTargetIds?:string[]};
+export type StrikeSeriesSelection={targetIds:string[];weaponIds:string[];stepTargetIds?:string[];/** The one-action activity, once per turn. */quick?:true};
 const prefix='Published rule (manual unless separately automated): ';
 const normalize=(s:string)=>s.trim().replace(/\s+/g,' ');
 export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
@@ -25,12 +31,12 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
  const source=lookupCreature(placed.compendiumId),compiled=source&&compiledStrikeSeries.get(source.id),special=profiles.find(p=>p.root===source?.id);
  const text=special?.text??normalize(source?.abilities.find(a=>a.name===compiled?.name)?.text??''),p=special??compiled;
  if(!source||!p||!text)return;
- const projection=projectEnemyTemplate(actor,g.encounter,source.level);
+ const cost='cost' in p&&p.cost||2,projection=projectEnemyTemplate(actor,g.encounter,source.level);
  if(!projection)return;
- const rows=source.abilities.filter(a=>a.name===p.name&&a.action==='action'&&a.actions===2&&!a.traits.length&&normalize(a.text)===text);
+ const rows=source.abilities.filter(a=>a.name===p.name&&a.action==='action'&&a.actions===cost&&!a.traits.length&&normalize(a.text)===text);
  if(rows.length!==1)return;
  const slug=rows[0].slug??p.name.toLowerCase().replace(/\s+/g,'-');
- const owned=(a:typeof actor.abilities)=>a?.filter(v=>v.ruleSlug===slug&&v.name===p.name&&v.actions===2&&v.type==='manual'&&!v.traits?.length&&normalize(v.description)===prefix+text)??[];
+ const owned=(a:typeof actor.abilities)=>a?.filter(v=>v.ruleSlug===slug&&v.name===p.name&&v.actions===cost&&v.type==='manual'&&!v.traits?.length&&normalize(v.description)===prefix+text)??[];
  if(owned(actor.abilities).length!==1||owned(projection.effective.abilities).length!==1)return;
  const weaponIds:string[]=[];
  for(const name of p.weapons){
@@ -40,7 +46,7 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
   if(live.length!==1||authored.length!==1||!samePublishedRangedWeapon(templateStrike(w,projection.template),live[0])||!samePublishedRangedWeapon(templateStrike(w,placed.appliedTemplate??'none'),authored[0]))return;
   weaponIds.push(w.id);
  }
- return {sourceId:'sourceId' in p?p.sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing,...(special?.sharedShot?{sharedShot:true as const}:{}),...(special?.followup?{followup:special.followup}:{})};
+ return {sourceId:'sourceId' in p?p.sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing,cost,...('oncePerTurn' in p&&p.oncePerTurn?{oncePerTurn:true as const}:{}),...('grounded' in p&&p.grounded?{grounded:true as const}:{}),...(special?.sharedShot?{sharedShot:true as const}:{}),...(special?.followup?{followup:special.followup}:{})};
 }
 type SeriesBinding=NonNullable<ReturnType<typeof bindPublishedStrikeSeries>>;
 export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[],stepTargetIds?:unknown):string[]|undefined{
@@ -63,12 +69,18 @@ export function publishedStrikeSeriesIssues(state:readonly Combatant[],actorId:s
  const actor=state.find(a=>a.id===actorId),b=actor&&bindPublishedStrikeSeries(actor,g);
  const steps=b&&publishedSeriesTargets(b,targets,weapons,stepTargetIds);
  if(!actor||!b||g.turnOwnerId!==actor.id||!steps)return ['Exact published Strike series, weapon and target selections required'];
+ if(b.oncePerTurn&&actor.turnSourceUses?.includes(b.sourceId))return [b.name+' was already used this turn'];
+ if(b.grounded&&(actor.zFt??0)>0)return [b.name+' is used only on the ground'];
  if(b.sharedShot){const [a,c]=targets.map(id=>state.find(t=>t.id===id));if(!a||!c||targets.length!==2||creatureDistanceFt(a,c)>5)return ['Shared shot requires two adjacent targets'];}
  return steps.flatMap((t,i)=>strikePilotIssues(state,actor.id,t,weapons[i],g,'subordinate',0,false,STRIKE,true));
 }
 export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):StrikeSeriesSelection|undefined{
- if(actor.actionsRemaining<2||actor.attacksThisTurn!==0)return;
- const b=bindPublishedStrikeSeries(actor,g);if(!b)return;
+ const chosen=chooseSeries(actor,state,g),b=chosen&&bindPublishedStrikeSeries(actor,g);
+ return chosen&&b?.cost===1?{...chosen,quick:true}:chosen;
+}
+function chooseSeries(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):StrikeSeriesSelection|undefined{
+ const b=bindPublishedStrikeSeries(actor,g);
+ if(!b||actor.actionsRemaining<b.cost||b.cost===2&&actor.attacksThisTurn!==0)return;
  const targets=state.filter(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected');
  if(b.followup==='disarm'){
   for(const t of targets)if(!publishedStrikeSeriesIssues(state,actor.id,[t.id],b.weaponIds,g).length)return {targetIds:[t.id],weaponIds:[...b.weaponIds]};
@@ -95,5 +107,5 @@ export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Comba
  for(let n=b.weaponIds.length;n>=Math.max(2,b.min);n--){const ids=select([],n);if(ids)return {targetIds:ids,weaponIds:b.weaponIds.slice(0,n)};}
 }
 export function publishedStrikeSeriesRequest(id:string,actorId:string,s:StrikeSeriesSelection):ActionRequest{
- return {id,actorId,actionId:'activity:published-strike-series',targetIds:s.targetIds,choices:{weaponIds:s.weaponIds,...(s.stepTargetIds===undefined?{}:{stepTargetIds:s.stepTargetIds})}};
+ return {id,actorId,actionId:s.quick?'activity:published-flurry':'activity:published-strike-series',targetIds:s.targetIds,choices:{weaponIds:s.weaponIds,...(s.stepTargetIds===undefined?{}:{stepTargetIds:s.stepTargetIds})}};
 }

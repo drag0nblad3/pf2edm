@@ -1,4 +1,4 @@
-import {itemSpellIsDaily} from '../spellcasting/itemSpellActivation';
+import {itemSpellIsDaily,itemSpellDrawsCard} from '../spellcasting/itemSpellActivation';
 import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
 import {restrictedFocusExcluded} from './desperatePrayer';
 import {witchHex} from './witchPatrons';
@@ -94,6 +94,10 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    const used=actor.daily?.innateUsed?.[option.key]??0;
    if(used!==0)return {ok:false,reason:'resource-mismatch'};
    resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:1}};
+ }else if(option.kind==='item'&&itemSpellDrawsCard(spell.itemActivation)){
+   const itemId=option.activationItemId,drawn=itemId===undefined?undefined:actor.daily?.drawnCards?.[itemId]??[];
+   if(!drawn||option.remaining<1)return {ok:false,reason:'resource-mismatch'};
+   resources.daily={...actor.daily,drawnCards:{...actor.daily?.drawnCards,[itemId!]:[...drawn,spell.name]}};
  }else if(option.kind==='scroll'){
    const paid=option.scrollItemId&&spendScrollDose(actor,option.scrollItemId);
    if(!paid)return {ok:false,reason:'resource-mismatch'};
@@ -133,5 +137,6 @@ export function castResourceLabel(plan:ReturnType<typeof planCastExecution>|unde
  if(option.kind==='innate')return 'Innate casting';
  if(option.kind==='scroll')return '1 scroll';
  if(option.kind==='wand')return "Today's use of the wand";
+ if(option.kind==='item'&&itemSpellDrawsCard(spell.itemActivation))return '1 card';
  if(option.kind==='item')return spell.itemActivation?.mode==='innate-cantrip'?'Innate cantrip (worn item)':'Activate '+(spell.itemActivation?.activationName??'item');
 }
