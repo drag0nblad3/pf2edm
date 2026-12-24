@@ -71,14 +71,14 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
 /** Pure private transition for an authorized spell/effect application. The
  * transaction owner still owes resource payment, targeting and interruption.
  * Do not call after a legacy handler applied the same source. */
-export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string;nowSeconds?:number;appendApplication?:boolean;independentPenalty?:boolean;allowDefeatedOrigin?:boolean}):Combatant[]{
+export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string;nowSeconds?:number;appendApplication?:boolean;independentPenalty?:boolean;allowDefeatedOrigin?:boolean;/** Asked in anyone's turn, by an area that stays. */offTurn?:true}):Combatant[]{
  const issue=definition.choices?'Choose what the spell grants':liveCompiledEffectIssue(definition);
  if(issue)throw Error(issue);
  const ids=new Set(actors.map(a=>a.id));
  if(ids.size!==actors.length||!ids.has(application.originId)||!ids.has(application.recipientId))throw Error('Invalid actor identity');
  const origin=actors.find(a=>a.id===application.originId)!,recipient=actors.find(a=>a.id===application.recipientId)!;
  const ownAnimal=definition.source.id===MAGIC_HIDE_SOURCE&&recipient.masterCombatantId===origin.id&&recipient.companionKind==='animal_companion'&&recipient.side===origin.side;
- if(origin.defeated&&!(application.allowDefeatedOrigin&&definition.members.every(m=>m.kind==='damage-defense'))||recipient.defeated||origin.masterCombatantId||definition.source.id===MAGIC_HIDE_SOURCE&&!ownAnimal)throw Error('Unsupported activation recipient or origin');
+ if(origin.defeated&&!(application.allowDefeatedOrigin&&definition.members.every(m=>m.kind==='damage-defense'||m.kind==='modifier'&&m.value<0))||recipient.defeated||origin.masterCombatantId||definition.source.id===MAGIC_HIDE_SOURCE&&!ownAnimal)throw Error('Unsupported activation recipient or origin');
  if(definition.recipient&&!(definition.recipient==='living'?isLiving(recipient):recipient.traits?.some(t=>t.toLowerCase()==='undead')))throw Error(definition.source.name+' requires '+(definition.recipient==='living'?'a living':'an undead')+' recipient');
  if(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE&&origin.id!==recipient.id)throw Error('Veil of Confidence requires self');
  const bitOfLuck=definition.source.id===BIT_OF_LUCK_SOURCE;
@@ -95,7 +95,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if((definition.source.kind==='item'||isTimedBuffSource(definition.source.id)||application.originId===application.recipientId&&definition.members.length===1&&isCompiledBaseSpeedMember(definition.members[0]))&&!application.appendApplication){
   for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
  }
- const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',...(definition.duration.kind==='origin-start-or-elapsed'&&application.nowSeconds!==undefined?{nowSeconds:application.nowSeconds}:{turnCapOnly:true})}},application.appendApplication===true,application.independentPenalty===true);
+ const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,...(application.offTurn?{offTurn:true as const}:{}),clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',...(definition.duration.kind==='origin-start-or-elapsed'&&application.nowSeconds!==undefined?{nowSeconds:application.nowSeconds}:{turnCapOnly:true})}},application.appendApplication===true,application.independentPenalty===true);
  // Each caster can maintain only one blessing. Remove the old owned group
  // from any other recipient, without touching their temporary immunity.
  const priorRemoved=bitOfLuck?actors.map(a=>{

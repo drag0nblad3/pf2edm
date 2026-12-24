@@ -505,6 +505,9 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   reword('condition value',/(\{(?:Frightened|Stunned|Sickened|Drained|Slowed|Stupefied|Enfeebled) )1\}/,'$14}');
   // In the degrees, not in what the caster gains.
   reword('duration',/for 1 minute(?![^]*Critical Success)/,'for 2 rounds');
+  reword('ground',/ and on solid ground/,'');
+  reword('persistent rise',/(persistent fire damage a creature takes on a critical failure increases by) 1d4/,'$1 2d4');
+  if(base.heightening?.area)caught('wider area',s=>{s.heightening.area+=5;});
   reword('push',/pushed 5 feet/,'pushed 10 feet');
   reword('targets',/up to (?:five|10) creatures/,'up to 3 creatures');
   reword('recipients',/\b(?:all enemies|[Ee]nemies|[Ee]ach enemy) in the area/g,'creatures in the area');

@@ -5,7 +5,7 @@ import {selectPrimitiveSpellProgram,primitiveRankTargetMaximum} from '../core/pr
 import {isJson,isRecord,equalJson} from '../core/predicates';
 import {inscriptionOf,withInscriptionRider} from '../effects/inscribedItems';
 import {itemActivationBound} from '../spellcasting/itemSpellActivation';
-import {projectPrimitiveSaveSpell,isPrimitiveInnateSaveSource,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,hasPrimitiveTimedPenalty,hasPrimitiveRecurringHealing,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
+import {projectPrimitiveSaveSpell,isPrimitiveInnateSaveSource,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,hasPrimitiveTimedPenalty,hasPrimitiveRecurringHealing,primitiveTargetMaximum,primitiveAreaSize} from '../../compendium/primitiveSpellDisplay';
 import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank} from './spellChecks';
 import type {ProjectileRule} from './spellAllocation';
@@ -43,7 +43,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
   spell.ruleStatus==='custom'||spell.compiledEffect||spell.summonSubtype||spell.lightEffect&&!illuminationRow(row)||spell.conditionApplied&&!fortuneRow(row,spell.conditionApplied.name)||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned&&!innate||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...new Set([...row.traits,...(row.castTraits??[])])].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
- const rank=effectiveSpellRank(spell,caster.level),area=baseArea&&row.areaHeightening&&rank>=row.areaHeightening.rank?{...baseArea,value:row.areaHeightening.value}:baseArea,selected='castChoice' in row&&row.castChoice!==undefined;
+ const rank=effectiveSpellRank(spell,caster.level),sized=baseArea&&primitiveAreaSize({...row,area:baseArea},rank),area=baseArea&&sized&&{...baseArea,value:sized.value},selected='castChoice' in row&&row.castChoice!==undefined;
  const secondaryRecipientId='secondaryRecipient' in row&&row.secondaryRecipient==='willing-ally'?programChoice:undefined;
  if('secondaryRecipient' in row&&row.secondaryRecipient&&!secondaryRecipientId)return;
  // The weapon a temporary-rune program alters is the caster's explicit choice.
@@ -96,5 +96,5 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void',castigation:undefined as 'holy'|'unholy'|undefined,touch}:undefined;
  const emanation=!!vitality&&cost===3;
- return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,multiArea,areaTerrain,terrainOnly,linkedRecipient,secondaryRecipientId,chosenWeaponId,spellEffectCounteract,counteractEffectId,rangeFt:variantRange??(vitality&&cost===1?5:row.areaHeightening&&rank>=row.areaHeightening.rank?row.areaHeightening.value:row.rangeFt),minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:terrainOnly?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
+ return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,multiArea,areaTerrain,terrainOnly,linkedRecipient,secondaryRecipientId,chosenWeaponId,spellEffectCounteract,counteractEffectId,rangeFt:variantRange??(vitality&&cost===1?5:sized?.rangeFt??row.rangeFt),minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:terrainOnly?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
 }

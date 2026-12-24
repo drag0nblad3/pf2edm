@@ -15,21 +15,22 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
-import {degreeOf,published,type PublishedRank} from './fuzz-spell-saves';
+import {degreeOf,penaltiesOf,published,type PublishedRank} from './fuzz-spell-saves';
 
 type Moment='enter'|'start'|'end';
-interface Timing {on:Moment[];initial:boolean;once?:'turn'|'round'|'entry';enemies:boolean;apart:boolean;difficult:boolean;hides:boolean;rounds:number;sustained:boolean;brief:boolean}
+interface Timing {on:Moment[];initial:boolean;once?:'turn'|'round'|'entry';enemies:boolean;apart:boolean;difficult:boolean;hides:boolean;/** Who shrugs it off, by a damage type. */spares?:string;rounds:number;sustained:boolean;brief:boolean}
 const words=(html:string)=>html.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 function timing(doc:SourceDoc):Timing{
  const text=words(doc.system.description.value),meeting=text.split(/(?<=[.!?]) /).filter(s=>/\b(?:start|begin|end)(?:s|n?ing)? (?:its|their) turn/.test(s)).join(' '),length=/^(\d+) (round|minute)/.exec(doc.system.duration.value)!;
  const once=/only once per (turn|round)/.exec(text)?.[1] as 'turn'|'round'|undefined;
  return {on:[...(/\benter(?:s|ing)?\b/.test(meeting)?['enter' as const]:[]),...(/\b(?:start|begin)(?:s|ing)? (?:its|their) turn/.test(meeting)?['start' as const]:[]),...(/\bend(?:s|ing)? (?:its|their) turn/.test(meeting)?['end' as const]:[])],
-  initial:/when (?:it['’]s created|you cast the spell)/i.test(meeting),...(once?{once}:/first time an? \w+ enters [\w ]+ each round/.test(meeting)?{once:'entry' as const}:{}),
-  enemies:/\ban enemy\b/.test(meeting),apart:/other than you/.test(meeting),difficult:/The (?:area|mud) is difficult terrain\b/.test(text),hides:/become Concealed, and all creatures outside|with the effect of Mist\./.test(text),
+  initial:/when (?:it['’]s created|you cast the spell)/i.test(meeting)||/When you Cast the Spell, a burst/.test(text),...(/isn['’]t immune to (\w+) damage/.test(meeting)?{spares:/isn['’]t immune to (\w+) damage/.exec(meeting)![1]}:{}),...(once?{once}:/first time an? \w+ enters [\w ]+ each round/.test(meeting)?{once:'entry' as const}:{}),
+  enemies:/\ban enemy\b/.test(meeting),apart:/other than you/.test(meeting),difficult:/(?:The (?:area|mud) is|making the area) difficult terrain\b/.test(text),hides:/become Concealed, and all creatures outside|with the effect of Mist\.|has the effects of Mist\b/.test(text),
   rounds:Number(length[1])*(length[2]==='minute'?10:1),sustained:doc.system.duration.sustained===true,brief:/ this turn\./.test(text)};
 }
+const CONTINUES=/ Any creature that ends its turn in the storm takes @Damage\[\(floor\(@item\.level\/(\d+)\)\)\[\w+\]\] damage\./;
 /** "Must succeed at a save or become dazzled for 1 round (or blinded for 1 round on a critical failure)", as two results. */
-function result(doc:SourceDoc,rank:number):PublishedRank{
+function result(doc:SourceDoc,rank:number,level:number):PublishedRank{
  // Without a save everyone takes it whole.
  if(!doc.system.defense){
   const parts=Object.values(doc.system.damage??{}) as {formula:string;type:string}[],up=doc.system.heightening,[count,sides]=(parts[0]?.formula??'0d0').split('d').map(Number),whole={half:2,conditions:{},persistent:[],pushed:0};
@@ -38,22 +39,24 @@ function result(doc:SourceDoc,rank:number):PublishedRank{
  }
  const short=/must succeed at an? \w+ (?:save|saving throw) or become ((?:@UUID\[[^\]]*\]|[^.(@])+)(?: ?\(or ((?:@UUID\[[^\]]*\]|[^.()@])+) on a critical failure\))?\./.exec(doc.system.description.value);
  // The save of a cloud that says "with a Fortitude save" has its own results below; anything unpublished here is manual.
- const value=short?'<p>Meets it.</p><p><strong>Success</strong> Nothing.</p><p><strong>Failure</strong> Becomes '+short[1]+'.</p><p><strong>Critical Failure</strong> Becomes '+(short[2]??short[1])+'.</p>'
-  :String(doc.system.description.value).replace(/ When a metal creature takes damage[^@]*@Template\[[^\]]*\]\), and the creature starts to rust, taking @Damage\[(?:[^[\]]|\[[^\]]*\])*\] damage\./,'');
- return published({...doc,system:{...doc.system,description:{...doc.system.description,value}}},rank);
+ const text=String(doc.system.description.value),also=/ damage with a basic \w+ save\. A creature that fails its save is also ((?:@UUID\[[^\]]*\](?:\{[^}]*\})?))( for \d+ \w+) \(((?:@UUID\[[^\]]*\](?:\{[^}]*\})?)) on a critical failure\)( and [^.]*)\./.exec(text);
+ const value=also?'<p>Meets it.</p><p><strong>Critical Success</strong> Nothing.</p><p><strong>Success</strong> Takes half damage.</p><p><strong>Failure</strong> Takes full damage, is '+also[1]+also[2]+also[4]+'.</p><p><strong>Critical Failure</strong> Takes double damage, is '+also[3]+also[2]+also[4]+'.</p>'
+  :short?'<p>Meets it.</p><p><strong>Success</strong> Nothing.</p><p><strong>Failure</strong> Becomes '+short[1]+'.</p><p><strong>Critical Failure</strong> Becomes '+(short[2]??short[1])+'.</p>'
+  :text.replace(CONTINUES,'').replace(/ When a metal creature takes damage[^@]*@Template\[[^\]]*\]\), and the creature starts to rust, taking @Damage\[(?:[^[\]]|\[[^\]]*\])*\] damage\./,'');
+ return published({...doc,system:{...doc.system,description:{...doc.system.description,value}}},rank,level);
 }
 const show=(v:unknown)=>JSON.stringify(v),labels=['criticalFailure','failure','success','criticalSuccess'],health=5000,row=20,meId='comb-pc-caster';
 
 /** The harness's own tests change the document, never the entry. */
 export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48):ReactionResult{
  const {system}=doc,when=timing(doc),base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),tradition=(system.traits.traditions?.[0]??'divine') as 'occult',cost=Number(system.time.value) as 1|2|3;
- const shape=system.area.type as 'burst'|'line'|'emanation',squares=system.area.value/5,reach=shape==='burst'?parseInt(system.range.value,10):0,save=system.defense?.save.statistic as 'fortitude'|'reflex'|'will'|undefined,dc=30;
+ const shape=system.area.type as 'burst'|'line'|'emanation',squares=system.area.value/5,reach=shape==='burst'?parseInt(system.range.value,10):0,save=system.defense?.save.statistic as 'fortitude'|'reflex'|'will'|undefined,dc=30,continues=CONTINUES.exec(system.description.value);
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:140,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map();
  const failures:string[]=[],seen=new Set<string>();
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n),span=11-base,rank=base+trial%span,level=rank*2-1,wanted=trial%4,face=(trial*7)%20,natural=face+1,bonus=dc-10+[-15,-5,5,15][wanted]-roll(3);
-  const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1,actions=roll(6)?3:roll(cost),far=shape==='burst'&&!roll(8),spent=!roll(8),lazy=when.sustained&&!roll(3),higher=!roll(4);
+  const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1,actions=roll(6)?3:roll(cost),far=shape==='burst'&&!roll(8),spent=!roll(8),lazy=when.sustained&&!roll(3),higher=!roll(4),spared=!!when.spares&&!roll(3),airborne=shape==='burst'&&!!save&&!roll(3);
   const label=entry.sourceId+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(lazy?', not Sustained':'')+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(spent?', nothing left':'');
   try{
    ran++;
@@ -64,7 +67,7 @@ export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
    const near=shape==='burst'&&!roll(2),aim=far?5+reach/5+squares+2:near?7+roll(Math.max(1,squares-2)):Math.min(5+reach/5,5+squares+3),low=shape==='burst'?aim-squares:shape==='line'?6:5-squares,high=shape==='burst'?aim+squares-1:shape==='line'?5+squares:5+squares;
    const inside=(c:{x:number;y:number})=>c.x>=low&&c.x<=high,me=body(meId,{sourceCharacterId:'caster',side:'pc',level,x:5,actionsRemaining:actions,freeHands:2,
     spellcasters:[{name:'Fuzz',tradition:focus?'arcane':tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:dc,slotsMax:{[rank]:2},slotsUsed:spent&&!focus?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[]});
-   const people=[me,body('foe',{side:'enemy',x:high+roll(2)}),body('ally',{side:'pc',...(shape==='line'?{x:high-6}:{x:high-2,y:row-1})}),body('outside',{side:'enemy',x:high+10})],option=buildCastOptions({...me,focusPointsCurrent:focus?2:0}).find(o=>o.spell.name===doc.name);
+   const people=[me,body('foe',{side:'enemy',x:high+roll(2)}),body('ally',{side:'pc',...(spared?{immunities:[when.spares!]}:{}),...(airborne?{zFt:5}:{}),...(shape==='line'?{x:high-6}:{x:high-2,y:row-1})}),body('outside',{side:'enemy',x:high+10})],option=buildCastOptions({...me,focusPointsCurrent:focus?2:0}).find(o=>o.spell.name===doc.name);
    if(!option)throw Error('the spell cannot be chosen');
    const strike=(owner:string,round:number)=>({encounter,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId:owner,defensiveWindows:true,outcomeWindows:true,nowSeconds:600+6*(round-1)});
    const start=initialCombatantSnapshot(people),request=compiledAreaSpellRequest('cast-'+trial,{actorId:meId,optionKey:option.key,rank:focus?option.defaultRank??option.spell.rank:rank,actionCost:cost},shape==='emanation'?undefined:shape==='line'?{x:6,y:row}:{x:aim,y:row},people,option.spell,strike(meId,1) as never);
@@ -73,37 +76,42 @@ export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
    for(const [is,name] of [[actions<cost,'too few actions'],[far,'too far'],[spent,'nothing left']] as const)if(is)seen.add(name);
    if(cast?.status!=='completed'){if(cast&&show(cast.snapshot.state)!==show(start.state))throw Error('a refused cast changed something');continue;}
    accepted++;
-   const table=result(doc,rank),degree=Math.min(3,degreeOf(natural,natural+bonus,dc)+(traits.includes('incapacitation')&&higher?1:0)),outcome=table.degrees[degree];
+   const table=result(doc,rank,level),degree=Math.min(3,degreeOf(natural,natural+bonus,dc)+(traits.includes('incapacitation')&&higher?1:0)),outcome=table.degrees[degree];
    const total=table.damage.reduce((n,[formula])=>n+formula.split('+').reduce((m,t)=>{const [a,b]=t.split('d').map(Number);return m+(b?a*rolled(b):a);},0),0),dealt=!total||!outcome.half?0:outcome.half===1?Math.max(1,Math.floor(total/2)):total*outcome.half/2;
+   const lingers=!continues?undefined:Math.floor(rank/Number(continues[1]));
    // Bookkeeping by the text alone.
    const asked=new Map<string,string>();
    let state=cast.snapshot.state as Combatant[],round=1,owner=meId,up=true,starts=0,endsSince=0;
    const who=(id:string)=>state.find(c=>c.id===id)!;
    const must=(id:string,moment:Moment)=>{
     const c=who(id);
-    if(!up||!when.on.includes(moment)||id===meId&&(when.apart||shape==='emanation'&&moment==='enter')||when.enemies&&c.side==='pc')return false;
+    if(!up||!when.on.includes(moment)||id===meId&&(when.apart||shape==='emanation'&&moment==='enter')||when.enemies&&c.side==='pc'||spared&&id==='ally')return false;
     const key=!when.once||when.once==='entry'&&moment!=='enter'?undefined:when.once==='turn'?round+owner:String(round);
     if(key&&asked.get(id)===key){seen.add('asked only once');return false;}
     if(key)asked.set(id,key);
     return true;
    };
-   const cleaned=()=>{state=state.map(c=>({...c,currentHp:health,actionsRemaining:3,conditions:[]}));};
+   const cleaned=()=>{state=state.map(c=>({...c,currentHp:health,actionsRemaining:3,conditions:[],compiledEffects:undefined}));};
    const verify=(now:Combatant[],events:readonly {type:string;targetIds:readonly string[];data:Record<string,unknown>}[],expected:readonly string[],text:string)=>{
     const got=events.filter(e=>e.type==='check.degree'&&e.data.aura===entry.sourceId).map(e=>e.targetIds[0]);
-    if(save&&show([...got].sort())!==show([...expected].sort()))throw Error(text+': '+show(got)+' had to save, by the text '+show(expected));
+    if(save&&show([...got].sort())!==show(lingers?[]:[...expected].sort()))throw Error(text+': '+show(got)+' had to save, by the text '+show(expected));
     for(const e of events)if(e.type==='check.degree'&&e.data.aura===entry.sourceId&&(e.data.degree!==labels[degree]||e.data.dc!==dc))throw Error(text+': '+e.data.degree+' against '+e.data.dc);
     for(const c of now){
      const met=expected.filter(id=>id===c.id).length;
-     if(health-c.currentHp!==met*dealt)throw Error(text+': '+labels[degree]+' cost '+c.id+' '+(health-c.currentHp)+' HP, published '+met*dealt);
-     const has=Object.fromEntries(c.conditions.map(x=>[x.name,(x.value??'')+(when.brief?'':'/'+(x.durationRounds??''))])),want=met?Object.fromEntries(Object.entries(outcome.conditions).map(([n,v])=>[n,when.brief?v.split('/')[0]:v])):{};
+     if(health-c.currentHp!==met*(lingers??dealt))throw Error(text+': '+labels[degree]+' cost '+c.id+' '+(health-c.currentHp)+' HP, published '+met*(lingers??dealt));
+     const has=Object.fromEntries(c.conditions.map(x=>[x.name,(x.value??'')+(when.brief?'':'/'+(x.durationRounds??''))])),want=met&&!lingers?Object.fromEntries(Object.entries(outcome.conditions).map(([n,v])=>[n,when.brief?v.split('/')[0]:v])):{};
      if(show(has)!==show(want))throw Error(text+': '+labels[degree]+' gave '+c.id+' '+show(has)+', published '+show(want));
-     if(met){seen.add(labels[degree]);if(when.brief&&want.Slowed&&c.actionsRemaining!==3-Number(want.Slowed))throw Error(text+': Slowed left '+c.actionsRemaining+' actions');}
+     const held=penaltiesOf(c,meId),due=met&&!lingers?(outcome.penalties??[]).map(p=>c.id===meId?p.replace('its own turn','1'):p):[];
+     if(show(held)!==show(due))throw Error(text+': '+labels[degree]+' left '+c.id+' with '+show(held)+', published '+show(due));
+     if(met&&lingers)seen.add('went on');
+     if(met&&!lingers){seen.add(labels[degree]);if(when.brief&&want.Slowed&&c.actionsRemaining!==3-Number(want.Slowed))throw Error(text+': Slowed left '+c.actionsRemaining+' actions');}
     }
    };
    // What the cast itself does.
    for(const c of state.filter(c=>c.id!=='outside')){
     const met=when.initial&&inside(c)&&!(when.apart&&c.id===meId)&&!(when.enemies&&c.side==='pc');
     if(health-c.currentHp!==(met?dealt:0))throw Error('the cast cost '+c.id+' '+(health-c.currentHp)+' HP');
+    if(met)seen.add(labels[degree]);
    }
    if((terrainConcealmentZones(state).length>0)!==when.hides)throw Error(when.hides?'it hides nobody':'it hides creatures');
    const reached=(who(meId).temporaryTerrain??[]).flatMap(z=>z.cells).filter(c=>c.y===row).map(c=>c.x);
@@ -152,6 +160,6 @@ export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
    }
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...(save?labels:[]),'too few actions','nothing left','ran out',...(shape==='burst'?['too far']:[]),...(when.on.includes('enter')?['walked in']:[]),...(when.once?['asked only once']:[]),...(when.sustained?['Sustained','lapsed']:[])];
+ const must=[...(save?labels:[]),'too few actions','nothing left','ran out',...(shape==='burst'?['too far']:[]),...(when.on.includes('enter')?['walked in']:[]),...(when.once?['asked only once']:[]),...(continues?['went on']:[]),...(when.sustained?['Sustained','lapsed']:[])];
  return {trials:ran,accepted,disrupted:0,gaps:failures.length?[]:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures:failures.slice(0,4)};
 }

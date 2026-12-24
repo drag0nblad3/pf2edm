@@ -18,6 +18,8 @@ export interface EffectInvocation {
   readonly occurrenceId: string;
   /** Resolved only by the transaction runner, never request input. */
   readonly inputValue?:number;
+  /** Every amount the same producer recorded, by output name. */
+  readonly inputValues?:Readonly<Record<string,number>>;
 }
 /** Completed declared producers return exactly one of their outcomes.
  * Pending/disrupted results cannot manufacture a completed outcome. */
@@ -91,7 +93,7 @@ function withInput(v:EffectInvocation,results:ReadonlyMap<string,OutcomeState>):
  const prior=results.get(dependencyOccurrence(v,producer,target));
  const value=prior?.values?.[read.output];
  if(prior?.status!=='completed'||typeof value!=='number'||!Number.isSafeInteger(value)||value<0)throw Error('Missing prior native numeric output');
- return {...v,inputValue:value};
+ return {...v,inputValue:value,inputValues:prior.values};
 }
 function recipientOutput<S>(handler:EffectHandler<S>,v:EffectInvocation,value:unknown):readonly string[]|undefined{
  if(!handler.recipientOutput){if(value!==undefined)throw Error('Unexpected recipient output');return;}

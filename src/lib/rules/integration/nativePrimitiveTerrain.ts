@@ -6,7 +6,7 @@ import type {MutationPort} from '../core/transactions';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {footprintCells} from '../combat/gridGeometry';
 import {boundSpellArea} from '../imports/compiledSpellAreas';
-import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainPolicy} from './temporaryBattlefieldTerrain';
+import {contactDamage,adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainPolicy} from './temporaryBattlefieldTerrain';
 
 export const NATIVE_TERRAIN_CHANGE='primitive.native-terrain';
 export interface NativeTerrainReview {ordinaryTargetTerrain:true;ordinaryAreaTerrain?:true}
@@ -25,7 +25,7 @@ function contactPolicy(d:Record<string,unknown>):TemporaryTerrainPolicy|undefine
  const c=d.contact,area=isRecord(c)&&exact(c,['entry','rank'])&&typeof c.entry==='string'&&typeof c.rank==='number'?boundSpellArea({entry:c.entry,rank:c.rank}):undefined;
  if(!area||!exact(d,['anchor','difficult','contact','duration',...(area.data.concealment?['concealment']:[])])||d.anchor!=='cast-area'||d.difficult!==(area.data.difficult===true)||area.data.concealment&&d.concealment!==true||
   !equalJson(json(d.duration),{...(area.data.sustained?{sustained:true}:{}),value:area.data.rounds,unit:'round'}))return;
- return {anchor:'cast-area',difficult:d.difficult===true,...(area.data.concealment?{concealment:true as const}:{}),contact:{entry:(c as {entry:string}).entry,rank:(c as {rank:number}).rank},duration:{value:area.data.rounds,unit:'round'},...(area.data.sustained?{sustained:true as const}:{})};
+ return {anchor:'cast-area',difficult:d.difficult===true,...(area.data.concealment?{concealment:true as const}:{}),contact:{entry:(c as {entry:string}).entry,rank:(c as {rank:number}).rank},...(contactDamage(area)?{damage:contactDamage(area)}:{}),duration:{value:area.data.rounds,unit:'round'},...(area.data.sustained?{sustained:true as const}:{})};
 }
 function policy(d:unknown):TemporaryTerrainPolicy|undefined{
  if(isRecord(d)&&d.contact!==undefined)return contactPolicy(d);

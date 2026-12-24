@@ -63,8 +63,17 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||(hit.tg??'')!==row.targetText||hit.rm!==('legacy' in row&&row.legacy===true?0:1))return spell;
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
-export function primitiveAreaEnemiesOnly(spell:SpellEntry):boolean{
- return spell.ruleStatus!=='custom'&&programs.records.some(r=>r.areaRecipients==='enemies'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook);
+/** Whom an area leaves out although they stand in it. */
+export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean}{
+ const row=spell.ruleStatus==='custom'?undefined:programs.records.find(r=>(r.areaRecipients==='enemies'||r.areaGroundedOnly===true)&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook);
+ return {enemiesOnly:row?.areaRecipients==='enemies',groundedOnly:row?.areaGroundedOnly===true};
+}
+type SizedRow={readonly baseRank:number;readonly rangeFt:number;readonly area:{readonly type:string;readonly value:number};readonly areaHeightening?:{readonly rank:number;readonly value:number}|{readonly every:number;readonly by:number}};
+/** How wide the area is at a rank, and how far it reaches: a burst is placed at
+ * the spell's own range, and every other shape starts at the caster. */
+export function primitiveAreaSize(row:SizedRow,rank:number):{rangeFt:number;value:number}{
+ const h=row.areaHeightening,value=!h?row.area.value:'every' in h?row.area.value+Math.floor(Math.max(0,rank-row.baseRank)/h.every)*h.by:rank>=h.rank?h.value:row.area.value;
+ return {value,rangeFt:!h||row.area.type==='burst'?row.rangeFt:value};
 }
 type ChoiceSpell=Pick<SpellEntry,'name'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'|'actions'|'compiledEffect'>>;
 function actionTargetsRow(spell:ChoiceSpell){
@@ -237,12 +246,18 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
     table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing,...dependency});
    }
   }
-  if(row.areaRecipients==='enemies'){
+  // One amount for each type, when the damage is of several.
+  const several=isRecord(steps[row.areaTerrain?1:0])?(steps[row.areaTerrain?1:0] as {input?:{formulas?:string[]}}).input?.formulas:undefined;
+  if(several){
+   const types=(branch.input.branches as Record<string,{input?:{types?:string[]}}[]>).failure.find(l=>l.input?.types)?.input?.types;
+   if(types?.length!==several.length)return spell;
+   spell={...spell,damageFormula:several[0],damageType:types[0],damageComponents:several.map((formula,i)=>({formula,type:types[i]}))};
+  }else if(row.areaRecipients==='enemies'){
    const roll=steps[0],leaf=(branch.input.branches.failure as unknown[])[0];
    if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
    spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
   }
-  return {...spell,...(textualCone?{targetType:'aoeCone' as const}:{}),rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+  return {...spell,...(textualCone?{targetType:'aoeCone' as const}:{}),rangeFt:primitiveAreaSize({...row,area},rank).rangeFt,areaRadiusFt:primitiveAreaSize({...row,area},rank).value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
  }
  if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly&&!row.allDegreeImmunity&&!hasPrimitiveTimedPenalty(steps))return row.manualFollowups?.length?{...spell,description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:spell;
  if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
@@ -280,5 +295,5 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
  }
  if(row.allDegreeImmunity&&!saveImmunity)return spell;
- return {...spell,manualOnly:false,saveOutcomes:table,...(saveImmunity?{saveImmunity}:{}),...(row.areaConditionOnly&&area?{rangeFt:row.areaHeightening&&rank>=row.areaHeightening.rank?row.areaHeightening.value:row.rangeFt,areaRadiusFt:row.areaHeightening&&rank>=row.areaHeightening.rank?row.areaHeightening.value:area.value}:{}),...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+ return {...spell,manualOnly:false,saveOutcomes:table,...(saveImmunity?{saveImmunity}:{}),...(row.areaConditionOnly&&area?{rangeFt:primitiveAreaSize({...row,area},rank).rangeFt,areaRadiusFt:primitiveAreaSize({...row,area},rank).value}:{}),...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }

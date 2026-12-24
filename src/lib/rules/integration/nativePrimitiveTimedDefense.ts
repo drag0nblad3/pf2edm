@@ -14,7 +14,7 @@ const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid timed defense e
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 export interface NativeTimedDefenseReview {ordinaryTimedDefense:true}
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
-function definition(source:RuleSource,effect:EffectDefinition):CompiledEffectDefinition|undefined{
+export function timedDefenseDefinition(source:RuleSource,effect:EffectDefinition):CompiledEffectDefinition|undefined{
  const d=effect.data;
  const nextRecipientStart=d.nextRecipientStart===true;
  if(!exact(d,['recipient','defenses',nextRecipientStart?'nextRecipientStart':'rounds'])||d.recipient!=='recipient'||!Array.isArray(d.defenses)||!d.defenses.length||d.defenses.length>8||!nextRecipientStart&&(typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600))return;
@@ -27,7 +27,7 @@ function definition(source:RuleSource,effect:EffectDefinition):CompiledEffectDef
  * ownership, stacking, expiry and checkpoint validation. */
 export function nativePrimitiveTimedDefense(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string;nowSeconds?:number},finishPaidArea=false):{contract:PrimitiveNativeContract<Combatant[],NativeTimedDefenseReview>;mutate:MutationPort<Combatant[]>}{
  function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string,rootId:string,settling=false){
-  const def=definition(action.source,effect);
+  const def=timedDefenseDefinition(action.source,effect);
   if(def&&finishPaidArea&&settling&&state.find(a=>a.id===recipientId)?.defeated)return [...state];
   if(!def||!eligible(state,originId,recipientId,action.source))throw Error('Unbound timed defense recipient');
   return applyLiveCompiledEffect(state,def,{...persistentPrimitiveApplication(action,rootId,recipientId,applicationId),originId,recipientId,...clock,independentPenalty:finishPaidArea,allowDefeatedOrigin:finishPaidArea&&settling});
@@ -46,7 +46,7 @@ export function nativePrimitiveTimedDefense(lookup:(id:string)=>ActionDefinition
   }
  },bind(op,review,authority){
   const effect={id:op.id,type,data:op.data};
-  if(!authority.ordinaryTimedDefense||!definition(review.action.source,effect))return {ok:false,reason:'Unsupported native timed defense grant'};
+  if(!authority.ordinaryTimedDefense||!timedDefenseDefinition(review.action.source,effect))return {ok:false,reason:'Unsupported native timed defense grant'};
   return {ok:true,data:op.data};
  }},mutate(state,change){
   const d=change.data;

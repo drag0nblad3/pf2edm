@@ -28,7 +28,7 @@ export function chosenEffect(d:CompiledEffectDefinition,key:string|undefined):Co
 }
 /** What the caster picks from, as the cast asks it. */
 export const effectChoices=(d:CompiledEffectDefinition|undefined):{key:string;sourceLabel:string}[]|undefined=>d?.choices?.map(c=>({key:c.key,sourceLabel:c.label}));
-export type EffectActivation=DurationBindingContext&{id:string};
+export type EffectActivation=DurationBindingContext&{id:string;readonly offTurn?:true};
 interface AppliedModifier {id:string;groupId:string;recipientId:string;source:RuleSource;member:Extract<CompiledMember,{kind:'modifier'}>}
 interface AppliedCondition {recipientId:string;condition:ConditionEffect}
 export interface AuraChildOwnership {groupId:string;sourceId:string;referenceId:string}
@@ -149,7 +149,9 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
 }
 export function bindCompiledDuration(template:CompiledDuration,activation:EffectActivation):EffectDuration{
  if(!validId(activation.id))throw Error('Invalid effect application identity');
- if(activation.clock.kind==='combat'&&activation.clock.turnOwnerId!==activation.originId)throw Error('Origin-turn activation not supported');
+ // Outside its origin's turn only what counts turn starts yet to come has an end that is certain.
+ const starts=template.kind==='origin-start-or-elapsed'||template.kind==='next-turn-boundary'&&template.subject==='recipient'&&template.boundary==='start';
+ if(activation.clock.kind==='combat'&&activation.clock.turnOwnerId!==activation.originId&&!(activation.offTurn&&starts))throw Error('Origin-turn activation not supported');
  if(!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(template.kind))throw Error('Unsupported compiled duration');
  return bindDurationTemplate(template,activation);
 }

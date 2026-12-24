@@ -14,7 +14,8 @@ export interface Program {
   area?: { type: string; value: number; };
   areaBreathingOnly?: boolean;
   areaConditionOnly?: boolean;
-  areaHeightening?: { rank: number; value: number; };
+  areaGroundedOnly?: boolean;
+  areaHeightening?: { rank: number; value: number; } | { every: number; by: number; };
   areaLivingOnly?: boolean;
   areaRecipients?: string;
   areaTerrain?: boolean;
