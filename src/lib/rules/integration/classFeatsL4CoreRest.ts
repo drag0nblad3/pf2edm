@@ -99,26 +99,6 @@ export function ritualResearcherCircumstanceBonus(actor: Combatant): number {
   return ownsCoreRestFeat(actor, 'ritualResearcher') ? 2 : 0;
 }
 
-export function resolveBestialSnarling(
-  state: readonly Combatant[],
-  actorId: string,
-  targetId: string,
-  skillModifier: number,
-  naturalRoll: number,
-): { state: Combatant[]; degree: DegreeOfSuccess } | undefined {
-  const actor = state.find((c) => c.id === actorId);
-  const target = state.find((c) => c.id === targetId);
-  if (!actor || !target || target.defeated || creatureDistanceFt(actor, target) > 30 || !ownsCoreRestFeat(actor, 'bestialSnarling')) return undefined;
-  const debit = planCombatActionDebit(state, actorId, 1);
-  if (!debit) return undefined;
-  const degree = evaluateCheckDegree(naturalRoll, naturalRoll + skillModifier, 10 + target.saves.will);
-  let next = applyCombatActionDebit(state, debit);
-  if (degree === 'criticalSuccess' || degree === 'success') {
-    next = settleCombatConditionGrants(next, targetId, [{ name: 'Frightened', value: degree === 'criticalSuccess' ? 2 : 1 }], { sourceId: CORE_REST_FEAT_SPECS.bestialSnarling.id, applicationId: `bs:${actorId}:${targetId}` });
-  }
-  return { state: next, degree };
-}
-
 // --- Champion ---
 export function acceleratingTouchSpeedBonusFt(actor: Combatant): number {
   return ownsCoreRestFeat(actor, 'acceleratingTouch') ? 10 : 0;
@@ -141,11 +121,6 @@ export function snareSpecialistDailySnares(actor: Combatant, craftingProfRank: n
 }
 
 // --- Rogue ---
-export function predictableCheckBonus(actor: Combatant, degree: DegreeOfSuccess): number {
-  if (!ownsCoreRestFeat(actor, 'predictable')) return 0;
-  return degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0;
-}
-
 export function magicalTricksterSneakAttackAllowed(actor: Combatant, targetOffGuard: boolean): boolean {
   return targetOffGuard && ownsCoreRestFeat(actor, 'magicalTrickster');
 }

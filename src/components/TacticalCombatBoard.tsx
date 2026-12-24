@@ -3,6 +3,7 @@ import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
 import {containedById} from '../lib/rules/effects/internalContainment';
 import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
+import {coverAllyRequest,coverableAllies,l4ClassFeatRequest} from '../lib/rules/integration/l4ClassFeatActions';
 import {aimAreaAbility,drawFlight,heldAreaAbility,type AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
 import {activateAmmunitionRequest,chooseAmmunitionWeapon} from '../lib/rules/integration/ammunitionActivation';
 import {applyCoatingRequest,chooseCoatingTarget} from '../lib/rules/integration/itemCoating';
@@ -701,12 +702,13 @@ function useTacticalBoardController({
   const areaAim=abilityAimDraft?.ability&&areaGeometry&&activeCombatant?aimAreaAbility(combatants,activeCombatant,abilityAimDraft.ability,abilityAimDraft,areaGeometry):undefined;
   const abilityAimPreview=areaAim?{area:{cells:areaAim.cells??new Set<string>()},targets:areaAim.targetIds.map(id=>({id}))}:abilityAimDraft?.aim&&activeCombatant&&turnOwner?
     abilityAimDraft.kind==='breath'?(dragonBreath?planEidolonDragonBreath:planDragonbloodBreath)(combatants,activeCombatant.id,turnOwner.id,round,abilityAimDraft.aim,encounter,tileMap):undefined:undefined;
-  const abilityAimReady=!!abilityAimDraft&&!!activeCombatant&&!!turnOwner&&(abilityAimDraft.kind==='area'?!!areaAim?.choice&&canPay(activeCombatant,areaAim.actions):abilityAimDraft.kind==='breath'?!!abilityAimPreview:!!abilityAimTarget&&!!abilityAimDraft.mode&&!!planPsiBurst(combatants,activeCombatant.id,abilityAimTarget.id,turnOwner.id,round,abilityAimDraft.mode,encounter,tileMap));
+  const abilityAimReady=!!abilityAimDraft&&!!activeCombatant&&!!turnOwner&&(abilityAimDraft.kind==='area'?!!(areaAim?.choice||areaAim?.feat)&&canPay(activeCombatant,areaAim.actions):abilityAimDraft.kind==='breath'?!!abilityAimPreview:!!abilityAimTarget&&!!abilityAimDraft.mode&&!!planPsiBurst(combatants,activeCombatant.id,abilityAimTarget.id,turnOwner.id,round,abilityAimDraft.mode,encounter,tileMap));
   const abilityDraft:BoardActionDraft|undefined=activeCombatant&&abilityAimDraft?{actorId:activeCombatant.id,kind:'ability',label:areaAim?.label??(abilityAimDraft.kind==='breath'?(dragonBreath?'Dragon Breath':'Breath of the Dragon'):'Psi Burst'),actionCost:areaAim?.actions??(abilityAimDraft.kind==='breath'?2:1),aim:areaAim?.around?undefined:abilityAimDraft.aim,resource:areaAim?.usesUp,issue:areaAim?.issue,ready:abilityAimReady&&!interactionBlocked(),targetIds:abilityAimPreview?.targets.map(t=>t.id).filter(id=>combatants.some(c=>c.id===id&&visiblePlanningTarget(activeCombatant,c)))??(abilityAimTarget?[abilityAimTarget.id]:[])}:undefined;
   const confirmAbilityAim=()=>{
     if(!abilityDraft?.ready||!abilityAimDraft)return;
     if(areaAim){
       setAbilityAimDraft(null);
+      if(areaAim.feat){dispatchBoardTransaction(l4ClassFeatRequest('board:class-feat:'+(++pilotSequence.current),activeCombatant!.id,areaAim.feat.actionId,[],{mode:areaAim.feat.mode}),boardStrikeGeometry());return;}
       if(areaAim.choice&&!tryNativeAbility(areaAim.choice))showResultBanner({actorName:activeCombatant!.name,actionName:areaAim.label,headline:'Cannot use '+areaAim.label,detail:'A creature in the area or a reaction is not supported; nothing was spent.',tone:'info'});
       return;
     }
@@ -902,7 +904,18 @@ function useTacticalBoardController({
   /**
    * Dying Recovery Check or Hero Point Stabilize
    */
-  const handleEndTurn=()=>finishTurn();
+  // Covering Stance: "at the end of each of your turns ... choose one ally adjacent to you".
+  const endAfterCover=useRef(false);
+  const handleEndTurn=()=>{
+    const allies=turnOwner?.side==='pc'?coverableAllies(combatantSnapshot.state,turnOwner.id):[];
+    if(!allies.length||interactionBlocked()){finishTurn();return;}
+    setBoardChoice({title:'Covering Stance',text:'Choose one adjacent ally to gain lesser cover until the start of your next turn.',options:[...allies.map(a=>({label:a.name})),{label:'No one'}],onPick:i=>{
+      const ally=allies[i];
+      if(ally&&dispatchBoardTransaction(coverAllyRequest('board:cover:'+(++pilotSequence.current),turnOwner!.id,ally.id),boardStrikeGeometry()))endAfterCover.current=true;
+      else finishTurn();
+    }});
+  };
+  useEffect(()=>{if(endAfterCover.current&&!resolverPending){endAfterCover.current=false;finishTurn();}},[combatantSnapshot]);
   const handleDyingRecovery = (spendHeroPoint: boolean) => {if(activeCombatant?.id===turnOwner?.id)finishTurn(spendHeroPoint?'heroic':'check');};
 
   /**

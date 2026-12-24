@@ -10,9 +10,52 @@ import {TAUNT,tauntIssue} from './guardianActions';
 import {tauntRequest} from './guardianTauntAction';
 import {OVERDRIVE,overdriveIssue} from './inventorOverdrive';
 import {overdriveRequest} from './inventorOverdriveAction';
-type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encounter'|'tileMap'|'lightSources'|'darknessZones'|'storedCombatants'|'setCombatants'|'pushLog'|'round'|'dispatchBoardTransaction'|'pilotSequence'>;
+import {L4_CLASS_FEAT_ACTION_SPECS,l4ActionFeatId,type L4ActionSpec} from './l4ClassFeatActionSpecs';
+import {l4ActionIssue,l4ActionModes,l4ActionNeedsSquare,l4ActionTargets,l4ClassFeatRequest} from './l4ClassFeatActions';
+type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encounter'|'tileMap'|'lightSources'|'darknessZones'|'storedCombatants'|'setCombatants'|'pushLog'|'round'|'dispatchBoardTransaction'|'pilotSequence'|'setBoardChoice'|'startAreaAim'>;
+type Choose=(title:string,labels:readonly string[],onPick:(index:number)=>void)=>void;
+/** Actions from the shared class feat table: ask for every open choice (which
+ * version, whom, how), then dispatch. One legal answer is not a choice. */
+function handleSharedFeatAction(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometry,selectedTarget,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}:Ports):boolean{
+    const name=feat.name.trim().toLowerCase();
+    const specs=L4_CLASS_FEAT_ACTION_SPECS.filter(s=>!s.triggered&&(feat.publishedFeatSourceId?l4ActionFeatId(s)===feat.publishedFeatSourceId:!s.feat&&s.name.toLowerCase()===name));
+    if(!specs.length)return false;
+    const geometry=boardStrikeGeometry(),g=geometry.strike;
+    const choose:Choose=(title,labels,onPick)=>labels.length===1||!setBoardChoice?onPick(0):setBoardChoice({title,options:labels.map(label=>({label})),onPick});
+    const refuse=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:feat.name,detail});
+    const issueFor=(s:L4ActionSpec,targetId?:string)=>l4ActionNeedsSquare(s.id)?undefined:l4ActionIssue(state,actor.id,s.id,targetId,l4ActionModes(state,actor.id,s.id,targetId,g)[0]?.key,g);
+    const targetsFor=(s:L4ActionSpec)=>s.target==='self'?[]:l4ActionTargets(state,actor.id,s.id,g);
+    const cost=(s:L4ActionSpec)=>s.cost??1;
+    const open=specs.filter(s=>cost(s)<=actor.actionsRemaining&&(s.target==='self'?!issueFor(s):targetsFor(s).length>0));
+    if(!open.length){
+      const affordable=specs.find(s=>cost(s)<=actor.actionsRemaining);
+      refuse(!affordable?'Not enough actions.':(affordable.target==='self'?issueFor(affordable):selectedTarget?issueFor(affordable,selectedTarget.id):undefined)??'No legal target.');
+      return true;
+    }
+    choose(feat.name,open.map(s=>s.name+(cost(s)?' ('+'◆'.repeat(cost(s))+')':' (free)')),v=>{
+      const spec=open[v],targets=targetsFor(spec);
+      if(l4ActionNeedsSquare(spec.id)){startAreaAim({kind:'class-feat-burst',actionId:spec.id});return;}
+      const send=(target?:Combatant)=>{
+        const modes=l4ActionModes(state,actor.id,spec.id,target?.id,g);
+        const dispatch=(mode?:string)=>{
+          const issue=l4ActionIssue(state,actor.id,spec.id,target?.id,mode,g);
+          if(issue){refuse(issue);return;}
+          dispatchBoardTransaction(l4ClassFeatRequest('board:class-feat:'+(++pilotSequence.current),actor.id,spec.id,target?[target.id]:[],mode===undefined?undefined:{mode}),geometry);
+        };
+        if(modes.length)choose(feat.name+(target?': '+target.name:''),modes.map(m=>m.label),i=>dispatch(modes[i].key));
+        else dispatch();
+      };
+      if(spec.target==='self'){send();return;}
+      const chosen=targets.find(t=>t.id===selectedTarget?.id);
+      if(chosen)send(chosen);
+      else choose(feat.name+': choose a target',targets.map(t=>t.name),i=>send(targets[i]));
+    });
+    return true;
+}
 /** Keep the board adapter separate from class mechanics and the large action dispatcher. */
-export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Combatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,storedCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}:Ports):boolean {
+export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Combatant,ports:Ports):boolean {
+    if(handleSharedFeatAction(feat,activeCombatant,ports))return true;
+    const {boardStrikeGeometry,selectedTarget,encounter,tileMap,storedCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}=ports;
     if(feat.combatActionKey==='monk_strike'||monkStrikeIds.includes(feat.publishedFeatSourceId??'')){
       if(!selectedTarget)return true;
       const name=feat.name.trim().toLowerCase();

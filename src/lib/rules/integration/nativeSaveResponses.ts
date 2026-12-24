@@ -1,3 +1,4 @@
+import {consumeNextSaveModifiers} from './monsterHunter';
 import {canRecognizeSpell,resolveSpellRecognition,RECOGNIZE_SPELL,type SpellRecognitionContext} from './spellRecognition';
 import {rootMagicSaveBonus,spendRootMagicWard} from '../exploration/rootMagic';
 import {BIT_OF_LUCK_SOURCE,compiledBitOfLuckAvailable,removeCompiledEffect} from '../effects/compiledEffects';
@@ -170,6 +171,11 @@ export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSu
 export function applyNativeSaveResponses(state:readonly Combatant[],targetId:string,context:SaveResponseContext,
  data:Readonly<Record<string,Json>>,enabled:boolean):readonly Combatant[]{
  const bit=data.bitOfLuckSpent,hero=data.heroPointSpent,reaction=data.ancestrySaveReaction,luck=data.ancestrySaveLuck,first=data.ancestryFirstDegree;
+ const spent=data.nextSaveSpentAgainst;
+ if(spent!==undefined){
+  if(typeof spent!=='string')throw Error('Invalid next-save receipt');
+  state=state.map(a=>a.id===targetId?{...a,conditions:consumeNextSaveModifiers(a.conditions,spent)}:a);
+ }
  const root=data.rootMagicSpent;
  if(root!==undefined){
   const target=state.find(a=>a.id===targetId);

@@ -16,13 +16,8 @@ import {
   peafowlStanceFreeStepEligible,
   tranceOfCeleritySpeedBonusFt,
   psiStrikesExtraDamage,
-  resolveViolentUnleash,
-  resolveScatterSwarm,
   elementalDefenseResistance,
-  placeSpellProtectionArray,
-  spellProtectionArrayBonus,
   evolutionExtraSlotRank,
-  resolveLeadingDance,
 } from '../src/lib/rules/integration/classFeatsL4CoreFinish';
 import {
   CORE_REST_FEAT_SPECS,
@@ -30,12 +25,10 @@ import {
   tenaciousToxinsDcBonus,
   ghostWranglerHasGhostTouch,
   ritualResearcherCircumstanceBonus,
-  resolveBestialSnarling,
   acceleratingTouchSpeedBonusFt,
   divineInfusionDamageBonus,
   leshyFamiliarExtraAbilities,
   snareSpecialistDailySnares,
-  predictableCheckBonus,
   magicalTricksterSneakAttackAllowed,
 } from '../src/lib/rules/integration/classFeatsL4CoreRest';
 import { hasCondition } from '../src/lib/rules/combat/conditionState';
@@ -121,8 +114,6 @@ const bard = actor({ className: 'Bard', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.
 assert.equal(inspiringResilienceBonus([bard, undeadAlly], undeadAlly, true), 2);
 assert.equal(ritualResearcherCircumstanceBonus(bard), 2);
 const foe = actor({ id: 'e1', side: 'enemy', className: '', x: 2, y: 1, saves: { fortitude: 8, reflex: 8, will: 8 }, weaknesses: [{ type: 'area', value: 5 }] });
-const bs = resolveBestialSnarling([bard, foe], 'pc1', 'e1', 10, 10)!;
-assert.ok(hasCondition(bs.state[1], 'Frightened'));
 
 // Investigator
 const inv = actor({ className: 'Investigator', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.strategicAssessment), makeFeat(CORE_FINISH_FEAT_SPECS.strategicRepose)] });
@@ -136,32 +127,14 @@ assert.equal(peafowlStanceFreeStepEligible(monk, true), true);
 // Psychic
 const psychic = actor({ className: 'Psychic', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.psiStrikes), makeFeat(CORE_FINISH_FEAT_SPECS.violentUnleash)] });
 assert.deepEqual(psiStrikesExtraDamage(psychic, true), { dice: '1d6', type: 'force' });
-const vu = resolveViolentUnleash([psychic, foe], 'pc1', true, (sides) => (sides === 20 ? 1 : 3))!;
-assert.deepEqual(vu.hitTargetIds, ['e1']);
-assert.equal(vu.damageDice, 2);
-assert.ok(vu.state[1].currentHp < 40);
-
-// Witch
-const witch = actor({ className: 'Witch', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.scatterSwarm)] });
-const sw = resolveScatterSwarm([witch, foe], 'pc1', 'e1', true, () => 1)!;
-assert.equal(sw[1].currentHp, 35);
 
 // Wizard
 const wizard = actor({ className: 'Wizard', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.elementalDefense), makeFeat(CORE_FINISH_FEAT_SPECS.spellProtectionArray)] });
 assert.equal(elementalDefenseResistance(wizard, 2, true), 4);
-const spa = placeSpellProtectionArray([wizard, undeadAlly], 'pc1', 'u1')!;
-assert.equal(spellProtectionArrayBonus(spa, undeadAlly), 1);
 
 // Sorcerer
 const sorc = actor({ className: 'Sorcerer', level: 5, feats: [makeFeat(CORE_FINISH_FEAT_SPECS.divineEvolution)] });
 assert.equal(evolutionExtraSlotRank(sorc, 'divineEvolution'), 3);
-
-// Swashbuckler
-const swash = actor({ className: 'Swashbuckler', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.leadingDance)] });
-const ld = resolveLeadingDance([swash, foe], 'pc1', 'e1', 10, 10)!;
-assert.equal(ld.forcedMoveFt, 5);
-const ldCf = resolveLeadingDance([swash, foe], 'pc1', 'e1', 0, 1)!;
-assert.ok(hasCondition(ldCf.state[0], 'Prone'));
 
 // Core-rest behavioral spot checks
 const alch = actor({ className: 'Alchemist', feats: [makeFeat(CORE_REST_FEAT_SPECS.tenaciousToxins)] });
@@ -172,7 +145,6 @@ assert.equal(divineInfusionDamageBonus(actor({ className: 'Cleric', feats: [make
 assert.equal(leshyFamiliarExtraAbilities(actor({ className: 'Druid', feats: [makeFeat(CORE_REST_FEAT_SPECS.leshyFamiliarSecrets)] })), 1);
 assert.equal(snareSpecialistDailySnares(actor({ className: 'Ranger', feats: [makeFeat(CORE_REST_FEAT_SPECS.snareSpecialist)] }), 4), 4);
 const rogue = actor({ className: 'Rogue', feats: [makeFeat(CORE_REST_FEAT_SPECS.predictable), makeFeat(CORE_REST_FEAT_SPECS.magicalTrickster)] });
-assert.equal(predictableCheckBonus(rogue, 'criticalSuccess'), 2);
 assert.equal(magicalTricksterSneakAttackAllowed(rogue, true), true);
 
 console.log(`Core finish L1-L4 class feats passed (${Object.keys(CORE_FINISH_FEAT_SPECS).length + Object.keys(CORE_REST_FEAT_SPECS).length} feats).`);

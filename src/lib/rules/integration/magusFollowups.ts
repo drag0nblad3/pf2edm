@@ -49,36 +49,6 @@ export function arcaneFistsRemovesLethalPenalty(actor: Combatant): boolean {
 }
 
 // --- Magus's Analysis (L1, 1 action) ---
-export function resolveMagusAnalysis(
-  state: readonly Combatant[],
-  actorId: string,
-  targetId: string,
-  hitTargetThisTurn: boolean,
-): { state: Combatant[]; circumstanceBonus: number; recharged: boolean } | undefined {
-  const actor = state.find((c) => c.id === actorId);
-  const target = state.find((c) => c.id === targetId);
-  if (!actor || !target || target.defeated || target.side === actor.side) return undefined;
-  if (!ownsMagus(actor, MAGUS_FEAT_IDS.magusAnalysis, "Magus's Analysis", 1)) return undefined;
-  const immuneKey = ANALYSIS_IMMUNITY_PREFIX + targetId;
-  if (exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actorId, immuneKey)) return undefined;
-  const debit = planCombatActionDebit(state, actorId, 1);
-  if (!debit) return undefined;
-  const next = applyCombatActionDebit(state, debit).map((c) =>
-    c.id === actorId
-      ? {
-          ...c,
-          spellstrikeSpent: false,
-          sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, immuneKey, {
-            targetId,
-            option: 'immune',
-            duration: { kind: 'daily-preparations', actorId: c.id },
-          }),
-        }
-      : c,
-  );
-  return { state: next, circumstanceBonus: hitTargetThisTurn ? 1 : 0, recharged: true };
-}
-
 // --- Raise a Tome (L1, passive) ---
 export function raiseATomeStats(actor: Combatant, bookRaised: boolean): { acBonus: number; recallBonus: number; hardness: number; maxHp: number; brokenThreshold: number } | undefined {
   if (!ownsMagus(actor, MAGUS_FEAT_IDS.raiseATome, 'Raise a Tome', 1)) return undefined;

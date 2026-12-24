@@ -5,7 +5,7 @@ import {
   TENACIOUS_TOXINS_FEAT_ID,
   type AfflictionDefinition,
 } from '../src/lib/rules/effects/afflictions';
-import { enterThermalNimbus } from '../src/lib/rules/integration/kineticistAuraJunctions';
+import { markThermalNimbus } from '../src/lib/rules/integration/kineticistAuraJunctions';
 import { settleTurnBoundary } from '../src/lib/rules/integration/turnBoundary';
 import { nativePrimitiveHealing } from '../src/lib/rules/integration/nativePrimitiveHealing';
 import { ACCELERATING_TOUCH_SOURCE, l4StatusSpeedModifiers } from '../src/lib/rules/combat/l4StatusSpeedModifiers';
@@ -17,6 +17,10 @@ for (let x = 0; x < 10; x++) {
     tileMap.set(`${x},${y}`, { x, y, terrain: 'open' });
   }
 }
+
+// The stance itself is entered through the shared stance slot.
+const inNimbus = (state: Combatant[], id: string, mode: 'fire' | 'cold') =>
+  markThermalNimbus(state, id, mode).map((c) => (c.id === id ? { ...c, stanceState: { active: { id: 'feats:XJCsa3UbQtsKcqve', effectIds: ['feats:XJCsa3UbQtsKcqve'] } } } : c));
 
 function makeFeat(id: string, name: string, level: number): ImportedFeat {
   return { id, publishedFeatSourceId: id, name, category: 'Class', level, summary: '', ruleStatus: 'resolved' };
@@ -85,7 +89,7 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
 
 // 2. Thermal Nimbus turn-start damage settled via turnBoundary.advanceEncounterTurn
 {
-  const [kin] = enterThermalNimbus([makeActor({ id: 'kin', x: 2, y: 2, level: 4, kineticAuraActive: true })], 'kin', 'fire');
+  const [kin] = inNimbus([makeActor({ id: 'kin', x: 2, y: 2, level: 4, kineticAuraActive: true })], 'kin', 'fire');
   const foe = makeActor({ id: 'foe', side: 'enemy', x: 3, y: 2, currentHp: 20, maxHp: 20, kineticAuraActive: false });
   const next = settleTurnBoundary(
     [kin, foe],

@@ -8,6 +8,15 @@ export function monsterHunterCandidates(actor:Pick<Combatant,'conditions'>,name:
  return actor.conditions.some(c=>c.name===name&&c.vsId===againstId)
    ?[{source:name,type:'circumstance',value:name==='Monster Hunter'?1:2}]:[];
 }
+/** Modifiers to the next saving throw against one creature: Monster Warden and
+ * Predictable!. Both are spent by that save (consumeNextSaveModifiers). */
+export function nextSaveModifiers(actor:Pick<Combatant,'conditions'>,againstId:string|undefined):NumericModifier[]{
+ return [...monsterHunterCandidates(actor,'Monster Warden',againstId),
+  ...actor.conditions.flatMap((c):NumericModifier[]=>againstId&&c.vsId===againstId&&c.nextSaveModifier?[{source:c.name,type:'circumstance',value:c.nextSaveModifier}]:[])];
+}
+export function consumeNextSaveModifiers(conditions:ConditionInstance[],againstId:string):ConditionInstance[]{
+ return consumeMonsterHunterReward(conditions,'Monster Warden',againstId).map(c=>c.vsId===againstId&&c.nextSaveModifier?{...c,nextSaveModifier:undefined}:c);
+}
 /** Roll settlement, not preview or a failed visibility flat check, consumes the reward. */
 export function consumeMonsterHunterReward(conditions:ConditionInstance[],name:MonsterHunterReward,againstId:string):ConditionInstance[]{
  return conditions.filter(c=>!(c.name===name&&c.vsId===againstId));

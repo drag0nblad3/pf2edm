@@ -220,11 +220,11 @@ export function resolveSteelYourself(
     return { ok: false, reason: 'Target must be an ally within your Marshal aura' };
   }
   const tempHp = Math.max(0, marshal.playerAttributes?.cha ?? 0);
-  const withTemp = tempHp > 0 ? grantCombatTemporaryHp(ally, tempHp, 'Steel Yourself!') : ally;
+  const withTemp = tempHp > 0 ? grantCombatTemporaryHp(ally, tempHp, 'Steel Yourself!', undefined, undefined, marshal.id) : ally;
   const filtered = withTemp.conditions.filter((c) => c.name !== 'Steel Yourself!');
   const next = settleCombatConditionList(withTemp, [
     ...filtered,
-    { name: 'Steel Yourself!', sourceId: marshal.id, durationRounds: 1 },
+    { name: 'Steel Yourself!', sourceId: marshal.id, durationRounds: 1, expiresAt: 'start', expiresOnId: marshal.id },
   ]);
   return {
     ok: true,
@@ -256,7 +256,7 @@ export function resolveSnapOutOfItMarshal(
   const eligible = mentalEffects(ally).filter((e) =>
     e.origin.save === 'will' &&
     e.conditions.every((c) => c.durationRounds === undefined || c.durationRounds <= 10));
-  const effect = effectKeyChoice ? eligible.find((e) => e.key === effectKeyChoice) : eligible[0];
+  const effect = eligible.find((e) => e.key === effectKeyChoice);
   if (!effect) {
     return { ok: false, reason: 'No eligible mental Will-save effect (duration ≤ 1 minute) on target ally' };
   }
@@ -302,7 +302,7 @@ export function resolvePushBackTheDead(
   const filtered = ally.conditions.filter((c) => c.name !== 'Push Back the Dead!');
   const next = settleCombatConditionList(ally, [
     ...filtered,
-    { name: 'Push Back the Dead!', value: resistance, sourceId: marshal.id, durationRounds: 1 },
+    { name: 'Push Back the Dead!', value: resistance, sourceId: marshal.id },
   ]);
   return {
     ok: true,

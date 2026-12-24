@@ -65,6 +65,7 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           const degree=event.data.degree as DegreeOfSuccess;
           pushLog({actorName:a.name,side:a.side,action:'Recall Knowledge (Secret)',detail:'Studies '+t.name+' ('+String(event.data.skill)+').',isSecret:true,degree});
         }
+        if(event.data.kind==='class-feat'&&a){const secret=event.data.secret===true,degree=event.data.degree as DegreeOfSuccess|undefined,detail=String(event.data.detail);pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:secret?'The result is secret.':detail,...(secret?{isSecret:true,gmDetail:detail+(degree?' — '+degreeLabel(degree):'')}:degree?{degree}:{})});}
         if(event.data.kind==='movement-skill'&&a){const degree=event.data.degree as DegreeOfSuccess;pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.total)+' vs DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});}
         if(event.data.kind==='movement-secret'&&a){pushLog({actorName:a.name,side:a.side,action:'Sneak (Secret)',detail:'Moves carefully, hoping to stay unseen.',isSecret:true,gmDetail:JSON.stringify(event.data.rows)});}
         if(event.actionId==='movement:entry-consequence'&&a){

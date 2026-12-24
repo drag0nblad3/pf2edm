@@ -153,6 +153,7 @@ export type ConditionName =
   | 'Avowed Insight'
   | 'Monster Hunter'
   | 'Monster Warden'
+  | 'Predictable!'
   | 'Gravity Weapon'
   | 'Magic Hide'
   | 'Thermal Stasis'
@@ -250,6 +251,8 @@ export interface ConditionInstance {
   afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** A circumstance modifier to the next save against `vsId`, spent by that save. */
+  nextSaveModifier?: number;
   /** Authoritative effect traits owned by this condition application (e.g., emotion, fear). */
   effectTraits?: readonly string[];
   /** A reviewed status penalty to land Speed, owned by this exact condition grant. */

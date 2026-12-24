@@ -154,6 +154,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         facts['trait.canProduceRequiredSound']=!!a&&!cannotAct(a);
       }
       if(typeof r.choices?.mode==='string')facts['l4.mode']=r.choices.mode;
+      if(a?.psychicPsyche?.activeTurns===2&&a.psychicPsyche.unleashedAtActions===a.actionsRemaining)facts['l4.afterUnleash']=true;
     }
     if(wornUseActionIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='auditory')){const user=actorFor(state,r.actorId);facts['trait.canProduceRequiredSound']=!!user&&!cannotAct(user);}
     if(d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM||d.id===CRASH_AGAINST_ME){
