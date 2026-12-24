@@ -78,7 +78,7 @@ import {WISP_FEED} from './wispAbilities';
 import {WISP_DARK} from './wispVisibility';
 import {pairedActivityIds, pairedActionId} from './pairedActivities';
 import {STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE} from './atomicStrike';
-import {strikeVariantIds} from './strikeVariants';
+import {RESTORATIVE_STRIKE,strikeVariantIds} from './strikeVariants';
 import {BESPELL_STRIKES} from './bespellStrikes';
 import {finisherIds,RETREATING_FINISHER,retreatStepChoice} from './swashbucklerFinishers';
 import {openingMoveProfile, openingMoveDestination} from './gunslingerOpeningMove';
@@ -346,7 +346,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.sharedAllyId!==undefined){
-        if(d.id===STRIKE&&typeof r.choices.sharedAllyId==='string')facts['strike.sharedAllyId']=r.choices.sharedAllyId;
+        if((d.id===STRIKE||d.id===RESTORATIVE_STRIKE)&&typeof r.choices.sharedAllyId==='string')facts['strike.sharedAllyId']=r.choices.sharedAllyId;
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.pressMove!==undefined){

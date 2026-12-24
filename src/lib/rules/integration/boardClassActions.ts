@@ -1,6 +1,6 @@
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
-import {strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
+import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
 import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
 import {curseboundProblem} from '../../oracleClass';
 import {applicablePoisons,applyPoisonIssue,applyPoisonRequest,poisonableWeapons,POISON_WEAPON,SIMPLE_POISON,simplePoisonsLeft} from './injuryPoison';
@@ -151,7 +151,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',snowdrift_spell:'snowdrift',in_tune:'in-tune'};
+const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike'};
 export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
@@ -231,10 +231,16 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         dispatchBoardTransaction(desperatePrayerRequest('board:desperate-prayer:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
-    {const variant=key?strikeVariantByKey(key):undefined;if(variant){
+    // Restorative Strike heals first (chosen like a spellshape below), then makes its Strike.
+    {const variant=key?strikeVariantByKey(key):undefined;if(variant&&(variant.id!==RESTORATIVE_STRIKE||hasCondition(activeCombatant,'Restorative Strike'))){
       const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId;
       const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false).allowed):[];
-      const strike=(w:WeaponAttack)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:'+key+':'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id),boardStrikeGeometry());};
+      const go=(w:WeaponAttack,ally?:string)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:'+key+':'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally),boardStrikeGeometry());};
+      const strike=(w:WeaponAttack)=>{
+        const allies=variant.id===RESTORATIVE_STRIKE&&selectedTarget?restorativeAllies(combatants,activeCombatant,selectedTarget):[];
+        if(!allies.length||!setBoardChoice){go(w);return;}
+        setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)'})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});
+      };
       if(!weapons.length){setAdjNote(variant.source.name+': '+(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');setShowAdjudicate(true);}
       else if(weapons.length===1||!setBoardChoice)strike(weapons[0]);
       else setBoardChoice({title:variant.source.name,text:'Choose the weapon for this Strike.',options:weapons.map(w=>({label:w.name})),onPick:i=>strike(weapons[i])});

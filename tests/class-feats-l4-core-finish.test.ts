@@ -159,7 +159,7 @@ assert.equal(magicalTricksterSneakAttackAllowed(rogue, true), true);
   const spent={...divine,daily:cast.resources.daily};
   assert.ok(extras(spent).every(o=>!o.usable),'Heal and Harm share the one slot');
   assert.equal(planCastResources(spent,{actorId:divine.id,optionKey:extras(divine)[1].key,rank:top}).ok,false);
-  assert.ok(extras({...spent,daily:refreshDailyResources(spent,1)}).every(o=>o.usable),'daily preparations restore it');
+  assert.ok(extras({...spent,daily:refreshDailyResources(spent,spent.daily)}).every(o=>o.usable),'daily preparations restore it');
 
   const druid=own(buildCharacterSheetFromDraft(createRecommendedDraft('Druid',4)),'Elemental Summons','feats:011wnYpjIwCEzFtl');
   const swaps=slotReplacements(druid);

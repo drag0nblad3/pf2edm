@@ -4,7 +4,7 @@ import { initializeCombatants } from '../src/lib/combatEngine';
 import { searchCreatures, instantiateCreature } from '../src/lib/bestiary';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 import { buildCastOptions } from '../src/lib/spellcasting';
-import { initialCombatantSnapshot } from '../src/lib/rules/integration/basicCombatActions';
+import { dispatchCombatAction, initialCombatantSnapshot } from '../src/lib/rules/integration/basicCombatActions';
 import {
   shapedSaveSpellRequest,
   executeDirectSaveSpell,
@@ -25,6 +25,7 @@ import { compiledAllySpellRequest, compiledEffectSpellRequest, executeCompiledEf
 import { withSpellshape } from '../src/lib/rules/integration/compiledSpellRequests';
 import { divineInfusionDamage } from '../src/lib/rules/integration/spellshapeRiders';
 import { combatTerrainRoster, validateCombatTerrainHistory } from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import { RESTORATIVE_STRIKE, restorativeAllies, strikeVariant, strikeVariantRequest } from '../src/lib/rules/integration/strikeVariants';
 import { curseboundValue } from '../src/lib/oracleClass';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
 import type { CombatEncounterData, Combatant, ImportedFeat, SpellEntry } from '../src/types/pf2e';
@@ -223,6 +224,39 @@ function makeEncounter(): CombatEncounterData {
     assert.deepEqual(divineInfusionDamage(healed, { ...melee, isRanged: true }), [], 'only melee weapons and unarmed attacks');
     assert.ok(!('status' in cast('Harm', friends[0].id)), 'Harm does not restore a living creature');
     assert.ok(!('status' in cast('Heal', friends[0].id, state.map((a) => (a.id === caster.id ? { ...a, feats: [] } : a)))), 'the feat is required');
+  }
+
+  // Restorative Strike: a 1-action Heal on yourself without manipulate, then a melee Strike whose hit heals a second creature.
+  {
+    const { caster, friends, state: opening, g, pick } = setup('Cleric', 'Restorative Strike', 'divine', [{ x: 2, y: 2 }]);
+    const state = opening.map((a) => (a.id === caster.id ? { ...a, currentHp: 5, playerSpecials: ['Deity: Iomedae'] } : a.id === friends[0].id ? { ...a, currentHp: 5 } : a.id === 'wolf-1' ? { ...a, x: caster.x + 1, y: caster.y, ac: 5 } : a))
+      .map((a) => (a.id === friends[0].id ? { ...a, x: caster.x + 2, y: caster.y } : a));
+    const cast = (target: string, from = state, actionCost: 1 | 2 = 1) => {
+      const request = withSpellshape(compiledEffectSpellRequest('restore', { actorId: caster.id, optionKey: pick('Heal').key, rank: 1, actionCost }, target), 'restorative-strike');
+      const start = initialCombatantSnapshot(from);
+      const preview = previewCompiledEffectSpell(start, request, g);
+      return preview.allowed ? executeCompiledEffectSpell(start, request, 0, g, { next: () => 0.4 }) : preview;
+    };
+    assert.ok(!shapeSpell({ ...pick('Heal').spell, traits: ['healing', 'manipulate'] }, 'restorative-strike', 1)!.traits!.includes('manipulate'));
+    assert.ok(!('status' in cast(friends[0].id)), 'the spell heals the cleric');
+    assert.ok(!('status' in cast(caster.id, state, 2)), 'only the 1-action form');
+    assert.ok(!('status' in cast(caster.id, state.filter((a) => a.side === 'pc'))), 'a foe must be in reach');
+    const healed = cast(caster.id);
+    assert.ok('status' in healed && healed.status === 'completed', JSON.stringify(healed).slice(0, 400));
+    const after = healed.snapshot.state.find((a) => a.id === caster.id)!, gained = after.currentHp - 5;
+    assert.equal(after.actionsRemaining, 2, 'the healing costs one action');
+    assert.equal(after.conditions.find((c) => c.name === 'Restorative Strike')?.value, gained);
+    const weapon = after.weapons.find((w) => !w.isRanged && w.traits.includes('unarmed')) ?? after.weapons.find((w) => !w.isRanged)!, foe = healed.snapshot.state.find((a) => a.id === 'wolf-1')!;
+    assert.deepEqual(restorativeAllies(healed.snapshot.state, after, foe).map((a) => a.id), [friends[0].id]);
+    const strike = dispatchCombatAction(healed.snapshot, strikeVariantRequest('restore-hit', caster.id, RESTORATIVE_STRIKE, 'wolf-1', weapon.id, friends[0].id), healed.snapshot.revision, { encounter: g.encounter, tileMap: g.tileMap, strike: g }, { next: () => 0.8 });
+    assert.ok(strike.route.route === 'resolver' && strike.route.result.status === 'completed', JSON.stringify('result' in strike.route && 'issues' in strike.route.result ? strike.route.result.issues : strike.route).slice(0, 600));
+    const end = strike.snapshot.state;
+    assert.equal(end.find((a) => a.id === friends[0].id)!.currentHp, 5 + gained, 'the hit heals the chosen creature by the same amount');
+    assert.ok(!end.find((a) => a.id === caster.id)!.conditions.some((c) => c.name === 'Restorative Strike'), 'the Strike uses it up');
+    const row = strikeVariant(RESTORATIVE_STRIKE)!;
+    assert.equal(row.attackModifiers!(after, foe, { ...weapon, name: 'Longsword', traits: [], baseItem: 'longsword' } as never).length, 1, 'Iomedae favors the longsword');
+    assert.equal(row.attackModifiers!(after, foe, { ...weapon, name: 'Fist', traits: ['Unarmed'] }).length, 0);
+    assert.ok(row.issue(caster, foe, weapon)!.includes('Heal yourself'));
   }
 
   // Snowdrift Spell: the chosen creature's square and those around it become difficult terrain.

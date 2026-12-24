@@ -1,6 +1,7 @@
 import type {Combatant,ConditionInstance,SpellEntry,WeaponAttack} from '../../../types/pf2e';
 import type {ActionRequest,Json,RuleEvent,StateChange} from '../core/contracts';
 import {vitalityEffectMode} from '../../spellEffects';
+import {weaponReady} from '../../playerRules';
 import {isAirborne} from '../combat/groundContact';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
@@ -28,10 +29,16 @@ const healed=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undefi
  const polarity=spell?.publishedSpellSourceId===HEAL_SOURCE?'vitality' as const:spell?.publishedSpellSourceId===HARM_SOURCE?'void' as const:undefined;
  return caster&&target&&polarity&&vitalityEffectMode(polarity,target,target.side===caster.side)==='heal'?{target,polarity}:undefined;
 };
+/** Restorative Strike: a melee weapon that can reach some foe right after the healing. */
+const meleeFoe=(state:readonly Combatant[],caster:Combatant)=>state.some(t=>t.side!==caster.side&&!t.defeated&&caster.weapons.some(w=>!w.isRanged&&weaponReady(caster,w)&&creatureDistanceFt(caster,t)<=Math.max(5,w.reachFt??5)));
 /** Why this cast's creatures don't suit the shape. */
 export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry):string|undefined{
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice),caster=alive(state,request.actorId);
  if(kind==='divine-infusion')return healed(state,request.actorId,spell,request.targetIds)?undefined:'Divine Infusion needs a Heal or Harm that restores Hit Points to a single creature';
+ if(kind==='restorative-strike'){
+  if(healed(state,request.actorId,spell,request.targetIds)?.target.id!==request.actorId)return 'Restorative Strike heals yourself';
+  return caster&&meleeFoe(state,caster)?undefined:'Restorative Strike needs a foe within reach of a melee attack';
+ }
  if(kind==='snowdrift')return snowdriftTargets(state,request.targetIds).some(a=>a.id===spellshapeCreatureId(choice))?undefined:'Choose a creature on the ground that the spell affects for Snowdrift Spell';
  if(kind==='in-tune')return caster&&inTuneOrigin(state,caster,choice)?undefined:'In Tune needs a willing ally within 60 feet';
 }
@@ -49,13 +56,17 @@ const affected=(events:readonly RuleEvent[],id:string)=>{
   !mine.some(e=>e.data.immune===true||e.id.includes(':target-flat')&&e.data.success===false);
 };
 /** `before` is the state the spell was cast in, so a creature the spell dropped still counts as affected. */
-export function planSpellshapeRiders(before:readonly Combatant[],request:ActionRequest,spell:SpellEntry,rank:number,events:readonly RuleEvent[],g:StrikeGeometry):StateChange[]{
+export function planSpellshapeRiders(before:readonly Combatant[],request:ActionRequest,spell:SpellEntry,rank:number,events:readonly RuleEvent[],g:StrikeGeometry,changes:readonly StateChange[]=[]):StateChange[]{
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice);
  if(!kind)return [];
  const change=(entityId:string,data:StateChange['data']):StateChange=>({id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId,source:spellshapeSource(kind),data});
  if(kind==='divine-infusion'){
   const done=healed(before,request.actorId,spell,request.targetIds);
   return done?[change(done.target.id,{kind,dice:rank>=8?3:rank>=5?2:1,damageType:done.polarity})]:[];
+ }
+ if(kind==='restorative-strike'){
+  const done=healed(before,request.actorId,spell,request.targetIds),amount=changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===request.actorId)?.data.amount;
+  return done&&typeof amount==='number'&&amount>0?[change(request.actorId,{kind,amount,damageType:done.polarity})]:[];
  }
  if(kind==='snowdrift'){
   const grant=affected(events,spellshapeCreatureId(choice)!)?snow(before,request,g):undefined;
@@ -77,6 +88,11 @@ export function applySpellshapeRider(state:readonly Combatant[],change:StateChan
   const grant=data.terrainGrant as unknown as TemporaryTerrainGrant;
   if(change.entityId!==request.actorId||!grant||grant.originId!==request.actorId)throw Error('Invalid Snowdrift Spell snow');
   return grantCombatTerrain(state,g.encounter,grant);
+ }
+ if(kind==='restorative-strike'){
+  if(change.entityId!==request.actorId||typeof data.amount!=='number'||!['vitality','void'].includes(String(data.damageType)))throw Error('Invalid Restorative Strike');
+  const ready:ConditionInstance={name:'Restorative Strike',value:data.amount,damageType:String(data.damageType),sourceId:request.actorId,applicationId:change.id,firstActionWindow:{phase:'active',condition:'Restorative Strike'}};
+  return state.map(a=>a.id!==request.actorId?a:{...a,conditions:[...a.conditions.filter(c=>c.name!=='Restorative Strike'),ready]});
  }
  if(kind!=='divine-infusion'||!request.targetIds.includes(change.entityId)||![1,2,3].includes(Number(data.dice))||typeof data.damageType!=='string')throw Error('Invalid spellshape rider');
  const mark:ConditionInstance={name:'Divine Infusion',value:Number(data.dice),damageType:data.damageType,sourceId:request.actorId,durationRounds:g.turnOwnerId===change.entityId?2:1,expiresAt:'end',expiresOnId:change.entityId};

@@ -69,6 +69,7 @@ export type ConditionName =
   | 'Sympathetic Strike'
   | 'Bespelled Strikes'
   | 'Divine Infusion'
+  | 'Restorative Strike'
   | 'Extravagant Parry'
   | 'Antagonized'
   | 'Meddling Futures'

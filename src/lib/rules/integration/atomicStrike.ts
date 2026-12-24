@@ -11,7 +11,8 @@ import {planPropertyRuneCriticalEffects,propertyRuneDamageSource,ownsCorrosiveSh
 import {weaponRuneGrants} from './propertyRuneCatalog';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
-import {strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
+import {VITALITY_RIDER} from './vitalityRiders';
+import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
 import {bespellStrikeDamage} from './bespellStrikes';
 import {divineInfusionDamage} from './spellshapeRiders';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
@@ -551,6 +552,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(hit&&devisedForStrike(attacker,targetId,original)!==undefined&&ownsSharedStratagem(attacker)){
    const allyId=sharedStratagemAlly(working,attacker,target,plan.sharedAllyId);
    if(allyId)append('strike.shared-stratagem',allyId,{targetId,investigatorId:attacker.id});
+ }
+ // Restorative Strike: a hit also heals a second willing creature beside the target by the spell's amount.
+ if(hit&&instance.actionId===RESTORATIVE_STRIKE&&plan.sharedAllyId){
+   const spent=attacker.conditions.find(c=>c.name==='Restorative Strike'),ally=restorativeAllies(working,attacker,target).find(a=>a.id===plan.sharedAllyId);
+   if(spent?.value&&ally)append(VITALITY_RIDER,attacker.id,{kind:'restorative-strike',recipientId:ally.id,amount:spent.value,healingPolarity:spent.damageType!});
  }
  // Strategic Assessment: the first stratagem hit on a creature reveals one fact.
  if(hit&&devisedForStrike(attacker,targetId,original)!==undefined){const c=planStrategicAssessment(instance.id+':strategic-assessment',attacker,target,roll);if(c){working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}}
