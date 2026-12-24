@@ -11,7 +11,7 @@ import {resolveSpellEntry} from '../../pf2eCompendium';
 import {ENEMY_SAVE_PREPARED_PREFIX,ENEMY_SAVE_INNATE_PREFIX} from './publishedEnemySaveSpells';
 import {abilityResourceIssue,spendAbilityResource,type AbilityFrequency} from './abilityResources';
 import {resolveCastVariant} from './spellCastVariants';
-import {allowsPrimitiveSpellEffectChoice,requiresPrimitiveCastChoice,primitiveCastChoices,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
+import {allowsPrimitiveSpellEffectChoice,requiresPrimitiveCastChoice,primitiveCastChoices,primitiveCastChoiceOptional,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 
 export const preparedCastPrefix='published-prepared:';
 const poolPrefix='monster-cast:pool:';
@@ -72,6 +72,6 @@ export function planPublishedPreparedCast(actor:Combatant,selection:CastExecutio
  const variant=resolveCastVariant(row.spell,selection.actionCost,actor.level);
  if(!variant.ok)return;
  const spell=variant.spell,choice=selection.programChoice;
- if(requiresPrimitiveCastChoice(spell)?!primitiveCastChoices(spell)?.some(c=>c.key===choice):requiresPrimitiveSecondaryRecipient(spell)||requiresPrimitiveWeaponChoice(spell)||requiresPrimitiveCasterWeaponChoice(spell)?!choice:choice!==undefined&&(!allowsPrimitiveSpellEffectChoice(spell)||!choice))return;
+ if(requiresPrimitiveCastChoice(spell)?!(choice===undefined&&primitiveCastChoiceOptional(spell))&&!primitiveCastChoices(spell)?.some(c=>c.key===choice):requiresPrimitiveSecondaryRecipient(spell)||requiresPrimitiveWeaponChoice(spell)||requiresPrimitiveCasterWeaponChoice(spell)?!choice:choice!==undefined&&(!allowsPrimitiveSpellEffectChoice(spell)||!choice))return;
  return {...row,spell,abilityResources:row.policy==='unlimited'?actor.abilityResources:spendAbilityResource(actor.abilityResources,actor.id,row.key,row.policy,clock)};
 }

@@ -8,7 +8,8 @@ const actor=v=>['origin','recipient','each-recipient'].includes(v);
 const issue=message=>({code:'unsupported-input',message});
 const units=['round','turn','minute','hour','day','week','month'];
 const unit=v=>typeof v==='string'&&units.includes(v.replace(/s$/,''));
-const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit)||exact(v,['boundary','owner','turn'])&&['start','end'].includes(v.boundary)&&['origin','recipient','subject'].includes(v.owner)&&v.turn==='next';
+// A maximum is the cap of a sustained duration.
+const duration=v=>v===null||exact(v,['kind','value','unit'])&&v.kind==='maximum'&&pos(v.value)&&unit(v.unit)||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit)||exact(v,['boundary','owner','turn'])&&['start','end'].includes(v.boundary)&&['origin','recipient','subject'].includes(v.owner)&&v.turn==='next';
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
@@ -20,7 +21,9 @@ export const sourceContracts={
  },
  'condition.environmental-hold':i=>exact(i,['recipient','strikeId','escapeDC','suspension'])&&i.recipient==='recipient'&&text(i.strikeId)&&pos(i.escapeDC)&&i.suspension==='board-owned'?{scope:'target',operation:'condition.environmental-hold',data:i,requires:['owning-application','restraint-source-authority','suspension-and-release-authority']}:issue('Expected source-owned restraint and board-owned suspension'),
  // Counteract one chosen condition's effect on the recipient (Mercy); the caster's statistic and the effect's own rank/DC decide.
- 'effect.counteract-condition':i=>exact(i,['recipient','condition'])&&i.recipient==='recipient'&&text(i.condition)?{scope:'target',operation:'counteract.condition',data:i,requires:['original-effect-rank-dc','counteract-statistic','exact-effect-removal']}:issue('Expected one chosen condition to counteract'),
+ 'effect.counteract-condition':i=>exact(i,['recipient','condition',...(i?.suppresses===undefined?[]:['suppresses'])])&&(i.suppresses===undefined||i.suppresses===true)&&i.recipient==='recipient'&&text(i.condition)?{scope:'target',operation:'counteract.condition',data:i,requires:['original-effect-rank-dc','counteract-statistic','exact-effect-removal']}:issue('Expected one chosen condition to counteract'),
+ // A benefit tied to one other creature: a bonus against it, or its Hit Points shared (nativePrimitiveLinkedCondition.ts).
+ 'effect.linked-condition':i=>exact(i,['recipient','kind','value','rounds','sustained'])&&i.recipient==='recipient'&&['foe-ward','pain-link'].includes(i.kind)&&pos(i.value)&&pos(i.rounds)&&typeof i.sustained==='boolean'?{scope:'target',operation:'effect.linked-condition',data:i,requires:['linked-creature-authority','owning-application']}:issue('Expected a reviewed linked condition'),
  'effect.counteract-light':i=>exact(i,['geometry'])&&i.geometry==='ray'?{scope:'target',operation:'counteract.light',data:i,requires:['authoritative-ray','original-effect-rank-dc','counteract-statistic','exact-effect-removal']}:issue('Expected reviewed ray counteraction geometry'),
  'check.skill-diversion':i=>exact(i,['mode','circumstanceBonus'])&&i.mode==='visual'&&i.circumstanceBonus===2?{scope:'action',operation:'check.skill-diversion',data:i,requires:['visual-diversion','subordinate-action']}:issue('Expected a reviewed visual diversion'),
  'vitality.stabilize':i=>exact(i,['recipient'])&&i.recipient==='recipient'?{scope:'target',operation:'vitality.stabilize',data:{recipient:i.recipient},requires:['stabilize-policy']}:issue('Expected the reviewed recipient to lose Dying'),

@@ -16,7 +16,7 @@ import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from '.
 import { fontChoiceShapeValid,fontSlotSpellAllowed } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
-import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, ImportedFeat } from '../../../types/pf2e';
+import type { CharacterSheet, ConditionInstance, DailyResources, SpellEntry, SpellcasterProfile, ImportedFeat } from '../../../types/pf2e';
 import { lookupCompendiumSpell, normalizeRulesName } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {staffCastOptions} from './staffCasting';
@@ -27,7 +27,7 @@ import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensureP
 // What can be cast right now
 // ---------------------------------------------------------------------------
 
-export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll' | 'wand' | 'item';
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll' | 'wand' | 'item' | 'repeat';
 
 export interface CastRankChoice {
   rank: number;
@@ -82,6 +82,7 @@ export interface CasterLike extends ScrollHands {
   focusPointsCurrent?: number;
   focusPointsMax?: number;
   hexCastThisTurn?: boolean;
+  conditions?: ConditionInstance[];
   daily?: DailyResources;
   equipment?:CharacterSheet['equipment'];
   inventory?:CharacterSheet['inventory'];
@@ -94,6 +95,16 @@ export function focusPointsAvailableForSpell(pc:CasterLike,spell:SpellEntry):num
  const total=pc.focusPointsCurrent??0;
  if(!Number.isSafeInteger(total)||total<0)return 0;
  return Math.max(0,total-(pc.daily?.graveFocusRestricted&&!(pc.className==='Necromancer'&&isGraveSpell(spell)&&pc.focusSpells?.some(s=>s.isFocus&&!s.isCantrip&&s.publishedSpellSourceId===spell.publishedSpellSourceId))?1:0)-(restrictedFocusExcluded(pc.daily,spell)?1:0));
+}
+/** One for each sustained spell whose attack the caster can repeat. */
+function sustainedRepeatOptions(pc:CasterLike):CastOption[]{
+ return (pc.conditions??[]).flatMap(c=>{
+  const r=c.repeatCast,sc=r&&pc.spellcasters?.[r.casterIndex];
+  if(!r||!sc||!c.applicationId)return [];
+  const spell=resolveSpellEntry(c.name,r.rank,r.tradition,pc.level);
+  if(spell.publishedSpellSourceId!==r.sourceId)return [];
+  return [{key:'repeat:'+c.applicationId,kind:'repeat' as const,casterIndex:r.casterIndex,spell:{...spell,id:spell.id+'-repeat',actions:1 as const,sustainedRepeat:{applicationId:c.applicationId,choice:r.choice}},ranks:[],defaultRank:r.rank,remaining:Infinity,usable:true}];
+ });
 }
 /** Shared identity of the existing caster-local daily expenditure counter. */
 export function innateResourceKey(casterIndex:number,spellId:string):string {
@@ -282,7 +293,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
-  return [...out,...scrollCastOptions(pc),...wandCastOptions(pc),...itemActivationCastOptions(pc)];
+  return [...out,...scrollCastOptions(pc),...wandCastOptions(pc),...itemActivationCastOptions(pc),...sustainedRepeatOptions(pc)];
 }
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */

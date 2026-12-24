@@ -3,7 +3,7 @@ import {conditionOnlyProgramRow} from './primitive-spell-condition-only.mjs';
 import {specialSpellProgramRow} from './primitive-spell-special-modes.mjs';
 import {compileLinkedModifiers} from './primitive-spell-linked-modifiers.mjs';
 import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spell-combined-vitality.mjs';
-import {compiledBenefitRows,compiledGroundRows,compiledSaveRows} from './primitive-spell-compiled.mjs';
+import {calmingAreaRows,compiledBenefitRows,compiledGroundRows,compiledSaveRows,conditionCounteractRows,linkedConditionRows,sustainedAttackRows} from './primitive-spell-compiled.mjs';
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -31,8 +31,8 @@ function saveProgram(save,branches,packet){
  return steps;
 }
 const sharedSaveSteps=(formula,type,statistic,riders,basic=true)=>buildSharedSaveSteps(formula,type,statistic,riders,basic,requireThat);
-export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[],conditions=new Map()){
- const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram)],compiled=new Set(compiledRows.map(r=>r.sourceId));
+export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[],conditions=new Map(),dni=new Set()){
+ const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram),...linkedConditionRows(sources,dni,hash,checkProgram),...calmingAreaRows(sources,dni,hash,checkProgram),...sustainedAttackRows(sources,dni,hash,(s,review,ctx)=>variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,checkProgram))],compiled=new Set(compiledRows.map(r=>r.sourceId));
  requireThat(reviews.schemaVersion===1&&Array.isArray(reviews.records)&&new Set(reviews.records.map(r=>r.sourceId)).size===reviews.records.length,'Invalid review inventory');
  requireThat(!reviews.records.some(r=>compiled.has(r.sourceId)),'A compiled entry already supplies a reviewed spell');
  for(const review of reviews.records){
@@ -198,7 +198,9 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[
    continue;
   }
   const tail=review.linkedModifiers?compileLinkedModifiers(review,effects,sys,requireThat):review.after??[];
-  if(!packets.length){rows.push(conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rangeFt,focus,traits,rangeMeta,th,save,increments},requireThat,checkProgram,saveProgram));continue;}
+  if(!packets.length){
+   requireThat(review.orderChoice===undefined||review.orderChoice==='command'&&sys.description.value.includes('You can command the target to approach you, run away (as if it had the ')&&sys.description.value.includes("release what it's holding, drop ")&&sys.description.value.includes('or stand in place'),'Unread orders');
+   rows.push({...conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rangeFt,focus,traits,rangeMeta,th,save,increments},requireThat,checkProgram,saveProgram),...(review.orderChoice?{orderChoice:review.orderChoice}:{})});continue;}
   requireThat(packets.length===1&&increments.length===1&&Number.isSafeInteger(interval)&&interval>0,'Expected one structured scalable packet');
   const p=packets[0],healing=p.kinds.length===1&&p.kinds[0]==='healing';
   requireThat((healing||p.kinds.length===1&&p.kinds[0]==='damage')&&!p.category&&!p.applyMod&&!p.materials?.length&&!(healing&&attack),'Unsupported native packet');
@@ -242,7 +244,7 @@ const reviews=JSON.parse(read('./primitive-spell-program-reviews.json'));
 const manifest=JSON.parse(read('../data/pf2e-source/manifest.json'));
 requireThat(manifest.revision===reviews.archiveRevision,'Pinned archive changed');
 const index=xs=>new Map(xs.map(x=>[x.id,x]));
-const generated=generatePrimitiveSpellPrograms(index(archive('../data/pf2e-source/spells-001.jsonl')),index(archive('../data/pf2e-source/spell-effects-001.jsonl')),reviews,JSON.parse(read('../src/data/compendium/compiled-entries.json')),index(archive('../data/pf2e-source/conditions-001.jsonl')));
+const generated=generatePrimitiveSpellPrograms(index(archive('../data/pf2e-source/spells-001.jsonl')),index(archive('../data/pf2e-source/spell-effects-001.jsonl')),reviews,JSON.parse(read('../src/data/compendium/compiled-entries.json')),index(archive('../data/pf2e-source/conditions-001.jsonl')),new Set(JSON.parse(read('../src/data/compendium/content-dni.json')).entries.map(e=>e.id)));
 const destination=new URL('../src/data/compendium/primitive-spell-actions.json',import.meta.url),output=JSON.stringify(generated,null,1)+'\n';
 if(process.argv.includes('--check'))requireThat(readFileSync(destination,'utf8')===output,'Published spell programs differ from compiled reviewed source');
 else writeFileSync(destination,output);

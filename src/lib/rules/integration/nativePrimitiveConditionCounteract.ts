@@ -12,7 +12,7 @@ export const CONDITION_COUNTERACT_CHANGE='primitive.native-condition-counteract'
 export interface NativeConditionCounteractReview{ordinaryConditionCounteract?:true}
 const json=(x:unknown):Json=>{if(!isJson(x))throw Error('Invalid condition counteract receipt');return x;};
 const exact=(x:unknown,keys:string[]):x is Record<string,unknown>=>isRecord(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-const valid=(x:unknown):x is {recipient:'recipient';condition:string}=>exact(x,['recipient','condition'])&&x.recipient==='recipient'&&isNonemptyString(x.condition);
+const valid=(x:unknown):x is {recipient:'recipient';condition:string;suppresses?:true}=>exact(x,['recipient','condition',...(isRecord(x)&&x.suppresses===true?['suppresses']:[])])&&x.recipient==='recipient'&&isNonemptyString(x.condition);
 /** Counteract the one effect imposing a chosen condition, through the shared
  * condition counteract plan (same as counteracting elixirs). The caster's
  * statistic and the spell rank come from the binding; no condition with
@@ -53,7 +53,7 @@ export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDef
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===CONDITION_COUNTERACT_CHANGE);
   if(!action||!effect||!valid(effect.data)||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,change.entityId])+':counteract')throw Error('Unbound condition counteract receipt');
   const {row:r,target,selected}=plan(state,String(d.originId),change.entityId,effect.data.condition);
-  const after=selected&&d.dice.length===1?settleSpellCounteract(target,selected,r.rank,r.modifier,Number(d.dice[0])):settleConditionCounteract(r,target,d.dice as number[],effect.data.condition,state);
+  const after=selected&&d.dice.length===1?settleSpellCounteract(target,selected,r.rank,r.modifier,Number(d.dice[0])):settleConditionCounteract(r,target,d.dice as number[],effect.data.condition,state,effect.data.suppresses?String(d.originId):undefined);
   return state.map(a=>a.id===after.id?after:a);
  }};
 }

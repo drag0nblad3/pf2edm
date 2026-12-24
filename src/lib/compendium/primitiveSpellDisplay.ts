@@ -1,6 +1,7 @@
 import {effectChoices} from '../rules/effects/compiledEffects';
 import {battleFormChoices} from '../rules/integration/battleFormState';
 import {FORCED_DIRECTION_CHOICES} from './primitiveDirectionChoice';
+import {COMMAND_CHOICES} from '../rules/effects/commandedTurn';
 import {projectGroupedSaveSpell} from './primitiveGroupedSaveDisplay';
 import {projectConditionTiming} from './primitiveConditionTiming';
 import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
@@ -76,7 +77,7 @@ export function primitiveAreaSize(row:SizedRow,rank:number):{rangeFt:number;valu
  const h=row.areaHeightening,value=!h?row.area.value:'every' in h?row.area.value+Math.floor(Math.max(0,rank-row.baseRank)/h.every)*h.by:rank>=h.rank?h.value:row.area.value;
  return {value,rangeFt:!h||row.area.type==='burst'?row.rangeFt:value};
 }
-type ChoiceSpell=Pick<SpellEntry,'name'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'|'actions'|'compiledEffect'>>;
+type ChoiceSpell=Pick<SpellEntry,'name'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'|'actions'|'compiledEffect'|'sustainedRepeat'>>;
 function actionTargetsRow(spell:ChoiceSpell){
  return programs.records.find(r=>'actionTargets' in r&&r.actionTargets===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
@@ -91,8 +92,10 @@ export function allowsPrimitiveSpellEffectChoice(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'spellEffectCounteract' in r&&r.spellEffectCounteract===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
 }
 export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
- return programs.records.some(r=>'secondaryRecipient' in r&&r.secondaryRecipient==='willing-ally'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
+ return programs.records.some(r=>'secondaryRecipient' in r&&!!r.secondaryRecipient&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
+/** Whether the other creature the cast names is an enemy rather than an ally. */
+export const namesPrimitiveFoe=(spell:ChoiceSpell):boolean=>programs.records.some(r=>r.secondaryRecipient==='enemy'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name);
 /** Temporary-rune programs need the recipient's wielded weapon as the cast choice. */
 export function requiresPrimitiveWeaponChoice(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'weaponChoice' in r&&r.weaponChoice==='recipient-wielded-weapon'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
@@ -105,16 +108,21 @@ export function requiresPrimitiveCasterWeaponChoice(spell:ChoiceSpell):boolean{
 function directionRow(spell:ChoiceSpell){
  return programs.records.find(r=>'directionChoice' in r&&r.directionChoice==='forced-movement'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
 }
+/** Command's orders. A caster who names none has the target stand in place. */
+const orderRow=(spell:ChoiceSpell)=>programs.records.find(r=>r.orderChoice==='command'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom');
+export const primitiveCastChoiceOptional=(spell:ChoiceSpell):boolean=>!!orderRow(spell);
 export function requiresPrimitiveDirectionChoice(spell:ChoiceSpell):boolean{return !!directionRow(spell);}
 /** What a spell's compiled entry lets its caster pick: a battle form or one of its benefits. */
 export const publishedCastChoices=(spell:ChoiceSpell)=>battleFormChoices(spell)??effectChoices(spell.compiledEffect);
-export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell)||!!directionRow(spell)||!!publishedCastChoices(spell);}
+export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell)||!!directionRow(spell)||!!orderRow(spell)||!!publishedCastChoices(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
  if(directionRow(spell))return FORCED_DIRECTION_CHOICES.map(({key,sourceLabel})=>({key,sourceLabel}));
+ if(orderRow(spell))return COMMAND_CHOICES.map(c=>({...c}));
  const published=publishedCastChoices(spell);
  if(published)return published;
  // A cantrip's variants are the same at every rank; its programs start at rank 1.
- const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
+ const row=choiceRow(spell),choices=row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
+ return spell.sustainedRepeat?choices?.filter(c=>c.key===spell.sustainedRepeat!.choice):choices;
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
  const row=choiceRow(spell);return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;
@@ -177,6 +185,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
  }
 
+ if(direct?.linkedCondition&&!direct.focus&&direct.cantrip===!!spell.isCantrip&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===direct.rangeFt+' feet'&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&Array.isArray(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,healFormula:undefined,conditionApplied:undefined,targetCount:undefined};
  if(direct&&choiceRow(spell)===direct&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&primitiveProgramChoices(direct,rank)){
   const max=primitiveRankTargetMaximum(direct,rank);
   if(max)return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,...(max>1?{targetCount:{min:1,max}}:{targetCount:undefined})};

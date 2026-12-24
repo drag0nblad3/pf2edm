@@ -9,6 +9,7 @@ import {activeDeadweight} from '../integration/deadweightMutagenRules';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {turretActive} from '../integration/constructCompanion';
 import {isPrototypeConstruct} from '../integration/constructCompanion';
+import {awaitsCommand,startCommandedTurn} from '../effects/commandedTurn';
 import {advanceFirstActionCondition} from '../effects/firstActionCondition';
 import {settleRestoredSpace} from './sizeEffects';
 import {reconcileCombatTemporaryHp,advanceCombatTemporaryHp} from '../integration/combatTemporaryHp';
@@ -187,7 +188,7 @@ export function tickConditionDurations(
       changed = true;
       const remaining = advanceDuration({ kind: 'turns', actorId: clockId, boundary: at, remaining: cond.durationRounds },
         { kind: 'turn', actorId: clockId, boundary: phase });
-      if (!remaining) expired.push({ combatantId: c.id, name: cond.name });
+      if (!remaining) { expired.push({ combatantId: c.id, name: cond.name }); conds.push(...cond.suppressed ?? []); }
       else if (remaining.kind === 'turns') conds.push({ ...cond, durationRounds: remaining.remaining });
       else throw Error('Unexpected turn duration');
     }
@@ -250,7 +251,7 @@ export function liveQuickenedActions(conditions:readonly ConditionInstance[]):re
 /** Refresh the reaction pool from the post-expiration state. Linked units
  * do not inherit a primary actor's three-action budget. */
 export function recoverLiveReaction(actor:Combatant):boolean{
- return !actor.innateSlow&&!actor.isSummoned&&(!!actor.purchasedMount||!['minion','familiar','animal_companion'].includes(actor.companionKind??''))&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused')&&!hasCondition(actor,'Compelled Wait');
+ return !actor.innateSlow&&!actor.isSummoned&&(!!actor.purchasedMount||!['minion','familiar','animal_companion'].includes(actor.companionKind??''))&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused')&&!awaitsCommand(actor);
 }
 
 /** Called after end/start expiration, from the actual state being committed. */
@@ -258,7 +259,6 @@ export function recoverLiveActorTurn(actor:Combatant):Combatant{
  const helpless=cannotAct(actor);
  const own=recoverLiveTurnActions(actor.conditions,helpless);
  const result={...own,quickened:own.quickened||!helpless&&quickstrikeWeapons(actor).length>0};
- const wait=Math.max(0,...result.conditions.filter(c=>c.name==='Compelled Wait'&&c.sourceId&&c.applicationId).map(c=>c.value??0));
- const recovered={...actor,conditions:result.conditions.filter(c=>c.name!=='Compelled Wait'),actionsRemaining:wait>=3?0:Math.max(0,result.regular-wait),quickenedAction:wait>=3?false:result.quickened};
+ const recovered={...actor,...startCommandedTurn({...actor,conditions:result.conditions},result.regular,result.quickened)};
  return {...recovered,reactionAvailable:recoverLiveReaction(recovered)};
 }

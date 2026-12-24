@@ -11,7 +11,7 @@ import {isDimensionalAssault,dimensionalAssaultDestinations} from '../lib/rules/
 import {isShieldingStrike,shieldingStrikeChoices} from '../lib/rules/integration/magusShieldingStrike';
 import {battleFormChoices} from '../lib/rules/integration/battleFormState';
 import {effectChoices} from '../lib/rules/effects/compiledEffects';
-import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../lib/compendium/primitiveSpellDisplay';
+import {primitiveCastChoices,namesPrimitiveFoe,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../lib/compendium/primitiveSpellDisplay';
 import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {eligibleSpellstrike} from '../lib/playerRules';
 import { heightenSpell, slotSummary } from '../lib/spellcasting';
@@ -80,7 +80,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                 const secondary=requiresPrimitiveSecondaryRecipient(sp);
                                 const shielding=isShieldingStrike(sp),dimensional=isDimensionalAssault(sp),spinning=isSpinningStaff(sp),upheaval=isInnerUpheaval(sp),thunderous=isThunderousStrike(sp),fling=isForceFling(sp),hurled=requiresPrimitiveCasterWeaponChoice(sp),pushChoice=requiresPrimitiveDirectionChoice(sp),forms=!!battleFormChoices(sp),benefits=!!effectChoices(sp.compiledEffect);
                                 const g=dimensional||spinning||thunderous||fling?context.boardStrikeGeometry().strike:undefined;
-                                const choiceOptions=upheaval?innerUpheavalChoices(activeCombatant,context.selectedTarget??undefined,context.boardStrikeGeometry().strike?.turnOwnerId):hurled?weaponStrikeChoices(activeCombatant):fling?(g&&context.selectedTarget?forceFlingChoices(activeCombatant,context.selectedTarget,g):[]):thunderous?(g&&context.selectedTarget?thunderousStrikeChoices(activeCombatant,context.selectedTarget,combatants,g):[]):spinning?(g&&context.selectedTarget?spinningStaffChoices(activeCombatant,context.selectedTarget,combatants,g):[]):dimensional?(g&&context.selectedTarget?dimensionalAssaultDestinations(activeCombatant,context.selectedTarget,sp,combatants,g):[]):shielding?shieldingStrikeChoices(activeCombatant,combatants):secondary?combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&!c.masterCombatantId).map(c=>({key:c.id,sourceLabel:c.name})):primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
+                                const choiceOptions=upheaval?innerUpheavalChoices(activeCombatant,context.selectedTarget??undefined,context.boardStrikeGeometry().strike?.turnOwnerId):hurled?weaponStrikeChoices(activeCombatant):fling?(g&&context.selectedTarget?forceFlingChoices(activeCombatant,context.selectedTarget,g):[]):thunderous?(g&&context.selectedTarget?thunderousStrikeChoices(activeCombatant,context.selectedTarget,combatants,g):[]):spinning?(g&&context.selectedTarget?spinningStaffChoices(activeCombatant,context.selectedTarget,combatants,g):[]):dimensional?(g&&context.selectedTarget?dimensionalAssaultDestinations(activeCombatant,context.selectedTarget,sp,combatants,g):[]):shielding?shieldingStrikeChoices(activeCombatant,combatants):namesPrimitiveFoe(sp)?combatants.filter(c=>c.side==='enemy'&&!c.defeated).map(c=>({key:c.id,sourceLabel:c.name})):secondary?combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&!c.masterCombatantId).map(c=>({key:c.id,sourceLabel:c.name})):primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
                                 const programChoice=programChoices[choiceKey];
                                 const choiceReady=(!upheaval&&!hurled&&!fling&&!thunderous&&!spinning&&!dimensional&&!shielding&&!requiresPrimitiveCastChoice(sp)&&!secondary)||!!choiceOptions?.some(c=>c.key===programChoice);
                                 const isVar=sp.actions==='variable';
@@ -103,6 +103,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     ? `Wand · ${opt.remaining?opt.usable?'1 today':'Draw first':'Used today'}`
                                     : opt.kind === 'item'
                                     ? `Item · Activate ${opt.spell.itemActivation?.activationName ?? ''}`
+                                    : opt.kind === 'repeat'
+                                    ? 'Sustain to repeat'
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'
@@ -145,7 +147,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     {!spellstrikeTarget&&supportsLingeringComposition(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable)&&(
                                       <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
                                     )}
-                                    {choiceOptions&&<select aria-label={secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
+                                    {choiceOptions&&<select aria-label={namesPrimitiveFoe(sp)?"Enemy warded against":secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
                                       <option value="">{fling?"Choose melee weapon":thunderous?"Choose cone direction":spinning?"Choose second foe":dimensional?"Choose arrival square":shielding?"Choose shield":secondary?"Choose healing recipient":pushChoice?"Choose push direction":forms?"Choose form":benefits?"Choose benefit":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{fling||thunderous||spinning||dimensional||shielding||secondary||pushChoice||forms||benefits?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
                                     </select>}
                                     {isVar ? (

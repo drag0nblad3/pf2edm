@@ -12,7 +12,7 @@ import {spendExtraSlot} from '../spellcasting/extraSlotCasting';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {curriculumChoices} from './curriculumResources';
 import {spendScrollDose,wandUseKey} from '../spellcasting/scrollCasting';
-import {allowsPrimitiveSpellEffectChoice,primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
+import {allowsPrimitiveSpellEffectChoice,primitiveCastChoices,primitiveCastChoiceOptional,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 import {resolveCastVariant} from './spellCastVariants';
 
 /** Magus archetype Spellstriker (feats:16QBDinolgG2M66d) can only recharge
@@ -123,7 +123,7 @@ export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
  const variant=resolveCastVariant(plan.spell,selection.actionCost,actor.level);
  if(!variant.ok)return variant;
  const requires=requiresPrimitiveCastChoice(variant.spell);
- if(requires?!primitiveCastChoices(variant.spell)?.some(c=>c.key===selection.programChoice):requiresPrimitiveSecondaryRecipient(variant.spell)||requiresPrimitiveWeaponChoice(variant.spell)||requiresPrimitiveCasterWeaponChoice(variant.spell)?!selection.programChoice:selection.programChoice!==undefined&&(!allowsPrimitiveSpellEffectChoice(variant.spell)||!selection.programChoice))return {ok:false as const,reason:'Invalid or missing cast choice'};
+ if(requires?!(selection.programChoice===undefined&&primitiveCastChoiceOptional(variant.spell))&&!primitiveCastChoices(variant.spell)?.some(c=>c.key===selection.programChoice):requiresPrimitiveSecondaryRecipient(variant.spell)||requiresPrimitiveWeaponChoice(variant.spell)||requiresPrimitiveCasterWeaponChoice(variant.spell)?!selection.programChoice:selection.programChoice!==undefined&&(!allowsPrimitiveSpellEffectChoice(variant.spell)||!selection.programChoice))return {ok:false as const,reason:'Invalid or missing cast choice'};
  return {...plan,spell:variant.spell};
 }
 
@@ -135,6 +135,7 @@ export function castResourceLabel(plan:ReturnType<typeof planCastExecution>|unde
  if(option.kind==='prepared'||option.kind==='spontaneous')return 'Rank '+spell.rank+' slot';
  if(option.kind==='staff')return (option.staffCost??0)+' staff charges';
  if(option.kind==='innate')return 'Innate casting';
+ if(option.kind==='repeat')return 'Sustain';
  if(option.kind==='scroll')return '1 scroll';
  if(option.kind==='wand')return "Today's use of the wand";
  if(option.kind==='item'&&itemSpellDrawsCard(spell.itemActivation))return '1 card';
