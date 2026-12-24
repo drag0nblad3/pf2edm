@@ -1,4 +1,5 @@
-import {reconcileArcaneSense,classAdvancementPools} from '../rules/spellcasting/arcaneSense';
+import {reconcileArcaneSense} from '../rules/spellcasting/arcaneSense';
+import {classAdvancementPools} from '../rules/spellcasting/advancementPools';
 import {cannyRankDelta,type CannyStatistic} from '../generalProficiencyFeats';
 import {sourceClassRankFloor} from '../sourceClassProgression';
 import {archetypeNaturalWeaponId} from '../archetypeNaturalWeapons';
@@ -28,7 +29,7 @@ import {repertoireRequirements,suggestRepertoire,settleRepertoire} from './reper
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
 import { advanceVerifiedProficiencies } from '../characterSheetPresentation';
 import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
-import { WEAPON_CATALOG } from '../../data/characterBuilder/equipment';
+import { startingWeaponItem } from '../../data/characterBuilder/equipment';
 import { mergeAncestryLores, nativeAncestryWeaponRank } from '../ancestryFeatEffects';
 import { advanceSkills } from '../skillAdvancement';
 import {advanceAdditionalLores} from '../rules/exploration/skillTrainingFeats';
@@ -239,7 +240,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     }
     const acquired=advanceAcquiredWeapon(pc,w,toLevel,baseAttrs,selectedGroup);
     if(acquired)return acquired;
-    const nativeItem=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id):undefined;
+    const nativeItem=pc.source==='builder'?startingWeaponItem(w.id):undefined;
     const oldNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,fromLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
     const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,selectedGroup,pc.subclass):undefined;
     const choiceDelta=fighterRankTransition?fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup):undefined;

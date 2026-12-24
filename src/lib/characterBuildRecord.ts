@@ -108,7 +108,7 @@ export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet
     initialFree: [...draft.freeBoostsLvl1],
   };
   const primaryWpn = WEAPON_CATALOG.find((w) => w.id === draft.primaryWeaponId)?.name;
-  const secondaryWpn = draft.secondaryWeaponId && draft.secondaryWeaponId !== draft.primaryWeaponId ? WEAPON_CATALOG.find((w) => w.id === draft.secondaryWeaponId)?.name : undefined;
+  const secondaryWpn = draft.secondaryWeaponId ? WEAPON_CATALOG.find((w) => w.id === draft.secondaryWeaponId)?.name : undefined;
   const armorName = innovationArmorCatalog(sheet)?.name ?? ARMOR_CATALOG.find((a) => a.id === draft.armorId)?.name;
   const shieldName = SHIELD_CATALOG.find((s) => s.id === draft.shieldId)?.name;
   const startingSpells = collectSheetSpells(sheet).filter((s) => s.rank <= 1 || s.isCantrip || s.isFocus);

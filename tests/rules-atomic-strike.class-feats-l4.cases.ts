@@ -513,3 +513,62 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(hit.currentHp<foe.currentHp,'the boulder lands');
  console.log('Oversized Throw: raging, free hand, 1d10 growing with weapon specialization');
 }
+
+// A ranger built with the choices a player named: Dromaar minotaur with Orc Ferocity, Twin Takedown (a
+// pair of shortswords), Initiate Warden (Slime Spit), Disrupt Prey, Untrained Improvisation, and Wrestler with Combat Grab.
+{
+ const {createRecommendedDraft,buildCharacterSheetFromDraft}=await import('../src/lib/pf2eBuilderData');
+ const {initializeCombatants}=await import('../src/lib/combatEngine');
+ const {buildCastOptions}=await import('../src/lib/spellcasting');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {combatGrabRequest,moveRequest,pairedActivityRequest,resumeCombatAction,strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {resolveCombatSkillCheck,resolveAthleticsDefenseDC}=await import('../src/lib/rules/combat/statistics');
+ const field={id:'ranger-field',title:'',subtitle:'',description:'',severity:'Low' as const,xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:2,y:2}],ambientLight:'bright' as const,enemies:[]};
+ const sheetWith=(o:object)=>buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),name:'Tor',ancestryName:'Minotaur',heritageName:'Dromaar',ancestryFreeBoosts:['dex'],subclassName:'Flurry Edge',keyAbility:'str',
+  backgroundFixedBoost:'str',backgroundFreeBoost:'con',freeBoostsLvl1:['str','dex','con','wis'],trainedSkills:['athletics','survival','nature','stealth','intimidation'],primaryWeaponId:'shortsword',secondaryWeaponId:'shortsword',
+  selectedFeats:['Orc Ferocity','Untrained Improvisation','Twin Takedown','Initiate Warden','Disrupt Prey'],rangerWardenSpells:['Slime Spit'],freeArchetypeFeats:['Wrestler Dedication','Combat Grab'],...o});
+ const sheet=sheetWith({}),named=sheet.feats.map(f=>f.name);
+ for(const name of ['Orc Ferocity','Untrained Improvisation','Twin Takedown','Initiate Warden','Disrupt Prey','Wrestler Dedication','Titan Wrestler','Combat Grab'])assert.ok(named.includes(name),name);
+ assert.equal(sheetWith({freeArchetypeFeats:['Combat Grab']}).feats.some(f=>f.name==='Combat Grab'),false,'only through the wrestler archetype');
+ assert.equal(sheet.vision,'darkvision');assert.equal(sheet.skills.athletics?.profRank,4);
+ const swords=sheet.weapons.filter(w=>w.name==='Shortsword');
+ assert.equal(new Set(swords.map(w=>w.id)).size,2,'two of the same weapon');
+ const start=initializeCombatants([sheet],field,[]).find(c=>c.side==='pc')!;
+ const tor={...start,x:2,y:2,actionsRemaining:3,reactionAvailable:true,heroPoints:0,conditions:[]} as Combatant;
+ const foe={...enemy,id:'prey',name:'Prey',x:3,y:2,level:4,ac:15,currentHp:200,maxHp:200,saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false,immunities:[],resistances:[],weaknesses:[],conditions:[],weapons:[{...enemy.weapons[0],attackBonus:40,damageBonus:0,damageDice:1,damageDie:6}]} as Combatant;
+ const geo=(turnOwnerId:string)=>({encounter:field,tileMap:new Map(),strike:{encounter:field,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId,nowSeconds:1000,defensiveWindows:true,outcomeWindows:true}});
+ const play=(state:Combatant[],request:ReturnType<typeof strikeRequest>,roll:number,want?:string)=>{
+  const g=geo(request.actorId);let s=dispatchCombatAction(initialCombatantSnapshot(state),request,0,g,{next:()=>roll}).snapshot,offered=false;
+  for(let n=0;s.pending&&n<8;n++){const c=s.pending.choices.find(c=>c.actionId===want);offered||=!!c;s=resumeCombatAction(s,{id:'d'+n,transactionId:request.id,windowId:s.pending.windowId,choiceId:c?.id??null},s.revision,g,{next:()=>roll}).snapshot;}
+  assert.equal(s.receipts.at(-1)?.status==='completed'||s.receipts.at(-1)?.status==='disrupted',true,request.actionId);
+  return {tor:s.state.find(c=>c.id===tor.id)!,prey:s.state.find(c=>c.id===foe.id)!,offered};
+ };
+ // Twin Takedown: one action, one Strike with each sword, against hunted prey only.
+ const twin=pairedActivityRequest('twin','twin-takedown',tor.id,foe.id,swords.map(w=>w.id)),hunting={...tor,huntedPreyId:foe.id};
+ const twice=play([hunting,foe],twin,.6),once=play([hunting,foe],strikeRequest('one',tor.id,foe.id,swords[0].id),.6);
+ assert.ok(200-twice.prey.currentHp>200-once.prey.currentHp);assert.deepEqual([twice.tor.actionsRemaining,twice.tor.attacksThisTurn],[2,2]);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([tor,foe]),twin,0,geo(tor.id),{next:()=>.6}).snapshot.receipts.length,0);
+ // Combat Grab: a press with one hand free holds the target.
+ const oneHand={...tor,attacksThisTurn:1,heldWeaponHands:{[swords[0].id]:1}} as Combatant;
+ assert.ok(play([oneHand,foe],combatGrabRequest('grab',tor.id,foe.id,swords[0].id),.9).prey.conditions.some(c=>c.name==='Grabbed'));
+ // Slime Spit: 4d6 at rank 2, from the ranger's own focus pool.
+ const spit=buildCastOptions(tor).find(o=>o.spell.name==='Slime Spit')!;assert.equal(spit.spell.manualOnly,false);
+ const cast=executeCompiledEffectSpell(initialCombatantSnapshot([tor,foe]),compiledEffectSpellRequest('spit',{actorId:tor.id,optionKey:spit.key,rank:spit.defaultRank??spit.spell.rank,actionCost:2},foe.id),0,geo(tor.id).strike,{next:()=>0});
+ assert.equal(cast.status,'completed',JSON.stringify(cast));if(cast.status!=='completed')throw Error('Missing Slime Spit');
+ const slimed=cast.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(slimed.currentHp,192,'a critical failure doubles 4');assert.deepEqual(slimed.conditions.map(c=>c.name).sort(),['Blinded','Dazzled']);assert.equal(cast.snapshot.state.find(c=>c.id===tor.id)!.focusPointsCurrent,0);
+ // Disrupt Prey: a critical hit stops the prey's Stride.
+ const step=moveRequest('away',foe.id,'stride',6,2,['3,2','4,2','5,2','6,2']);
+ const stopped=play([hunting,foe],step,.999,'reaction:disrupt-prey');
+ assert.ok(stopped.offered);assert.equal(stopped.prey.x,3);assert.equal(play([tor,foe],step,.999,'reaction:disrupt-prey').offered,false,'only the hunted prey');
+ // Orc Ferocity: a killing blow leaves the ranger at 1 Hit Point, once a day.
+ const blow=strikeRequest('blow',foe.id,tor.id,foe.weapons[0].id),weak={...tor,currentHp:1};
+ const standing=play([weak,foe],blow,.5,'reaction:orc-ferocity');
+ assert.ok(standing.offered);assert.equal(standing.tor.currentHp,1);assert.equal(standing.tor.conditions.find(c=>c.name==='Wounded')?.value,1);
+ assert.equal(play([{...standing.tor,reactionAvailable:true},foe],blow,.5,'reaction:orc-ferocity').offered,false);
+ // Untrained Improvisation gives level - 2 to untrained skills; Wrestler +2 to resist a Grapple.
+ const plain=initializeCombatants([sheetWith({selectedFeats:['Orc Ferocity','Fleet','Twin Takedown','Initiate Warden','Disrupt Prey'],freeArchetypeFeats:[]})],field,[]).find(c=>c.side==='pc')!;
+ assert.equal(resolveCombatSkillCheck(tor,'acrobatics',[],'tumble-through').total,resolveCombatSkillCheck(plain,'acrobatics',[],'tumble-through').total+2);
+ assert.equal(resolveAthleticsDefenseDC(tor,'fortitude','grapple'),resolveAthleticsDefenseDC(plain,'fortitude','grapple')+2);
+ console.log('A ranger with the named choices plays each of them.');
+}

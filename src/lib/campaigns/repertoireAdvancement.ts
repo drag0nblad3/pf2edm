@@ -1,4 +1,4 @@
-import {classAdvancementPools} from '../rules/spellcasting/arcaneSense';
+import {classAdvancementPools} from '../rules/spellcasting/advancementPools';
 import {dragonArcanaAccess} from '../rules/spellcasting/dragonArcana';
 import type {CharacterSheet,SpellcasterProfile,SpellEntry} from '../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';

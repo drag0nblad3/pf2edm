@@ -129,3 +129,8 @@ function additionalBaseShields(existing:readonly ShieldCatalogItem[]):ShieldCata
  return result;
 }
 export const SHIELD_CATALOG:ShieldCatalogItem[]=[...LEGACY_SHIELD_CATALOG,...additionalBaseShields(LEGACY_SHIELD_CATALOG)];
+
+/** The second of two identical starting weapons, one for each hand. */
+export const PAIRED_WEAPON='-second';
+/** The catalogue row behind a starting weapon on a character built here. */
+export const startingWeaponItem=(weaponId:string):WeaponCatalogItem|undefined=>WEAPON_CATALOG.find(w=>weaponId==='wpn-b-'+w.id||weaponId==='wpn-b-'+w.id+PAIRED_WEAPON);

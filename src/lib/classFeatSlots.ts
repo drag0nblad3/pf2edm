@@ -118,7 +118,7 @@ export function auditClassFeatSlots(d: ClassFeatSelection) {
   const slots = classFeatSlots(d);
   const choices = d.selectedFeats.flatMap((name,index)=>{
     const raw=lookupCompendiumFeat(name);
-    const f=raw&&d.className!=='Gunslinger'?additionalArchetypeFeat(raw):raw;
+    const f=raw&&additionalArchetypeFeat(raw,d.className);
     if(!f || grants.has(canonicalFeatName(name))) return [];
     const kind=featKind(f);
     if(kind!=='class' && !(kind==='archetype' && f.c!=='skill' && !f.t.includes('skill'))) return [];

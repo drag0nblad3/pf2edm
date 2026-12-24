@@ -26,7 +26,7 @@ export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: nu
     blocked.push({ name, route, index, reasons: [reason] });
   for (const [index, name] of draft.selectedFeats.entries()) {
     const raw=lookupCompendiumFeat(name);
-    const feat=raw&&draft.className!=='Gunslinger'?additionalArchetypeFeat(raw):raw;
+    const feat=raw&&additionalArchetypeFeat(raw,draft.className);
     if (!feat || featKind(feat) !== 'archetype') continue;
     // Skill-trait archetype feats chosen in the feat list fill skill feat slots (general/skill audit).
     if (feat.c === 'skill' || feat.t.includes('skill')) continue;

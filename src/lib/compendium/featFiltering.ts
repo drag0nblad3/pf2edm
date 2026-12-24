@@ -179,11 +179,22 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
 
 export type FeatKind = 'class' | 'ancestry' | 'skill' | 'general' | 'archetype' | 'bonus';
 
-// The pinned class record and its additional archetype route share identity.
-// Project the alternate slot level and prerequisite without changing Gunslinger.
-export function additionalArchetypeFeat(f:CompendiumFeat):CompendiumFeat{
- if(f.sourceId!=='feats:sjChYEuEWPqndCSK'||f.n!=='Dual-Weapon Reload')return f;
- return {...f,l:4,t:['archetype'],pre:'Dual-Weapon Warrior Dedication'};
+// Feats an archetype lists as "additional": the class record at the archetype's own
+// level, without its class traits. Add a row from the archetype's published list.
+const additionalFeats:Readonly<Record<string,{name:string;level:number;dedication:string}>>={
+ 'feats:sjChYEuEWPqndCSK':{name:'Dual-Weapon Reload',level:4,dedication:'Dual-Weapon Warrior Dedication'},
+ 'feats:dF1HR6TqyMz03o6F':{name:'Combat Grab',level:4,dedication:'Wrestler Dedication'},
+};
+/** The archetype route is shown to a character who has the dedication for it. */
+function additionalForOwner(f:CompendiumFeat,ctx?:CharacterFilterContext|null):CompendiumFeat{
+ const row=f.sourceId?additionalFeats[f.sourceId]:undefined;
+ return row&&ctx?.owned.has(normalizeRulesName(row.dedication))?additionalArchetypeFeat(f,ctx.className):f;
+}
+/** The class whose own feat this is takes it as a class feat instead. */
+const ownClass=(f:CompendiumFeat,className?:string)=>!!className&&f.t.includes(className.toLowerCase());
+export function additionalArchetypeFeat(f:CompendiumFeat,className?:string):CompendiumFeat{
+ const row=f.sourceId?additionalFeats[f.sourceId]:undefined;
+ return row&&f.n===row.name&&!ownClass(f,className)?{...f,l:row.level,t:['archetype'],pre:row.dedication}:f;
 }
 export function featKind(f: CompendiumFeat): FeatKind {
   if (f.t.includes('archetype')) return 'archetype';
@@ -390,7 +401,7 @@ function titleCase(s: string) {
 const LOCK_CACHE = new WeakMap<CharacterFilterContext, string | null>();
 let ARCHETYPE_FEATS_CACHE: CompendiumFeat[] | null = null;
 function allArchetypeFeats() {
-  if (!ARCHETYPE_FEATS_CACHE) ARCHETYPE_FEATS_CACHE = listCompendiumFeats().map(additionalArchetypeFeat).filter(f=>f.t.includes('archetype'));
+  if (!ARCHETYPE_FEATS_CACHE) ARCHETYPE_FEATS_CACHE = listCompendiumFeats().map(f=>additionalArchetypeFeat(f)).filter(f=>f.t.includes('archetype'));
   return ARCHETYPE_FEATS_CACHE;
 }
 
@@ -522,8 +533,7 @@ export function filterFeats(
   const pool = opts.pool ?? listCompendiumFeats();
   const out: FeatResult[] = [];
   for (const raw of pool) {
-    const f=query.archetype!=='any'||query.kinds.includes('archetype')&&!query.kinds.includes('class')||
-      ctx&&ctx.className!=='Gunslinger'&&ctx.owned.has('dual-weapon warrior dedication')?additionalArchetypeFeat(raw):raw;
+    const f=query.archetype!=='any'||query.kinds.includes('archetype')&&!query.kinds.includes('class')?additionalArchetypeFeat(raw):additionalForOwner(raw,ctx);
     if (f.l < query.levelMin || f.l > query.levelMax) continue;
     const kind = featKind(f);
     if (query.kinds.length && !query.kinds.includes(kind)) continue;

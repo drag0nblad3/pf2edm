@@ -3,7 +3,7 @@ import type {ImportedFeat,CharacterSheet,WeaponGroup,WeaponAttack} from '../../t
 import {classLevelFeatureRequirements} from '../characterSourceFacts';
 import {exemplarEpithetEdge,exemplarEpithetOptions} from './exemplarEpithetAdvancement';
 import {FIGHTER_WEAPON_GROUPS,isFighterWeaponGroup,getWeaponSpecializationBonus} from '../pf2eClassProgression';
-import {WEAPON_CATALOG} from '../../data/characterBuilder/equipment';
+import {startingWeaponItem} from '../../data/characterBuilder/equipment';
 import {acquiredCatalogWeapon} from '../inventoryWeapon';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {nativeAncestryWeaponRank} from '../ancestryFeatEffects';
@@ -70,7 +70,7 @@ export function resolveClassAdvancementChoices(pc:CharacterSheet,level:number,ch
 /** Exact native catalog or published weapon identity; never infer category
  * from display name. Imported opaque profiles remain unresolved. */
 export function fighterWeaponRankInput(pc:CharacterSheet,w:WeaponAttack){
- const catalog=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id)??acquiredCatalogWeapon(pc,w):undefined;
+ const catalog=pc.source==='builder'?startingWeaponItem(w.id)??acquiredCatalogWeapon(pc,w):undefined;
  if(catalog)return catalog;
  if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))&&w.weaponCategory==='unarmed')
    return {name:w.name,category:'unarmed' as const,group:w.group,traits:w.traits};

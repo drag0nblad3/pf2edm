@@ -321,3 +321,61 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
  assert.deepEqual(advancementParameterOptions(chosen,feat)?.options,['snow','underbrush']);
  assert.equal(validateAdvancementParameter(chosen,feat,'rubble').ok,false);
 }
+
+// Magic that involves no choice at a new level must not stop the level: a heritage's innate cantrip, a warden's
+// focus pool, a dedication's cantrips. A party with each of these gains levels 3 and 4 with the feats it wants.
+{
+ const {planAutomaticPf2eLevelUp,projectLevelFeatStage,applyPf2eLevelUpDraft}=await import('../src/lib/campaigns/characterAdvancement');
+ const {advancementFeatSlots,advancementFeatCandidates}=await import('../src/lib/advancementFeatChoices');
+ const {classAdvancementPools}=await import('../src/lib/rules/spellcasting/advancementPools');
+ type Wants=Record<number,string[]>;
+ const raise=(pc:CharacterSheet,wants:string[]=[]):CharacterSheet=>{
+  const plan=planAutomaticPf2eLevelUp(pc,undefined,true);
+  assert.ok(plan.ok,pc.name+' '+(plan.ok?'':plan.reason));if(!plan.ok)throw Error();
+  const staged=projectLevelFeatStage(pc,{...plan.draft,featChoices:[]},true);
+  assert.ok(staged.ok);if(!staged.ok)throw Error();
+  const slots=advancementFeatSlots(pc.className,pc.level+1,true)!,picks=new Map(plan.draft.featChoices.map(p=>[p.slotIndex,p]));
+  const order=slots.map((_,i)=>i).sort((a,b)=>Number(slots[b].kind==='free-archetype')-Number(slots[a].kind==='free-archetype')),taken=new Set<number>();
+  for(const name of wants){
+   const found=order.flatMap(i=>taken.has(i)?[]:advancementFeatCandidates(staged.character,i,undefined,true).filter(c=>c.feat.n===name&&c.status==='eligible').map(c=>({slotIndex:i,sourceId:c.feat.sourceId!})))[0];
+   assert.ok(found,name+' is offered');taken.add(found.slotIndex);picks.set(found.slotIndex,found);
+  }
+  const result=applyPf2eLevelUpDraft(pc,{...plan.draft,featChoices:[...picks.values()].sort((a,b)=>a.slotIndex-b.slotIndex)},true);
+  assert.ok(result.ok,pc.name+' '+(result.ok?'':result.reason));
+  for(const name of wants)assert.ok(result.character.feats.some(f=>f.name===name),name);
+  return result.character;
+ };
+ const climb=(className:string,o:object,wants:Wants,to=4)=>{
+  let pc=buildCharacterSheetFromDraft({...createRecommendedDraft(className,2),...o});const start=pc;
+  assert.equal(classAdvancementPools(pc).length,className==='Cleric'?1:0,className);
+  while(pc.level<to)pc=raise(pc,wants[pc.level+1]);
+  return {start,pc};
+ };
+ const gnome=climb('Thaumaturge',{name:'Fizz',ancestryName:'Gnome',heritageName:'Wellspring Gnome',heritageMagic:{tradition:'occult',cantrip:'Daze'},backgroundFixedBoost:'cha',backgroundFreeBoost:'str',freeBoostsLvl1:['cha','dex','str','wis'],
+  subclassName:'Mirror Implement',trainedSkills:['intimidation','diplomacy','athletics','stealth'],selectedFeats:['Unexpected Shift','Divine Disharmony','Esoteric Warden'],freeArchetypeFeats:['Marshal Dedication']},{3:['Toughness'],4:['Instructive Strike','Dread Marshal Stance']});
+ const innate=(pc:CharacterSheet)=>pc.spellcasters.find(s=>s.castingType==='innate')!;
+ assert.equal(innate(gnome.pc).spells[0].name,'Daze');assert.equal(innate(gnome.pc).spellDC,innate(gnome.start).spellDC+2);
+ // Marshal Dedication raises the skill its owner chose, and its aura helps allies inside it against fear.
+ const {initializeCombatants}=await import('../src/lib/rules/combat/encounterInitialization');
+ const {withMarshalAura}=await import('../src/lib/rules/integration/dedicationCombatEffects');
+ const {combatStatusBonus}=await import('../src/lib/rules/integration/combatConditionModifiers');
+ const marshal=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',4),backgroundFixedBoost:'cha',trainedSkills:['intimidation','diplomacy','athletics'],freeArchetypeFeats:['Marshal Dedication'],dedicationChoices:{'Marshal Dedication':{skills:['intimidation']}}});
+ assert.deepEqual([marshal.skills.intimidation?.profRank,marshal.skills.diplomacy?.profRank],[4,2]);
+ const leader=initializeCombatants([marshal],{id:'aura',ambientLight:'bright',title:'',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]},[]).find(c=>c.side==='pc')!,ally={...leader,id:'ally',feats:[],conditions:[]};
+ assert.deepEqual([true,false].map(near=>combatStatusBonus(withMarshalAura(ally,[leader,ally],()=>near),'save-fear')),[1,0]);
+ const wrestler={name:'Tor',ancestryName:'Minotaur',heritageName:'Dromaar',ancestryFreeBoosts:['dex'],subclassName:'Flurry Edge',keyAbility:'str',backgroundFixedBoost:'str',backgroundFreeBoost:'con',freeBoostsLvl1:['str','dex','con','wis'],
+  trainedSkills:['athletics','survival','nature','stealth','intimidation'],primaryWeaponId:'shortsword',secondaryWeaponId:'shortsword',rangerWardenSpells:['Slime Spit']} as const;
+ const ranger=climb('Ranger',{...wrestler,selectedFeats:['Orc Ferocity','Twin Takedown','Initiate Warden'],freeArchetypeFeats:['Wrestler Dedication']},{3:['Untrained Improvisation'],4:['Disrupt Prey','Combat Grab']}).pc;
+ const built=buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),...wrestler,ancestryFreeBoosts:['dex'],freeBoostsLvl1:['str','dex','con','wis'],trainedSkills:['athletics','survival','nature','stealth','intimidation'],rangerWardenSpells:['Slime Spit'],
+  selectedFeats:['Orc Ferocity','Untrained Improvisation','Twin Takedown','Initiate Warden','Disrupt Prey'],freeArchetypeFeats:['Wrestler Dedication','Combat Grab']});
+ const numbers=(pc:CharacterSheet)=>[pc.maxHp,pc.ac,pc.saves,pc.weapons.map(w=>[w.name,w.attackBonus]),pc.spellcasters.map(s=>[s.attackBonus,s.spellDC]),pc.focusSpells.map(s=>[s.name,s.rank])];
+ assert.deepEqual(numbers(ranger),numbers(built),'levelled and built characters agree');
+ const cleric=climb('Cleric',{name:'Ael',ancestryName:'Human',heritageName:'Aiuvarin',subclassName:'Cloistered Cleric',freeArchetypeFeats:['Druid Dedication']},{4:['Basic Druid Spellcasting']},8).pc;
+ const druid=cleric.spellcasters.find(s=>s.castingSource==='archetype')!;
+ assert.deepEqual(druid.slotsMax,{1:1,2:1,3:1});assert.equal(druid.spellDC,cleric.spellcasters[0].spellDC);
+ climb('Kineticist',{name:'Moss',ancestryName:'Leshy',ancestryFreeBoosts:['str'],backgroundFixedBoost:'str',backgroundFreeBoost:'cha',freeBoostsLvl1:['con','str','cha','dex'],freeArchetypeFeats:['Champion Dedication']},{});
+ // A pool that does need a choice still waits for one.
+ const opaque={...gnome.pc,spellcasters:[{...innate(gnome.pc),slotsMax:{1:1}}]};
+ assert.equal(planAutomaticPf2eLevelUp(opaque,undefined,true).ok,false);
+ console.log('Level-up: innate cantrips, focus pools and dedication pools do not block a level.');
+}
