@@ -5,6 +5,33 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
 import {packs,creatureFacts} from './build-pf2e-bestiary.mjs';
+/** What a creature can cast, from its own spellcasting entries. Each spell row is
+ * [name, item, entry index, spell, rank, uses]. Cantrips and focus spells are rank
+ * 0 and rise with the creature. Uses are a day's castings of that row; null means
+ * no limit of its own (at will, or a pool in the entry's slots or focus points). */
+function creatureSpells(source){
+ const entries=[],spells=[],whole=n=>Number.isSafeInteger(n);
+ for(const entry of source.items??[]){
+  if(entry.type!=='spellcastingEntry')continue;
+  const kind=entry.system.prepared?.value,{dc,value:attack}=entry.system.spelldc??{},slots={};
+  if(!['innate','prepared','spontaneous','focus'].includes(kind)||!whole(dc)||dc<1||!whole(attack))continue;
+  const list=source.items.filter(i=>i.type==='spell'&&i.system.location?.value===entry.sourceId),index=entries.length,before=spells.length;
+  const tradition=['arcane','divine','occult','primal'].includes(entry.system.tradition?.value)?entry.system.tradition.value:null;
+  for(const item of list){
+   const sys=item.system,match=/^Compendium\.pf2e\.spells-srd\.Item\.([A-Za-z0-9]+)$/.exec(item.sourceIdReference??'');
+   if(!match)continue;
+   const add=(rank,uses)=>{if(whole(rank)&&rank>=0&&rank<=10&&(uses===null||whole(uses)&&uses>0&&uses<=100))spells.push([item.name,item.sourceId,index,'spells:'+match[1],rank,uses]);};
+   if(sys.traits?.value?.includes('cantrip')||kind==='focus')add(0,null);
+   else if(kind==='innate')add(sys.location.heightenedLevel??sys.level?.value,sys.location.uses?.max??(/\bAt Will\b/i.test(item.name)?null:1));
+   else if(kind==='spontaneous')add(sys.location.heightenedLevel??sys.level?.value,null);
+   // The same spell may fill several slots, and slots of more than one rank.
+   else for(let rank=1;rank<=10;rank++){const count=(entry.system.slots?.['slot'+rank]?.prepared??[]).filter(p=>p.id===item.sourceId).length;if(count)add(rank,count);}
+  }
+  if(kind==='spontaneous')for(let rank=1;rank<=10;rank++){const max=entry.system.slots?.['slot'+rank]?.max;if(whole(max)&&max>0)slots[rank]=max;}
+  if(spells.length>before)entries.push({id:entry.sourceId,kind,tradition,dc,attack,...(kind==='spontaneous'?{slots}:{}),...(kind==='focus'?{points:source.system.resources?.focus?.max??0}:{})});
+ }
+ return spells.length?{entries,spells}:undefined;
+}
 const root=fileURLToPath(new URL('../',import.meta.url));
 const archive=path.join(root,'data/pf2e-source'),compact=path.join(root,'src/data/compendium');
 const manifest=JSON.parse(fs.readFileSync(path.join(archive,'manifest.json'),'utf8'));
@@ -16,7 +43,7 @@ const current=JSON.parse(bytes),sources=readSourcePacks(archive,manifest,packs),
 if(byId.size!==sources.length||new Set(current.map(r=>r.id)).size!==current.length||current.length!==meta.count)throw Error('Invalid creature identities');
 const output=path.join(compact,'creature-facts'),check=process.argv.includes('--check');
 if(!check)fs.mkdirSync(output,{recursive:true});
-const records=new Map(packs.map(p=>[p,[]])),innate=[];
+const records=new Map(packs.map(p=>[p,[]])),casting=[];
 for(const r of current){
  const source=byId.get(r.id);
  if(!source||source.name!==r.name||source.license!==r.license||source.type!=='npc')throw Error('Creature source mismatch '+r.id);
@@ -24,25 +51,15 @@ for(const r of current){
  if(!['str','dex','con','int','wis','cha'].every(k=>Number.isFinite(facts.attributes[k])))throw Error('Missing creature ability modifier '+r.id);
  if(Number.isFinite(r.intelligenceMod)&&r.intelligenceMod!==facts.attributes.int)throw Error('Creature Intelligence drift '+r.id);
  records.get(source.pack).push([r.id,facts]);
- const spells=[];
- for(const item of source.items??[]){
-  const sys=item.system,location=sys?.location,entry=source.items.find(e=>e.type==='spellcastingEntry'&&e.sourceId===location?.value);
-  const match=/^Compendium\.pf2e\.spells-srd\.Item\.([A-Za-z0-9]+)$/.exec(item.sourceIdReference??'');
-  if(item.type!=='spell'||!match||entry?.system?.prepared?.value!=='innate'||sys.traits?.value?.includes('cantrip'))continue;
-  const rank=location.heightenedLevel??sys.level?.value,dc=entry.system.spelldc?.dc,attack=entry.system.spelldc?.value;
-  const dailyUses=location.uses?.max??(/\bAt Will\b/i.test(item.name)?null:1);
-  if(!Number.isSafeInteger(rank)||rank<1||rank>10||!Number.isSafeInteger(dc)||dc<1||!Number.isSafeInteger(attack)||dailyUses!==null&&(!Number.isSafeInteger(dailyUses)||dailyUses<1||dailyUses>100))continue;
-  const tradition=['arcane','divine','occult','primal'].includes(entry.system.tradition?.value)?entry.system.tradition.value:null;
-  spells.push({name:item.name,itemId:item.sourceId,entryId:entry.sourceId,spellSourceId:'spells:'+match[1],rank,dc,attack,dailyUses,tradition});
- }
- if(spells.length)innate.push([r.id,spells]);
+ const row=creatureSpells(source);
+ if(row)casting.push([r.id,row]);
 }
 for(const [pack,rows] of records){
  rows.sort(([a],[b])=>a<b?-1:a>b?1:0);
  const value=JSON.stringify({revision:manifest.revision,records:Object.fromEntries(rows)}),file=path.join(output,pack+'.json');
  if(check){if(fs.readFileSync(file,'utf8')!==value)throw Error('Stale creature facts '+file);}else fs.writeFileSync(file,value);
 }
-innate.sort(([a],[b])=>a<b?-1:a>b?1:0);
-const innateFile=path.join(compact,'creature-innate-spells.json'),innateValue=JSON.stringify({revision:manifest.revision,records:Object.fromEntries(innate)});
-if(check){if(fs.readFileSync(innateFile,'utf8')!==innateValue)throw Error('Stale creature innate spells');}else fs.writeFileSync(innateFile,innateValue);
+casting.sort(([a],[b])=>a<b?-1:a>b?1:0);
+const spellFile=path.join(compact,'creature-spells.json'),spellValue='{"revision":'+JSON.stringify(manifest.revision)+',"records":{\n'+casting.map(([id,row])=>JSON.stringify(id)+':'+JSON.stringify(row)).join(',\n')+'\n}}\n';
+if(check){if(fs.readFileSync(spellFile,'utf8')!==spellValue)throw Error('Stale creature spells');}else fs.writeFileSync(spellFile,spellValue);
 console.log((check?'Verified':'Generated')+' mechanical facts for '+current.length+' creatures.');

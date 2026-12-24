@@ -4,7 +4,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import type {CastExecutionSelection} from './spellCastResources';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
-import {publishedPreparedSpellFacts,publishedInnateSpellFacts,isDniMonsterAbility} from '../../monsterSpells';
+import {creatureCastings,publishedPooledSpell,isDniMonsterAbility,type CreatureCasting} from '../../monsterSpells';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {isDniSpell} from '../../compendium/contentDni';
 import {resolveSpellEntry} from '../../pf2eCompendium';
@@ -14,6 +14,32 @@ import {resolveCastVariant} from './spellCastVariants';
 import {allowsPrimitiveSpellEffectChoice,requiresPrimitiveCastChoice,primitiveCastChoices,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 
 export const preparedCastPrefix='published-prepared:';
+const poolPrefix='monster-cast:pool:';
+const note=/ \((?:at will|self only)(?:, (?:at will|self only))*\)/gi,selfOnly=/self only/i;
+/** The attribute a creature casts with. Stat blocks print only its results, so
+ * this follows the classes: it matters where a spell adds the modifier itself. */
+const castingAttribute=(f:CreatureCasting):AttributeKey=>f.kind==='prepared'?f.tradition==='divine'||f.tradition==='primal'?'wis':'int':'cha';
+interface CreatureCastSpell {fact:CreatureCasting;spell:SpellEntry;selfOnly?:true}
+const spells=new Map<string,readonly CreatureCastSpell[]>();
+/** The published creature's spells that the shared resolver can cast. A constant
+ * spell is always on, never cast, and a note such as "(animals only)" limits a
+ * spell in a way nothing checks, so both stay with the Game Master. */
+function creatureSpells(root:string,level:number):readonly CreatureCastSpell[]{
+ const key=root+'@'+level,known=spells.get(key);if(known)return known;
+ const pooled=publishedPooledSpell(root,lookupCreature(root)?.level??level),taken=pooled&&creatureCastings(root).find(f=>f.name===pooled)?.pool?.id;
+ const rows=creatureCastings(root).flatMap((fact):CreatureCastSpell[]=>{
+  const name=fact.name.replace(note,''),hit=lookupCompendiumSpell(name);
+  if(!hit||name.includes('(')||hit.sourceId!==fact.spellSourceId||fact.pool&&(fact.pool.limit<1||fact.pool.id===taken)||isDniSpell(undefined,fact.spellSourceId))return [];
+  // Creatures cast some spells from outside their tradition's list.
+  const tradition=fact.kind==='focus'?'focus':fact.tradition&&hit.tr.includes(fact.tradition)?fact.tradition:hit.tr[0]??fact.tradition;
+  if(!tradition||fact.rank===0&&!hit.t.includes('cantrip')&&fact.kind!=='focus')return [];
+  const own=Math.max(1,Math.ceil(level/2)),cantrip=hit.t.includes('cantrip');
+  const spell=resolveSpellEntry(name,fact.kind==='focus'&&!cantrip?own:fact.rank,tradition as SpellEntry['tradition'],level,fact.kind==='focus');
+  return spell.publishedSpellSourceId!==fact.spellSourceId||spell.manualOnly||cantrip!==!!spell.isCantrip?[]:[{fact,spell,...(selfOnly.test(fact.name)?{selfOnly:true as const}:{})}];
+ });
+ spells.set(key,rows);
+ return rows;
+}
 /** Source acquisition only. No effect execution here: the normal compiled
  * spell resolver, action economy and recipient primitives own the cast. */
 export function ownedPreparedCasts(actor:Combatant,g:StrikeGeometry){
@@ -21,38 +47,22 @@ export function ownedPreparedCasts(actor:Combatant,g:StrikeGeometry){
  if(!placed||!root)return [];
  const projection=projectEnemyTemplate(actor,g.encounter,root.level);
  if(!projection)return [];
- const adjustment=projection.template==='weak'?-2:projection.template==='elite'?2:0;
- const prepared=publishedPreparedSpellFacts(root.id),innate=publishedInnateSpellFacts(root.id);
- // Innate entries use the same compiled transaction and original per-spell stock.
- const facts=prepared.length?prepared:innate, innateEntry=!prepared.length;
- const ability:AttributeKey=innateEntry?'cha':'int',stockPrefix=innateEntry?ENEMY_SAVE_INNATE_PREFIX:ENEMY_SAVE_PREPARED_PREFIX;
- const ranked=facts.flatMap(f=>{
-  const owned=actor.abilities?.filter(a=>a.name===f.name);
-  if(owned?.length!==1||innateEntry&&owned[0].type!=='manual'||projection.effective.abilities.filter(a=>a.name===f.name).length!==1||isDniMonsterAbility(root.id,owned[0])||root.spells.filter(s=>s.name===f.name&&s.rank===f.rank).length!==1||f.dailyUses!==null&&!f.dailyUses||!f.tradition||!['arcane','divine','occult','primal'].includes(f.tradition))return [];
-  const hit=lookupCompendiumSpell(f.name);
-  const canonicalTradition=innateEntry&&hit&&!hit.tr.includes(f.tradition)?hit.tr[0]:f.tradition;
-  if(!canonicalTradition)return [];
-  const spell=resolveSpellEntry(f.name,f.rank,canonicalTradition as SpellEntry['tradition'],root.level);
-  if(spell.publishedSpellSourceId!==f.spellSourceId||spell.manualOnly)return [];
+ const adjustment=projection.template==='weak'?-2:projection.template==='elite'?2:0,all=creatureCastings(root.id);
+ return creatureSpells(root.id,actor.level).flatMap(({fact:f,spell,selfOnly})=>{
+  const owned=actor.abilities?.filter(a=>a.name===f.name)??[],alike=all.filter(o=>o.name===f.name&&o.kind===f.kind);
+  // A save spell the creature already uses as an ability of its own is not offered twice.
+  if(!owned.length||!projection.effective.abilities.some(a=>a.name===f.name)||f.kind==='innate'&&!spell.isCantrip&&!owned.some(a=>a.type==='manual')||isDniMonsterAbility(root.id,owned[0]))return [];
   // Use the published entry's printed DC/attack and actual casting attribute.
-  const statistic={ability,attackBonus:f.attack+adjustment,spellDC:f.dc+adjustment};
-  return [{spell,statistic,damageAdjustment:templateDamageBonus(projection.template,true),optionKey:preparedCastPrefix+f.itemId,key:stockPrefix+JSON.stringify([placed.id,f.name]),policy:f.dailyUses===null?'unlimited' as const:{kind:'scope',scope:'day',limit:f.dailyUses} as AbilityFrequency}];
+  // An entry that prints no attack modifier leaves it to the rule: 10 less than its DC.
+  const statistic={ability:castingAttribute(f),attackBonus:(f.attack||f.dc-10)+adjustment,spellDC:f.dc+adjustment};
+  const stock=JSON.stringify([placed.id,...(f.pool?[f.pool.id]:alike.length===1?[f.name]:[f.name,f.itemId,f.rank])]);
+  const limit=f.pool?.limit??f.dailyUses;
+  return [{spell,statistic,selfOnly:!!selfOnly,damageAdjustment:templateDamageBonus(projection.template,limit!==null),
+   // The same item may be prepared at more than one rank; the selection names the rank too.
+   optionKey:preparedCastPrefix+(spell.isCantrip?f.entryId+':'+f.spellSourceId:f.itemId),
+   key:(f.pool?poolPrefix:f.kind==='innate'?ENEMY_SAVE_INNATE_PREFIX:ENEMY_SAVE_PREPARED_PREFIX)+stock,
+   policy:limit===null?'unlimited' as const:{kind:'scope',scope:'day',limit} as AbilityFrequency}];
  });
- // A cantrip must occur in the same reviewed casting entry. Cantrips use
- // the ordinary automatic heightening and never expend a preparation.
- const entry=facts[0];
- if(!entry||facts.some(f=>f.entryId!==entry.entryId||f.tradition!==entry.tradition||f.dc!==entry.dc||f.attack!==entry.attack))return ranked;
- const cantrips=root.spells.flatMap(s=>{
-  const hit=lookupCompendiumSpell(s.name),owned=actor.abilities?.filter(a=>a.name===s.name);
-  if(s.location!==entry.entryId||!hit?.sourceId||!hit.t.includes('cantrip')||isDniSpell(undefined,hit.sourceId)||owned?.length!==1||isDniMonsterAbility(root.id,owned[0])||projection.effective.abilities.filter(a=>a.name===s.name).length!==1||root.spells.filter(a=>a.name===s.name).length!==1)return [];
-  const tradition=innateEntry&&!hit.tr.includes(entry.tradition??'')?hit.tr[0]:entry.tradition;
-  if(!tradition)return [];
-  const base=resolveSpellEntry(s.name,0,tradition as SpellEntry['tradition'],root.level);
-  const spell={...base,rank:Math.ceil(root.level/2)};
-  if(spell.manualOnly||spell.publishedSpellSourceId!==hit.sourceId||!spell.isCantrip)return [];
-  return [{spell,damageAdjustment:templateDamageBonus(projection.template,false),statistic:{ability,attackBonus:entry.attack+adjustment,spellDC:entry.dc+adjustment},optionKey:preparedCastPrefix+entry.entryId+':'+hit.sourceId,key:hit.sourceId,policy:'unlimited' as AbilityFrequency}];
- });
- return [...ranked,...cantrips];
 }
 export function planPublishedPreparedCast(actor:Combatant,selection:CastExecutionSelection,g:StrikeGeometry){
  const row=ownedPreparedCasts(actor,g).find(r=>r.optionKey===selection.optionKey&&r.spell.rank===selection.rank);

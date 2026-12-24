@@ -18,38 +18,48 @@ export function publishedEnemyCantrip(name:string,level:number,notes:readonly st
 /** Owner entry and embedded spell occurrence, rather than the display name
  * of the creature's spellcasting entry, determine rank and daily stock. */
 import {compiledCriticalRecharges} from './rules/imports/compiledCreatureStrikes';
-import innate from '../data/compendium/creature-innate-spells.json';
+import casting from '../data/compendium/creature-spells.json';
 import {reviewedAtomicDirectSaveSource} from './pf2eRulesCompendium';
-type InnateSpellFact={name:string;itemId:string;entryId:string;spellSourceId:string;rank:number;dc:number;attack:number;dailyUses:number|null;tradition:string|null};
 type CastingTradition='arcane'|'divine'|'occult'|'primal';
+export interface CreatureSpellFact {name:string;itemId:string;entryId:string;spellSourceId:string;rank:number;dc:number;attack:number;dailyUses:number|null;tradition:string|null}
+/** A spell as its creature casts it. Rank 0 is a cantrip or a focus spell, which
+ * rises with the creature. A pool is slots or focus points several spells share. */
+export interface CreatureCasting extends CreatureSpellFact {kind:'innate'|'prepared'|'spontaneous'|'focus';pool?:{id:string;limit:number}}
+interface CastingRecord {entries:{id:string;kind:CreatureCasting['kind'];tradition:string|null;dc:number;attack:number;slots?:Record<string,number>;points?:number}[];spells:[string,string,number,string,number,number|null][]}
+const records=casting.records as unknown as Readonly<Record<string,CastingRecord>>;
 const traditionOf=(t:string|null|undefined):CastingTradition|undefined=>t==='arcane'||t==='divine'||t==='occult'||t==='primal'?t:undefined;
-const innateRecords:Readonly<Record<string,readonly InnateSpellFact[]>>=innate.records as Record<string,readonly InnateSpellFact[]>;
-export const publishedInnateSpellFacts=(root:string)=>innateRecords[root]??[];
-export function publishedInnateSpellFact(root:string,name:string):InnateSpellFact|undefined{
- const matches=innateRecords[root]?.filter(s=>s.name===name);
- return matches?.length===1?matches[0]:undefined;
+const castings=new Map<string,readonly CreatureCasting[]>();
+/** Everything a published creature can cast, read from its spellcasting entries. */
+export function creatureCastings(root:string):readonly CreatureCasting[]{
+ const known=castings.get(root);if(known)return known;
+ const record=Object.hasOwn(records,root)?records[root]:undefined;
+ const rows=(record?.spells??[]).map(([name,itemId,index,spellSourceId,rank,dailyUses]):CreatureCasting=>{
+  const {id,kind,tradition,dc,attack,slots,points}=record!.entries[index],limit=kind==='focus'?Math.max(1,points??0):slots?.[rank]??0;
+  // Focus cantrips cost no point, and a slot rank the creature lacks casts nothing.
+  const cantrip=!!lookupCompendiumSpell(name)?.t.includes('cantrip');
+  return {name,itemId,entryId:id,spellSourceId,rank,dc,attack,dailyUses:kind==='spontaneous'&&rank>0?limit:dailyUses,tradition,kind,
+   ...(kind==='focus'&&!cantrip?{pool:{id:'focus',limit}}:kind==='spontaneous'&&rank>0?{pool:{id:id+':'+rank,limit}}:{})};
+ });
+ castings.set(root,rows);
+ return rows;
 }
-/** Reviewed prepared occurrences; each stock count comes from the entry's
- * slot array, not the number of spell names or rank. */
-const preparedSaveFacts:Readonly<Record<string,readonly InnateSpellFact[]>>={
- 'pathfinder-npc-core:SK7BA4K7ALWtfNBe':[
-  {name:'Slow',itemId:'C1gFOddSKcNP3KJT',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:WsUwpfmhKrKwoIe3',rank:3,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
-  {name:'Command',itemId:'WrXH7Upj6kFyvs4G',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:aIHY2DArKFweIrpf',rank:1,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
-  {name:'Force Barrage',itemId:'iv7tk7yyoeyni5vj',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:gKKqvLohtrSJj3BM',rank:1,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
-  {name:'Sure Strike',itemId:'mPcd3CkCyxGyH7Kl',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:Gb7SeieEvd0pL2Eh',rank:1,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
-  {name:'Dispel Magic',itemId:'xPkHCIIX1yoOqt3D',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:9HpwDN4MYQJnW0LG',rank:2,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
-  {name:'See the Unseen',itemId:'hp1orl8mGWI5abqE',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:jwK43yKsHTkJQvQ9',rank:2,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
-  {name:'Haste',itemId:'c9AuAbimxx6aVpdR',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:o6YCGx4lycsYpww4',rank:3,dc:20,attack:12,dailyUses:1,tradition:'arcane'}
- ]
-};
-export const publishedPreparedSpellFacts=(root:string)=>preparedSaveFacts[root]??[];
+const rankedOf=(root:string,kind:CreatureCasting['kind'])=>creatureCastings(root).filter(s=>s.kind===kind&&s.rank>0);
+export const publishedInnateSpellFacts=(root:string):readonly CreatureSpellFact[]=>rankedOf(root,'innate');
+export function publishedInnateSpellFact(root:string,name:string):CreatureSpellFact|undefined{
+ const matches=publishedInnateSpellFacts(root).filter(s=>s.name===name);
+ return matches.length===1?matches[0]:undefined;
+}
+export const publishedPreparedSpellFacts=(root:string):readonly CreatureSpellFact[]=>rankedOf(root,'prepared');
+/** This creature's prepared save spells are abilities of their own in games
+ * already saved. Every other creature casts them through the shared spell route. */
+const preparedSaveRoots=new Set(['pathfinder-npc-core:SK7BA4K7ALWtfNBe']);
 /** Spells cast from one pool of spontaneous slots. The stock is the pool's. */
-function pooledSpellFacts(root:string):readonly InnateSpellFact[]{
+function pooledSpellFacts(root:string):readonly CreatureSpellFact[]{
  const slots=compiledCriticalRecharges.get(root)?.slots;
  return slots?slots.spells.map(s=>({name:s.name,itemId:s.itemId,entryId:slots.entryId,spellSourceId:s.spellSourceId,rank:slots.rank,dc:slots.dc,attack:slots.attack,dailyUses:slots.count,tradition:slots.tradition})):[];
 }
-export function publishedPreparedSaveFact(root:string,name:string):InnateSpellFact|undefined{
- const rows=(preparedSaveFacts[root]??pooledSpellFacts(root)).filter(s=>s.name===name);return rows.length===1?rows[0]:undefined;
+export function publishedPreparedSaveFact(root:string,name:string):CreatureSpellFact|undefined{
+ const rows=(preparedSaveRoots.has(root)?publishedPreparedSpellFacts(root):pooledSpellFacts(root)).filter(s=>s.name===name);return rows.length===1?rows[0]:undefined;
 }
 /** The one spell the live game casts from the pool. Uses are counted by spell, so
  * a second one would double the slots; then none is cast. */
@@ -58,7 +68,7 @@ export function publishedPooledSpell(root:string,level:number):string|undefined{
  return playable.length===1?playable[0].name:undefined;
 }
 export function publishedEnemyPreparedSaveSpell(root:string,name:string,level:number):EnemyAbility|undefined{
- return preparedSaveFacts[root]||publishedPooledSpell(root,level)===name?preparedSaveSpell(root,name,level):undefined;
+ return preparedSaveRoots.has(root)||publishedPooledSpell(root,level)===name?preparedSaveSpell(root,name,level):undefined;
 }
 function preparedSaveSpell(root:string,name:string,level:number):EnemyAbility|undefined{
  const fact=publishedPreparedSaveFact(root,name),hit=lookupCompendiumSpell(name);
@@ -100,7 +110,7 @@ export function publishedEnemyInnateTeleport(root:string,name:string):EnemyAbili
  return {name,actions:2,type:'manual',traits:['concentrate','manipulate','teleportation'],rangeFt:120,description:'Rank 4 innate spell: teleport to a visible unoccupied space within 120 feet. '+(fact.dailyUses===null?'At will.':fact.dailyUses+' per day.')};
 }
 export function isPublishedInnateTeleportRoot(root:string):boolean{
- return !!innateRecords[root]?.some(row=>publishedEnemyInnateTeleport(root,row.name));
+ return publishedInnateSpellFacts(root).some(row=>publishedEnemyInnateTeleport(root,row.name));
 }
 
 /** Project the reviewed spoken-description aura with the embedded innate
@@ -118,7 +128,7 @@ export function publishedEnemyInnateSizeSpell(root:string,name:string):EnemyAbil
  return {name,actions:2,type:'manual',traits:['concentrate','manipulate','polymorph'],rangeFt:0,dc:fact.dc,description:'Rank 2 innate spell: become Large for 5 minutes, clumsy 1, increase reach by 5 feet and melee damage by 2. Once per day.'};
 }
 export function isPublishedInnateSizeRoot(root:string):boolean{
- return !!innateRecords[root]?.some(row=>publishedEnemyInnateSizeSpell(root,row.name));
+ return publishedInnateSpellFacts(root).some(row=>publishedEnemyInnateSizeSpell(root,row.name));
 }
 
 /** Tradition of the creature spellcasting entry behind a published enemy spell

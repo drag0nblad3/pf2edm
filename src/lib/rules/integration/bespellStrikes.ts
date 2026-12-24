@@ -7,6 +7,7 @@ import type {StrikeDamageContributions} from './strikeContributions';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {cannotAct} from '../combat/conditionState';
 import {weaponReady} from '../../playerRules';
+import {lookupCreature} from '../../bestiary';
 
 /** Bespell Strikes (PC1 oracle/sorcerer/wizard L4, feats:tWBK7Zbt80JlPryC; free, once per
  * turn). Requirement: your most recent action was to cast a non-cantrip
@@ -28,7 +29,7 @@ export const isBespellAction=(actionId:string)=>rows.some(r=>r.actionId===action
 export const bespellActionIds:ReadonlySet<string>=new Set(rows.map(r=>r.actionId));
 /** The row for a feat the player picked, by name. */
 export const bespellRow=(name:string)=>rows.find(r=>r.source.name.toLowerCase()===name.trim().toLowerCase().replace('’',"'"));
-const owns=(a:Combatant,r:Row)=>r.classes.some(c=>acquiredClassFeat(a,c,r.source.name.toLowerCase(),4));
+const owns=(a:Combatant,r:Row)=>r===rows[0]&&!!printedBespell(a)||r.classes.some(c=>acquiredClassFeat(a,c,r.source.name.toLowerCase(),4));
 /** Damage types the player may pick: the spell's own types, or force. */
 export function bespellDamageTypes(a:Combatant,row:Row=rows[0]):string[]{
  if(row.type)return [row.type];
@@ -71,10 +72,24 @@ export function applyBespellStrikes(state:readonly Combatant[],change:StateChang
  const mark:ConditionInstance={name:'Bespelled Strikes',weaponId,damageType,sourceId:a.id,durationRounds:1,expiresAt:'end',expiresOnId:a.id,applicationId:row.source.id};
  return state.map(c=>c.id!==a.id?c:{...c,turnSourceUses:[...c.turnSourceUses??[],row.source.id],conditions:[...c.conditions.filter(k=>k.name!=='Bespelled Strikes'),mark]});
 }
+/** The same ability printed on a creature, with its own dice. */
+function printedBespell(a:Combatant):string|undefined{
+ if(a.side!=='enemy'||!a.monsterSaveRoot||!a.abilities?.some(b=>b.name===rows[0].source.name))return;
+ const text=lookupCreature(a.monsterSaveRoot.parentId)?.abilities.find(b=>b.name===rows[0].source.name&&b.action==='free')?.text;
+ return /Until the end of the turn, the weapon or unarmed attack deals an extra ([1-9]\d*d\d+) force damage/.exec(text??'')?.[1];
+}
+/** A creature uses it at once after casting, since it is free and it can only
+ * help: on the weapon that hits hardest, for the damage type the spell dealt. */
+export function bespellAfterCast(a:Combatant):Combatant{
+ const recent=a.mostRecentAction,{source}=rows[0];
+ if(recent?.kind!=='spell-cast'||recent.cantrip||a.turnSourceUses?.includes(source.id)||!printedBespell(a))return a;
+ const held=a.weapons.filter(w=>!w.isRanged&&weaponReady(a,w)).sort((x,y)=>(y.damageDice*(y.damageDie+1)/2+y.damageBonus)-(x.damageDice*(x.damageDie+1)/2+x.damageBonus))[0];
+ return held?applyBespellStrikes([{...a}],{id:source.id,type:BESPELL_STRIKES_CHANGE,entityId:a.id,source,data:{weaponId:held.id,damageType:bespellDamageTypes(a)[0]}})[0]:a;
+}
 /** The Strike's extra damage while the weapon is bespelled. */
 export function bespellStrikeDamage(a:Combatant,w:WeaponAttack):StrikeDamageContributions|undefined{
  const mark=a.conditions.find(c=>c.name==='Bespelled Strikes'&&c.sourceId===a.id&&c.weaponId===w.id);
- return mark?.damageType?{extraSpellDamage:{formula:'1d6',type:mark.damageType,label:bySource(mark.applicationId??'')?.source.name??'Bespell Strikes'}}:undefined;
+ return mark?.damageType?{extraSpellDamage:{formula:printedBespell(a)??'1d6',type:mark.damageType,label:bySource(mark.applicationId??'')?.source.name??'Bespell Strikes'}}:undefined;
 }
 
 /** Vow of Mortal Defiance (exemplar L1): 1d6 spirit damage the first time each
