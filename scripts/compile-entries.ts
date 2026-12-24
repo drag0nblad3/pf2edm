@@ -206,7 +206,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  if(deck){
   const pool:CompiledResource={id:d.id+'/uses',scope:'source',max:deck.cards,recovery:{kind:'never'}};
   return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,notPlayed+OFF_BOARD],resources:[pool],
-   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>([...system.traits?.value??[],'manipulate'])].sort().map(id=>({id}))},costs:[{id:pool.id+'-cost',resource:pool.id,amount:1}],target:{min:0,max:0,kind:'inscribed-spell'},effects:[{id:d.id+'/cards',type:'item.spell-cards',data:{...deck}}],automation:'automated'}]};
+   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:[{id:pool.id+'-cost',resource:pool.id,amount:1}],target:{min:0,max:0,kind:'inscribed-spell'},effects:[{id:d.id+'/cards',type:'item.spell-cards',data:{...deck}}],automation:'automated'}]};
  }
  const gun=!root&&!override&&!clauses.has(d.id)?readSpellgun(d):undefined;
  if(gun){
