@@ -124,7 +124,9 @@ export function parseItemFacts(kind,text,{flavor=[],unplayed:reviewed=[]}={},htm
  const type=kind==='bomb'?'strike.bomb':'item.'+kind;
  if(kind!=='rune'){
   const data=kind==='bomb'?parseBomb(list):kind==='ammunition'?parseAmmunition(list):parseLight(list);
-  return data&&{effects:[{id:kind,type,data}],unplayed:[...reviewed]};
+  if(!data)return;
+  const {unplayed:open=[],...facts}=data;
+  return {effects:[{id:kind,type,data:facts}],unplayed:[...reviewed,...open]};
  }
  const rune=parseRune(list);
  return rune&&{effects:[{id:kind,type,data:rune.data}],unplayed:[...rune.unplayed,...reviewed]};
