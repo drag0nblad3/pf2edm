@@ -44,7 +44,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
    const healed=healHp(before,amount,opts.preserveWoundedOnRecovery,restored=>wornHealingAmplification(target,restored));
    const hp=healed.hp;
    const conditions=healingVitalityConditions(c.conditions,before,healed,opts.preserveWoundedOnRecovery,opts.regeneration);
-   const observed=reconcileFullHealthTemporaryHp({...c,conditions});
+   const observed=reconcileFullHealthTemporaryHp({...c,conditions:hp>poolHp&&conditions.some(k=>k.endsWhenHealed)?conditions.filter(k=>!k.endsWhenHealed):conditions});
    return ensureAquaticUnconscious(reconcileFullHealthTemporaryHp({...observed,currentHp:hp}));
  });
  const healed=next.find(c=>c.id===targetId)!;
