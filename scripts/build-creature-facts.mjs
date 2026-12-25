@@ -43,7 +43,10 @@ const current=JSON.parse(bytes),sources=readSourcePacks(archive,manifest,packs),
 if(byId.size!==sources.length||new Set(current.map(r=>r.id)).size!==current.length||current.length!==meta.count)throw Error('Invalid creature identities');
 const output=path.join(compact,'creature-facts'),check=process.argv.includes('--check');
 if(!check)fs.mkdirSync(output,{recursive:true});
-const records=new Map(packs.map(p=>[p,[]])),casting=[];
+const records=new Map(packs.map(p=>[p,[]])),casting=[],magicItems=[];
+const TANGIBLE=['weapon','armor','shield','equipment','consumable','backpack','treasure','book','ammo'],MAGICAL=['magical','arcane','divine','occult','primal'];
+/** Whether it carries a magic item: one with a magical trait, or one with runes. */
+const carriesMagic=source=>(source.items??[]).some(i=>TANGIBLE.includes(i.type)&&(i.system.traits?.value?.some(t=>MAGICAL.includes(t))||i.system.runes?.potency>0));
 for(const r of current){
  const source=byId.get(r.id);
  if(!source||source.name!==r.name||source.license!==r.license||source.type!=='npc')throw Error('Creature source mismatch '+r.id);
@@ -53,6 +56,7 @@ for(const r of current){
  records.get(source.pack).push([r.id,facts]);
  const row=creatureSpells(source);
  if(row)casting.push([r.id,row]);
+ if(carriesMagic(source))magicItems.push(r.id);
 }
 for(const [pack,rows] of records){
  rows.sort(([a],[b])=>a<b?-1:a>b?1:0);
@@ -62,4 +66,6 @@ for(const [pack,rows] of records){
 casting.sort(([a],[b])=>a<b?-1:a>b?1:0);
 const spellFile=path.join(compact,'creature-spells.json'),spellValue='{"revision":'+JSON.stringify(manifest.revision)+',"records":{\n'+casting.map(([id,row])=>JSON.stringify(id)+':'+JSON.stringify(row)).join(',\n')+'\n}}\n';
 if(check){if(fs.readFileSync(spellFile,'utf8')!==spellValue)throw Error('Stale creature spells');}else fs.writeFileSync(spellFile,spellValue);
+const magicFile=path.join(compact,'creature-magic-items.json'),magicValue='{"revision":'+JSON.stringify(manifest.revision)+',"creatures":[\n'+magicItems.sort().map(id=>JSON.stringify(id)).join(',\n')+'\n]}\n';
+if(check){if(fs.readFileSync(magicFile,'utf8')!==magicValue)throw Error('Stale creature magic items');}else fs.writeFileSync(magicFile,magicValue);
 console.log((check?'Verified':'Generated')+' mechanical facts for '+current.length+' creatures.');

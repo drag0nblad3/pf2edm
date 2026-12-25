@@ -1,3 +1,4 @@
+import {spendFlankingIllusion} from '../combat/defensiveGeometry';
 import {STRIKE_MARK_SPENT,spendStrikeMarks} from './strikeTargetMarks';
 import {hasStoredReaction,spendStoredReaction} from './sustainedGifts';
 import {WOUNDED_RAGE_CHANGE,applyWoundedRage} from './rage';
@@ -348,6 +349,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    return applyCrashReverberation(state,change.entityId,d.targetId,d.weaponId);
  }
  if(change.type==='strike.check'){
+   if(d.ranged!==true&&typeof d.targetId==='string')state=spendFlankingIllusion(state,d.targetId,change.entityId);
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
    let next=state.map(original=>{
      const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(original,hitTarget,original.weapons.find(w=>w.id===d.weaponId)):original;

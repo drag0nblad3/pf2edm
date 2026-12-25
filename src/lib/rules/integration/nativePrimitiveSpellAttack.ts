@@ -1,4 +1,6 @@
 import {spendEsotericWarden} from './priorityClassDefenses';
+import {revealed} from '../combat/stealthDetection';
+import {spendFlankingIllusion} from '../combat/defensiveGeometry';
 import {spendNextAttackHelp} from '../combat/nextAttack';
 import type {Combatant,AttributeKey} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleEvent,RuleSource,StateChange} from '../core/contracts';
@@ -120,11 +122,12 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   scope(state,action,change.entityId,String(d.targetId),data.rangeMode,data.offGuard,data.defense);
   const debit=planCombatActionDebit(state,change.entityId,0,1,'ordinary');
   if(!debit)throw Error('Missing attack MAP debit');
+  if(data.rangeMode==='melee')state=spendFlankingIllusion(state,String(d.targetId),change.entityId);
   const attacker=state.find(a=>a.id===change.entityId)!;
   return applyCombatActionDebit(state,debit).map(a=>{
    if(a.id===change.entityId){
     if(heroPoint&&!heroPointAvailable(a))throw Error('Hero Point unavailable');
-    const used=consumeFeintAttackEffects(a,String(d.targetId),data.rangeMode==='melee');
+    const used=revealed(consumeFeintAttackEffects(a,String(d.targetId),data.rangeMode==='melee'));
     return {...used,conditions:consumeWhispersOfWeakness(consumeMonsterHunterReward(removeCondition(used.conditions,'Sure Strike'),'Monster Hunter',String(d.targetId)),String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
    }
    if(a.id===d.targetId){const used=spendEsotericWarden(spendNextAttackHelp(consumeOverextendingFeint(a,change.entityId),attacker,state),change.entityId,'ac');return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}

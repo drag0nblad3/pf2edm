@@ -125898,7 +125898,10 @@
      }
     ]
    },
-   "skillDiversion": true
+   "skillDiversion": true,
+   "sustainRepeat": {
+    "rounds": 100
+   }
   },
   {
    "sourceId": "spells:mrDi3v933gsmnw25",
@@ -210622,6 +210625,19 @@
           "primitive": "condition.apply",
           "input": {
            "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
            "conditionId": "native:phased-cover",
            "name": "Phased Cover",
            "value": 1,
@@ -210705,6 +210721,19 @@
            "bypass": {
             "type": "piercing",
             "value": 1
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
            }
           }
          },
@@ -210802,6 +210831,19 @@
           "primitive": "condition.apply",
           "input": {
            "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
            "conditionId": "native:phased-cover",
            "name": "Phased Cover",
            "value": 1,
@@ -210885,6 +210927,19 @@
            "bypass": {
             "type": "piercing",
             "value": 2
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
            }
           }
          },
@@ -210982,6 +211037,19 @@
           "primitive": "condition.apply",
           "input": {
            "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
            "conditionId": "native:phased-cover",
            "name": "Phased Cover",
            "value": 1,
@@ -211065,6 +211133,19 @@
            "bypass": {
             "type": "piercing",
             "value": 3
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
            }
           }
          },
@@ -211162,6 +211243,19 @@
           "primitive": "condition.apply",
           "input": {
            "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
            "conditionId": "native:phased-cover",
            "name": "Phased Cover",
            "value": 1,
@@ -211245,6 +211339,19 @@
            "bypass": {
             "type": "piercing",
             "value": 4
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
            }
           }
          },
@@ -211342,6 +211449,19 @@
           "primitive": "condition.apply",
           "input": {
            "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
            "conditionId": "native:phased-cover",
            "name": "Phased Cover",
            "value": 1,
@@ -211432,6 +211552,19 @@
           "primitive": "condition.apply",
           "input": {
            "recipient": "recipient",
+           "conditionId": "native:teleport-blocked",
+           "name": "Teleport Blocked",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
            "conditionId": "native:phased-cover",
            "name": "Phased Cover",
            "value": 1,
@@ -211447,7 +211580,118 @@
      }
     ]
    },
-   "psiText": "The target is Off-Guard against the attack. the bolt ignores an amount of Hardness or resistance to piercing damage equal to half the spell's rank. The bolt's damage increases by 2d4 instead of 1d4."
+   "psiText": "The target is Off-Guard against the attack. the bolt ignores an amount of Hardness or resistance to piercing damage equal to half the spell's rank. The bolt's damage increases by 2d4 instead of 1d4. On a critical success, the target can't be affected by teleportation effects until the start of your next turn."
+  },
+  {
+   "sourceId": "spells:vLzFcIaSXs7YTIqJ#psi",
+   "sourceFingerprint": "9edbcc7feb659f96c5db0fc9a756a5d1704caf08d28a9a57c0cbfe0c7455dc45",
+   "name": "Message (Psi)",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 0,
+   "cost": 1,
+   "rangeFt": 120,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "auditory",
+    "cantrip",
+    "concentrate",
+    "illusion",
+    "linguistic",
+    "mental",
+    "subtle"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "targetText": "1 creature",
+   "target": "creature",
+   "bendsAroundWalls": true,
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ]
+   },
+   "psiText": "Your message spell can travel up to 120 feet to reach the target, bending around walls and obstacles; this means you don't need a straight line of effect or line of sight to cast message as long as you know the target's space and there is an unblocked path of 120 feet or less that can reach them."
   },
   {
    "sourceId": "spells:vLzFcIaSXs7YTIqJ#amp",
@@ -211473,8 +211717,9 @@
     "divine",
     "occult"
    ],
-   "targetText": "1 ally",
-   "target": "ally",
+   "targetText": "1 creature",
+   "target": "creature",
+   "bendsAroundWalls": true,
    "profiles": {
     "1": [
      {
@@ -211675,7 +211920,427 @@
     ]
    },
    "skillDiversion": true,
+   "sustainRepeat": {
+    "rounds": 100
+   },
    "psiText": "The range of figment increases to 60 feet."
+  },
+  {
+   "sourceId": "spells:0zU8CPejjQFnhZFI#amp",
+   "sourceFingerprint": "d79085729f6c61516392e8ca87442845e7699a9140e1b4405805b188eb9b6d40",
+   "name": "Figment (Amp)",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "illusion",
+    "manipulate",
+    "subtle"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "enemy",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.flanking-illusion",
+      "input": {}
+     },
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ]
+   },
+   "skillDiversion": true,
+   "sustainRepeat": {
+    "rounds": 100
+   },
+   "psiText": "you can create a particularly distracting illusion as part of its normal effects. Choose an unoccupied square within the spell's range. The illusion in that square provides flanking for a single melee attack made before the beginning of your next turn. you can move it to any unoccupied square in the spell's range. The flanking illusion can't provide its benefit against any creature who has disbelieved the figment."
+  },
+  {
+   "sourceId": "spells:gpzpAAAJ1Lza2JVl#psi",
+   "sourceFingerprint": "540056a1997eb036091075ce7afc729925fbdc982a5e2f95b4aa5b3a97d4b05f",
+   "name": "Detect Magic (Psi)",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "detection",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult",
+    "primal"
+   ],
+   "targetText": "",
+   "target": "self",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 0,
+       "rounds": 3
+      }
+     }
+    ]
+   },
+   "psiText": "you're aware of any creature in the emanation affected by a spell or carrying a magic item."
+  },
+  {
+   "sourceId": "spells:gpzpAAAJ1Lza2JVl#amp",
+   "sourceFingerprint": "540056a1997eb036091075ce7afc729925fbdc982a5e2f95b4aa5b3a97d4b05f",
+   "name": "Detect Magic (Amp)",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "detection",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult",
+    "primal"
+   ],
+   "targetText": "",
+   "target": "self",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 1,
+       "rounds": 3
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 1,
+       "rounds": 3
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 1,
+       "rounds": 3
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 1,
+       "rounds": 3
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 1,
+       "rounds": 3
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 1,
+       "rounds": 3
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 2,
+       "rounds": 3
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 2,
+       "rounds": 3
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 2,
+       "rounds": 3
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.magic-sense",
+      "input": {
+       "radiusFt": 30,
+       "saveBonus": 2,
+       "rounds": 3
+      }
+     }
+    ]
+   },
+   "psiText": "When you detect the presence of magic on an enemy or hazard, you gain a +1 status bonus to saves against magic originating from that enemy or hazard for 3 rounds. you get the bonus against all of them. The status bonus to saves against magic increases to +2."
   },
   {
    "sourceId": "spells:izcxFQFwf3woCnFs#psi",
@@ -211891,6 +212556,10 @@
      {
       "key": "northwest",
       "sourceLabel": "Shove northwest"
+     },
+     {
+      "key": "disarm",
+      "sourceLabel": "Disarm"
      }
     ]
    },
@@ -211902,7 +212571,8 @@
     "south": 30,
     "southwest": 30,
     "west": 30,
-    "northwest": 30
+    "northwest": 30,
+    "disarm": 30
    },
    "profiles": {
     "1": {
@@ -215662,6 +216332,102 @@
          }
         }
        }
+      ],
+      "disarm": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "defense": "disarm"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalFailure"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "success"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalSuccess",
+             "carries": true
+            }
+           }
+          ]
+         }
+        }
+       }
       ]
      }
     },
@@ -216596,6 +217362,102 @@
               "owner": "origin",
               "turn": "next"
              }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "disarm": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "defense": "disarm"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalFailure"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "success"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalSuccess",
+             "carries": true
             }
            }
           ]
@@ -217542,6 +218404,102 @@
          }
         }
        }
+      ],
+      "disarm": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "defense": "disarm"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalFailure"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "success"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalSuccess",
+             "carries": true
+            }
+           }
+          ]
+         }
+        }
+       }
       ]
      }
     },
@@ -218476,6 +219434,102 @@
               "owner": "origin",
               "turn": "next"
              }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "disarm": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "defense": "disarm"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalFailure"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "success"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalSuccess",
+             "carries": true
             }
            }
           ]
@@ -219422,6 +220476,102 @@
          }
         }
        }
+      ],
+      "disarm": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "defense": "disarm"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalFailure"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "success"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalSuccess",
+             "carries": true
+            }
+           }
+          ]
+         }
+        }
+       }
       ]
      }
     },
@@ -220356,6 +221506,102 @@
               "owner": "origin",
               "turn": "next"
              }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "disarm": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "defense": "disarm"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalFailure"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "success"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalSuccess",
+             "carries": true
             }
            }
           ]
@@ -221302,11 +222548,107 @@
          }
         }
        }
+      ],
+      "disarm": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "defense": "disarm"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalFailure"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "success"
+            }
+           },
+           {
+            "primitive": "effect.check-modifier",
+            "input": {
+             "recipient": "recipient",
+             "value": -10,
+             "type": "circumstance",
+             "selector": "all Speeds",
+             "duration": {
+              "boundary": "end",
+              "owner": "origin",
+              "turn": "next"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "maneuver.outcome",
+            "input": {
+             "recipient": "recipient",
+             "maneuver": "disarm",
+             "degree": "criticalSuccess",
+             "carries": true
+            }
+           }
+          ]
+         }
+        }
+       }
       ]
      }
     }
    },
-   "psiText": "Target a creature of Medium size or smaller with the amped spell instead of an object. You attempt to Shove the target in a direction of your choice, rolling a spell attack roll against its Fortitude DC instead of an Athletics check. The creature takes a –10-foot circumstance penalty to its Speeds until the spell ends. Starting the round after you Cast the Spell, the first time each round you Sustain the Spell, you can attempt to Shove the creature again."
+   "psiText": "Target a creature of Medium size or smaller with the amped spell instead of an object. You attempt to Shove the target in a direction of your choice, rolling a spell attack roll against its Fortitude DC instead of an Athletics check. The creature takes a –10-foot circumstance penalty to its Speeds until the spell ends. Starting the round after you Cast the Spell, the first time each round you Sustain the Spell, you can attempt to Shove the creature again. If you knock an item out of the creature's grasp in this way, the telekinetic hand immediately grabs it."
   },
   {
    "sourceId": "spells:yyz029C9eqfY38PT#amp",

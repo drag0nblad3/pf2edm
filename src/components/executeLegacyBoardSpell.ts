@@ -44,12 +44,13 @@ import { recordPsychicCast, psycheDamageBonus } from '../lib/rules/integration/p
 import {sereneSpellDamageFormula} from '../lib/rules/integration/sereneMutagenRules';
 import { vitalSpellMode, rollSpellDamagePackets, scaleSpellAttackPackets, addSpellStatusDamage, sorcerousPotency, isLiving } from '../lib/spellEffects';
 import {mentalBalmOptions,type MentalBalmChoice} from '../lib/rules/integration/mentalBalm';
+import {alreadyDisbelieves,illusionSquares,placesIllusion} from '../lib/rules/integration/nativePsychicLeaves';
 import {grantedMoveChoices,grantsMove,type GrantedMove} from '../lib/rules/integration/nativePrimitiveGrantedMove';
 import {bloodMagicChoices,bloodMagicEligible,bloodMoveOptions,type BloodMove} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank, resolveSpellAttackRoll, resolveSpellSave, resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
-import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
+import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellReach,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIssue} from '../lib/rules/integration/spellDisruption';
 import { beginHymn } from '../lib/rules/integration/bardHymn';
 import { directedAudienceConeFt, directedAudienceAims, OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
@@ -69,7 +70,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"|"setBoardChoice"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>;recastSpell:(spell:SpellEntry,cost:1|2|3,target?:Combatant|null,tile?:{x:number;y:number}|null,selection?:CastPicksSelection)=>void};
 /** Player picks gathered before the cast is dispatched (asked one at a time). */
-export type CastPicks={mentalBalm?:MentalBalmChoice;grantedMove?:GrantedMove|null;bonusType?:string;shapeCreature?:string;graspFeet?:number;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
+export type CastPicks={mentalBalm?:MentalBalmChoice;grantedMove?:GrantedMove|null;illusionAt?:{x:number;y:number};divert?:boolean;bonusType?:string;shapeCreature?:string;graspFeet?:number;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
 type CastPicksSelection=Parameters<typeof executeLegacyBoardSpell>[5];
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
@@ -271,7 +272,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!chosenTarget&&!spell.manualOnly&&!spell.lightEffect&&!spell.summonSubtype&&['singleEnemy','multiEnemy'].includes(spell.targetType)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3))return;
       const directional=areaShape==='cone'||areaShape==='line';
       const point=chosenTarget??(!directional?chosenTile:null);
-      if(point&&!selection?.deliveryId&&!validateSpellPoint(activeCombatant,point,effectiveRange,encounter,tileMap).ok){
+      if(point&&!selection?.deliveryId&&!validateSpellReach(spell,activeCombatant,point,effectiveRange,encounter,tileMap).ok){
         showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Target',detail:'Choose a target within range with clear line of effect.',tone:'info'});
         return;
       }
@@ -411,7 +412,17 @@ export function executeLegacyBoardSpell(ports:Ports,
       // The target may spend its reaction to move at once: the player picks where, or keeps the reaction.
       const squares=castigated&&geometry&&grantsMove(primitiveProfile.steps)&&primitiveTarget&&picks.grantedMove===undefined?grantedMoveChoices(combatantSnapshot.state,primitiveTarget.id,geometry):[];
       if(squares.length){ask(spell.name,[{label:primitiveTarget!.name+' keeps their reaction',value:null as GrantedMove|null},...squares.map(m=>{const group=m.mode==='step'?'Step':'Stride';return {label:group+' to square '+(m.x+1)+', '+(m.y+1),square:{x:m.x,y:m.y,group},value:m as GrantedMove|null};})],grantedMove=>({grantedMove}));return;}
-      const directed=castigated&&picks.grantedMove?{...castigated,choices:{...castigated.choices,grantedMove:{...picks.grantedMove}}}:castigated;
+      // Figment's amp: the player picks where the illusion stands and whether it also distracts the target.
+      const illusory=!!castigated&&!!geometry&&placesIllusion(primitiveProfile.steps);
+      if(illusory&&!picks.illusionAt){
+       const spots=illusionSquares(combatantSnapshot.state,activeCombatant.id,primitiveProfile.rangeFt,geometry!);
+       if(!spots.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'No unoccupied square in range for the illusion.'});return;}
+       ask(spell.name+': where the illusion stands',spots.map(p=>({label:'Square '+(p.x+1)+', '+(p.y+1),square:{x:p.x,y:p.y,group:'Illusion'},value:p})),illusionAt=>({illusionAt}));return;
+      }
+      const castNow=spell.sustainedRepeat?.applicationId,fooled=!castNow||!primitiveTarget||!alreadyDisbelieves(combatantSnapshot.state,primitiveTarget.id,castNow);
+      if(illusory&&fooled&&picks.divert===undefined){ask(spell.name,[{label:'Also Create a Diversion against '+primitiveTarget!.name,value:true},{label:'Only the illusion',value:false}],divert=>({divert}));return;}
+      const pictured=illusory?{...castigated!,choices:{...castigated!.choices,illusion:{...picks.illusionAt!,divert:fooled&&picks.divert!==false}}}:castigated;
+      const directed=pictured&&picks.grantedMove?{...pictured,choices:{...pictured.choices,grantedMove:{...picks.grantedMove}}}:pictured;
       const devoted=directed&&picks.devotionFeat?{...directed,choices:{...directed.choices,devotionFeat:picks.devotionFeat}}:directed;
       const snowed=devoted&&snowOn(devoted);
       if(devoted&&!snowed)return;

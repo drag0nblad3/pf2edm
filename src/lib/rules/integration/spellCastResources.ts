@@ -125,7 +125,7 @@ export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
  const variant=resolveCastVariant(plan.spell,selection.actionCost,actor.level);
  if(!variant.ok)return variant;
  const requires=requiresPrimitiveCastChoice(variant.spell);
- if(requires?!(selection.programChoice===undefined&&primitiveCastChoiceOptional(variant.spell))&&!primitiveCastChoices(variant.spell)?.some(c=>c.key===selection.programChoice):requiresPrimitiveSecondaryRecipient(variant.spell)||requiresPrimitiveWeaponChoice(variant.spell)||requiresPrimitiveCasterWeaponChoice(variant.spell)?!selection.programChoice:selection.programChoice!==undefined&&(!allowsPrimitiveSpellEffectChoice(variant.spell)||!selection.programChoice))return {ok:false as const,reason:'Invalid or missing cast choice'};
+ if(requires?!(selection.programChoice===undefined&&primitiveCastChoiceOptional(variant.spell))&&!primitiveCastChoices(variant.spell,actor.level)?.some(c=>c.key===selection.programChoice):requiresPrimitiveSecondaryRecipient(variant.spell)||requiresPrimitiveWeaponChoice(variant.spell)||requiresPrimitiveCasterWeaponChoice(variant.spell)?!selection.programChoice:selection.programChoice!==undefined&&(!allowsPrimitiveSpellEffectChoice(variant.spell)||!selection.programChoice))return {ok:false as const,reason:'Invalid or missing cast choice'};
  return {...plan,spell:variant.spell};
 }
 

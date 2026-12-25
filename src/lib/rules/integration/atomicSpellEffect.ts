@@ -14,6 +14,8 @@ import {resolveCombatSkillCheck} from '../combat/statistics';
 import {isBardComposition,clearBardComposition,lingeringCompositionOutcome} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
+import {illusionChoice,placesIllusion} from './nativePsychicLeaves';
+import {revealed} from '../combat/stealthDetection';
 import {MENTAL_BALM_CHANGE,applyMentalBalm,mentalBalmChange,mentalBalmChoice,mentalBalmIssue} from './mentalBalm';
 import {planCastResources} from './spellCastResources';
 import {grantedMoveChoice,grantsMove} from './nativePrimitiveGrantedMove';
@@ -154,7 +156,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const allyArea=!profile&&!marker?compiledAllyArea(spell):undefined,several=!profile&&!marker&&!!definition&&(!!allyArea||!!spell?.targetCount);
  const registry=profile?new RuleRegistry():several?(shapeActions&&selection?shapedSeveralRegistry(selection.actionCost):severalRegistry):marker?(devotion&&selection?devotionConditionRegistry(selection.actionCost):conditionRegistry):compiledRegistry;
  const mixed=mixedDamageTypes(profile?.steps),bonusType=mixed.length===1||owner?.side!=='pc'?mixed[0]:mixed.find(t=>t===request.choices?.bonusType);
- const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,shapeActions+(devotion?1:0),{bonusType,...(isRecord(aim)?{aim:{x:Number(aim.x),y:Number(aim.y)}}:{}),grantedMove:grantedMoveChoice(request.choices?.grantedMove)}):undefined;
+ const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,shapeActions+(devotion?1:0),{bonusType,...(isRecord(aim)?{aim:{x:Number(aim.x),y:Number(aim.y)}}:{}),grantedMove:grantedMoveChoice(request.choices?.grantedMove),illusion:illusionChoice(request.choices?.illusion)}):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds};
  const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
@@ -176,6 +178,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(request.choices?.bonusType!==undefined&&!mixed.includes(String(request.choices.bonusType)))return 'Invalid damage type for the bonus';
   {const option=owner&&planCastResources(owner,selection),issue=mentalBalmIssue(state,request.actorId,!!option&&option.ok&&option.option.balm===true,request.choices?.mentalBalm,g);if(issue)return issue;}
   if(request.choices?.grantedMove!==undefined&&(!grantsMove(profile?.steps)||!grantedMoveChoice(request.choices.grantedMove)))return 'Invalid square for the target to move to';
+  if((request.choices?.illusion!==undefined)!==placesIllusion(profile?.steps)||request.choices?.illusion!==undefined&&!illusionChoice(request.choices.illusion))return 'Choose a square for the illusion';
   if(mixed.length&&!bonusType&&owner&&profile&&spellStatusBonus(state,owner,spell,plan,profile.rank,profile.row.traits,g.tileMap)>0)return 'Choose the damage type that gets the bonus';
   {const issue=devotionFeatIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.devotionFeat,selection.actionCost)??(devotion&&!planCombatActionDebit(state,request.actorId,selection.actionCost+1)?'Not enough actions for the 2-action devotion cast':undefined);if(issue)return issue;}
   {const issue=communalHealingIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.communalHealingId,profile?.rangeFt??0,!!primitive&&!profile?.area&&!profile?.emanation);if(issue)return issue;}
@@ -230,7 +233,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }else return 'Unsupported effect target';
   if(castingSpell){const issue=spellCastingIssue(caster,castingSpell,g.tileMap);if(issue)return issue;}
   if((spell.traits??[]).some(t=>['flourish','finisher','stance',...(!primitive?['attack']:[])].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
-  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance',...(primitive?[]:['Sure Strike'])].includes(c.name)))return 'Unsupported caster condition';
+  // A program shows a hidden caster (the debit below, or its attack); a held Guidance matters only to its attack roll.
+  if(caster.conditions.some(c=>['Confused','Fleeing',...(!primitive?['Hidden','Undetected','Guidance','Sure Strike']:spell.isSpellAttack?['Guidance']:[])].includes(c.name)))return 'Unsupported caster condition';
   if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&!allyArea&&caster.id!==target.id&&hiddenFrom(state,caster,target))return 'Hidden target not migrated';
   // Every cast opens the shared Reactive Strike window (castReactionWindow).
   if(spellActionTraits(spell).includes('manipulate')&&rootManipulateReactionIssue(state,caster,ground))return 'Casting reaction requires manual resolution';
@@ -380,7 +384,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(change.type==='spell.debit'){
     const result=planSpellCastDebit(state,selection,spell,g);
     if(!result.ok)throw Error(result.reason);
-    return result.state.map(a=>a.id===selection.actorId&&a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a);
+    // Casting gives a hidden creature away. An attack still catches its target off-guard first.
+    const shown=primitive&&!spell?.isSpellAttack?result.state.map(a=>a.id===selection.actorId?revealed(a):a):result.state;
+    return shown.map(a=>a.id===selection.actorId&&a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a);
    }
    if(change.type===SPELLSHAPE_RIDER)return applySpellshapeRider(state,change,request,g);
    if(change.type===VAMPIRIC_SPELL_TEMP_HP){

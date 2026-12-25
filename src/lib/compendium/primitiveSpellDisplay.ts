@@ -128,13 +128,13 @@ export function requiresPrimitiveDirectionChoice(spell:ChoiceSpell):boolean{retu
 /** What a spell's compiled entry lets its caster pick: a battle form or one of its benefits. */
 export const publishedCastChoices=(spell:ChoiceSpell)=>battleFormChoices(spell)??effectChoices(spell.compiledEffect);
 export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell)||!!directionRow(spell)||!!orderRow(spell)||!!publishedCastChoices(spell);}
-export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
+export function primitiveCastChoices(spell:ChoiceSpell,casterLevel=1):{key:string;sourceLabel:string}[]|undefined{
  if(directionRow(spell))return FORCED_DIRECTION_CHOICES.map(({key,sourceLabel})=>({key,sourceLabel}));
  if(orderRow(spell))return COMMAND_CHOICES.map(c=>({...c}));
  const published=publishedCastChoices(spell);
  if(published)return published;
- // A cantrip's variants are the same at every rank; its programs start at rank 1.
- const row=choiceRow(spell),choices=row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
+ // A cantrip rises with its caster, and a higher rank can add variants.
+ const row=choiceRow(spell),choices=row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0,Math.ceil(casterLevel/2)):spell.rank!);
  return spell.sustainedRepeat?.choice!==undefined?choices?.filter(c=>c.key===spell.sustainedRepeat!.choice):choices;
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
@@ -162,7 +162,7 @@ export function projectOwnedPsiCantrip(spell:SpellEntry,hit:CompendiumSpell,rank
  // Its save waits for the creature to try the forbidden action.
  if(isForbiddenThought(row.sourceId))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:row.rangeFt,saveType:undefined,damageFormula:undefined,damageType:undefined,damageComponents:undefined};
  // A plain benefit has no table to show; its program states all of it.
- if(!row.area&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':row.target==='ally'?'singleAlly':'singleEnemy',rangeFt:row.rangeFt};
+ if(!row.area&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':['ally','creature'].includes(row.target)?'singleAlly':'singleEnemy',rangeFt:row.rangeFt};
  const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);
  return projected!==spell&&!projected.manualOnly?projected:undefined;
 }

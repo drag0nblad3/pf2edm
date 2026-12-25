@@ -42,8 +42,8 @@ export const creature = (over: Partial<Combatant> = {}): Combatant => ({
 export const rolls = (...d20: number[]) => { let i = 0; return { next: () => (d20[Math.min(i++, d20.length - 1)] - 0.5) / 20 }; };
 
 /** Cast an option of the first combatant and return the settled board. */
-export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[]; shape?: string; choices?: ActionRequest['choices']; shift?: 'fire' | 'cold' } = {}) {
-  const caster = state[0], option = buildCastOptions(caster as never).find((x) => x.spell.name === spellName && (!o.shift || x.spell.energyShift === o.shift));
+export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[]; shape?: string; sustain?: true; choices?: ActionRequest['choices']; shift?: 'fire' | 'cold' } = {}) {
+  const caster = state[0], option = buildCastOptions(caster as never).find((x) => x.spell.name === spellName && (!o.shift || x.spell.energyShift === o.shift) && !o.sustain === !x.spell.sustainedRepeat);
   assert.ok(option?.usable, `${spellName} is not offered`);
   const payer = caster.masterCombatantId ?? caster.id, g = geometry(payer, o.round).strike!, start = initialCombatantSnapshot(state), actionCost = (o.cost ?? option.spell.actions) as 1 | 2 | 3;
   const selection = { actorId: caster.id, optionKey: option.key, rank: option.spell.rank, actionCost, ...(o.choice ? { programChoice: o.choice } : {}) };

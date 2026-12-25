@@ -48,7 +48,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[
   if(review.skillDiversion){
    requireThat(cantrip&&cost===2&&rangeFt===30&&sys.target.value===''&&sys.duration.sustained&&sys.description.value.includes('+2 circumstance bonus'),'Invalid illusion diversion review');
    const profiles={};for(let rank=1;rank<=10;rank++){const steps=[{primitive:'check.skill-diversion',input:{mode:'visual',circumstanceBonus:2}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:0,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:'enemy',targetText:sys.target.value,profiles,skillDiversion:true});continue;
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:0,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:'enemy',targetText:sys.target.value,profiles,skillDiversion:true,sustainRepeat:{rounds:100}});continue;
   }
   if(review.directConditionRanks){
    const ranks=review.directConditionRanks;
