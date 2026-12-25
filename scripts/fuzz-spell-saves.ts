@@ -17,13 +17,14 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile,SpellEntry} from '../src/types/pf2e';
 import minds from '../src/data/compendium/psychic-mind-schedules.json';
 import type {SourceDoc} from './compile-entries';
+import {compiledSustainChoices,planLiveCompiledSustain,planSustainCondition,sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
 import {checkCourse,publishedSpellAffliction} from './fuzz-poison-entries';
 
 type Packet=readonly [amount:string,type:string];
 interface Degree{readonly half:number;readonly conditions:Readonly<Record<string,string>>;readonly persistent:readonly string[];readonly pushed:number;/** "land-speed status -10 until 10". */readonly penalties:readonly string[];/** The conditions an Escape ends. */readonly held?:readonly string[]}
-export interface PublishedRank{/** Damage dealt whatever the save. */readonly always?:Packet;readonly damage:readonly Packet[];/** What only creatures of one kind take beside it. */readonly more?:{readonly who:string;readonly packet:Packet};/** The type that counts as silver. */readonly silver?:string;readonly degrees:readonly Degree[];readonly targets:number}
-const names=['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Confused','Paralyzed','Grabbed','Restrained'];
+export interface PublishedRank{/** Damage dealt whatever the save. */readonly always?:Packet;readonly damage:readonly Packet[];/** What only creatures of one kind take beside it. */readonly more?:{readonly who:string;readonly packet:Packet};/** The type that counts as silver. */readonly silver?:string;/** The most rounds a caster can sustain it. */readonly sustained?:number;readonly degrees:readonly Degree[];readonly targets:number}
+const names=['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Confused','Paralyzed','Grabbed','Restrained','Encumbered','Fascinated'];
 /** A value of one of these goes down by itself, so a time said after the next condition is not its own. */
 const wane=new Set(['Drained','Doomed','Frightened','Sickened','Stunned','Prone']);
 const labels=['Critical Failure','Failure','Success','Critical Success'],counts=['one','two','three','four','five','six','seven','eight','nine','ten'];
@@ -36,6 +37,12 @@ function conditionsIn(text:string):Record<string,string>{
   const beside=new RegExp('while it[\'’]s (\\w+), it[\'’]s also '+name,'i').exec(text)?.[1]??(own?time[5]:undefined);
   return [name,value+'/'+(beside?'while '+beside[0].toUpperCase()+beside.slice(1):own?time[4]?time[4].includes('end')?2:1:Number(time[2])*(time[3]==='minute'?10:1):'')];
  }));
+}
+/** What a sustained spell does to a creature, from one result's words: without a length of its own it is held until the caster lets go. */
+function sustainedIn(own:string):Record<string,string>{
+ const whole=own.replace(/for the duration of the spell/,'').replace(/The spell can['’]t be sustained\.?/,'').replace(/(is encumbered) and (has weakness .*?) (until the end of your next turn)/i,'$1 $3 and $2 $3').replace(/also knocks the target/,'is');
+ const helpless=/can['’]t use actions or reactions for 1 round/.test(whole),still=/can['’]t use reactions/.test(whole);
+ return Object.fromEntries(Object.entries({...conditionsIn(whole.replace(/can['’]t use (?:actions or )?reactions(?: for 1 round)?/g,'')),...(still?{'No Reactions':'/'}:{}),...(helpless?{Stunned:'/1'}:{})}).map(([name,v])=>[name,v.endsWith('/')&&!wane.has(name)?v+'sustained':v]));
 }
 /** The statistics a penalty names. Longer names come first. */
 const penalized:Readonly<Record<string,readonly string[]>>={speeds:['all-speeds'],'its speeds':['all-speeds'],'all its speeds':['all-speeds'],'its speed':['land-speed'],attacks:['attack'],'attack rolls':['attack']};
@@ -70,7 +77,7 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
  const left=(half:number)=>half?lasting.map(p=>/d/.test(p.formula)?p.formula+' '+kind(p)+(half===2?'':' x'+half/2):Math.max(1,Math.floor(Number(p.formula)*half/2))+' '+kind(p)):[];
  const section=(label:string)=>new RegExp('<strong>'+label+'</strong>([\\s\\S]*?)(?=<strong>|<hr|$)').exec(html)?.[1];
  const graded=section('Failure')!==undefined,prose=words(main);
- const plainly=words(html),step=/Heightened \(\+(\d+)\)[^(]*?weakness[^.(]*? increases by (\d+)/.exec(plainly),rise=step?Number(step[2])*Math.floor((rank-base)/Number(step[1])):0,span=/^(\d+) (round|minute)/.exec(String(system.duration?.value??'')),length=span?String(Number(span[1])*(span[2]==='minute'?10:1)):'no stated end';
+ const plainly=words(html),step=/Heightened \(\+(\d+)\)[^(]*?weakness[^.(]*? increases by (\d+)/.exec(plainly),longest=system.duration?.sustained&&!system.area?({'':100,'1 minute':10,'10 minutes':100} as Record<string,number>)[String(system.duration.value??'')]:undefined,rise=step?Number(step[2])*Math.floor((rank-base)/Number(step[1])):0,span=/^(\d+) (round|minute)/.exec(String(system.duration?.value??'')),length=longest?'sustained':span?String(Number(span[1])*(span[2]==='minute'?10:1)):'no stated end';
  const grows=/Heightened \(\+(\d+)\)[^(]*?persistent \w+ damage[^.(]* increases by (\d+d\d+)/.exec(plainly);
  const degrees=labels.map((label,i):Degree=>{
   const basic=[4,2,1,0][i];
@@ -79,17 +86,17 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
    const said=prose.split(/(?<=\.) /).filter(s=>i===0&&/^On a (?:critical )?failure/.test(s)||i===1&&/^On a failure/.test(s)||i<2&&/\bfails? (?:its|their) saves?\b/.test(s)).map(s=>{const worse=/ \((?:or )?(.+?) on a critical failure\)/.exec(s);return !worse?s:i?s.replace(worse[0],''):s.replace(/(pushed )\d+ feet/,'$1'+worse[1]).replace(worse[0],'').replace(/\b(\w+) \d\b/,(all,name)=>worse[1].startsWith(name)?worse[1]:all);}).join(' ');
    return {half:basic,conditions:conditionsIn(said),persistent:left(basic),pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise)};
   }
-  const raw=section(label)??'',own=words(raw),whole=(said:string):string=>{const like=/^As (success|failure)\b/i.exec(said)?.[1];return (like?whole(words(section(like[0].toUpperCase()+like.slice(1))??''))+' ':'')+said;},said=whole(own).replace(/@Damage\S+/g,''),half=/half (?:the initial )?damage/.test(said)?1:/double (?:initial )?damage/.test(said)?4:/full damage/.test(said)||damage.some(([formula,type])=>raw.replace(/@Damage\[(\w+)\[(\w+)\]\]/,'$1 $2').includes('takes '+formula+' '+type+' damage.'))?2:0;
-  return {half,conditions:conditionsIn(said),persistent:[...(/no persistent/.test(said)?[]:left(half)),...(always?[]:inline(raw)).map(p=>scale(p.formula,p.fixed?grows?.[2]:undefined,grows?Math.floor((rank-base)/Number(grows[1])):0)+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise,level).map(p=>/the weakness is doubled/.test(said)?p.replace(/^(weakness \w+ )(\d+)/,(_,to,n)=>to+2*Number(n)):p),...(/ or until (?:it|they) (?:Escapes?\b|\[\[\/act escape)/i.test(said)?{held:['Immobilized','Grabbed','Restrained'].filter(n=>new RegExp('\\b'+n+'\\b','i').test(said))}:{})};
+  const raw=section(label)??'',own=words(raw),whole=(said:string):string=>{const like=/^As (success|failure)\b/i.exec(said)?.[1]??(longest&&/It then takes the effects of a (failure)/.exec(said)?.[1]);return (like?whole(words(section(like[0].toUpperCase()+like.slice(1))??''))+' ':'')+said;},said=whole(own).replace(/@Damage\S+/g,''),half=/half (?:the initial )?damage/.test(said)?1:/double (?:initial )?damage/.test(said)?4:/full damage/.test(said)||damage.some(([formula,type])=>raw.replace(/@Damage\[(\w+)\[(\w+)\]\]/,'$1 $2').includes('takes '+formula+' '+type+' damage.'))?2:0;
+  return {half,conditions:longest?sustainedIn(said):conditionsIn(said),persistent:[...(/no persistent/.test(said)?[]:left(half)),...(always?[]:inline(raw)).map(p=>scale(p.formula,p.fixed?grows?.[2]:undefined,grows?Math.floor((rank-base)/Number(grows[1])):0)+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise,level).map(p=>/the weakness is doubled/.test(said)?p.replace(/^(weakness \w+ )(\d+)/,(_,to,n)=>to+2*Number(n)):p),...(/ or until (?:it|they) (?:Escapes?\b|\[\[\/act escape)/i.test(said)?{held:['Immobilized','Grabbed','Restrained'].filter(n=>new RegExp('\\b'+n+'\\b','i').test(said))}:{})};
  });
  let targets=1;
  for(const [,at,n] of words(html).matchAll(/Heightened \((\d+)\w\w\) You can target up to (\w+) creatures/g))if(rank>=Number(at))targets=Number(n)||counts.indexOf(n)+1;
- return {damage,...(own?{more:{who:added![1]??added![5],packet:[own.formula,kind(own)] as const}}:{}),...(silver?{silver}:{}),degrees,targets,...(always?{always}:{})};
+ return {damage,...(own?{more:{who:added![1]??added![5],packet:[own.formula,kind(own)] as const}}:{}),...(silver?{silver}:{}),...(longest?{sustained:longest}:{}),degrees,targets,...(always?{always}:{})};
 }
 export const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
 /** What the engine holds on a creature, in the words of `penalties`. */
 export function penaltiesOf(now:Combatant,casterId:string):string[]{
- const until=(groupId:string)=>{const d=now.compiledEffects!.groups.find(g=>g.id===groupId)!.duration;return d.kind!=='turns'?d.kind:d.actorId===casterId?d.boundary==='start'?String(d.remaining):d.remaining<=2?'the end of the next turn':'later':d.actorId===now.id&&d.boundary==='start'&&d.remaining===1?'its own turn':'unknown';};
+ const until=(groupId:string)=>{const d=now.compiledEffects!.groups.find(g=>g.id===groupId)!.duration;return d.kind==='sustained-turn'?d.ownerId===casterId?'sustained':'unknown':d.kind!=='turns'?d.kind:d.actorId===casterId?d.boundary==='start'?String(d.remaining):d.remaining<=2?'the end of the next turn':'later':d.actorId===now.id&&d.boundary==='start'&&d.remaining===1?'its own turn':'unknown';};
  return [...(now.compiledEffects?.modifiers??[]).map(m=>{const x=m.member as {selectors:readonly string[];type:string;value:number};return x.selectors.join()+' '+x.type+' '+x.value+' until '+until(m.groupId);}),...(now.compiledEffects?.damageDefenses??[]).map(m=>m.member.defense+' '+m.member.damageType+' '+m.member.value+' until '+until(m.groupId))].sort();
 }
 /** The pinned spell as it reads for each count of actions: the numbers its data
@@ -121,6 +128,28 @@ export function chosenDocs(doc:SourceDoc):{key:string;doc:SourceDoc}[]|undefined
  });
 }
 const show=(v:unknown)=>JSON.stringify(v),health=5000;
+/** One Sustain a turn holds everything the cast left on everyone, up to its longest time; a turn without one ends it. */
+function checkSustained(cast:readonly Combatant[],ownerId:string,ids:readonly string[],longest:number,table:Degree):void{
+ const lasting=[...Object.entries(table.conditions).filter(([,v])=>v.endsWith('/sustained')).map(([name])=>name),...table.penalties.filter(p=>p.endsWith(' until sustained'))].sort();
+ const left=(state:readonly Combatant[])=>ids.map(id=>{const c=state.find(p=>p.id===id)!;return [...c.conditions.filter(k=>k.sustainClock).map(k=>k.name),...penaltiesOf(c,ownerId).filter(p=>p.endsWith(' until sustained'))].sort();});
+ const round=(state:readonly Combatant[],edge:'start'|'end')=>tickConditionDurations([...state],[ownerId],edge).combatants.map(c=>c.id===ownerId&&edge==='start'?{...c,actionsRemaining:3}:c);
+ const offers=(state:readonly Combatant[])=>[sustainConditionChoices(state,ownerId),compiledSustainChoices(state,ownerId)] as const;
+ let on=[...cast],idle=[...cast];
+ if(offers(on).flat().length)throw Error('it can be sustained on the turn it is cast');
+ for(let turn=1;turn<=longest+1;turn++){
+  on=round(round(on,'end'),'start');
+  const held=show(left(on)),want=show(ids.map(()=>turn<longest?lasting:[]));
+  if(held!==want)throw Error('after '+turn+' rounds it holds '+held+', published '+want);
+  const [first,rest]=offers(on);
+  if(first.length+rest.length!==(lasting.length&&turn<longest?1:0))throw Error('after '+turn+' rounds it takes '+(first.length+rest.length)+' Sustains');
+  const next=first[0]?planSustainCondition(on,ownerId,ownerId,first[0].targetId,first[0].name,first[0].applicationId):rest[0]?planLiveCompiledSustain(on,ownerId,ownerId,rest[0]):undefined;
+  if(first.length+rest.length&&next?.find(c=>c.id===ownerId)!.actionsRemaining!==2)throw Error('a Sustain is not one action');
+  if(next)on=next;
+ }
+ idle=round(round(round(idle,'end'),'start'),'end');
+ if(left(idle).flat().length)throw Error('without a Sustain it still holds '+show(left(idle)));
+ if(idle.some(c=>ids.includes(c.id)&&c.conditions.some(k=>k.name!=='Prone'&&k.name!=='Frightened')))throw Error('something outlasts the spell');
+}
 /** Whether damage "to undead creatures", "to living creatures" or against a trait finds this one. */
 export const isKind=(c:{traits?:readonly string[]},who:string)=>who==='living'?!c.traits?.some(t=>t==='undead'||t==='construct'):!!c.traits?.includes(who);
 /** The stat block a spell names. */
@@ -206,7 +235,7 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
     const shields=now.sourceScopedEffects??[],lasting=degree===3?sickness?.immuneSeconds:undefined;
     if(sickness&&(shields.length!==(lasting?1:0)||lasting&&!(shields[0].duration.kind==='elapsed'&&shields[0].duration.expiresAtSeconds===600+lasting)))throw Error(labels[degree]+' left the wrong immunity');
     const owes={...table.conditions,...(caught?Object.fromEntries([...Object.entries(caught.conditions),...Object.entries(caught.lasting)].map(([n,v])=>[n,(v||'')+'/'+(n==='Blinded'&&'Blinded' in caught.lasting?10:'')])):{})};
-    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&c.name!=='Affliction'&&!c.conditionFloor&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
+    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&c.name!=='Affliction'&&!c.conditionFloor&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:c.sustainClock?'sustained':lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
     if(sorted(got)!==sorted(owes))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(owes));
     for(const c of now.conditions)if(!!c.escapeBound!==!!table.held?.includes(c.name)||c.escapeBound&&c.spellDC!==dc)throw Error(labels[degree]+' left '+id+' '+c.name+(c.escapeBound?' that an Escape ends at '+c.spellDC:' that no Escape ends'));
     const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType?.toLowerCase()+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
@@ -217,9 +246,10 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
     if(show(held)!==show(table.penalties))throw Error(labels[degree]+' left '+id+' with '+show(held)+', published '+show(table.penalties));
     if(Math.abs(now.x-before.x)*5!==table.pushed||table.pushed&&(now.x>before.x)!==(before.x>owner.x))throw Error(labels[degree]+' pushed '+id+' '+(now.x-before.x)*5+' feet, published '+table.pushed);
    }
+   if(want.sustained&&!far){const held=hit.map(h=>h.id),key='sustained after '+labels[degree];if(!seen.has(key)||crowd>1&&!seen.has('one Sustain for several')){checkSustained(state,owner.id,held,want.sustained,table);seen.add(key);if(crowd>1)seen.add('one Sustain for several');}}
    seen.add('rank '+rank);seen.add(labels[degree]);if(crowd>1)seen.add('several targets');
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,...(cost>1||!counted?['too few actions']:[]),...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(grounded?['in the air']:[]),...(published(doc,base).damage.length>1?['immune to one type']:[]),...(sickness?['the whole course']:[]),...(published(doc,base).more?['the kind','another kind']:[]),...(published(doc,base).silver?['weak to silver']:[]),...(choice!==undefined?['no choice made']:[]),...(spared?['immune by trait','immune by kind']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets']:[])];
+ const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,...(cost>1||!counted?['too few actions']:[]),...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(grounded?['in the air']:[]),...(published(doc,base).damage.length>1?['immune to one type']:[]),...(sickness?['the whole course']:[]),...(published(doc,base).more?['the kind','another kind']:[]),...(published(doc,base).silver?['weak to silver']:[]),...(choice!==undefined?['no choice made']:[]),...(spared?['immune by trait','immune by kind']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets',...(published(doc,base).sustained?['one Sustain for several']:[])]:[]),...(published(doc,base).sustained?labels.map(l=>'sustained after '+l):[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }
