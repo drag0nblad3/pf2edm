@@ -1,3 +1,4 @@
+import {BILE_BURST} from './sustainedGifts';
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
 import {l4ActionIssue} from './l4ClassFeatActions';
 import {areaCatches} from '../combat/areaGeometry';
@@ -54,6 +55,13 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
 }
 type Square={x:number;y:number};
 /** An area its user aims, or that surrounds them, before anything is spent. */
+interface FeatBurst {label:string;actions:number;summary:string;rangeFt:number;sizeFt:number}
+const SPELL_PROTECTION_BURST:FeatBurst={label:'Spell Protection Array',actions:1,summary:'A 5-foot burst within 30 ft: +1 status to saves against magic',rangeFt:30,sizeFt:5};
+/** Bursts of the shared action table that the player aims. */
+const FEAT_BURSTS:Readonly<Record<string,FeatBurst>>={
+ [BILE_BURST]:{label:'Earth’s Bile',actions:0,summary:'A 10-foot burst within 30 ft: fire and bludgeoning damage, basic Reflex',rangeFt:30,sizeFt:10},
+ 'feats:pHBHQaqI77pYtaCU':{label:'Sanguivolent Roots',actions:3,summary:'A 15-foot burst within 120 ft: piercing damage, basic Fortitude, and living allies heal',rangeFt:120,sizeFt:15},
+};
 export type AreaAbility={kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
 /** Where the player has pointed so far: one square, a first cone, or a path. */
 export interface AreaAim {aim?:Square|null;first?:Square;path?:readonly Square[]}
@@ -91,11 +99,12 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode}};
  }
  if(ability.kind==='class-feat-burst'){
-  const base={label:'Spell Protection Array',actions:1,summary:'A 5-foot burst within 30 ft: +1 status to saves against magic',around:false,targetIds:[]};
+  const {rangeFt,sizeFt,...shown}=FEAT_BURSTS[ability.actionId]??SPELL_PROTECTION_BURST;
+  const base={...shown,around:false,targetIds:[]};
   if(!at)return {...base,issue:'Tap a square to aim'};
-  if(!validateSpellPoint(actor,at,30,g.encounter,g.tileMap).ok)return {...base,issue:'That square is out of range or blocked'};
-  const cells=getBurstCells(at.x,at.y,5,g.encounter,g.tileMap);
-  return {...base,cells,targetIds:state.filter(c=>!c.defeated&&areaCatches({shape:'burst',sizeFt:5,origin:at,aim:{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},cells},c,[])).map(c=>c.id),feat:{actionId:ability.actionId,mode:at.x+','+at.y}};
+  if(!validateSpellPoint(actor,at,rangeFt,g.encounter,g.tileMap).ok)return {...base,issue:'That square is out of range or blocked'};
+  const cells=getBurstCells(at.x,at.y,sizeFt,g.encounter,g.tileMap);
+  return {...base,cells,targetIds:state.filter(c=>!c.defeated&&areaCatches({shape:'burst',sizeFt,origin:at,aim:{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},cells},c,[])).map(c=>c.id),feat:{actionId:ability.actionId,mode:at.x+','+at.y}};
  }
  const d=binderFor({...ability,aim:at??{x:actor.x,y:actor.y}} as PlayerSaveChoice,g)(actor,state);
  if(!d||d.target.kind!=='area')return;

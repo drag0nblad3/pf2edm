@@ -1,3 +1,4 @@
+import {giftPaying} from './sustainedGifts';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {settleAncestryRecallRewards} from './ancestryRecallRewards';
 import {clueInBonus,spendClueIn} from './investigatorLead';
@@ -83,7 +84,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     if(!currentSkill)return;
     if(automatic&&(!encounterClock||turnOwnerId!==activeCombatant.id||offer||free||!automaticRecallOption(activeCombatant,currentSkill,encounterClock)))return;
     if(inspection&&(!encounterClock||turnOwnerId!==activeCombatant.id||offer||free||automatic||training||!inspectionAvailable(activeCombatant,encounterClock)))return;
-    if(!offer&&!free&&!automatic&&!inspection&&activeActionsRemaining<1)return;
+    if(!offer&&!free&&!automatic&&!inspection&&activeActionsRemaining<1&&!giftPaying(activeCombatant,'recall-knowledge'))return;
     if(training&&(automatic||offer||free||currentSkill.fixedTotal!==undefined||turnOwnerId!==activeCombatant.id||
        !trainingAvailable(activeCombatant)||!canSeeTarget?.(activeCombatant,target)))return;
 
@@ -161,7 +162,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     const seekClue=seekHelper&&seekLead&&encounterClock?clueInBonus(seekHelper,activeCombatant,seekLead,encounterClock,tileMap):0;
     if(clueHelperId&&!seekClue)return;
     if(inspection&&(kind!=='seek'||useAssurance||!inspectReady||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'seek')))return;
-    if(activeActionsRemaining<1&&!inspection&&(kind!=='recall'||!encounterClock||turnOwnerId!==activeCombatant.id||!selectedTarget||!(inspectReady||automaticRecallOptions(activeCombatant,selectedTarget,encounterClock).length)))return;
+    if(activeActionsRemaining<1&&!inspection&&!(kind==='recall'&&giftPaying(activeCombatant,'recall-knowledge'))&&(kind!=='recall'||!encounterClock||turnOwnerId!==activeCombatant.id||!selectedTarget||!(inspectReady||automaticRecallOptions(activeCombatant,selectedTarget,encounterClock).length)))return;
     const recallTarget =
       kind === 'recall' && selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated
         ? selectedTarget

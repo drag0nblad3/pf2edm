@@ -13,7 +13,7 @@ import {selectArcaneBond} from './rules/spellcasting/wizardArcaneBond';
 import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
 import {initialWeaponInnovation,innovationWeaponTraits} from './rules/integration/inventorInnovation';
 import {classSkillRankFloors} from './classSkillFloors';
-import {classLoreFloors} from './animistApparitions';
+import {classLores} from './animistApparitions';
 import {authoredTorchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {ADVENTURERS_KIT_NAME,consolidateStartingGear} from '../data/campaigns/adventurersKit';
@@ -744,7 +744,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   else sheet=authoredTorchStock({...sheet,equipmentSourceIds:{...sheet.equipmentSourceIds,Torch:TORCH_SOURCE}});
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,chosenHeritageLandSpeed(anc.name,heritage.name,versatile.choices.heritage,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt)),feats,sheet.speedFt));
-  sheet.lores=classLoreFloors(sheet);
+  Object.assign(sheet,classLores(sheet,[]));
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];

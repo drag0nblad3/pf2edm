@@ -144,7 +144,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
    const thisTurn=d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end',timed=d.duration.kind==='origin-start-or-elapsed'&&d.duration.seconds===d.duration.rounds*6;
    if(m.selectors.some((s:unknown)=>baseSpeedSelectors.includes(String(s)))&&(!isCompiledBaseSpeedMember(m)||!['spell','item','feat'].includes(d.source.kind)||!thisTurn&&!timed))return 'Invalid base Speed grant';
-   if(m.selectors.some((s:unknown)=>grantedFactSelectors.includes(String(s)))&&(!isCompiledGrantedFactMember(m)||!['spell','item','feat'].includes(d.source.kind)||!timed))return 'Invalid granted fact';
+   if(m.selectors.some((s:unknown)=>grantedFactSelectors.includes(String(s)))&&(!isCompiledGrantedFactMember(m)||!['spell','item','feat'].includes(d.source.kind)||!timed&&!(d.duration.kind==='sustained'&&d.source.kind==='spell')))return 'Invalid granted fact';
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
   }else if(m.kind==='damage-defense'){
    if(!validCompiledDefense(m))return 'Invalid damage defense member';

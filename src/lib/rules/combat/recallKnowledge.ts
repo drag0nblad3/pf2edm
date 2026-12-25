@@ -1,3 +1,4 @@
+import {serpentineAdvice} from '../integration/sustainedGifts';
 import {relinquishedLoreBonus} from '../../animistPractices';
 import {strategistOffGuard} from '../integration/marshalFollowups';
 import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
@@ -248,7 +249,7 @@ export function spendAutomaticRecall(actor:Combatant,option:RecallSkillOption,cl
 }
 
 export function hasDubiousKnowledge(actor: Combatant): boolean {
-  return ownsLowLevelSource(actor,'feats:1Bt7uCW2WI4sM84P',1,'Skill');
+  return ownsLowLevelSource(actor,'feats:1Bt7uCW2WI4sM84P',1,'Skill')||serpentineAdvice(actor);
 }
 
 export interface RecallResolutionResult {

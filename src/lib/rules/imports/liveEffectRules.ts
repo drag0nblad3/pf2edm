@@ -5,7 +5,7 @@ import {findCompiledEntry} from './compiledEntries';
 /** What a live spell effect publishes as Foundry rules, for the same readers
  * that play the rules of owned feats. The effect stores only which rule and the
  * rank it was cast at; the rule itself always comes from the compiled entry. */
-export interface LiveEffectRule {readonly rule:Readonly<Record<string,unknown>>;readonly index:number;readonly id:string;readonly name:string;readonly groupId:string}
+export interface LiveEffectRule {readonly rule:Readonly<Record<string,unknown>>;readonly index:number;/** The rank it was cast at. */readonly rank:number;readonly id:string;readonly name:string;readonly groupId:string}
 export interface LiveEffectOwner {readonly id?:string;readonly compiledEffects?:CompiledEffectState;/** A character sheet between fights. */readonly explorationCompiledEffects?:{readonly state:CompiledEffectState;readonly nowSeconds:number}}
 interface Row {readonly rank:number;readonly grants:readonly {readonly kind:string;readonly rule?:Readonly<Record<string,unknown>>}[];readonly choices?:readonly {readonly grants:Row['grants']}[]}
 
@@ -26,7 +26,12 @@ export function liveEffectRules(owner:LiveEffectOwner):readonly LiveEffectRule[]
   if(!group||m.recipientId!==(between?'comb-pc-'+owner.id:owner.id)||between&&durationActivity(group.duration,{nowSeconds:between.nowSeconds})!==true||
    !group.members.some(l=>l.kind==='modifier'&&l.occurrenceId===m.id&&l.entityId===m.recipientId))return [];
   const rule=publishedRule(m.source.id,m.member.value,index);
-  return rule?[{rule,index,id:m.source.id,name:m.source.name,groupId:m.groupId}]:[];
+  return rule?[{rule,index,rank:m.member.value,id:m.source.id,name:m.source.name,groupId:m.groupId}]:[];
  });
 }
 const none:readonly LiveEffectRule[]=[];
+/** The rank of this spell while it runs on its owner, for what the engine plays itself. */
+export const runningSpellRank=(owner:LiveEffectOwner,sourceId:string):number|undefined=>owner.compiledEffects?.modifiers.length?liveEffectRules(owner).find(r=>r.id===sourceId)?.rank:undefined;
+/** Status modifiers running spells publish for a kind of attack or for the owner's own spells. */
+export const runningModifiers=(owner:LiveEffectOwner,...selectors:readonly string[]):{readonly source:string;readonly type:'status';readonly value:number}[]=>owner.compiledEffects?.modifiers.length?liveEffectRules(owner).flatMap(({rule,name})=>
+ rule.key==='FlatModifier'&&rule.predicate===undefined&&rule.type==='status'&&typeof rule.value==='number'&&[rule.selector].flat().some(s=>selectors.includes(String(s)))?[{source:name,type:'status' as const,value:rule.value}]:[]):[];

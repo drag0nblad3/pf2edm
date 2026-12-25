@@ -1,3 +1,4 @@
+import {hasStoredReaction} from './sustainedGifts';
 import {bombMixDamage} from '../combat/loadedShot';
 import {misfireChange} from './weaponMisfire';
 import {fakeOutMark} from './attackAid';
@@ -10,6 +11,7 @@ import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {npcPocketGrip} from './publishedNpcDoses';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
+import {settleVesselDefense} from './vesselDefenses';
 import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 import {planStrategicAssessment} from './strategicAssessment';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
@@ -267,7 +269,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  }
  if(mode==='reaction'&&painFrenzyActive(a))return ['Pain Frenzy prevents reactions'];
  if(mode==='reaction'&&!reactionWeaponAllowed(a,w))return ['Reaction Strike limited to another attack'];
- if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!grindylowExtraReactionEligible(a,w,geometry.encounter.id))return ['Reaction unavailable'];
+ if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!grindylowExtraReactionEligible(a,w,geometry.encounter.id)&&!(hasStoredReaction(a,'reaction:reactive-strike')&&combatReactionEligible(a,{id:'strike',traits:['attack']},true)))return ['Reaction unavailable'];
  if(w.attackEffects?.length&&ownedStrikeSaveRider(a,w)?.failurePenalty&&
    (!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!planStrikeSaveRider(a,w,geometry)))return ['Missing published penalty placement or clock'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
@@ -556,7 +558,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
    working=applyStrikeChange(working,change,undefined,undefined,geometry);changes.push(change);
  };
- const check=settlePendingStrikeRoll(plan);
+ // Trickster's Mirrors may take the hit in the target's place: nothing else about it lands.
+ const rolled=settlePendingStrikeRoll(plan),defense=settleVesselDefense(working,instance,attacker.id,targetId,rolled.degree,geometry,random,true);
+ working=defense.state;changes.push(...defense.changes);events.push(...defense.events);
+ const check=defense.intercepted?{...rolled,degree:'failure' as const}:rolled;
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  const splash=strikeSplashProjection(state,attacker,target,weapon,check.degree,geometry);
@@ -644,7 +649,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
     }
   }
-  if(hit||check.degree==='failure'&&strikeVariant(instance.actionId)?.damagesOnFailure){
+  if(hit||check.degree==='failure'&&!defense.intercepted&&strikeVariant(instance.actionId)?.damagesOnFailure){
    const critical=check.degree==='criticalSuccess';
    let sharedIndex=0;
    const damageRoll=plan.sharedDamageRolls?(sides:number)=>{

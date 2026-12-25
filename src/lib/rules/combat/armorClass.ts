@@ -1,3 +1,5 @@
+import {runningSpellRank} from '../imports/liveEffectRules';
+import {RIVER} from '../integration/sustainedGifts';
 import {formModifiers} from '../integration/battleFormState';
 import {coatingWard} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot} from '../integration/combatRuntimeContext';
@@ -70,6 +72,8 @@ export function getEffectiveAC(
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),
     ...(opts?.ranged&&!opts.spell&&!opts.area?guardAgainstRanged(target):[]),
+    // Lesser cover against ranged attacks, spells among them.
+    {source:'River Carving Mountains (lesser cover)',type:'circumstance',value:opts?.ranged&&!opts.area&&!opts.ignoreLesserCover&&runningSpellRank(target,RIVER)!==undefined?1:0},
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),

@@ -1,3 +1,4 @@
+import {ordinaryAthleticsDefinitions} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
 import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
@@ -114,6 +115,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           pushLog({actorName:a.name,side:a.side,action:'Recall Knowledge (Secret)',detail:'Studies '+t.name+' ('+String(event.data.skill)+').',isSecret:true,degree});
         }
         if(event.data.kind==='class-feat'&&a){const secret=event.data.secret===true,degree=event.data.degree as DegreeOfSuccess|undefined,detail=String(event.data.detail);pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:secret?'The result is secret.':detail,...(secret?{isSecret:true,gmDetail:detail+(degree?' — '+degreeLabel(degree):'')}:degree?{degree}:{})});}
+        const maneuver=event.type==='check.after'?ordinaryAthleticsDefinitions.find(d=>d.id===event.actionId):undefined;
+        if(maneuver&&a&&t){
+          const degree=event.data.degree as DegreeOfSuccess|undefined,label=typeof event.data.label==='string'?event.data.label:maneuver.source.name;
+          pushLog({actorName:a.name,side:a.side,action:label,detail:degree?t.name+': '+(event.data.assured===true?'Assurance ':'')+event.data.total+' vs DC '+event.data.dc+' — '+degreeLabel(degree):t.name+': visibility flat check failed.',...(degree?{degree}:{}),actorId:a.id,targetIds:[t.id]});
+        }
         if(event.data.kind==='movement-skill'&&a){const degree=event.data.degree as DegreeOfSuccess;pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.total)+' vs DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});}
         if(event.data.kind==='movement-secret'&&a){pushLog({actorName:a.name,side:a.side,action:'Sneak (Secret)',detail:'Moves carefully, hoping to stay unseen.',isSecret:true,gmDetail:JSON.stringify(event.data.rows)});}
         if(event.actionId==='movement:entry-consequence'&&a){

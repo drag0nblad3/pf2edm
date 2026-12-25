@@ -5,7 +5,7 @@ import {commanderSquadLimit,commanderSquadmates as legacyCommanderSquadmates} fr
 import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon,skinAttunements} from '../lib/rules/imports/scopedClassRules';
 import {bondedApparition,attuneArchetypeApparition} from '../lib/rules/spellcasting/archetypeAnimist';
-import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
+import {ApparitionAttunement} from './ApparitionAttunement';
 import {commanderDrillAvailable,commanderSquadmateLimit,validCommanderDrill,commanderSquadmates} from '../lib/commanderDrill';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
@@ -32,11 +32,11 @@ interface DailyResourcePorts {
  staffCharges:number;owned:ReturnType<typeof ownedStaves>;daily:DailyResources;staffSearch:string;setStaffSearch:(s:string)=>void;chooseStaff:(name:string|null)=>void;
  mode:'daily'|'manage';alchemyUsed:number;alchemyLimit:number;alchemyPc:CharacterSheet;alchemyBatch:NonNullable<DailyResources['advancedAlchemy']>;
  setAlchemyCount:(formula:string,count:number)=>void;hasOracularWarning:boolean;updateDaily:(fn:(d:DailyResources)=>DailyResources)=>void;
- onAnimistPrimary:(id:string)=>void;
+ onAnimist:(change:Pick<DailyPrepPatch,'animistAttuned'|'animistPrimaryId'|'boundApparitionId'>)=>void;
  onChampionArmament:(value:string)=>void;
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
-export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate,onAnimistPrimary,onChampionArmament}:DailyResourcePorts) {
+export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate,onAnimist,onChampionArmament}:DailyResourcePorts) {
  const boostWeapons=offensiveBoostDailyWeapons(pc);
  const emblazon=emblazonArmamentOptions(pc);
  const bonded=bondedApparition(pc);
@@ -59,15 +59,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
           <option value="">Choose attunement</option>{skinAttunements.map(type=><option key={type} value={type}>{type}</option>)}
         </select><span className="block mt-1 text-[#9CA3AF]">Resistance while this ikon is empowered, except against critical hits.</span>
       </label>}
-      {mode==='daily'&&pc.className==='Animist'&&pc.animistApparitions?.length&&selectPrimaryApparition(pc,pc.animistApparitions[0])&&(
-        <label className="block rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 text-xs text-[#E5B85C]">
-          Primary apparition · daily preparation
-          <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={draft.animistPrimaryId??pc.animistApparitions[0]} onChange={e=>onAnimistPrimary(e.target.value)}>
-            {pc.animistApparitions.map(id=>{const a=animistApparitions.find(row=>row.id===id);return a&&<option key={id} value={id}>{a.name} · {a.vessel.name}</option>;})}
-          </select>
-          <span className="block mt-1 text-[#9CA3AF]">Choose the vessel spell from your attuned apparitions. Your spell slots and other focus spells do not change.</span>
-        </label>
-      )}
+      {mode==='daily'&&<ApparitionAttunement pc={pc} draft={draft} onChange={onAnimist}/>}
       {/* Familiar abilities */}
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
         const fam = draft.companions![opts.familiarIndex];

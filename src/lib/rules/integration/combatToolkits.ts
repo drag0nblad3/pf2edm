@@ -1,3 +1,5 @@
+import {runningSpellRank} from '../imports/liveEffectRules';
+import {WORKSHOP} from './sustainedGifts';
 import {lookupEquipment} from '../../equipmentCompendium';
 import type {CharacterSheet,Combatant,InventoryItemEntry,SkillKey} from '../../../types/pf2e';
 import {toolkitItemIdentity,type ToolkitKind} from '../../equipmentToolkits';
@@ -52,10 +54,11 @@ export function battleMedicineToolkit(actor:Combatant):CombatToolkitFacts|undefi
 /** Repair needs both hands, including any hand already holding the kit. */
 export function combatRepairToolkit(actor:Combatant):CombatToolkitFacts|undefined{
  if(actor.side!=='pc'||!actor.heldWeaponHands)return;
- const free=availableHands(actor);
- return actor.carriedItems?.filter(i=>i.toolkit?.kind==='repair'&&
+ const free=availableHands(actor),kits=actor.carriedItems?.filter(i=>i.toolkit?.kind==='repair'&&
  (i.toolkit.worn?free===2:actor.heldItemHands?.[i.id]===i.hands&&free+i.hands===2&&(!i.initialContainerId||actor.unpackedItemIds?.includes(i.id))))
- .map(i=>i.toolkit!).sort((a,b)=>b.bonus-a.bonus)[0];
+ .map(i=>i.toolkit!).sort((a,b)=>b.bonus-a.bonus)??[];
+ // Traveling Workshop puts simple tools in its caster's empty hands.
+ return kits[0]??(free===2&&runningSpellRank(actor,WORKSHOP)!==undefined?{kind:'repair',sourceId:WORKSHOP,bonus:0,worn:true,nativeBaseVerified:false}:undefined);
 }
 export function combatToolkitCheck(actor:Combatant,skill:SkillKey,kit:CombatToolkitFacts,extra:readonly NumericModifier[]=[],action?:string,effectClock?:CompiledEffectClockContext):number{
  const resolve=(candidates:readonly NumericModifier[])=>resolveCombatSkillCheck(actor,skill,candidates,action?'rolled-skill':undefined,action,undefined,effectClock);
@@ -69,5 +72,5 @@ export function combatToolkitCheck(actor:Combatant,skill:SkillKey,kit:CombatTool
 }
 
 export function readyAlchemistToolkit(actor:Combatant):boolean{
- return actor.side==='pc'&&availableHands(actor)>0&&!!actor.carriedItems?.some(i=>i.toolkit?.kind==='alchemy'&&(i.toolkit.worn||actor.heldItemHands?.[i.id]===i.hands&&!i.initialContainerId));
+ return actor.side==='pc'&&availableHands(actor)>0&&(runningSpellRank(actor,WORKSHOP)!==undefined||!!actor.carriedItems?.some(i=>i.toolkit?.kind==='alchemy'&&(i.toolkit.worn||actor.heldItemHands?.[i.id]===i.hands&&!i.initialContainerId)));
 }

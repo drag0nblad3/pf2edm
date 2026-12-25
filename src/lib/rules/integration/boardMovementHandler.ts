@@ -1,3 +1,4 @@
+import {riverBedChange} from './riverBed';
 import {fleeingFrom} from '../combat/compelledMovement';
 import {independentPassenger} from '../combat/mountedPair';
 import {combatEffectClock} from './reviewedAuraBoundary';
@@ -136,7 +137,9 @@ return createMovementWindowHandler<Combatant[]>({
     return balance?{...special,...balance,changes:[...special.changes,...balance.changes],events:[...special.events,...balance.events]}:special;
   },
   finish:(state,invocation,path,_status,random)=>{
-    const outcome=finishSpecialMovement(state,invocation,path,geometry,random);
+    const settled=finishSpecialMovement(state,invocation,path,geometry,random);
+    const river=geometry&&riverBedChange(invocation.occurrenceId,actorFor(state,invocation.action.context.actorId),path.points,geometry.encounter);
+    const outcome=river?{...settled,changes:[...settled.changes,river]}:settled;
     const actor=actorFor(state,invocation.action.context.actorId);
     // Surface sprinting does not establish immersion mid-route. At the
     // actual endpoint (including disruption) apply ordinary immersion.

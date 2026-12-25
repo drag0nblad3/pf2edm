@@ -22,7 +22,7 @@ type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encoun
 type Choose=(title:string,labels:readonly string[],onPick:(index:number)=>void)=>void;
 /** Actions from the shared class feat table: ask for every open choice (which
  * version, whom, how), then dispatch. One legal answer is not a choice. */
-function handleSharedFeatAction(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometry,selectedTarget,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}:Ports):boolean{
+export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedFeatSourceId'>,actor:Combatant,{boardStrikeGeometry,selectedTarget,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}:Ports):boolean{
     const name=feat.name.trim().toLowerCase();
     const specs=L4_CLASS_FEAT_ACTION_SPECS.filter(s=>!s.triggered&&(feat.publishedFeatSourceId?l4ActionFeatId(s)===feat.publishedFeatSourceId:!s.feat&&s.name.toLowerCase()===name));
     if(!specs.length)return false;

@@ -89,6 +89,9 @@ import { actorVerifiedArmorClassBasis } from './stagedEquipmentModifiers';
 import { THOUSAND_VISIONS_SOURCE, thousandVisionsActive } from '../combat/classFeatPassives';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
+import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
+import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
+
 export { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, type L4ActionSpec };
 
 const COVER = 'feats:sMKUJQ29CYYoB7b0:cover';
@@ -96,7 +99,7 @@ const SPEC_BY_ID = new Map(L4_CLASS_FEAT_ACTION_SPECS.map((s) => [s.id, s]));
 
 export const l4ClassFeatActionDefinitions: readonly ActionDefinition[] = L4_CLASS_FEAT_ACTION_SPECS.map((spec) => ({
   id: spec.id,
-  source: { id: l4ActionFeatId(spec), kind: 'feat' as const, name: spec.name },
+  source: { id: l4ActionFeatId(spec), kind: l4ActionFeatId(spec).startsWith('spells:') ? 'spell' as const : 'feat' as const, name: spec.name },
   automation: 'automated' as const,
   traits: { action: spec.traits.map((id) => ({ id })) },
   costs: spec.cost === 0 ? [] : [{ id: spec.id + ':cost', resource: 'actions' as const, amount: spec.cost ?? 1 }],
@@ -290,6 +293,14 @@ const willModes = (target: Combatant | undefined) =>
 let table: Readonly<Record<string, Behaviour>> | undefined;
 const behaviourOf = (id: string): Behaviour | undefined => (table ??= behaviours())[id];
 const behaviours = (): Readonly<Record<string, Behaviour>> => ({
+  ...Object.fromEntries(Object.entries(VESSEL_ACTIONS).map(([id, action]): [string, Behaviour] => [id, {
+    ...(id === BILE_BURST ? { freeMode: true as const } : id === CHANGE_SHAPE ? { modes: (r: { actor: Combatant }) => otherShapes(r.actor) } : {}),
+    run(r) {
+      const settled = action(r);
+      if (typeof settled === 'string') throw new Unavailable(settled);
+      return settled;
+    },
+  }])),
   [GUARDIAN_FEAT_IDS.coveringStance]: {
     run(r) {
       guardianFeat(r, 'covering stance', 2);

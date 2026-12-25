@@ -1,3 +1,4 @@
+import {runningModifiers} from '../imports/liveEffectRules';
 import {relinquishedSaveModifiers} from '../../animistPractices';
 import {nextAttackModifiers} from '../combat/nextAttack';
 import {originScopedCheckModifiers} from './combatConditionModifiers';
@@ -144,7 +145,7 @@ export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Com
 }
 
 export function resolveSpellDC(caster:Combatant,base:number,attribute?:AttributeKey,extra:readonly NumericModifier[]=[],offensive=false){
- const resolved=stackModifiers([...combatConditionCandidates(caster,'spell-dc',attribute),...sereneOffensiveSpellDCModifiers(caster.conditions,offensive),...extra]);
+ const resolved=stackModifiers([...combatConditionCandidates(caster,'spell-dc',attribute),...runningModifiers(caster,'spell-dc'),...sereneOffensiveSpellDCModifiers(caster.conditions,offensive),...extra]);
  return {base,total:base+resolved.total,trace:resolved.trace};
 }
 
@@ -169,6 +170,7 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
    ...timedConsumableDexAttackModifiers(caster.conditions,context.attribute),
    ...combatStatusCandidates(caster,'attack'),
    ...liveCompiledModifiers(caster,'attack',undefined,context.effectClock),
+   ...runningModifiers(caster,'spell-attack'),
    {source:'guidance',type:'status',value:context.guidance?guidanceBonus(caster.conditions):0},
    {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
    ...(context.extra??[]),

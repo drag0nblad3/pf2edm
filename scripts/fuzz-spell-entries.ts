@@ -26,8 +26,9 @@ import {effectiveRageVision} from '../src/lib/playerBarbarianRules';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile,SpellEntry} from '../src/types/pf2e';
-import {plain,type SourceDoc} from './compile-entries';
-import {body as fighter,isPublished,optionsAt,publishedChanges,publishedExpected,type Option} from './fuzz-published-rules';
+import overrides from '../src/data/compendium/ir-overrides.json';
+import {plain,type EntryOverrides,type SourceDoc} from './compile-entries';
+import {body as fighter,isPublished,optionsAt,ownShape,publishedChanges,publishedExpected,type Option} from './fuzz-published-rules';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
 
 const saves=['fortitude','reflex','will'],skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
@@ -129,13 +130,15 @@ export const same=(a:Table,b:Table)=>{const keys=new Set([...Object.keys(a),...O
 /** `expect` differs from the entry only in the harness's own tests. */
 export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,effects:readonly SourceDoc[]=[],stopAtFirst=false):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]},{system}=doc,base=Number(system.level.value);
- const linked=/spell-effects\.Item\.([^\]]+)\]/.exec(String(system.description.value))?.[1].replace(/’/g,"'"),effect=effects.find(e=>e.pack==='spell-effects'&&(e.name.replace(/’/g,"'")===linked||e.sourceId===linked));
+ const linked=/spell-effects\.Item\.([^\]]+)\]/.exec(String(system.description.value))?.[1].replace(/’/g,"'"),found=effects.find(e=>e.pack==='spell-effects'&&(e.name.replace(/’/g,"'")===linked||e.sourceId===linked));
+ // What the engine plays itself while the spell runs has its own tests; here only who carries it, for how long, and the reviewed plain modifiers.
+ const review=(overrides.entries as EntryOverrides)[doc.id],native=!!review?.native,effect=native?review.printed&&found?ownShape(found):{...doc,system:{...doc.system,rules:[]}}:found;
  if(!effect)return {...none,failures:[entry.sourceId+': no pinned effect']};
  const traits:string[]=system.traits.value,cantrip=traits.includes('cantrip'),words=plain(String(system.description.value)),focus=traits.includes('focus'),tradition=(system.traits.traditions?.[0]??'divine') as SpellEntry['tradition'] as 'divine';
- const wanted=String(system.target?.value??''),perAction=system.time.value==='1 to 3',cost=perAction?1:Number(system.time.value),others=Number(/Heightened \((\d)\w\w\) The spell's range is touch and it targets 1 willing creature/.exec(plain(system.description.value))?.[1]??11);
+ const wanted=native?'':String(system.target?.value??''),perAction=system.time.value==='1 to 3',cost=perAction?1:Number(system.time.value),others=Number(/Heightened \((\d)\w\w\) The spell's range is touch and it targets 1 willing creature/.exec(plain(system.description.value))?.[1]??11);
  // How many the text lets the caster pick at a rank, or the emanation that reaches every ally.
  const most=(rank:number)=>[...[/^(?:U|u)p to (\d+) /.exec(wanted)?.[1]].filter(n=>n!==undefined).map(Number),...[...words.matchAll(/Heightened \((\d)\w\w\) You can target up to (\d+)/g)].filter(m=>rank>=Number(m[1])).map(m=>Number(m[2]))].at(-1)??1;
- const around=system.area?Number(system.area.value):0,meToo=/\b[Yy]ou and (?:all|any|your) allies in the area/.test(words),held=system.duration.sustained===true;
+ const around=system.area&&!native?Number(system.area.value):0,meToo=/\b[Yy]ou and (?:all|any|your) allies in the area/.test(words),held=system.duration.sustained===true;
  const only=/\b(living|undead)\b/.exec(wanted)?.[1],healed=only==='undead'?'undead':traits.includes('vitality')?'living':'any';
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
  const failures:string[]=[],seen=new Set<string>();

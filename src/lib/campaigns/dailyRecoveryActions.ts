@@ -13,7 +13,7 @@ import {refreshSlots} from '../spellcasting';
 import {refreshDailyResources} from '../dailyResources';
 import {playSfx} from '../sfx';
 import {validCommanderDailyPrep} from '../commanderDrill';
-import {collectPrimaryApparitionChanges} from '../animistApparitions';
+import {collectAttunements} from '../animistApparitions';
 
 export function createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompiledEffects,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck}:Pick<SessionRecoveryContext,'party'|'partyHp'|'partyConditions'|'partyCasters'|'partyDaily'|'restClock'|'setPartyHp'|'setPartyConditions'|'setPartyCompiledEffects'|'setPartyCompanionHp'|'setBattleMedicineImmunity'|'setPartyFocus'|'setPartyCasters'|'setPartyDaily'|'setRestClock'|'setRecoveryLog'|'setConfirmDailyRest'|'setDailyPrep'|'onUpdateCharacter'>&{eligible:CharacterSheet[];dailyRestCheck:{allowed:boolean}}){
   /** Rest for the night (8 hours) and make daily preparations. */
@@ -65,8 +65,13 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
     const rootMagic=prepareRootMagicGifts(liveParty,validated);
     if(!rootMagic)return;
     patches=Object.fromEntries(Object.entries(patches).map(([id,patch])=>[id,{...patch,daily:rootMagic[id]}]));
-    const primaries=collectPrimaryApparitionChanges(party,patches);
-    if(!primaries)return;
+    // Yesterday's sheet may still carry earlier spent slots; the day's own pool is the one being prepared.
+    const attuned=collectAttunements(party,patches);
+    if(!attuned)return;
+    patches=Object.fromEntries(Object.entries(patches).map(([id,patch])=>{
+      const pool=attuned.get(id)?.pool;
+      return [id,pool?{...patch,spellcasters:patch.spellcasters.map(s=>s.name===pool.name&&s.castingType===pool.castingType?{...s,spells:pool.spells,signatureSpells:pool.signatureSpells}:s)}:patch];
+    }));
     const armaments=new Map<string,CharacterSheet>();
     for(const [id,patch] of Object.entries(patches))if(patch.championArmamentChoice!==undefined){
       const pc=party.find(p=>p.id===id),next=pc&&settleChampionArmamentDaily(pc,patch.championArmamentChoice);
@@ -91,6 +96,7 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
       if(companions&&setPartyCompanionHp)setPartyCompanionHp(prev=>({...prev,[id]:resizeCompanionVitality(pc,companions,prev[id]??{})}));
       const prepared={...(armaments.get(id)??pc),companions};
       const persistent=companions?projectCompanionVitality(prepared,resizeCompanionVitality(pc,companions,{})):prepared;
+      const {pool:_pool,...attunement}=attuned.get(id)??{pool:undefined};
       // Save the preparations (not today's spent slots) so they carry into future days and sessions.
       onUpdateCharacter({
         ...persistent,
@@ -98,7 +104,7 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
         feats: patch.feats,
 
         daily: patch.daily ?? pc.daily,
-        ...primaries.get(id),
+        ...attunement,
       });
     }
     setDailyPrep(null);

@@ -37,7 +37,7 @@ export const actorFor = (state: readonly Combatant[], id: string) => state.find(
 export function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1,weaponId?:unknown) {
   const paid=planCombatActionDebit(state,actor.id,cost,0,actionId,typeof weaponId==='string'?weaponId:undefined);
   const owner=paid&&actorFor(state,paid.ownerId);
-  return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
+  return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened,...(paid.gift?{gift:paid.gift}:{})}:null;
 }
 export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
     const actor = actorFor(state, action.context.actorId);
@@ -93,7 +93,7 @@ export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction
     const source = action.definition.source;
     return [
       { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
-      { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened,paid:paid.tandem||paid.quickened||paid.regular<actorFor(state,paid.ownerId)!.actionsRemaining } },
+      { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { ...(paid.gift?{gift:paid.gift}:{}),tandem: paid.tandem,quickened:paid.quickened,paid:paid.tandem||paid.quickened||paid.regular<actorFor(state,paid.ownerId)!.actionsRemaining } },
       ...(wornUseActionIds.includes(action.definition.id)?[wornUsePayment(actor,action.definition,id,nowSeconds)]:[]),
       ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
     ];
