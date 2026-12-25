@@ -12,12 +12,14 @@ export interface PsychicPsycheState {
  recoveryTurns:number;
  /** Actions left when the psyche was unleashed: Violent Unleash must come next. */
  unleashedAtActions?:number;
+ /** Conservation of Energy: what the last bound spell did. */
+ energy?:'fire'|'cold';
 }
 const initial=():PsychicPsycheState=>({castThisTurn:false,window:false,activeTurns:0,recoveryTurns:0});
 const psychic=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCase()==='psychic';
 const psyche=(a:Combatant)=>a.psychicPsyche??initial();
-export function recordPsychicCast(a:Combatant):Combatant{
- return psychic(a)?{...a,psychicPsyche:{...psyche(a),castThisTurn:true,window:false}}:a;
+export function recordPsychicCast(a:Combatant,energy?:'fire'|'cold'):Combatant{
+ return psychic(a)?{...a,psychicPsyche:{...psyche(a),castThisTurn:true,window:false,...(energy?{energy}:{})}}:a;
 }
 export function closePsychicWindow(a:Combatant):Combatant{
  return psychic(a)&&a.psychicPsyche?.window?{...a,psychicPsyche:{...a.psychicPsyche,window:false}}:a;

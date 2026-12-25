@@ -1,3 +1,4 @@
+import {energyShiftLabel} from '../lib/rules/spellcasting/spellEnergy';
 import {GustingSpellControls} from './GustingSpellControls';
 import {DirectGustingSpellControls} from './DirectGustingSpellControls';
 import {NecromancerThrallActions} from './NecromancerThrallActions';
@@ -123,7 +124,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     <PinButton pinned={pinnedSet.has(`spell:${sp.name}`)} onToggle={() => togglePin(`spell:${sp.name}`)} />
                                     <div className="min-w-0 flex-1">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="font-semibold text-[#F3F4F6] truncate">{sp.name}</span>
+                                        <span className="font-semibold text-[#F3F4F6] truncate">{sp.name}{energyShiftLabel(sp)}</span>
                                         {sp.manualOnly && <span className="text-[10px] text-[#E5B85C]">Manual</span>}
                                         {opt.isSignature && <span className="text-[10px] text-[#E5B85C]" title="Signature spell">✦</span>}
                                         <span className="text-[10px] font-mono text-[#E5B85C] shrink-0">{badge}</span>

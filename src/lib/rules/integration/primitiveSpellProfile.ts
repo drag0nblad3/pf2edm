@@ -16,6 +16,8 @@ import {isPsiProgram,psiFormOf,psiCantripName} from '../../compendium/psiForms';
 import {ownsPsiCantrip,isPsychicMainCaster} from '../spellcasting/psychicCantrips';
 import {lowerWeaponStrikeSteps} from './weaponStrikeProgram';
 import {parseReviewedMultiAreaLayout} from './atomicSpellTargetPlan';
+import {isMindGift} from '../spellcasting/energyConservation';
+import {shiftProgram,shiftSpellEnergy,shiftTraits} from '../spellcasting/spellEnergy';
 import {atCost,spellAtCost} from '../../compendium/actionCasts';
 import data from '../../../data/compendium/primitive-spell-actions.json';
 
@@ -29,7 +31,15 @@ const fortuneRow=(row:{profiles:unknown},name:string)=>Object.values(row.profile
  * duration; a program with an effect that states none is not run. */
 const withDuration=(steps:unknown,seconds:number):unknown=>Array.isArray(steps)&&steps.every(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.duration))&&seconds%60===0?
  steps.map(s=>({...s,input:{...s.input,duration:{value:seconds/60,unit:'minute'}}})):undefined;
-export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,programChoice?:string){
+export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,programChoice?:string):ReturnType<typeof publishedSpellRow>{
+ const {energyShift:to,shiftedFrom:from}=spell;
+ if(!to&&!from)return publishedSpellRow(spell,caster,cost,programChoice);
+ // The published program, dealing the energy its psychic gave it.
+ if(!to||!from||!equalJson(JSON.parse(JSON.stringify(shiftSpellEnergy(from,to))),JSON.parse(JSON.stringify(spell))))return;
+ const profile=publishedSpellRow(from,caster,cost,programChoice);
+ return profile&&{...profile,row:{...profile.row,traits:shiftTraits(profile.row.traits,to)},steps:shiftProgram(profile.steps,to),nativeOnly:true};
+}
+function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,programChoice?:string){
  const found=rows.find(r=>r.sourceId===spell.publishedSpellSourceId),row=atCost(found,cost),published=lookupCompendiumSpell(spell.name);
  // The published spell reads differently for each count of actions, too.
  const chosen=found?.actionCasts?.find(c=>c.cost===cost),hit=published&&chosen?spellAtCost(published,chosen,effectiveSpellRank(spell,caster.level)):published;
@@ -51,7 +61,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||
   hit.r!==row.baseRank||(activation?cost!==activation.cost||spell.actions!==activation.cost:vital&&!touch?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):actionTargets?hit.a!=='1 to 3'||spell.actions!==cost:repeat?false:cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!==(touch?'touch':'varies'):baseArea?(textualCone?!!hit.ar&&(hit.ar.t!==baseArea.type||hit.ar.v!==baseArea.value)||hit.rng!==row.rangeText:('contiguousSquares' in row&&row.contiguousSquares===4?!!hit.ar||baseArea.type!=='burst'||baseArea.value!==5:hit.ar?.t!==baseArea.type||hit.ar?.v!==baseArea.value)||(hit.rng??'')!==(baseArea.type==='burst'?row.rangeFt+' feet':'')):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
   spell.ruleStatus==='custom'||spell.compiledEffect||spell.summonSubtype||spell.lightEffect&&!illuminationRow(row)||spell.conditionApplied&&!fortuneRow(row,spell.conditionApplied.name)||
-  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned&&!('linkedRecipient' in row)&&!innate&&!isDirgeHarm(caster,spell)||
+  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned&&!('linkedRecipient' in row)&&!innate&&!isDirgeHarm(caster,spell)&&!isMindGift(caster,spell)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...new Set([...row.traits,...(row.castTraits??[])])].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const rank=effectiveSpellRank(spell,caster.level),sized=baseArea&&primitiveAreaSize({...row,area:baseArea},rank),area=baseArea&&sized&&{...baseArea,value:sized.value},selected='castChoice' in row&&row.castChoice!==undefined;
  const secondaryRecipientId='secondaryRecipient' in row&&row.secondaryRecipient==='willing-ally'?programChoice:undefined;
@@ -98,7 +108,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  if(innate&&!saveProgram)return;
  if(saveProgram){
   const base=spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank);
-  const canonical=projectPrimitiveSaveSpell(grantOwned?{...base,publishedSpellSourceId:row.sourceId}:base,hit,rank,grantOwned===true);
+  const canonical=projectPrimitiveSaveSpell(grantOwned||isMindGift(caster,spell)?{...base,publishedSpellSourceId:row.sourceId}:base,hit,rank,grantOwned===true);
   const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
   if(!equalJson(projection(innate?{...canonical,innateUsesPerDay:spell.innateUsesPerDay}:canonical),projection(activation?{...spell,itemActivation:undefined,actions:canonical.actions}:{...spell,inscribedIn:undefined})))return;
  // A devotion touch row is the reviewed execution; the generic conversion's manual flag does not apply.

@@ -131,7 +131,9 @@ export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined
 }
 /** One casting that makes a separate spell attack against each of a few creatures. */
 export function reviewedPrimitiveAttackMaximum(spell:ChoiceSpell):number|undefined{
- const row=choiceRow(spell);return row?.traits.includes('attack')?primitiveTargetMaximum(row,spell.rank??1):undefined;
+ // One ray for each action spent: the count belongs to the cast at that cost.
+ const rays=programs.records.find(r=>r.actionCasts&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom');
+ const row=rays?atCost(rays,spell.actions):choiceRow(spell);return row?.traits.includes('attack')?primitiveTargetMaximum(row,spell.rank??1):undefined;
 }
 export function primitiveTargetMaximum(row:unknown,rank:number):number{
  if(!isRecord(row))return 1;

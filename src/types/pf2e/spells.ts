@@ -115,6 +115,9 @@ export interface SpellEntry {
   isCantrip?: boolean;
   isInnate?: boolean;
   /** Explicit daily frequency, if known. Undefined requires manual tracking. */
+  /** Conservation of Energy: the damage type this cast deals, and the spell before the change. */
+  energyShift?: 'fire' | 'cold';
+  shiftedFrom?: SpellEntry;
   innateUsesPerDay?: number;
   /** Explicit published at-will innate casting, distinct from unknown frequency. */
   innateAtWill?:true;

@@ -117,5 +117,23 @@ const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
   const mine = cast([me, creature({ x: 6 })], 'Glimpse Weakness', ['foe']);
   assert.ok(strike(mine.state.map((c) => (c.id === 'hero' ? { ...c, actionsRemaining: 3 } : c)), 'hero', me.weapons[0].id, 'foe', 15).at('foe').conditions.some((c) => c.name === 'Glimpse Weakness'), 'the caster is not an ally of their own');
 }
+// Conservation of Energy: the granted spells and the standard cantrips add energy or remove it, turn about.
+{
+  const me = psychic('The Oscillating Wave'), foe = creature({ x: 7 }), other = creature({ id: 'other', x: 7, y: 7 });
+  const shifts = (c: Combatant, name: string) => buildCastOptions(c as never).filter((o) => o.spell.name === name).map((o) => o.spell.energyShift);
+  for (const name of ['Frostbite (Psi)', 'Frostbite (Amp)', 'Ignition (Psi)', 'Breathe Fire', 'Blazing Bolt']) assert.deepEqual(shifts(me, name), ['fire', 'cold'], name);
+  const cold = cast([me, foe, other], 'Breathe Fire', [], { aims: [{ x: 7, y: 5 }], d20: 5, shift: 'cold' });
+  assert.ok(cold.lost('foe') > 0);
+  assert.deepEqual([shifts(cold.me, 'Breathe Fire'), shifts(cold.me, 'Ignition (Psi)')], [['fire'], ['fire']], 'the next one adds the energy back');
+  const weak = { ...foe, weaknesses: [{ type: 'cold' as const, value: 5 }] }, frost = (shift: 'fire' | 'cold') => cast([me, weak, other], 'Frostbite (Psi)', ['foe'], { d20: 5, shift }).lost('foe');
+  assert.equal(frost('cold') - frost('fire'), 5, 'the damage is of the chosen energy');
+  // One ray for each action, all at the same multiple attack penalty; two or more actions double the dice.
+  const one = cast([me, foe, other], 'Blazing Bolt', ['foe'], { cost: 1, d20: 15, shift: 'fire' }), two = cast([me, foe, other], 'Blazing Bolt', ['foe', 'other'], { cost: 2, d20: 15, shift: 'fire' });
+  assert.deepEqual([two.lost('foe'), two.lost('other')], [one.lost('foe') * 2, one.lost('foe') * 2]);
+  assert.deepEqual([one.me.attacksThisTurn, two.me.attacksThisTurn], [1, 2]);
+  const wizard = hero('Wizard', 4, { selectedRank1Spells: ['Breathe Fire'], selectedRank2Spells: ['Blazing Bolt'] });
+  assert.deepEqual([shifts(wizard, 'Breathe Fire')[0], shifts(wizard, 'Blazing Bolt')[0]], [undefined, undefined]);
+  assert.ok(cast([wizard, foe, other], 'Blazing Bolt', ['foe', 'other'], { cost: 2, d20: 15 }).lost('other') > 0);
+}
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');

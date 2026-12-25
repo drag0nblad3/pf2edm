@@ -80,7 +80,7 @@ import {planCastResources} from '../src/lib/rules/integration/spellCastResources
 for(const [subclassName,mind] of Object.entries(PSYCHIC_MINDS)){
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),subclassName,selectedFeats:[]});
  const opts=buildCastOptions(sheet);
- assert.equal(opts.filter(o=>o.psiAmp).length,3);
+ assert.equal(new Set(opts.filter(o=>o.psiAmp).map(o=>o.spell.name)).size,3);
  for(const name of mind.psi){
   const opt=opts.find(o=>o.psiAmp&&o.spell.name===name+' (Amp)')!;
   assert.ok(opt);

@@ -1,3 +1,4 @@
+import type {PsychicPsycheState} from '../integration/psychicPsyche';
 import {arcaneSensePool,arcaneSenseSpell} from './arcaneSense';
 import {dragonArcanaAccess} from './dragonArcana';
 import {restrictedFocusExcluded} from '../integration/desperatePrayer';
@@ -13,6 +14,8 @@ import { arcaneBondAvailable } from './wizardArcaneBond';
 import { extraSlotOf,extraSlotSpent } from './extraSlotCasting';
 import {witchHex} from '../integration/witchPatrons';
 import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
+import {energyShifts} from './energyConservation';
+import {shiftSpellEnergy} from './spellEnergy';
 import { fontChoiceShapeValid,fontSlotSpellAllowed } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
@@ -73,6 +76,7 @@ export interface CasterLike extends ScrollHands {
   className?: string;
   subclass?: string;
   playerSubclass?: string;
+  psychicPsyche?: PsychicPsycheState;
   playerSpecials?: string[];
   wizardThesis?: CharacterSheet['wizardThesis'];
   feats?:ImportedFeat[];
@@ -271,6 +275,12 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         ranks:[{rank:extra!.rank,free}],defaultRank:extra!.rank,remaining:free,extraSlotSource:extra!.source,usable:free>0});
     }
   });
+
+  // Conservation of Energy: one row for each way the spell may go now.
+  for(const option of out.splice(0)){
+    const sc=option.casterIndex>=0?pc.spellcasters?.[option.casterIndex]:undefined,shifts=sc&&energyShifts(pc,sc,option.spell);
+    out.push(...(shifts?shifts.map(to=>({...option,key:option.key+':'+to,spell:shiftSpellEnergy(option.spell,to)})):[option]));
+  }
 
   out.push(...staffCastOptions(pc));
 

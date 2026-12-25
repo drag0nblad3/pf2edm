@@ -10,7 +10,7 @@ import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGrav
 import {buildAnimistPrepared,apparitionSpellPool,primaryVessel,animistFocusCapacity} from './animistApparitions';
 import {buildNecromancerDirge} from './reducedPreparedCasting';
 import { reviewedArchetypeSlots } from './rules/spellcasting/archetypeSlots';
-import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { lookupCompendiumFeat, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveVersatileChoices, elfAtavismHeritage } from './versatileHeritageChoices';
 import { mainClassPreparationAccess } from './rules/spellcasting/preparationAccess';
 import { ImportedFeat, ProficiencyRank, SpellEntry, SpellcasterProfile } from '../types/pf2e';
@@ -135,8 +135,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       for(const n of psiNames) spells.push(resolvePsiAcquisition(n,lvl)??{...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
       for(const [key,n] of Object.entries(mindSchedule?.gifts??{})){
         const rank=Number(key);if(rank>maxRank)continue;
-        const granted=resolveSpellEntry(n,rank,tradition,lvl);
-        spells.push(draft.subclassName==='The Oscillating Wave'?{...granted,manualOnly:true}:granted);
+        // A granted spell is acquired whatever lists it is on.
+        const sourceId=lookupCompendiumSpell(n)?.sourceId;
+        spells.push({...resolveSpellEntry(n,rank,tradition,lvl),...(sourceId?{publishedSpellSourceId:sourceId}:{})});
       }
     }
     const signatureSpells:string[]=[];
