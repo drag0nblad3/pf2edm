@@ -16,7 +16,7 @@ import { SUNBOUGH_BOOK3_MAPS, SUNBOUGH_MAPS } from './maps';
  *   sky-fear curse removal, Imara Hearthstone Alehouse parley boosted by Gully)
  * - Savanna Scale-Lords arrival (if Vesk was endorsed in Session 9) + "A Gift Foretold" payoff
  * - Father Heverin's Dawn Pep Talk & speaking Oathbow redemption
- * - Julara Alehouse Battle (scaled 12->6->4->2 by recruited factions) & disguised Jorogumo
+ * - Julara Alehouse Battle (10 foes, down to 4 as factions are recruited) & disguised Jorogumo
  *   peaceful bypass bargain
  * - Smuggler Caves (E1-E8, 36x24) under the 12-Hour Sacrifice Clock: Cult Barracks, Warped Door
  *   Spider Swarm, Planning Cave E6 discovering Instructor Koride's secret undated Caustic Egg
@@ -202,7 +202,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK3_MAPS.jularaTownOverview.url,
       restAvailability: 'full',
       narration:
-        'Inside the candlelit timber sanctuary of the **Hall of the Watchful Ibex**, silver-haired fallen paladin **Father Heverin Dagamba** tends a silent unstrung hunting bow—broken in spirit since the **Knights of the Squall** crushed Julara’s watch. Every faction you recruit before dawn weakens the **Julara Alehouse garrison** (from **4 knights** down to **3 → just 2**!), and uniting **3+ factions** awakens Father Heverin’s faith! *(Tip: You can also track faction status and the 12-Hour Sacrifice Clock on the **Expedition & Julara** Campus Hub tab!)*',
+        'Inside the candlelit timber sanctuary of the **Hall of the Watchful Ibex**, silver-haired fallen paladin **Father Heverin Dagamba** tends a silent unstrung hunting bow—broken in spirit since the **Knights of the Squall** crushed Julara’s watch. Every faction you recruit before dawn weakens the **Julara Alehouse garrison** (from **10 foes** down to **8 → 6 → 5 → just 4**!), and uniting **3+ factions** awakens Father Heverin’s faith! *(Tip: You can also track faction status and the 12-Hour Sacrifice Clock on the **Expedition & Julara** Campus Hub tab!)*',
       maxTimeSegments: 4,
       minTimeSegmentsRequired: 2,
       segmentMinutes: 60,

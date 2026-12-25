@@ -1,8 +1,12 @@
 import type { CampaignState, CombatEncounterData, ConditionInstance, EnemyStatblock } from '../../../types/pf2e';
+import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { computeJularaGarrisonCount, computeSacrificeBossTier, ensureBook3State } from './academia';
 import { computeCombatRuseTier, ensureBook4State } from './book4TempleCity';
+import { SUNBOUGH_BOOK3_ENCOUNTER_MAP } from './encountersBook3';
 import { SILVER_CHIMING_BELL } from './quartermaster';
 import type { SunboughApState } from './types';
+
+const ALEHOUSE = SUNBOUGH_BOOK3_ENCOUNTER_MAP.jularaAlehouseBattle;
 
 /** Each Julara faction, and the flag that rallying it during Session 11 sets. */
 const JULARA_ALLY_FLAGS = {
@@ -61,7 +65,10 @@ export function adjustSunboughEncounter(
     }
     case 'sunbough-b3-julara-alehouse': {
       const garrison = computeJularaGarrisonCount(countJularaAllies(state, flags));
-      return withEnemies(encounter, (enemy, index) => (index < garrison ? enemy : undefined));
+      const { severity, xpReward } = compileEncounterSpec({
+        ...ALEHOUSE, creatures: ALEHOUSE.creatures.slice(0, garrison), expectedSeverity: undefined,
+      });
+      return { ...withEnemies(encounter, (enemy, index) => (index < garrison ? enemy : undefined)), severity, xpReward };
     }
     case 'sunbough-b3-ajban-climax': {
       const boons = state ? sacrificeEmpowerment(ensureBook3State(state).sacrificeClockHours) : [];

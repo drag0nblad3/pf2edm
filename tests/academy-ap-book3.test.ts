@@ -293,10 +293,7 @@ function runBook3Tests() {
   assert.equal(getKituvaRestorationTier(0).tier, 0);
 
   // Julara 4-faction scaling & Father Heverin redemption gate (<3 rejected, >=3 succeeds)
-  assert.equal(computeJularaGarrisonCount(0), 4);
-  assert.equal(computeJularaGarrisonCount(2), 4);
-  assert.equal(computeJularaGarrisonCount(3), 3);
-  assert.equal(computeJularaGarrisonCount(4), 2);
+  assert.deepEqual([0, 1, 2, 3, 4].map(computeJularaGarrisonCount), [10, 8, 6, 5, 4]);
   assert.equal(dispatch({ type: 'RECRUIT_JULARA_FACTION', factionId: 'iron-tail-smiths' }).ok, true);
   assert.equal(dispatch({ type: 'RECRUIT_JULARA_FACTION', factionId: 'third-current-guild' }).ok, true);
   assert.equal(dispatch({ type: 'REDEEM_FATHER_HEVERIN' }).ok, false, 'Heverin requires >= 3 factions');

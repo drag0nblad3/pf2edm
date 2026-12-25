@@ -1335,34 +1335,17 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       { x: 14, y: 16 },
     ],
     creatures: [
-      {
-        id: 'b3-alehouse-knight-1',
-        name: 'Knight of the Squall Captain',
-        compendiumId: 'pathfinder-npc-core:A4XWtiK4iStEDAUu',
-        spawnX: 11,
-        spawnY: 10,
-      },
-      {
-        id: 'b3-alehouse-knight-2',
-        name: 'Knight of the Squall Brute',
-        compendiumId: 'pathfinder-npc-core:A4XWtiK4iStEDAUu',
-        spawnX: 15,
-        spawnY: 10,
-      },
-      {
-        id: 'b3-alehouse-knight-3',
-        name: 'Knight of the Squall Reinforcer (Taproom)',
-        compendiumId: 'pathfinder-npc-core:A4XWtiK4iStEDAUu',
-        spawnX: 10,
-        spawnY: 6,
-      },
-      {
-        id: 'b3-alehouse-knight-4',
-        name: 'Knight of the Squall Reinforcer (Stairs)',
-        compendiumId: 'pathfinder-npc-core:A4XWtiK4iStEDAUu',
-        spawnX: 16,
-        spawnY: 6,
-      },
+      // Weakest claim last: allied factions draw foes away from the end of this list.
+      { id: 'b3-alehouse-knight-1', name: 'Knight of the Squall Captain', compendiumId: 'pathfinder-npc-core:A4XWtiK4iStEDAUu', spawnX: 12, spawnY: 10 },
+      { id: 'b3-alehouse-knight-2', name: 'Knight of the Squall (Doorway West)', compendiumId: 'pathfinder-npc-core:fSwCwS75z9FeUazU', spawnX: 9, spawnY: 12 },
+      { id: 'b3-alehouse-knight-3', name: 'Knight of the Squall (Doorway East)', compendiumId: 'pathfinder-npc-core:fSwCwS75z9FeUazU', spawnX: 16, spawnY: 13 },
+      { id: 'b3-alehouse-knight-4', name: 'Knight of the Squall (Banquet Table)', compendiumId: 'pathfinder-npc-core:fSwCwS75z9FeUazU', spawnX: 12, spawnY: 7 },
+      { id: 'b3-alehouse-knight-5', name: 'Knight of the Squall (Stairs)', compendiumId: 'pathfinder-npc-core:fSwCwS75z9FeUazU', spawnX: 15, spawnY: 4 },
+      { id: 'b3-alehouse-knight-6', name: 'Knight of the Squall (Bar)', compendiumId: 'pathfinder-npc-core:fSwCwS75z9FeUazU', spawnX: 8, spawnY: 7 },
+      { id: 'b3-alehouse-knight-7', name: 'Knight of the Squall (Hearth)', compendiumId: 'pathfinder-npc-core:fSwCwS75z9FeUazU', spawnX: 17, spawnY: 12 },
+      { id: 'b3-alehouse-knight-8', name: 'Knight of the Squall (Gallery)', compendiumId: 'pathfinder-npc-core:fSwCwS75z9FeUazU', spawnX: 9, spawnY: 4 },
+      { id: 'b3-alehouse-knight-9', name: 'Knight of the Squall (Kitchen Door)', compendiumId: 'pathfinder-npc-core:fSwCwS75z9FeUazU', spawnX: 18, spawnY: 14 },
+      { id: 'b3-alehouse-knight-10', name: 'Knight of the Squall (Cellar Watch)', compendiumId: 'pathfinder-npc-core:fSwCwS75z9FeUazU', spawnX: 19, spawnY: 8 },
     ],
     lootDrops: [
       {

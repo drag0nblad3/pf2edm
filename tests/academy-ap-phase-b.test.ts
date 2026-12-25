@@ -322,10 +322,12 @@ function runConsequenceTests() {
   };
   const alehouse = 'sunbough-b3-julara-alehouse';
   const played = ['s11_ally_iron_tail_smiths', 's11_ally_third_current_guild', 's11_ally_captain_briar_rains'];
-  assert.equal(adjusted(alehouse, start).enemies.length, 4);
-  assert.equal(adjusted(alehouse, start, played).enemies.length, 3, 'allies won in play count');
+  const threat = (e: CombatEncounterData) => [e.enemies.length, e.xpReward, e.severity];
+  assert.deepEqual(threat(adjusted(alehouse, start)), [10, 120, 'Severe']);
+  assert.deepEqual(threat(adjusted(alehouse, start, played.slice(0, 2))), [6, 80, 'Moderate']);
+  assert.deepEqual(threat(adjusted(alehouse, start, played)), [5, 70, 'Moderate'], 'allies won in play count');
   const planned = act(start, 'book3-expedition', { type: 'RECRUIT_JULARA_FACTION', factionId: 'imara-hearthstone' });
-  assert.equal(adjusted(alehouse, planned, played).enemies.length, 2, 'campus and in-play allies add up');
+  assert.deepEqual(threat(adjusted(alehouse, planned, played)), [4, 60, 'Low'], 'campus and in-play allies add up');
 
   const spawn = (encounter: CombatEncounterData) => initializeCombatants(start.roster.slice(0, 4), encounter, [], 'none');
   const late = act(start, 'book3-expedition', { type: 'ADVANCE_SACRIFICE_CLOCK', hoursDelta: 72 });

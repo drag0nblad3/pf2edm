@@ -1227,11 +1227,12 @@ export function getKituvaRestorationTier(points: number): {
   };
 }
 
-/** How many Knights of the Squall hold the Julara Alehouse: each ally past the second draws one away. */
+/** Foes holding the Julara Alehouse (one level 10 captain, the rest level 7 knights) for 0 to 4 allied factions.
+ * For a level 11 party that is 120, 100, 80, 70 or 60 XP: Severe with no allies, Low with every faction. */
+const JULARA_GARRISON = [10, 8, 6, 5, 4] as const;
+
 export function computeJularaGarrisonCount(recruitedCount: number): number {
-  if (recruitedCount >= 4) return 2;
-  if (recruitedCount === 3) return 3;
-  return 4;
+  return JULARA_GARRISON[Math.min(4, Math.max(0, recruitedCount))];
 }
 
 /** Computes Ajban Kimora & Keshra's status empowerment from elapsed 12-hour Sacrifice Clock intervals. */
@@ -1508,7 +1509,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         : [...b3.jularaRecruitedFactions, action.factionId];
       const garrison = computeJularaGarrisonCount(jularaRecruitedFactions.length);
       const spec = JULARA_FACTION_SPECS.find((f) => f.id === action.factionId);
-      const summary = `Recruited ${spec?.name ?? action.factionId} (${jularaRecruitedFactions.length}/4 Julara allies — Alehouse garrison: ${garrison} knights).`;
+      const summary = `Recruited ${spec?.name ?? action.factionId} (${jularaRecruitedFactions.length}/4 Julara allies — Alehouse garrison: ${garrison} foes).`;
       const flags = [`s11_ally_${action.factionId.replace(/-/g, '_')}`];
       if (jularaRecruitedFactions.length >= 2) flags.push('s11_rebellion_ready');
       if (jularaRecruitedFactions.length >= 3) flags.push('s11_rebellion_strong');
