@@ -16,10 +16,11 @@ import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {reconcileWeaponParry} from '../traits/weaponParry';
 import {reconcileAncestryConditions} from './ancestryActions';
+import {releaseLeftAreas} from './areaHolds';
 import {grantAuraRecovery} from './creatureSaveAuras';
 
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[],nowSeconds?:number):Combatant[]{
   updated=reconcileApproachGrants(updated);
-  updated=syncContainmentPositions(syncFamiliarSpace(reconcileMounts(updated,state),state));
+  updated=releaseLeftAreas(syncContainmentPositions(syncFamiliarSpace(reconcileMounts(updated,state),state)));
   return grantAuraRecovery(state,reconcileAncestryConditions(state,reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,reconcileLinkedCombatants(recordOrdinaryCombatDeaths(state,updated,nowSeconds))))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry).map(reconcileExtractElement).map(ensureAquaticUnconscious)),nowSeconds);
 }

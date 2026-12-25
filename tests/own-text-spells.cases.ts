@@ -5,6 +5,7 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {compiledAreaSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatSnapshots';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {escapeChoices} from '../src/lib/rules/integration/conditionRecoveryActions';
 import {timberTreeCheckpointIssue,timberTrees,validateTimberTreeHistory} from '../src/lib/rules/integration/timberSentinelStock';
@@ -93,6 +94,19 @@ export function ownTextSpellCases(){
   const foe=of(turn.snapshot.state,'foe');
   assert.deepEqual(foe.conditions.map(c=>[c.name,c.conditionSpeedPenaltyFt,c.spellDC]),[['Immobilized',undefined,20],['Escape-bound Speed Penalty',-10,20]]);
   assert.deepEqual(escapeChoices(foe,turn.snapshot.state,()=>99).map(c=>c.dc),[20],'one Escape ends both');
+  // The slower Speed lasts as long as it stays there, and ends however it leaves; coming back is no trap.
+  const held=turn.snapshot,slowed=(c:Combatant)=>c.conditions.some(k=>k.endsOutsideArea),put=(from:typeof held,x:number)=>updateLegacyCombatants(from,s=>s.map(c=>c.id==='foe'?{...c,x}:c));
+  const area=new Set(of(held.state,'caster').temporaryTerrain![0].cells.map(c=>c.x+','+c.y));
+  assert.ok(area.has('9,10')&&!area.has('16,10'));
+  assert.equal(slowed(of(put(held,9).state,'foe')),true,'moving within the area changes nothing');
+  assert.deepEqual(of(put(held,16).state,'foe').conditions.map(c=>c.name),['Immobilized'],'only the slower Speed ends');
+  assert.equal(slowed(of(put(put(held,16),9).state,'foe')),false);
+  assert.equal(slowed(of(updateLegacyCombatants(held,s=>s.map(c=>c.id==='caster'?{...c,temporaryTerrain:undefined}:c)).state,'foe')),false,'the area is gone');
+  // Later saves do not stack it, and a success does not end it.
+  const endTurn=(from:typeof held,who:string,round:number,die:number)=>{const r=executeEndTurn(from,endTurnRequest('end-'+who+round,who),{turnOwnerId:who,round,encounterId:'own',encounterStartSeconds:600,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources:[],darknessZones:[]}} as never,from.revision,{next:()=>(die-.5)/20});assert.equal(r.status,'completed',JSON.stringify(r).slice(0,300));return r.snapshot;};
+  const again=(from:typeof held,die:number)=>endTurn(endTurn(from,'foe',1,10),'caster',2,die);
+  for(const die of [1,20])assert.equal(of(again(held,die).state,'foe').conditions.filter(k=>k.endsOutsideArea).length,1);
+  assert.deepEqual(of(again(held,20).state,'foe').conditions.map(k=>k.name),['Escape-bound Speed Penalty']);
  }
  console.log('Spells read from their own text play.');
 }
