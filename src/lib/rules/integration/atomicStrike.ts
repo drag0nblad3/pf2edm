@@ -11,6 +11,7 @@ import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {npcPocketGrip} from './publishedNpcDoses';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
+import {settleVesselDefense} from './vesselDefenses';
 import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 import {planStrategicAssessment} from './strategicAssessment';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
@@ -556,7 +557,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
    working=applyStrikeChange(working,change,undefined,undefined,geometry);changes.push(change);
  };
- const check=settlePendingStrikeRoll(plan);
+ // Trickster's Mirrors may take the hit in the target's place: nothing else about it lands.
+ const rolled=settlePendingStrikeRoll(plan),defense=settleVesselDefense(working,instance,attacker.id,targetId,rolled.degree,geometry,random,true);
+ working=defense.state;changes.push(...defense.changes);events.push(...defense.events);
+ const check=defense.intercepted?{...rolled,degree:'failure' as const}:rolled;
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  const splash=strikeSplashProjection(state,attacker,target,weapon,check.degree,geometry);
@@ -644,7 +648,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
     }
   }
-  if(hit||check.degree==='failure'&&strikeVariant(instance.actionId)?.damagesOnFailure){
+  if(hit||check.degree==='failure'&&!defense.intercepted&&strikeVariant(instance.actionId)?.damagesOnFailure){
    const critical=check.degree==='criticalSuccess';
    let sharedIndex=0;
    const damageRoll=plan.sharedDamageRolls?(sides:number)=>{

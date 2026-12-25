@@ -7,7 +7,9 @@ import {getClassWeaponRank,getWeaponSpecializationBonus} from '../src/lib/pf2eCl
 import {effectiveRageVision} from '../src/lib/playerBarbarianRules';
 import type {CompiledEffectClockContext} from '../src/lib/rules/effects/compiledEffects';
 import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
-import {maneuverDefenseDC,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {runningModifiers} from '../src/lib/rules/imports/liveEffectRules';
+import {resolveSpellAttackModifier,resolveSpellDC} from '../src/lib/rules/integration/spellChecks';
+import {getEffectiveAttackBonus,maneuverDefenseDC,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import {derivedSpeedFraction} from '../src/lib/rules/combat/derivedSpeeds';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
@@ -48,12 +50,22 @@ export function optionsAt(effect:SourceDoc,rank:number):readonly Option[]{
   return {key,rules:parts.flatMap(r=>settle(r,rank,String(set.flag??''),String(set.rollOption??''),key)??[])};
  });
 }
+/** Martial weapons used as well as simple ones. */
+const lendsMartial=(r:Rule)=>r.key==='ActiveEffectLike'&&r.path==='system.proficiencies.attacks.martial.rank'&&r.value==='@actor.system.proficiencies.attacks.simple.rank';
+/** A spell the engine plays itself, with only the rules stated here: training and lent actions have their own tests,
+ * and where it also offers battle forms the caster's own shape is the first choice. */
+export function ownShape(effect:SourceDoc):SourceDoc{
+ const rules=(effect.system.rules as Rule[]).filter(r=>r.key!=='GrantItem'&&(r.key!=='ActiveEffectLike'||lendsMartial(r))),set=rules.find(r=>r.key==='ChoiceSet');
+ return set&&rules.some(r=>r.key==='BattleForm')?{...effect,system:{...effect.system,rules:rules.flatMap(r=>String(r.predicate)===set.rollOption+':'+set.choices[0].value?[{...r,predicate:undefined}]:[])}}:{...effect,system:{...effect.system,rules}};
+}
 const number=(v:unknown,rank:number,level:number,land:number)=>{
  const r=typeof v==='number'?undefined:resolveFoundryFormula(String(v).replaceAll('@actor.level',String(level)).replaceAll('@actor.system.movement.speeds.land.value',String(land)).replace(/^(?:round|floor)\((\d+)\/2\)$/,(_,n)=>String(Math.floor(Number(n)/2))),{'item:level':rank});
  return r?r.ok?r.value:NaN:v as number;
 };
 /** Rules this file states. The rest are for the spell fuzzer's own oracle. */
-export const isPublished=(r:Rule):boolean=>['ItemAlteration','DamageDice','Strike','TempHP'].includes(r.key)||r.key==='Sense'&&!['darkvision','greater-darkvision'].includes(r.selector)||
+const plainRow:Readonly<Record<string,string>>={'weapon-attack-roll':'to hit with sword','unarmed-attack-roll':'to hit with fist','weapon-damage':'damage bonus sword','unarmed-damage':'damage bonus fist'};
+const plainly=['weapon-attack-roll','unarmed-attack-roll','weapon-damage','unarmed-damage','spell-attack','spell-dc'];
+export const isPublished=(r:Rule):boolean=>lendsMartial(r)||r.key==='FlatModifier'&&[r.selector].flat().every(s=>plainly.includes(s))||['ItemAlteration','DamageDice','Strike','TempHP'].includes(r.key)||r.key==='Sense'&&!['darkvision','greater-darkvision'].includes(r.selector)||
  r.key==='BaseSpeed'&&r.selector==='swim'||r.key==='FlatModifier'&&(r.predicate!==undefined||r.selector==='damage');
 
 const fist=(level:number):WeaponAttack=>{
@@ -78,10 +90,12 @@ export function publishedChanges(actor:Combatant,before:Combatant,clock?:Compile
   for(const sense of ['scent','tremorsense'] as const)rows[sense]=ownedRuleSenseRange(c,sense)??0;
   for(const [skill,action] of checks)rows['check '+skill+' '+action]=resolveCombatSkillCheck(c,skill,[],'rolled-skill',action,undefined,clock).total;
   for(const [save,action] of defenses)rows['dc '+save+' '+action]=maneuverDefenseDC(c,save,action);
+  rows['spell-dc']=resolveSpellDC(c,20).total;rows['spell-attack']=resolveSpellAttackModifier(c,10,{onOwnTurn:true}).total;
   for(const w of armed.weapons){
+   if(w.id==='sword'||w.id==='fist')rows['to hit with '+w.id]=getEffectiveAttackBonus(armed,w,null).bonus;
    rows[strikeRow(w)]=(rows[strikeRow(w)]??0)+1;
    const on=w.id==='sword'?'sword':w.id==='fist'?'fist':'new';
-   rows['damage bonus '+on]=ownedStrikeDamageModifiers(armed,w).reduce((n,m)=>n+m.value,0);
+   rows['damage bonus '+on]=[...ownedStrikeDamageModifiers(armed,w),...runningModifiers(armed,on==='sword'?'weapon-damage':'unarmed-damage')].reduce((n,m)=>n+m.value,0);
    for(const d of ownedStrikeDice(armed,target,w,w.damageDie))rows[diceRow(on,d)]=1;
   }
   return rows;
@@ -102,12 +116,15 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
   }
   const d=s.damage.base,printed=[...new Set([...text.toLowerCase().matchAll(new RegExp(d.dice+d.die+' (\\w+) damage','g'))].map(m=>m[1]))];
   if(!printed.length)return;
-  add(strikeRow({damageDice:d.dice+striking,damageDie:Number(d.die.slice(1)),damageType:printed.includes(d.damageType)?d.damageType:printed[0],attackBonus:base.attackBonus+potency,traits:s.traits}),1);
+  add(strikeRow({damageDice:d.dice+striking,damageDie:Number(d.die.slice(1)),damageType:printed.includes(d.damageType)?d.damageType:printed[0],attackBonus:base.attackBonus+potency,reachFt:Number(/reach-(\d+)/.exec(String(s.traits))?.[1]??5),traits:s.traits}),1);
  }
  for(const r of rules){
   if(!isPublished(r)&&r.key!=='FlatModifier'||r.key==='Strike'||r.key==='ItemAlteration')continue;
+  // The sword's own bonus is below what training would give it from some level on.
+  if(lendsMartial(r)){add('to hit with sword',Math.max(0,level+getClassWeaponRank(className,level,'simple','club')-(sword.attackBonus-str)));continue;}
   const value=number(r.value??r.range??r.diceNumber,rank,level,land);
   if(r.key==='TempHP')put('temporary Hit Points',value);
+  else if(r.key==='FlatModifier'&&[r.selector].flat().every(s=>plainly.includes(s)))for(const s of [r.selector].flat())add(plainRow[s]??s,value);
   else if(r.key==='Sense')put(r.selector==='low-light-vision'?'low-light vision':r.selector,r.range===undefined?1:value);
   else if(r.key==='BaseSpeed')put(r.selector+' speed',value);
   else if(r.key==='DamageDice'){

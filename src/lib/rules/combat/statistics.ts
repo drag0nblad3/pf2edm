@@ -15,6 +15,7 @@ import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../explorat
 import {investigationCheckModifier,investigationSaveModifiers} from '../integration/investigatorLead';
 import {harshJudgementModifiers,creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
 import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
+import {gardenCalmModifiers} from '../integration/vesselActions';
 import {entreatSkillModifiers,entreatSaveModifiers} from '../integration/entreatSpirit';
 import {chargeBonus,ridingFeat} from '../integration/mountedCombat';
 import {strikeLethality} from './strikeLethality';
@@ -480,7 +481,7 @@ export function resolveEffectSave(
    source:'Jellyfish Stance',
    type:'circumstance',
    value:save==='reflex'&&activeClassStance(c)==='Jellyfish Stance'?2:0
- },{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
+ },{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...gardenCalmModifiers(c,traits),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
    ...(save!=='reflex'&&inSpiritTrance(c)?[{source:'Spirit Trance',type:'status' as const,value:1}]:[]),
    ...ownedCheckModifiers(c,saveCheck(save,{traits,originTraits,inflictedConditions:wornContext?.inflictedConditions,magical:wornContext?.magical,spell:wornContext?.spellOrigin?true:undefined})),
    ...((wornContext?.magical||wornContext?.spellOrigin||traits?.some(t=>['magical','arcane','divine','occult','primal'].includes(t.trim().toLowerCase())))&&c.feats?.some(f=>f.publishedFeatSourceId==='feats:zsubK6PaY58fOYCb'||f.name.trim().toLowerCase()==='lucky keepsake')?[{source:'Lucky Keepsake',type:'circumstance' as const,value:1}]:[]),
