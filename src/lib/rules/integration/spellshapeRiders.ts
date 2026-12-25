@@ -50,6 +50,7 @@ export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionR
  if(kind==='divine-infusion')return healed(state,request.actorId,spell,request.targetIds)?undefined:'Divine Infusion needs a Heal or Harm that restores Hit Points to a single creature';
  if(kind==='cast-down')return damaged(state,request.actorId,spell,request.targetIds)?undefined:'Cast Down needs a Heal or Harm that damages a single creature';
  if(kind==='heroic-recovery')return healed(state,request.actorId,spell,request.targetIds)?.polarity==='vitality'?undefined:'Heroic Recovery needs a Heal that restores Hit Points to a single living creature';
+ if(kind==='defensive-recovery')return healed(state,request.actorId,spell,request.targetIds)?undefined:'Defensive Recovery needs a Heal or Harm that restores Hit Points to a single creature';
  if(kind==='restorative-strike'){
   if(healed(state,request.actorId,spell,request.targetIds)?.target.id!==request.actorId)return 'Restorative Strike heals yourself';
   return caster&&meleeFoe(state,caster)?undefined:'Restorative Strike needs a foe within reach of a melee attack';
@@ -89,9 +90,9 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
   const save=events.filter(e=>e.targetIds.includes(done.target.id)).findLast(e=>e.type==='check.degree');
   return [change(done.target.id,{kind,critFail:save?.data.degree==='criticalFailure'})];
  }
- if(kind==='heroic-recovery'){
+ if(kind==='heroic-recovery'||kind==='defensive-recovery'){
   const done=healed(before,request.actorId,spell,request.targetIds);
-  if(!done||done.polarity!=='vitality')return [];
+  if(!done||(kind==='heroic-recovery'&&done.polarity!=='vitality'))return [];
   const amount=changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===done.target.id)?.data.amount;
   return typeof amount==='number'&&amount>0?[change(done.target.id,{kind})]:[];
  }
@@ -164,6 +165,12 @@ export function applySpellshapeRider(state:readonly Combatant[],change:StateChan
   const grants=[{kind:'modifier' as const,selectors:['attack','damage'],type:'status' as const,value:1},{kind:'modifier' as const,selectors:['all-speeds'],type:'status' as const,value:5}];
   const definition={source:{id:change.source.id,kind:'feat' as const,name:'Heroic Recovery',origin:'feat'},duration:{kind:'origin-start-or-elapsed' as const,seconds:6,rounds:1},members:grants.flatMap((grant,i)=>membersOf(change.source.id,grant,i))};
   return applyLiveCompiledEffect(stood,definition,{id:change.id,originId:request.actorId,recipientId:change.entityId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId??request.actorId,nowSeconds:g.nowSeconds});
+ }
+ if(kind==='defensive-recovery'){
+  if(!request.targetIds.includes(change.entityId))throw Error('Invalid Defensive Recovery');
+  const grant={kind:'modifier' as const,selectors:['ac','fortitude','reflex','will'],type:'status' as const,value:2};
+  const definition={source:{id:change.source.id,kind:'feat' as const,name:'Defensive Recovery',origin:'feat'},duration:{kind:'origin-start-or-elapsed' as const,seconds:6,rounds:1},members:membersOf(change.source.id,grant,0)};
+  return applyLiveCompiledEffect(state,definition,{id:change.id,originId:request.actorId,recipientId:change.entityId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId??request.actorId,nowSeconds:g.nowSeconds});
  }
  if(kind!=='divine-infusion'||!request.targetIds.includes(change.entityId)||![1,2,3].includes(Number(data.dice))||typeof data.damageType!=='string')throw Error('Invalid spellshape rider');
  const mark:ConditionInstance={name:'Divine Infusion',value:Number(data.dice),damageType:data.damageType,sourceId:request.actorId,durationRounds:g.turnOwnerId===change.entityId?2:1,expiresAt:'end',expiresOnId:change.entityId};

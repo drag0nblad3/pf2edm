@@ -1,3 +1,4 @@
+import {timberTrees} from './timberSentinelStock';
 import {archetypeThrallCaster,CREATE_ARCHETYPE_THRALL} from './archetypeThrallAuthority';
 import type {Combatant,GridTile,ImportedFeat,WeaponAttack} from '../../../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
@@ -185,9 +186,10 @@ export function liveThrallFlankers(state:readonly Combatant[],side:Combatant['si
  const found=state.filter(c=>c.side===side&&thrallProfile(c)).flatMap(c=>(c.thralls??[]).filter(t=>t.ownerId===c.id&&validThrall(t,t.encounterId)&&!roster.has(t.id)));
  return found.filter(t=>found.filter(other=>other.id===t.id).length===1);
 }
-/** Geometry-only occupancy. No fake AC, saving throw or initiative stats. */
+/** Geometry-only occupancy, of thralls and of animated trees. No fake AC, saving throw or initiative stats. */
 export function thrallOccupants(state:readonly Combatant[]):(OccupancyActor&{id:string})[]{
- return state.flatMap(c=>(c.thralls??[]).map(t=>({id:t.id,x:t.x,y:t.y,zFt:t.zFt,size:t.size,side:c.side})));
+ return [...state.flatMap(c=>(c.thralls??[]).map(t=>({id:t.id,x:t.x,y:t.y,zFt:t.zFt,size:t.size,side:c.side}))),
+  ...timberTrees(state).filter(t=>t.tree.strike&&!t.ordinary).map(({owner,tree})=>({id:tree.id,x:tree.x,y:tree.y,zFt:tree.zFt,size:'Medium' as const,side:owner.side}))];
 }
 export function liveThrallCheckpointIssue(state:readonly Combatant[],encounter?:{id:string;gridWidth:number;gridHeight:number},tiles?:Map<string,GridTile>):string|undefined{
  if(state.some(c=>c.thralls!==undefined&&!Array.isArray(c.thralls)))return 'Malformed thrall inventory';
