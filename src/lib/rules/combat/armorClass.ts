@@ -30,6 +30,7 @@ import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,extravagantParryBonus,outwitAgainst,raisedShieldACBonus,shieldTakeCoverAC} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
 import {spiritShieldProtection} from './spiritShields';
+import {compiledGuards} from '../imports/compiledCreatureStrikes';
 import {liveArmorChanges,liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 import {combatConditionCandidates} from '../integration/combatConditionModifiers';
@@ -41,6 +42,11 @@ import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrain
 import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
 import {twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestryCombatPassives';
 
+/** "This bonus increases to +3 against physical ranged attacks", while the guard is up. */
+function guardAgainstRanged(target:Combatant):NumericModifier[]{
+ const guard=target.side==='enemy'&&target.compiledEffects?compiledGuards.get(target.monsterSaveRoot?.parentId??''):undefined;
+ return guard?.acAgainstRanged&&target.compiledEffects!.groups.some(g=>g.sourceId===guard.sourceId)?[{source:guard.name,type:'circumstance',value:guard.acAgainstRanged}]:[];
+}
 export function getEffectiveAC(
   target: Combatant,
   attacker: Combatant | null,
@@ -63,6 +69,7 @@ export function getEffectiveAC(
     ...(target.side==='enemy'?ownedCheckModifiers(target,{kind:'ac',statistic:'ac',originTraits:opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,effectTraits:opts?.trapAttack===true?['trap']:opts?.effectTraits}):[]),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),
+    ...(opts?.ranged&&!opts.spell&&!opts.area?guardAgainstRanged(target):[]),
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),

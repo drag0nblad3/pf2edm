@@ -11,8 +11,8 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
 import {dispatchCombatAction,immediateNativeFollowupHit,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {strikePilotIssues,STRIKE} from '../src/lib/rules/integration/atomicStrike';
-import {FOCUSED_STRIKE,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
-import {bindPublishedStrikeSeries,chooseFocusedStrike,choosePublishedStrikeSeries,focusedStrikeOf,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
+import {FOCUSED_STRIKE,LONG_STRIKE,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+import {bindPublishedStrikeSeries,chooseFocusedStrike,chooseLongStrike,choosePublishedStrikeSeries,focusedStrikeOf,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
 import {authoredChargeRequest,chooseAuthoredCharge} from '../src/lib/rules/integration/suddenCharge';
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
 import {chooseEnemyModifier} from '../src/lib/rules/integration/enemyModifierActivity';
@@ -275,7 +275,7 @@ export function checkStrideStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:
  return {...none(),trials,accepted,gaps:failures.length||seen.size===2?[]:['a hit and a miss were not both reached'],failures};
 }
 /** "Gains a +2 circumstance bonus to AC and Reflex until the start of its next turn." */
-export const publishedGuard=(d:SourceDoc)=>{const s=textOf(d);return {ac:Number(/\+(\d) circumstance bonus to AC/.exec(s)?.[1]),reflex:/bonus to AC and Reflex/.test(s)};};
+export const publishedGuard=(d:SourceDoc)=>{const s=textOf(d);return {ac:Number(/\+(\d) circumstance bonus to AC/.exec(s)?.[1]),reflex:/bonus to AC and Reflex/.test(s),shot:Number(/increases to \+(\d) against physical ranged attacks/.exec(s)?.[1]??0)};};
 export function checkGuardEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedGuard(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
  if(gap)return {...none(),gaps:[gap]};
@@ -300,9 +300,38 @@ export function checkGuardEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    // The bonus is a circumstance bonus: it does not add to another one.
    const armor=(c:Combatant)=>getEffectiveAC(c,target,[c,target],new Map(),clock).ac,bare={...actor,conditions:[]} as Combatant,ac=(c:Combatant)=>armor(c)-armor(bare),plain=ac(actor),later=tickLiveCompiledEffects(up,[actor.id],'start');
    if(ac(up)!==Math.max(plain,expect.ac)||ac(tickLiveCompiledEffects(up,[target.id],'start'))!==Math.max(plain,expect.ac))throw Error('AC rose by '+ac(up)+', published '+expect.ac);
+   const shot=(c:Combatant,spell=false)=>getEffectiveAC(c,target,[c,target],new Map(),{...clock as object,ranged:true,spell} as never).ac-getEffectiveAC(bare,target,[bare,target],new Map(),{...clock as object,ranged:true,spell} as never).ac;
+   if(shot(up)!==Math.max(plain,expect.ac,expect.shot)||shot(up,true)!==Math.max(plain,expect.ac)||shot(later)!==plain)throw Error('AC against a shot rose by '+shot(up)+', and by '+shot(up,true)+' against a spell');
    if(ac(later)!==plain)throw Error('the bonus outlasts its next turn');
    const total=(selector:string,c:Combatant)=>liveCompiledModifiers(c,selector,undefined,{nowSeconds:606}).reduce((n,m)=>n+m.value,0);
    for(const save of ['fortitude','reflex','will'])if(total(save,up)!==(save==='reflex'&&expect.reflex?expect.ac:0)||total(save,later))throw Error(save+' changed by '+total(save,up));
+   seen.add(way);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===6?[]:['not every case was exercised'],failures};
+}
+/** Trident of Dis: one Strike at a longer reach, stronger through an ally with a trait. */
+export const publishedLongStrike=(d:SourceDoc)=>{const s=textOf(d),m=/additional (\d)d(\d+) (\w+) damage/.exec(s);return {strike:/makes an? ([a-z ]+?) Strike/.exec(s)?.[1],reach:Number(/reach to (\d+) feet/.exec(s)?.[1]),trait:/an? (\w+) ally between/.exec(s)?.[1],count:Number(m?.[1]),sides:Number(m?.[2])};};
+export function checkLongStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedLongStrike(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),weapon=brute.weapons.find(w=>!w.isRanged&&w.name.toLowerCase()===expect.strike)!,failures:string[]=[],seen=new Set<string>(),edge=footprintWidth(brute);
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['alone','kin between','other kin between','kin beside','too far','no action'][trial%6],share=[.5,.6,.7][Math.floor(random.next()*3)],label=entry.sourceId+' #'+trial+' '+way+': ';
+  try{
+   const target={...foe(0,1),x:15+edge-1+expect.reach/5+(way==='too far'?1:0),y:15} as Combatant,actor={...brute,actionsRemaining:way==='no action'?0:2,attacksThisTurn:0} as Combatant;
+   const ally={...foe(1,30),id:'ally',side:'enemy',x:15+edge,y:way==='kin beside'?18:15,traits:way==='other kin between'?[]:[expect.trait!]} as Combatant,people=['alone','too far','no action'].includes(way)?[actor,target]:[actor,target,ally];
+   const run=dispatchCombatAction(initialCombatantSnapshot(people),strikeVariantRequest('long-'+trial,actor.id,LONG_STRIKE,target.id,weapon.id),0,geometry(),{next:()=>share}),legal=!['too far','no action'].includes(way);
+   if(settled(run)!==legal)throw Error(legal?'was refused: '+refusal(run):'was allowed');
+   if(!!chooseLongStrike(actor,people,geometry().strike as never)!==legal)throw Error('the creature '+(legal?'never chooses it':'chooses it'));
+   if(!legal){seen.add(way);accepted++;continue;}
+   const after=run.snapshot.state.find(c=>c.id===actor.id)!;
+   if(after.actionsRemaining!==1||after.attacksThisTurn!==1)throw Error('left '+after.actionsRemaining+' actions and '+after.attacksThisTurn+' attacks');
+   const close={...target,x:15+edge} as Combatant,plain=dispatchCombatAction(initialCombatantSnapshot([actor,close]),strikeRequest('plain-'+trial,actor.id,target.id,weapon.id),0,geometry(),{next:()=>share});
+   const lost=(r:Run)=>5000-r.snapshot.state.find(c=>c.id===target.id)!.currentHp,degree=String(run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree);
+   const more=lost(run)-lost(plain),want=way==='kin between'?expect.count*(Math.floor(share*expect.sides)+1)*(degree==='criticalSuccess'?2:1):0;
+   if(!settled(plain)||more!==want)throw Error('dealt '+more+' more, published '+want+' ('+degree+')');
    seen.add(way);accepted++;
   }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
  }
@@ -355,6 +384,9 @@ export function checkAfterHolyCastEntry(entry:CompiledEntry,doc:SourceDoc,random
    const lost=(r:Run)=>5000-r.snapshot.state.find(c=>c.id==='foe-0')!.currentHp,degree=String(run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree);
    const more=lost(run)-lost(plain),want=on?expect.count*(Math.floor(share*expect.sides)+1)*(degree==='criticalSuccess'?2:1):0;
    if(more!==want)throw Error('dealt '+more+' more, published '+want+' ('+degree+')');
+   // The Strikes are holy as long as the benefit lasts: a holy weakness answers them.
+   const holy=(actor:Combatant,id:string)=>{const r=dispatchCombatAction(initialCombatantSnapshot([actor,{...foe(0,1),weaknesses:[{type:'holy',value:7}]}]),strikeRequest(id,brute.id,'foe-0',weapon.id),0,geometry(),{next:()=>share});return lost(r);};
+   if(/gain the divine and holy traits/.test(textOf(doc))&&holy(after,'weak')-lost(run)!==(on?7:0))throw Error('a holy weakness added '+(holy(after,'weak')-lost(run)));
    seen.add(way);accepted++;
   }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
  }
