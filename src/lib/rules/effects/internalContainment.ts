@@ -5,7 +5,7 @@ import type {ConditionInstance} from '../../../types/pf2e';
 export interface InternalContainment {
   source: string;
   rupture: number;
-  damage: {dice:number;die:number;bonus:number;type:string};
+  damage: {dice:number;die:number;bonus:number;type:string;/** A second type rolled with it. */also?:{dice:number;die:number;type:string}};
   /** Actions spent by adjacent rescuers cutting open a defeated holder. */
   rescueActions: number;
 }
@@ -18,6 +18,7 @@ export function containmentGrant(carrier:ContainmentCarrier):ConditionInstance|u
     !p.source||!p.damage||typeof p.damage!=='object'||!Number.isSafeInteger(p.rupture)||p.rupture<=0||
     !Number.isSafeInteger(p.damage.dice)||p.damage.dice<=0||![4,6,8,10,12].includes(p.damage.die)||
     !Number.isSafeInteger(p.damage.bonus)||!p.damage.type||
+    p.damage.also!==undefined&&(!Number.isSafeInteger(p.damage.also.dice)||p.damage.also.dice<=0||![4,6,8,10,12].includes(p.damage.also.die)||!p.damage.also.type)||
     !Number.isSafeInteger(p.rescueActions)||p.rescueActions<0||p.rescueActions>2)return;
   return c;
 }

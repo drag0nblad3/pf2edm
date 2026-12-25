@@ -25,6 +25,13 @@ export interface StrideStrike {
 }
 /** Extra damage on a Strike made right after casting a spell, once per turn. */
 export interface AfterCast {sourceId:string;name:string;formula:string;type:string}
+/** Every limb at one target: one attack roll, more damage on a hit, and one
+ * Strike's damage on a failure. It counts as an attack for each limb. */
+export interface FocusedStrike {sourceId:string;name:string;weapon:string;limbs:number;formula:string;/** Otherwise the Strike's own. */type?:string}
+/** A reaction Strike at whoever hits the creature; a hit can leave them Grabbed. */
+export interface HitRetaliation {sourceId:string;name:string;weapon:string;grabs?:true}
+/** An ooze that these damage types cut in two while it has the Hit Points for it. */
+export interface Split {sourceId:string;name:string;types:readonly string[];minHp:number}
 /** Extra damage on every Strike from a holy spell until the end of its next turn. */
 export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string}
 /** What the creature's critical hits with a Strike make ready again. */
@@ -45,5 +52,8 @@ const read=<T>(type:string)=>new Map([...embeddedEntries].flatMap(([root,entries
 export const compiledStrikeSeries=read<StrikeSeries>('strike.series');
 export const compiledStrideStrikes=read<StrideStrike>('strike.stride-strike');
 export const compiledAfterCast=read<AfterCast>('strike.after-cast');
+export const compiledFocusedStrikes=read<FocusedStrike>('strike.focused');
+export const compiledHitRetaliations=read<HitRetaliation>('strike.hit-retaliation');
+export const compiledSplits=read<Split>('creature.split');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
 export const compiledCriticalRecharges=read<CriticalRecharge>('strike.critical-recharge');

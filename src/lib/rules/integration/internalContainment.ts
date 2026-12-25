@@ -69,7 +69,11 @@ export function releaseContainment(state:readonly Combatant[],victimId:string,g:
 export function containmentDamage(victim:Combatant,roll:DieRoller){
  const p=containmentGrant(victim)?.internalContainment?.damage;
  if(!p)return;
- return {type:p.type,amount:Math.max(0,p.bonus+Array.from({length:p.dice},()=>checkedDie(roll,p.die)).reduce((a,b)=>a+b,0))};
+ const dice=(n:number,die:number)=>Array.from({length:n},()=>checkedDie(roll,die)).reduce((a,b)=>a+b,0);
+ const amount=Math.max(0,p.bonus+dice(p.dice,p.die));
+ if(!p.also)return {type:p.type,amount};
+ const also=dice(p.also.dice,p.also.die);
+ return {type:p.type,amount:amount+also,packets:[{type:p.type,amount},{type:p.also.type,amount:also}]};
 }
 
 /** Only a single inside-to-holder attack/spell's settled piercing/slashing

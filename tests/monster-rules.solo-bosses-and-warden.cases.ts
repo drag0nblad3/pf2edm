@@ -7,6 +7,8 @@ import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDeci
 import {chooseNativeEnemyActivity,routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {dispatchCombatAction,immediateNativeFollowupHit,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
+import {monsterHold} from '../src/lib/rules/integration/monsterGrab';
+import {loadEncounterCheckpoint,saveEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {guardTarget} from './monster-rules.guard-watcher-and-stalker.cases';
 
 /** One placed creature, as the campaign places it, and people around it. */
@@ -80,4 +82,41 @@ const completed=(r:ReturnType<typeof dispatchCombatAction>)=>r.route.route==='re
  // Nothing is offered once the hit is no longer the latest thing that happened.
  assert.equal(immediateNativeFollowupHit(held.snapshot),undefined);
 }
-console.log('Solo bosses and the outer ring: Consecrated Fists, elite Poison Tooth, Shield Push, and a free grab after several Strikes.');
+{ // Alone in reach, a target takes the whole attack; a failure still hurts, and only a hit can grab.
+ const id='pathfinder-monster-core:vRAdYovWcy2euwuL',b=board(id),start=(ac:number)=>initialCombatantSnapshot([b.me,b.foe('one',12,10,ac)]);
+ const hit=decide(b,start(5));
+ assert.equal(hit.decision.type,'focused-strike');
+ const landed=hit.run();assert.ok(completed(landed));
+ assert.equal(decide(b,landed.snapshot).decision.type,'improved-grab');
+ const leaf=b.me.weapons[0],failed=decide(b,start(13+leaf.attackBonus+1)).run();
+ assert.ok(completed(failed));
+ assert.ok(failed.snapshot.state.find(c=>c.id==='one')!.currentHp<900);
+ assert.equal(immediateNativeFollowupHit(failed.snapshot),undefined);
+ // What it already holds is swallowed first, for bludgeoning and acid damage.
+ const air={...b.foe('one',12,10),aquaticBreathing:'air',size:'Medium',saves:{fortitude:-20,reflex:-20,will:0},conditions:[monsterHold(b.me,leaf,'Grabbed')]} as Combatant,held=initialCombatantSnapshot([b.me,air]),swallow=decide(b,held);
+ assert.equal(swallow.decision.type,'swallow-whole');
+ const inside=swallow.run();assert.ok(completed(inside));
+ assert.deepEqual(inside.snapshot.state.find(c=>c.id==='one')!.conditions.find(c=>c.internalContainment)?.internalContainment?.damage,{dice:1,die:8,bonus:1,type:'bludgeoning',also:{dice:1,die:6,type:'acid'}});
+}
+{ // A string slime cut in two leaves two that fight on, and the fight can be saved.
+ const b=board('pathfinder-monster-core:r3EXyntNIazKf2gP'),blade={...b.me.weapons[0],id:'blade',name:'Blade',attackBonus:40,damageType:'slashing',damageComponents:undefined,attackEffects:[],traits:['unarmed']};
+ const cutter={...b.foe('cutter',12,10),weapons:[blade],actionsRemaining:3} as Combatant,geometry={encounter:b.encounter,tileMap:b.tileMap,strike:b.strike({turnOwnerId:'cutter'})} as never;
+ let snapshot=initialCombatantSnapshot([b.me,cutter]);
+ for(const n of [2,3]){
+  const cut=dispatchCombatAction(snapshot,strikeRequest('cut:'+n,'cutter',b.me.id,'blade'),snapshot.revision,geometry,middling);
+  assert.ok(completed(cut));snapshot=cut.snapshot;
+  assert.equal(snapshot.state.filter(c=>c.side==='enemy').length,n);
+ }
+ const slimes=snapshot.state.filter(c=>c.side==='enemy');
+ assert.ok(slimes.reduce((n,c)=>n+c.currentHp,0)<=b.me.maxHp);
+ assert.equal(new Set(slimes.map(c=>c.x+','+c.y)).size,3);
+ const roots=new Map([[b.me.id,b.me.monsterSaveRoot!]]),store=new Map<string,string>(),storage={getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>{store.set(k,v);},removeItem:(k:string)=>{store.delete(k);}};
+ const value={version:1,identity:'split',snapshot,ownerId:'cutter',round:1,sequence:3,presentedReceipts:snapshot.receipts.length,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'} as never;
+ const load=()=>loadEncounterCheckpoint(storage as never,'k','split',roots,undefined,undefined,undefined,undefined,undefined,b.encounter);
+ saveEncounterCheckpoint(storage as never,'k',value,roots,undefined,undefined,undefined,undefined,undefined,b.encounter);
+ assert.equal(load().status,'loaded');
+ // A half that claims to be something else is refused.
+ store.set('k',store.get('k')!.replace('"splitFrom":"boss"','"splitFrom":"other"'));
+ assert.notEqual(load().status,'loaded');
+}
+console.log('Solo bosses and the outer ring: Consecrated Fists, elite Poison Tooth, Shield Push, and a free grab after several Strikes, Focused Assault, Swallow Whole and Split.');
