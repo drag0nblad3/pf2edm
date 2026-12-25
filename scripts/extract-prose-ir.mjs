@@ -332,7 +332,12 @@ export function readSaveActivity(item,root,flavor=[]){
   frequency=max===1?periods[per]:{...periods[per],limit:max};
  }
  const table=[];
- const lines=strip((sys.description?.value??'').replace(/(?<= for )\[\[\/(?:gm)?r (1d(?:4|6|8|10)) #rounds\]\]\{\1 rounds\}/g,'$1 rounds')).map(l=>sentences(l).filter(s=>!flavor.includes(s.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,link,label)=>label??link))).join(' ')).filter(Boolean).map(l=>tokenize(l
+ // "Another string slime is within 30 feet. The slime arcs protoplasm to the other
+ // string slime. Creatures in that line take ...": a line that ends at its kin.
+ const kin=/<strong>\s*Requirements?\s*<\/strong>\s*another ([\w -]+?) is within (\d+) feet\.?\s*<\/p>(?:\s*<hr ?\/>)?\s*<p>\s*<strong>\s*Effect\s*<\/strong>\s*The [\w ]+ arcs [\w ]+ to the other ([\w -]+?)\. Creatures in that line take /i.exec(sys.description?.value??'');
+ const toKin=!!kin&&kin[1]===kin[3]&&kin[1].toLowerCase()===root?.name.toLowerCase()&&Number(kin[2])%5===0;
+ const said=toKin?sys.description.value.replace(kin[0],'Each creature in a @Template[line|distance:'+kin[2]+'] takes '):sys.description?.value??'';
+ const lines=strip(said.replace(/(?<= for )\[\[\/(?:gm)?r (1d(?:4|6|8|10)) #rounds\]\]\{\1 rounds\}/g,'$1 rounds')).map(l=>sentences(l).filter(s=>!flavor.includes(s.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,link,label)=>label??link))).join(' ')).filter(Boolean).map(l=>tokenize(l
   // Two damage enrichers for one packet read as one.
   .replace(/@Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\](?: damage)? (?:plus|and) @Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\]/,'@Damage[$1,$2]')
   .replace(/ of venom(?= that deals )/,'').replace(/\bThis [a-z ]+ forces (each [^@.]+ in an? @Template\[[^\]]*\]) to attempt /,(_,who)=>who[0].toUpperCase()+who.slice(1)+' must attempt ')
@@ -541,5 +546,5 @@ export function readSaveActivity(item,root,flavor=[]){
   }
   if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
  }
- return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{})}};
+ return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{}),...(toKin?{toKin:true}:{})}};
 }

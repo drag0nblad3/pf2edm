@@ -77,7 +77,7 @@ export function immediateNativeFollowupHit(snapshot:CombatantSnapshot){
  const a=snapshot.state.find(c=>c.id===actorId);
  if(a?.side!=='enemy'||a.lastStrikeHit?.targetId!==targetId||a.lastStrikeHit.weaponId!==weaponId)return;
  const checks=r.changes.filter(c=>c.type==='strike.check'&&c.entityId===actorId).slice(activity?-1:0);
- const hits=r.events.filter(v=>v.type==='check.after'&&v.data.kind==='attack'&&v.actorId===actorId&&v.transactionId===id&&(activity?v.instance?.mode==='subordinate':v.actionId===STRIKE)).slice(activity?-1:0);
+ const hits=r.events.filter(v=>v.type==='check.after'&&v.data.kind==='attack'&&v.actorId===actorId&&v.transactionId===id&&(activity?v.instance?.mode!=='reaction':v.actionId===STRIKE)).slice(activity?-1:0);
  if(checks.length!==1||hits.length!==1)return;
  const c=checks[0].data,h=hits[0];
  if(c.ordinary!==true||c.hit!==true||c.weaponId!==weaponId||c.targetId!==targetId||!['success','criticalSuccess'].includes(String(c.degree))||h.data.degree!==c.degree||h.data.weaponId!==weaponId||h.targetIds.length!==1||h.targetIds[0]!==targetId||h.data.natural!==c.nat||h.data.total!==c.total)return;
