@@ -8,7 +8,7 @@ export function BurrowControls({context}:{context:TacticalBoardViewContext}){
  const {activeCombatant:a,storedCombatants,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence,canPay}=context;
  const [selected,setSelected]=useState<{actorId:string;key:string}|undefined>(undefined);
  if(!a||a.side!=='pc'||reviewedBurrowSpeed(a)===undefined)return null;
- const g=boardStrikeGeometry(),options=canPay(a,1)&&!burrowDepartureIssue(storedCombatants,a.id,g)?burrowDestinations(storedCombatants,a,g).map(d=>({...d,key:d.x+','+d.y+(d.surface?' up':'')})):[];
+ const g=boardStrikeGeometry(),options=canPay(a,1,'burrow')&&!burrowDepartureIssue(storedCombatants,a.id,g)?burrowDestinations(storedCombatants,a,g).map(d=>({...d,key:d.x+','+d.y+(d.surface?' up':'')})):[];
  const choice=selected?.actorId===a.id?options.find(o=>o.key===selected.key):undefined;
  return <div className="col-span-full border rounded-lg border-white/10 p-2 text-xs">
   <p className="font-semibold">Burrow (1◆) · {reviewedBurrowSpeed(a)} ft</p>

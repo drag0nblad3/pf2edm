@@ -94,7 +94,7 @@ function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor
         const form=marked&&target?.battleForm?target.conditions.find(c=>c.applicationId===target.battleForm!.applicationId)?.note:undefined;
         const gained=applied?String(applied.data.effectName):marked?form??name:undefined;
         const immune=receipt.events.some(e=>e.data.immune===true);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?names+String(applied.data.effectName)+' ('+String(applied.data.rounds)+(applied.data.rounds===1?' round).':' rounds).'):marked?(target?.name??'Target')+(form?' takes the form: '+form+'.':' gains '+name+'.'):immune?'Target immune.':'Targeting flat check failed.';
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?names+String(applied.data.effectName)+(applied.data.rounds===0?'.':' ('+String(applied.data.rounds)+(applied.data.rounds===1?' round).':' rounds).')):marked?(target?.name??'Target')+(form?' takes the form: '+form+'.':' gains '+name+'.'):immune?'Target immune.':'Targeting flat check failed.';
         if(gained&&target){
           for(const who of applied?reached:[target])spawnFloat(who.x,who.y,gained,'condition');
           spawnVfx({kind:'debuff_pulse',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);

@@ -1,3 +1,4 @@
+import {attunementIssue} from '../lib/animistApparitions';
 import {rootMagicGiftBonus} from '../lib/rules/exploration/rootMagic';
 import {ownsVersatileFont} from '../lib/rules/integration/fontChoice';
 import {dragonArcanaChoices,dragonArcanaPreparation} from '../lib/rules/spellcasting/dragonArcana';
@@ -44,6 +45,10 @@ export interface DailyPrepPatch {
   companions?: CompanionProfile[];
   daily?: DailyResources;
   animistPrimaryId?: string;
+  /** All apparitions attuned to for the day. */
+  animistAttuned?: string[];
+  /** The apparition Relinquish Control was learned with, when first recorded. */
+  boundApparitionId?: string;
   championArmamentChoice?:string;
   rootMagicRecipientId?:string;
 }
@@ -665,7 +670,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           <option value="">No gift</option>{characters.filter(p=>p.id!==pc.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </label>}
-      <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))} onChampionArmament={value=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],championArmamentChoice:value}}))}/>
+      <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimist={change=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],...change}}))} onChampionArmament={value=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],championArmamentChoice:value}}))}/>
 
       {/* Daily feat choices */}
       {opts.featChoices.map((choice) => {
@@ -723,6 +728,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         </button>
         <button
           type="button"
+          disabled={mode==='daily'&&characters.some(pc=>!!drafts[pc.id]?.animistAttuned&&!!attunementIssue(pc,drafts[pc.id]))}
           onClick={() => {
             if(mode!=='daily')return onSave(drafts);
             const next={...drafts};
@@ -734,7 +740,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
             }
             onSave(next);
           }}
-          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold"
+          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold disabled:opacity-40"
         >
           <Check className="w-3.5 h-3.5" />
           Save preparations

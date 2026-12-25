@@ -11,7 +11,7 @@ import {acquiredConstructStage,projectedConstructStage,ownedPrototype,acquiredCo
 import {refreshGraveSpell,isGraveSpell} from '../necromancerGraveSpells';
 import {animistAdvanceIds,advanceAnimistPools} from './animistAdvancement';
 import {reconcileAnimistFeatRepertoire} from '../animistApparitions';
-import {classLoreFloors} from '../animistApparitions';
+import {borrowedLores,classLores} from '../animistApparitions';
 import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
 import { suggestAdvancementFeatChoices,applyOwnedDedicationSkillFloors } from '../advancementFeatChoices';
 import { skilledHumanAdvance, withSkilledHumanAdvance, levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
@@ -353,7 +353,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     companions: updatedCompanions,
     ...animist,
   };
-  if(pc.source==='builder')leveled.lores=classLoreFloors(leveled);
+  if(pc.source==='builder')Object.assign(leveled,classLores(leveled,borrowedLores(pc)));
   let planned:{character:CharacterSheet;highlights:string[]};
   if(draft){
     const mandatory=stageDirectClassFeatures(pc,applyOwnedDedicationSkillFloors(leveled),draft);
