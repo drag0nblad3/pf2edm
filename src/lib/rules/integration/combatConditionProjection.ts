@@ -59,6 +59,7 @@ export function compiledActionRestrictions(actor:ActingOwner,action:ConditionAct
 }
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction,nowSeconds?:number):ConditionRestriction[]{
  if(actor.burrowDepthFt&&action.id!=='basic:burrow'&&action.id!=='enemy-turn')return [{condition:'underground',reason:'Surface before other actions'}];
+ if(action.traits?.some(t=>t.toLowerCase()==='teleportation')&&actor.conditions.some(c=>c.name==='Teleport Blocked'))return [{condition:'teleport-blocked',reason:'Teleportation effects cannot affect this creature'}];
  if(actor.defeated||isPrototypeConstruct(actor)&&actor.currentHp===0)return [{condition:'defeated',reason:'Cannot act'}];
  if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate')&&action.id!=='actions:naKVqd8POxcnGclz'&&!(action.id===TURRET_ACTION&&turretEligible(actor)))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
  const compiled=compiledActionRestrictions(actor,action,nowSeconds);if(compiled.length)return compiled;

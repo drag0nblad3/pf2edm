@@ -1,3 +1,8 @@
+import {canReceiveItem,sendableItems,sendsItem} from '../lib/rules/integration/thoughtfulGift';
+import {ownsCoreFinishFeat} from '../lib/rules/integration/classFeatsL4CoreFinish';
+import {benefitsCaster,tetheredCreature} from '../lib/rules/integration/astralTether';
+import {warpedCaster} from '../lib/rules/integration/warpSpace';
+import type {NumericModifier} from '../lib/rules/resolution/modifiers';
 import type {BoardChoiceSquare} from './useTacticalBoardPresentationState';
 import {channelersStanceDamageBonus,channelersStanceHealingBonus} from '../lib/rules/integration/classFeatsL4NonCoreCasters';
 import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
@@ -44,12 +49,13 @@ import { recordPsychicCast, psycheDamageBonus } from '../lib/rules/integration/p
 import {sereneSpellDamageFormula} from '../lib/rules/integration/sereneMutagenRules';
 import { vitalSpellMode, rollSpellDamagePackets, scaleSpellAttackPackets, addSpellStatusDamage, sorcerousPotency, isLiving } from '../lib/spellEffects';
 import {mentalBalmOptions,type MentalBalmChoice} from '../lib/rules/integration/mentalBalm';
+import {alreadyDisbelieves,illusionSquares,placesIllusion} from '../lib/rules/integration/nativePsychicLeaves';
 import {grantedMoveChoices,grantsMove,type GrantedMove} from '../lib/rules/integration/nativePrimitiveGrantedMove';
 import {bloodMagicChoices,bloodMagicEligible,bloodMoveOptions,type BloodMove} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank, resolveSpellAttackRoll, resolveSpellSave, resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
-import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
+import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellReach,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIssue} from '../lib/rules/integration/spellDisruption';
 import { beginHymn } from '../lib/rules/integration/bardHymn';
 import { directedAudienceConeFt, directedAudienceAims, OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
@@ -69,7 +75,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"|"setBoardChoice"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>;recastSpell:(spell:SpellEntry,cost:1|2|3,target?:Combatant|null,tile?:{x:number;y:number}|null,selection?:CastPicksSelection)=>void};
 /** Player picks gathered before the cast is dispatched (asked one at a time). */
-export type CastPicks={mentalBalm?:MentalBalmChoice;grantedMove?:GrantedMove|null;bonusType?:string;shapeCreature?:string;graspFeet?:number;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
+export type CastPicks={mentalBalm?:MentalBalmChoice;thoughtform?:boolean;tether?:boolean;sendItem?:string;grantedMove?:GrantedMove|null;illusionAt?:{x:number;y:number};divert?:boolean;bonusType?:string;shapeCreature?:string;graspFeet?:number;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
 type CastPicksSelection=Parameters<typeof executeLegacyBoardSpell>[5];
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
@@ -100,7 +106,11 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(JSON.stringify(castPlan.spell)!==JSON.stringify(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting definition changed. Select the spell again.'});return;}
       spell=castPlan.spell;
     }
+    // Warp Space measures from the square picked before targeting.
+    const aimer=warpedCaster(activeCombatant,castChoice?.warpFrom,tileMap);
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
+    // Thoughtform Summoning: the player calls the creature itself or a psychic construct of it.
+    if(spell.summonSubtype&&ownsCoreFinishFeat(activeCombatant,'thoughtformSummoning')&&picks.thoughtform===undefined){ask('Thoughtform Summoning',[{label:'Summon the creature',value:false},{label:'Create a psychic construct of it (resists physical damage, passes through enemies, weak to force and mental)',value:true}],thoughtform=>({thoughtform}));return;}
     if(selection?.counteractGroupId!==undefined&&(!paidAuraReview(spell)||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||selection.gusting||selection.gustingAfter||selection.areaAims||selection.areaExcludedIds||selection.deliveryId||selection.weaponId||selection.targetIds||selection.lingering))return;
     if(selection?.gusting){
       const geometry=boardStrikeGeometry().strike;
@@ -260,7 +270,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     const ordinaryArea=!!areaShape&&!spell.manualOnly&&!spell.summonSubtype&&!spell.lightEffect&&
       !['heal','harm','lay on hands','bless','bane'].includes(lowerSpellName)&&
       !(spell.targetType==='emanation'&&!spell.saveType&&!spell.damageFormula&&!primitiveSpellRow(spell,activeCombatant,cost)?.areaTerrain);
-    const preparedArea=ordinaryArea?resolveSpellArea(spell,activeCombatant,chosenTile??chosenTarget??undefined,effectiveRange,encounter,tileMap):undefined;
+    const preparedArea=ordinaryArea?resolveSpellArea(spell,aimer,chosenTile??chosenTarget??undefined,effectiveRange,encounter,tileMap):undefined;
     if(preparedArea)areaCovered={cells:preparedArea.cells,origin:preparedArea.origin??activeCombatant};
     if(ordinaryArea&&!preparedArea){
       showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Area',detail:'Choose a legal origin or direction within the board.',tone:'info'});
@@ -271,7 +281,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!chosenTarget&&!spell.manualOnly&&!spell.lightEffect&&!spell.summonSubtype&&['singleEnemy','multiEnemy'].includes(spell.targetType)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3))return;
       const directional=areaShape==='cone'||areaShape==='line';
       const point=chosenTarget??(!directional?chosenTile:null);
-      if(point&&!selection?.deliveryId&&!validateSpellPoint(activeCombatant,point,effectiveRange,encounter,tileMap).ok){
+      if(point&&!selection?.deliveryId&&!validateSpellReach(spell,aimer,point,effectiveRange,encounter,tileMap).ok){
         showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Target',detail:'Choose a target within range with clear line of effect.',tone:'info'});
         return;
       }
@@ -309,12 +319,12 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(selection?.targetIds===undefined){
         if(!chosenTarget)return;
         const nextIds=multiSpellTargetIds.includes(chosenTarget.id)?multiSpellTargetIds.filter(id=>id!==chosenTarget.id):[...multiSpellTargetIds,chosenTarget.id];
-        const partial=resolveSpellTargetSelection(activeCombatant,spell,nextIds,combatants,effectiveRange,encounter,tileMap,true);
+        const partial=resolveSpellTargetSelection(aimer,spell,nextIds,combatants,effectiveRange,encounter,tileMap,true);
         if(partial.ok)setMultiSpellTargetIds(nextIds);
         else pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid target selection: '+partial.reason});
         return;
       }
-      const confirmed=resolveSpellTargetSelection(activeCombatant,spell,selection.targetIds,combatants,effectiveRange,encounter,tileMap);
+      const confirmed=resolveSpellTargetSelection(aimer,spell,selection.targetIds,combatants,effectiveRange,encounter,tileMap);
       if(!confirmed.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid target selection: '+confirmed.reason});return;}
       selectedTargets=confirmed.targets;
       if(selectedTargets[0]?.id!==chosenTarget?.id)return;
@@ -378,7 +388,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     // Declarative primitive spells enter the existing compiled cast owner.
     const primitiveProfile=primitiveSpellRow(spell,activeCombatant,cost,castChoice?.programChoice);
     // An attached light emitter with no chosen bearer attaches to the caster.
-    const primitiveTarget=chosenTarget??(primitiveProfile?.steps.some(step=>(step as {primitive?:unknown}).primitive==='effect.illumination')?activeCombatant:undefined);
+    const primitiveTarget=primitiveProfile?.row.target==='self'?activeCombatant:chosenTarget??(primitiveProfile?.steps.some(step=>(step as {primitive?:unknown}).primitive==='effect.illumination')?activeCombatant:undefined);
     const linkedRecipient=primitiveProfile?.linkedRecipient?primitiveLinkedRecipient(combatantSnapshot.state,activeCombatant.id,primitiveProfile):undefined;
     if(castChoice&&castPlan?.ok&&(primitiveTarget||linkedRecipient||primitiveProfile?.emanation||primitiveProfile?.area&&preparedArea)&&(!selection?.targetIds||selectedTargets||projectileAllocations?.ok)&&(!selection?.weaponId||weaponPick)&&primitiveProfile){
       const geometry=boardStrikeGeometry().strike;
@@ -412,7 +422,29 @@ export function executeLegacyBoardSpell(ports:Ports,
       // The target may spend its reaction to move at once: the player picks where, or keeps the reaction.
       const squares=castigated&&geometry&&grantsMove(primitiveProfile.steps)&&primitiveTarget&&picks.grantedMove===undefined?grantedMoveChoices(combatantSnapshot.state,primitiveTarget.id,geometry):[];
       if(squares.length){ask(spell.name,[{label:primitiveTarget!.name+' keeps their reaction',value:null as GrantedMove|null},...squares.map(m=>{const group=m.mode==='step'?'Step':'Stride';return {label:group+' to square '+(m.x+1)+', '+(m.y+1),square:{x:m.x,y:m.y,group},value:m as GrantedMove|null};})],grantedMove=>({grantedMove}));return;}
-      const directed=castigated&&picks.grantedMove?{...castigated,choices:{...castigated.choices,grantedMove:{...picks.grantedMove}}}:castigated;
+      // Figment's amp: the player picks where the illusion stands and whether it also distracts the target.
+      const illusory=!!castigated&&!!geometry&&placesIllusion(primitiveProfile.steps);
+      if(illusory&&!picks.illusionAt){
+       const spots=illusionSquares(combatantSnapshot.state,activeCombatant.id,primitiveProfile.rangeFt,geometry!);
+       if(!spots.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'No unoccupied square in range for the illusion.'});return;}
+       ask(spell.name+': where the illusion stands',spots.map(p=>({label:'Square '+(p.x+1)+', '+(p.y+1),square:{x:p.x,y:p.y,group:'Illusion'},value:p})),illusionAt=>({illusionAt}));return;
+      }
+      const castNow=spell.sustainedRepeat?.applicationId,fooled=!castNow||!primitiveTarget||!alreadyDisbelieves(combatantSnapshot.state,primitiveTarget.id,castNow);
+      if(illusory&&fooled&&picks.divert===undefined){ask(spell.name,[{label:'Also Create a Diversion against '+primitiveTarget!.name,value:true},{label:'Only the illusion',value:false}],divert=>({divert}));return;}
+      const pictured=illusory?{...castigated!,choices:{...castigated!.choices,illusion:{...picks.illusionAt!,divert:fooled&&picks.divert!==false}}}:castigated;
+      // Astral Tether: the player keeps the amp's benefit or passes it along the thread.
+      const tied=pictured&&castPlan.option.psiAmp&&benefitsCaster(primitiveProfile.steps)?tetheredCreature(combatantSnapshot.state,activeCombatant.id):undefined;
+      if(tied&&picks.tether===undefined){ask('Astral Tether',[{label:activeCombatant.name+' gains the benefit',value:false},{label:tied.name+' gains it instead',value:true}],tether=>({tether}));return;}
+      const passed=tied&&picks.tether?{...pictured!,choices:{...pictured!.choices,tether:true}}:pictured;
+      // Thoughtful Gift: the player picks which held object goes.
+      const sending=!!passed&&sendsItem(primitiveProfile.steps);
+      if(sending&&!picks.sendItem){
+       const maxBulk=primitiveProfile.rank>=5?1:.1,items=sendableItems(activeCombatant,maxBulk);
+       if(!items.length||!primitiveTarget||!canReceiveItem(primitiveTarget)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:items.length?'The target must be another awake, willing character.':'Hold an object of light or negligible Bulk to send first.'});return;}
+       ask(spell.name,items.map(i=>({label:i.name,value:i.id})),sendItem=>({sendItem}));return;
+      }
+      const sent=sending?{...passed!,choices:{...passed!.choices,sendItem:picks.sendItem!}}:passed;
+      const directed=sent&&picks.grantedMove?{...sent,choices:{...sent.choices,grantedMove:{...picks.grantedMove}}}:sent;
       const devoted=directed&&picks.devotionFeat?{...directed,choices:{...directed.choices,devotionFeat:picks.devotionFeat}}:directed;
       const snowed=devoted&&snowOn(devoted);
       if(devoted&&!snowed)return;
@@ -428,7 +460,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(primitiveProfile.row.areaSquare&&preview?.issues[0]){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:preview.issues[0].message});return;}
     }
     // A grouped source cannot fall back to legacy single-packet attack behavior.
-    if(requiresPrimitiveCastChoice(spell)||requiresPrimitiveSecondaryRecipient(spell)||requiresPrimitiveActionTargets(spell)||weaponPick||primitiveProfile?.nativeOnly){
+    if(requiresPrimitiveCastChoice(spell)||requiresPrimitiveSecondaryRecipient(spell)||requiresPrimitiveActionTargets(spell)||weaponPick||primitiveProfile?.nativeOnly||spell.warpSpace){
       const empty=!!preparedArea&&!combatants.some(c=>!c.defeated&&cellsForCombatant(c).some(k=>preparedArea.cells.has(k.x+','+k.y)));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:empty?'No creature is in the area. Nothing was spent; aim it at one.':'This cast requires its reviewed native effect route; current targeting or reaction state is unsupported.'});return;
     }
@@ -573,7 +605,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(['sure strike','true strike'].includes(lowerSpellName))setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,[{name:'Sure Strike Immunity',durationRounds:100}]));
     const spellColors = vfxColorForDamageType(spell.damageType);
 
-    if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile))return;
+    if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,picks.thoughtform===true))return;
 
     if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency:Math.max(potency,channelersStanceHealingBonus(activeCombatant,spell,spell.rank)),damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
 
@@ -703,7 +735,8 @@ export function executeLegacyBoardSpell(ports:Ports,
       const spellTarget = primaryTarget;
       const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true, spell:true });
       setCombatants(prev=>prev.map(c=>c.id===spellTarget.id?consumeOverextendingFeint(c,spellCaster.id):c));
-      const attackOf = (n: number) => resolveSpellAttackRoll(spellCaster,spellTarget,spell,spellAtk,n,ac,{onOwnTurn:true,rangeMode:'ranged',attribute:spellAbility,ignoreCircumstancePenalties:sure,guidance:true});
+      let lift:NumericModifier|undefined;
+      const attackOf = (n: number) => resolveSpellAttackRoll(spellCaster,spellTarget,spell,spellAtk,n,ac,{onOwnTurn:true,rangeMode:'ranged',attribute:spellAbility,ignoreCircumstancePenalties:sure,guidance:true,...(lift?{extra:[lift]}:{})});
       setCombatants(prev=>prev.map(c=>c.id===spellCaster.id?{...c,conditions:consumeWhispersOfWeakness(consumeMonsterHunterReward(consumeGuidance(removeCondition(c.conditions,'Sure Strike')),'Monster Hunter',spellTarget.id),spellTarget.id)}:c.id===spellTarget.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',spellCaster.id)}:c));
       // Hero Point reroll on a missed spell attack (not with Sure Strike, which is already a fortune effect).
       const finishSpellAttack = (nat: number) => {
@@ -787,7 +820,8 @@ export function executeLegacyBoardSpell(ports:Ports,
       }
       };
       if (sure) finishSpellAttack(firstNat);
-      else runChecksWithHeroPoints([{ pc: spellCaster, label: `${spell.name} spell attack vs ${spellTarget.name}`, dc: ac, nat: firstNat, totalOf: (n) => attackOf(n).rollTotal, degreeOf: (n) => attackOf(n).degree, apply: finishSpellAttack }]);
+      else runChecksWithHeroPoints([{ pc: spellCaster, label: `${spell.name} spell attack vs ${spellTarget.name}`, dc: ac, nat: firstNat, totalOf: (n) => attackOf(n).rollTotal, degreeOf: (n) => attackOf(n).degree, apply: finishSpellAttack,
+        guided: { gain: (bonus) => { const plain = attackOf(10).rollTotal; lift = bonus; const gain = attackOf(10).rollTotal - plain; lift = undefined; return gain; }, add: (gain) => { lift = gain > 0 ? { source: 'spells:izcxFQFwf3woCnFs', type: 'untyped', value: gain } : undefined; } } }]);
       return;
     }
 

@@ -201,7 +201,7 @@ export function decideEnemyAction(
     if(hasCondition(enemy,'Fleeing')||!enemy.conditions.some(c=>c.name==='Compelled Approach'&&c.firstActionWindow))return {type:'end'};
   }
 
-  if ((getConditionValue(enemy, 'Disarmed') >= 2||enemy.conditions.some(elbowGripCondition)&&!!enemyRegripWeapon(enemy)) && enemy.actionsRemaining >= 1) {
+  if (!allCombatants.some(c=>c.conditions.some(k=>k.carriesFromId===enemy.id))&&(getConditionValue(enemy, 'Disarmed') >= 2||enemy.conditions.some(elbowGripCondition)&&!!enemyRegripWeapon(enemy)) && enemy.actionsRemaining >= 1) {
     return { type: 'regrip' };
   }
 

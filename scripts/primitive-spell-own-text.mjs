@@ -85,3 +85,18 @@ export function ignitingGroundRows(sources,excluded,fingerprint,checkProgram){
   return row(s,fingerprint,{target:'area',targetText:'',profiles,area:{type:'burst',value:sys.area.value},areaTerrain:true,manualFollowups:['A creature inside that uses a fire effect without taking fire damage does not light the sap by itself.']});
  });
 }
+
+/** Mindlink and Thoughtful Gift: a message, or one held object, for one willing creature. */
+export function deliveryRows(sources,excluded,fingerprint,checkProgram){
+ const mind=/^<p>You link your mind to the target's mind and mentally impart to that target an amount of information in an instant that could otherwise be communicated in 10 minutes\.<\/p>$/;
+ const gift=/^<p>You teleport one object of light or negligible Bulk held in your hand to the target\. The object appears instantly in the target's hand if they have a free hand, or at their feet if they don't\. The target knows what object you're attempting to send them\. If the target is Unconscious or refuses to accept your gift, or if the spell would teleport a creature \(even if the creature is inside an extradimensional container\), the spell fails\.<\/p>\s*(?:<hr \/>)?\s*<p><strong>Heightened \(3rd\)<\/strong> The spell's range increases to 500 feet\.<\/p>\s*<p><strong>Heightened \(5th\)<\/strong> As 3rd rank, and the object's maximum Bulk increases to 1\./;
+ const plain=html=>html.replace(/@UUID\[[^\]]*\.([A-Za-z]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).trim();
+ const rows=(mark,said,step,more={})=>own(sources,excluded,mark).map(s=>{
+  const sys=s.system,profiles={};
+  if(!said.test(plain(sys.description.value))||sys.target.value!=='1 willing creature'||sys.area||sys.defense||sys.duration.value||Object.keys(sys.damage??{}).length)throw Error('Unread delivery '+s.id);
+  for(let rank=sys.level.value;rank<=10;rank++){const steps=[step(rank)];checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;}
+  return row(s,fingerprint,{target:'ally',targetText:sys.target.value,delivery:true,profiles,...(sys.range.value==='touch'?{rangeFt:5,rangeText:'touch'}:{}),...more});
+ });
+ return [...rows('mentally impart to that target',mind,()=>({primitive:'effect.communicate',input:{recipient:'recipient'}})),
+  ...rows('You teleport one object of light',gift,rank=>({primitive:'effect.send-held-item',input:{recipient:'recipient',maxBulk:rank>=5?1:.1}}),{farther:{rank:3,rangeFt:500}})];
+}
