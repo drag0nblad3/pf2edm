@@ -11,7 +11,7 @@ function reviewedSpell(spell:SpellEntry){
     spell.manualOnly||spell.ruleStatus==='custom')return;
  return source;
 }
-export type SpellshapeFeatName='Grasping Spirits Spell'|'Spiritual Expansion Spell'|'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'|'Melodious Spell'|'Elemental Defense'|'Vampiric Spell'|'Divine Infusion'|'Cast Down'|'Snowdrift Spell'|'In Tune'|'Knowledge of Shapes'|'Restorative Strike'|'Tender Ministrations';
+export type SpellshapeFeatName='Grasping Spirits Spell'|'Spiritual Expansion Spell'|'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'|'Melodious Spell'|'Elemental Defense'|'Vampiric Spell'|'Divine Infusion'|'Cast Down'|'Heroic Recovery'|'Snowdrift Spell'|'In Tune'|'Knowledge of Shapes'|'Restorative Strike'|'Tender Ministrations';
 export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:SpellshapeFeatName){
  const source=lookupCompendiumFeat(name);
  if(!source?.sourceId||!source.t.includes('spellshape')&&name!=='Restorative Strike')return false;
@@ -53,7 +53,7 @@ export function applyWidenSpell(spell:SpellEntry):SpellEntry {
   return spell;
 }
 
-export type SpellshapeMode='reach'|'widen'|'conceal'|'nonlethal'|'energy-ablation'|'melodious'|'elemental-defense'|'vampiric-spell'|'divine-infusion'|'cast-down'|'snowdrift'|'in-tune'|'restorative-strike'|'tender-ministrations'|'grasping-spirits'|'reach:known'|'widen:known';
+export type SpellshapeMode='reach'|'widen'|'conceal'|'nonlethal'|'energy-ablation'|'melodious'|'elemental-defense'|'vampiric-spell'|'divine-infusion'|'cast-down'|'heroic-recovery'|'snowdrift'|'in-tune'|'restorative-strike'|'tender-ministrations'|'grasping-spirits'|'reach:known'|'widen:known';
 export function applyConcealSpell(spell:SpellEntry):SpellEntry {
   const source=reviewedSpell(spell);
   if(!source)return spell;

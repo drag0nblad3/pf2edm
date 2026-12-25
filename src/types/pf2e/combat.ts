@@ -11,6 +11,10 @@ export type ConditionName =
   | 'Lodged Projectile'
   | 'Impaled'
   | 'Escape-bound Speed Penalty'
+  /** Water in the lungs of a creature that breathes air. */
+  | 'Drowning'
+  /** Something small feeding on its host: escape-bound. */
+  | 'Attached Larva'
   | 'Compelled Wait'
   | 'Compelled Approach'
   | 'Compelled Flight'
@@ -316,6 +320,8 @@ export interface ConditionInstance {
   speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
+  /** Level of the creature behind it, for an incapacitation effect that is saved against again. */
+  sourceLevel?: number;
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** Source-directed voluntary movement; the granting effect owns expiry and action permissions. */

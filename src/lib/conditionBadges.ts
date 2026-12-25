@@ -145,6 +145,12 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
           tooltip: `${c.name}: Off-Guard (-2 circumstance penalty to AC) and Immobilized.`,
         },
       ];
+    case 'Drowning':
+      return [{ id: 'drowning', stat: 'ACT', deltaLabel: 'Water', polarity: 'debuff', sourceName: 'Drowning',
+        tooltip: 'Drowning: holding its breath. The only action it can take is Expel Water, a Fortitude save.' }];
+    case 'Attached Larva':
+      return [{ id: 'attached-larva', stat: 'HP', deltaLabel: 'Larva', polarity: 'debuff', sourceName: 'Attached Larva',
+        tooltip: 'Attached Larva: persistent bleed cannot end until it is removed with an Escape or by area damage.' }];
     case 'Slowed':
     case 'Stunned':
       return [

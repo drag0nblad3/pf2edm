@@ -153,7 +153,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                   { key: 'take_cover', label: 'Take Cover (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('take_cover') },
                                   ...(hasCondition(activeCombatant, 'Grabbed') ||
                                   hasCondition(activeCombatant, 'Restrained') ||
-                                  hasCondition(activeCombatant, 'Immobilized') || hasCondition(activeCombatant, 'Escape-bound Speed Penalty')
+                                  hasCondition(activeCombatant, 'Immobilized') || hasCondition(activeCombatant, 'Escape-bound Speed Penalty') || hasCondition(activeCombatant, 'Attached Larva')
                                     ? [{ key: 'escape' as const, label: 'Escape (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('escape') }]
                                     : []),
                                   ...(hasCondition(activeCombatant, 'Disarmed')
@@ -228,7 +228,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             {(['athletics','acrobatics','deception','intimidation'] as const).map(skill=>{
                               const total=assuranceResult(activeCombatant,skill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,skill)??0);
                               if(total===undefined)return null;
-                              const held=hasCondition(activeCombatant,'Grabbed')||hasCondition(activeCombatant,'Restrained')||hasCondition(activeCombatant,'Immobilized')||hasCondition(activeCombatant,'Escape-bound Speed Penalty');
+                              const held=hasCondition(activeCombatant,'Grabbed')||hasCondition(activeCombatant,'Restrained')||hasCondition(activeCombatant,'Immobilized')||hasCondition(activeCombatant,'Escape-bound Speed Penalty')||hasCondition(activeCombatant,'Attached Larva');
                               const kinds=skill==='athletics'?(['trip','shove','reposition','grapple','disarm',...(held?['escape' as const]:[])] as const):skill==='acrobatics'?(held?['escape' as const]:[]):skill==='deception'?['feint' as const]:['demoralize' as const];
                               return kinds.length>0?<div key={skill} className="space-y-1"><div className="text-[10px] text-[#E5B85C] font-semibold">Assurance · {skill} {total}</div><div className="grid grid-cols-2 gap-1">{kinds.map(kind=><button key={kind} type="button" disabled={!canPay(activeCombatant,1)||(kind==='escape'?activeCombatant.escapeLockedThisTurn:!selectedTarget||selectedTarget.defeated||kind!=='reposition'&&selectedTarget.side!=='enemy'||hasCondition(activeCombatant,'Restrained')||kind==='demoralize'&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill(kind,undefined,false,false,skill)} className="px-2 py-1.5 min-h-[34px] rounded border border-[#D4A24C]/45 text-xs text-[#E5B85C] capitalize disabled:opacity-40">{kind} · {total}</button>)}</div></div>:null;
                             })}
