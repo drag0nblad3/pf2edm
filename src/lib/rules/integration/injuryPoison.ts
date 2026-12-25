@@ -90,7 +90,7 @@ export function applyPoisonChange(state:readonly Combatant[],change:StateChange,
   daily:{...a.daily,classFeatureDailyUses:[...a.daily?.classFeatureDailyUses??[],POISON_WEAPON]}});
  const item=a.consumables!.find(i=>i.id===itemId)!;
  const maker=item.alchemicalCreatorId?state.find(c=>c.sourceCharacterId===item.alchemicalCreatorId&&!c.masterCombatantId):item.infused?a:undefined;
- const applied={equipmentId:item.equipmentSourceId!,...(item.additive?{additive:item.additive}:{}),...(maker&&acquiredClassFeat(maker,'alchemist','tenacious toxins',4)?{tenacious:true as const}:{})};
+ const applied={equipmentId:item.equipmentSourceId!,...(item.additive?{additive:item.additive}:{}),...(item.tailoredTo?{tailoredTo:item.tailoredTo}:{}),...(maker&&acquiredClassFeat(maker,'alchemist','tenacious toxins',4)?{tenacious:true as const}:{})};
  const spent=releaseHeldConsumable(a,item);
  return state.map(c=>c.id!==a.id?c:{...spent,
   consumables:spendItemUse(spent,item.id).consumables,

@@ -1,3 +1,4 @@
+import {doseSaveModifiers} from '../imports/playerInjuryPoisons';
 import {creatureTemplateAdjustment,templateDC,validCreatureTemplate,type CreatureTemplate} from '../core/creatureTemplate';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
@@ -266,7 +267,7 @@ export function advancePersistentAfflictions(conditions:readonly ConditionInstan
   const b=bind(carrier,recipientId),occurrence=carrier.affliction.occurrence;
   const command:AfflictionBoundary={kind:'advance',occurrence,nowSeconds:dueAt(carrier)};
   const groups=groupsFor(next,carrier,b),needsSave=afflictionBoundaryRequiresSave(b.review,command,groups);
-  const modifiers=afflictionTreatmentModifiers(treatmentTarget(b,occurrence),carrier.affliction.treatment);
+  const modifiers=[...afflictionTreatmentModifiers(treatmentTarget(b,occurrence),carrier.affliction.treatment),...doseSaveModifiers(b)];
   const stage=b.review.definition.stages[occurrence.lifecycle.stage-1];
   const degree=needsSave?save({sourceItemId:carrier.affliction.sourceItemId,conditions:next,save:b.save,dc:b.dc,traits:b.traits,originTraits:b.originTraits,sourceLevel:b.sourceLevel,nowSeconds:command.nowSeconds,modifiers,movement:afflictionSaveContext(b.review),affliction:{kind:'stage',intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)}}):undefined;
   const plan=planAfflictionStageOperations(b.review,command,groups,afflictionTreatmentDegree(treatmentTarget(b,occurrence),carrier.affliction.treatment,degree),authoritativeParty,roll);

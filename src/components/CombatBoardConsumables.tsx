@@ -75,7 +75,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name+(item.resists?' ('+item.resists+')':''):isSpecialAmmunition(item)?'Activate '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):isCoatingDose(item)?'Apply '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):gun?'Fire '+item.name+' (2◆)':activity?'Use '+item.name+' ('+activity.actions+'◆)':scroll?item.name:objectItem||lightTool?'Activate '+item.name:item.name}</span>
+                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name+(item.resists?' ('+item.resists+')':''):isSpecialAmmunition(item)?'Activate '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):isCoatingDose(item)?'Apply '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):gun?'Fire '+item.name+' (2◆)':activity?'Use '+item.name+' ('+activity.actions+'◆)':scroll?item.name:objectItem||lightTool?'Activate '+item.name:item.name+(item.tailoredTo?' for '+item.tailoredTo:'')}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>

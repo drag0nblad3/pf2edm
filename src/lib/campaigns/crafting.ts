@@ -8,7 +8,8 @@ import {getLevelDC} from '../pf2eRules';
 import {merchantCopper} from './merchantAccounting';
 import {specialtyCraftingChoice,loreIdentity} from '../rules/exploration/skillTrainingFeats';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
-import {reviewedCraftConsumable} from './craftConsumables';
+import {studiedCreatures} from '../rules/exploration/personalizedPoison';
+import {isCraftedPoison,reviewedCraftConsumable} from './craftConsumables';
 import {resolveCraftTask} from '../rules/exploration/craft';
 import {knowsFormula} from './formulas';
 import {stackModifiers} from '../rules/resolution/modifiers';
@@ -149,7 +150,9 @@ export function communalCraftingHelpers(c:CampaignState,leader:CharacterSheet,da
   (ownsCommunal(leader)||ownsCommunal(p))&&[2,4,6,8].includes(p.skills?.crafting?.profRank??0)&&getDowntimeBudget(c,p).remaining>=days);
 }
 type CraftHelper={actorId:string;expectedUsed:number;natural:number};
-export interface CraftingPlan {helpers?:CraftHelper[];quantity?:number;campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
+/** Creatures the poison can be tailored to: those its maker studied. */
+export const tailorChoices=(pc:CharacterSheet,item:EquipmentRecord|undefined):readonly string[]=>item&&isCraftedPoison(item)?studiedCreatures(pc):[];
+export interface CraftingPlan {/** The studied creature a poison is made for. */tailoredTo?:string;helpers?:CraftHelper[];quantity?:number;campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
 function context(c:CampaignState,pcId:string,sourceId:string,days:number,quantity=1){
  const pc=c.roster.find(p=>p.id===pcId),item=lookupEquipment(sourceId);
  if(c.activeSessionId||!c.activePartyIds.includes(pcId)||!pc||!canParticipate(pc)||!craftable(item,pc)||!Number.isSafeInteger(days)||days<craftSetupDays(pc,item))return;
@@ -165,20 +168,21 @@ function context(c:CampaignState,pcId:string,sourceId:string,days:number,quantit
  if(!Number.isSafeInteger(task.modifier))return;
  return {pc,item,budget,task,balance,statistic};
 }
-export function prepareCraftingProject(c:CampaignState,pcId:string,sourceId:string,days:number,roll:DieRoller,timestamp:string,quantity=1,helperIds:readonly string[]=[]):CraftingPlan|undefined{
+export function prepareCraftingProject(c:CampaignState,pcId:string,sourceId:string,days:number,roll:DieRoller,timestamp:string,quantity=1,helperIds:readonly string[]=[],tailoredTo?:string):CraftingPlan|undefined{
  const found=context(c,pcId,sourceId,days,quantity);
- if(!found)return;
+ if(!found||tailoredTo!==undefined&&!tailorChoices(found.pc,found.item).includes(tailoredTo))return;
  const choices=communalCraftingHelpers(c,found.pc,days);
  if(new Set(helperIds).size!==helperIds.length||helperIds.some(id=>!choices.some(p=>p.id===id)))return;
  const result=resolveCraftTask(found.task,roll);
  const helpers=helperIds.map(id=>({actorId:id,expectedUsed:getDowntimeBudget(c,choices.find(p=>p.id===id)!).used,natural:checkedDie(roll,20)}));
- return {helpers,campaignId:c.id,sessionNumber:found.budget.sessionNumber,actorId:pcId,sourceId,requestedDays:days,expectedUsed:found.budget.used,natural:result.natural,timestamp,quantity};
+ return {...(tailoredTo?{tailoredTo}:{}),helpers,campaignId:c.id,sessionNumber:found.budget.sessionNumber,actorId:pcId,sourceId,requestedDays:days,expectedUsed:found.budget.used,natural:result.natural,timestamp,quantity};
 }
 export function settleCraftingProject(c:CampaignState,plan:CraftingPlan):CampaignState{
  if(plan.campaignId!==c.id||!Number.isSafeInteger(plan.natural)||plan.natural<1||plan.natural>20)return c;
  const found=context(c,plan.actorId,plan.sourceId,plan.requestedDays,plan.quantity??1);
  if(!found||found.budget.used!==plan.expectedUsed||found.budget.sessionNumber!==plan.sessionNumber)return c;
  const {pc,item,budget,balance}=found;
+ if(plan.tailoredTo!==undefined&&!tailorChoices(pc,item).includes(plan.tailoredTo))return c;
  const helpers=plan.helpers??[],choices=communalCraftingHelpers(c,pc,plan.requestedDays);
  if(new Set(helpers.map(h=>h.actorId)).size!==helpers.length)return c;
  let helperDailyCopper=0;
@@ -197,7 +201,7 @@ export function settleCraftingProject(c:CampaignState,plan:CraftingPlan):Campaig
  if(c.vaultItems?.some(v=>v.id===id)||c.downtimeLog?.some(r=>r.id===id))return c;
  const quantity=item.pricePer*(plan.quantity??1);
  const lotName=item.n+(quantity>1?' (lot of '+quantity+')':'');
- const summary=pc.name+' crafted '+lotName+(found.statistic.skill==='medicine'?' (Medicine)':'')+': '+result.total+' vs DC '+result.dc+' ('+result.degree+'). '+(result.completed?'Completed for '+result.costCopper/100+' gp; item assigned in the vault.':'No item completed; '+result.costCopper/100+' gp materials lost.');
+ const summary=pc.name+' crafted '+lotName+(plan.tailoredTo?' for '+plan.tailoredTo:'')+(found.statistic.skill==='medicine'?' (Medicine)':'')+': '+result.total+' vs DC '+result.dc+' ('+result.degree+'). '+(result.completed?'Completed for '+result.costCopper/100+' gp; item assigned in the vault.':'No item completed; '+result.costCopper/100+' gp materials lost.');
  const entry:DowntimeActivityRecord={id,timestamp:plan.timestamp,afterSessionNumber:budget.sessionNumber,characterId:pc.id,characterName:pc.name,
   activityType:'downtime_project',projectKind:'Crafting',daysSpent:result.daysSpent,summary};
  let settled=settleDowntimeActivity(c,entry,budget.used);
@@ -214,6 +218,6 @@ export function settleCraftingProject(c:CampaignState,plan:CraftingPlan):Campaig
  }
  return {...settled,treasuryGp:(balance-result.costCopper)/100,
   vaultItems:result.completed?[...(c.vaultItems??[]),{id,name:lotName,gpValue:found.task.priceCopper/100,description:item.d,originSession:budget.sessionNumber,
-   assignedToPcId:pc.id,equipmentSourceId:item.id,quantity,isConsumable:!!reviewedCraftConsumable(item,'craft-preview')}]:c.vaultItems,
+   assignedToPcId:pc.id,equipmentSourceId:item.id,quantity,isConsumable:!!reviewedCraftConsumable(item,'craft-preview'),...(plan.tailoredTo?{tailoredTo:plan.tailoredTo}:{})}]:c.vaultItems,
   downtimeLog:(settled.downtimeLog??[]).map(r=>r.id===id?{...r,goldDeltaGp:-result.costCopper/100}:r)};
 }

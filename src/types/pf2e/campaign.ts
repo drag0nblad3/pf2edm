@@ -105,6 +105,8 @@ export interface CampaignVaultItem {
   claimedByPcId?: string;
   quantity?: number;
   isConsumable?: boolean;
+  /** The creature a crafted poison was tailored to. */
+  tailoredTo?: string;
   /** Remaining units in a recovered consumable lot after expedition use. */
   remainingQuantity?: number;
 }
