@@ -1,7 +1,10 @@
 import {isDniFeat} from '../../compendium/contentDni';
 import {computeReachableCells} from '../combat/reachability';
 import {projectEnemyTemplate} from '../../pf2eRules';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
+import {bindPublishedStrideStrike} from './publishedStrikeSeries';
+import {hitPushChange} from './strikeHitPush';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {isShieldBroken} from '../../combatEngine';
 import { runSequentialActivity } from './sequentialActivity';
@@ -40,7 +43,10 @@ export const authoredChargeDefinition:ActionDefinition={...suddenChargeDefinitio
 // Placement-owned authored activity data, not a separate executor. The
 // printed charge explicitly adds one point to the normal jaws damage.
 const chargeRows=[{placement:'s4-alpha-siege-hound',name:'Overclocked Mauling Charge',weaponId:'alpha-jaws',formula:'2d8+8',damageType:'piercing',condition:'Off-Guard',damageAdjustment:1}] as const;
-function authoredCharge(actor:Combatant,geometry:GroundGeometry){
+interface StrideStrikeRow{name:string;weaponId:string;damageAdjustment:number;condition?:string;pushFt?:number}
+function authoredCharge(actor:Combatant,geometry:GroundGeometry):StrideStrikeRow|undefined{
+ const published=geometry.strike&&bindPublishedStrideStrike(actor,geometry.strike);
+ if(published)return published;
  const p=projectEnemyTemplate(actor,geometry.encounter);
  const row=chargeRows.find(r=>r.placement===p?.placed.id);
  if(!p||!row)return;
@@ -133,6 +139,8 @@ export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,muta
     if(!row||!s.strike)return result;
     const hit=result.events?.some(e=>e.instance?.id===id&&e.type==='check.after'&&e.data.kind==='attack'&&['success','criticalSuccess'].includes(String(e.data.degree)));
     if(!hit)return result;
+    if(row.pushFt)return {...result,changes:[...result.changes??[],hitPushChange(id,s.actorId,s.strike.targetId,row.pushFt,definition.source)]};
+    if(!row.condition)return result;
     const condition={name:row.condition,sourceId:s.actorId,applicationId:id,durationRounds:1,expiresOnId:s.actorId,expiresAt:'start'};
     return {...result,changes:[...result.changes??[],{id:id+':hit-condition',type:'strike.condition',entityId:s.strike.targetId,source:definition.source,data:{condition}}]};
    };
@@ -184,11 +192,12 @@ export function authoredChargeRequest(id:string,s:ChargeSelection):ActionRequest
  return {id,actorId:s.actorId,actionId:AUTHORED_CHARGE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.first.x,secondY:s.first.y,weaponId:s.strike?.weaponId??''}};
 }
 export function chooseAuthoredCharge(actor:Combatant,state:readonly Combatant[],target:Combatant,g:GroundGeometry):ChargeSelection|undefined{
- if(actor.actionsRemaining<2||!g.strike||creatureDistanceFt(actor,target)<=5)return;
- const row=authoredCharge(actor,g);if(!row)return;
+ if(actor.actionsRemaining<2||!g.strike||creatureDistanceFt(actor,target)<=5||actor.weapons.some(w=>!w.isRanged&&withinCreatureReach(actor,target,meleeReachFt(actor,w))))return;
+ const row=authoredCharge(actor,g),weapon=actor.weapons.find(w=>w.id===row?.weaponId);if(!row||!weapon)return;
+ const reach=meleeReachFt(actor,weapon);
  for(const key of computeReachableCells(actor,g.encounter,g.tileMap,[...state],'stride').keys()){
   const [x,y]=key.split(',').map(Number);
-  if(creatureDistanceFt({...actor,x,y},target)>5)continue;
+  if(!withinCreatureReach({...actor,x,y},target,reach))continue;
   const s={actorId:actor.id,first:{x,y},second:{x,y},strike:{targetId:target.id,weaponId:row.weaponId}};
   if(planSuddenCharge(state,s,g,'authored').ok)return s;
  }

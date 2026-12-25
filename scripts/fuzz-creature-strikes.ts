@@ -8,6 +8,8 @@ import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../sr
 import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {strikePilotIssues,STRIKE} from '../src/lib/rules/integration/atomicStrike';
 import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
+import {authoredChargeRequest,chooseAuthoredCharge} from '../src/lib/rules/integration/suddenCharge';
+import {empowerAfterHolyCast} from '../src/lib/rules/integration/afterHolyCast';
 import {STRIKE_CRITICAL_RECHARGE} from '../src/lib/rules/integration/publishedCriticalRecharge';
 import {enemySaveSpellId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
 import {bindPublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
@@ -92,6 +94,44 @@ export function checkSeriesEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
  return {...none(),trials:ran,accepted,failures};
 }
 
+/** "Strides and then makes a … Strike", what it adds to the damage, and the push. */
+export const publishedStrideStrike=(d:SourceDoc)=>{const s=textOf(d);return {strike:/makes? an? ([a-z ]+?) Strike/i.exec(s)?.[1].toLowerCase(),bonus:Number(/\+(\d) circumstance bonus to damage/.exec(s)?.[1]??0),push:Number(/push(?:ed|es the target) (\d+) feet/.exec(s)?.[1]??0)};};
+export function checkStrideStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedStrideStrike(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],published=lookupCreature(root),gap=placementGap(root);
+ if(!published||gap)return {...none(),gaps:[gap??'creature is not in the runtime bestiary']};
+ const {brute,geometry,foe}=board(root),rows=published.strikes.filter(s=>!s.isRanged&&s.name.toLowerCase().replace(/s$/,'')===expect.strike?.replace(/s$/,'')),weapon=brute.weapons.find(w=>w.id===rows[0]?.id);
+ if(rows.length!==1||!weapon)return {...none(),gaps:['a named Strike is not in the stat block']};
+ const failures:string[]=[],seen=new Set<string>(),share=.5;
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const far=3+Math.floor(random.next()*3),hits=trial%2===0,from=footprintWidth(brute),target={...foe(0,hits?1:brute.level+60),x:15+from+far-1,y:15} as Combatant,actor={...brute,actionsRemaining:3,attacksThisTurn:0} as Combatant;
+  try{
+   const g=geometry(),chosen=chooseAuthoredCharge(actor,[actor,target],target,g as never);
+   if(!chosen?.strike)throw Error('the creature never chooses it');
+   const start=initialCombatantSnapshot([actor,target]),go=(s=start,geo=g)=>dispatchCombatAction(s,authoredChargeRequest('charge-'+trial,chosen),s.revision,geo,{next:()=>share});
+   const run=go();
+   if(!settled(run))throw Error('was refused: '+refusal(run));
+   const [after,struck]=['brute','foe-0'].map((id,i)=>run.snapshot.state.find(c=>c.id===(i?id:actor.id))!),receipt=run.snapshot.receipts.at(-1)!,attack=receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
+   if(attack.length!==1||attack[0].data.weaponId!==weapon.id)throw Error('did not make its one '+expect.strike+' Strike');
+   if(after.x===actor.x&&after.y===actor.y||after.actionsRemaining!==1||after.attacksThisTurn!==1)throw Error('moved to '+after.x+','+after.y+' with '+after.actionsRemaining+' actions and '+after.attacksThisTurn+' attacks');
+   const hit=/success/i.test(String(attack[0].data.degree)),lost=target.currentHp-struck.currentHp,pushed=struck.x-target.x;
+   if(hit!==hits)throw Error('the Strike was a '+attack[0].data.degree);
+   if(hit){
+    // The same Strike without the movement deals the ordinary damage.
+    const near={...actor,x:after.x,y:after.y},plain=dispatchCombatAction(initialCombatantSnapshot([near,target]),strikeRequest('plain-'+trial,actor.id,target.id,weapon.id),0,g,{next:()=>share});
+    const ordinary=target.currentHp-plain.snapshot.state.find(c=>c.id===target.id)!.currentHp,by=attack[0].data.degree==='criticalSuccess'?2:1;
+    if(!settled(plain)||lost-ordinary!==expect.bonus*by)throw Error('dealt '+lost+', an ordinary Strike '+ordinary);
+   }else if(lost)throw Error('a miss dealt '+lost);
+   const want=hit?expect.push:0,moved=Math.max(Math.abs(pushed),Math.abs(struck.y-target.y))*5;
+   if(moved!==want||pushed<0)throw Error('pushed '+moved+' feet, published '+want);
+   if(settled(go(initialCombatantSnapshot([{...actor,actionsRemaining:1},target]))))throw Error('was allowed with one action');
+   if(settled(go(start,geometry(1,target.id) as never)))throw Error('was allowed on another turn');
+   if(settled(go(initialCombatantSnapshot([{...actor,abilities:[]},target]))))throw Error('was allowed without the ability');
+   seen.add(String(hit));accepted++;
+  }catch(error){failures.push(entry.sourceId+' #'+trial+': '+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===2?[]:['a hit and a miss were not both reached'],failures};
+}
 /** Addling Strike: extra damage on a Strike made right after a spell. */
 export const publishedAfterCast=(d:SourceDoc)=>{const m=/additional (\d)d(\d+) (\w+) damage/.exec(textOf(d));return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3]};};
 export function checkAfterCastEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48,expect=publishedAfterCast(doc)):ReactionResult{
@@ -117,6 +157,32 @@ export function checkAfterCastEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
   }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
  }
  return {...none(),trials,accepted,gaps:failures.length?[]:['cast','nothing','walked','twice'].filter(w=>!seen.has(w)).map(w=>'not exercised: '+w),failures};
+}
+/** Consecrated Fists: extra damage on every Strike after a holy spell, through the next turn. */
+export function checkAfterHolyCastEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48,expect=publishedAfterCast(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),weapon=brute.weapons.find(w=>!w.isRanged)!,failures:string[]=[],seen=new Set<string>();
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const pick=<T,>(...all:T[])=>all[Math.floor(random.next()*all.length)],way=pick('holy','sanctified','unholy caster','ordinary','another creature'),share=pick(.5,.6,.7),label=entry.sourceId+' #'+trial+' '+way+': ';
+  try{
+   const caster={...brute,actionsRemaining:3,attacksThisTurn:0,traits:way==='unholy caster'?['unholy']:['holy'],...(way==='another creature'?{monsterSaveRoot:{...brute.monsterSaveRoot!,parentId:'none'}}:{})} as Combatant;
+   const after=empowerAfterHolyCast(caster,{traits:way==='holy'?['holy']:way==='ordinary'?['fire']:['sanctified','spirit']}),on=way==='holy'||way==='sanctified';
+   const held=after.conditions.filter(c=>c.name==='Empowered Strikes');
+   if(held.length!==(on?1:0))throw Error('left '+held.length+' benefits');
+   if(on&&(held[0].durationRounds!==2||held[0].expiresOnId!==brute.id||held[0].expiresAt!=='end'))throw Error('does not end with its next turn');
+   if(way==='another creature'){seen.add(way);accepted++;continue;}
+   const strike=(actor:Combatant,id:string)=>dispatchCombatAction(initialCombatantSnapshot([actor,foe(0,1)]),strikeRequest(id,brute.id,'foe-0',weapon.id),0,geometry(),{next:()=>share});
+   const run=strike(after,'strike'),plain=strike(caster,'plain');
+   if(!settled(run)||!settled(plain))throw Error('was refused: '+refusal(run));
+   const lost=(r:Run)=>5000-r.snapshot.state.find(c=>c.id==='foe-0')!.currentHp,degree=String(run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree);
+   const more=lost(run)-lost(plain),want=on?expect.count*(Math.floor(share*expect.sides)+1)*(degree==='criticalSuccess'?2:1):0;
+   if(more!==want)throw Error('dealt '+more+' more, published '+want+' ('+degree+')');
+   seen.add(way);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===5?[]:['not every case was exercised'],failures};
 }
 /** The ability a critical hit makes ready, as the text names it. */
 export const publishedRecharge=(d:SourceDoc)=>/recharges? (?:their )?((?:[A-Z][\w']* ?)+)/.exec(textOf(d))?.[1].trim();

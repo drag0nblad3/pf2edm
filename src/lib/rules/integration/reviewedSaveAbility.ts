@@ -1,3 +1,4 @@
+import {empowerAfterHolyCast} from './afterHolyCast';
 import {thrownEmanation} from '../effects/compiledItemActivities';
 import {spendItemUse} from '../resolution/itemUses';
 import {heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
@@ -389,7 +390,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       if(!debit)throw Error('Ability debit unavailable');
       const paid=applyCombatActionDebit(state,debit);
       // A creature's spell is its most recent action too, for what follows a cast.
-      return isEnemySaveSpell(d)&&!requestedWeaponDelivery(r)?paid.map(c=>c.id===r.actorId?{...c,mostRecentAction:{kind:'spell-cast' as const,spellRank:d.nativeAbility.spell.rank,casterIndex:-1,cantrip:!!d.nativeAbility.spell.isCantrip,grantedSelfBloodMagic:false}}:c):paid;
+      return isEnemySaveSpell(d)&&!requestedWeaponDelivery(r)?paid.map(c=>c.id===r.actorId?empowerAfterHolyCast({...c,mostRecentAction:{kind:'spell-cast' as const,spellRank:d.nativeAbility.spell.rank,casterIndex:-1,cantrip:!!d.nativeAbility.spell.isCantrip,grantedSelfBloodMagic:false}},d.nativeAbility.spell):c):paid;
     }
     if(change.type==='ability.overflow-use'){
       if(!isOwnedSaveAbility(d)||!d.traits.includes('overflow')||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({key:OVERFLOW_USE})))throw Error('Unbound overflow use');

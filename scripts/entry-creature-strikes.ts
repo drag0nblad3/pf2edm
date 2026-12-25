@@ -73,6 +73,20 @@ function readSeries(text:string,strikes:readonly string[],melee:readonly string[
  const weapons=one&&flat(one[1].split(/,? and |, /).map(w=>repeated(named(w,strikes),1))),count=one&&counted(one[3]);
  if(one&&weapons&&count&&weapons.length>1)return {weapons,min:weapons.length,penalty:-Number(one[2]),count,timing:'deferred'};
 }
+/** "After the golem casts a holy spell, their Strikes deal an additional 1d8 spirit damage and gain the divine and holy traits." */
+export function readAfterHolyCast(text:string,rules:readonly unknown[]):{formula:string;type:string;traits:string}|undefined{
+ const said=/^After the ([\w' -]+) casts a holy spell, (?:their|its) Strikes deal an additional (\d)(d\d+) ([a-z]+) damage and gain the ([a-z]+ and [a-z]+) traits\. These benefits last until the end of the \1['’]s next turn\.$/.exec(text.replace(/\s+/g,' ').trim()),dice=rules.filter(r=>(r as {key?:unknown}).key==='DamageDice') as {diceNumber?:unknown;dieSize?:unknown;damageType?:unknown}[];
+ return said&&dice.length===1&&dice[0].diceNumber===Number(said[2])&&dice[0].dieSize===said[3]&&dice[0].damageType===said[4]?{formula:said[2]+said[3],type:said[4],traits:said[5]}:undefined;
+}
+/** "Strides and then makes a shield bash Strike. If the attack hits, the target is pushed 10 feet." */
+export function readStrideStrike(text:string,strikes:readonly string[],rules:readonly unknown[]=[]):{weapon:string;damageBonus?:number;pushFt?:number}|undefined{
+ const said=new RegExp('^(?:'+who+") Strides(?:,| and|,? and then|, then) makes? an? ([\\w ]+?) Strike(?: with a \\+(\\d) circumstance bonus to damage)?\\.(?: If the (?:attack|[Ss]trike) hits, (?:the target is pushed|(?:the|an?) [\\w' -]+? automatically pushes the target) (\\d+) feet\\.)?$").exec(text.replace(/\s+/g,' ').trim());
+ const weapon=said&&named(said[1],strikes),bonus=Number(said?.[2]??0);
+ // Foundry's switch for the bonus must name the same Strike and number.
+ const [toggle,modifier]=rules as readonly (Rule&{type?:unknown})[],told=!rules.length||rules.length===2&&bonus>0&&toggle.key==='RollOption'&&toggle.toggleable===true&&modifier.key==='FlatModifier'&&modifier.type==='circumstance'&&modifier.value===bonus&&
+  modifier.selector===weapon?.toLowerCase().replace(/\s+/g,'-')+'-damage'&&JSON.stringify(modifier.predicate)===JSON.stringify([toggle.option]);
+ return weapon&&told?{weapon,...(said[2]?{damageBonus:Number(said[2])}:{}),...(said[3]?{pushFt:Number(said[3])}:{})}:undefined;
+}
 /** What scoring a critical hit with any Strike makes ready again. A creature
  * may regain a spell slot instead when its stat block prints one pool of them. */
 export function readCriticalRecharge(text:string,abilities:readonly string[],rules:readonly unknown[]=[],slots?:SpellSlots):{ability:string;slots?:SpellSlots;unplayed:string[]}|undefined{

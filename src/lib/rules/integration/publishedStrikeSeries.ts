@@ -1,7 +1,7 @@
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
-import {compiledAfterCast,compiledStrikeSeries} from '../imports/compiledCreatureStrikes';
+import {compiledAfterCast,compiledStrideStrikes,compiledStrikeSeries,type StrikeSeries} from '../imports/compiledCreatureStrikes';
 import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
@@ -25,13 +25,19 @@ const profiles:readonly Profile[]=[
 export type StrikeSeriesSelection={targetIds:string[];weaponIds:string[];stepTargetIds?:string[];/** The one-action activity, once per turn. */quick?:true};
 const prefix='Published rule (manual unless separately automated): ';
 const normalize=(s:string)=>s.trim().replace(/\s+/g,' ');
-export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
+/** Activities made of a creature's own Strikes; the last hit can carry a free maneuver. */
+const creatureStrikeActivities=new Set(['activity:published-strike-series','activity:published-flurry','activity:authored-stride-strike']);
+export const isCreatureStrikeActivity=(actionId:string)=>creatureStrikeActivities.has(actionId);
+type OwnStrikes={name:string;weapons:readonly string[];sharedShot?:true;cost?:1};
+/** The placed creature's published activity and the Strikes it names, while
+ * both are exactly as printed. */
+function bindOwnStrikes<T extends OwnStrikes>(actor:Combatant,g:StrikeGeometry,pick:(root:string)=>T|undefined,printed?:(p:T)=>string|undefined){
  const placements=g.encounter.enemies?.filter(e=>e.id===actor.sourceEnemyId)??[],placed=placements[0];
  if(actor.side!=='enemy'||placements.length!==1||!placed.compendiumId||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
- const source=lookupCreature(placed.compendiumId),compiled=source&&compiledStrikeSeries.get(source.id),special=profiles.find(p=>p.root===source?.id);
- const text=special?.text??normalize(source?.abilities.find(a=>a.name===compiled?.name)?.text??''),p=special??compiled;
+ const source=lookupCreature(placed.compendiumId),p=source&&pick(source.id);
+ const text=p&&(printed?.(p)??normalize(source?.abilities.find(a=>a.name===p.name)?.text??''));
  if(!source||!p||!text)return;
- const cost='cost' in p&&p.cost||2,projection=projectEnemyTemplate(actor,g.encounter,source.level);
+ const cost=p.cost??2,projection=projectEnemyTemplate(actor,g.encounter,source.level);
  if(!projection)return;
  const rows=source.abilities.filter(a=>a.name===p.name&&a.action==='action'&&a.actions===cost&&!a.traits.length&&normalize(a.text)===text);
  if(rows.length!==1)return;
@@ -40,13 +46,24 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
  if(owned(actor.abilities).length!==1||owned(projection.effective.abilities).length!==1)return;
  const weaponIds:string[]=[];
  for(const name of p.weapons){
-  const matches=source.strikes.filter(w=>w.name===name&&(special?.sharedShot?w.isRanged:true)),w=matches[0];
+  const matches=source.strikes.filter(w=>w.name===name&&(p.sharedShot?w.isRanged:true)),w=matches[0];
   if(matches.length!==1)return;
   const live=actor.weapons.filter(v=>v.id===w.id),authored=placed.weapons.filter(v=>v.id===w.id);
   if(live.length!==1||authored.length!==1||!samePublishedRangedWeapon(templateStrike(w,projection.template),live[0])||!samePublishedRangedWeapon(templateStrike(w,placed.appliedTemplate??'none'),authored[0]))return;
   weaponIds.push(w.id);
  }
+ return {p,cost,weaponIds};
+}
+export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
+ const bound=bindOwnStrikes<Profile|StrikeSeries>(actor,g,root=>profiles.find(p=>p.root===root)??compiledStrikeSeries.get(root),p=>'text' in p?p.text:undefined);
+ if(!bound)return;
+ const {p,cost,weaponIds}=bound,special='text' in p?p:undefined;
  return {sourceId:'sourceId' in p?p.sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing,cost,...('oncePerTurn' in p&&p.oncePerTurn?{oncePerTurn:true as const}:{}),...('grounded' in p&&p.grounded?{grounded:true as const}:{}),...(special?.sharedShot?{sharedShot:true as const}:{}),...(special?.followup?{followup:special.followup}:{})};
+}
+/** "Strides and then makes a … Strike", with the Strike's weapon. */
+export function bindPublishedStrideStrike(actor:Combatant,g:StrikeGeometry){
+ const bound=bindOwnStrikes(actor,g,root=>{const c=compiledStrideStrikes.get(root);return c&&{...c,weapons:[c.weapon]};});
+ return bound&&{name:bound.p.name,weaponId:bound.weaponIds[0],damageAdjustment:bound.p.damageBonus??0,...(bound.p.pushFt?{pushFt:bound.p.pushFt}:{})};
 }
 type SeriesBinding=NonNullable<ReturnType<typeof bindPublishedStrikeSeries>>;
 export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[],stepTargetIds?:unknown):string[]|undefined{
