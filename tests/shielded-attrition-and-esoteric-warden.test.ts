@@ -14,6 +14,7 @@ import { compiledEffectSpellRequest, executeCompiledEffectSpell } from '../src/l
 import { dispatchCombatAction, initialCombatantSnapshot, resumeCombatAction, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { ownedRecoveryCheckDC } from '../src/lib/rules/integration/dyingState';
 import { l4ClassFeatRequest } from '../src/lib/rules/integration/l4ClassFeatActions';
+import { promptedReactionNote } from '../src/lib/rules/integration/promptedReactions';
 import { authoredMonsterSaveId, publishedMonsterSaveCandidates, routePublishedMonsterSave } from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 
 function makeFeat(id: string, name: string, level = 2, category: ImportedFeat['category'] = 'Class'): ImportedFeat {
@@ -365,4 +366,16 @@ console.log('Shielded Attrition suppression & Esoteric Warden Exploit grant pass
     assert.equal(emergencyOptions(rescue({ ...reader, feats: sheet.feats } as typeof reader)).some((o) => o.action.kind === 'scroll'), false);
     console.log('Scroll Thaumaturgy plays.');
   }
+}
+
+// Reactions the engine offers by itself explain that when pressed, and never ask for a manual ruling.
+{
+  const pressed = (['Gnome', 'Leshy'] as const).map((ancestryName) =>
+    buildCharacterSheetFromDraft({ ...createRecommendedDraft('Thaumaturge', 2), ancestryName, selectedFeats: [ancestryName === 'Gnome' ? 'Unexpected Shift' : 'Leshy Superstition'] })
+      .feats.find((f) => ['Unexpected Shift', 'Leshy Superstition'].includes(f.name))!);
+  assert.deepEqual(pressed.map((f) => promptedReactionNote(f)), [
+    'No need to press this: you are asked when you would take damage.',
+    'No need to press this: you are asked when you attempt a save against magic.',
+  ]);
+  assert.equal(promptedReactionNote({ publishedFeatSourceId: THAUMATURGE_FEAT_IDS.instructiveStrike }), undefined);
 }
