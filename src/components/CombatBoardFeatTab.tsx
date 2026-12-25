@@ -1,4 +1,5 @@
 import {FanDancerFeintControls} from './FanDancerFeintControls';
+import {SupportDot} from './SupportMark';
 import {meddlingFuturesRequest} from '../lib/rules/integration/meddlingFutures';
 import {WingBounceControls} from './WingBounceControls';
 import {investigationCheckModifier} from '../lib/rules/integration/investigatorLead';
@@ -105,7 +106,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                                     className="flex-1 min-w-0 text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-[#7C8CF0]/35 text-xs cursor-pointer disabled:opacity-40"
                                   >
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="font-semibold text-[#F3F4F6] truncate">{name}</span>
+                                      <span className="font-semibold text-[#F3F4F6] truncate"><SupportDot kind="tactic" name={name}/> {name}</span>
                                       <span className="font-mono text-[#9DB4FF] shrink-0">{tactic?.a ?? ''} · tactic</span>
                                     </div>
                                     <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{tactic?.d ?? ''}</div>
@@ -139,7 +140,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                                     className="flex-1 min-w-0 text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-white/10 text-xs cursor-pointer"
                                   >
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="font-semibold text-[#F3F4F6] truncate">{ft.name}</span>
+                                      <span className="font-semibold text-[#F3F4F6] truncate"><SupportDot kind="feat" name={ft.name}/> {ft.name}</span>
                                       <span className="font-mono text-[#E5B85C] shrink-0">{ft.combatActionKey==='devise_stratagem'&&selectedTarget&&investigationCheckModifier(activeCombatant,selectedTarget.id)?'Free':ft.actions}</span>
                                     </div>
                                     <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{ft.summary}</div>

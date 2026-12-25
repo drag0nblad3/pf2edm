@@ -1,4 +1,5 @@
 import type {CharacterSheet} from '../types/pf2e';
+import {supportMark} from '../lib/optionSupport';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {animistApparitions,attunementIssue,attuneApparitions,needsBoundApparition,validApparitions} from '../lib/animistApparitions';
 
@@ -20,7 +21,7 @@ export function ApparitionAttunement({pc,draft,onChange}:{pc:CharacterSheet;draf
   </label>}
   {ids.map((id,index)=><label key={index} className="block">Apparition {index+1}{id===bound?' · needed for Relinquish Control':''}
    <select className={field} value={id} disabled={id===bound} onChange={e=>change(index,e.target.value)}>
-    {animistApparitions.map(a=><option key={a.id} value={a.id} disabled={a.id!==id&&ids.includes(a.id)}>{a.name} · {a.lores.join(', ')}</option>)}
+    {animistApparitions.map(a=><option key={a.id} value={a.id} disabled={a.id!==id&&ids.includes(a.id)}>{supportMark('feature',a.name)}{a.name} · {a.lores.join(', ')}</option>)}
    </select>
   </label>)}
   <label className="block">Primary apparition

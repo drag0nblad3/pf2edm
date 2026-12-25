@@ -1,4 +1,6 @@
 import {splinterOptions} from '../lib/rules/spellcasting/splinterFaith';
+import {supportMark} from '../lib/optionSupport';
+import {SupportDot} from './SupportMark';
 import {championStartingWeaponAllowed} from '../lib/rules/progression/championDeity';
 import {dragonArcanaChoices} from '../lib/rules/spellcasting/dragonArcana';
 import {dirgePresetChoiceCount} from '../lib/reducedPreparedCasting';
@@ -75,7 +77,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                   >
                     {WEAPON_CATALOG.filter(w=>championStartingWeaponAllowed(draft,w.id)).map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
+                        {supportMark('item',w.name)}{w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
                     ))}
                   </select>
@@ -90,7 +92,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     <option value="">None</option>
                     {WEAPON_CATALOG.filter(w=>championStartingWeaponAllowed(draft,w.id)).map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
+                        {supportMark('item',w.name)}{w.name} (1d{w.die} {w.damageType}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
                     ))}
                   </select>
@@ -104,7 +106,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                   >
                     {ARMOR_CATALOG.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {a.name} (+{a.acBonus} AC, DEX cap +{a.dexCap})
+                        {supportMark('item',a.name)}{a.name} (+{a.acBonus} AC, DEX cap +{a.dexCap})
                       </option>
                     ))}
                   </select>
@@ -118,7 +120,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                   >
                     {SHIELD_CATALOG.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name}{s.acBonus > 0 ? ` (+${s.acBonus} AC, H${s.hardness}, ${s.maxHp} HP)` : ''}
+                        {supportMark('item',s.name)}{s.name}{s.acBonus > 0 ? ` (+${s.acBonus} AC, H${s.hardness}, ${s.maxHp} HP)` : ''}
                       </option>
                     ))}
                   </select>
@@ -155,7 +157,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                   value={draft.clericDomain?.deityId===domainDeity?draft.clericDomain.domain:''}
                   onChange={e=>setDraft(d=>({...d,clericDomain:e.target.value?{deityId:domainDeity,domain:e.target.value}:undefined}))}>
                   <option value="">No domain selected (manual)</option>
-                  {domainOptions.map(o=><option key={o.domain} value={o.domain}>{o.domain} — {o.spell}</option>)}
+                  {domainOptions.map(o=><option key={o.domain} value={o.domain}>{supportMark('spell',o.spell)}{o.domain} — {o.spell}</option>)}
                 </select>
               </label>}
               {domainFeatPicks.map(({name,options})=><label key={name} className="block text-xs text-[#B4BAC6]">
@@ -205,7 +207,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     <p>Patron grants {patron.hex}, {patron.spell}, and {patron.familiarAbility}. Choose the familiar's known spells below; the first prepared cantrips are selected from that library.</p>
                     <label className="block">Initial focus hex
                       <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchInitialHex??'Patron’s Puppet'} onChange={e=>setDraft(prev=>({...prev,witchInitialHex:e.target.value as 'Phase Familiar'|'Patron’s Puppet'}))}>
-                        <option>Patron’s Puppet</option><option>Phase Familiar</option>
+                        {['Patron’s Puppet','Phase Familiar'].map(n=><option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
                       </select>
                     </label>
                     {draft.selectedFeats.some(f=>f.toLowerCase().replace(/[’']/g,'')==='witchs armaments')&&<label className="block">Witch's Armaments
@@ -215,20 +217,20 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     </label>}
                     {patron.name==='Wilding Steward'&&<label className="block">Patron's granted spell
                       <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchWildingSpell??'Summon Animal'} onChange={e=>setDraft(prev=>({...prev,witchWildingSpell:e.target.value as 'Summon Animal'|'Summon Plant or Fungus'}))}>
-                        <option>Summon Animal</option><option>Summon Plant or Fungus</option>
+                        {['Summon Animal','Summon Plant or Fungus'].map(n=><option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
                       </select>
                     </label>}
                     {draft.selectedFeats.some(f=>f.toLowerCase()==='basic lesson')&&<div className="space-y-2">
                       <label className="block">Basic Lesson
                         <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchLesson??''} onChange={e=>setDraft(prev=>({...prev,witchLesson:e.target.value,witchLessonSpell:undefined}))}>
                           <option value="">Choose a lesson</option>
-                          {WITCH_BASIC_LESSONS.map(l=><option key={l.name}>{l.name}</option>)}
+                          {WITCH_BASIC_LESSONS.map(l=><option key={l.name} value={l.name}>{supportMark('spell',l.hex)}{l.name}</option>)}
                         </select>
                       </label>
                       {basicLesson&&<p>Grants {basicLesson.hex} and {basicLesson.spell}.</p>}
                       {basicLesson?.name==='Lesson of Elements'&&<label>Granted spell
                         <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={basicLesson.spell} onChange={e=>setDraft(prev=>({...prev,witchLessonSpell:e.target.value}))}>
-                          {WITCH_BASIC_LESSONS[1].spells.map(s=><option key={s}>{s}</option>)}
+                          {WITCH_BASIC_LESSONS[1].spells.map(s=><option key={s} value={s}>{supportMark('spell',s)}{s}</option>)}
                         </select>
                       </label>}
                     </div>}
@@ -285,7 +287,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                             <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={(()=>{const v=(bloodline?draft.sorcererSignatureChoices:draft.bardSignatureChoices)?.[row.rank]??'';return [...selected,...(gift?[gift]:[]),...(museSpell?[museSpell]:[])].includes(v)?v:'';})()}
                               onChange={e => setDraft(prev => bloodline ? { ...prev, sorcererSignatureChoices: { ...prev.sorcererSignatureChoices, [row.rank]: e.target.value } } : { ...prev, bardSignatureChoices: { ...prev.bardSignatureChoices, [row.rank]: e.target.value } })}>
                               <option value="">Choose one</option>
-                              {[...selected, ...(gift ? [gift] : []), ...(museSpell ? [museSpell] : [])].map(n => <option key={n} value={n}>{n}</option>)}
+                              {[...selected, ...(gift ? [gift] : []), ...(museSpell ? [museSpell] : [])].map(n => <option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
                             </select>
                           </label>
                         )}
@@ -295,11 +297,11 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                             <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={[...selected,...grants].includes(draft.oracleSignatureChoices?.[row.rank]??'')?draft.oracleSignatureChoices?.[row.rank]:''}
                               onChange={e => setDraft(prev => ({ ...prev, oracleSignatureChoices: { ...prev.oracleSignatureChoices, [row.rank]: e.target.value } }))}>
                               <option value="">Automatic</option>
-                              {[...selected, ...grants].map(n => <option key={n} value={n}>{n}</option>)}
+                              {[...selected, ...grants].map(n => <option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
                             </select>
                           </label>
                         )}
-                        {signatureChoices.length>0&&<label className="block text-xs text-[#B4BAC6]">Signature spell <select value={currentSignature} onChange={e=>setDraft(prev=>({...prev,psychicSignatures:{...prev.psychicSignatures,[row.rank]:e.target.value}}))} className="ml-2 bg-[#11141B] border border-white/15 rounded p-1">{signatureChoices.map(s=><option key={s.id} value={s.name}>{s.name}</option>)}</select></label>}
+                        {signatureChoices.length>0&&<label className="block text-xs text-[#B4BAC6]">Signature spell <select value={currentSignature} onChange={e=>setDraft(prev=>({...prev,psychicSignatures:{...prev.psychicSignatures,[row.rank]:e.target.value}}))} className="ml-2 bg-[#11141B] border border-white/15 rounded p-1">{signatureChoices.map(s=><option key={s.id} value={s.name}>{supportMark('spell',s.name)}{s.name}</option>)}</select></label>}
                         <div className="flex flex-wrap gap-1.5">
                           {pool.map((sp) => {
                             const on = selected.includes(sp);
@@ -316,7 +318,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                                     : 'bg-[#11141B] border-white/10 text-[#B4BAC6]'
                                 }`}
                               >
-                                {sp}
+                                <SupportDot kind="spell" name={sp}/> {sp}
                               </button>
                             );
                           })}

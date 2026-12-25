@@ -1,4 +1,5 @@
 import {ownedNaturalAttackChoices} from '../lib/ancestryAcquisition';
+import {supportMark} from '../lib/optionSupport';
 import {allowedExemplars,draconicResistanceOptions,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {hasNativeAncestryFeat} from '../lib/ancestryFeatEffects';
 import {ancestryCreationChoices,ancestryCreationFeats,ancestryCreationNext} from '../lib/ancestryLevelUp';
@@ -27,7 +28,7 @@ export function AncestryNaturalChoiceFields({context}:{context:CharacterBuilderV
                 </label>}
                 {hasNativeAncestryFeat(livePreview.feats,'Elf Atavism')&&<label className="block text-xs text-[#B4BAC6]">Elf Atavism — GM-approved inherited heritage
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.elfAtavism??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,elfAtavism:e.target.value}}))}>
-                    <option value="">Choose elf heritage</option>{ELF_ATAVISM_OPTIONS.map(h=><option key={h}>{h}</option>)}<option value="manual">Other elf heritage (manual)</option>
+                    <option value="">Choose elf heritage</option>{ELF_ATAVISM_OPTIONS.map(h=><option key={h} value={h}>{supportMark('heritage',h)}{h}</option>)}<option value="manual">Other elf heritage (manual)</option>
                   </select>
                 </label>}
                 {draft.heritageName==='Beastkin'&&<label className="block text-xs text-[#B4BAC6]">Inherent animal (GM-approved species)

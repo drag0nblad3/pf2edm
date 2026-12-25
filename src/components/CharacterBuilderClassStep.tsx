@@ -1,4 +1,5 @@
 import {ChampionChoiceFields} from './ChampionChoiceFields';
+import {supportMark} from '../lib/optionSupport';
 import {EidolonBuildFields} from './EidolonBuildFields';
 import {DragonBreathChoiceFields} from './DragonBreathChoiceFields';
 import {TaggedClassChoiceFields} from './TaggedClassChoiceFields';
@@ -42,7 +43,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                   >
                     {BUILDER_CLASSES.map((c) => (
                       <option key={c.name} value={c.name}>
-                        {c.name} ({c.hpPerLevel} HP/lvl)
+                        {supportMark('class',c.name)}{c.name} ({c.hpPerLevel} HP/lvl)
                       </option>
                     ))}
                   </select>
@@ -84,7 +85,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     {selectedClass.subclasses.map((s) => (
-                      <option key={s} value={s}>{s}</option>
+                      <option key={s} value={s}>{supportMark('subclass',s)}{s}</option>
                     ))}
                   </select>
                 </div>
@@ -95,7 +96,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                 {selectedClass.name==='Bard'&&draft.level>=2&&draft.selectedFeats.some(n=>canonicalFeatName(n)==='multifarious muse')&&<div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Multifarious Muse</label>
                   <select value={draft.bardAdditionalMuse??''} onChange={e=>setDraft(prev=>({...prev,bardAdditionalMuse:e.target.value||undefined}))} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
-                    <option value="">Choose a different muse</option>{selectedClass.subclasses.filter(s=>s!==draft.subclassName).map(s=><option key={s} value={s}>{s}</option>)}
+                    <option value="">Choose a different muse</option>{selectedClass.subclasses.filter(s=>s!==draft.subclassName).map(s=><option key={s} value={s}>{supportMark('subclass',s)}{s}</option>)}
                   </select><p className="text-xs text-[#9CA3AF]">Grants its 1st-level muse feat and prerequisites, not its bonus repertoire spell.</p>
                 </div>}
                 {selectedClass.name==='Oracle'&&(()=>{const m=oracleMysteryName(draft.subclassName);const info=m?ORACLE_MYSTERIES[m]:undefined;return info&&<div className="space-y-1 text-xs text-[#9CA3AF]" data-testid="oracle-mystery">
@@ -114,12 +115,12 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     <p className="text-[#9CA3AF]">Research field formulas: {defaults.field.join(', ')}. One formula covers every type of that item.</p>
                     <div className="flex flex-wrap gap-1">{chosen.map(f=><button key={f} type="button" onClick={()=>set(chosen.filter(x=>x!==f))} className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E]">{f} ×</button>)}</div>
                     {chosen.length<budget&&<select aria-label="Add formula" value="" onChange={e=>e.target.value&&set([...chosen,e.target.value])} className="w-full px-2 py-2 rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6]">
-                      <option value="">Add a common formula…</option>{options.map(f=><option key={f} value={f}>{f}</option>)}
+                      <option value="">Add a common formula…</option>{options.map(f=><option key={f} value={f}>{supportMark('item',f)}{f}</option>)}
                     </select>}
                   </div>;})()}
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">{selectedClass.name==='Psychic'?'Subconscious Mind (sets key attribute)':'Class Key Attribute (+1)'}</label>
-                  {selectedClass.name==='Psychic'?<select value={psychicSubconscious(draft.psychicSubconscious,draft.keyAbility)} onChange={e=>{const mind=e.target.value as PsychicSubconscious;setDraft(prev=>({...prev,psychicSubconscious:mind,keyAbility:PSYCHIC_SUBCONSCIOUS[mind].ability}));}} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">{Object.entries(PSYCHIC_SUBCONSCIOUS).map(([name,m])=><option key={name} value={name}>{name} ({m.ability.toUpperCase()})</option>)}</select>:<select
+                  {selectedClass.name==='Psychic'?<select value={psychicSubconscious(draft.psychicSubconscious,draft.keyAbility)} onChange={e=>{const mind=e.target.value as PsychicSubconscious;setDraft(prev=>({...prev,psychicSubconscious:mind,keyAbility:PSYCHIC_SUBCONSCIOUS[mind].ability}));}} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">{Object.entries(PSYCHIC_SUBCONSCIOUS).map(([name,m])=><option key={name} value={name}>{supportMark('feature',name)}{name} ({m.ability.toUpperCase()})</option>)}</select>:<select
                     value={draft.keyAbility}
                     onChange={(e) => setDraft({ ...draft, keyAbility: e.target.value as AttributeKey })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] uppercase"
@@ -140,7 +141,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                   <select value={resolveDruidVoiceOfNature(draft.druidVoiceOfNature,draft.selectedFeats)??''}
                     onChange={e=>setDraft(prev=>({...prev,druidVoiceOfNature:e.target.value}))}
                     className="block w-full mt-1 px-3 py-2 min-h-[44px] rounded bg-[#11141B] border border-white/15 text-sm">
-                    {druidVoiceOfNatureOptions(draft.selectedFeats).map(n=><option key={n}>{n}</option>)}
+                    {druidVoiceOfNatureOptions(draft.selectedFeats).map(n=><option key={n} value={n}>{supportMark('feat',n)}{n}</option>)}
                   </select>
                 </label>
                 <p className="text-xs text-[#B4BAC6]">Order grants {order.feat}, trained {order.skill}, and {order.spells.join(', ')}.</p>
@@ -157,14 +158,14 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                         ...(wizardThesis==='Improved Familiar Attunement'?{attachCompanion:true,companionKind:'familiar' as const}:{})}));
                     }} className="block w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-sm">
                       <option value="">Choose a thesis</option>
-                      {WIZARD_THESES.map(n=><option key={n}>{n}</option>)}
+                      {WIZARD_THESES.map(n=><option key={n} value={n}>{supportMark('feature',n)}{n}</option>)}
                     </select>
                   </label>
                   {draft.wizardThesis==='Experimental Spellshaping'&&(
                     <label className="block text-xs text-[#B4BAC6]">Bonus 1st-level spellshape feat
                       <select value={draft.wizardExperimentalFeat??''} onChange={e=>setDraft(prev=>({...prev,wizardExperimentalFeat:e.target.value,selectedFeats:prev.selectedFeats.filter(n=>n!==e.target.value)}))}
                         className="block w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-sm">
-                        {EXPERIMENTAL_SPELLSHAPE_FEATS.map(n=><option key={n}>{n}</option>)}
+                        {EXPERIMENTAL_SPELLSHAPE_FEATS.map(n=><option key={n} value={n}>{supportMark('feat',n)}{n}</option>)}
                       </select>
                     </label>
                   )}
