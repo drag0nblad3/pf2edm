@@ -99,6 +99,8 @@ export function receivesVoidHealing(c:Pick<Combatant,'traits'|'voidHealing'>):bo
 export function isLiving(c:Pick<Combatant,'traits'|'voidHealing'>):boolean {
  return !receivesVoidHealing(c)&&!c.traits?.some(t=>t.trim().toLowerCase()==='construct');
 }
+/** Whom damage "to undead creatures", "to living creatures" or against a trait reaches. */
+export const ofKind=(c:Pick<Combatant,'traits'|'voidHealing'>,kind:string|null|undefined):boolean=>!kind||(kind==='living'?isLiving(c):!!c.traits?.some(t=>t.trim().toLowerCase()===kind));
 export type VitalityPolarity='vitality'|'void';
 type VitalityRecipient=Pick<Combatant,'traits'|'voidHealing'>&Partial<Pick<Combatant,'conditions'|'level'|'className'|'playerSubclass'|'playerSpecials'|'feats'|'side'>>;
 /** Curse of the Living Death changes damage eligibility, not actual physiology.

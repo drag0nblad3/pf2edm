@@ -21,8 +21,10 @@ export function mixedDamageTypes(steps:unknown):readonly string[]{
  const read=(value:unknown):void=>{
   if(Array.isArray(value)){value.forEach(read);return;}
   if(!isRecord(value))return;
-  const types=Array.isArray(value.types)?value.types.map(String):Array.isArray(value.packets)?value.packets.flatMap(p=>isRecord(p)&&typeof p.type==='string'&&p.recipientTrait===undefined?[p.type]:[]):[];
-  if(new Set(types).size>1)types.forEach(t=>found.add(t));
+  const kinds=Array.isArray(value.recipientTraits)?value.recipientTraits:undefined,packets=Array.isArray(value.packets)?value.packets.filter(isRecord):[];
+  // Damage only some creatures take is never the part that gets the bonus.
+  const only=kinds?.some(Boolean)||packets.some(p=>p.recipientTrait!==undefined),types=Array.isArray(value.types)?value.types.map(String).filter((_,i)=>!kinds?.[i]):packets.flatMap(p=>typeof p.type==='string'&&p.recipientTrait===undefined?[p.type]:[]);
+  if(new Set(types).size>1||only&&types.length)types.forEach(t=>found.add(t));
   Object.values(value).forEach(read);
  };
  read(steps);

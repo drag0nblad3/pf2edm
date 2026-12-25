@@ -1,3 +1,4 @@
+import {heldBy} from './conditionDependencies';
 import type {StateChange} from '../core/contracts';
 import {applyForcedMovementPlacement,forcedMovementPermission,levelForcedStepOptions} from '../combat/legacyBoardMovement';
 import type {Combatant,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
@@ -25,7 +26,7 @@ export function bosunPikeShift(actor:Combatant,target:Combatant,state:readonly C
  const weapon=reviewedBosunPike(actor);
  if(!weapon||target.defeated||target.side==='enemy'||
    target.mountedOnId||target.mountedRiderId||target.conditions.some(c=>['Grabbed','Restrained','Immobilized','Petrified','Flying','Climbing'].includes(c.name))||
-   state.some(c=>c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===target.id))||
+   state.some(c=>c.conditions.some(k=>heldBy(k,target.id)))||
    !withinCreatureReach(actor,target,meleeReachFt(actor,weapon))||
    checkCreatureLine(actor,target,tileMap,meleeReachFt(actor,weapon),true).blocked)return;
  const candidates=levelForcedStepOptions(state,target,encounter,tileMap).flatMap(point=>{
@@ -58,7 +59,7 @@ export function applyPikeForcedStep(state:readonly Combatant[],change:StateChang
     d.x<0||d.y<0||d.zFt!==target.zFt||getPf2eDistanceFt3D(target.x,target.y,target.zFt,d.x,d.y,d.zFt)!==5||
     forcedMovementPermission(state,target).status!=='allowed'||target.conditions.some(c=>c.name==='Petrified')||
     state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||
-     c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===target.id))||
+     c.conditions.some(k=>heldBy(k,target.id)))||
     !withinCreatureReach(actor,target,meleeReachFt(actor,weapon))||
     !withinCreatureReach(actor,{...target,x:d.x,y:d.y,zFt:d.zFt},meleeReachFt(actor,weapon))||
     state.some(c=>c.id!==target.id&&!c.defeated&&footprintsOverlap(c,{...target,x:Number(d.x),y:Number(d.y)})))

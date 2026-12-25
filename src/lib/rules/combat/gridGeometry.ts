@@ -142,6 +142,11 @@ export function withinCreatureReach(a:Footprint,b:Footprint,reachFt:number):bool
   return near===0&&middle===2&&far===2;
 }
 export function footprintCenter(c:Footprint){const half=footprintWidth(c)/2;return {x:c.x+half,y:c.y+half};}
+/** Creatures drawn to a point move in this order: the nearer make way first. */
+export function nearestFirst<T>(list:readonly T[],point:{readonly x:number;readonly y:number},at:(item:T)=>Footprint):T[]{
+ const far=(item:T)=>{const c=footprintCenter(at(item));return Math.hypot(c.x-point.x,c.y-point.y);};
+ return [...list].sort((a,b)=>far(a)-far(b));
+}
 /** Flanking: a line between the flankers' centers must cross opposite sides or
  * corners of the target's space. The line may rise: top and bottom are sides too.
  * A flanker taller than the target counts from the part of its space level with it. */

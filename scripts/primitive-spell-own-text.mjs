@@ -1,45 +1,11 @@
 /** Spells that say something no other spell says, each read whole from its own
  * text. A sentence, number or overlay that differs stops the generator. The
  * programs they give are made of the same steps as every other spell's. */
-const degrees=['criticalFailure','failure','success','criticalSuccess'];
 const row=(s,fingerprint,extra)=>{
  const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip');
  return {sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:cantrip?0:sys.level.value,cost:Number(sys.time.value),rangeFt:Number.parseInt(sys.range.value),cantrip,focus:traits.includes('focus'),traits,traditions:sys.traits.traditions,...extra};
 };
 const own=(sources,excluded,mark)=>[...sources.values()].filter(s=>s.type==='spell'&&s.parentId===null&&!excluded.has(s.id)&&s.publication.remaster&&(s.system?.description?.value??'').includes(mark));
-
-/** Flourishing Flora: a basic save in an area; the plant picks the damage type
- * and what a critical failure adds. Its overlays are the four plants. */
-export function chosenAreaRows(sources,excluded,conditions,fingerprint,checkProgram){
- const ids=new Map([...conditions.values()].map(c=>[c.name,c.id])),link=name=>`@UUID\\[Compendium\\.pf2e\\.conditionitems\\.Item\\.${name}\\]`;
- const said=new RegExp('^<p>[^.]+\\. All creatures in the target area take (\\d+)d(\\d+) damage\\. The type of damage depends on the type of plant you choose to grow\\. On a critical failure, targets experience additional effects, also depending on what you choose to grow\\. The type of plant and its effects are chosen when you Cast the Spell\\.</p>\\s*<ul>\\s*(.+?)\\s*</ul>\\s*<hr />\\s*<p><strong>Heightened \\(\\+1\\)</strong> The damage increases by (\\d+)d(\\d+), and the persistent bleed damage from cacti increases by 1\\.</p>$','s');
- const option=/^<li><strong>(\w+)<\/strong> (\w+) damage, and (.+) on a critical failure\.<\/li>$/;
- const timed=new RegExp('^'+link('(\\w+)')+'(?:\\{\\w+ (\\d)\\})? for (\\d+) rounds$'),prone=new RegExp('^the affected creatures fall '+link('Prone')+'$');
- return own(sources,excluded,'The type of damage depends on the type of plant').map(s=>{
-  const sys=s.system,m=said.exec(sys.description.value),overlays=Object.values(sys.overlays??{});
-  if(!m||m[2]!==m[5]||sys.area?.type!=='burst'||sys.defense?.save?.basic!==true||sys.duration.value||sys.target.value||Object.keys(sys.damage??{}).length)throw Error('Unread area with a choice '+s.id);
-  const [,dice,die,list,more]=m;
-  const plants=list.split(/(?<=<\/li>)\s*/).map(l=>{
-   const o=option.exec(l),overlay=o&&overlays.find(x=>x.name===`${s.name} (${o[1]})`),[[id,part]=[],...rest]=Object.entries(overlay?.system.damage??{});
-   if(!o||rest.length||part?.formula!==dice+'d'+die||part.type!==o[2].toLowerCase()||part.category!==null||overlay.overlayType!=='override'||overlay.system.heightening?.interval!==1||overlay.system.heightening.damage?.[id]!==more+'d'+die)throw Error('Unread choice of '+s.id+': '+l);
-   const lasts=timed.exec(o[3]),falls=prone.test(o[3]),bleeds=o[3]==='@Damage[(@item.level)[bleed]] damage';
-   if(!lasts&&!falls&&!bleeds||lasts&&!ids.has(lasts[1]))throw Error('Unread critical failure of '+s.id+': '+o[3]);
-   const condition=(name,value,time)=>({primitive:'condition.apply',input:{recipient:'recipient',conditionId:ids.get(name),name,value,...time}});
-   return {key:o[1].toLowerCase(),label:o[1]+' ('+o[2].toLowerCase()+')',type:part.type,bleeds,rider:falls?[condition('Prone',null,{})]:lasts?[condition(lasts[1],lasts[2]?Number(lasts[2]):null,{duration:{value:Number(lasts[3]),unit:'round'}})]:[]};
-  });
-  if(plants.length!==overlays.length)throw Error('Unread overlays of '+s.id);
-  const profiles={};
-  for(let rank=sys.level.value;rank<=10;rank++)profiles[String(rank)]={alternatives:Object.fromEntries(plants.map(p=>{
-   const hit=(multiplier,extra={})=>({primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:p.type,multiplier,valueBinding:'prior-shared-roll',...extra}});
-   const branches={criticalFailure:[hit(2,p.bleeds?{persistent:[{formula:String(rank),type:'bleed'}]}:{}),...p.rider],failure:[hit(1)],success:[hit(.5)],criticalSuccess:[]};
-   const steps=[{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula:Number(dice)+(rank-sys.level.value)*Number(more)+'d'+die,rollPolicy:'shared-action'}},
-    {primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:sys.defense.save.statistic,actor:'recipient',basic:true}},
-    {primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries(degrees.map(d=>[d,branches[d]]))}}];
-   checkProgram(steps,s.id,rank);return [p.key,steps];
-  }))};
-  return row(s,fingerprint,{target:'area',targetText:'',profiles,castChoice:{alternatives:plants.map(p=>({key:p.key,sourceLabel:p.label}))},area:{type:'burst',value:sys.area.value}});
- });
-}
 
 /** Several rays or splinters, each its own attack at its own target. The
  * multiple attack penalty rises only after the last roll (`volley`). */

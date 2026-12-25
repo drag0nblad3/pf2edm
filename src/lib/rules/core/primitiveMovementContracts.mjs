@@ -6,6 +6,9 @@ export const movementContracts={
   const feet=Number.isSafeInteger(i?.feet)&&i.feet>=5&&i.feet<=60&&i.feet%5===0;
   if(exact(i,['recipient','direction','feet'])&&i.recipient==='recipient'&&['away','toward'].includes(i.direction)&&feet)
    return {scope:'target',operation:'movement.forced',data:{recipient:i.recipient,direction:i.direction,feet:i.feet},requires:['forced-movement-authority','geometry','owning-application']};
+  // Toward the center of the area the cast placed.
+  if(exact(i,['recipient','direction','feet','center'])&&i.recipient==='recipient'&&i.direction==='toward'&&i.center===true&&feet)
+   return {scope:'target',operation:'movement.forced',data:{recipient:i.recipient,direction:i.direction,feet:i.feet,center:true},requires:['forced-movement-authority','geometry','owning-application']};
   // A caster-chosen grid direction: one of the eight unit steps, pushed away along it.
   if(exact(i,['recipient','direction','feet','vector'])&&i.recipient==='recipient'&&i.direction==='away'&&feet&&unitVector(i.vector))
    return {scope:'target',operation:'movement.forced',data:{recipient:i.recipient,direction:i.direction,feet:i.feet,vector:[i.vector[0],i.vector[1]]},requires:['forced-movement-authority','geometry','owning-application']};

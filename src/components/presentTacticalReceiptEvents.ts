@@ -1,3 +1,4 @@
+import {ENEMY_ESCAPE} from '../lib/rules/integration/enemyEscape';
 import {ordinaryAthleticsDefinitions} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
@@ -13,7 +14,8 @@ import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import type {createTacticalVfxActions} from './createTacticalVfxActions';
 import {presentDamageActivityEvent} from './presentDamageActivityEvent';
 import {cellsForCombatant,defenseOverlayItemsFromEventData} from '../lib/rules/combat/attackVfx';
-import {SUSTAIN_TERRAIN} from '../lib/rules/integration/terrainSustain';
+import {SUSTAIN_TERRAIN,repeats} from '../lib/rules/integration/terrainSustain';
+import {spellAreaOf} from '../lib/rules/imports/compiledSpellAreas';
 import {DEATH_BLAST} from '../lib/rules/integration/deathBlast';
 import {terrainName} from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import {degreeLabel} from '../lib/pf2eRules';
@@ -77,7 +79,7 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
       }
       if(receipt.request.actionId===SUSTAIN_TERRAIN&&receipt.status==='completed'){
         const {grantId,to}=receipt.request.choices??{},caster=combatantSnapshot.state.find(c=>c.id===receipt.request.actorId),zone=caster?.temporaryTerrain?.find(z=>z.id===grantId);
-        if(caster&&zone)pushLog({actorName:caster.name,side:caster.side,action:'Sustain '+(terrainName(caster,zone)??'area spell')+' (1◆)',detail:to?'The area moves.':'It stays where it is.'});
+        if(caster&&zone)pushLog({actorName:caster.name,side:caster.side,action:'Sustain '+(terrainName(caster,zone)??'area spell')+' (1◆)',detail:to?'The area moves.':repeats(zone)?'Everyone in it attempts a new save.':zone.contact&&spellAreaOf(zone.contact.entry,zone.contact.choice)?.data.grips?'Those it holds take damage.':'It stays where it is.'});
       }
       if(receipt.request.actionId===DEATH_BLAST&&receipt.status==='completed'&&!receipt.events.some(e=>e.actionId===DEATH_BLAST&&e.targetIds[0]!==receipt.request.actorId)){
         const fallen=combatantSnapshot.state.find(c=>c.id===receipt.request.actorId);
@@ -107,6 +109,10 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(event.actionId==='basic:take-cover'&&event.data.kind==='take-cover'&&a){
           spawnFloat(a.x,a.y,'COVER','condition');
           pushLog({actorName:a.name,side:a.side,action:'Take Cover',detail:'Takes cover for heightened AC and Reflex protection.'});
+        }
+        if(event.actionId===ENEMY_ESCAPE&&event.type==='check.degree'&&a){
+          const degree=event.data.degree as DegreeOfSuccess;
+          pushLog({actorName:a.name,side:a.side,action:'Escape (1◆)',detail:'Rolled '+event.data.total+' vs DC '+event.data.dc+' — '+degreeLabel(degree)+'.',degree});
         }
         if(event.actionId===ENEMY_RETCH&&event.type==='check.degree'&&a){
           const degree=event.data.degree as DegreeOfSuccess,left=Number(event.data.remaining);

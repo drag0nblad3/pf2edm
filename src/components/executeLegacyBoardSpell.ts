@@ -429,7 +429,8 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     // A grouped source cannot fall back to legacy single-packet attack behavior.
     if(requiresPrimitiveCastChoice(spell)||requiresPrimitiveSecondaryRecipient(spell)||requiresPrimitiveActionTargets(spell)||weaponPick||primitiveProfile?.nativeOnly){
-      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This cast requires its reviewed native effect route; current targeting or reaction state is unsupported.'});return;
+      const empty=!!preparedArea&&!combatants.some(c=>!c.defeated&&cellsForCombatant(c).some(k=>preparedArea.cells.has(k.x+','+k.y)));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:empty?'No creature is in the area. Nothing was spent; aim it at one.':'This cast requires its reviewed native effect route; current targeting or reaction state is unsupported.'});return;
     }
     // Preflight before costs; unsupported circumstances keep the existing route.
     if(castChoice&&castPlan?.ok&&!(spellshapeActive&&bloodMagicSelection)&&!selection?.weaponId&&(!selection?.targetIds||selectedTargets)){

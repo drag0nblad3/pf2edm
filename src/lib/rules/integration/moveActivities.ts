@@ -1,3 +1,4 @@
+import {heldBy} from './conditionDependencies';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, StateChange } from '../core/contracts';
@@ -158,7 +159,7 @@ const GRAPPLE = 'basic:grapple';
 const SWAP = 'activity.move-swap';
 const jaws = (a: Combatant | undefined) => a?.weapons.find((w) => !w.isRanged && /\bjaws\b/i.test(w.name) && !strikeStance(a, w));
 const strikeStance = (a: Combatant, w: Combatant['weapons'][number]) => !!w.requiresStance && stanceStrikeProblem(a, w);
-const holds = (a: Combatant, t: Combatant) => t.conditions.some((c) => (c.name === 'Grabbed' || c.name === 'Restrained') && c.sourceId === a.id);
+const holds = (a: Combatant, t: Combatant) => t.conditions.some((c) => heldBy(c,a.id));
 /** Creatures you could Grapple where this route ends. */
 export function graspable(state: readonly Combatant[], s: MoveActivitySelection, g: GroundGeometry): Combatant[] {
   const plan = planMoveActivity(state, { ...s, at: undefined, maneuver: undefined }, g), actor = plan.ok ? plan.projected.find((c) => c.id === s.actorId) : undefined;

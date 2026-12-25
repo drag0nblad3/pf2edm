@@ -116,7 +116,8 @@ export function checkInscriptionEntry(entry:CompiledEntry,doc:SourceDoc,random:R
    must(!again.after,'it can be cast twice');
    if(print.daily){
     must(mine.heldItemHands?.[link!.id]===1,'the wand left its hand');
-    must(cast({...mine,actionsRemaining:3,daily:refreshDailyResources(sheet,mine.daily)},fromItem,'next day').after,'daily preparations did not renew it');
+    // By then nothing the spell did to its own caster still holds them.
+    must(cast({...mine,actionsRemaining:3,conditions:[],daily:refreshDailyResources(sheet,mine.daily)},fromItem,'next day').after,'daily preparations did not renew it');
    }else{
     must(mine.consumables?.[0].usedThisSession===1&&!mine.heldItemHands?.[link!.id],'the scroll was not used up');
     must(!cast({...mine,actionsRemaining:3,daily:refreshDailyResources(sheet,mine.daily)},fromItem).after,'daily preparations renewed a scroll');

@@ -11,6 +11,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {isAirborne} from '../combat/groundContact';
+import {boundSpellArea} from '../imports/compiledSpellAreas';
 import {areaMoves,areaReach,combatTerrainRoster,planTemporaryTerrainDamage,renewTerrainSustain,TERRAIN_SUSTAIN_CHANGE,terrainGround,terrainLabel,type TerrainMove,type TemporaryTerrainGrant,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {terrainContactDamageContext,terrainContactImmune} from './terrainContactResolution';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
@@ -64,8 +65,15 @@ export function moveTerrain(state:readonly Combatant[],g:Pick<GroundGeometry,'en
  const cells=[...getBurstCells(to.x,to.y,area.sizeFt,g.encounter,g.tileMap)].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});
  return cells.length?{to:{x:to.x,y:to.y},cells:terrainGround(cells,g.tileMap)}:'The area cannot be moved there';
 }
+/** An area whose Sustain asks everyone in it for a new save. */
+export const repeats=(grant:TemporaryTerrainGrant)=>!!grant.contact&&!!boundSpellArea(grant.contact)?.data.repeats;
+/** What a Sustain does now to those the area holds. */
+export const squeezes=(grant:TemporaryTerrainGrant)=>grant.contact&&grant.sustain&&!grant.sustain.spent?boundSpellArea(grant.contact)?.rank.squeezes:undefined;
+const gripped=(state:readonly Combatant[],grant:TemporaryTerrainGrant,name:'Grabbed'|'Restrained')=>state.filter(c=>!c.defeated&&c.conditions.some(k=>k.name===name&&k.sourceId===grant.originId&&k.applicationId===grant.id));
 /** A legal Sustain of this area: where it goes and whether it asks its save. */
 function chosen(state:readonly Combatant[],g:GroundGeometry,grant:TemporaryTerrainGrant,to:unknown,asks:unknown):{move?:TerrainMove;asks:boolean}|string{
+ // There is nothing to choose in one that asks again where it is.
+ if(repeats(grant))return to===undefined&&(asks===undefined||asks===true)?{asks:true}:'Everyone in it attempts its save';
  if(to===undefined&&asks===undefined)return grant.place&&!grant.sustain?'Choose where it moves':{asks:false};
  const rule=areaMoves(grant)?.asks;
  if(!isRecord(to)||Object.keys(to).length!==2||typeof to.x!=='number'||typeof to.y!=='number'||asks!==undefined&&asks!==true)return 'Choose where it moves';
@@ -85,11 +93,12 @@ function issue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:str
  if(!grant)return 'No sustained area of yours to Sustain';
  if(!canSustainCombatEffect(actor,turn))return 'You cannot Sustain right now';
  const plan=chosen(state,g,grant,to,asks);if(typeof plan==='string')return plan;
- if(grant.lens||(grant.contact?!plan.asks:grant.sustain!.spent))return;
+ const tight=squeezes(grant);
+ if(tight?false:grant.lens||(grant.contact?!plan.asks:grant.sustain!.spent))return;
  const regen=nativeRegenerationIssue(state,g.encounter.id,g.strike?.regeneration);if(regen)return regen;
  // Reactions and save responses run through the ordinary damage windows
  // when the board grants them; without that authority, refuse rather than skip them.
- const met=grant.contact?sustainedAreaContacts(renew(state,actorId,grant.id,plan.move),grant.id,g.strike!).map(c=>({recipientId:c.recipientId,sourceTraits:c.aura.traits,save:{statistic:c.aura.save},hurts:c.aura.damage.length>0})):sustainContacts(state,g,grant).map(hit=>({...hit,hurts:true}));
+ const met=tight?(['Grabbed','Restrained'] as const).flatMap(name=>gripped(state,grant,name)).map(c=>({recipientId:c.id,hurts:true,save:undefined,sourceTraits:grant.sourceTraits})):grant.contact?sustainedAreaContacts(renew(state,actorId,grant.id,plan.move),grant.id,g.strike!).map(c=>({recipientId:c.recipientId,sourceTraits:c.aura.traits,save:{statistic:c.aura.save},hurts:c.aura.damage.length>0})):sustainContacts(state,g,grant).map(hit=>({...hit,hurts:true}));
  for(const hit of met){
   const target=state.find(a=>a.id===hit.recipientId)!;
   if(hit.hurts&&!g.strike?.defensiveWindows&&damageReactionCandidate(state,target.id,true)||!g.strike?.outcomeWindows&&hit.save&&saveResponsePossible(target,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true,spell:!(hit.sourceTraits??[]).includes('impulse')}))
@@ -125,12 +134,19 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
   }
   windows.finish();
  }
- if(!grant.sustain||grant.sustain.spent||grant.damage?.trigger!=='sustain')return {state:working,events,move:plan.move,asks:plan.asks};
+ if(!grant.sustain||grant.sustain.spent||!squeezes(grant)&&grant.damage?.trigger!=='sustain')return {state:working,events,move:plan.move,asks:plan.asks};
  const windows=createDamageWindows(request,decisions,0,nowSeconds),roll=dieRollerFromRandom(random),label=terrainLabel(state,grant);
- const hits=sustainContacts(state,g,grant);
+ const tight=squeezes(grant),hits=tight?[]:sustainContacts(state,g,grant);
  // Area spells roll damage once for every creature in the area.
  const shared=hits.length?rollReviewedFormula(hits[0].formula,roll):0;
  const due:{hit:TerrainDamageContact;amount:number;critical:boolean}[]=[];
+ // Those it holds take their damage without a save; each amount is rolled once.
+ for(const name of tight?['Restrained','Grabbed'] as const:[]){
+  const held=gripped(working,grant,name),{formula,type}=tight![name];
+  if(!held.length)continue;
+  const amount=rollReviewedFormula(formula,roll);
+  for(const c of held)due.push({hit:{grantId:grant.id,sourceId:grant.sourceId,originId:grant.originId,recipientId:c.id,formula,damageType:type,cells:[],...(grant.sourceTraits?{sourceTraits:grant.sourceTraits}:{})},amount,critical:false});
+ }
  for(const hit of hits){
   const target=working.find(a=>a.id===hit.recipientId);
   if(!target||target.defeated||terrainContactImmune(target,hit))continue;

@@ -1,5 +1,5 @@
 /** When a penalty from a save ends, in the program's words. */
-const ending=until=>until.rounds?{value:until.rounds,unit:'round'}:until.turn==='origin-end'?{boundary:'end',owner:'origin',turn:'next'}:{boundary:'start',owner:'recipient',turn:'next'};
+const ending=until=>until.sustained?{kind:'maximum',value:until.sustained,unit:'round'}:until.rounds?{value:until.rounds,unit:'round'}:until.turn==='origin-end'?{boundary:'end',owner:'origin',turn:'next'}:{boundary:'start',owner:'recipient',turn:'next'};
 /** The primitive steps for the penalties one result of a save leaves behind.
  * What shares one amount and one end is one penalty. A weakness told by the
  * caster's level needs that level, which only an area met later knows.
