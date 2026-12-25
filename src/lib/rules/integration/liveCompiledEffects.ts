@@ -12,6 +12,7 @@ import {lightHandCount} from './illumination';
 import {grantCompiledTemporaryHp,grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
 import {THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
 import {isTimedBuffSource} from '../../compendium/compiledSpells';
+import {reactionSpellOf} from '../../compendium/reactionSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
 import {baseSpeedSelector,baseSpeedSelectors,grantedFactSelectors,isCompiledGrantedFactMember,isCompiledItemDefenseMember,DEXTERITY_CAP,UNARMORED_DEFENSE,landSpeedShareSelector,DARKVISION_GRANT,type GrantedMovement,removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,independentTimedPropertyGroup,isCompiledTimedPropertyMember,timedPropertySelectors,type TimedProperty,emptyCompiledEffects,validateCompiledEffect,chosenEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC} from '../effects/compiledEffects';
@@ -99,7 +100,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if(invalid)throw Error(invalid);
  // Recasting a reviewed simple timed buff replaces its prior application
  // rather than stacking it or rejecting a valid fresh cast.
- if((definition.source.kind==='item'||isTimedBuffSource(definition.source.id)||application.originId===application.recipientId&&definition.members.length===1&&isCompiledBaseSpeedMember(definition.members[0]))&&!application.appendApplication){
+ if((definition.source.kind==='item'||isTimedBuffSource(definition.source.id)||reactionSpellOf(definition.source.id)||application.originId===application.recipientId&&definition.members.length===1&&isCompiledBaseSpeedMember(definition.members[0]))&&!application.appendApplication){
   for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
  }
  const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,...(application.offTurn?{offTurn:true as const}:{}),clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',...(definition.duration.kind==='origin-start-or-elapsed'&&application.nowSeconds!==undefined?{nowSeconds:application.nowSeconds}:{turnCapOnly:true})}},application.appendApplication===true,application.independentPenalty===true);

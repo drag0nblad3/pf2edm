@@ -8,6 +8,7 @@ import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecu
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
 import {isBattleFormSpell} from '../rules/integration/battleFormState';
+import {reactionSpellOf} from './reactionSpells';
 import {isBasicTimedBuffSource} from './basicTimedBuffSpells';
 
 /** One thing a timed benefit gives, from a spell or an activated item. */
@@ -57,7 +58,7 @@ export function auraOf(sourceId:string|undefined){
 export const isTimedBuffSource=(sourceId:string|undefined):boolean=>benefitOf(sourceId)!==undefined||isBasicTimedBuffSource(sourceId);
 
 /** Any spell its compiled entry plays, so a saved copy marked manual is read again. */
-export const isPlayedFromEntry=(sourceId:string|undefined):boolean=>isTimedBuffSource(sourceId)||auraOf(sourceId)!==undefined||isBattleFormSpell({publishedSpellSourceId:sourceId});
+export const isPlayedFromEntry=(sourceId:string|undefined):boolean=>isTimedBuffSource(sourceId)||auraOf(sourceId)!==undefined||reactionSpellOf(sourceId)!==undefined||isBattleFormSpell({publishedSpellSourceId:sourceId});
 
 /** Whether another creature can receive this timed spell and its entry, not a primitive program, plays it. */
 export const isCompiledAllySpell=(sourceId:string|undefined):boolean=>!played.has(sourceId??'')&&benefitOf(sourceId)?.data.target==='creature';

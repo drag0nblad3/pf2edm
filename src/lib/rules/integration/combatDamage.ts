@@ -61,7 +61,7 @@ import { type DieRoller } from '../resolution/checks';
 const FORCE_BARRAGE='spells:gKKqvLohtrSJj3BM';
 import {settleDamageTriggeredHealing} from './damageTriggeredHealing';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
-import type {CombatDamageInput} from './combatDamageInput';
+import type {CombatDamageInput,ReactionResistance} from './combatDamageInput';
 import {wearsAway} from '../../compendium/compiledSpells';
 import {shortenCompiledEffect} from '../effects/compiledEffects';
 export type {CombatDamageInput} from './combatDamageInput';
@@ -96,6 +96,11 @@ export function definiteSettledDamageTypes(packets:readonly DamagePacket[],physi
   amounts.set(type,(amounts.get(type)??0)+p.amount);
  }
  return [...amounts].filter(([type,amount])=>Number.isSafeInteger(amount)&&amount>anyPrevention+(physicalDamage(type)?physicalPrevention:0)).map(([type])=>type);
+}
+/** A reaction's resistance to a whole effect also meets the persistent damage it leaves. */
+function lingeringResistance(given:readonly ReactionResistance[]|undefined,type:string):{persistentResistance?:number}{
+ const value=Math.max(0,...(given??[]).filter(r=>!r.initialOnly&&(r.type==='all'||canonicalDamageType(r.type)===canonicalDamageType(type))).map(r=>r.value));
+ return value?{persistentResistance:value}:{};
 }
 /** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
@@ -234,7 +239,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear'],'limited').length)grant(fear);
     }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.recoveryInteract===true&&origin?{persistentRecoveryInteract:'pending' as const,interactRecovery:'self' as const}:{}),...(p.ignoresResistance?{ignoresResistance:true as const}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
+      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.recoveryInteract===true&&origin?{persistentRecoveryInteract:'pending' as const,interactRecovery:'self' as const}:{}),...(p.ignoresResistance?{ignoresResistance:true as const}:{}),...lingeringResistance(extra?.reactionResistances,p.type),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
     }
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg))grant({name:'Prone'});
     if(c.id===targetId&&dmg>0&&constructArmorBreaks(target,newHp,extra?.criticalAttack===true||extra?.criticalAttack===undefined&&isCrit&&(extra?.strike===true||extra?.physicalAttack===true)))nextConditions=[...nextConditions,{name:'Broken Construct Armor'}];

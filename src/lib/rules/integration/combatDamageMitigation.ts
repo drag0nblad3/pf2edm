@@ -59,7 +59,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const skin=scopedSkinResistance(target,criticalHit);
   const energy=energyDefenses(target);
   const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>canonicalDamageType(c.damageType??'bleed'))??[]);
-  const persistentResistances=[...persistentTypes].flatMap(type=>{const value=Math.max(timedPersistentDamageResistance(target.conditions,type),wornPersistentResistance(target));return value?[{type,value}]:[];});
+  const persistentResistances=[...persistentTypes].flatMap(type=>{const value=Math.max(timedPersistentDamageResistance(target.conditions,type),wornPersistentResistance(target),...(extra?.persistentRecovery??[]).filter(c=>canonicalDamageType(c.damageType??'bleed')===type).map(c=>c.persistentResistance??0));return value?[{type,value}]:[];});
   const kineticAura=extra?.auraTileMap?kineticAuraDamageDefenses(prev,target,source,extra.damageSource,extra.auraTileMap,direct):{weaknesses:[],resistances:[]};
   const originTraits=direct?[...(source&&source.id!==target.id?source.traits??[]:[]),...(effectTraits??[])]:[];
   const originResistances=kineticistOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]);
@@ -80,6 +80,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     ...(marshalUndeadRes>0?[{type:'all',value:marshalUndeadRes}]:[]),
     ...(elementalTraitRes>0?[{type:'all',value:elementalTraitRes}]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
+    ...kept(extra?.reactionResistances?.map(({type,value})=>({type,value}))),
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[]),...kept(inner>0?[{type:'cold',value:inner}]:[])]};
   // A reaction's resistance to all damage of this event. Phase Familiar's familiar is also immune to precision.
   const phase=extra?.phaseFamiliarResistance??0;
