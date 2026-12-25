@@ -349,7 +349,7 @@ export function checkWeaknessAnswerEntry(entry:CompiledEntry,doc:SourceDoc,rando
  for(let trial=0;trial<trials;trial++){
   const way=['holy','plain','other creature'][trial%3],label=entry.sourceId+' #'+trial+' '+way+': ';
   try{
-   const cooling=spendAbilityResource(undefined,brute.id,key,{kind:'recharge',clock:'round',delay:{kind:'fixed',rounds:4}},{encounterId:'strikes',round:1});
+   const cooling=spendAbilityResource(undefined,brute.id,key,{kind:'recharge',clock:'round',delay:{kind:'fixed',rounds:4}},{encounterId:'strikes',round:1},4);
    const hurt={...brute,currentHp:400,maxHp:400,conditions:[],abilityResources:cooling,...(way==='other creature'?{monsterSaveRoot:{...brute.monsterSaveRoot!,parentId:'none'}}:{})} as unknown as Combatant,on=way==='holy';
    const hit=(c:Combatant)=>applyCombatDamage([c],{targetId:c.id,rawDamage:10,damageType:'spirit',extra:{magical:true,damageSource:{magical:true,...(way==='plain'?{}:{sanctification:expect.weakness})}}} as never,undefined,()=>1).state[0],after=hit(hurt),twice=hit(after);
    const has=(c:Combatant,n:string)=>c.conditions.filter(k=>k.name===n);
