@@ -7,6 +7,7 @@ import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {CHAMPION_DEITIES,catalogWeaponId,NATURAL_FAVORED} from '../progression/championDeity';
 import {DOMAIN_INITIAL_SPELLS} from '../progression/domainSpells';
+import {heldDomainsOf,splinteredDomain} from '../spellcasting/splinterFaith';
 import {isDniSpell} from '../../compendium/contentDni';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 
@@ -14,8 +15,8 @@ import inventory from '../../../data/compendium/owned-rule-inventory.json';
  * font, skill, favored weapon and sanctification are shared with champions.
  * Alternate domains and repeated Domain Initiate selections are separate. */
 const deity=(id:string)=>CHAMPION_DEITIES.find(d=>d.id===id);
-export function clericDomainOptions(deityId:string):{domain:string;spell:string}[]{
- return (deity(deityId)?.domains??[]).filter(d=>DOMAIN_INITIAL_SPELLS[d]).map(domain=>({domain,spell:DOMAIN_INITIAL_SPELLS[domain].name}));
+export function clericDomainOptions(deityId:string,sheet?:Pick<CharacterSheet,'feats'|'className'>):{domain:string;spell:string}[]{
+ return ((sheet&&heldDomainsOf(sheet,deityId)?.domains)??deity(deityId)?.domains??[]).filter(d=>DOMAIN_INITIAL_SPELLS[d]).map(domain=>({domain,spell:DOMAIN_INITIAL_SPELLS[domain].name}));
 }
 export function hasNativeDomainInitiate(sheet:CharacterSheet):boolean{
  return sheet.source==='builder'&&sheet.className==='Cleric'&&sheet.feats.some(f=>
@@ -28,11 +29,12 @@ export function hasNativeDomainInitiate(sheet:CharacterSheet):boolean{
 export function bindNativeClericDomain(sheet:CharacterSheet,deityId:string,choice:CharacterBuilderDraft['clericDomain']):CharacterSheet|undefined{
  if(!choice)return sheet;
  if(choice.deityId!==deityId||!hasNativeDomainInitiate(sheet))return;
- const selected=clericDomainOptions(deityId).find(o=>o.domain===choice.domain);
+ const selected=clericDomainOptions(deityId,sheet).find(o=>o.domain===choice.domain);
  if(!selected||!lookupCompendiumSpell(selected.spell)||sheet.focusSpells.length||sheet.focusPointsMax)return;
  const spell=resolveSpellEntry(selected.spell,1,'divine',sheet.level,true);
  if(!spell.isFocus||spell.ruleStatus==='custom')return;
- return {...sheet,focusSpells:[spell],focusPointsMax:1,focusPointsCurrent:1,
+ const lower=splinteredDomain(sheet,deityId,selected.domain);
+ return {...sheet,focusSpells:[lower?{...spell,focusRankLower:1 as const}:spell],focusPointsMax:1,focusPointsCurrent:1,
   specials:[...sheet.specials,'Domain: '+selected.domain]};
 }
 

@@ -1,4 +1,4 @@
-import type {CharacterSheet,ConditionInstance,DailyResources,SpellcasterProfile} from '../../types/pf2e';
+import type {CharacterSheet,Combatant,ConditionInstance,DailyResources,SpellcasterProfile} from '../../types/pf2e';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {sessionVitality,sessionDeathMaximum,sessionRecoveryDc,projectSessionVitality,planSessionRecoveryRound,settleSessionHealing} from '../rules/integration/sessionVitality';
 import {settleSheetDailyDying} from '../rules/integration/dailyOwnedResources';
@@ -15,6 +15,8 @@ import {exactConsumableUse,projectSessionConsumables} from './sessionConsumables
 import {oracleCurseHealingPenalty} from '../oracleClass';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../data/characterBuilder/versatileHeritages';
 import {buildCastOptions} from '../spellcasting';
+import {scrollCastOptions} from '../rules/spellcasting/scrollCasting';
+import {ownsScrollThaumaturgy,sheetItemActivators} from '../rules/spellcasting/itemActivators';
 import {lookupCompendiumSpell} from '../pf2eRulesCompendium';
 import {planCastExecution} from '../rules/integration/spellCastResources';
 import {rollSpellDisruption} from '../rules/integration/spellDisruption';
@@ -22,7 +24,7 @@ import {vitalSpellDice,vitalSpellMode,sorcerousPotency} from '../spellEffects';
 import {ancestrySourceFacts} from '../characterSourceFacts';
 
 type Conditions=Record<string,ConditionInstance[]>;
-export type EmergencyAction={actorId:string;targetId:string;kind:'first-aid'|'dose'|'stabilize'|'heal';itemId?:string;rank?:number};
+export type EmergencyAction={actorId:string;targetId:string;kind:'first-aid'|'dose'|'stabilize'|'heal'|'scroll';itemId?:string;rank?:number};
 type State={party:readonly CharacterSheet[];hp:Record<string,number>;conditions:Conditions;heroPoints:Record<string,number>;used:Record<string,string[]>;casters?:Record<string,SpellcasterProfile[]>;daily?:Record<string,DailyResources>};
 const canonical=(s:string)=>s.toLowerCase().replace(/[’']/g,"'").trim();
 const heldHands=(pc:CharacterSheet)=>ensureCharacterInventory(pc).filter(i=>i.carryState==='held').reduce((n,i)=>n+(i.hands??1),0);
@@ -82,6 +84,17 @@ function healOptions(actor:CharacterSheet,casters:SpellcasterProfile[]|undefined
  return buildCastOptions({...actor,spellcasters:casters,focusSpells:[]}).filter(o=>canonical(o.spell.name)==='heal').flatMap(o=>
   o.ranks.filter(r=>r.free>0).flatMap(r=>healPlan(actor,casters,o.key,r.rank)?[{key:o.key,rank:r.rank,font:o.preparedPool==='divine-font'}]:[]));
 }
+/** Scrolls of Heal this character can read and has a hand for. A thaumaturge reads one in its implement hand. */
+function healScrolls(actor:CharacterSheet,casters:SpellcasterProfile[]|undefined,stock:CharacterSheet['consumables']){
+ if(!canCastAid(actor))return [];
+ const readers=[...(casters??actor.spellcasters),...sheetItemActivators(actor)],inventory=ensureCharacterInventory(actor),physical=ordinaryCombatItems(actor),seen=new Set<string>();
+ return scrollCastOptions({...actor,spellcasters:readers,consumables:stock,carriedItems:physical}).flatMap(o=>{
+  const item=stock.find(i=>i.id===o.scrollItemId),links=physical.filter(i=>i.consumableId===item?.id),row=inventory.find(i=>i.id===links[0]?.id);
+  if(!item||seen.has(item.id)||canonical(o.spell.name)!=='heal'||o.spell.manualOnly||links.length!==1||links[0].initialContainerId||!row||
+     row.carryState!=='held'&&(!links[0].drawAllowed||heldHands(actor)>=2&&!ownsScrollThaumaturgy({...actor,side:'pc'} as unknown as Combatant)))return [];
+  seen.add(item.id);return [{item,option:o}];
+ });
+}
 export function emergencyOptions(s:State):{action:EmergencyAction;label:string}[]{
  const live=projectSessionParty(s.party,s.hp,s.conditions),patients=live.filter(p=>p.currentHp===0&&!p.persistentConditions?.some(c=>c.name==='Dead'));
  return live.filter(canAssist).flatMap(actor=>{
@@ -96,6 +109,7 @@ export function emergencyOptions(s:State):{action:EmergencyAction;label:string}[
    if(living(patient))for(const spell of healOptions(actor,s.casters?.[actor.id])){
     rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'heal',itemId:spell.key,rank:spell.rank},label:actor.name+' — Heal '+patient.name+' (rank '+spell.rank+(spell.font?', font':'')+')'});
    }
+   if(living(patient))for(const {item} of healScrolls(actor,s.casters?.[actor.id],stock))rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'scroll',itemId:item.id},label:actor.name+' — '+item.name+' on '+patient.name});
    if(living(patient)&&!patient.persistentConditions?.some(c=>c.name==='Sickened'))for(const item of stock){
     if(!isOrdinaryHealingConsumable(item)||item.infused||item.quickAlchemyExpiry||!Number.isSafeInteger(item.quantity)||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.quantity<=item.usedThisSession||stock.filter(i=>i.id===item.id).length!==1)continue;
     const links=physical.filter(i=>i.consumableId===item.id),link=links[0];
@@ -153,6 +167,15 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
     sorcerousPotency({...actor,side:'pc'},plan.option.kind,rank)-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
    after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});
    messages.push(actor.name+' casts rank '+rank+' Heal on '+target.name+' ('+(after.hp-before.hp)+' HP).');
+  }else if(action.kind==='scroll'){
+   const {item,option}=healScrolls(actor,casters[actor.id],projectSessionConsumables(actor.consumables,used[actor.id]??[])).find(h=>h.item.id===action.itemId)!,rank=option.spell.rank;
+   used[actor.id]=[...(used[actor.id]??[]),exactConsumableUse(item)];
+   if(!rollSpellDisruption({conditions:actor.persistentConditions??[]},option.spell,roll).success){
+    messages.push(actor.name+' — '+item.name+' disrupted and spent.');continue;
+   }
+   const amount=Math.max(0,rollReviewedFormula(vitalSpellDice({...actor,side:'pc'},'heal',rank),roll)+rank*8-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
+   after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});
+   messages.push(actor.name+' reads '+item.name+' for '+target.name+' ('+(after.hp-before.hp)+' HP).');
   }else{
    const item=projectSessionConsumables(actor.consumables,used[actor.id]??[]).find(i=>i.id===action.itemId)!;
    if(!isOrdinaryHealingConsumable(item))throw Error('Invalid emergency dose');
