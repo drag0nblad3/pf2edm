@@ -126,6 +126,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
  if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return applyL4DefensiveReactionPayment(state,change);
+ if(change.type==='strike.end-confusion')return state.map(c=>c.id===change.entityId?{...c,conditions:removeCondition(c.conditions,'Confused')}:c);
  if(change.type==='strike.lower-own-condition'){
   if(!state.some(c=>c.id===change.entityId&&c.conditions.some(k=>k.name===change.data.name&&(k.value??0)>0)))throw Error('Invalid condition reduction');
   return state.map(c=>c.id!==change.entityId?c:{...c,conditions:c.conditions.flatMap(k=>k.name!==change.data.name?[k]:(k.value??1)>1?[{...k,value:(k.value??1)-1}]:[])});

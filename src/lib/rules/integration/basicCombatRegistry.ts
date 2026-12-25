@@ -59,6 +59,7 @@ import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition
 import { runningReloadDefinition } from './runningReload';
 import { partingShotDefinition } from './partingShot';
 import { maneuverFlurryDefinition } from './maneuverFlurry';
+import { strikeIntoManeuverDefinitions } from './strikeIntoManeuver';
 import { moveActivityDefinitions } from './moveActivities';
 import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
 import { desperatePrayerDefinition } from './desperatePrayer';
@@ -313,6 +314,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(runningReloadDefinition);
  registry.registerAction(partingShotDefinition);
  registry.registerAction(maneuverFlurryDefinition);
+ for(const definition of strikeIntoManeuverDefinitions)registry.registerAction(definition);
  for(const definition of moveActivityDefinitions)registry.registerAction(definition);
  registry.registerAction(suddenChargeDefinition);
  registry.registerAction(authoredChargeDefinition);

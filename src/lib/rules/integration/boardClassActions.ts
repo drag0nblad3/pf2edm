@@ -3,6 +3,8 @@ import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellRow,bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
 import {CHANNEL_SMITE,channelSmiteDamage,channelSmiteSlots} from './vitalityRiders';
+import {strikeIntoManeuverIssue,strikeIntoManeuverRequest} from './strikeIntoManeuver';
+import {SLAM_DOWN} from './ordinaryAthleticsActions';
 import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
 import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
 import {curseboundProblem} from '../../oracleClass';
@@ -86,7 +88,6 @@ type StrikeOptions = {
       mapIncrement?: number;
       bonusPrecisionDice?: number;
       halfPrecisionOnFail?: boolean;
-      autoTripOnHit?: boolean;
       frightenOnHit?: boolean;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
       /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */
@@ -663,8 +664,14 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         return;
       }
       combined('Double Slice',melee.slice(0,2),2,true,true);
-    } else if (key === 'slam_down' && activeActionsRemaining >= 2 && meleeWpn) {
-      if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, autoTripOnHit: true, labelOverride: 'Slam Down' })&&flourish)markFlourish();
+    } else if (key === 'slam_down') {
+      const geometry=boardStrikeGeometry(),why=(w:WeaponAttack)=>strikeIntoManeuverIssue(storedCombatants,activeCombatant.id,SLAM_DOWN,target.id,w.id,geometry.strike);
+      const weapons=canPay(activeCombatant,2)?activeCombatant.weapons.filter(w=>!why(w)):[];
+      if(!weapons.length){setAdjNote('Slam Down: '+(canPay(activeCombatant,2)?activeCombatant.weapons.filter(w=>!w.isRanged).map(why).find(Boolean)??'it needs a melee weapon':'it takes 2 actions')+'.');setShowAdjudicate(true);return;}
+      const options=weapons.flatMap(w=>[{label:w.name+', then Trip if it deals damage',w,attempt:true},{label:w.name+' without the Trip',w,attempt:false}]);
+      const go=(o:(typeof options)[number])=>dispatchBoardTransaction(strikeIntoManeuverRequest('board:slam-down:'+(++pilotSequence.current),activeCombatant.id,SLAM_DOWN,target.id,o.w.id,o.attempt),geometry);
+      if(!setBoardChoice)go(options[0]);
+      else setBoardChoice({title:'Slam Down',text:'The Trip uses the same multiple attack penalty as the Strike. A critical failure knocks you prone.',options:options.map(o=>({label:o.label})),onPick:n=>go(options[n])});
     } else if (key === 'intimidating_strike' && canPay(activeCombatant,2) && meleeWpn) {
       dispatchBoardTransaction(intimidatingStrikeRequest('board:intimidating:'+(++pilotSequence.current),activeCombatant.id,target.id,meleeWpn.id),boardStrikeGeometry());
     } else if (key === 'hunt_prey' && activeActionsRemaining >= 1) {

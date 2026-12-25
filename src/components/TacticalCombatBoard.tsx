@@ -475,7 +475,6 @@ function useTacticalBoardController({
       mapIncrement?: number;
       bonusPrecisionDice?: number;
       halfPrecisionOnFail?: boolean;
-      autoTripOnHit?: boolean;
       frightenOnHit?: boolean;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
       /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */

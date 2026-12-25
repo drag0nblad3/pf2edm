@@ -17,8 +17,6 @@ import {
   CORE_FINISH_FEAT_SPECS,
   ownsCoreFinishFeat,
   farabellusFlipAcBonus,
-  inuredToAlchemyStageReduction,
-  settleKnockSenseHit,
   prayerTouchedWeaponBonus,
   undyingConvictionStatusBonus,
   inspiringResilienceBonus,
@@ -98,10 +96,7 @@ const fighter = actor({
 });
 assert.equal(farabellusFlipAcBonus(fighter), 2);
 assert.equal(farabellusFlipAcBonus({ ...fighter, reactionAvailable: false }), 0);
-assert.equal(inuredToAlchemyStageReduction(fighter, 'criticalSuccess', false), 3);
-assert.equal(inuredToAlchemyStageReduction(fighter, 'success', true), 1);
 const confusedAlly = actor({ id: 'a1', side: 'pc', conditions: [{ name: 'Confused' }] });
-assert.equal(hasCondition(settleKnockSenseHit([fighter, confusedAlly], 'pc1', 'a1')[1], 'Confused'), false);
 
 const oracle = actor({ className: 'Oracle', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.prayerTouchedWeapon), makeFeat(CORE_FINISH_FEAT_SPECS.tranceOfCelerity)] });
 assert.deepEqual(prayerTouchedWeaponBonus(oracle, true), { dice: '1d6', type: 'vitality' });

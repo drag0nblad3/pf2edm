@@ -221,7 +221,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  try{combatEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
  state=projectStrikeState(state,geometry.tileMap);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
- if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
+ if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||((a.side==='enemy')===(t.side==='enemy'))!==(strikeVariant(actionId)?.snapsAllyOut===true))return ['Invalid hostile target or weapon'];
  if(npcPocketGrip(a)&&!weaponHeld(a,w))return ['Draw the owned weapon before Striking'];
  {const interior=internalStrikeIssue(a,t,w);if(interior)return [interior];}
  {const ward=attackWardIssue(state,a.id,t.id,attackWardTurnId(geometry.round,geometry.turnOwnerId),true);if(ward)return [ward];}
@@ -285,7 +285,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
    'kobold',
    'Cringe'
  )))))return ['Defensive reaction window not migrated'];
- if((!geometry.defensiveWindows||mode!=='ordinary'||actionId!==STRIKE)&&t.side==='pc'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
+ if((!geometry.defensiveWindows||mode!=='ordinary'||actionId!==STRIKE)&&t.side==='pc'&&a.side==='enemy'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
  if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive&&![
    'horse_charge_bonus',
    'antelope_bleed',
@@ -727,6 +727,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}),id:rider.id,actionId:instance.actionId});
    }
+   {const variant=strikeVariant(instance.actionId),struck=working.find(c=>c.id===targetId);
+    if(variant?.snapsAllyOut&&struck&&struck.currentHp+struck.tempHp<target.currentHp+target.tempHp&&hasCondition(struck,'Confused')){
+     const rider:StateChange={id:instance.id+':variant:snaps-out',type:'strike.end-confusion',entityId:targetId,source:variant.source,data:{}};
+     working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+   }}
    {const variant=strikeVariant(instance.actionId);if(variant?.lowersOwn){
      const rider:StateChange={id:instance.id+':variant:lowers-own',type:'strike.lower-own-condition',entityId:attacker.id,source:variant.source,data:{name:variant.lowersOwn}};
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);

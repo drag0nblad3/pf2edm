@@ -127,20 +127,24 @@ const recoveryFeats=[
  {feat:'Wash Out',sourceId:'feats:lwzspz4dktZLgqlY',ancestry:'poppet',minimumLevel:1,kind:'poison'},
  {feat:'Inoculation Subroutine',sourceId:'feats:rp3mjgFXBVZYCleU',ancestry:'android',minimumLevel:5,kind:'disease'},
 ] as const;
+// Inured to Alchemy covers only poisons and drugs that come from alchemical items.
+const ownsInured=(p:Pick<AfflictionPartyMember,'level'|'feats'>)=>!!p.feats?.some(f=>f.category==='Class'&&f.level<=p.level&&p.level>=4&&
+ (f.publishedFeatSourceId?f.publishedFeatSourceId==='feats:gL7QZsSMldjwE6te':f.name.trim().toLowerCase()==='inured to alchemy'));
 /** Same recovery contribution for campaign and native combat owners; only
  * ongoing affliction saves consume this, never initial exposure. */
-export function enhancedAfflictionRecovery(p:Pick<AfflictionPartyMember,'level'|'feats'>&Partial<Pick<AfflictionPartyMember,'ancestry'|'heritage'>>,kind:AfflictionDefinition['kind']):'enhanced-poison'|'enhanced-disease'|undefined{
+export function enhancedAfflictionRecovery(p:Pick<AfflictionPartyMember,'level'|'feats'>&Partial<Pick<AfflictionPartyMember,'ancestry'|'heritage'>>,kind:AfflictionDefinition['kind'],definitionId=''):'enhanced-poison'|'enhanced-disease'|undefined{
  if(!(kind==='poison'||kind==='disease')||!Number.isSafeInteger(p.level)||p.level<1||p.level>20)return;
  if(ownsFastRecovery(p))return kind==='poison'?'enhanced-poison':'enhanced-disease';
+ if(kind==='poison'&&definitionId.startsWith('equipment:')&&ownsInured(p))return 'enhanced-poison';
  if(!p.ancestry||!p.heritage)return;
  if(kind==='poison'&&enhancedPoisonRecoveryHeritages.has(heritageSourceFacts(p.ancestry,p.heritage)?.id??''))return 'enhanced-poison';
  const acquired=recoveryFeats.some(r=>r.kind===kind&&ancestryIdentity(p.ancestry!)===r.ancestry&&
    (ownedFixedAncestrySource(p.feats??[],p.level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=r.minimumLevel);
  return acquired?(kind==='poison'?'enhanced-poison':'enhanced-disease'):undefined;
 }
-function enhancedRecoveryRecipient(recipientId:string,party:readonly AfflictionPartyMember[],kind:AfflictionDefinition['kind']){
+function enhancedRecoveryRecipient(recipientId:string,party:readonly AfflictionPartyMember[],kind:AfflictionDefinition['kind'],definitionId:string){
  const matches=party.filter(p=>!!p.id&&recipientId==='comb-pc-'+p.id);
- return matches.length===1?enhancedAfflictionRecovery(matches[0],kind):undefined;
+ return matches.length===1?enhancedAfflictionRecovery(matches[0],kind,definitionId):undefined;
 }
 export function planAfflictionBoundary(review:ReviewedAffliction,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,authoritativeParty:readonly AfflictionPartyMember[]=[],roll?:DieRoller):AfflictionBoundaryPlan{
  const {requiresSave}=prepare(review,command,groups);
@@ -152,7 +156,7 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
  const result=command.kind==='expose'?exposeAffliction(d,command.instanceId,command.nowSeconds,degree!,roll):
    command.kind==='repeat-poison'?repeatPoisonExposure(d,command.occurrence.lifecycle,degree!):
    advanceAffliction(d,command.occurrence.lifecycle,command.nowSeconds,degree,
-     enhancedRecoveryRecipient(recipientId,authoritativeParty,d.kind),roll);
+     enhancedRecoveryRecipient(recipientId,authoritativeParty,d.kind,d.id),roll);
  const held=previous?.afflictionGroupIds??{};
  const apply=result.applyStage===undefined?[]:stageIds(d,result.applyStage).map(e=>({...review.effects.find(b=>b.effectId===e)!})).filter(e=>e.lifetime!=='affliction-bound'||!held[e.effectId]);
  const added=result.state?apply.filter(e=>e.lifetime==='affliction-bound').map(e=>({effectId:e.effectId,groupId:JSON.stringify(['affliction-locked',result.state!.instanceId,e.effectId])})):[];

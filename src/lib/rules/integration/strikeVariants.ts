@@ -53,6 +53,8 @@ export interface StrikeVariant {
  lowersOwn?:ConditionInstance['name'];
  /** A hit offers a free Recall Knowledge about the target, with +2 on a critical hit. */
  recalls?:true;
+ /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
+ snapsAllyOut?:true;
  /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
  boardKey?:string;
 }

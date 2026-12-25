@@ -1,3 +1,4 @@
+import {hasCondition} from '../combat/conditionState';
 import {everstandGrip,isShieldAttachment} from '../../playerRules';
 import {MEGATON_STRIKE,WUKONG_EXTENSION,wieldedInnovation} from './inventorInnovation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
@@ -21,7 +22,7 @@ interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'|'snapsAllyOut'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -36,6 +37,9 @@ const formFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack,types:readonly string
  return !a.battleForm?'You must be in a battle form':!last?.hit||last.targetId!==t.id||!deals(used)?'Your last action must be a Strike that dealt '+types.join(' or ')+' damage to this creature':deals(w)?undefined:'Use an unarmed attack that deals '+types.join(' or ')+' damage';
 };
 const rows:readonly PublishedStrike[]=[
+ {id:'feats:gVXefUaMzg7S1vpm',name:'Knock Sense',cost:1,traits:['champion','fighter'],
+  rest:{snapsAllyOut:true,weapon:w=>has(w,'nonlethal')?w:{...w,traits:[...w.traits,'Nonlethal']}},
+  needs:(a,t)=>(a.side==='enemy')===(t.side==='enemy')&&hasCondition(t,'Confused')?undefined:'Knock Sense needs a confused ally'},
  {id:'feats:DGO6kyjw2bQG7dbY',name:'Incredible Aim',boardKey:'incredible_aim',cost:2,traits:['concentrate','fighter'],rest:{ignores:{concealed:true}},
   needs:(_a,_t,w)=>rangedWeapon(w)?undefined:'Incredible Aim is a ranged weapon Strike'},
  {id:'feats:Wn3DWAXo2TRxrhI6',name:"Sniper's Aim",boardKey:'snipers_aim',cost:2,traits:['concentrate','gunslinger'],rest:{ignores:{concealed:true},suppresses:['weapon:kickback']},

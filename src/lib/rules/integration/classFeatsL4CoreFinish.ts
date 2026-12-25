@@ -106,20 +106,6 @@ export function farabellusFlipAcBonus(actor: Combatant): number {
   return ownsCoreFinishFeat(actor, 'farabellusFlip') && actor.reactionAvailable ? 2 : 0;
 }
 
-export function inuredToAlchemyStageReduction(actor: Combatant, degree: DegreeOfSuccess, virulent: boolean): number {
-  if (!ownsCoreFinishFeat(actor, 'inuredToAlchemy')) return 0;
-  if (degree === 'criticalSuccess') return virulent ? 2 : 3;
-  if (degree === 'success') return virulent ? 1 : 2;
-  return 0;
-}
-
-export function settleKnockSenseHit(state: readonly Combatant[], actorId: string, allyId: string): Combatant[] {
-  const actor = state.find((c) => c.id === actorId);
-  const ally = state.find((c) => c.id === allyId);
-  if (!actor || !ally || ally.side !== actor.side || !hasCondition(ally, 'Confused') || !ownsCoreFinishFeat(actor, 'knockSense')) return [...state];
-  return state.map((c) => (c.id === allyId ? { ...c, conditions: c.conditions.filter((cond) => cond.name !== 'Confused') } : c));
-}
-
 export function prayerTouchedWeaponBonus(actor: Combatant, castNonCantripDivineLastAction: boolean): { dice: '1d6'; type: 'vitality' } | undefined {
   if (!castNonCantripDivineLastAction || !ownsCoreFinishFeat(actor, 'prayerTouchedWeapon')) return undefined;
   return { dice: '1d6', type: 'vitality' };

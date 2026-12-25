@@ -90,7 +90,6 @@ export function executeLegacyBoardStrike(ports:Ports,
       mapIncrement?: number;
       bonusPrecisionDice?: number;
       halfPrecisionOnFail?: boolean;
-      autoTripOnHit?: boolean;
       frightenOnHit?: boolean;
       firearmSpellstrike?:boolean;
       rangedSpellstrike?:boolean;
@@ -590,27 +589,6 @@ export function executeLegacyBoardStrike(ports:Ports,
         )
       );
       extraNote += ` Target is Frightened ${fVal}!`;
-    }
-    if (options?.autoTripOnHit) {
-      const ath = getEffectiveSkill(attacker,'athletics')+computeMAP(attacker.attacksThisTurn,weapon.traits);
-      spendActions(attacker.id,0,1);
-      const tripNat = rollD20();
-      const tripTotal = tripNat + ath;
-      const refDC = maneuverDefenseDC(target,'reflex','trip');
-      const tripDeg = evaluateDegreeOfSuccess(tripNat, tripTotal, refDC);
-      if (target.side === 'enemy') {
-        recordEnemySaveOrPercDeduction(target, 'reflex', tripNat, tripTotal, tripDeg, refDC);
-      }
-      if(tripDeg==='criticalSuccess')applyDamageToCombatant(target.id,rollDie(6),'bludgeoning',false,'Slam Down Trip');
-      if(tripDeg==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===attacker.id?applyCombatConditionGrants(c,[{name:'Prone'}]):c));
-      if (tripDeg === 'success' || tripDeg === 'criticalSuccess') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === target.id ? applyCombatConditionGrants(c,[{name:'Prone'}]) : c
-          )
-        );
-        extraNote += ` Slam Down Trips ${target.name} Prone!`;
-      }
     }
     const detailLine = `${rollBreakdown} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}${runeNotes.length ? ` (${runeNotes.join(', ')})` : ''}!${critSpecText}${extraNote}${acDeducedNote}`;
     showResultBanner({
