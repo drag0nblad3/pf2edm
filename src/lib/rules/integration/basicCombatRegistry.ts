@@ -56,7 +56,7 @@ import {suplexDefinition} from './wrestlerSuplex';
 import {scoutsChargeDefinition} from './scoutsCharge';
 import {underhandedAssaultDefinition} from './underhandedAssault';
 import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, defensiveAdvanceDefinition } from './suddenCharge';
-import { runningReloadDefinition } from './runningReload';
+import { runningReloadDefinition,touchAndGoDefinition } from './runningReload';
 import { partingShotDefinition } from './partingShot';
 import { maneuverFlurryDefinition } from './maneuverFlurry';
 import { moveActivityDefinitions } from './moveActivities';
@@ -313,6 +313,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  for(const definition of exemplarSparkDefinitions)registry.registerAction(definition);
  for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
  registry.registerAction(runningReloadDefinition);
+ registry.registerAction(touchAndGoDefinition);
  registry.registerAction(partingShotDefinition);
  registry.registerAction(maneuverFlurryDefinition);
  for(const definition of moveActivityDefinitions)registry.registerAction(definition);

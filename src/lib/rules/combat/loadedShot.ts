@@ -7,6 +7,8 @@ import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 export const RISKY_RELOAD='feats:BmAk6o14CutgnIOG' as const;
 export const ALCHEMICAL_SHOT='feats:Q1O4P1YIkCfeedHH' as const;
 export const INSTANT_BACKUP='feats:dC14a0DZqDBA9B8g';
+/** Changing a combination weapon between its ranged and melee forms. */
+export const SWITCH_FORM='basic:switch-form' as const;
 export const CLEAR_MISFIRE='basic:clear-misfire' as const;
 /** The Interact inside Alchemical Shot; never offered on its own. */
 export const POUR_BOMB='activity:pour-bomb' as const;

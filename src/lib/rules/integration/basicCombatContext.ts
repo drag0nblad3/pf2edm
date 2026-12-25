@@ -59,7 +59,7 @@ import {SUPLEX} from './wrestlerSuplex';
 import {SCOUTS_CHARGE} from './scoutsCharge';
 import {UNDERHANDED_ASSAULT} from './underhandedAssault';
 import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, DEFENSIVE_ADVANCE } from './suddenCharge';
-import {RUNNING_RELOAD} from './runningReload';
+import {reloadActivityIds} from './runningReload';
 import {PARTING_SHOT} from './partingShot';
 import {moveActivity} from './moveActivities';
 import {BRANDISHING_DRAW,interactStrikeIds} from './quickDraw';
@@ -314,7 +314,9 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if(d.id===RUNNING_RELOAD){
+    if(reloadActivityIds.includes(d.id)){
+      if(r.choices?.mode==='stay')facts['activity.mode']='stay';
+      if(typeof r.choices?.switchForm==='boolean')facts['activity.switchForm']=r.choices.switchForm;
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       if(r.choices?.mode==='step'||r.choices?.mode==='stride')facts['activity.mode']=r.choices.mode;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}

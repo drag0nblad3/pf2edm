@@ -6,6 +6,7 @@ import {equipWeapon,weaponHeld,weaponHands} from '../../playerEquipmentRules';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {manipulateThreats} from './manipulateReactionDriver';
 import type {GroundGeometry} from './groundMovement';
+import {isCombinationWeapon,switchWeaponForm} from '../traits/combinationWeapons';
 import type {NumericModifier} from '../resolution/modifiers';
 
 export const SPRING_THE_TRAP='actions:DFRLID6lIRw7CzOT';
@@ -32,19 +33,20 @@ type DeedOwner=Parameters<typeof ownsClassChoice>[0];
 const ownsDeed=(a:DeedOwner,id:string)=>!!choices[id]&&ownsClassChoice(a,{className:'Gunslinger',level:1,parentId:way,choiceId:choices[id],action:{id,cost:'free'}});
 /** One initiative deed: what may be drawn, and what the prompt says. */
 export interface InitiativeDeedProfile {key:string;id:string;label:string;summary:string;stealth?:boolean;
- weapon(w:WeaponAttack):boolean;/** An optional second draw. */second?(w:WeaponAttack):boolean}
+ weapon(w:WeaponAttack):boolean;/** An optional second draw. */second?(w:WeaponAttack):boolean;/** Also sets a combination weapon's form. */forms?:true}
 export const INITIATIVE_DEEDS:readonly InitiativeDeedProfile[]=[
  {key:'one-shot',id:ONE_SHOT,label:'One Shot, One Kill',stealth:true,weapon:firearm,summary:'Draw a firearm or crossbow. Your first successful Strike with it this encounter deals extra precision damage.'},
  {key:'living-fortification',id:LIVING_FORTIFICATION,label:'Living Fortification',weapon:firearm,summary:'Draw a firearm or crossbow and gain a circumstance bonus to AC until the end of your first turn: +1, or +2 if it has the parry trait.'},
  {key:'ten-paces',id:TEN_PACES,label:'Ten Paces',weapon:w=>firearm(w)&&oneHanded(w),summary:'Draw a one-handed firearm or crossbow.'},
  {key:'into-the-fray',id:INTO_THE_FRAY,label:'Into the Fray',weapon:w=>w.isRanged&&oneHanded(w),second:w=>!w.isRanged&&oneHanded(w),summary:'Draw a one-handed ranged weapon, then a one-handed melee weapon.'},
+ {key:'spring-the-trap',id:SPRING_THE_TRAP,label:'Spring the Trap',weapon:w=>!!w.otherForm||isCombinationWeapon(w.equipmentSourceId),forms:true,summary:'Draw a combination weapon and set it to its ranged or melee form.'},
 ];
-const SECOND='+';
+const SECOND='+',MELEE='+melee';
 /** The weapon choices a deed offers its owner before initiative is rolled. */
 export function initiativeDeedOptions(a:DeedOwner&Partial<Holder>,deed:InitiativeDeedProfile):{id:string;label:string}[]{
  if(!ownsDeed(a,deed.id))return [];
  const usable=(a.weapons??[]).filter(w=>!packed(a,w)&&weaponHands(w)>0);
- return usable.filter(w=>deed.weapon(w)).flatMap(w=>[{id:w.id,label:w.name},
+ return usable.filter(w=>deed.weapon(w)).flatMap(w=>deed.forms?[{id:w.id,label:w.name+' (ranged)'},{id:w.id+MELEE,label:w.name+' (melee)'}]:[{id:w.id,label:w.name},
   ...(deed.second?usable.filter(x=>x.id!==w.id&&deed.second!(x)).map(x=>({id:w.id+SECOND+x.id,label:w.name+' and '+x.name})):[])]);
 }
 /** The free Interact of the deed the player chose, with the weapon they chose.
@@ -57,7 +59,8 @@ export function settleInitiativeDeed(state:readonly Combatant[],a:Combatant,g:Gr
  if(deed.stealth&&a.initiativeStatistic!=='stealth')return held('Needs a Stealth roll for initiative.');
  if(combatActionRestrictions(a,{id:'interact',traits:['manipulate']}).length||actionDisruption(projectCombatConditions(a),{id:'interact',traits:['manipulate']}))return held('Cannot Interact now.');
  let actor=a;
- const drawn=choice.option.split(SECOND).map(id=>a.weapons.find(w=>w.id===id)!);
+ const inMelee=!!deed.forms&&choice.option.endsWith(MELEE);
+ const drawn=(inMelee?choice.option.slice(0,-MELEE.length):choice.option).split(SECOND).map(id=>a.weapons.find(w=>w.id===id)!);
  for(const w of drawn){
   if(weaponHeld(actor,w))continue;
   const hands=equipWeapon(actor,w,true);
@@ -66,6 +69,11 @@ export function settleInitiativeDeed(state:readonly Combatant[],a:Combatant,g:Gr
   actor={...actor,...hands};
  }
  const w=drawn[0],result={name:deed.label,weapon:drawn.map(x=>x.name).join(' and ')};
+ if(deed.forms&&drawn[0].isRanged===inMelee){
+  const form=switchWeaponForm(actor,drawn[0].id);
+  if(!form)return held('The weapon has no other form.');
+  actor={...actor,...form};
+ }
  if(deed.id!==ONE_SHOT&&deed.id!==LIVING_FORTIFICATION)return {...result,actor};
  const duration=deed.id===ONE_SHOT?{kind:'encounter' as const,encounterId:g.encounter.id}:{kind:'turns' as const,actorId:a.id,boundary:'end' as const,remaining:1};
  return {...result,actor:{...actor,sourceScopedEffects:replaceExclusiveScopedEffect(a.sourceScopedEffects??[],a.id,deed.id,{targetId:a.id,option:w.id,duration})}};
@@ -84,7 +92,7 @@ export function livingFortificationAC(a:Combatant):NumericModifier[]{
 }
 
 /** Initiative protection lasts through the owner's first turn. The optional
- * combination-weapon draw is independent and needs weapon-mode authority. */
+ * combination-weapon draw is a choice of its own (INITIATIVE_DEEDS). */
 export function grantSpringTheTrap(actor:Combatant):Combatant{
  if(actor.side!=='pc'||actor.defeated||actor.masterCombatantId||!owns(actor,SPRING_THE_TRAP))return actor;
  return {...actor,sourceScopedEffects:replaceExclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,SPRING_THE_TRAP,{targetId:actor.id,option:'first-turn-reaction-suppression',duration:{kind:'turns',actorId:actor.id,boundary:'end',remaining:1}})};

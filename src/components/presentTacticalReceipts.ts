@@ -16,8 +16,8 @@ import { presentSpellReceipt } from './presentSpellReceipt';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, DRINK_CHALICE } from '../lib/rules/integration/thaumaturgeActions';
 import { cellsForCombatant, defenseOverlayItemsFromEventData } from '../lib/rules/combat/attackVfx';
 import { SUDDEN_CHARGE } from '../lib/rules/integration/suddenCharge';
-import { RUNNING_RELOAD } from '../lib/rules/integration/runningReload';
-import {CLEAR_MISFIRE} from '../lib/rules/combat/loadedShot';
+import { RUNNING_RELOAD,TOUCH_AND_GO } from '../lib/rules/integration/runningReload';
+import {CLEAR_MISFIRE,SWITCH_FORM} from '../lib/rules/combat/loadedShot';
 import {ALCHEMICAL_SHOT,RISKY_RELOAD} from '../lib/rules/combat/loadedShot';
 import { QUICK_DRAW } from '../lib/rules/integration/quickDraw';
 import { CROSSBOW_ACE_COVER, CROSSBOW_ACE_DIVERSION } from '../lib/rules/integration/equipmentActions';
@@ -139,6 +139,11 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         if(move&&typeof move.fromX==='number'&&typeof move.fromY==='number'){playSfx('move');}
         pushLog({actorName:actor.name,side:actor.side,action:'Sudden Charge (2◆)',detail:receipt.status==='disrupted'?'Interrupted; completed movement retained.':'Charge ended at ('+actor.x+', '+actor.y+').'});
       }
+      else if(receipt.request.actionId===TOUCH_AND_GO){
+        const did=receipt.changes.flatMap(c=>c.type==='ground.move'?['Stepped']:c.type==='equipment.change'?[c.data.actionId===SWITCH_FORM?'changed form':'reloaded']:[]);
+        if(did.includes('Stepped'))playSfx('move');
+        pushLog({actorName:actor.name,side:actor.side,action:'Touch and Go (1◆)',detail:(did.join(', ')||'Nothing done')+(receipt.status==='disrupted'?'; then interrupted.':'.')});
+      }
       else if(receipt.request.actionId===RUNNING_RELOAD){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         const reload=receipt.changes.find(c=>c.type==='equipment.change');
@@ -153,9 +158,9 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const readied=receipt.changes.some(c=>c.type==='equipment.change'),risky=receipt.request.actionId===RISKY_RELOAD;
         pushLog({actorName:actor.name,side:actor.side,action:risky?'Risky Reload (1◆)':'Alchemical Shot (2◆)',detail:!readied?'Disrupted; actions spent.':risky?'Reloaded and made a Strike.':'Poured a bomb into the shot and made a Strike.'});
       }
-      else if([CLEAR_MISFIRE as string,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_ITEM,RELEASE_ITEM].includes(receipt.request.actionId)){
+      else if([CLEAR_MISFIRE as string,SWITCH_FORM,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_ITEM,RELEASE_ITEM].includes(receipt.request.actionId)){
         const change=receipt.changes.find(c=>c.type==='equipment.change');
-        const action=receipt.request.actionId===PICKUP_ITEM?'Pick Up Item (1◆)':receipt.request.actionId===RELEASE_ITEM?'Release Item (free)':receipt.request.actionId===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion + Reload)':receipt.request.actionId===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover + Reload)':receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':receipt.request.actionId==='basic:reload'?'Reload':receipt.request.actionId===CLEAR_MISFIRE?'Clear misfire (1◆)':receipt.request.actionId==='basic:grip-two'?'Two-hand grip (1◆)':receipt.request.actionId==='basic:grip-one'?'One-hand grip (1◆)':'Release grip (free)';
+        const action=receipt.request.actionId===PICKUP_ITEM?'Pick Up Item (1◆)':receipt.request.actionId===RELEASE_ITEM?'Release Item (free)':receipt.request.actionId===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion + Reload)':receipt.request.actionId===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover + Reload)':receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':receipt.request.actionId==='basic:reload'?'Reload':receipt.request.actionId===CLEAR_MISFIRE?'Clear misfire (1◆)':receipt.request.actionId===SWITCH_FORM?'Change weapon form (1◆)':receipt.request.actionId==='basic:grip-two'?'Two-hand grip (1◆)':receipt.request.actionId==='basic:grip-one'?'One-hand grip (1◆)':'Release grip (free)';
         if(receipt.request.actionId===CROSSBOW_ACE_DIVERSION){
           const diversion=receipt.events.find(e=>e.data.kind==='diversion');
           if(diversion)pushLog({actorName:actor.name,side:actor.side,action:'Create a Diversion',detail:diversion.data.disrupted===true?'Distracting words disrupted.':`Deception ${diversion.data.total} vs Perception DC ${diversion.data.dc}: ${diversion.data.success?'attention diverted; observed again before reload':'failed to distract'}. Target is alert to further attempts for 1 minute.`});

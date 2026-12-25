@@ -1,4 +1,5 @@
-import {CLEAR_MISFIRE,POUR_BOMB} from '../combat/loadedShot';
+import {CLEAR_MISFIRE,POUR_BOMB,SWITCH_FORM} from '../combat/loadedShot';
+import {switchWeaponForm} from '../traits/combinationWeapons';
 import {clearMisfire,pourBomb,pourBombIssue} from './weaponMisfire';
 import {gearAbsorbed} from './battleFormState';
 import {changeModularWeaponMode,modularPhysicalDamageTypes,type ModularDamageType} from '../../weaponEquipmentFacts';
@@ -53,7 +54,7 @@ const isReloadAction=(id:string)=>id===RELOADING_CASCADE||id==='basic:reload'||i
 const reloadCost=(id:string)=>id===ENEMY_RELOAD_TWO||id===POUR_BOMB?2:1;
 export const modularModeActionIds=modularPhysicalDamageTypes.map(t=>`basic:modular-${t}` as const);
 const modularMode=(id:string):ModularDamageType|undefined=>modularPhysicalDamageTypes.find(t=>id===`basic:modular-${t}`);
-export const equipmentActionIds=[...modularModeActionIds,RELOADING_CASCADE,CLEAR_PATH,THOUGHTFUL_RELOAD,RACONTEUR_DEMORALIZE,COVERED_RELOAD,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,ENEMY_REGRIP,'basic:grip-two','basic:grip-one','basic:release-grip',TWISTING_TREE_REGRIP,PICKUP_PHYSICAL,PICKUP_ITEM,RELEASE_ITEM,CLEAR_MISFIRE,POUR_BOMB] as const;
+export const equipmentActionIds=[SWITCH_FORM,...modularModeActionIds,RELOADING_CASCADE,CLEAR_PATH,THOUGHTFUL_RELOAD,RACONTEUR_DEMORALIZE,COVERED_RELOAD,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,ENEMY_REGRIP,'basic:grip-two','basic:grip-one','basic:release-grip',TWISTING_TREE_REGRIP,PICKUP_PHYSICAL,PICKUP_ITEM,RELEASE_ITEM,CLEAR_MISFIRE,POUR_BOMB] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
 /** AI planning shares the native admission gate, rather than repeatedly
  * proposing an unloaded weapon that cannot be legally readied. */
@@ -70,7 +71,7 @@ export function raconteurObservers(selection:Extract<EquipmentSelection,{kind:'w
  if(selection.diversionTargetIds!==undefined)return selection.diversionTargetId===undefined&&Array.isArray(selection.diversionTargetIds)&&selection.diversionTargetIds.every(id=>typeof id==='string'&&id.length>0)?selection.diversionTargetIds:[];
  return selection.diversionTargetId?[selection.diversionTargetId]:[];
 }
-const label=(id:EquipmentActionId)=>id===CLEAR_MISFIRE?'Clear Misfire':id===POUR_BOMB?'Pour Bomb':modularMode(id)?'Change modular weapon to '+modularMode(id):id===PICKUP_ITEM?'Pick Up Item':id===RELEASE_ITEM?'Release Item':id===TWISTING_TREE_REGRIP?'Twisting Tree: Regrip':id===RELOADING_CASCADE?'Reloading Cascade':id===CLEAR_PATH?'Clear a Path':id===THOUGHTFUL_RELOAD?'Thoughtful Reload':id===RACONTEUR_DEMORALIZE?"Raconteur's Reload":id===COVERED_RELOAD?'Covered Reload':id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL||id===ENEMY_REGRIP?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
+const label=(id:EquipmentActionId)=>id===CLEAR_MISFIRE?'Clear Misfire':id===POUR_BOMB?'Pour Bomb':id===SWITCH_FORM?'Switch Weapon Form':modularMode(id)?'Change modular weapon to '+modularMode(id):id===PICKUP_ITEM?'Pick Up Item':id===RELEASE_ITEM?'Release Item':id===TWISTING_TREE_REGRIP?'Twisting Tree: Regrip':id===RELOADING_CASCADE?'Reloading Cascade':id===CLEAR_PATH?'Clear a Path':id===THOUGHTFUL_RELOAD?'Thoughtful Reload':id===RACONTEUR_DEMORALIZE?"Raconteur's Reload":id===COVERED_RELOAD?'Covered Reload':id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL||id===ENEMY_REGRIP?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id===TWISTING_TREE_REGRIP||id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
 export const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip'||id===RELEASE_ITEM;
 function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefined,id:EquipmentActionId){
@@ -155,6 +156,8 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  else if(selection.kind!=='item'&&!actor.heldWeaponHands&&!(actor.side==='enemy'&&isReloadAction(id)&&weapon?.reload===reloadCost(id)&&!publishedReloadEquipmentOwner(actor)))return id==='basic:reload'&&weapon&&weapon.isRanged&&weapon.loaded===false&&weapon.reload>0?{route:'legacy',reason:'Legacy save without explicit hand state'}:{route:'rejected',reason:'Explicit held equipment state is required'};
  if(id===CLEAR_MISFIRE){
    if(!clearMisfire(actor,weapon))return {route:'rejected',reason:'Requires a held weapon that has misfired'};
+ }else if(id===SWITCH_FORM){
+   if(!weapon||!switchWeaponForm(actor,weapon.id))return {route:'rejected',reason:'Requires a wielded combination weapon'};
  }else if(id===POUR_BOMB){
    const issue=pourBombIssue(actor,weapon,requested.kind==='weapon'?requested.bombId:undefined);if(issue)return {route:'rejected',reason:issue};
  }else if(modularMode(id)){
@@ -218,6 +221,10 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(id===CLEAR_MISFIRE){
    const cleared=clearMisfire(actor,weapon);if(!cleared)throw Error('No misfire to clear');
    return state.map(c=>c.id===actor.id?cleared:c);
+ }
+ if(id===SWITCH_FORM){
+   const next=weapon&&switchWeaponForm(actor,weapon.id);if(!next)throw Error('No combination weapon to change');
+   return refreshEidolonWeaponLinks(state.map(c=>c.id===actor.id?withoutLapsedParries({...c,...next}):c));
  }
  if(id===POUR_BOMB){
    if(!weapon||typeof change.data.bombId!=='string')throw Error('Invalid bomb selection');
