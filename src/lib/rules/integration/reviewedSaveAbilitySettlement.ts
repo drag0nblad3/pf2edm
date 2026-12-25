@@ -43,7 +43,15 @@ export function resolveAbilitySave(state:readonly Combatant[],d:SaveAbility,orig
  // A spell is measured by twice its rank, anything else by the level of its creature.
  return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>(isEnemySaveSpell(d)?effectiveSpellRank(d.nativeAbility.spell,origin.level)*2:origin.level)?[{source:'trait:incapacitation',shift:1}]:[])};
 }
-export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
+/** The outcomes with what a failure adds for creatures of one kind. */
+function outcomesAgainst(d:SaveAbility,target:Combatant|undefined):SaveAbility{
+ const own=!isOwnedSaveAbility(d)&&!isEnemySaveSpell(d)?d.onlyAgainst:undefined;
+ if(!own||!target?.traits?.some(t=>t.toLowerCase()===own.trait)||explicitEffectTraitImmunities(target,own.traits).length)return d;
+ const more=(o:typeof d.outcomes.failure)=>({...o,conditions:[...o.conditions,...own.conditions]});
+ return {...d,outcomes:{...d.outcomes,failure:more(d.outcomes.failure),criticalFailure:more(d.outcomes.criticalFailure)}} as SaveAbility;
+}
+export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],given:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
+ const d=outcomesAgainst(given,state.find(a=>a.id===targetId));
  if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};
  // Only the result this creature got rolls anything.
  const settled=settleOutcomeDurations({...settleOutcomeDurations(d.outcomes,()=>1),[degree]:d.outcomes[degree]},roll);

@@ -22,6 +22,7 @@ export type ConditionName =
   /** Granted by a stage of an affliction. */
   | 'Speed Penalty'
   | 'No Reactions'
+  | 'Recovery Penalty'
   | 'Disease Inoculation'
   | 'Distracting Feint'
   | 'Intercepting Attack'
@@ -301,6 +302,8 @@ export interface ConditionInstance {
   endsWhenHealed?: true;
   /** Extra persistent bleed damage each time, and a harder flat check to end it. */
   bleedWeakness?: number;
+  /** Added to the DC of the flat check that ends persistent bleed damage. */
+  bleedRecoveryIncrease?: number;
   /** The printed type of an Escape-bound Speed penalty; circumstance when absent. */
   speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */

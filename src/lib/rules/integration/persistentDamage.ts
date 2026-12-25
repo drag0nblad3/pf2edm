@@ -69,7 +69,7 @@ export function planPersistentDamageBatch(conditions:readonly ConditionInstance[
  return ticks.map(t=>({type:t.damageType,rawDamage:weakened(conditions,t.damageType,scaled(selected[Number(t.effectId)],t.amount)),condition:selected[Number(t.effectId)],formula:selected[Number(t.effectId)].damageFormula!}));
 }
 export function persistentRecoveryDC(actor:Combatant|undefined,type:string,assisted=false){
- return unweakenedRecoveryDC(actor,type,assisted)+(actor&&bleedWeakness(actor.conditions,type)?2:0);
+ return unweakenedRecoveryDC(actor,type,assisted)+(actor&&bleedWeakness(actor.conditions,type)?2:0)+(actor&&type==='bleed'?Math.max(0,...actor.conditions.map(c=>c.bleedRecoveryIncrease??0)):0);
 }
 function unweakenedRecoveryDC(actor:Combatant|undefined,type:string,assisted:boolean){
  const worn=actor&&wornPersistentRecoveryDC(actor,type,assisted);

@@ -181,6 +181,8 @@ export type AfflictionStageOperation=
  /** Unconsciousness also knocks prone, which outlasts it. */
  | {effectId:string;kind:'condition';conditionId:string;name:'Prone';value?:never;lasting:true}
  | {effectId:string;kind:'condition';conditionId:string;name:'No Reactions';value?:never;lasting?:never}
+ /** Added to the DC of the flat check that ends persistent bleed damage. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Recovery Penalty';bleedDC:number;value?:never;lasting?:never}
  /** A status penalty in feet. */
  | {effectId:string;kind:'condition';conditionId:string;name:'Speed Penalty';feet:number;speeds:'all'|'land';value?:never;lasting?:never}
  | {effectId:string;kind:'death'};
@@ -202,7 +204,7 @@ export function bindAfflictionStageOperations(review:ReviewedAfflictionOperation
   const o=byId.get(e.effectId);
   if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||!damageTypes.includes(o.damageType)||!isReviewedAmountFormula(o.formula))||
     o.kind==='condition'&&o.lasting&&(e.lifetime!=='independent'||!id(o.conditionId)||(o.name==='Prone'?o.value!==undefined:!lastingConditions.includes(o.name)||!validSpellOutcomeCondition({name:o.name,value:o.value})))||
-    o.kind==='condition'&&!o.lasting&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused','No Reactions','Speed Penalty'].includes(o.name)||(o.name==='Speed Penalty'?o.value!==undefined||![5,10,15,20,25,30].includes(o.feet)||!['all','land'].includes(o.speeds):['No Reactions','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+    o.kind==='condition'&&!o.lasting&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused','No Reactions','Speed Penalty','Recovery Penalty'].includes(o.name)||(o.name==='Recovery Penalty'?o.value!==undefined||!positive(o.bleedDC)||o.bleedDC>9:o.name==='Speed Penalty'?o.value!==undefined||![5,10,15,20,25,30].includes(o.feet)||!['all','land'].includes(o.speeds):['No Reactions','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
     o.kind==='death'&&(e.lifetime!=='instant'||!review.definition.stages.some(s=>s.terminal&&s.effectIds.includes(e.effectId))||review.definition.stages.some(s=>!s.terminal&&s.effectIds.includes(e.effectId)))||
     !['damage','condition','death'].includes(o.kind))throw Error('Unsupported affliction operation binding');
  }
