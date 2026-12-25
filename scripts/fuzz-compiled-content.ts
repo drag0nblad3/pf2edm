@@ -105,8 +105,10 @@ export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
   if(spent('actions')!==(use?.actions??(doc.type==='spell'?parseInt(system.time?.value):kind==='action'?system.actions?.value??0:0)))fail('action cost differs from the source');
   for(const c of action.costs)if(!['actions','reaction'].includes(c.resource)&&!pools.has(c.resource))fail('cost names a missing pool '+c.resource);
   for(const pool of entry.resources)if((use||pool.id.endsWith('/frequency'))&&spent(pool.id)!==1)fail('limited use is not debited');
+  // A trait gained by a choice that the text leaves open is named in the text's own list of choices.
+  const gains=(action.effects[0]?.data.gains??[]) as string[],listed=gains.every(t=>String(system.description?.value).toLowerCase().includes('<strong>'+t+'</strong>'));
   const traits=(action.traits.action??[]).map(t=>t.id);
-  if(JSON.stringify(traits)!==JSON.stringify([...new Set<string>([...system.traits?.value??[],...use?.traits??[]])].sort()))fail('traits differ from the source');
+  if(!listed||JSON.stringify(traits)!==JSON.stringify([...new Set<string>([...system.traits?.value??[],...use?.traits??[],...gains])].sort()))fail('traits differ from the source');
   const earlier=new Set<string>();
   for(const effect of action.effects){
    if(effect.when&&!earlier.has(effect.when.effectId))fail('effect depends on one that has not run');
