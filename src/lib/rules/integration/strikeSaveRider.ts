@@ -53,7 +53,7 @@ function outcomeState(state:readonly Combatant[],a:Combatant,t:Combatant,row:Str
  if(penalty){
   if(degree!=='failure'&&degree!=='criticalFailure')return [...state];
   if(typeof now!=='number'||!Number.isSafeInteger(now)||now<0)throw Error('Missing daily penalty clock');
-  const prior=t.conditions.find(c=>c.name===penalty.condition);
+  const prior=t.conditions.find(c=>c.name===penalty.condition&&c.sourceId===row.item);
   const live=prior&&recoverDailyPenalty(prior,now);
   if(live?.value===penalty.maximum)return [...state];
   const curse={name:penalty.condition,sourceId:row.item,applicationId,persistsAcrossEncounters:true as const,

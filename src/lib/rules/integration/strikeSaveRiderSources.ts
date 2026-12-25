@@ -14,7 +14,7 @@ export interface StrikeSaveRiderRow {
  weaponIds:readonly string[];save:SaveKey;dc:number;outcomes?:Readonly<Record<DegreeOfSuccess,SpellSaveOutcome>>;
  /** Omitted: any hit. */
  on?:'damage'|'critical';living?:true;
- failurePenalty?:{condition:'Loathsome Bite';maximum:number};
+ failurePenalty?:{condition:'Loathsome Bite'|'Clumsy'|'Enfeebled'|'Stupefied'|'Drained';maximum:number};
 }
 type Compact={id:string;level:number;abilities:readonly {name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string}[];
  strikes:readonly {id:string;isRanged:boolean;attackEffects:readonly string[]}[]};
@@ -36,7 +36,7 @@ let cache:Map<string,StrikeSaveRiderRow>|undefined;
 const active=()=>cache??=new Map([...reviewed,...readRows()].filter(row=>{
  const source=lookupCreature(row.root);
  if(!source||source.level!==row.level||(row.failurePenalty
-    ?row.outcomes!==undefined||row.failurePenalty.condition!=='Loathsome Bite'||row.failurePenalty.maximum!==3
+    ?row.outcomes!==undefined||!Number.isInteger(row.failurePenalty.maximum)||row.failurePenalty.maximum<2||row.failurePenalty.maximum>4
     :validateExplicitSaveOutcomes(row.outcomes))||!['fortitude','reflex','will'].includes(row.save)||!Number.isSafeInteger(row.dc))return false;
  const abilities=source.abilities.filter(a=>a.name===row.name);
  const strikes=source.strikes.filter(s=>s.attackEffects.includes(row.slug));
