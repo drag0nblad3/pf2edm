@@ -1,4 +1,8 @@
 import {STRIKE_MARK_SPENT,spendStrikeMarks} from './strikeTargetMarks';
+import {WOUNDED_RAGE_CHANGE,applyWoundedRage} from './rage';
+import {STRIKE_MISFIRE,applyMisfire,applyBackup} from './weaponMisfire';
+import {CRACK_SHOT} from '../combat/loadedShot';
+import {ATTACK_AID,applyAttackAid} from './attackAid';
 import {spendEsotericWarden} from './priorityClassDefenses';
 import {spendNextAttackHelp} from '../combat/nextAttack';
 import {applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
@@ -18,6 +22,7 @@ import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege
 import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedWeaponActivation';
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
 import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
+import {STRIKE_HIT_PUSH,applyHitPush} from './strikeHitPush';
 import {CRITICAL_PUSH,CRITICAL_AXE,applyCriticalFollowupChange} from './criticalSpecializationFollowups';
 import {PRESS_MOVE,applyPressMoveChange} from './strikePressMovement';
 import {AGGRESSIVE_BLOCK,applyAggressiveBlock} from './aggressiveBlock';
@@ -30,6 +35,7 @@ import {FINISHER_SPENT,FINISHER_AFTERMATH,RETREAT_STEP,applyFinisherSpent,applyF
 import {AMPED_GUIDANCE_PAYMENT,applyAmpedGuidancePayment} from './ampedGuidance';
 import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './guardiansDeflection';
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
+import {INTERPOSE_PAYMENT,applyInterposePayment} from './interpose';
 import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
 import {PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
 import {payReactiveDismissal} from './eidolonActions';
@@ -40,6 +46,7 @@ import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {spendGrindylowExtraReaction} from './grindylowReaction';
 import {settleMetalContact} from './metalJunctionContact';
 import {SPIRIT_SHIELD_DAMAGE,applySpiritShieldDamage} from './spiritShieldRetaliation';
+import {CRITICAL_RECOIL,applyCriticalRecoil} from './criticalRecoil';
 import {STRIKE_CONTACT_RETALIATION,applyStrikeContactRetaliation} from './strikeContactRetaliation';
 import {applySubmergedAirLoss} from './aquaticBreath';
 import {payLifelink} from './damageReactionEligibility';
@@ -127,6 +134,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===GUARDIANS_DEFLECTION_PAYMENT)return applyGuardiansDeflectionPayment(state,change);
  if(change.type===UNEXPECTED_SHIFT_PAYMENT)return applyUnexpectedShiftPayment(state,change);
  if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
+ if(change.type===INTERPOSE_PAYMENT)return applyInterposePayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
  if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return change.data.key==='reactiveDismissal'?payReactiveDismissal(state,change.entityId,geometry?.turnOwnerId):applyL4DefensiveReactionPayment(state,change);
  if(change.type==='strike.end-confusion')return state.map(c=>c.id===change.entityId?{...c,conditions:removeCondition(c.conditions,'Confused')}:c);
@@ -139,6 +147,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===FLASHY_DODGE_PANACHE)return applyFlashyDodgePanache(state,change);
  if(change.type===EXTRAVAGANT_PARRY_PANACHE)return applyExtravagantParryPanache(state,change);
  if(change.type===AFFIXED_WEAPON_ACTIVATION){if(!geometry)throw Error('Missing affixed activation geometry');return applyAffixedWeaponActivation(state,change,geometry);}
+ if(change.type===STRIKE_HIT_PUSH)return applyHitPush(state,change,geometry);
  if(change.type===TIGER_PUSH){if(!geometry)throw Error('Missing Tiger Slash geometry');return applyTigerPush(state,change,geometry);}
  if(change.type===AGGRESSIVE_BLOCK){if(!geometry)throw Error('Missing Aggressive Block geometry');return applyAggressiveBlock(state,change,geometry);}
  if(change.type===PRESS_MOVE){if(!geometry)throw Error('Missing press movement geometry');return applyPressMoveChange(state,change,geometry);}
@@ -146,6 +155,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===MONK_SKILL_PRELUDE)return applyMonkPrelude(state,change);
  if(change.type===INNER_FIRE_CONTACT){if(!geometry)throw Error('Missing Inner Fire geometry');return applyInnerFireStrike(state,change,geometry);}
  if(change.type===SPIRIT_SHIELD_DAMAGE){if(!geometry)throw Error('Missing spirit shield geometry');return applySpiritShieldDamage(state,change,geometry);}
+ if(change.type===CRITICAL_RECOIL)return applyCriticalRecoil(state,change);
  if(change.type===STRIKE_CONTACT_RETALIATION){if(!geometry)throw Error('Missing contact retaliation geometry');return applyStrikeContactRetaliation(state,change,geometry);}
  if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);
  if(change.type===CLEVER_GAMBIT_CHANGE){if(!geometry)throw Error('Missing Clever Gambit geometry');return applyCleverGambitChange(state,change,geometry);}
@@ -216,6 +226,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    }
    return state.map(c=>c.id===a.id?spendCombatReaction(c,{id:'strike',traits:['attack']}):c);
  }
+ if(change.type===STRIKE_MISFIRE)return applyMisfire(state,change,geometry);
+ if(change.type===WOUNDED_RAGE_CHANGE)return applyWoundedRage(state,change,geometry?.nowSeconds);
+ if(change.type==='strike.instant-backup')return applyBackup(state,change);
+ if(change.type===ATTACK_AID)return applyAttackAid(state,change);
  if(change.type==='strike.turn-source-use'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.turnSourceUses?.includes(change.source.id))throw Error('Already used this turn');
@@ -299,10 +313,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   }
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
-     conditions:consumeWhispersOfWeakness((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.targetId)),
+     conditions:consumeWhispersOfWeakness(((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))).filter(k=>k.name!==CRACK_SHOT||k.weaponId!==d.weaponId),String(d.targetId)),
      lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
-     weapons:d.reload===true?c.weapons.map(w=>w.id===d.weaponId?{...w,loaded:false}:w):c.weapons,
+     weapons:c.weapons.map(w=>{if(w.id!==d.weaponId||d.reload!==true&&!w.bombMix)return w;const {bombMix:_fired,...rest}=w;return d.reload===true?{...rest,loaded:false}:rest;}),
    }:c);
  }
  if(change.type==='strike.attempt'){

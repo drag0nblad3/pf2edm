@@ -1,8 +1,11 @@
 import {isDismissing} from '../combat/eidolonTether';
+import {markSplit} from './creatureSplit';
+import {answerWeakness} from './weaknessAnswer';
 import {rollFormula} from '../../pf2eRules';
 import {wakeFromAffliction} from './afflictionSleep';
 import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
 import {timberInterception,settleTimberInterception} from './timberSentinelStock';
+import {igniteGround} from './ignitingGround';
 import {triggerPyrophobia} from './monsterPyrophobia';
 import {lifelinkOwner} from './damageReactionEligibility';
 import {reconcileTrance} from './spiritTrance';
@@ -56,6 +59,7 @@ import { type DieRoller } from '../resolution/checks';
 
 const FORCE_BARRAGE='spells:gKKqvLohtrSJj3BM';
 import {settleDamageTriggeredHealing} from './damageTriggeredHealing';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import type {CombatDamageInput} from './combatDamageInput';
 export type {CombatDamageInput} from './combatDamageInput';
 /** Supplied by the trusted action owner, never by a user damage request. */
@@ -96,7 +100,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
 }
 /** Every damaged creature, transfers included, starts an oil that was waiting. */
 function settleDamage(...args:Parameters<typeof settleDamagePacket>):DamageTransition{
- const settled=settleDamagePacket(...args),id=args[1].targetId;
+ const settled=answerWeakness(args[0],args[1],markSplit(args[0],args[1],settleDamagePacket(...args))),id=args[1].targetId;
  const spent=settled.wardSpent,result=spent?{...settled,state:settled.state.map(c=>c.id===id?{...c,conditions:endCoatingWard(c.conditions)}:c)}:settled;
  return result.damage>0?{...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(c,args[2]):c)}:result;
 }
@@ -298,6 +302,22 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   const shifted=newlyKnockedOutPcId?shiftKnockedOutInitiative(updatedList,newlyKnockedOutPcId,turnOwnerId):{state:updatedList};
   updatedList=shifted.state;
   let initiativeShift:DamageTransition['initiativeShift']='shift' in shifted?shifted.shift:undefined;
+  // Surging Focus (L8 Cleric, feats:MRxQDZFNPpUKC0CL, 1/day): when an ally falls to 0 HP, regain 1 Focus Point.
+  const fellToZero=updatedList.filter(after=>{
+    const before=prev.find(b=>b.id===after.id);
+    return !!before&&before.currentHp>0&&after.currentHp===0;
+  });
+  if(fellToZero.length){
+    const SURGING_FOCUS_ID='feats:MRxQDZFNPpUKC0CL';
+    updatedList=updatedList.map(c=>{
+      if(c.defeated||c.currentHp<=0||hasCondition(c,'Unconscious')||hasCondition(c,'Blinded'))return c;
+      if(!fellToZero.some(f=>f.id!==c.id&&f.side===c.side))return c;
+      const max=c.focusPointsMax??0,cur=c.focusPointsCurrent??0;
+      if(max<=0||cur>=max||c.daily?.actionReadyAt?.[SURGING_FOCUS_ID]!==undefined)return c;
+      if(!ownsPublishedFeat(c,SURGING_FOCUS_ID,['Class']))return c;
+      return {...c,focusPointsCurrent:Math.min(max,cur+1),daily:{...c.daily,actionReadyAt:{...c.daily?.actionReadyAt,[SURGING_FOCUS_ID]:Number.MAX_SAFE_INTEGER}}};
+    });
+  }
 
   // Record observed damage, HP bounds and triggered IWR.
   if (target.side === 'enemy') {
@@ -355,7 +375,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
  // Transferred damage does not establish a typed hit on the original recipient.
  const settledDamageTypes=settledDamage>0&&!link&&!transferred&&!unmitigatedTransfer
   ?definiteSettledDamageTypes(result.mitigatedPackets,magicHardness===undefined?(blocked?.prevented??0):0,(magicHardness!==undefined?(blocked?.prevented??0):0)+(sacrifice?.amount??0)):[];
- if(settledDamageTypes.includes('fire'))updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c,extra?.nowSeconds):c);
+ if(settledDamageTypes.includes('fire'))updatedList=igniteGround(updatedList.map(c=>c.id===targetId?triggerPyrophobia(c,extra?.nowSeconds):c),targetId,extra?.nowSeconds);
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }

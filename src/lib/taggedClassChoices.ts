@@ -1,3 +1,4 @@
+import {L4_CLASS_FEAT_ACTION_SPECS,l4ActionFeatId} from './rules/integration/l4ClassFeatActionSpecs';
 import {OFFENSIVE_BOOST,offensiveBoostChoices} from './rules/integration/inventorOffensiveBoost';
 import {constructChoiceOptions,constructBreakthroughOptions,constructRevolutionOptions,REVOLUTIONARY_INNOVATION,BREAKTHROUGH_INNOVATION,CONSTRUCT_INNOVATION} from './rules/integration/constructCompanion';
 import {weaponModificationChoices,weaponProgressionChoices} from './rules/integration/inventorInnovation';
@@ -56,6 +57,7 @@ const groups:Group[]=[
    animistPractice('NRQOorKeZ310FXuk','Seer',animistFeat('0CjMvMLW6kL1TO6e','Apparition Sense','passive',['animist','divine'])),
    animistPractice('Zz7FPvmAaOpebHbu','Liturgist',animistFeat('M8jbV0il124Ve5oV','Circle of Spirits',1,['animist','apparition','concentrate'])),
    animistPractice('haYJQRVJ8RaA74nt','Shaman',animistFeat('8VvRnIQI2x9bmlmQ','Spirit Familiar (Animist)','passive',['animist'])),
+   animistPractice('k6c2gesVQ8QuEWGm','Medium',animistFeat('Gw8tjM91F6i3fOnR','Relinquish Control','free',['animist','apparition'])),
  ]},
  {className:'Necromancer',level:1,parentId:'class-features:lM2qUPIKrxDGp5HQ',name:'Fatal Method',flags:['fatalMethod'],options:[
    ...passive('necromancer','Pathfinder Impossible Magic',[['u9U4ySRgjX77gwsq','Reaper']]),
@@ -114,7 +116,7 @@ export function resolveTaggedClassChoices(className:string,level:number,choices:
  for(const group of available){
   const req=classLevelFeatureRequirements(className,level)!.find(r=>r.sourceId===group.parentId)!;
   const records:ImportedFeat[]=[];
-  const record=(item:Option)=>({id:'class-edge:'+req.classId+':'+req.edge+(group.embedded?'':':grant:'+item.id),name:item.name,category:'Feature' as const,level,...(item.extra?{extra:item.extra}:{}),actions:item.actions,traits:[...item.traits],ruleStatus:'resolved' as const,publishedFeatSourceId:item.id,sourceBook:item.book,summary:'Granted through '+group.name});
+  const record=(item:Option)=>({id:'class-edge:'+req.classId+':'+req.edge+(group.embedded?'':':grant:'+item.id),name:item.name,category:'Feature' as const,level,...(item.extra?{extra:item.extra}:{}),actions:item.actions,traits:[...item.traits],ruleStatus:'resolved' as const,publishedFeatSourceId:item.id,...(item.id.startsWith('feats:')&&L4_CLASS_FEAT_ACTION_SPECS.some(s=>l4ActionFeatId(s)===item.id)?{combatActionKey:'custom_active' as const}:{}),sourceBook:item.book,summary:'Granted through '+group.name});
   if(group.fixed){const item=group.fixed.option;if(ids.has(item.id))return;ids.add(item.id);records.push(record(item));}
   for(const flag of group.flags){
    const picked=choices.filter(c=>c.sourceId===group.parentId&&c.flag===flag);

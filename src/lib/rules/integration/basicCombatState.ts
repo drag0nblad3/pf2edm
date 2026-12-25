@@ -19,6 +19,7 @@ import {STEAL_SHADOW,applyStealShadowChange} from './stealShadow';
 import {MONK_POISON_RECOVERY,applyMonkPoisonRecovery} from './monkDefenseActions';
 import {BUCK,applyBuck} from './buck';
 import {placeSeparated} from './mountedCombat';
+import {settleSplits} from './creatureSplit';
 import {CREATURE_FORM_EFFECT,applyCreatureForm} from './creatureForms';
 import {MOUNT_EFFECT,applyMount} from './mountAction';
 import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
@@ -155,7 +156,7 @@ export {actorFor,payment,validateBasicAction,payBasicAction} from './basicCombat
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
-  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles).map(a=>reconcileWaterbound(a,tiles));
+  const next=settleSplits(placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles).map(a=>reconcileWaterbound(a,tiles)),board,tiles);
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }

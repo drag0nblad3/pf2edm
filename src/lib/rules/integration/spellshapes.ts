@@ -13,17 +13,18 @@ import {buildCastOptions} from '../../spellcasting';
 import {planCastResources} from './spellCastResources';
 import {compiledAllyArea} from '../../compendium/compiledSpells';
 import {HEAL_SOURCE,HARM_SOURCE} from './vitalityRiders';
+import {timedActionReady,spendTimedAction} from './timedActionCooldown';
 import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
 
 /** Spellshapes composed with the Cast a Spell that follows them. The
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','extend-boost'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','extend-boost','grasping-spirits'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
 export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
-const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',lingering:'Lingering Composition','extend-boost':'Extend Boost'};
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell'};
 /** Another class's feat with the same rules as a shape above. */
 const SAME_SHAPE:Partial<Record<SpellshapeKind,SpellshapeFeatName>>={widen:'Spiritual Expansion Spell'};
 const KNOWLEDGE_OF_SHAPES='Knowledge of Shapes';
@@ -36,14 +37,26 @@ export type ElementTrait=typeof ELEMENT_TRAITS[number];
 /** A request's spellshape: the kind, plus Energy Ablation's chosen resistance
  * ("energy-ablation:fire"); bare "energy-ablation" picks the spell's own energy.
  * Snowdrift Spell names the creature on the snow and In Tune the ally the
- * emanation spreads from. "reach:known" and "widen:known" are Knowledge of
+ * emanation spreads from. Grasping Spirits Spell carries how far a failed save
+ * pulls the target (30 feet unless the player chose less). "reach:known" and "widen:known" are Knowledge of
  * Shapes: the shape is free and raises the oracle's cursebound value. */
-export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`|`${'snowdrift'|'in-tune'}:${string}`|`${'reach'|'widen'}:known`;
+export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`|`${'snowdrift'|'in-tune'}:${string}`|`${'reach'|'widen'}:known`|`grasping-spirits:${number}`;
 const isKnownShape=(choice:unknown)=>choice==='reach:known'||choice==='widen:known';
 /** Focus spells whose skill check decides how long the cantrip cast with them lasts. */
 export const isLengthening=(choice:unknown):choice is 'lingering'|'extend-boost'=>choice==='lingering'||choice==='extend-boost';
 /** Actions the shape itself costs, on top of the spell's. */
 export const spellshapeCost=(choice:unknown):0|1=>choice===undefined||choice===null||choice==='restorative-strike'||isLengthening(choice)||isKnownShape(choice)?0:1;
+/** How far Grasping Spirits Spell pulls on a failed save. */
+export const GRASPING_SPIRITS_FT=30;
+export function graspingFeet(choice:unknown):number|undefined{
+ if(choice==='grasping-spirits')return GRASPING_SPIRITS_FT;
+ const feet=typeof choice==='string'?Number(/^grasping-spirits:(\d+)$/.exec(choice)?.[1]):NaN;
+ return feet%5===0&&feet>=5&&feet<=GRASPING_SPIRITS_FT?feet:undefined;
+}
+const GRASPING_COOLDOWN_SECONDS=600;
+const shapeClock=(g:StrikeGeometry)=>({encounterId:g.encounter.id,round:g.round,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds})});
+/** Shapes that make the spell reach farther. */
+export const extendsRange=(kind:SpellshapeKind|undefined)=>kind==='reach'||kind==='grasping-spirits';
 /** The creature a Snowdrift Spell or In Tune choice names. */
 export function spellshapeCreatureId(choice:unknown):string|undefined{
  return typeof choice==='string'?/^(?:snowdrift|in-tune):(.+)$/s.exec(choice)?.[1]:undefined;
@@ -73,6 +86,7 @@ export function spellshapeKind(value:unknown):SpellshapeKind|undefined{
  if(typeof value==='string'&&value.startsWith('energy-ablation:'))return (ABLATION_ENERGY as readonly string[]).includes(value.slice(16))?'energy-ablation':undefined;
  if(value==='reach:known')return 'reach';
  if(value==='widen:known')return 'widen';
+ if(graspingFeet(value)!==undefined)return 'grasping-spirits';
  if(spellshapeCreatureId(value)!==undefined)return String(value).startsWith('snowdrift:')?'snowdrift':'in-tune';
  return SPELLSHAPE_KINDS.find(k=>k===value);
 }
@@ -81,9 +95,9 @@ export function spellshapeSource(kind:SpellshapeKind,choice?:unknown):RuleSource
  return {id:feat?.sourceId??'spellshape:'+kind,kind:'feat',name};
 }
 /** The shape action's own published traits (manipulate or concentrate). */
-export function spellshapeAction(kind:SpellshapeKind){
- const feat=lookupCompendiumFeat(names[kind]);
- return {id:spellshapeSource(kind).id,traits:(feat?.t??['spellshape']).filter(t=>['manipulate','concentrate','spellshape'].includes(t))};
+export function spellshapeAction(kind:SpellshapeKind,caster?:Combatant){
+ const same=SAME_SHAPE[kind],feat=lookupCompendiumFeat(same&&caster&&!ownsSpellshape(caster,names[kind])?same:names[kind]);
+ return {id:feat?.sourceId??spellshapeSource(kind).id,traits:(feat?.t??['spellshape']).filter(t=>['apparition','manipulate','concentrate','spellshape'].includes(t))};
 }
 const withoutManipulate=(traits:readonly string[])=>traits.filter(t=>t.trim().toLowerCase()!=='manipulate');
 const hasDamage=(spell:SpellEntry)=>!!(spell.damageFormula||spell.damageComponents?.length);
@@ -111,7 +125,8 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  if(kind==='in-tune')return isBardComposition(spell)&&(spell.targetType==='emanation'||!!compiledAllyArea(spell))?spell:undefined;
  if(kind==='lingering')return supportsLingeringComposition(spell)&&!!compiledAllyArea(spell)?spell:undefined;
  if(kind==='extend-boost')return extendsBoost(spell)?spell:undefined;
- if(kind==='reach'){
+ if(kind==='grasping-spirits'&&!['singleEnemy','singleAlly'].includes(spell.targetType))return undefined;
+ if(extendsRange(kind)){
   const range=spellshapeRange(spell,cost,true);
   return range>spellshapeRange(spell,cost,false)?{...spell,rangeFt:range}:undefined;
  }
@@ -128,20 +143,21 @@ export function spellshapeIssue(state:readonly Combatant[],caster:Combatant,kind
  if(!ownsSpellshapeChoice(caster,choice))return names[kind]+' is not owned';
  if(isKnownShape(choice)){const issue=curseboundProblem(caster);if(issue)return issue;}
  if(caster.masterCombatantId||caster.companionKind||caster.defeated||caster.currentHp<=0||g.turnOwnerId!==caster.id)return 'Spellshapes are used on the caster\'s own turn';
+ if(kind==='grasping-spirits'&&!timedActionReady(caster,spellshapeSource(kind).id,shapeClock(g),GRASPING_COOLDOWN_SECONDS))return names[kind]+' is usable once per 10 minutes';
  if(!shapeSpell(spell,kind,cost))return names[kind]+' does not apply to this spell';
  if(kind==='energy-ablation'&&!ablationEnergy(choice,spell))return 'Choose an energy type for Energy Ablation';
- const action=spellshapeAction(kind);
+ const action=spellshapeAction(kind,caster);
  if(combatActionRestrictions(caster,action).length)return names[kind]+' is restricted by a condition';
  // The shape is its own action: its Manipulate trigger and flat check need their own windows.
  if(action.traits.includes('manipulate')&&manipulateThreats(state,caster,{encounter:g.encounter,tileMap:g.tileMap,strike:g}).length)return names[kind]+' would provoke a reaction that has no window yet';
  if(actionDisruption(projectCombatConditions(caster),action))return names[kind]+' would need a flat check that has no window yet';
- if(spellshapeCost(choice)&&!planCombatActionDebit(state,caster.id,1))return 'No action left for '+names[kind];
+ if(spellshapeCost(choice)&&!planCombatActionDebit(state,caster.id,1,0,action.id))return 'No action left for '+names[kind];
 }
 export const ENERGY_ABLATION_SOURCE='energy-ablation';
 export const ELEMENTAL_DEFENSE_SOURCE='elemental-defense';
 /** The shape's action; Energy Ablation and Elemental Defense also grant their
  * scoped resistances immediately until the applicable turn boundary. */
-export function payForSpellshape(state:readonly Combatant[],actorId:string,choice?:unknown,spell?:SpellEntry,rank?:number):Combatant[]{
+export function payForSpellshape(state:readonly Combatant[],actorId:string,choice?:unknown,spell?:SpellEntry,rank?:number,g?:StrikeGeometry):Combatant[]{
  if(isKnownShape(choice))return state.map(a=>a.id===actorId?raiseCursebound(a):a);
  if(isLengthening(choice)){
   const actor=state.find(a=>a.id===actorId),resources=actor&&lengtheningResources(actor,choice);
@@ -149,10 +165,15 @@ export function payForSpellshape(state:readonly Combatant[],actorId:string,choic
   return state.map(a=>a.id===actorId?{...a,...resources}:a);
  }
  if(!spellshapeCost(choice))return [...state];
- const debit=planCombatActionDebit(state,actorId,1);
+ const shaper=state.find(a=>a.id===actorId),shape=spellshapeKind(choice);
+ const debit=planCombatActionDebit(state,actorId,1,0,shaper&&shape?spellshapeAction(shape,shaper).id:'ordinary');
  if(!debit)throw Error('Invalid spellshape debit');
  const paid=applyCombatActionDebit(state,debit);
  const kind=spellshapeKind(choice);
+ if(kind==='grasping-spirits'){
+  if(!g)throw Error('Grasping Spirits Spell needs the combat clock');
+  return paid.map(a=>a.id===actorId?spendTimedAction(a,spellshapeSource(kind).id,shapeClock(g),GRASPING_COOLDOWN_SECONDS):a);
+ }
  if(kind==='elemental-defense'){
   const elements=spell?spellElementTraits(spell):[];
   if(!elements.length||!Number.isSafeInteger(rank)||rank!<1)throw Error('Invalid Elemental Defense receipt');
@@ -192,7 +213,7 @@ export function elementalDefenseResistances(actor:Combatant):{type:string;value:
  * area (Widen) or the cast's traits (Conceal's subtle, Nonlethal). */
 export function shapePrimitiveProfile<P extends {rangeFt:number;row:{rangeFt:number;traits:readonly string[]};area?:{type:string;value:number}|undefined}>(profile:P,shaped:SpellEntry,kind:SpellshapeKind):P{
  if(kind==='energy-ablation'||kind==='elemental-defense'||kind==='vampiric-spell'||kind==='divine-infusion'||kind==='cast-down'||kind==='snowdrift'||kind==='in-tune'||kind==='tender-ministrations')return profile;
- if(kind==='reach')return {...profile,rangeFt:shaped.rangeFt,row:{...profile.row,rangeFt:shaped.rangeFt}};
+ if(extendsRange(kind))return {...profile,rangeFt:shaped.rangeFt,row:{...profile.row,rangeFt:shaped.rangeFt}};
  if(kind==='widen'){
   if(!profile.area)return profile;
   const value=shaped.targetType==='aoeLine'?shaped.rangeFt:shaped.areaRadiusFt;

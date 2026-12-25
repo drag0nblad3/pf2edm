@@ -154,6 +154,11 @@ export function resolveMarshalStance(
     return { ok: false, reason: `${spec.name} requires being trained in ${spec.skill}` };
   }
 
+  // One stance action a round, whether or not the check succeeds.
+  const sequence = actor.stanceTurnSequence ?? 0, ready = enterStance(actor.stanceState ?? {}, spec.actionId, [spec.actionId], sequence, inEncounter, true);
+  if (!ready.ok) return { ok: false, reason: ready.reason };
+  const spent = { ...actor, stanceState: { ...actor.stanceState, lastEnteredTurn: sequence } };
+
   const dc = levelDc(actor.level) + spec.dcOffset;
   const natural = roll(20);
   let total: number;
@@ -173,7 +178,7 @@ export function resolveMarshalStance(
       sourceId: spec.actionId,
       durationRounds: 10,
     };
-    const nextConditions = settleCombatConditionList(actor, [...actor.conditions, lockout]);
+    const nextConditions = settleCombatConditionList(spent, [...actor.conditions, lockout]);
     return {
       ok: true,
       actor: nextConditions,
@@ -186,7 +191,7 @@ export function resolveMarshalStance(
   if (degree === 'failure') {
     return {
       ok: true,
-      actor,
+      actor: spent,
       degree,
       dc,
       total,

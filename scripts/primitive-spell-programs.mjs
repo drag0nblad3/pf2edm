@@ -8,11 +8,11 @@ import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,balanceSurfaceAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,attackWardProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
+import {chosenAreaRows,guardianTreeRows,ignitingGroundRows,volleyRows} from './primitive-spell-own-text.mjs';
 import {weaponStrikeProgramRow} from './primitive-spell-weapon-runes.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import {variantAttackRow} from './primitive-spell-variants.mjs';
-import {rayRows} from './primitive-spell-rays.mjs';
 import {maneuverRows} from './primitive-spell-maneuvers.mjs';
 import {eidolonLinkRows} from './primitive-spell-eidolon.mjs';
 import {homingBeaconRows,psiFormRows,psychicCantripRows,ordinaryCantrip} from './primitive-spell-psi.mjs';
@@ -36,7 +36,7 @@ function saveProgram(save,branches,packet){
 }
 const sharedSaveSteps=(formula,type,statistic,riders,basic=true)=>buildSharedSaveSteps(formula,type,statistic,riders,basic,requireThat);
 export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[],conditions=new Map(),dni=new Set(),features=new Map()){
- const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram),...linkedConditionRows(sources,dni,hash,checkProgram),...calmingAreaRows(sources,dni,hash,checkProgram),...sustainedAttackRows(sources,dni,hash,(s,review,ctx)=>variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,checkProgram))],compiled=new Set(compiledRows.map(r=>r.sourceId));
+ const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram),...linkedConditionRows(sources,dni,hash,checkProgram),...calmingAreaRows(sources,dni,hash,checkProgram),...chosenAreaRows(sources,dni,conditions,hash,checkProgram),...volleyRows(sources,dni,hash,checkProgram),...guardianTreeRows(sources,dni,hash,checkProgram),...ignitingGroundRows(sources,dni,hash,checkProgram),...sustainedAttackRows(sources,dni,hash,(s,review,ctx)=>variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,checkProgram))],compiled=new Set(compiledRows.map(r=>r.sourceId));
  requireThat(reviews.schemaVersion===1&&Array.isArray(reviews.records)&&new Set(reviews.records.map(r=>r.sourceId)).size===reviews.records.length,'Invalid review inventory');
  requireThat(!reviews.records.some(r=>compiled.has(r.sourceId)),'A compiled entry already supplies a reviewed spell');
  for(const review of reviews.records){
@@ -242,7 +242,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[
   }
   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
  }
- if(features.size)rows.push(...rayRows(sources,hash,requireThat,checkProgram),...maneuverRows(sources,hash,requireThat,checkProgram),...eidolonLinkRows(sources,hash,requireThat,checkProgram),...psychicCantripRows(sources,hash,requireThat,checkProgram));
+ if(features.size)rows.push(...maneuverRows(sources,hash,requireThat,checkProgram),...eidolonLinkRows(sources,hash,requireThat,checkProgram),...psychicCantripRows(sources,hash,requireThat,checkProgram));
  const psiRows=all=>{
   if(!features.size)return [];
   const forms=psiFormRows(all,features,requireThat,checkProgram,ordinaryCantrip(sources,hash));

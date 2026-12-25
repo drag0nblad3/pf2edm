@@ -1,4 +1,5 @@
 import {hasElementalCore} from './eidolonFeatures';
+import {isCombinationWeapon} from '../traits/combinationWeapons';
 import {ownedModularWeapon} from '../../weaponEquipmentFacts';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
@@ -15,6 +16,8 @@ import {reviewedRadialFollowupWeapon} from './radialStrikeFollowup';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {reviewedWolfJaws} from './packAnimals';
+import {poisonToothStrike} from './poisonTooth';
+import {empoweredStrikeAttachment} from './afterHolyCast';
 import {reviewedGrabWeapon} from './monsterGrab';
 import {publishedMixedManeuver,publishedManeuverStrike} from './publishedManeuverSources';
 import {reviewedSedacthyTrident} from './sedacthy';
@@ -36,7 +39,7 @@ import {ownedBluntShot} from './inventorInnovation';
 import {concussiveAdmissionTraits} from './strikePhysicalDefense';
 import {kickbackAdmissionTraits} from '../imports/publishedKickback';
 import {ownedFormStrike} from './battleFormState';
-import {normalizeTraits} from '../traits/traitRegistry';
+import {normalizeTraits,weaponAncestryTags} from '../traits/traitRegistry';
 import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
 import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
 
@@ -46,7 +49,7 @@ import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
  if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
  if(w.appliedPoison&&a.side==='pc'&&!riderCovered)return 'Applied poison delivery not available for this Strike';
- return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!constantStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
+ return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!constantStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!empoweredStrikeAttachment(a,w)&&!poisonToothStrike(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 /** A published injury poison on a physical Strike is settled by the separate
  * reviewed affliction rider, not by the piercing damage packet. Admit the
@@ -96,6 +99,8 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!((ownedBluntShot(a,w)||publishedRangedTrip(w)!==undefined)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))));
  if(ownedModularWeapon(a,w))admitted=admitted.filter(t=>!/^modular$/i.test(t.trim()));
  if(a.side==='pc'&&publishedFreeHandWeapon(w))admitted=admitted.filter(t=>!/^free[- ]hand$/i.test(t));
+ // Its two forms are a combination weapon's own rule; Critical Fusion changes only a critical specialization effect.
+ if(a.side==='pc'&&w.otherForm&&isCombinationWeapon(w.equipmentSourceId))admitted=admitted.filter(t=>!/^(combination|critical[- ]fusion|tethered)$/i.test(t)&&!weaponAncestryTags.has(t.toLowerCase()));
  // Tethered retrieval shares the existing unlimited player thrown-stock policy.
  if(a.side==='pc'&&w.equipmentSourceId&&publishedRangedTrip(w)!==undefined)admitted=admitted.filter(t=>!/^tethered$/i.test(t));
  admitted=twinAdmissionTraits(a,w,ancestryWeaponAdmissionTraits(a,w,admitted));
@@ -117,7 +122,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  if(foxfire||magicalRanged||naturalMagic)admitted=admitted.filter(t=>t.toLowerCase()!=='magical');
  if(reviewedWaterStanceWeapon(a,w)||ownedFormStrike(a,w))admitted=admitted.filter(t=>t.trim().toLowerCase()!=='water');
  if(a.companionKind==='eidolon'&&w.id.startsWith('eid-'))admitted=admitted.filter(t=>!hasElementalCore(a,t.trim().toLowerCase()));
- if(publishedInjuryPoisonTrait(a,w,encounter))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
+ if(publishedInjuryPoisonTrait(a,w,encounter)||poisonToothStrike(a,w))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);
   if(stock==='finite'&&!finiteRuntime)return 'Explicit NPC attack stock requires finite settlement';

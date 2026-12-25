@@ -4,12 +4,15 @@ import {talismanActivationLabel} from './talismanStock';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision, StateChange } from '../core/contracts';
 import {publishedReactionLabel} from './publishedReactions';
+import {WOUNDED_RAGE,woundedRageLabel} from './rage';
+import {INSTANT_BACKUP} from '../combat/loadedShot';
+import {FAKE_OUT} from './attackAid';
 import {SAVE_REROLLS} from './nativeSaveResponses';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'actions:iwB73FV58uphEdtt':'Surprising Anatomy',
  'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',
- 'reaction:avenging-bite':'Avenging Bite — jaws Strike',
+ 'reaction:avenging-bite':'Retaliate — Strike the attacker',
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:defend-mount':'Defend Mount — take the attack instead',
@@ -19,12 +22,15 @@ const labels:Record<string,string>={
  'reaction:champions-reaction':"Champion's Reaction",
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:exploit-blunder':'Exploit Blunder (Step)',
+ 'feats:dC14a0DZqDBA9B8g':'Instant Backup — drop it and draw',
+ 'feats:Stydu9VtrhQZFZxt':'Fake Out — Aid this attack with',
  'reaction:no-escape':'No Escape (Stride)',
  'reaction:reactive-pursuit':'Reactive Pursuit (Stride)',
  'reaction:relentless-stalker':'Relentless Stalker (Stride)',
  'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
  'reaction:deflect-projectile':'Deflect Projectile (+4 AC)',
  'reaction:guardians-deflection':"Guardian's Deflection (+2 AC for your ally)",
+ 'reaction:interpose':'Stand in the way (cover for an ally)',
  'reaction:scars-of-steel':'Scars of Steel (resist the critical hit, once per day)',
  'reaction:farabellus-flip':'Farabellus Flip (+2 AC vs melee Strike)',
  'reaction:hit-the-dirt':'Hit the Dirt! (+2 AC vs ranged Strike)',
@@ -98,6 +104,10 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
  }
  if(choice.actionId==='actions:KyKXp599tK9BgodC'){
   try{const parts=JSON.parse(choice.id);const w=state.find(a=>a.id===choice.reactorId)?.weapons.find(w=>w.id===parts[3]);if(w)return base+' — '+w.name;}catch{}
+ }
+ if(choice.actionId===WOUNDED_RAGE)return woundedRageLabel(state.find(a=>a.id===choice.reactorId),choice.id);
+ if(choice.actionId===INSTANT_BACKUP||choice.actionId===FAKE_OUT){
+  try{const id=JSON.parse(choice.id)[3],w=state.find(a=>a.id===choice.reactorId)?.weapons.find(x=>x.id===id);if(w)return base+' '+w.name;}catch{}
  }
  if(choice.actionId==='reaction:reactive-strike'){
   try{

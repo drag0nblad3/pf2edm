@@ -10,7 +10,7 @@ import {acquiredClassFeat,type ClassFeatActor} from './playerClassFeatOwnership'
 export function furyRageDamage(level:number,agile:boolean,fury:boolean):number{
  const damage=fury?(level>=15?13:level>=7?7:3):2;return agile?Math.floor(damage/2):damage;
 }
-export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',type?:string,witnessedCaster=false){
+export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:NonNullable<Combatant['rageDamageMode']>='normal',type?:string,witnessedCaster=false){
  const s=instinct.toLowerCase();let damage=2,damageType:string|undefined;
  if(s.includes('fury'))damage=level>=15?13:level>=7?7:3;
  else if(s.includes('superstition'))damage=witnessedCaster?(level>=15?16:level>=7?8:4):(level>=15?13:level>=7?7:3);
@@ -18,6 +18,8 @@ export function rageDamageProfile(level:number,instinct:string,agile:boolean,mod
  else if(s.includes('dragon')&&mode==='dragon'&&type){damage=level>=15?16:level>=7?8:4;damageType=type;}
  else if(s.includes('giant')&&mode==='giant'){damage=level>=15?18:level>=7?10:6;}
  else if(s.includes('elemental')&&mode==='elemental'&&type){damage=level>=15?12:level>=7?6:4;damageType=type;}
+ else if(s.includes('ligneous')&&mode==='wooden'){damage=level>=15?18:level>=7?10:6;}
+ else if(s.includes('decay')&&mode==='rotting'){damage=level>=15?18:level>=7?10:6;damageType='poison';}
  return {damage:agile?Math.floor(damage/2):damage,damageType};
 }
 /** Raging Intimidation (feats:XseJI9XhKNtZN8pv, Player Core 2).

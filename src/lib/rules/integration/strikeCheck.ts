@@ -34,6 +34,7 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  const stanceProblem=stanceStrikeProblem(attacker,weapon);
  if(stanceProblem)return reject('stance',stanceProblem);
  if((isReviewedThrownWeaponId(weapon.id)&&(reviewedCarriedThrow(attacker)?.id!==weapon.id||reviewedCarriedThrow(attacker)?.loaded!==true))||!carriedMeleeReady(attacker,weapon))return reject('carried-weapon-not-held','Draw a carried weapon first.');
+ if(weapon.jammed&&weapon.isRanged)return reject('jammed',weapon.name+' has misfired. Clear it (Interact 1◆) first.');
  if(weapon.reload>0&&weapon.loaded===false)return reject('unloaded',weapon.name+' must be Reloaded (1◆) before firing.');
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';
  if(!unarmed&&attacker.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return reject('disarmed',weapon.name+' was knocked to the ground. Pick it up (Interact 1◆) first.');

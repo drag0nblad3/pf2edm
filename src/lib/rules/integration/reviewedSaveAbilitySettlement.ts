@@ -1,3 +1,4 @@
+import {relinquishedSaveModifiers} from '../../animistPractices';
 import {originScopedCheckModifiers} from './combatConditionModifiers';
 import {traitDamageSource} from '../imports/monsterDamageDefenses';
 import {grantTemporaryImmunity} from '../effects/temporaryImmunity';
@@ -6,7 +7,7 @@ import {settlePushOutOfArea,settleRadialForcedMovement} from '../combat/legacyBo
 import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
 import {EXTRACT_ELEMENT,extractedImpulseDefense,settleExtractElement} from './kineticistExtractElement';
 import {avoidsSaveDamage,scaleDamageRoll} from '../resolution/damage';
-import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
 import type {SaveAbilityGeometry} from './reviewedSaveAbility';
@@ -39,11 +40,24 @@ export const scaleAbilityDamage=(base:readonly DamagePacket[],multiplier:0|0.5|1
  * that depends on who made the effect and who stands nearby. */
 export function resolveAbilitySave(state:readonly Combatant[],d:SaveAbility,origin:Combatant,subject:Combatant,natural:number,coverBonus:number,extra:readonly NumericModifier[],g:StrikeGeometry,effectClock:ReturnType<typeof combatEffectClock>){
  const clear=(a:Combatant,b:Combatant)=>!checkCreatureLine(a,b,g.tileMap).blocked;
- const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:coverBonus},...nextSaveModifiers(subject,origin.id),...originScopedCheckModifiers(subject,d.save,origin.id,d.traits),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...auraSaveModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',clear),...extra],origin.traits,{originId:origin.id,effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes)});
+ const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:coverBonus},...nextSaveModifiers(subject,origin.id),...relinquishedSaveModifiers(subject,d),...originScopedCheckModifiers(subject,d.save,origin.id,d.traits),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...auraSaveModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',clear),...extra],origin.traits,{originId:origin.id,effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes)});
  // A spell is measured by twice its rank, anything else by the level of its creature.
  return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>(isEnemySaveSpell(d)?effectiveSpellRank(d.nativeAbility.spell,origin.level)*2:origin.level)?[{source:'trait:incapacitation',shift:1}]:[])};
 }
-export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
+/** "Encumbered while it remains in the area", or worse for whoever already is. */
+function withinAura(c:ConditionInstance,d:SaveAbility,r:ActionRequest,target:Combatant|undefined):ConditionInstance{
+ const {whileInAura,ifAlready,...rest}=c as ConditionInstance&{whileInAura?:true;ifAlready?:'Immobilized'};
+ return whileInAura&&d.target.kind==='area'?{...rest,...(ifAlready&&target?.conditions.some(k=>k.name===c.name)?{name:ifAlready}:{}),sourceId:r.actorId,applicationId:r.id,endsBeyondFt:d.target.sizeFt}:c;
+}
+/** The outcomes with what a failure adds for creatures of one kind. */
+function outcomesAgainst(d:SaveAbility,target:Combatant|undefined):SaveAbility{
+ const own=!isOwnedSaveAbility(d)&&!isEnemySaveSpell(d)?d.onlyAgainst:undefined;
+ if(!own||!target?.traits?.some(t=>t.toLowerCase()===own.trait)||explicitEffectTraitImmunities(target,own.traits).length)return d;
+ const more=(o:typeof d.outcomes.failure)=>({...o,conditions:[...o.conditions,...own.conditions]});
+ return {...d,outcomes:{...d.outcomes,failure:more(d.outcomes.failure),criticalFailure:more(d.outcomes.criticalFailure)}} as SaveAbility;
+}
+export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],given:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
+ const d=outcomesAgainst(given,state.find(a=>a.id===targetId));
  if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};
  // Only the result this creature got rolls anything.
  const settled=settleOutcomeDurations({...settleOutcomeDurations(d.outcomes,()=>1),[degree]:d.outcomes[degree]},roll);
@@ -51,6 +65,10 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
  if(base.length>1)outcome.packets=scaleAbilityDamage(base,d.outcomes[degree].damageMultiplier);
  const hasFloor=Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.conditionFloor));
  if(hasFloor||outcome.conditions.some(c=>c.compelledApproach||c.name==='Charmed'||c.magicalSleep))outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));
+ if(outcome.conditions.some(c=>c.compelledApproach?.endsWhenAttacked))outcome.conditions=outcome.conditions.flatMap(c=>c.compelledApproach?.endsWhenAttacked?[c,{name:'Off-Guard' as const,sourceId:r.actorId,applicationId:r.id,expiresWithCondition:{name:'Fascinated' as const,sourceId:r.actorId,applicationId:r.id}}]:[c]);
+ outcome.conditions=outcome.conditions.map(c=>withinAura(c,d,r,state.find(a=>a.id===targetId)));
+ const escapeDC=!isOwnedSaveAbility(d)?d.escapeDC:undefined;
+ if(escapeDC)outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Immobilized'?{escapeBound:true as const,spellDC:escapeDC}:{spellDC:d.dc,lockedByHold:true as const})}));
  outcome.conditions=withMentalEffectSave(outcome.conditions,d.dc,d.save,d.traits);
  // A creature ability's effect counteracts at its creature's level and its own DC.
  const level=state.find(c=>c.id===r.actorId)?.level;

@@ -1,3 +1,4 @@
+import type {StrikePhaseKind} from './strikeWindows';
 import type {Combatant,CombatEncounterData,DegreeOfSuccess} from '../../../types/pf2e';
 import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/transactions';
 import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
@@ -13,6 +14,9 @@ type RecordValue=Record<string,unknown>;
 function record(v:unknown):RecordValue|undefined{
  return v!==null&&typeof v==='object'&&!Array.isArray(v)?v as RecordValue:undefined;
 }
+/** Every window that suspends the primary hit with its damage still unsettled, and those that follow it. */
+const beforeDamage=new Set<string>(['damage','phase-familiar','cringe','protectors-sacrifice','intercept','redirect','champion'] satisfies StrikePhaseKind[]);
+const afterDamage=new Set<string>(['dutiful-retaliation','death-placement','youre-next','rapid-response','clever-gambit','exploit-blunder','misfire','wounded-rage'] satisfies StrikePhaseKind[]);
 /** A suspended ordinary Strike has one registered-effect continuation.
  * Bind the unresolved recipient suffix to the frozen manifest, including
  * the primary's still-pending damage window. Never traverse arbitrary
@@ -24,7 +28,9 @@ function pendingSplashIssue(tx:PendingTransaction<Combatant[]>,instance:string,a
   event.transactionId!==tx.request.id||event.actorId!==actorId||event.actionId!=='basic:strike'||!same(event.instance,owner)||
   !tx.events.some(e=>e.id===event.id&&same(e,event)))return 'Invalid pending splash continuation owner';
  const secondary=phase.kind==='splash-familiar'||phase.kind==='splash-ferocity';
- if(!secondary&&!['damage','phase-familiar','cringe'].includes(String(phase.kind)))return 'Invalid pending splash damage phase';
+ // Windows after the last splash recipient hold no damage plan: nothing is left to settle.
+ if(!remaining.length&&afterDamage.has(String(phase.kind)))return;
+ if(!secondary&&!beforeDamage.has(String(phase.kind)))return 'Invalid pending splash damage phase';
  const plan=record(phase.plan),queue=record(secondary?phase.followup:plan?.splashFollowup);
  if(secondary){
   const first=remaining[0],ferocity=phase.kind==='splash-ferocity';

@@ -143,7 +143,7 @@ export interface ImportedFeat {
     | 'tender_ministrations'
     | 'elemental_defense'
     | 'vampiric_spell'
-    | 'widen_spell'
+    | 'widen_spell' | 'grasping_spirits_spell'
     | 'conceal_spell'
     | 'melodious_spell'
     | 'nonlethal_spell'

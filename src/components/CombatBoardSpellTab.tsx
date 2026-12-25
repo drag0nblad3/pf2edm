@@ -1,4 +1,5 @@
 import {energyShiftLabel} from '../lib/rules/spellcasting/spellEnergy';
+import {changeOrdinaryHeldItem} from '../lib/combatCarriedItems';
 import {GustingSpellControls} from './GustingSpellControls';
 import {DirectGustingSpellControls} from './DirectGustingSpellControls';
 import {NecromancerThrallActions} from './NecromancerThrallActions';
@@ -25,7 +26,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, combatants, canPay, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
+  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, combatants, canPay, dispatchEquipment, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
   const [programChoices,setProgramChoices]=useState<Record<string,string>>({});
   if(!activeCombatant)return null;
   return (<>
@@ -112,6 +113,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     : opt.kind === 'prepared'
                                     ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} ${opt.preparedPool === 'divine-font' ? 'font' : opt.preparedPool === 'curriculum' ? 'curriculum' : 'prep'}`
                                     : `R${chosenRank} · ${chosen?.free ?? 0} slot${(chosen?.free ?? 0) === 1 ? '' : 's'}`;
+                                // A scroll or wand still in the pack is drawn from here.
+                                const stowedSource=opt.usable||opt.remaining<1?undefined:activeCombatant.carriedItems?.find(i=>!activeCombatant.heldItemHands?.[i.id]&&(opt.scrollItemId?i.consumableId===opt.scrollItemId:opt.wandItemId===i.id));
                                 const isPending = pendingSpellCast?.spell.name === sp.name;
                                 return (
                                   <div
@@ -155,7 +158,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     {choiceOptions&&<select aria-label={namesPrimitiveFoe(sp)?"Enemy warded against":secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
                                       <option value="">{fling?"Choose melee weapon":thunderous?"Choose cone direction":spinning?"Choose second foe":dimensional?"Choose arrival square":shielding?"Choose shield":secondary?"Choose healing recipient":pushChoice?"Choose push direction":forms?"Choose form":benefits?"Choose benefit":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{fling||thunderous||spinning||dimensional||shielding||secondary||pushChoice||forms||benefits?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
                                     </select>}
-                                    {isVar ? (
+                                    {isVar&&!stowedSource ? (
                                       <div className="flex items-center gap-1 shrink-0">
                                         {!castCosts.length&&<span className="text-[10px] text-[#E5B85C]">Variant unavailable</span>}
                                         {castCosts.map((a) => (
@@ -174,6 +177,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                           </button>
                                         ))}
                                       </div>
+                                    ) : stowedSource ? (
+                                      <button type="button" disabled={!canPay(activeCombatant,1)||!changeOrdinaryHeldItem(activeCombatant,stowedSource.id,true)} className="px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold whitespace-nowrap shrink-0 border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35 cursor-pointer" onClick={()=>dispatchEquipment(activeCombatant,'basic:draw',{kind:'item',itemId:stowedSource.id})}>Draw 1◆</button>
                                     ) : (
                                       <button
                                         type="button"

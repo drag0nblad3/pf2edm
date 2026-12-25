@@ -17,8 +17,7 @@ function actionCastSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEnt
   const row=hit&&programs.records.find(r=>r.sourceId===hit.sourceId&&r.actionCasts);
   if(!hit||!row||isInnate||isFocus!==row.focus||rank===0!==row.cantrip||!Object.hasOwn(row.profiles,String(effectiveRank)))return;
   const identity={id:`${tradition}-${rank}-${hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_')}`,name:hit.n,rank:isFocus&&rank!==0?effectiveRank:rank,tradition:isFocus?'focus' as const:tradition,isFocus,isCantrip:row.cantrip,isInnate:false};
-  const casts=row.actionCasts!.map(cast=>{const at=spellAtCost(hit,cast,effectiveRank);const entry=projectPrimitiveSaveSpell(spellFromCompendium(at,identity,effectiveRank),at,effectiveRank);
-   return cast.sharedTargets&&entry.isSpellAttack?{...entry,targetType:'multiEnemy' as const,targetCount:{min:1,max:cast.sharedTargets}}:entry;});
+  const casts=row.actionCasts!.map(cast=>{const at=spellAtCost(hit,cast,effectiveRank);return projectPrimitiveSaveSpell(spellFromCompendium(at,identity,effectiveRank),at,effectiveRank);});
   if(casts.some(c=>c.manualOnly||!c.saveOutcomes&&!c.isSpellAttack))return;
   const variants=casts.map(({actions,targetType,targetCount,rangeFt,areaRadiusFt,isSpellAttack,saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})=>JSON.parse(JSON.stringify({actions,targetType,targetCount,rangeFt,areaRadiusFt,...(isSpellAttack?{isSpellAttack}:{}),saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})) as SpellCastVariant);
   return {...casts[0],actions:'variable',traits:hit.t,castVariants:{rank:effectiveRank,variants}};

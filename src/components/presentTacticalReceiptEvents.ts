@@ -1,6 +1,9 @@
+import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
 import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
 import {VITALITY_RIDER,VITALITY_RIDER_NAMES} from '../lib/rules/integration/vitalityRiders';
+import {INTERPOSE_PAYMENT} from '../lib/rules/integration/interpose';
+import {CRITICAL_RECOIL} from '../lib/rules/integration/criticalRecoil';
 import {ENTRY_DEFENSE_PAYMENT} from '../lib/rules/integration/entryDefenseReactions';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
@@ -29,6 +32,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(change.type==='strike.unexpected-shift'){
           const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
           if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:'Unexpected Shift',detail:'Flat check '+change.data.natural+' against DC 16: '+(Number(change.data.resistance)>0?'resistance '+change.data.resistance+' to this damage, and Dazzled for 1 round.':'no effect.')});
+          continue;
+        }
+        if(change.type===INTERPOSE_PAYMENT||change.type===CRITICAL_RECOIL){
+          const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:change.source.name+' ↺',detail:change.type===INTERPOSE_PAYMENT?'Stands in the way: +'+change.data.value+' AC for its ally against this attack.':'The attacker\'s save: '+String(change.data.degree).replace(/([A-Z])/g,' $1').toLowerCase()+'.'});
           continue;
         }
         if(change.type===ENTRY_DEFENSE_PAYMENT){
@@ -87,6 +95,10 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           spawnFloat(a.x,a.y,'COVER','condition');
           pushLog({actorName:a.name,side:a.side,action:'Take Cover',detail:'Takes cover for heightened AC and Reflex protection.'});
         }
+        if(event.actionId===ENEMY_RETCH&&event.type==='check.degree'&&a){
+          const degree=event.data.degree as DegreeOfSuccess,left=Number(event.data.remaining);
+          pushLog({actorName:a.name,side:a.side,action:'Retch',degree,detail:'Fortitude save vs DC '+String(event.data.dc)+'; '+(left?'Sickened '+left+' remains.':'Sickened removed.')});
+        }
         if(event.actionId==='basic:hide'&&event.data.kind==='hide'&&a){
           pushLog({actorName:a.name,side:a.side,action:'Hide (Secret)',detail:'Attempts to conceal position from observers.',isSecret:true});
         }
@@ -109,7 +121,8 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
             pushLog({actorName:a.name,side:a.side,action:label,detail:'At ('+x+', '+y+'): '+amount+' '+String(event.data.damageType)+' damage.'});
           }
         }
-        if(event.type==='check.after'&&event.actionId==='basic:strike'&&a&&t){
+        // Reaction windows use the same event type; only a roll or a flat check is worth a line.
+        if(event.type==='check.after'&&event.actionId==='basic:strike'&&a&&t&&(event.data.kind==='flat'||event.data.degree!==undefined&&event.data.total!==undefined)){
           const degree=event.data.degree as DegreeOfSuccess|undefined;
           const detail=degree?'Rolled '+event.data.total+' — '+degreeLabel(degree):'Visibility flat check failed.';
           pushLog({actorName:a.name,side:a.side,action:event.instance?.mode==='reaction'?(receipt.request.actionId.startsWith('monster-activity:ally-reaction-strike:')?'Allied reaction Strike':'Reactive Strike'):a.weapons.find(w=>w.id===event.data.weaponId)?.name??'Strike',detail,degree,actorId:a.id,targetIds:[t.id]});
@@ -126,7 +139,7 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           spawnFloat(t.x,t.y,'-'+amount,amount?'hit':'miss');
           pushLog({actorName:a.name,side:a.side,action:'Bone Armor',detail:t.name+' takes '+amount+' piercing damage.'});
         }
-        if(event.type==='damage.after'&&event.actionId==='basic:strike'&&a&&t){
+        if(event.type==='damage.after'&&event.actionId==='basic:strike'&&event.data.window===undefined&&a&&t){
           const amount=Number(event.data.amount);
           const strikeDmgType=typeof event.data.damageType==='string'?event.data.damageType:a.weapons[0]?.damageType??'slashing';
           const strikeCol=vfxColorForDamageType(strikeDmgType);

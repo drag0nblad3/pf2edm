@@ -17,6 +17,7 @@ export interface SpellArea {
  readonly difficult?:true;readonly concealment?:true;
  /** Damage without a save, `lingers` of each rank, for whoever is there at that moment. */readonly lingering?:'start-turn'|'end-turn';
  /** Leaves alone who is immune to this damage type. */readonly unlessImmune?:string;
+ /** Whoever fails is this many feet slower for the round, and Escapes that and Immobilized against the spell DC. */readonly entangles?:number;
  readonly moves?:AreaMoves;
  readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;readonly damage:readonly {readonly formula:string;readonly type:string}[];readonly outcomes:SpellSaveOutcomes;
   readonly penalties?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly SavePenalty[]>>>;readonly lingers?:{readonly formula:string;readonly type:string};/** The results of a save asked when it moves, if they differ. */readonly again?:SpellSaveOutcomes}[];

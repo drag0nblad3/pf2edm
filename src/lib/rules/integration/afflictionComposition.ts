@@ -172,6 +172,7 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
 const damageTypes=['poison','acid','cold','electricity','fire','sonic','spirit','void'] as const;
 export type AfflictionDamageType=typeof damageTypes[number];
 const lastingConditions=['Drained','Frightened','Sickened'] as const;
+const bleedFormula=/^[1-9]\d*(?:d(?:4|6|8|10|12))?$/;
 type LastingCondition=typeof lastingConditions[number];
 /** Typed operations for the EXISTING affliction planner. No second stage
  * clock, exposure policy or condition store. The native transaction owner
@@ -180,11 +181,17 @@ export type AfflictionStageOperation=
  | {effectId:string;kind:'damage';formula:string;damageType:AfflictionDamageType}
  /** Applied on entering the stage, then left to its own recovery. */
  | {effectId:string;kind:'condition';conditionId:string;name:LastingCondition;value:number;lasting:true}
+ /** Blindness with a time of its own, which the stage does not cut short. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Blinded';rounds:number;value?:never;lasting:true}
+ /** Bleeding goes on until the creature recovers from it. `holdsSickened` keeps sickened at 1 for as long. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Persistent Damage';formula:string;damageType:'bleed';holdsSickened?:true;value?:never;lasting:true}
  | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed'|'Sickened';value:number;lasting?:never}
- | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed'|'Off-Guard'|'Fatigued'|'Confused';value?:never;lasting?:never}
+ | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed'|'Off-Guard'|'Fatigued'|'Confused'|'Blinded';value?:never;lasting?:never}
  /** Unconsciousness also knocks prone, which outlasts it. */
  | {effectId:string;kind:'condition';conditionId:string;name:'Prone';value?:never;lasting:true}
  | {effectId:string;kind:'condition';conditionId:string;name:'No Reactions';value?:never;lasting?:never}
+ /** Added to the DC of the flat check that ends persistent bleed damage. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Recovery Penalty';bleedDC:number;value?:never;lasting?:never}
  /** A status penalty in feet. */
  | {effectId:string;kind:'condition';conditionId:string;name:'Speed Penalty';feet:number;speeds:'all'|'land';value?:never;lasting?:never}
  | {effectId:string;kind:'death'};
@@ -205,8 +212,8 @@ export function bindAfflictionStageOperations(review:ReviewedAfflictionOperation
  for(const e of review.effects){
   const o=byId.get(e.effectId);
   if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||!damageTypes.includes(o.damageType)||!isReviewedAmountFormula(o.formula))||
-    o.kind==='condition'&&o.lasting&&(e.lifetime!=='independent'||!id(o.conditionId)||(o.name==='Prone'?o.value!==undefined:!lastingConditions.includes(o.name)||!validSpellOutcomeCondition({name:o.name,value:o.value})))||
-    o.kind==='condition'&&!o.lasting&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused','No Reactions','Speed Penalty'].includes(o.name)||(o.name==='Speed Penalty'?o.value!==undefined||![5,10,15,20,25,30].includes(o.feet)||!['all','land'].includes(o.speeds):['No Reactions','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+    o.kind==='condition'&&o.lasting&&(e.lifetime!=='independent'||!id(o.conditionId)||(o.name==='Prone'?o.value!==undefined:o.name==='Blinded'?!positive(o.rounds):o.name==='Persistent Damage'?o.damageType!=='bleed'||!bleedFormula.test(o.formula)||o.holdsSickened!==undefined&&o.holdsSickened!==true:!lastingConditions.includes(o.name)||!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+    o.kind==='condition'&&!o.lasting&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused','Blinded','No Reactions','Speed Penalty','Recovery Penalty'].includes(o.name)||(o.name==='Recovery Penalty'?o.value!==undefined||!positive(o.bleedDC)||o.bleedDC>9:o.name==='Speed Penalty'?o.value!==undefined||![5,10,15,20,25,30].includes(o.feet)||!['all','land'].includes(o.speeds):['No Reactions','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused','Blinded'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
     o.kind==='death'&&(e.lifetime!=='instant'||!review.definition.stages.some(s=>s.terminal&&s.effectIds.includes(e.effectId))||review.definition.stages.some(s=>!s.terminal&&s.effectIds.includes(e.effectId)))||
     !['damage','condition','death'].includes(o.kind))throw Error('Unsupported affliction operation binding');
  }

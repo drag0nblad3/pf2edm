@@ -1,6 +1,7 @@
 import {ownedStrikeFacts} from '../imports/ownedStrikeRules';
 import {ammunitionIsMagical} from '../effects/compiledAmmunition';
 import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
+import {empoweredStrikeTraits} from './afterHolyCast';
 import {demonicStrike,hallowedStrike,spiritTouch} from './eidolonFeatures';
 import {innovationWeaponMaterialGrants} from './inventorInnovation';
 import {reviewedFoxfire} from '../../ancestryRangedStrikes';
@@ -103,7 +104,8 @@ function weaponDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<C
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  const traitSet=weapon.traits.map(runeKey);
- const sanctification=meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')||demonicStrike(attacker,weapon)?'unholy' as const:undefined:undefined;
+ const lent=attacker.side==='enemy'?empoweredStrikeTraits(attacker as Combatant):[];
+ const sanctification=lent.includes('holy')?'holy' as const:meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')||demonicStrike(attacker,weapon)?'unholy' as const:undefined:undefined;
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const hasMagicPropertyRune=weapon.propertyRunes.some(r=>!!lookupWeaponPropertyRune(r.name));
@@ -111,7 +113,7 @@ function weaponDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<C
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
  // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
  const cascade=attacker.side==='pc'&&activeClassStance(attacker)==='Arcane Cascade';
- const magical=meleeDamageContextSupported(weapon)&&traitSet.includes('magical')||exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||hasMagicPropertyRune||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
+ const magical=lent.includes('divine')||meleeDamageContextSupported(weapon)&&traitSet.includes('magical')||exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||hasMagicPropertyRune||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;

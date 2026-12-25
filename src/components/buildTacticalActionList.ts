@@ -1,3 +1,4 @@
+import {ALCHEMICAL_SHOT,RISKY_RELOAD} from '../lib/rules/combat/loadedShot';
 import React from 'react';
 import { Combatant } from '../types/pf2e';
 import { CastOption, buildCastOptions } from '../lib/spellcasting';
@@ -11,6 +12,7 @@ import { MANEUVER_FLURRY } from '../lib/rules/integration/maneuverFlurry';
 /** Feats played from a control of their own. The feat list would offer them a second time, as a manual ruling that only spends actions. */
 const OWN_CONTROL = new Set<string | undefined>([
   EXTRACT_ELEMENT, TAUNT, SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, MANEUVER_FLURRY, ...MOVE_ACTIVITIES.map((row) => row.id),
+  'feats:Gvx8Mdg5mxUtTD5g', // Weapon Infusion (Elemental Blast panel)
   'feats:HXjDDIannDMNxMIz', // Wing Bounce
   'feats:4PvmSnyp3URIqJUM', // Parting Shot
   'feats:zgljg4gVI6i1Fpb5', // Paired Shots
@@ -20,6 +22,7 @@ const OWN_CONTROL = new Set<string | undefined>([
   'feats:6CE1nVGxt192AUGk', // Scout's Charge
   'feats:E25gWBCsDm3DbJdO', // Brandishing Draw (Strike tab)
   'feats:meQJfsKVar9tm6c9', // Running Reload (Strike tab)
+  RISKY_RELOAD, ALCHEMICAL_SHOT, // Strike tab
   'feats:nA1yG3NJFK6pFE0a', // Tap into Blood (Tactics tab)
   'feats:bCizH4ByTwbLcYA1', // One for All (Tactics tab)
   'feats:xlparPCGhkgjdhx2', 'feats:qmx8QwVepqI9FqiD', 'feats:RonS3ZJs4poFTckH', // Defend Summoner, Tandem Movement, Shrink Down (with the eidolon)

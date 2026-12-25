@@ -295,7 +295,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     const graveCaster=archetypeGraveCasterIndex(pc,sp);
     if(isGraveSpell(sp)&&pc.className!=='Necromancer'&&graveCaster===undefined)continue;
     const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
-    const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):refreshOwnedArchetypeGraveSpell(pc,sp))??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
+    const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):refreshOwnedArchetypeGraveSpell(pc,sp))??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), sp.focusRankLower ? Math.max(1, focusRank - sp.focusRankLower) : Math.max(sp.rank, focusRank));
     const focusSpell = resolveElementalToss(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
     const fp=focusPointsAvailableForSpell(pc,focusSpell);
     out.push({

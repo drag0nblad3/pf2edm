@@ -51,7 +51,9 @@ export interface MoveActivity {
   /** What follows. A maneuver happens at any one square of the move. */
   then: { kind: 'strike'; unarmed?: true; adjacent?: true; melee?: true } | { kind: 'maneuver' } | { kind: 'nothing' }
     /** Where the move ends: a Grapple of a living creature and, if it holds, a jaws Strike. */
-    | { kind: 'grapple-bite' };
+    | { kind: 'grapple-bite' }
+    /** Where the move ends: a Grapple or Shove (Running Tackle). */
+    | { kind: 'tackle' };
   /** You must end next to an ally, and trade places before what follows. */
   swaps?: true;
   /** The jump covers a set distance, or more than usual. */
@@ -117,6 +119,9 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:df4cBV3qZn3qNUmP', name: 'Rallying Charge (Marshal)', classes: [], level: 6, cost: 2, traits: ['archetype', 'visual'],
     moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'strike', melee: true }, rallyTempHp: true,
     text: 'Stride and make a melee Strike. If it damages an enemy, allies within 60 feet who saw you hit gain temporary HP equal to your Charisma modifier until the start of your next turn.' },
+  { id: 'feats:A981119DMdqE9Pg1', name: 'Running Tackle', classes: [], level: 8, cost: 2, traits: ['archetype'],
+    moves: [{ kind: 'stride', label: 'Stride' }, { kind: 'long-jump', label: 'Long Jump' }], then: { kind: 'tackle' },
+    text: 'Stride or Long Jump, then attempt to Grapple or Shove a creature in reach.' },
 ];
 export const moveActivity = (id: string) => MOVE_ACTIVITIES.find((a) => a.id === id);
 export const ownsMoveActivity = (a: Combatant, row: MoveActivity) => row.classes.length === 0 ? ownsPublishedFeat(a, row.feat ?? row.id) : row.classes.some((c) => acquiredClassFeat(a, c, (row.featName ?? row.name).toLowerCase(), row.level));
@@ -222,7 +227,11 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
   if (!row.moves.some((m) => m.kind === s.move) || s.path.length < 2 || s.path[0] !== tileKey(actor.x, actor.y)) return no('Choose where to move');
   if (row.fires ? !activityFirearms(actor).some((w) => w.id === s.firearmId) : s.firearmId !== undefined) return no('You need a loaded firearm');
   if (row.traits.includes('unstable') && !unstableBinding(state, actor, g.strike.turnOwnerId)) return no('Your innovation is not working');
-  if (row.then.kind === 'nothing' ? s.strike || s.maneuver || s.at !== undefined : row.then.kind === 'strike' ? s.maneuver || s.at !== undefined : row.then.kind === 'grapple-bite' ? s.strike || !s.maneuver !== (s.at === undefined) || s.maneuver && (s.at !== s.path.length - 1 || s.maneuver.actionId !== GRAPPLE) : s.strike || !s.maneuver !== (s.at === undefined)) return no('Invalid follow-up');
+  if (row.then.kind === 'nothing' ? s.strike || s.maneuver || s.at !== undefined
+    : row.then.kind === 'strike' ? s.maneuver || s.at !== undefined
+    : row.then.kind === 'grapple-bite' ? s.strike || !s.maneuver !== (s.at === undefined) || s.maneuver && (s.at !== s.path.length - 1 || s.maneuver.actionId !== GRAPPLE)
+    : row.then.kind === 'tackle' ? s.strike || !s.maneuver !== (s.at === undefined) || s.maneuver && (s.at !== s.path.length - 1 || (s.maneuver.actionId !== GRAPPLE && s.maneuver.actionId !== 'basic:shove'))
+    : s.strike || !s.maneuver !== (s.at === undefined)) return no('Invalid follow-up');
   const route = moveActivityRoutes(state, actor.id, s.move, g, row).find((r) => json(r.path) === json(s.path));
   if (!route) return no('That route is not reachable');
   let projected = row.ghostly || row.leap ? ridden(state, actor.id, row) : passing(state, actor.id, route.foes.map((c) => c.id));
@@ -231,6 +240,10 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
     const to = point(s.path.at(-1)!);
     projected = projected.map((c) => (c.id === actor.id ? { ...c, ...to } : c));
     moves.push(undefined);
+    if (s.maneuver) {
+      const issue = maneuverIssue(projected, s);
+      if (issue) return no(issue);
+    }
   } else for (const part of halves(s)) {
     const to = part && point(part.at(-1)!);
     const move = !part ? undefined : s.move === 'leap' ? planGroundMovement(projected, actor.id, 'leap', to!.x, to!.y, g, undefined, false, false, 5, !!row.unprovoked) : stridePlan(projected, s, part, g);
@@ -260,8 +273,12 @@ function tradePlaces(state: readonly Combatant[], s: MoveActivitySelection, g: G
   return projectAdjacentSwap(state, actor.id, ally.id, g.strike) ?? undefined;
 }
 function maneuverIssue(state: readonly Combatant[], s: MoveActivitySelection): string | undefined {
-  const a = state.find((c) => c.id === s.actorId), t = state.find((c) => c.id === s.maneuver?.targetId);
+  const a = state.find((c) => c.id === s.actorId), t = state.find((c) => c.id === s.maneuver?.targetId), row = moveActivity(s.actionId);
   if (!a || !t || t.side === a.side || t.defeated) return 'Choose an opponent';
+  if (row?.then.kind === 'tackle') {
+    if (s.maneuver!.actionId !== GRAPPLE && s.maneuver!.actionId !== 'basic:shove') return 'Choose Grapple or Shove';
+    return a.finisherUsed || combatActionRestrictions(a, { id: s.maneuver!.actionId, traits: ['attack'] }).length ? 'You cannot make that attack now' : undefined;
+  }
   if (s.maneuver!.actionId === GRAPPLE) {
     const bite = jaws(a);
     if (!bite) return 'You need a jaws attack';
@@ -337,6 +354,7 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
   };
   const steps = (s: MoveActivitySelection) => moveActivity(s.actionId)?.then.kind === 'nothing' ? ['move']
     : moveActivity(s.actionId)?.then.kind === 'grapple-bite' ? ['move', 'maneuver', 'bite']
+    : moveActivity(s.actionId)?.then.kind === 'tackle' ? ['move', 'maneuver']
     : moveActivity(s.actionId)?.strikeFirst ? ['strike', 'move']
     : s.swapWithId ? ['move', 'swap', 'strike']
     : s.maneuver ? ['move', 'maneuver', 'move'] : ['move', 'strike'];

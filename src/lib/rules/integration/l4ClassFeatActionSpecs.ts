@@ -24,6 +24,12 @@ export interface L4ActionSpec {
  * The board offers every row that is not `triggered` from the feat's own button.
  */
 export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
+  // Barbarian
+  { id: 'class-features:WZUCvxqbigXos1L9', name: 'Rage', target: 'self', traits: ['barbarian', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:00OnDt8UEMwfoYWH', name: 'Ghost Wrangler', target: 'self', traits: ['barbarian', 'divine', 'rage'] },
+  { id: 'feats:E6fkmjX6b8Nz5B0y', name: 'Creature Comforts', target: 'self', traits: ['barbarian', 'druid'], cost: 0, triggered: true },
+  // Investigator
+  { id: 'feats:3geVePXUZELDVQZG', name: 'Strategic Repose', target: 'self', traits: ['investigator'], cost: 0 },
   // Guardian
   { id: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance', target: 'self', traits: ['guardian', 'stance'] },
   { id: 'feats:sMKUJQ29CYYoB7b0:cover', feat: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance (cover an ally)', target: 'creature', ally: true, traits: ['guardian'], cost: 0, triggered: true },
@@ -81,6 +87,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:cZa6br5C3Iyzqqi9:dismiss', feat: 'feats:cZa6br5C3Iyzqqi9', name: 'Dismiss Hardwood Armor', target: 'self', traits: ['concentrate'] },
   // Other books: alchemist, animist, commander, exemplar, gunslinger, inventor, rogue
   { id: 'feats:vEpM7qYZmBiwBiNT', name: 'Fermenting Liquors', target: 'creature', ally: true, traits: ['alchemist', 'healing', 'manipulate'] },
+  { id: 'feats:Gw8tjM91F6i3fOnR', name: 'Relinquish Control', target: 'self', traits: ['animist', 'apparition'], cost: 0 },
   { id: 'feats:oLE64eHT9sB82lTP', name: "Channeler's Stance", target: 'self', traits: ['animist', 'stance'] },
   { id: 'feats:vgR68JyGFRCcTSew', name: 'Channeled Protection', target: 'self', traits: ['animist', 'apparition', 'aura'] },
   { id: 'feats:9L0iFYeSCMvrzme4', name: 'Banner Twirl', target: 'self', traits: ['brandish', 'commander', 'manipulate'] },
@@ -110,5 +117,16 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:1yXmi6vKae6J1A0L', name: 'Stretching Reach', target: 'self', traits: ['minotaur', 'stance'] },
   { id: 'feats:NBDwiz1NDioc2eMP', name: 'Energized Font', target: 'self', traits: ['gnome'] },
   { id: 'feats:a9zzu4kb7vstq0HQ', name: 'Cadence Call', target: 'self', traits: ['archetype', 'auditory', 'flourish'] },
+  { id: 'feats:azyp4nQgAPDI6nKv', name: 'Dash of Herbs', target: 'creature', ally: true, traits: ['healing', 'impulse', 'kineticist', 'plant', 'primal', 'vitality', 'wood'], cost: 2 },
+  { id: 'feats:w0nSRBNwexM5Dh0D', name: 'Whirling Throw', target: 'creature', traits: ['attack', 'monk'] },
+  // L7-L8 party choices
+  { id: 'feats:ZXaDS4OJvsQYvhBZ', name: 'Submission Hold', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:7W5oubPLcxHJdcHX', name: 'Drifting Pollen', target: 'self', traits: ['impulse', 'kineticist', 'plant', 'primal', 'stance', 'wood'] },
+  { id: 'feats:pHBHQaqI77pYtaCU', name: 'Sanguivolent Roots', target: 'self', traits: ['impulse', 'kineticist', 'overflow', 'plant', 'primal', 'wood'], cost: 3 },
+  { id: 'feats:xtXWw3cUnVB25XSV', name: 'Sanctify Armament', target: 'creature', ally: true, self: true, traits: ['cleric', 'divine'] },
+  { id: 'feats:gxzTEt37M0z1WY1M', name: 'Spinebreaker', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:oHra9QanDFpAZ4hh', name: "Warden's Boon", target: 'creature', ally: true, traits: ['ranger'] },
+  { id: 'feats:kPjBGlHMvBqFXNq2', name: 'Cursed Effigy', target: 'creature', traits: ['curse', 'esoterica', 'thaumaturge'] },
+  { id: 'feats:a2VAaXMzlQqALJeH', name: 'Share Weakness', target: 'creature', ally: true, traits: ['esoterica', 'manipulate', 'thaumaturge'] },
 ];
 export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;

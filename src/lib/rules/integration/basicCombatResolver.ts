@@ -128,7 +128,7 @@ import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbiliti
 import { WISP_DARK } from './wispVisibility';
 import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
-import {createRangedStrikeStart} from './rangedStrikeTrigger';
+import {createRangedStrikeStart,rootStrike} from './rangedStrikeTrigger';
 import {withInnateCastStart,DISRUPTED_INNATE_USE,applyDisruptedInnateUse} from './rootInnateCastStart';
 import { createStrikeWindows } from './strikeWindows';
 import {retreatStepChoice} from './swashbucklerFinishers';
@@ -385,7 +385,7 @@ localEffects.register({
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
      strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE||a.actionId===LEECH_CLIP)?2:1,false,a.actionId);
-   if(a.actionId===STRIKE&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
+   if(rootStrike(a.actionId)&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
    if(a.actionId===EXACTING_STRIKE){
      const actor=actorFor(state,a.actorId);

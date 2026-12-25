@@ -7,7 +7,7 @@ import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {footprintCells} from '../combat/gridGeometry';
 import {boundSpellArea} from '../imports/compiledSpellAreas';
 import {validLens} from '../combat/distortionLens';
-import {contactDamage,adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainPolicy} from './temporaryBattlefieldTerrain';
+import { contactDamage, adjacentTerrainCells, bindTemporaryTerrain, grantCombatTerrain, type TemporaryTerrainPolicy, validIgnites } from './temporaryBattlefieldTerrain';
 
 export const NATIVE_TERRAIN_CHANGE='primitive.native-terrain';
 export interface NativeTerrainReview {ordinaryTargetTerrain:true;ordinaryAreaTerrain?:true}
@@ -36,7 +36,8 @@ function lensPolicy(d:Record<string,unknown>):TemporaryTerrainPolicy|undefined{
 function policy(d:unknown):TemporaryTerrainPolicy|undefined{
  if(isRecord(d)&&d.lens!==undefined)return lensPolicy(d);
  if(isRecord(d)&&d.contact!==undefined)return contactPolicy(d);
- if(!isRecord(d)||!exact(d,['anchor','difficult','duration',...(d.damage!==undefined?['damage']:[]),...(d.balance!==undefined?['balance']:[]),...(d.concealment!==undefined?['concealment']:[])])||
+ if(!isRecord(d)||!exact(d,['anchor','difficult','duration',...(d.damage!==undefined?['damage']:[]),...(d.balance!==undefined?['balance']:[]),...(d.concealment!==undefined?['concealment']:[]),...(d.ignites!==undefined?['ignites']:[])])||
+  d.ignites!==undefined&&(!validIgnites(d.ignites)||d.anchor!=='cast-area'||d.difficult!==true||d.damage!==undefined||d.balance!==undefined)||
   d.concealment!==undefined&&(d.concealment!==true||d.anchor!=='cast-area'||d.balance!==undefined||sustainedClock(d))||
   !['target-space','target-and-adjacent','cast-area'].includes(String(d.anchor))||typeof d.difficult!=='boolean'||!d.difficult&&!d.damage&&!d.balance&&!d.concealment||
   d.balance!==undefined&&(!exact(d.balance,['statistic','alternativeSkill'])||d.balance.statistic!=='reflex'||d.balance.alternativeSkill!=='acrobatics'||d.anchor!=='cast-area')||

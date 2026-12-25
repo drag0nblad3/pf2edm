@@ -1,4 +1,5 @@
 import {castsThisTurn} from './constructCompanion';
+import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {mixedDamageTypes,spellStatusBonus} from './spellStatusBonus';
 import {itemActivationDC} from '../spellcasting/itemSpellActivation';
 import {counterspellOptions} from './counterspell';
@@ -32,6 +33,7 @@ import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {EffectRegistry,effectOccurrenceKey,type EffectInvocation} from '../core/effectRegistry';
 import {buildRecipientEffectPlan} from './recipientEffectPlan.mjs';
+import {printedAfflictionImmunity} from './nativePrimitiveAffliction';
 import {registerCompiledRecipientPrimitives,applyCompiledRecipientChange,type CompiledRecipientBinding} from './compiledRecipientEffect';
 import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
@@ -52,7 +54,7 @@ import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfCondi
 
 import {costs,actionId,selectionFor,withBonusType} from './compiledSpellRequests';
 import {effectiveSpellRank as castRank,resolveSpellDC} from './spellChecks';
-import {planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,inTuneOrigin,SPELLSHAPE_RIDER} from './spellshapeRiders';
+import {planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,inTuneOrigin,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
@@ -167,7 +169,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(shapeRequested){
    const caster=state.find(c=>c.id===request.actorId);
    if(!shape||!shaped||!primitive&&!((shape==='in-tune'||shape==='lingering')&&allyArea)||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation||spell.sustainedRepeat)return 'Spellshape unavailable for this cast';
-   const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell)??(planCombatActionDebit(state,caster.id,selection.actionCost+shapeActions)?undefined:'Not enough actions for the spellshape and the spell');
+   const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell)??(planCombatActionDebit(state,caster.id,selection.actionCost+shapeActions,0,'cast-a-spell')?undefined:'Not enough actions for the spellshape and the spell');
    if(issue)return issue;
   }
   if(request.choices?.castigation!==undefined&&(request.choices.castigation!==true||!castigation||!primitive))return 'Divine Castigation unavailable';
@@ -259,7 +261,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(!spell)throw Error('Effect spell unavailable');
    const {caster,target}=getActors(state,v.targetId),events:RuleEvent[]=[];
    if(!caster||!target||target.mergedFamiliar||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
-   if(spellEffectImmunity(target,spell,caster).length||profile?.row.allDegreeImmunity&&isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
+   if(spellEffectImmunity(target,spell,caster).length||printedAfflictionImmunity(profile?.row.sourceId,target)||profile?.row.allDegreeImmunity&&isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
    if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&!allyArea&&caster.id!==target.id){
     const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
     if(visibility.flatCheckDC){
@@ -367,7 +369,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    }
    if(change.type===SPELLSHAPE_DEBIT){
     if(!shape||change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Unbound spellshape payment');
-    return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1));
+    return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1),g);
    }
    if(change.type===GUSTING_PAYMENT){
     if(!gustingRequested||!gusting||change.id!==request.id+':gusting-debit'||change.entityId!==request.actorId||change.source.id!==gustingSource.id||Object.keys(change.data).length)throw Error('Unbound Gusting Spell payment');
@@ -412,7 +414,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   const riders=context.status==='completed'&&primitive&&spell?planVitalityRiders(context.snapshot.state,request.actorId,spell.publishedSpellSourceId,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,request.choices?.communalHealingId,request.id,actualSource):[];
   const shapeRiders=shape&&context.status==='completed'&&(primitive||shape==='lingering')&&spell?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,g,history.changes):[];
   const soothing=balm&&context.status==='completed'&&spell&&counterstat?[mentalBalmChange(request.id,request.actorId,balm,castRank(spell,owner!.level),counterstat.attackBonus,history.events)]:[];
-  const inner={changes:[...riders,...shapeRiders,...soothing],events:[],trace:[]};
+  const grasp=shape==='grasping-spirits'&&spell&&context.status==='completed'?planGraspingSpirits(state,request,spell,counterstat,context.random):undefined;
+  const inner={changes:[...riders,...shapeRiders,...soothing,...(grasp?.changes??[])],events:grasp?.events??[],trace:[]};
   if(!bloodMagic||context.status!=='completed')return inner;
   const targetId=request.targetIds[0];
   const check=[...history.events].reverse().find(e=>e.targetIds.includes(targetId)&&(e.type==='check.degree'||e.type==='check.after'&&e.data.kind==='attack'));
@@ -420,7 +423,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   const change:StateChange={id:request.id+':blood-magic',entityId:request.actorId,type:'spell.blood-magic',source:actualSource,data:{kind,...(check&&typeof check.data.degree==='string'?{degree:check.data.degree}:{})}};
   return {...inner,changes:[...inner.changes,change]};
  };
- return new ActionResolver(registry,{...ports,...effectPorts,settleLifecycle});
+ return new ActionResolver(registry,{...ports,...effectPorts,settleLifecycle},COMBAT_RULESET_VERSION);
 }
 /** The damage types the caster chooses between for the status bonus of this cast; empty when nothing is to be chosen. */
 export function spellBonusTypeOptions(state:readonly Combatant[],request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry):{amount:number;types:readonly string[]}{

@@ -250,4 +250,25 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   assert.equal(miss.state.find((c) => c.id === 'ally1')!.tempHp, 0, 'no temp HP on a miss');
   denied(state, { ...charge, strike: { targetId: 'foe', weaponId: 'bow' } });
 }
-console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap, Black Powder Boost, Skirmish Strike and Rallying Charge in play');
+// Running Tackle (Wrestler, L8): Stride or Long Jump, then Grapple or Shove.
+{
+  const tackle = row('Running Tackle');
+  const wrestler = hero('Ranger', 'Running Tackle', {
+    level: 8,
+    skills: { athletics: 16, thievery: 8 },
+    feats: [{ id: tackle.id, publishedFeatSourceId: tackle.id, name: tackle.name, category: 'Archetype', level: 8, summary: '', ruleStatus: 'resolved' } as ImportedFeat],
+  });
+  const target = foe({ x: 4, y: 2, saves: { fortitude: 8, reflex: 6, will: 6 } });
+  const state = [wrestler, target];
+  const path = route(state, 'stride', '3,2');
+  const grab: MoveActivitySelection = { actorId: 'hero', actionId: tackle.id, move: 'stride', path, at: path.length - 1, maneuver: { targetId: 'foe', actionId: 'basic:grapple' } };
+  const grabbed = play(state, grab, 16);
+  assert.deepEqual([grabbed.hero.x, grabbed.hero.actionsRemaining, grabbed.hero.attacksThisTurn], [3, 1, 1]);
+  assert.ok(grabbed.foe.conditions.some((c) => c.name === 'Grabbed' || c.name === 'Restrained'), 'Running Tackle grapples at the end of Stride');
+  const shove: MoveActivitySelection = { ...grab, maneuver: { targetId: 'foe', actionId: 'basic:shove' } };
+  const shoved = play(state, shove, 16);
+  assert.ok(shoved.foe.x > 4, 'Running Tackle shoves foe away');
+  denied(state, { ...grab, maneuver: { targetId: 'foe', actionId: 'basic:trip' } });
+  denied([{ ...wrestler, feats: [] }, target], grab);
+}
+console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap, Black Powder Boost, Skirmish Strike, Rallying Charge and Running Tackle in play');

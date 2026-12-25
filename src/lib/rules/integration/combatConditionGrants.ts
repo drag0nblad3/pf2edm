@@ -2,6 +2,7 @@ import {ancestryFrightenedGrantReduction,ownsVigorousHealth} from '../../ancestr
 import {ownsAuraOfCourage} from '../combat/classFeatPassives';
 import {compiledSpellEventValue,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
 import {guidedIntrospectionTreatment} from '../effects/guidedIntrospection';
+import {markConditionResponses} from './conditionResponses';
 import {reconcileTrance} from './spiritTrance';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
@@ -23,6 +24,7 @@ export function settleCombatConditionList(actor:Combatant,conditions:Combatant['
  * Whole-effect trait immunity remains an action-level preflight. */
 export function projectCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,conditions=actor.conditions,nowSeconds?:number,flatCheckRoll?:()=>number):{actor:Combatant;conditions:ConditionInstance[]}{
  if(!grants.length||actor.defeated||actor.mergedFamiliar)return {actor,conditions};
+ const before=conditions;
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant,{nowSeconds}))continue;
    if(grant.name==='Drained'&&flatCheckRoll&&ownsVigorousHealth(actor)&&flatCheckRoll()>=17)continue;
@@ -35,7 +37,7 @@ export function projectCombatConditionGrants(actor:Combatant,grants:readonly Con
    actor=introspection.actor;
    conditions=addOrUpdateCondition(treatment.conditions,introspection.incoming,actor.hasBravery||ownsAuraOfCourage(actor));
  }
- return {actor,conditions};
+ return {actor:markConditionResponses(actor,conditions,before),conditions};
 }
 /** Shared acquisition goes through this projection. Transactions which already own
  * vitality use the projection directly and commit their own state once. */

@@ -60,11 +60,11 @@ import {ELBOW_BREAKER} from './wrestlerElbowBreaker';
 import {SUPLEX} from './wrestlerSuplex';
 import {SCOUTS_CHARGE} from './scoutsCharge';
 import {UNDERHANDED_ASSAULT} from './underhandedAssault';
-import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, DEFENSIVE_ADVANCE } from './suddenCharge';
-import {RUNNING_RELOAD} from './runningReload';
+import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, DEFENSIVE_ADVANCE, AUTHORED_SCURRY } from './suddenCharge';
+import { reloadActivityIds, RUNNING_RELOAD } from './runningReload';
 import {PARTING_SHOT} from './partingShot';
 import {moveActivity} from './moveActivities';
-import {QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW} from './quickDraw';
+import {BRANDISHING_DRAW,interactStrikeIds} from './quickDraw';
 import {RELOADING_STRIKE} from './reloadingStrike';
 import {SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, CAPTIVATING_CHARM, CRASH_AGAINST_ME, exemplarSparkIssue} from './exemplarSpark';
 import {LIGHTNING_SWAP, equipmentActionIds} from './equipmentActions';
@@ -161,6 +161,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         facts['trait.canProduceRequiredSound']=!!a&&!cannotAct(a);
       }
       if(d.traits.action?.some(t=>t.id==='flourish'))facts['trait.flourishAvailable']=!!a&&!a.flourishUsed;
+      if(a&&d.traits.action?.some(t=>t.id==='rage'))facts['trait.raging']=hasCondition(a,'Raging');
       if(typeof r.choices?.mode==='string')facts['l4.mode']=r.choices.mode;
       if(a?.psychicPsyche?.activeTurns===2&&a.psychicPsyche.unleashedAtActions===a.actionsRemaining)facts['l4.afterUnleash']=true;
     }
@@ -293,7 +294,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['trait.inEncounter']=true;
     }
     if(d.id===WRIGGLING_RUSH){if(r.choices?.firstMode==='stride'||r.choices?.firstMode==='swim')facts['activity.firstMode']=r.choices.firstMode;}
-    if(d.id===AUTHORED_CHARGE||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
+    if(d.id===AUTHORED_CHARGE||d.id===AUTHORED_SCURRY||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
@@ -323,12 +324,16 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if(d.id===RUNNING_RELOAD){
+    if(reloadActivityIds.includes(d.id)){
+      if(r.choices?.mode==='stay')facts['activity.mode']='stay';
+      if(typeof r.choices?.switchForm==='boolean')facts['activity.switchForm']=r.choices.switchForm;
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       if(r.choices?.mode==='step'||r.choices?.mode==='stride')facts['activity.mode']=r.choices.mode;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if((d.id===QUICK_DRAW||d.id===QUICK_SHOT||d.id===BRANDISHING_DRAW||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if((interactStrikeIds.includes(d.id)||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if(interactStrikeIds.includes(d.id)&&typeof r.choices?.bombId==='string')facts['activity.bombId']=r.choices.bombId;
+    if(interactStrikeIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='flourish')){facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;facts['trait.inEncounter']=true;}
     if(d.id===BRANDISHING_DRAW&&typeof r.choices?.finisher==='string')facts['activity.finisher']=r.choices.finisher;
     if(d.id===BRANDISHING_DRAW&&r.choices?.finisher===RETREATING_FINISHER&&retreatStepChoice(r.choices.retreatStep))facts['activity.retreatStep']=r.choices.retreatStep;
     if(d.id===RELOADING_STRIKE&&typeof r.choices?.reloadId==='string')facts['activity.reloadId']=r.choices.reloadId;

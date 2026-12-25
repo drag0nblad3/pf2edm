@@ -22,6 +22,7 @@ export type ConditionName =
   /** Granted by a stage of an affliction. */
   | 'Speed Penalty'
   | 'No Reactions'
+  | 'Recovery Penalty'
   | 'Disease Inoculation'
   | 'Distracting Feint'
   | 'Intercepting Attack'
@@ -72,6 +73,7 @@ export type ConditionName =
   | 'Raise Symbol'
   | 'Sympathetic Strike'
   | 'Bespelled Strikes'
+  | 'Sanctify Armament'
   | 'Divine Infusion'
   | 'Restorative Strike'
   | 'Extravagant Parry'
@@ -93,6 +95,9 @@ export type ConditionName =
   | 'Assisting Shot'
   | 'Banner Twirl' | 'Channeled Protection'
   | 'Guiding Shot'
+  | 'Cover Fire'
+  | 'Crossbow Crack Shot'
+  | 'Fake Out'
   | 'Set-Up Strike'
   | "Slayer's Strike"
   | 'Distracting Pratfall'
@@ -159,6 +164,8 @@ export type ConditionName =
   | 'Bosun Command Attack'
   | 'Bosun Command Speed'
   | 'Krooth Pain Frenzy'
+  | 'Empowered Strikes'
+  | 'Splitting'
   | 'Clockwork Defenses'
   | 'Animal Shield'
   | 'Dockhand Swig'
@@ -307,10 +314,14 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** Cannot be reduced while the escape-bound condition of the same application holds. */
+  lockedByHold?: true;
   /** Ends as soon as the creature regains a Hit Point. */
   endsWhenHealed?: true;
   /** Extra persistent bleed damage each time, and a harder flat check to end it. */
   bleedWeakness?: number;
+  /** Added to the DC of the flat check that ends persistent bleed damage. */
+  bleedRecoveryIncrease?: number;
   /** The printed type of an Escape-bound Speed penalty; circumstance when absent. */
   speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */
@@ -318,7 +329,7 @@ export interface ConditionInstance {
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** Source-directed voluntary movement; the granting effect owns expiry and action permissions. */
-  compelledApproach?: { avoidWater: boolean; retryPending?:true };
+  compelledApproach?: { avoidWater: boolean; retryPending?:true; /** Ends for a creature its source attacks, without another save, and leaves other actions free. */endsWhenAttacked?:true };
   /** An effect due on the recipient's next turn, lasting only its first paid action. */
   firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
   /** Reviewed effects whose duration continues after encounter exit. */
@@ -373,6 +384,9 @@ export interface ConditionInstance {
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
   endsOutsideSourceHandReach?: boolean;
+  /** Ends farther than this from its source; `lingersRounds` later when set. */
+  endsBeyondFt?: number;
+  lingersRounds?: number;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
   /** Source-owned internal hold (e.g. Swallow Whole); not a jaw or hand grip. */
@@ -551,6 +565,10 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** The organization this creature fights for here; its members share the word. */
+  guild?: string;
+  /** This fight is its guild's business, or happens within the guild. */
+  guildBusiness?: true;
   /** This placement begins with Stealth initiative and opposed detection, without making the entire encounter an ambush. */
   startsAmbush?:boolean;
   /** Encounter placement ID of an explicitly assigned enemy mount. */

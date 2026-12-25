@@ -1,3 +1,4 @@
+import {WOUNDED_RAGE_WINDOW} from './rage';
 import {championTriggerData} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
 import {ordinaryDeathEvent} from './ownedDeathReaction';
@@ -48,11 +49,16 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
  }
  const next=reducedEnemyToZero(target(state,plan.targetId),target(done.state,plan.targetId))?youreNextWindow(done.state,input,geometry):undefined;
  if(next)return {status:'window',event:next,continuation:json({kind:'youre-next',input}),changes,events,trace:[]};
- if(geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&input.targetId===plan.targetId&&!plan.lifelinkOwnerId){
-  const receipt=done.events.find(e=>e.type==='damage.after'&&e.actionId===STRIKE&&e.actorId===input.instance.actorId&&e.targetIds[0]===plan.targetId&&Number(e.data.amount)>0);
-  if(receipt){const trigger=event(input,'damage.after',{window:target(done.state,plan.targetId)?.companionKind==='eidolon'?'surprising-anatomy':'dutiful-retaliation',responsePolicy:'first-accepted',amount:receipt.data.amount});
-   if(defensiveCandidates(done.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[]};
+ const hurt=!plan.splashFollowup&&input.targetId===plan.targetId?done.events.find(e=>e.type==='damage.after'&&e.actionId===STRIKE&&e.actorId===input.instance.actorId&&e.targetIds[0]===plan.targetId&&Number(e.data.amount)>0):undefined;
+ if(hurt){
+  const dutiful=!plan.lifelinkOwnerId;
+  // Wounded Rage: the barbarian this Strike damaged can Rage as a reaction.
+  if(responseWindowsOpen(input,geometry)){
+   const trigger=event(input,'damage.after',{window:WOUNDED_RAGE_WINDOW,amount:hurt.data.amount});
+   if(defensiveCandidates(done.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'wounded-rage',input,dutiful}),changes,events,trace:[]};
   }
+  const trigger=dutiful?dutifulRetaliationWindow(done.state,input,hurt.data.amount,geometry):undefined;
+  if(trigger)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[]};
  }
  // Rapid Response: an ally of the target Strides toward them after they drop.
  if(!plan.splashFollowup&&input.targetId===plan.targetId&&reducedAllyToZero(target(state,plan.targetId),target(done.state,plan.targetId))){
@@ -66,6 +72,14 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
  }
  return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):finishAllyAttackResponse(done.state,input,geometry,changes,events);
 }
+export function dutifulRetaliationWindow(state:readonly Combatant[],input:StrikeInput,amount:RuleEvent['data'][string],geometry:StrikeGeometry):RuleEvent|undefined{
+ if(!geometry.defensiveWindows||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.regeneration?.grants.length||input.instance.mode!=='ordinary'||input.instance.actionId!==STRIKE||input.activity)return;
+ const trigger=event(input,'damage.after',{window:target(state,input.targetId)?.companionKind==='eidolon'?'surprising-anatomy':'dutiful-retaliation',responsePolicy:'first-accepted',amount});
+ return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
+}
+/** Windows that answer a finished Strike with a weapon, inside or outside a larger activity. */
+const responseWindowsOpen=(input:StrikeInput,geometry:StrikeGeometry)=>!!geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&!geometry.ownedEntityStrikeActorId&&!!input.weaponId&&
+ (input.instance.mode==='ordinary'||input.instance.mode==='subordinate'&&!!input.instance.parentId);
 export function cleverGambitWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,settled:readonly RuleEvent[]):RuleEvent|undefined{
  if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.ownedEntityStrikeActorId||input.instance.mode!=='ordinary')return;
  const receipt=settled.find(e=>e.type==='damage.after'&&e.actorId===input.instance.actorId&&e.targetIds[0]===input.targetId&&Number(e.data.amount)>0);
@@ -92,8 +106,7 @@ export function finishAllyAttackResponse(state:readonly Combatant[],input:Strike
  const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource,true);
  if(expiry.length){state=expiry.reduce((s,c)=>applyStrikeChange(s,c,geometry.regeneration,geometry.encounter.id,geometry),[...state]);changes=[...changes,...expiry];}
  const carry=collected?{collected}:{};
- if(geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&!geometry.ownedEntityStrikeActorId&&!!input.weaponId&&
-    (input.instance.mode==='ordinary'||input.instance.mode==='subordinate'&&!!input.instance.parentId)){
+ if(responseWindowsOpen(input,geometry)){
   const trigger=event(input,'check.after',{window:'ally-attacked',responsePolicy:'first-accepted'});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[],...carry};
  }

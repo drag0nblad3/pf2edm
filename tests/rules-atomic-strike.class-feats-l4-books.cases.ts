@@ -272,3 +272,40 @@ const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[
  assert.equal(noReact.snapshot.state.find(c=>c.id==='e1')!.currentHp,40,'no Clinch Strike without reaction');
  console.log('Clinch Strike');
 }
+// Back to Back (L8 Marshal Dedication): adjacent ally and marshal cannot be flanked unless both are flanked.
+{
+ const {isFlankedBy}=await import('../src/lib/rules/combat/defensiveGeometry');
+ const marshal={...hero,id:'marshal',level:8,x:2,y:2,feats:[{id:'feats:E7eceezD3NDmBVBb',publishedFeatSourceId:'feats:E7eceezD3NDmBVBb',name:'Back to Back',category:'Archetype' as const,level:8,summary:'',ruleStatus:'resolved' as const}]} as Combatant;
+ const buddy={...hero,id:'buddy',level:8,x:3,y:2,feats:[]} as Combatant;
+ const f1={...foe,id:'f1',x:2,y:1,weapons:[blade]} as Combatant;
+ const f2={...foe,id:'f2',x:2,y:3,weapons:[blade]} as Combatant;
+ // Marshal is between f1 and f2, but adjacent buddy is NOT flanked -> marshal is protected.
+ assert.equal(isFlankedBy(marshal,f1,[marshal,buddy,f1,f2]),false,'marshal protected while adjacent ally is not flanked');
+ // Buddy is between f3 and f4, marshal is NOT flanked -> buddy is protected.
+ const f3={...foe,id:'f3',x:3,y:1,weapons:[blade]} as Combatant;
+ const f4={...foe,id:'f4',x:3,y:3,weapons:[blade]} as Combatant;
+ assert.equal(isFlankedBy(buddy,f3,[marshal,buddy,f3,f4]),false,'adjacent ally protected while marshal is not flanked');
+ // Both marshal and buddy are flanked -> neither is protected.
+ assert.equal(isFlankedBy(marshal,f1,[marshal,buddy,f1,f2,f3,f4]),true,'flanked when adjacent ally is also flanked');
+ assert.equal(isFlankedBy(buddy,f3,[marshal,buddy,f1,f2,f3,f4]),true,'ally flanked when marshal is also flanked');
+ // Without adjacent ally, marshal can be flanked normally.
+ assert.equal(isFlankedBy(marshal,f1,[marshal,f1,f2]),true,'no adjacent ally -> flanked normally');
+ console.log('Back to Back');
+}
+// Blind-Fight (L8 Ranger): DC 0 concealed, DC 5 hidden, not off-guard to hidden foes, adjacent undetected <= level is hidden.
+{
+ const {getTargetVisibilityState}=await import('../src/lib/rules/combat/visibility');
+ const {isOffGuardAgainst}=await import('../src/lib/rules/combat/defensiveGeometry');
+ const ranger={...hero,level:8,x:2,y:2,feats:[{id:'feats:y2XeMe1F18lIyo59',publishedFeatSourceId:'feats:y2XeMe1F18lIyo59',name:'Blind-Fight',category:'Class' as const,level:8,summary:'',ruleStatus:'resolved' as const}]} as Combatant;
+ const concealed={...foe,x:4,y:2,level:8,conditions:[{name:'Concealed' as const}]} as Combatant;
+ const hidden={...foe,x:4,y:2,level:8,conditions:[{name:'Hidden' as const}]} as Combatant;
+ const adjUndetected={...foe,x:3,y:2,level:8,conditions:[{name:'Undetected' as const}]} as Combatant;
+ const highUndetected={...foe,x:3,y:2,level:10,conditions:[{name:'Undetected' as const}]} as Combatant;
+ assert.equal(getTargetVisibilityState(ranger,concealed,geometry.encounter,geometry.tileMap,[],[]).flatCheckDC,0,'no flat check vs concealed');
+ assert.equal(getTargetVisibilityState(ranger,hidden,geometry.encounter,geometry.tileMap,[],[]).flatCheckDC,5,'DC 5 vs hidden');
+ assert.equal(isOffGuardAgainst(ranger,hidden,[ranger,hidden],true).offGuard,false,'not off-guard to hidden foe');
+ assert.equal(isOffGuardAgainst(ranger,adjUndetected,[ranger,adjUndetected],true).offGuard,false,'adjacent undetected foe <= level treated as hidden');
+ assert.equal(isOffGuardAgainst(ranger,highUndetected,[ranger,highUndetected],true).offGuard,true,'higher-level undetected foe still makes ranger off-guard');
+ assert.equal(isOffGuardAgainst({...ranger,feats:[]},hidden,[{...ranger,feats:[]},hidden],true).offGuard,true,'requires Blind-Fight');
+ console.log('Blind-Fight');
+}

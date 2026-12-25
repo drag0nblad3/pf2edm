@@ -8,7 +8,12 @@ import type { ConditionName } from './combat';
 export interface SpellSaveOutcomeCondition {
   name: ConditionName;
   /** Source-directed approach, using the granting effect as the origin. */
-  compelledApproach?: {avoidWater:boolean};
+  compelledApproach?: {avoidWater:boolean;endsWhenAttacked?:true};
+  /** Only while the creature is inside the aura; `lingersRounds` longer after it leaves. */
+  whileInAura?: true;
+  lingersRounds?: number;
+  /** What it is instead for a creature that already has the condition. */
+  ifAlready?: 'Immobilized';
   magicalSleep?:true;
   value?: number;
   /** Optional rank-scaled value; mutually exclusive with a fixed value. */
@@ -112,6 +117,8 @@ export interface SpellEntry {
   actions: 1 | 2 | 3 | 'variable' | 'reaction' | 'free';
   tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'focus' | 'innate' | 'ritual';
   isFocus?: boolean;
+  /** Cast this much below the usual rank of a focus spell (Splinter Faith's outside domain). */
+  focusRankLower?: 1;
   isCantrip?: boolean;
   isInnate?: boolean;
   /** Explicit daily frequency, if known. Undefined requires manual tracking. */
@@ -135,6 +142,8 @@ export interface SpellEntry {
   targetCount?:SpellTargetCount;
   rangeFt: number;
   areaRadiusFt?: number;
+  /** The aimed square alone, for something that stands in it. */
+  areaSquare?: true;
   /** A burst published as a cylinder: how tall it stands. */
   areaHeightFt?: number;
   saveType?: SaveKey;

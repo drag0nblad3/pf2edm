@@ -24,6 +24,7 @@ export interface TerrainDamagePolicy {
 import {SPELLSHAPE_RIDER,snowdriftGrant} from './spellshapeRiders';
 import {LENS_RANGE_FT,LENS_SIZE_FT,validLens,type LensPolicy} from '../combat/distortionLens';
 export interface TerrainBalancePolicy {readonly statistic:'reflex';readonly alternativeSkill:'acrobatics'}
+export interface TerrainIgnition {readonly by:'fire';readonly persistent:{readonly formula:string;readonly type:'fire'}}
 export interface TemporaryTerrainPolicy {
  readonly anchor:'target-space'|'target-and-adjacent'|'cast-area';
  readonly difficult:boolean;
@@ -34,6 +35,9 @@ export interface TemporaryTerrainPolicy {
  readonly concealment?:true;
  /** No light enters these squares, and the squares around them are dim. */
  readonly darkness?:true;
+
+ /** It burns up, with whoever stands on it, when a creature there takes fire damage (ignitingGround.ts). */
+ readonly ignites?:TerrainIgnition;
  /** Creatures that meet the area save against this spell (creatureSaveAuras.ts). */
  readonly contact?:SpellAreaBinding;
  readonly lens?:LensPolicy;
@@ -60,6 +64,7 @@ export interface TemporaryTerrainGrant {
  readonly contact?:SpellAreaBinding;
  /** Warped space (combat/distortionLens.ts). */
  readonly lens?:LensPolicy;
+ readonly ignites?:TerrainIgnition;
  readonly saveDC?:number;
  readonly sourceTraits?:readonly string[];
  readonly duration:TurnDuration;
@@ -80,6 +85,7 @@ const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v);
 const types=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
 const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn','sustain'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
 const validBalance=(b:TerrainBalancePolicy|undefined)=>!b||isRecord(b)&&Object.keys(b).length===2&&b.statistic==='reflex'&&b.alternativeSkill==='acrobatics';
+export const validIgnites=(i:unknown):i is TerrainIgnition=>exactKeys(i,['by','persistent'])&&isRecord(i)&&i.by==='fire'&&exactKeys(i.persistent,['formula','type'])&&isRecord(i.persistent)&&isReviewedAmountFormula(i.persistent.formula)&&i.persistent.type==='fire';
 const validWindow=(w:unknown)=>exactKeys(w,['remainingEnds','spent'])&&isRecord(w)&&(w.remainingEnds===1||w.remainingEnds===2)&&typeof w.spent==='boolean';
 const validContact=(c:SpellAreaBinding|undefined,sourceId?:string)=>c===undefined||exactKeys(c,['entry','rank'])&&(sourceId===undefined||c.entry===sourceId)&&!!boundSpellArea(c);
 /** What a spell's own area deals to whoever is there, without a save. */
@@ -120,7 +126,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  board:Board,tiles:Map<string,GridTile>,cells:readonly {x:number;y:number}[],context:DurationBindingContext):TemporaryTerrainGrant{
  if(!validId(owner.id)||!validId(owner.sourceId)||!validTraits(owner.sourceTraits)||!validId(board.id)||!int(board.gridWidth)||!int(board.gridHeight)||board.gridWidth<1||board.gridHeight<1||
   context.clock.kind!=='combat'||context.clock.encounterId!==board.id||!validId(context.originId)||!['target-space','target-and-adjacent','cast-area'].includes(policy.anchor)||typeof policy.difficult!=='boolean'||
-  !policy.difficult&&!policy.damage&&!policy.balance&&!policy.contact&&!policy.lens&&policy.concealment!==true&&policy.darkness!==true||!validContact(policy.contact,owner.sourceId)||(policy.contact||policy.lens)&&policy.anchor!=='cast-area'||policy.concealment!==undefined&&policy.concealment!==true||!validDamage(policy.damage)||!validBalance(policy.balance)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
+  !policy.difficult&&!policy.damage&&!policy.balance&&!policy.contact&&!policy.lens&&policy.concealment!==true&&policy.darkness!==true||!validContact(policy.contact,owner.sourceId)||(policy.contact||policy.lens)&&policy.anchor!=='cast-area'||policy.concealment!==undefined&&policy.concealment!==true||!validDamage(policy.damage)||!validBalance(policy.balance)||policy.ignites!==undefined&&(!validIgnites(policy.ignites)||!policy.difficult)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
   !cells.length||cells.length>512||cells.some(c=>!inside(c,board)||tiles.get(tileKey(c.x,c.y))?.terrain==='wall')||
   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
  if(policy.anchor==='cast-area'&&'owner' in policy.duration&&policy.duration.owner!=='origin')throw Error('Area clock requires origin or separately reviewed recipient');
@@ -134,7 +140,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  const ground=terrainGround(cells,tiles),place=areaMoves(policy)&&owner.place?{place:{x:owner.place.x,y:owner.place.y}}:{};
  if(!validPlace({...policy,...place,cells:ground}))throw Error('An area that moves needs the point it was aimed at');
  return {id:owner.id,sourceId:owner.sourceId,originId:context.originId,encounterId:board.id,cells:ground,difficult:policy.difficult,
-  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.darkness?{darkness:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(policy.lens?{lens:{...policy.lens}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{}),...place};
+  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.darkness?{darkness:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(policy.lens?{lens:{...policy.lens}}:{}),...(policy.ignites?{ignites:{by:policy.ignites.by,persistent:{...policy.ignites.persistent}}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{}),...place};
 }
 /** The cells of an area as they lie, in reading order. */
 export function terrainGround(cells:readonly {x:number;y:number}[],tiles:Map<string,GridTile>):TemporaryTerrainCell[]{
@@ -145,7 +151,7 @@ export function terrainGround(cells:readonly {x:number;y:number}[],tiles:Map<str
 function validateRoster(grants:readonly TemporaryTerrainGrant[],board:Board){
  if(new Set(grants.map(g=>g.id)).size!==grants.length||grants.some(g=>!validId(g.id)||!validId(g.sourceId)||!validId(g.originId)||g.encounterId!==board.id||
    !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance&&!g.contact&&!g.lens&&g.concealment!==true&&g.darkness!==true||g.darkness!==undefined&&g.darkness!==true||!validContact(g.contact,g.sourceId)||g.concealment!==undefined&&g.concealment!==true||
-   !validDamage(g.damage)||!validBalance(g.balance)||!validSustain(g)||!validPlace(g)||g.heightFt!==undefined&&(g.sourceId!=='kineticist:scorching-column'||g.heightFt!==30)||g.snow!==undefined&&(g.snow!==true||g.sourceId!=='kineticist:winters-clutch'||!g.difficult||!!g.damage)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
+   !validDamage(g.damage)||!validBalance(g.balance)||g.ignites!==undefined&&(!validIgnites(g.ignites)||!g.difficult)||!validSustain(g)||!validPlace(g)||g.heightFt!==undefined&&(g.sourceId!=='kineticist:scorching-column'||g.heightFt!==30)||g.snow!==undefined&&(g.snow!==true||g.sourceId!=='kineticist:winters-clutch'||!g.difficult||!!g.damage)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
    g.cells.some(c=>!inside(c,board)||!Number.isFinite(c.elevationFt))||new Set(g.cells.map(c=>tileKey(c.x,c.y))).size!==g.cells.length))
   throw Error('Invalid temporary terrain roster');
 }
@@ -383,7 +389,7 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
       window&&next&&(next.remainingEnds>window.remainingEnds||next.spent&&!window.spent)||
       !same({...prior,duration:{...prior.duration,remaining:g.duration.remaining},...(next?{sustain:next}:{}),...(prior.place?.used&&!g.place?.used?{place:{x:prior.place.x,y:prior.place.y}}:{})},g))throw Error('Invalid terrain boundary change');
    }
-   if(active.some(p=>!after.some(g=>g.id===p.id)&&p.duration.remaining!==1&&p.sustain?.remainingEnds!==1))throw Error('Premature terrain expiry');
+   if(active.some(p=>!after.some(g=>g.id===p.id)&&!p.ignites&&p.duration.remaining!==1&&p.sustain?.remainingEnds!==1))throw Error('Premature terrain expiry');
    active=after;
   }else if(change.type===TERRAIN_SUSTAIN_CHANGE){
    const prior=active.find(g=>g.id===change.data.grantId);
@@ -393,8 +399,10 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
    active=active.map(g=>g===prior?renewTerrainSustain(g,move):g);validateRoster(active,board);
   }else if(Object.hasOwn(change.data,'terrainAfter'))throw Error('Foreign terrain boundary evidence');
  }
+ // Any fire may have burned igniting ground away since the last turn ended; nothing brings it back.
+ const left=(now:readonly Combatant[])=>{const roster=combatTerrainRoster(now,board);return same(sorted(active.filter(g=>!g.ignites||roster.some(z=>z.id===g.id))),sorted(roster));};
  const sorted=(g:readonly TemporaryTerrainGrant[])=>[...g].sort((a,b)=>a.id.localeCompare(b.id));
- if(!same(sorted(active),sorted(combatTerrainRoster(state,board)))||pending&&!same(sorted(active),sorted(combatTerrainRoster(pending,board))))throw Error('Terrain snapshot differs from committed history');
+ if(!left(state)||pending&&!left(pending))throw Error('Terrain snapshot differs from committed history');
 }
 
 /** Shared search/live traversal projection. No authored terrain is overwritten;

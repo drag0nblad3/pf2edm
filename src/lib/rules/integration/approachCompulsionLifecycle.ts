@@ -36,7 +36,7 @@ export function recoverApproachGrants(state:Combatant[],recipientId:string,roll:
   if(a.id!==recipientId||a.defeated)return a;
   const conditions=a.conditions.flatMap(g=>{
    const p=g.compelledApproach,save=g.effectSave,source=state.find(c=>c.id===g.sourceId&&!c.defeated);
-   if(!p||p.avoidWater||!save||!source||!p.retryPending&&a.aquaticBreath?.remaining!==0)return [g];
+   if(!p||p.avoidWater||p.endsWhenAttacked||!save||!source||!p.retryPending&&a.aquaticBreath?.remaining!==0)return [g];
    const natural=roll(20),check=resolveRolledEffectSave(a,save.save,natural,save.dc,save.traits,[],source.traits,{magical:true});
    const degree=applyIncapacitation({source:{kind:'non-spell',generatingLevel:source.level},targetLevel:a.level,checkRole:'target-resisting',traits:save.traits},check.degree).degree;
    onSave(natural,check.rollTotal,save.dc,degree);

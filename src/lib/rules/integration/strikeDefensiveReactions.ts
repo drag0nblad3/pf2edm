@@ -18,6 +18,9 @@ import {REACTIVE_DISMISSAL} from '../combat/eidolonTether';
 import {reactiveDismisser,reactiveDismissalReduction} from './eidolonActions';
 import {L4_DEFENSIVE_REACTION_ACTIONS,l4DamageReactionResistance,l4DefensiveReactionPayment,useEmergencyTarge,useFarabellusFlip,useHitTheDirt} from './l4DefensiveReactions';
 import {DEFLECT_PROJECTILE,deflectProjectileEligible,deflectProjectilePayment} from './deflectProjectile';
+import {WOUNDED_RAGE,WOUNDED_RAGE_WINDOW,woundedRageChoices,woundedRageChange} from './rage';
+import {INSTANT_BACKUP,MISFIRE_WINDOW,misfireChoices,backupChange} from './weaponMisfire';
+import {ATTACK_AID_WINDOW,FAKE_OUT,attackAidChoices,settleAttackAid} from './attackAid';
 import {EXPLOIT_BLUNDER,EXPLOIT_BLUNDER_WINDOW,exploitBlunderCandidates,exploitBlunderChange} from './exploitBlunder';
 import {YOURE_NEXT,YOURE_NEXT_WINDOW,youreNextCandidates,youreNextChange} from './youreNext';
 import {RAPID_RESPONSE,RAPID_RESPONSE_WINDOW,rapidResponseCandidates,rapidResponseChange} from './rapidResponse';
@@ -42,6 +45,7 @@ import {compiledDefenseTriggered} from '../effects/compiledDefenses';
 import {triggerOptions as o} from '../core/triggerOptions.mjs';
 import {getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC} from '../../combatEngine';
 import {cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
+import {INTERPOSE,interposeChoices,interposePayment} from './interpose';
 import {entryDefenseChoices,entryDefensePayment,ownsEntryShieldBlock} from './entryDefenseReactions';
 import {enemyWantsShieldBlock} from '../combat/enemyShieldJudgement';
 import {armorTalisman} from '../effects/compiledTalismans';
@@ -72,6 +76,9 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(trigger.data.window===YOURE_NEXT_WINDOW)return youreNextCandidates(state,trigger,geometry.tileMap);
  if(trigger.data.window===RAPID_RESPONSE_WINDOW)return rapidResponseCandidates(state,trigger,geometry);
  if(trigger.data.window===CLEVER_GAMBIT_WINDOW)return cleverGambitCandidates(state,trigger,geometry);
+ if(trigger.data.window===WOUNDED_RAGE_WINDOW)return woundedRageChoices(state,trigger);
+ if(trigger.data.window===MISFIRE_WINDOW)return misfireChoices(state,trigger,geometry);
+ if(trigger.data.window===ATTACK_AID_WINDOW)return attackAidChoices(state,trigger);
  if(trigger.data.window===EXPLOIT_BLUNDER_WINDOW)return exploitBlunderCandidates(state,trigger,geometry);
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
  if(trigger.data.window==='redirect')return [...guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry),...speakerPrivilegeCandidates(state,trigger)];
@@ -116,6 +123,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&(physicalDamage(p.type)||trigger.data.magical===true))?
   magicShieldBlocks(state,t).filter(b=>{const caster=state.find(c=>c.id===b.reactorId)!;return canOfferReaction(caster)&&!cannotAct(caster)&&!hasCondition(caster,'Confused');})
    .map(b=>({id:JSON.stringify([trigger.id,b.reactorId,b.actionId.slice(9)]),eventId:trigger.id,reactorId:b.reactorId,actionId:b.actionId})):[];
+ if(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows)allyDeflections.push(...interposeChoices(trigger));
  const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
  const survival=trigger.data.window==='ferocity'?survivalChoices(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true):[];
  const survivalOffer=(c:typeof survival[number]):ReactionChoice=>({id:JSON.stringify([trigger.id,t.id,c===true?'orc-ferocity':c]),eventId:trigger.id,reactorId:t.id,actionId:survivalActionId(c)});
@@ -220,6 +228,13 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
   if(!random)throw Error('Missing champion reaction RNG');
   return {status:'finished',changes:[championReactionChange(state,choice,trigger,geometry,random)],events:[],trace:[]};
  }
+ if(choice.actionId===WOUNDED_RAGE)return {status:'finished',changes:[woundedRageChange(choice)],events:[],trace:[]};
+ if(choice.actionId===INSTANT_BACKUP)return {status:'finished',changes:[backupChange(choice,trigger)],events:[],trace:[]};
+ if(choice.actionId===FAKE_OUT){
+  if(!random)throw Error('Missing Aid RNG');
+  const aid=settleAttackAid(state,choice,trigger,random);
+  return {status:'finished',changes:[aid.change],events:[aid.event],trace:[]};
+ }
  if(choice.actionId===EXPLOIT_BLUNDER)return {status:'finished',changes:[exploitBlunderChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===LEGACY_INTERCEPT_ATTACK)return {status:'finished',changes:[interceptChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===SPEAKERS_PRIVILEGE)return {status:'finished',changes:[speakerPrivilegeChange(state,choice,trigger)],events:[],trace:[]};
@@ -245,6 +260,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  }
  if(choice.actionId===AMPED_GUIDANCE)return {status:'finished',changes:[ampedGuidancePayment(choice.id+':spend',choice.reactorId,trigger.actorId,trigger.id)],events:[],trace:[]};
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
+ if(choice.actionId===INTERPOSE)return {status:'finished',changes:[interposePayment(state,choice,trigger)],events:[],trace:[]};
  const defense=entryDefensePayment(t,choice,trigger);
  if(defense)return {status:'finished',changes:[defense],events:[],trace:[]};
  if(choice.actionId===FLASHY_DODGE)return {status:'finished',changes:[flashyDodgePayment(choice.id+':spend',t.id,trigger.actorId,trigger.id)],events:[],trace:[]};

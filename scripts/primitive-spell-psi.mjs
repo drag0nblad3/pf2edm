@@ -48,7 +48,7 @@ const FORMS=[
   row:row=>({profiles:ranks(r=>structuredClone(row.profiles[String(r)]).map(s=>({...s,input:{...s.input,duration:{value:1,unit:'minute'}}})))})},
  {spell:'Daze',form:'Psi',mind:'The Silent Whisper',says:['The range increases to 120 feet'],row:()=>({rangeFt:120})},
  {spell:'Imaginary Weapon',form:'Amp',mind:'The Tangible Dream',says:['You can target two creatures, making an attack against each',"you don't increase your multiple attack penalty until after you make all the spell attack rolls",'The damage increases by 2d6 instead of 1d6'],
-  row:row=>({sharedTargets:2,manualFollowups:undefined,profiles:alternatives(row,(_key,steps,r)=>{for(const list of Object.values(branchesOf(steps)))for(const leaf of list)if(leaf.input.packets)leaf.input.packets=[{formula:2*r+'d6',type:'force'}];return steps;})})},
+  row:row=>({sharedTargets:2,manualFollowups:undefined,profiles:alternatives(row,(_key,steps,r)=>{steps[0].input.volley=true;for(const list of Object.values(branchesOf(steps)))for(const leaf of list)if(leaf.input.packets)leaf.input.packets=[{formula:2*r+'d6',type:'force'}];return steps;})})},
  {spell:'Phase Bolt',form:'Psi',mind:'The Unbound Step',says:["On a success, reduce the target's circumstance bonus to AC (if any) by 1 until the beginning of your next turn"],
   row:row=>({profiles:phaseBolt(row)})},
  {spell:'Phase Bolt',form:'Amp',mind:'The Unbound Step',says:['The target is Off-Guard against the attack',"the bolt ignores an amount of Hardness or resistance to piercing damage equal to half the spell's rank","The bolt's damage increases by 2d4 instead of 1d4"],
