@@ -22,6 +22,7 @@ const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const requireThat=(ok,reason)=>{if(!ok)throw Error(reason);};
 function formulaParts(s){const m=/^(\d+)d(\d+)(?:\+(\d+))?$/.exec(s);requireThat(m,'Unsupported structured formula '+s);return m.slice(1).map(x=>Number(x??0));}
 const degrees=['criticalFailure','failure','success','criticalSuccess'];
+const SPECIAL_MATERIAL=/\b(?:adamantine|orichalcum|cold[ -]iron|silver|dawnsilver|djezet|peachwood|siccatite|abysium|inubrix|noqual|skymetal)\b|properties of the metal/i;
 function checkProgram(steps,id,rank){
  const compiled=compilePrimitiveSteps(steps);
  requireThat(compiled.status==='compiled-unbound'&&!compiled.issues.length,'Uncompilable source '+id+' rank '+rank+': '+JSON.stringify(compiled.issues));
@@ -248,7 +249,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[
   const forms=psiFormRows(all,features,requireThat,checkProgram,ordinaryCantrip(sources,hash));
   return [...forms,...homingBeaconRows([...all,...forms],features,requireThat,checkProgram)];
  };
- return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:[...rows,...compiledRows,...psiRows([...rows,...compiledRows])].map(row=>sources.get(row.sourceId.split('#')[0]).publication.remaster?row:{...row,legacy:true})};
+ return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:[...rows,...compiledRows,...psiRows([...rows,...compiledRows])].map(row=>{const s=sources.get(row.sourceId.split('#')[0]);return {...row,...(s.publication.remaster?{}:{legacy:true}),...(SPECIAL_MATERIAL.test(s.system.description.value)?{namesMaterial:true}:{})};})};
 }
 const reviews=JSON.parse(read('./primitive-spell-program-reviews.json'));
 const manifest=JSON.parse(read('../data/pf2e-source/manifest.json'));

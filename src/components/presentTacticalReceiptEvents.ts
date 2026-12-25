@@ -21,6 +21,7 @@ import {terrainName} from '../lib/rules/integration/temporaryBattlefieldTerrain'
 import {degreeLabel} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
 import {vfxColorForDamageType} from './CombatVfxLayer';
+import {wearingSpellWords} from './wearingSpellWords';
 type Ports=Pick<ReturnType<typeof createTacticalVfxActions>,'spawnFloat'|'spawnVfx'|'spawnDefenseOverlay'|'showResultBanner'>&{pushLog:(entry:Omit<CombatLogEntry,'id'|'round'>)=>void};
 export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['receipts'][number],combatantSnapshot:RuleSnapshot<Combatant[]>,{pushLog,spawnFloat,spawnVfx,spawnDefenseOverlay,showResultBanner}:Ports){
       // Presentation is derived from newly committed events, including nested
@@ -173,7 +174,7 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:t.x,toY:t.y,color:strikeCol.primary,secondaryColor:strikeCol.secondary,damageType:strikeDmgType,affectedCells:cellsForCombatant(t),diceCount:strikeDice},760);
           if(strikeDefenses.length>0)spawnDefenseOverlay(t,strikeDefenses);
           playSfx(strikeImmune?'miss':'hit');spawnFloat(t.x,t.y,strikeImmune?'IMMUNE!':'-'+amount,strikeImmune?'miss':'hit');
-          pushLog({actorName:a.name,side:a.side,action:'Damage',detail:strikeImmune?t.name+' is immune to the damage.':t.name+' takes '+amount+' damage.'});
+          pushLog({actorName:a.name,side:a.side,action:'Damage',detail:(strikeImmune?t.name+' is immune to the damage.':t.name+' takes '+amount+' damage.')+wearingSpellWords(t)});
           showResultBanner({actorName:a.name,actionName:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',headline:strikeImmune?t.name+' Immune':'Hit '+t.name,highlightValue:strikeImmune?'IMMUNE':'-'+amount+' HP',detail:strikeImmune?t.name+' is immune to the damage.':t.name+' takes '+amount+' damage.',tone:strikeImmune?'info':'hit'});
         }
       }

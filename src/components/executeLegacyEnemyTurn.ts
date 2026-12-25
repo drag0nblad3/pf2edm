@@ -111,7 +111,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       if(!request||!dispatchBoardTransaction(request,freeGeometry))handleEndTurn();return;
     }
     if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
-    const wipe=conditionInteractChoices(activeCombatant).find(c=>c.name==='Lodged Projectile'&&c.lodgedProjectile!.remainingInteracts<=activeCombatant.actionsRemaining)??conditionInteractChoices(activeCombatant).find(c=>c.name==='Blinded')??conditionInteractChoices(activeCombatant).find(c=>c.name!=='Lodged Projectile'&&(c.durationRounds===undefined||c.durationRounds>1));
+    const wipe=conditionInteractChoices(activeCombatant).find(c=>c.name==='Lodged Projectile'&&c.lodgedProjectile!.remainingInteracts<=activeCombatant.actionsRemaining)??conditionInteractChoices(activeCombatant).find(c=>c.name==='Blinded')??conditionInteractChoices(activeCombatant).find(c=>c.name!=='Lodged Projectile'&&c.name!=='Immobilized'&&(c.durationRounds===undefined||c.durationRounds>1));
     if(wipe&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-wipe:'+(++pilotSequence.current),activeCombatant.id,wipe.applicationId!),freeGeometry))return;
     if(ports.reviewedAuras&&!freeGeometry.strike?.regeneration){
       const value={snapshot:combatantSnapshot,authority:ports.reviewedAuras};
@@ -203,6 +203,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       pushLog({actorName:activeCombatant.name,side:'enemy',action:'Interact (Pick Up)',detail:'Spent 1◆ to pick its dropped weapon back up from its space.'});return;
     }
     if(decision.type==='escape'){
+      const hold=conditionInteractChoices(activeCombatant).find(c=>c.name==='Immobilized');
+      if(hold&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-free:'+(++pilotSequence.current),activeCombatant.id,hold.applicationId!),freeGeometry))return;
       if(nativeEnemyEscapeChoice(combatants,activeCombatant.id)){if(!dispatchDecision('escape'))handleEndTurn();return;}
       if(strict){handleEndTurn();return;}
       const choice=escapeChoices(activeCombatant,combatants,source=>10+resolveCombatSkillCheck(source,'athletics',[]).total+pharyngealJawsBonus(source,activeCombatant))[0];

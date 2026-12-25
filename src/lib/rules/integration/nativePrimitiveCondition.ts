@@ -74,7 +74,7 @@ function policy(v:unknown){
   !escapeSpeed&&Object.hasOwn(v,'conditionSpeedPenaltyFt')&&(v.name!=='Sickened'||v.recipient!=='recipient'||v.conditionSpeedPenaltyFt!==-10||v.value!==1&&v.value!==2||Object.hasOwn(v,'duration')||Object.hasOwn(v,'lifetime'))||
   Object.hasOwn(v,'automaticRetch')&&(v.automaticRetch!==true||v.conditionSpeedPenaltyFt!==-10||v.value!==1)||
   Object.hasOwn(v,'conditionValueMode')&&(v.conditionValueMode!=='additive'||v.interactRecovery!=='self-athletics')||
-  Object.hasOwn(v,'interactRecovery')&&(!(v.interactRecovery==='self'&&['Blinded','Dazzled'].includes(String(v.name))&&v.value===null||v.interactRecovery==='self-athletics'&&v.name==='Clumsy'&&v.value===1&&v.conditionValueMode==='additive'&&!!v.duration&&validDC(v.recoveryDC))||v.recipient!=='recipient'||Object.hasOwn(v,'lifetime'))||
+  Object.hasOwn(v,'interactRecovery')&&(!(v.interactRecovery==='self'&&['Blinded','Dazzled','Immobilized'].includes(String(v.name))&&v.value===null||v.interactRecovery==='self-athletics'&&v.name==='Clumsy'&&v.value===1&&v.conditionValueMode==='additive'&&!!v.duration&&validDC(v.recoveryDC))||v.recipient!=='recipient'||Object.hasOwn(v,'lifetime'))||
   Object.hasOwn(v,'carryHpLoss')&&(v.carryHpLoss!==true||v.recipient!=='recipient'||Object.hasOwn(v,'lifetime'))||
   Object.hasOwn(v,'lifetime')&&(!linkedLifetime(v.lifetime)||v.recipient!=='recipient'||Object.hasOwn(v,'duration'))||
   Object.hasOwn(v,'hostileExpiry')&&(!['recipient','recipient-or-allies'].includes(String(v.hostileExpiry))||v.recipient!=='recipient'||v.name!=='Fascinated'||!v.duration)||

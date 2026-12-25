@@ -65,6 +65,9 @@ const damageBeforeAffliction=(steps:unknown[]):unknown[]=>{
  if(!first(branches[0])||new Set(branches.map(b=>JSON.stringify(first(b)))).size!==1)return steps;
  return steps.map(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.branches)?{...s,input:{...s.input,branches:Object.fromEntries(Object.entries(s.input.branches).map(([d,b])=>[d,(b as {input:object}[]).map((l,i)=>i?l:{...l,input:{...l.input,packets:[first(b)]}})]))}}:s);
 };
+/** Temporary Hit Points beside a save go to the caster: they are no part of what the target sees. */
+const casterGain=(s:unknown)=>isRecord(s)&&s.primitive==='vitality.temporary-hp'&&isRecord(s.input)&&(s.input.per!==undefined||s.input.damageType!==undefined);
+const withoutCasterGain=(steps:unknown[]):unknown[]=>steps.filter(s=>!casterGain(s)).map(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.branches)&&Object.values(s.input.branches).some(b=>Array.isArray(b)&&b.some(casterGain))?{...s,input:{...s.input,branches:Object.fromEntries(Object.entries(s.input.branches).map(([d,b])=>[d,Array.isArray(b)?b.filter(l=>!casterGain(l)):b]))}}:s);
 export function hasPrimitiveRecurringHealing(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='effect.recurring-healing'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveRecurringHealing(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveRecurringHealing))));
 }
@@ -81,9 +84,9 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:several||max>1?'multiEnemy':'singleEnemy',...(several?{targetCount:{min:several,max:several}}:max>1?{targetCount:{min:1,max}}:{}),rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
 /** Whom an area leaves out although they stand in it. */
-export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean;livingOnly:boolean;drawsIn:boolean}{
+export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean;livingOnly:boolean;drawsIn:boolean;sparesTrait?:string}{
  const row=spell.ruleStatus==='custom'?undefined:atCost(programs.records.find(r=>r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook),spell.actions);
- return {enemiesOnly:row?.areaRecipients==='enemies',groundedOnly:row?.areaGroundedOnly===true,livingOnly:row?.areaSparesNonliving===true,drawsIn:row?.areaDrawsIn===true};
+ return {enemiesOnly:row?.areaRecipients==='enemies',groundedOnly:row?.areaGroundedOnly===true,livingOnly:row?.areaSparesNonliving===true,drawsIn:row?.areaDrawsIn===true,...(row?.areaSparesTrait?{sparesTrait:row.areaSparesTrait}:{})};
 }
 type PlacedRow={readonly rangeFt:number;readonly rangeText?:string;readonly area:{readonly type:string;readonly value:number;readonly heightFt?:number}};
 /** A row's area and range as its spell is published; a cylinder is a burst that says how tall it is. */
@@ -250,8 +253,10 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  const textualCone=!!row&&area?.type==='cone'&&'rangeText' in row&&row.rangeText===area.value+'-foot cone'&&row.targetText==='1 or more creatures';
  if(!row||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?(textualCone?!!hit.ar&&(hit.ar.t!==area.type||hit.ar.v!==area.value)||hit.rng!==row.rangeText:!publishedPlacement({...row,area},hit))||(hit.tg??'')!==row.targetText:hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText))return spell;
  if(row.areaRecipients==='enemies'&&row.cantrip&&!row.traditions.length&&!ownedGrantedCantrip)return {...spell,manualOnly:true};
- const steps=shownProgram((row.profiles as Record<string,unknown>)[String(rank)]);
- if(!Array.isArray(steps)||steps.length<2)return spell;
+ const program=shownProgram((row.profiles as Record<string,unknown>)[String(rank)]);
+ if(!Array.isArray(program)||program.length<2)return spell;
+ const steps=withoutCasterGain(program);
+ if(row.castTraits)spell={...spell,traits:[...new Set([...(spell.traits??[]),...row.castTraits])]};
  const max=primitiveTargetMaximum(row,rank);
  if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
  const groupedSave=projectGroupedSaveSpell(spell,hit,withoutTimedPenalties(damageBeforeAffliction(steps)),row,isPrimitiveGroupedAttack);if(groupedSave)return groupedSave!==spell&&row.manualFollowups?.length?{...groupedSave,description:groupedSave.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:groupedSave;

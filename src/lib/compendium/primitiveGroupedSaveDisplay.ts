@@ -71,9 +71,9 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
    }
    // Two ordered condition riders: the latter consumes the former's reviewed lifetime.
    if(carriesLoss&&!before&&!hit.b&&isRecord(rider)&&rider.primitive==='condition.apply'&&isRecord(rider.input)&&isRecord(grant)&&grant.primitive==='condition.apply'&&isRecord(grant.input)){
-    const p=rider.input,c=grant.input,link=c.lifetimeBinding;
-    if(rider.using!==undefined||typeof rider.result!=='string'||grant.using!==rider.result||p.recipient!=='recipient'||c.recipient!=='recipient'||p.duration!==undefined||p.lifetimeBinding!==undefined||c.duration!==undefined||!['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(String(p.name))||typeof c.name!=='string'||!isRecord(link)||!['effective-condition','prior-condition'].includes(String(link.kind))||link.conditionId!==p.conditionId||link.name!==p.name||p.name===c.name||![p.value,c.value].every(v=>v===null||typeof v==='number'&&Number.isSafeInteger(v)&&v>0))return spell;
-    table[degree].conditions.push({name:p.name as ConditionName,...(p.value===null?{}:{value:Number(p.value)})},{name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(link.kind==='effective-condition'?{expiresWhileCondition:p.name as ConditionName}:{expiresWithConditionName:p.name as ConditionName})});
+    const p=rider.input,c=grant.input,link=c.lifetimeBinding,own=projectConditionTiming(p.duration);
+    if(rider.using!==undefined||typeof rider.result!=='string'||grant.using!==rider.result||p.recipient!=='recipient'||c.recipient!=='recipient'||!own||p.lifetimeBinding!==undefined||c.duration!==undefined||p.duration===undefined&&!['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(String(p.name))||typeof c.name!=='string'||!isRecord(link)||!['effective-condition','prior-condition'].includes(String(link.kind))||link.conditionId!==p.conditionId||link.name!==p.name||p.name===c.name||![p.value,c.value].every(v=>v===null||typeof v==='number'&&Number.isSafeInteger(v)&&v>0))return spell;
+    table[degree].conditions.push({name:p.name as ConditionName,...(p.value===null?{}:{value:Number(p.value)}),...own},{name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(link.kind==='effective-condition'?{expiresWhileCondition:p.name as ConditionName}:{expiresWithConditionName:p.name as ConditionName})});
     continue;
    }
    if(carriesLoss||hit.b)return spell;

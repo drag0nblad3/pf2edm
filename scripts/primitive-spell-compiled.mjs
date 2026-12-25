@@ -7,10 +7,11 @@ export function compiledBenefitRows(entries,sources,fingerprint,checkProgram){
  return entries.flatMap(entry=>{
   const effect=entry.actions?.[0]?.effects[0];
   if(effect?.type!=='spell.timed-benefit')return [];
-  const {target,rangeFt,only,ranks}=effect.data,grants=ranks.flatMap(r=>r.grants);
+  const {target,rangeFt,only,wears,ranks}=effect.data,grants=ranks.flatMap(r=>r.grants);
   // The healing step refuses a target it cannot heal; nothing else limits a recipient here.
   // What the caster picks is settled by the timed effect.
-  if(ranks.some(r=>r.choices)||grants.some(g=>g.kind!=='damage-defense'&&g.kind!=='fast-healing')||only&&!grants.some(g=>g.kind==='fast-healing'&&g.heals===only))return [];
+  // One that wears away is told from its running spell.
+  if(wears||ranks.some(r=>r.choices)||grants.some(g=>g.kind!=='damage-defense'&&g.kind!=='fast-healing')||only&&!grants.some(g=>g.kind==='fast-healing'&&g.heals===only))return [];
   const s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,profiles={};
   for(const {rank,seconds,grants} of ranks){
    const duration={value:seconds/6,unit:'round'},defenses=grants.filter(g=>g.kind==='damage-defense').map(({kind:_,...defense})=>defense);
@@ -37,11 +38,11 @@ function lifetime({durationRounds,expiresOn,expiresAt,sustainRounds},permanent=f
  return durationRounds===1?{duration:{boundary:expiresAt,owner:expiresOn==='caster'?'origin':'recipient',turn:'next'}}:undefined;
 }
 /** What one degree of success does, after its damage. */
-function riders({conditions,forcedMovement},conditionIds,penalties=[],escapes=[],grips=false){
+function riders({conditions,forcedMovement},conditionIds,penalties=[],escapes=[],grips=false,interacts=[]){
  const apply=(c,extra={})=>{
   const held=grips&&escapes.includes(c.name),time=held?{}:lifetime(c,endless.has(c.name)),conditionId=conditionIds.get(c.name)??nativeConditions[c.name];
   if(!time||!conditionId)throw Error('No program for '+JSON.stringify(c));
-  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(escapes.includes(c.name)?{escapeDC:'spell-dc',...(held?{heldBy:'cast-area'}:{})}:{})}};
+  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(escapes.includes(c.name)?{escapeDC:'spell-dc',...(held?{heldBy:'cast-area'}:{})}:{}),...(interacts.includes(c.name)?{interactRecovery:'self'}:{})}};
  };
  const leaves=conditions.map(c=>{
   const lead=c.expiresWhileCondition;
@@ -75,16 +76,19 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
  // Each action of the entry is the spell cast with that many actions.
  const cast=(entry,action)=>{
   const effect=action.effects[0],stays=effect.type==='spell.area';
-  const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,draws,grips,ranks,initial,rounds,sustained,difficult,concealment,affliction,first}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
+  const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,draws,grips,ranks,initial,rounds,sustained,difficult,concealment,affliction,first,gain,spares,effectTraits}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
   // A failed save starts the spell's affliction; its result is the first stage.
   const catches=!affliction?[]:['failure','criticalFailure',...(affliction.immuneSeconds?['criticalSuccess']:[])],expose=d=>catches.includes(d)?[{primitive:'affliction.expose',input:{recipient:'recipient',affliction:entry.sourceId,degree:d}}]:[];
   const hurts=ranks.some(r=>r.damage.length),lasting=ranks.some(r=>degrees.some(d=>r.outcomes[d].persistent)),check={primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save,actor:'recipient',basic}};
   // One basic packet, or none, leaves only conditions to tell apart by degree.
   const conditionsOnly=!hurts&&!lasting,plain=!inArea&&basic&&!lasting&&ranks.every(r=>r.damage.length===1);
-  for(const {rank,damage,outcomes,penalties,escapes} of ranks){
+  for(const {rank,damage,outcomes,penalties,escapes,interacts} of ranks){
    // Only a shared roll of an area says who takes a part of it, or what it is made of.
    if(damage.some(p=>p.recipientTrait||p.material)&&(!inArea||damage.length<2||damage.slice(1).some(p=>p.material)))throw Error('No program for this damage: '+entry.sourceId);
-   const after=Object.fromEntries(degrees.map(d=>[d,riders(outcomes[d],conditionIds,stays&&!initial?undefined:penalties?.[d],escapes?.[d],grips).concat(expose(d))])),steps=[];
+   const after=Object.fromEntries(degrees.map(d=>[d,riders(outcomes[d],conditionIds,stays&&!initial?undefined:penalties?.[d],escapes?.[d],grips,interacts?.[d]).concat(expose(d))])),steps=[];
+   // What the caster gains from the damage of one type follows that damage.
+   const drains=!gain?.damageType?hit=>hit:hit=>hit.length?[{...hit[0],result:'settled'},{primitive:'vitality.temporary-hp',using:'settled',input:{recipient:'origin',valueBinding:'prior-damage',damageType:gain.damageType,duration:{value:gain.rounds,unit:'round'}}}]:hit;
+   if(gain?.damageType&&(inArea||conditionsOnly||plain))throw Error('No program for what the caster gains: '+entry.sourceId);
    if(first&&(inArea||degrees.some(d=>outcomes[d].damageMultiplier>1||outcomes[d].damageMultiplier===.5||outcomes[d].persistent)))throw Error('No program for damage before the save');
    if(conditionsOnly||plain){
     steps.push(check,...degrees.filter(d=>after[d].length).map(d=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree:d},then:after[d]}})));
@@ -94,8 +98,9 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
      ?{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',...(damage.length>1?{types:damage.map(p=>p.type),...kinds,...silver}:{type:damage[0].type}),multiplier,valueBinding:'prior-shared-roll',...lingering(persistent)}}
      :{primitive:'damage.combat-application',input:{recipient:'recipient',packets:multiplier?damage:[],multiplier:multiplier||1,rounding:'whole-roll',...lingering(persistent)}}];
     if(shared)steps.push({primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',...(damage.length>1?{formulas:damage.map(p=>p.formula)}:{formula:damage[0].formula}),rollPolicy:'shared-action'}});
-    steps.push(check,{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries(degrees.map(d=>[d,[...hit(outcomes[d]),...after[d]]]))}});
+    steps.push(check,{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries(degrees.map(d=>[d,[...drains(hit(outcomes[d])),...after[d]]]))}});
    }
+   if(gain?.per)steps.push({primitive:'vitality.temporary-hp',input:{recipient:'origin',formula:gain.formula,per:'living-target',duration:{value:gain.rounds,unit:'round'}}});
    if(stays){
     if(!initial)steps.length=0;
     steps.unshift({primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:difficult===true,...(concealment?{concealment:true}:{}),contact:{entry:entry.sourceId,rank,...(choice?{choice:choice.key}:{})},duration:{...(sustained?{sustained:true}:{}),value:rounds,unit:'round'}}});
@@ -103,7 +108,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
    checkProgram(steps,entry.sourceId,rank);profiles[String(rank)]=steps;
   }
   const counts=ranks.filter(r=>r.targets).map(r=>[r.rank,r.targets]),raisedAt=counts[0]?.[0]>sys.level.value&&counts.every(([,n])=>n===counts[0][1])?{targetHeightening:{rank:counts[0][0],max:counts[0][1]}}:counts.length?{targetRanks:Object.fromEntries(ranks.map(r=>[String(r.rank),r.targets??1]))}:{};
-  return {cost:action.costs[0].amount,rangeFt:target.rangeFt,...(entry.actions.length>1?{traits:[...new Set([...traits,...action.traits.action.map(t=>t.id)])]}:{}),target:inArea?'area':'enemy',targetText:inArea&&!sys.area?'':sys.target.value,profiles,...(sys.range.value==='touch'?{rangeText:'touch'}:{}),...(target.heightFt?{rangeText:sys.range.value}:{}),...(inArea?{area:{type:target.shape,value:entry.actions.length>1?ranks[0].sizeFt:sys.area.value,...(target.heightFt?{heightFt:target.heightFt}:{})},...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...(draws?{areaDrawsIn:true}:{}),...grown(ranks)}:raisedAt)};
+  return {cost:action.costs[0].amount,rangeFt:target.rangeFt,...(entry.actions.length>1?{traits:[...new Set([...traits,...action.traits.action.map(t=>t.id)])]}:{}),...(effectTraits?{castTraits:effectTraits}:{}),target:inArea?'area':'enemy',targetText:inArea&&!sys.area?'':sys.target.value,profiles,...(sys.range.value==='touch'?{rangeText:'touch'}:{}),...(target.heightFt?{rangeText:sys.range.value}:{}),...(inArea?{area:{type:target.shape,value:entry.actions.length>1?ranks[0].sizeFt:sys.area.value,...(target.heightFt?{heightFt:target.heightFt}:{})},...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...(spares?{areaSparesTrait:spares}:{}),...(draws?{areaDrawsIn:true}:{}),...grown(ranks)}:raisedAt)};
  };
  return entries.flatMap(entry=>{
   if(!['spell.save','spell.area'].includes(entry.actions?.[0]?.effects[0]?.type))return [];
