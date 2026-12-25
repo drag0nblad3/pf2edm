@@ -36,6 +36,11 @@ import { PersistentDamageIcon, StatModifierIcon } from './CombatVfxLayer';
 import { buildCombatantInspect } from './InspectOverlay';
 import { CombatAvatarThumb } from './CombatBoardTokens';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+/** Two casts of one spell on the same creature are told apart by number. */
+const occurrenceLabel=(choice:{name:string;targetName:string},all:readonly {name:string;targetName:string}[])=>{
+ const same=all.filter(o=>o.name===choice.name&&o.targetName===choice.targetName);
+ return same.length>1?' · '+(same.indexOf(choice)+1):'';
+};
 export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewContext}) {
   const { encounter, tryNativeAbility,tryAnimatedTree, inspect, longPressProps, restored, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, lightSources, darknessZones, centerCameraOn, pendingSpellCast, pendingReaction, pendingHeroReroll, showAdjudicate, setShowAdjudicate, battleOutcome, turnOwner, checkpointBlocked, linkedCompanions, activeCombatant, activeActionsRemaining, canPay, selectedTarget, pushLog, boardStrikeGeometry, startAreaAim, dispatchBoardTransaction, spendActions, sustainAura, canSustainAura, cackleAura, handleDragonbloodBreath, handlePsiBurst, handlePsycheAction, castElementalBlast, handleClassFeat, canExpelWater, expelWater, canRetch, retch, handleEndTurn } = context;
   if(!activeCombatant)return null;
@@ -150,12 +155,12 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                       setCombatants(prev=>planNativeEffectLifecycle(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId,'dismiss')??prev);
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Dismiss '+choice.name,detail:'The selected effect ends.'});
                     }}>Dismiss {choice.name} · {choice.targetName} (1◆)</button>)}
-                    {sustainConditionChoices(combatants,activeCombatant.id).map(choice=><React.Fragment key={choice.key}><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
+                    {sustainConditionChoices(combatants,activeCombatant.id).map((choice,_,all)=><React.Fragment key={choice.key}><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       if(!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId))return;
                       setCombatants(prev=>{const next=planSustainCondition(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId);return next?(choice.patronTrigger?openWitchPatronTrigger(next,activeCombatant.id,round):next):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+choice.name,detail:choice.targetName+' remains affected.'});
-                    }}>Sustain {choice.name} · {choice.targetName}{choice.applicationId?' · '+choice.applicationId:''} (1◆)</button>
+                    }}>Sustain {choice.name} · {choice.targetName}{occurrenceLabel(choice,all)} (1◆)</button>
                     {choice.spell&&activeCombatant.focusSpells?.some(s=>s.name.toLowerCase()==='cackle')&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       const natural=rollD20();const result=planFreeWitchHex(combatants,activeCombatant.id,turnOwner.id,'cackle',choice.targetId,choice.name,natural,choice.applicationId);if(!result)return;
