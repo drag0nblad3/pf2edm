@@ -20302,6 +20302,20 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "User-directed 2026-12-25: senses unnoticed creatures and old tracks. Placed encounters begin with every creature known, and tracking is not a modeled scene. Seek plays without it. No replacement."
+    },
+    {
+      "id": "feats:Id6C7qTQ3EX4ui2o",
+      "name": "Bullet and a Broadside",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: needs a siege weapon beside the character. No campaign places one, and siege weapons are not modeled. No replacement."
+    },
+    {
+      "id": "feats:ppKEt8flkNJM7n0r",
+      "name": "Personalized Poisoning",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: needs study of a place where a creature lives before a poison is crafted for it. Scenes do not model that study. No replacement."
     }
   ],
   "clauseExclusions": [

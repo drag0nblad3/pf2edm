@@ -4886,18 +4886,6 @@
     ]
   },
   {
-    "id": "poison.dose-save-modifier",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/imports/playerInjuryPoisons.ts",
-      "symbol": "doseSaveModifiers"
-    },
-    "testCandidate": "tests/alchemist-oracle.test.ts",
-    "integrationEvidence": [
-      "A marked dose of poison changes the first save and every later one, depending on the creature"
-    ]
-  },
-  {
     "id": "exploration.lock-shot",
     "stage": "integrated",
     "implementation": {

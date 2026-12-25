@@ -35,7 +35,6 @@ export const CORE_FINISH_FEAT_SPECS = {
   fanesFourberie: { id: 'feats:80CEAB05TP5ki9iW', name: "Fane's Fourberie", level: 2, classes: ['rogue', 'swashbuckler'] },
   // Investigator (5)
   knownWeaknesses: { id: 'feats:iWvpq3uDZcXvBJj8', name: 'Known Weaknesses', level: 1, classes: ['investigator'] },
-  personalizedPoisoning: { id: 'feats:ppKEt8flkNJM7n0r', name: 'Personalized Poisoning', level: 2, classes: ['investigator'] },
   ongoingInvestigation: { id: 'feats:KWXoo738KuddWMOB', name: 'Ongoing Investigation', level: 4, classes: ['investigator'] },
   strategicAssessment: { id: 'feats:IvgLDtXmZwzbVJj1', name: 'Strategic Assessment', level: 4, classes: ['investigator'] },
   // Monk (5)
