@@ -77,6 +77,7 @@ export {applyStrikeChange} from './strikeChanges';
 import {snapshotStrikeDamageContributions,projectStrikeBeforeRoll,type StrikeDamageContributions,type StrikeBeforeRollInput} from './strikeContributions';
 import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from './ephemeralModifiers';
 import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from './strikeWeaponCapability';
+import {attachedByHit} from './attachedYoung';
 import {AUTHORED_NPC_STOCK,authoredNpcStockIssue,authoredNpcStockReceipt,applyAuthoredNpcStockChange} from './npcAttackStock';
 import {strikeSplashContextIssue,strikeSplashProjection,settleStrikeSplash,type StrikeSplashFollowup} from './strikeSplashSettlement';
 import {publishedCarriedStrikeIssue,publishedReloadBinding} from './publishedReloadStock';
@@ -749,6 +750,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:'Grabbed'}),id:rider.id,actionId:grip.source.id});
    }}
+   {const young=hit?attachedByHit(attacker,weapon,target,instance.id,geometry.encounter):undefined;for(const [index,condition] of (young?.conditions??[]).entries()){
+     const rider:StateChange={id:instance.id+':attached:'+index,type:'strike.condition',entityId:targetId,source:young!.source,data:{condition:json(condition)}};
+     working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+     events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}),id:rider.id,actionId:young!.source.id});
+   }}
    {const variant=strikeVariant(instance.actionId);if(variant?.lowersOwn){
      const rider:StateChange={id:instance.id+':variant:lowers-own',type:'strike.lower-own-condition',entityId:attacker.id,source:variant.source,data:{name:variant.lowersOwn}};
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
@@ -764,7 +770,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const spirit=spiritCompanionBlessed(state,attacker);
    const primaryType=spirit?'spirit':instance.actionId===FORCE_FLING?forceFlingDamageType(weapon.damageType):weapon.damageType;
    const suplexExtra=instance.actionId===SUPLEX&&critical?[{amount:roll(6)+roll(6),type:'bludgeoning' as const}]:[];
-   const packets=shot?.noDamage?[{amount:0,type:primaryType}]:groupDamage(aquaticNonFireComponents(attacker,geometry.tileMap,[
+   // A Strike whose whole damage is persistent has nothing to roll at once.
+   const packets=shot?.noDamage||weapon.damageDice===0?[{amount:0,type:primaryType}]:groupDamage(aquaticNonFireComponents(attacker,geometry.tileMap,[
      {amount:primary,type:primaryType,precision:Math.min(primary,damage.precisionDmg)},
      ...damage.extraPackets,
      ...suplexExtra,

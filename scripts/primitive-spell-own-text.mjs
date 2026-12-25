@@ -56,6 +56,22 @@ export function guardianTreeRows(sources,excluded,fingerprint,checkProgram){
  });
 }
 
+/** Avenging Wildwood: a tree in one square that Strikes at the cast and at each Sustain. */
+export function animatedTreeRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>A Medium tree sprouts in an unoccupied square within range, its branches capable of striking out at your foes\. This animated tree uses your spell attack modifier for its attack rolls and your spell DC for its AC\. Its saving throw modifiers are equal to your spell DC – 10, and it has (\d+) Hit Points\. Other creatures can't occupy its space, but allies can pass through its space\. When you Cast the Spell and each time you Sustain it, you can have the tree make a branches Strike against a creature within (\d+) feet of it, dealing (\d+)d(\d+) (\w+), (\w+), or (\w+) damage\. You choose the damage type each time\.<\/p>\s*<p>If the tree is in soil and survives to the end of the spell's duration, it remains as an ordinary, non-magical tree and continues to grow and thrive\. The GM might determine that the tree disappears immediately in certain inhospitable situations\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+2\)<\/strong> The animated tree has (\d+) additional Hit Points, and its branches Strike deals (\d+)d(\d+) additional damage\.<\/p>$/;
+ return own(sources,excluded,'you can have the tree make a branches Strike').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),overlays=Object.values(sys.overlays??{}),profiles={};
+  if(!m||sys.area||sys.defense||sys.target.value||Object.keys(sys.damage??{}).length||sys.duration.value!=='1 minute'||sys.duration.sustained!==true)throw Error('Unread animated tree '+s.id);
+  const [,hp,reach,dice,die,a,b,c,moreHp,more,moreDie]=m,types=[a,b,c];
+  if(die!==moreDie||overlays.length!==3||types.some(type=>!overlays.some(o=>{const [[id,part]=[],...rest]=Object.entries(o.system.damage??{});return !rest.length&&part?.formula===dice+'d'+die&&part.type===type&&part.category===null&&o.system.heightening?.interval===2&&o.system.heightening.damage?.[id]===more+'d'+die;})))throw Error('Unread animated tree damage '+s.id);
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=Math.floor((rank-sys.level.value)/2),program=[{primitive:'effect.guardian-tree',input:{anchor:'cast-area',armorClass:'spell-dc',hitPoints:Number(hp)+steps*Number(moreHp),strike:{formula:Number(dice)+steps*Number(more)+'d'+die,types,reachFt:Number(reach)},duration:{value:10,unit:'round',sustained:true}}}];
+   checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+  }
+  return row(s,fingerprint,{target:'area',targetText:'',profiles,area:{type:'burst',value:5},areaSquare:true,areaTerrain:true,manualFollowups:['Enemies can Strike the tree. Areas and effects that call for a save do not reach it by themselves.']});
+ });
+}
+
 /** Tacky Pine Sap: difficult ground that burns up, with whoever stands on it, at the first fire. */
 export function ignitingGroundRows(sources,excluded,fingerprint,checkProgram){
  const said=/^<p>[^.]+\. This area becomes difficult terrain\. When a creature within the area uses a fire effect or receives fire damage, the sap ignites, dealing @Damage\[floor\(@item\.rank \/2\)d6\[persistent,fire\]\] damage to anyone standing on it; this burns up the sap, removing it and its difficult terrain\.<\/p><hr \/><p><strong>Heightened \(\+2\)<\/strong> The persistent fire damage increases by 1d6\.<\/p>$/;

@@ -58,8 +58,9 @@ import {ELBOW_BREAKER} from './wrestlerElbowBreaker';
 import {SUPLEX} from './wrestlerSuplex';
 import {SCOUTS_CHARGE} from './scoutsCharge';
 import {UNDERHANDED_ASSAULT} from './underhandedAssault';
-import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, DEFENSIVE_ADVANCE, AUTHORED_SCURRY } from './suddenCharge';
-import { reloadActivityIds, RUNNING_RELOAD } from './runningReload';
+import {TRAIL_STRIDE} from './trailStride';
+import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, AUTHORED_SCURRY, DEFENSIVE_ADVANCE } from './suddenCharge';
+import { RUNNING_RELOAD, reloadActivityIds } from './runningReload';
 import {PARTING_SHOT} from './partingShot';
 import {moveActivity} from './moveActivities';
 import {BRANDISHING_DRAW,interactStrikeIds} from './quickDraw';
@@ -291,7 +292,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['trait.inEncounter']=true;
     }
     if(d.id===WRIGGLING_RUSH){if(r.choices?.firstMode==='stride'||r.choices?.firstMode==='swim')facts['activity.firstMode']=r.choices.firstMode;}
-    if(d.id===AUTHORED_CHARGE||d.id===AUTHORED_SCURRY||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
+    if(d.id===TRAIL_STRIDE||d.id===AUTHORED_CHARGE||d.id===AUTHORED_SCURRY||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;

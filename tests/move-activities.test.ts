@@ -271,4 +271,25 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   denied(state, { ...grab, maneuver: { targetId: 'foe', actionId: 'basic:trip' } });
   denied([{ ...wrestler, feats: [] }, target], grab);
 }
-console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap, Black Powder Boost, Skirmish Strike, Rallying Charge and Running Tackle in play');
+// Goring Charge (L9 Minotaur): Stride + horns Strike; >=20 ft movement inflicts 1d6 persistent bleed on a damaging hit.
+{
+  const goring = row('Goring Charge');
+  const horns = weapon({ id: 'horns', name: 'Horns', traits: ['unarmed'], weaponCategory: 'unarmed' });
+  const minotaur = hero('Ranger', 'Goring Charge', {
+    level: 9,
+    feats: [{ id: goring.id, publishedFeatSourceId: goring.id, name: goring.name, category: 'Ancestry', level: 9, summary: '', ruleStatus: 'resolved' } as ImportedFeat],
+    weapons: [horns, weapon({})],
+  });
+  const farFoe = foe({ x: 6, y: 2 });
+  const longCharge: MoveActivitySelection = { actorId: 'hero', actionId: goring.id, move: 'stride', path: route([minotaur, farFoe], 'stride', '5,2'), strike: { targetId: 'foe', weaponId: 'horns' } };
+  const hit20 = play([minotaur, farFoe], longCharge, 18);
+  assert.deepEqual([hit20.hero.x, hit20.hero.actionsRemaining], [5, 1]);
+  assert.ok(hit20.foe.currentHp < 40, 'horns Strike deals damage');
+  assert.ok(hit20.foe.conditions.some((c) => c.name === 'Persistent Damage' && c.damageType === 'bleed' && c.damageFormula === '1d6'), '>=20 ft charge inflicts 1d6 persistent bleed');
+  const nearFoe = foe({ x: 3, y: 2 });
+  const shortCharge: MoveActivitySelection = { actorId: 'hero', actionId: goring.id, move: 'stride', path: route([minotaur, nearFoe], 'stride', '2,2'), strike: { targetId: 'foe', weaponId: 'horns' } };
+  const hit5 = play([minotaur, nearFoe], shortCharge, 18);
+  assert.equal(hit5.foe.conditions.some((c) => c.name === 'Persistent Damage' && c.damageType === 'bleed'), false, '<20 ft charge does not inflict bleed');
+  denied([minotaur, farFoe], { ...longCharge, strike: { targetId: 'foe', weaponId: 'sword' } });
+}
+console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap, Black Powder Boost, Skirmish Strike, Rallying Charge, Running Tackle and Goring Charge in play');

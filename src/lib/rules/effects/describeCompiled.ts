@@ -62,7 +62,7 @@ function area(t:Data):string{
 function limits(m:Data):string{
  return [m.livingOnly&&'living creatures only',m.hostileOnly&&'enemies only',m.groundedOnly&&'creatures on the ground only',m.sharesSpace&&'creatures in its own space only',
   m.held&&(m.held==='hold'?'creatures it holds only':'grabbed creatures only'),m.requiresVisualOrigin&&'only those who can see it',
-  m.excludeRecipientTrait&&'not '+m.excludeRecipientTrait+'s',m.excludeSourceRoot&&'not its own kind',m.toKin&&'between it and another of its kind'].filter(Boolean).join(', ');
+  m.excludeRecipientTrait&&'not '+m.excludeRecipientTrait+'s',m.excludeSourceRoot&&'not its own kind',m.toKin&&'between it and another of its kind',m.drowns&&'creatures that cannot breathe water only'].filter(Boolean).join(', ');
 }
 function frequency(f:Data):string{
  if(!f||f==='unlimited')return '';
@@ -80,6 +80,7 @@ export function saveLines(m:Data):string[]{
   [m.target&&area(m.target),damage(ds),(isBasic(m.outcomes)?'basic ':'')+upper(m.save)+(m.dc===undefined?' save':' DC '+m.dc)].filter(Boolean).join(' · '),
   limited&&'Affects '+limited,
   ...(random?random.flatMap((o,i)=>['One of '+random.length+' at random, '+(i+1),...outcomes(o,ds)]):outcomes(m.outcomes,ds)),
+  m.drowns&&'Drowning: it holds its breath, and all it can do is save again (1 action) to bring the water up; on a critical failure it is already suffocating',
   m.escapeDC&&'All of it until the target Escapes (DC '+m.escapeDC+')',
   m.onlyAgainst&&'A failure also makes '+m.onlyAgainst.trait+' creatures '+list(m.onlyAgainst.conditions.map(condition))+' ('+list(m.onlyAgainst.traits)+')',
   m.exposure&&(m.exposure.anyResult?'Then its own affliction, whatever the save':'A failed save also brings its own affliction')+((name?:string)=>name?': '+name:'')(findCompiledEntry(m.exposure.sourceItemId)?.actions[0]?.source.name),
@@ -234,7 +235,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
   const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);
   return ['Rank '+r.rank+' · stays '+(d.sustained?'while sustained, up to ':'')+spanText(d.rounds*6),choiceLine(d),...leaves(d),when.length>0&&'Saves when a creature '+list(when,'or')+(d.once?', '+({turn:'once per turn',round:'once per round',entry:'entering counts once per round'} as Record<string,string>)[d.once]:''),...moveLines(d.moves),d.repeats&&'Everyone in it saves again the first time each round you Sustain it, '+(d.repeats==='soon'?'even in the round you cast it':'from your next turn on'),
    ...saveLines({save:d.save,target:{...d.target,sizeFt:r.sizeFt},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),...escapeLines(r),...(r.again?['Once it has moved, instead',...outcomes(r.again,r.damage)]:[]),
-   r.lingers&&r.lingers.formula+' '+r.lingers.type+' damage to a creature that '+(d.lingering==='end-turn'?'ends':'starts')+' its turn there',d.unlessImmune&&'No effect on creatures immune to '+d.unlessImmune+' damage',d.entangles&&'Whoever fails has -'+d.entangles+' ft Speed for the round. An Escape against the spell DC ends it, and Immobilized',d.excludeCaster&&'Not you',d.basic&&!r.damage.length&&'Basic save'];
+   r.lingers&&r.lingers.formula+' '+r.lingers.type+' damage to a creature that '+(d.lingering==='end-turn'?'ends':'starts')+' its turn there',d.unlessImmune&&'No effect on creatures immune to '+d.unlessImmune+' damage',d.entangles&&'Whoever fails has -'+d.entangles+' ft Speed until it leaves the area. An Escape against the spell DC ends it, and Immobilized',d.excludeCaster&&'Not you',d.basic&&!r.damage.length&&'Basic save'];
  },
  'spell.ground':(d,rank)=>{
   const r=atRank(d.ranks,rank);
@@ -330,6 +331,8 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
  'creature.rally':d=>['It and '+(d.members==='guild'?'allies of its guild':words(d.members)+' allies')+' within '+d.rangeFt+' feet: +'+d.value+' status bonus to attack and damage until the start of its next turn'],
  'strike.long':d=>['A '+d.weapon+' Strike with a reach of '+d.reachFt+' feet','Through '+(/^[aeiou]/.test(d.through.trait)?'an ':'a ')+d.through.trait+' ally: '+d.through.formula+' more '+d.through.type+' damage'],
  'creature.split':d=>['With '+d.minHp+' Hit Points or more, '+list(d.types,'or')+' damage splits it in two, each with half its Hit Points'],
+ 'strike.attached-young':d=>[d.weapon.name+' Strike '+signed(d.weapon.attackBonus)+', range increment '+d.weapon.rangeIncrementFt+' ft: '+d.bleed+' persistent bleed damage','A hit leaves a larva attached: Drained '+d.drained+', and the bleeding cannot end until the target Escapes (DC '+d.escapeDC+') or takes damage from an area'],
+ 'creature.trail':d=>['Strides and leaves a trail in every square it exits, for '+spanText(d.rounds*6),d.formula+' '+d.damageType+' damage to a creature on the ground that enters such a square or starts its turn in one',d.traits.length&&'Traits: '+list(d.traits)],
  'creature.guard':d=>['+'+d.ac+' circumstance bonus to AC'+(d.reflex?' and Reflex saves':'')+' until the start of its next turn',d.acAgainstRanged&&'+'+d.acAgainstRanged+' to AC against physical ranged attacks'],
  'strike.focused':d=>['One '+d.weapon+' Strike with all '+d.limbs+' of its limbs: '+d.formula+' more '+(d.type?d.type+' ':'')+'damage on a hit, and the Strike’s own damage on a failure','Counts as '+d.limbs+' attacks'],
  'strike.hit-retaliation':d=>['When a Strike hits it, it makes a '+d.weapon+' Strike back',d.grabs&&'A hit leaves the attacker Grabbed'],

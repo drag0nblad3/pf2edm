@@ -3,6 +3,8 @@ import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
 import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
 import {VITALITY_RIDER,VITALITY_RIDER_NAMES} from '../lib/rules/integration/vitalityRiders';
+import {TRAIL_LAID} from '../lib/rules/integration/trailStride';
+import type {TemporaryTerrainGrant} from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import {INTERPOSE_PAYMENT} from '../lib/rules/integration/interpose';
 import {CRITICAL_RECOIL} from '../lib/rules/integration/criticalRecoil';
 import {ENTRY_DEFENSE_PAYMENT} from '../lib/rules/integration/entryDefenseReactions';
@@ -33,6 +35,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(change.type==='strike.unexpected-shift'){
           const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
           if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:'Unexpected Shift',detail:'Flat check '+change.data.natural+' against DC 16: '+(Number(change.data.resistance)>0?'resistance '+change.data.resistance+' to this damage, and Dazzled for 1 round.':'no effect.')});
+          continue;
+        }
+        if(change.type===TRAIL_LAID){
+          const walker=combatantSnapshot.state.find(c=>c.id===change.entityId),ground=change.data.laidGround as unknown as TemporaryTerrainGrant;
+          if(walker)pushLog({actorName:walker.name,side:walker.side,action:change.source.name,detail:'Leaves '+ground.cells.length+' burning '+(ground.cells.length===1?'square':'squares')+' for 1 minute: '+ground.damage!.formula+' '+ground.damage!.type+' damage to whoever enters one or starts a turn there.'});
           continue;
         }
         if(change.type===INTERPOSE_PAYMENT||change.type===CRITICAL_RECOIL){

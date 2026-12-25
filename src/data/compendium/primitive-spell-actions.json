@@ -144802,8 +144802,7 @@
    "areaTerrain": true,
    "delayedAreaSaves": true,
    "manualFollowups": [
-    "Every square of the area counts, whether or not plants grow there.",
-    "The Speed penalty ends with the round, when the creature saves again, not as it leaves the area."
+    "Every square of the area counts, whether or not plants grow there."
    ]
   },
   {
@@ -196593,6 +196592,255 @@
    },
    "areaSquare": true,
    "areaTerrain": true
+  },
+  {
+   "sourceId": "spells:T7N0LrYOLk3SwrFW",
+   "sourceFingerprint": "6b8ad707dd88099de10dae5ab1c3960c458719e12ef96a8a607c41740d4e7a04",
+   "name": "Avenging Wildwood",
+   "publication": "Pathfinder Lost Omens Shining Kingdoms",
+   "baseRank": 2,
+   "cost": 3,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "plant",
+    "wood"
+   ],
+   "traditions": [
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": "spell-dc",
+       "hitPoints": 20,
+       "strike": {
+        "formula": "2d8",
+        "types": [
+         "bludgeoning",
+         "piercing",
+         "slashing"
+        ],
+        "reachFt": 15
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round",
+        "sustained": true
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": "spell-dc",
+       "hitPoints": 20,
+       "strike": {
+        "formula": "2d8",
+        "types": [
+         "bludgeoning",
+         "piercing",
+         "slashing"
+        ],
+        "reachFt": 15
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round",
+        "sustained": true
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": "spell-dc",
+       "hitPoints": 30,
+       "strike": {
+        "formula": "3d8",
+        "types": [
+         "bludgeoning",
+         "piercing",
+         "slashing"
+        ],
+        "reachFt": 15
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round",
+        "sustained": true
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": "spell-dc",
+       "hitPoints": 30,
+       "strike": {
+        "formula": "3d8",
+        "types": [
+         "bludgeoning",
+         "piercing",
+         "slashing"
+        ],
+        "reachFt": 15
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round",
+        "sustained": true
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": "spell-dc",
+       "hitPoints": 40,
+       "strike": {
+        "formula": "4d8",
+        "types": [
+         "bludgeoning",
+         "piercing",
+         "slashing"
+        ],
+        "reachFt": 15
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round",
+        "sustained": true
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": "spell-dc",
+       "hitPoints": 40,
+       "strike": {
+        "formula": "4d8",
+        "types": [
+         "bludgeoning",
+         "piercing",
+         "slashing"
+        ],
+        "reachFt": 15
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round",
+        "sustained": true
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": "spell-dc",
+       "hitPoints": 50,
+       "strike": {
+        "formula": "5d8",
+        "types": [
+         "bludgeoning",
+         "piercing",
+         "slashing"
+        ],
+        "reachFt": 15
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round",
+        "sustained": true
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": "spell-dc",
+       "hitPoints": 50,
+       "strike": {
+        "formula": "5d8",
+        "types": [
+         "bludgeoning",
+         "piercing",
+         "slashing"
+        ],
+        "reachFt": 15
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round",
+        "sustained": true
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": "spell-dc",
+       "hitPoints": 60,
+       "strike": {
+        "formula": "6d8",
+        "types": [
+         "bludgeoning",
+         "piercing",
+         "slashing"
+        ],
+        "reachFt": 15
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round",
+        "sustained": true
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "areaSquare": true,
+   "areaTerrain": true,
+   "manualFollowups": [
+    "Enemies can Strike the tree. Areas and effects that call for a save do not reach it by themselves."
+   ]
   },
   {
    "sourceId": "spells:S6es42lZUxs3Aocp",

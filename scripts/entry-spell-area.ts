@@ -18,7 +18,7 @@ export interface SpellArea extends SpellSave {
  /** Damage without a save for whoever is there at that moment: the amounts are `lingers` of each rank. */readonly lingering?:'start-turn'|'end-turn';
  /** Who has an immunity to this damage type is left alone. */readonly unlessImmune?:string;
  /** Sustaining it asks everyone inside again, the first time each round; `soon` in the round it is cast, too. */readonly repeats?:'soon'|'later';
- /** Whoever fails is slowed by this many feet for the round, until it Escapes; a critical failure also holds it. */readonly entangles?:number;
+ /** Whoever fails is slowed by this many feet until it leaves the area or Escapes; a critical failure also holds it. */readonly entangles?:number;
  /** What Sustaining it does to the area. */readonly moves?:AreaMoves;
  readonly ranks:readonly (SpellSaveRank&{/** At this rank. */readonly lingers?:{readonly formula:string;readonly type:string};/** A save asked when it moves has these results. */readonly again?:SpellSaveRank['outcomes']})[];
 }
@@ -61,7 +61,6 @@ export function readSpellArea(spell:LinkedSource,flavor:readonly string[]=[],lef
  if(plants)unplayed.push('Every square of the area counts, whether or not plants grow there.');
  if(held){
   html=html.replace(held[0],'</p><p><strong>Success</strong> The creature is unaffected.</p><p><strong>Failure</strong> The creature is unaffected.</p><p><strong>Critical Failure</strong> The creature is '+held[2]+' for 1 round.</p>').replace('Each round that a creature starts its turn','A creature that starts its turn').replace('in the area, it must','in the area must').replace('All surfaces in the area are difficult terrain.','The area is difficult terrain.');
-  unplayed.push('The Speed penalty ends with the round, when the creature saves again, not as it leaves the area.');
  }
  const repeated=system.duration.sustained?sustaining.exec(html):null;
  if(repeated)html=html.replace(repeated[0],'').replace(/(^|\. |<p>)each (?=creature in the area )/,'$1Each ');

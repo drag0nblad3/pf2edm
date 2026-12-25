@@ -97,13 +97,14 @@ const escapable=(outcomes:SpellSaveOutcomes,escapes:Readonly<Partial<Record<Degr
 export function sustainedAreaContacts(state:readonly Combatant[],zoneId:string,g:Geometry):AuraContact[]{
  return state.filter(c=>!c.defeated&&!c.mergedFamiliar&&(c.currentHp>0||c.side==='pc')).flatMap(c=>spellAreas(state,c,'sustain',g).filter(x=>x.aura.fingerprint===zoneId));
 }
-/** Slower for the round; that and Immobilized end with an Escape against the spell DC. */
-function entangle(state:Combatant[],recipientId:string,ownerId:string,id:string,feet:number,dc:number,nowSeconds?:number):Combatant[]{
- const bound={sourceId:ownerId,applicationId:id,escapeBound:true as const,spellDC:dc};
+/** Slower while it stays in the area (areaHolds.ts). One Escape against the
+ * spell DC ends that and Immobilized, so both belong to the area's own hold. */
+function entangle(state:Combatant[],recipientId:string,ownerId:string,id:string,zoneId:string,feet:number,dc:number,nowSeconds?:number):Combatant[]{
+ const bound={sourceId:ownerId,applicationId:zoneId,escapeBound:true as const,spellDC:dc};
  return state.map(c=>{
   if(c.id!==recipientId||c.defeated)return c;
-  const own=c.conditions.map(k=>k.name==='Immobilized'&&k.applicationId===id?{...k,...bound}:k);
-  const grown=projectCombatConditionGrants(c,[{name:'Escape-bound Speed Penalty',...bound,conditionSpeedPenaltyFt:-feet,durationRounds:1,expiresOnId:ownerId,expiresAt:'start'}],undefined,own,nowSeconds);
+  const own=c.conditions.filter(k=>k.name!=='Escape-bound Speed Penalty'||k.sourceId!==ownerId||k.applicationId!==zoneId).map(k=>k.name==='Immobilized'&&k.applicationId===id?{...k,...bound}:k);
+  const grown=projectCombatConditionGrants(c,[{name:'Escape-bound Speed Penalty',...bound,conditionSpeedPenaltyFt:-feet,endsOutsideArea:true}],undefined,own,nowSeconds);
   return {...grown.actor,conditions:grown.conditions};
  });
 }
@@ -141,7 +142,7 @@ export function settleAuraContact(state:readonly Combatant[],contact:AuraContact
  const base=(shared?shared.map(p=>({...p})):d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}))).filter((_,i)=>ofKind(target,(d.damage[i] as AreaDamage).recipientTrait));
  const result=settleReviewedSaveAbilityOutcome(paid,d,{id,actorId:ownerId,actionId:d.id,targetIds:[]},recipientId,check.degree,base,g,roll,windows);
  const left=d.penalties?.[check.degree]?applySavePenalties(result.state,d.penalties[check.degree]!,d.source,{id,originId:ownerId,recipientId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}):result.state;
- const caught=d.entangles&&(check.degree==='failure'||check.degree==='criticalFailure')?entangle(left,recipientId,ownerId,id,d.entangles,d.dc,g.nowSeconds):left;
+ const caught=d.entangles&&(check.degree==='failure'||check.degree==='criticalFailure')?entangle(left,recipientId,ownerId,id,d.fingerprint,d.entangles,d.dc,g.nowSeconds):left;
  const next=caught.map(c=>c.id===recipientId?onceHeld(c):c).map(c=>d.mark&&c.id===recipientId&&!c.defeated?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],d.mark,recipientId,ownerId,d.mark.seconds&&g.nowSeconds!==undefined?{kind:'elapsed',expiresAtSeconds:g.nowSeconds+d.mark.seconds}:{kind:'encounter',encounterId:g.encounter.id},{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})}:c);
  const label=origin.name+': '+d.source.name,gained=[...result.outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)),...savePenaltyNames(d.penalties?.[check.degree]??[],origin.level),...(caught===left?[]:['-'+d.entangles+' ft Speed'])];
  return {state:next,degree:check.degree,facts:{

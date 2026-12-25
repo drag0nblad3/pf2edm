@@ -44,7 +44,7 @@ function result(doc:SourceDoc,rank:number,level:number):PublishedRank{
  const held=ENTANGLES.exec(doc.system.description.value);
  if(held){
   const read=published({...doc,system:{...doc.system,description:{...doc.system.description,value:'<p>Meets it.</p><p><strong>Success</strong> Nothing.</p><p><strong>Failure</strong> Nothing.</p><p><strong>Critical Failure</strong> Becomes '+held[2]+' for 1 round.</p>'}}},rank,level);
-  return {...read,degrees:read.degrees.map((d,i)=>i<2?{...d,conditions:{...d.conditions,'Escape-bound Speed Penalty':'/1'}}:d)} as PublishedRank;
+  return {...read,degrees:read.degrees.map((d,i)=>i<2?{...d,conditions:{...d.conditions,'Escape-bound Speed Penalty':'/'}}:d)} as PublishedRank;
  }
  const short=/must succeed at an? \w+ (?:save|saving throw) or become ((?:@UUID\[[^\]]*\]|[^.(@])+)(?: ?\(or ((?:@UUID\[[^\]]*\]|[^.()@])+) on a critical failure\))?\./.exec(doc.system.description.value);
  // The save of a cloud that says "with a Fortitude save" has its own results below; anything unpublished here is manual.
@@ -117,7 +117,7 @@ function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
      const has=Object.fromEntries(c.conditions.map(x=>[x.name,(x.value??'')+(when.brief?'':'/'+(x.durationRounds??''))])),want=met&&!lingers?Object.fromEntries(Object.entries(outcome.conditions).map(([n,v])=>[n,when.brief?v.split('/')[0]:v])):{};
      if(show(has)!==show(want))throw Error(text+': '+labels[degree]+' gave '+c.id+' '+show(has)+', published '+show(want));
      const slowed=ENTANGLES.exec(doc.system.description.value);
-     for(const x of slowed?c.conditions:[])if(x.spellDC!==dc||!x.escapeBound||(x.name==='Immobilized'?undefined:-Number(slowed![1]))!==x.conditionSpeedPenaltyFt)throw Error(text+': '+x.name+' is not what an Escape against '+dc+' ends');
+     for(const x of slowed?c.conditions:[])if(x.spellDC!==dc||!x.escapeBound||(x.name==='Immobilized'?undefined:-Number(slowed![1]))!==x.conditionSpeedPenaltyFt)throw Error(text+': '+x.name+' is not what an Escape against '+dc+' ends');else if((x.name!=='Immobilized')!==!!x.endsOutsideArea)throw Error(text+': '+x.name+' does not end as published');
      const held=penaltiesOf(c,meId),due=met&&!lingers?(outcome.penalties??[]).map(p=>c.id===meId?p.replace('its own turn','1'):p):[];
      if(show(held)!==show(due))throw Error(text+': '+labels[degree]+' left '+c.id+' with '+show(held)+', published '+show(due));
      if(met&&lingers)seen.add('went on');
