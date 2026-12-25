@@ -8,6 +8,7 @@ import {chooseBattlefieldObjectStrike} from '../integration/battlefieldObjectStr
 import {chooseBurrow} from '../integration/burrowMovement';
 import {burrowDepartureIssue} from '../integration/burrowMovementHandler';
 import {containedById,interiorLine} from '../effects/internalContainment';
+import {chooseAttachingStrike} from '../integration/attachedYoung';
 import {chooseTrailStride} from '../integration/trailStride';
 import {chooseAuthoredCharge,type ChargeSelection} from '../integration/suddenCharge';
 import {chooseInnateSelfSize} from '../integration/reviewedInnateSizeSpell';
@@ -310,6 +311,8 @@ export function decideEnemyAction(
   if(focused)return {type:'focused-strike',targetId:focused.targetId,weapon:enemy.weapons.find(w=>w.id===focused.weaponId)};
   const long=nativeGeometry?.strike&&chooseLongStrike(enemy,allCombatants,nativeGeometry.strike);
   if(long)return {type:'long-strike',targetId:long.targetId,weapon:enemy.weapons.find(w=>w.id===long.weaponId)};
+  const spit=nativeGeometry?.strike&&canAttack?chooseAttachingStrike(enemy,livePcs,encounter,tileMap):undefined;
+  if(spit)return {type:'strike',targetId:spit.targetId,weapon:spit.weapon};
   if(prey)return {type:'swallow-whole',targetId:prey.id};
   const renewal=nativeGeometry?.strike&&chooseGrabRenewal(enemy,allCombatants,nativeGeometry.strike);
   if(renewal)return {type:'monster-grab',targetId:renewal};
