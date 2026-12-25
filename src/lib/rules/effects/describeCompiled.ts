@@ -201,6 +201,13 @@ const moveLines=(m?:Data):string[]=>m?['Once per round, Sustain it to move it '+
 /** What a lasting area is like to move and see in. */
 const leaves=(d:Data)=>[d.difficult&&'Difficult terrain',d.concealment&&'Conceals those inside, and everyone else from them'];
 
+/** Each stage of an affliction and how long it lasts. */
+const stageLines=(d:Data):string[]=>d.stages.map((s:Data,i:number)=>'Stage '+(i+1)+': '+[s.damage&&s.damage+' '+(s.damageType??d.kind)+' damage',s.bleed&&s.bleed+' persistent bleed damage',
+  ...(s.conditions??[]).map((c:Data)=>words(c.id)+(c.value?' '+c.value:'')+(c.held?' that can’t be reduced':'')+(c.rounds?' for '+spanText(c.rounds*6):'')),s.speedPenalty&&'−'+s.speedPenalty.feet+' ft '+(s.speedPenalty.speeds==='all'?'to all Speeds':words(s.speedPenalty.speeds)+' Speed'),s.noReactions&&'no reactions',s.bleedRecovery&&'+'+s.bleedRecovery+' to the DC to end persistent bleed damage'].filter(Boolean).join(', ').replace(/^$/,'nothing yet')+' ('+(s.intervalDie?'1d'+s.intervalDie+' × ':'')+spanText(s.seconds)+')');
+const afflictionLines=(d:Data):Lines=>['A failed save starts '+d.name+' ('+list(d.traits,'and')+', level '+d.level+'), at stage 2 on a critical failure'+(d.maximumSeconds?', for up to '+spanText(d.maximumSeconds):''),...stageLines(d),
+ d.save[0].toUpperCase()+d.save.slice(1)+' save each stage',d.bleedHoldsSickened&&'Sickened can’t go below 1 while that bleeding lasts',d.immuneSeconds&&'A critical success makes the creature immune to '+d.name+' for '+spanText(d.immuneSeconds),
+ d.immune&&'Immune: '+list([...d.immune.traits.map((t:string)=>'creatures with the '+t+' trait'),...d.immune.creatures.map((c:string)=>c+'s')],'and')];
+
 /** Each effect type the compiler can emit, in the reader's words. */
 export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'item.spell':d=>['Casts '+d.spell+(d.rank?' at rank '+d.rank:'')+(d.on==='wearer'?' on yourself':''),
@@ -217,7 +224,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'spell.save':(d,rank)=>{
   const r=atRank(d.ranks,rank),target=d.target.kind==='area'?{...d.target,sizeFt:r.sizeFt??d.target.rangeFt}:d.target;
   const escapes=Object.keys(degrees).filter(k=>r.escapes?.[k]?.length).map(k=>upper(degrees[k])+': can Escape to end '+list(r.escapes[k]));
-  return ['Rank '+r.rank,...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapes,d.basic&&!r.damage.length&&'Basic save'];
+  return ['Rank '+r.rank,...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapes,d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
  },
  'spell.area':(d,rank)=>{
   const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);
@@ -288,8 +295,7 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
   d.ghostTouch&&'Harms incorporeal creatures in full',d.returning&&'Returns to your hand after you throw it',d.merciful&&'Can deal nonlethal damage without a penalty',d.quickened&&'Quickened once a day for one more Strike',
   d.energyResistance&&'Resistance '+d.energyResistance.value+' to '+list(d.energyResistance.choices,'or')+', chosen when made',
   d.persistentRecovery&&'Easier to end persistent '+list(d.persistentRecovery.types)+' damage: DC '+d.persistentRecovery.ordinary+' (DC '+d.persistentRecovery.assisted+' with help'+(d.persistentRecovery.autoAssisted?', which it always counts as':'')+')'],
- 'affliction.expose':d=>[whom[d.target],upper(d.kind)+' · '+upper(d.save)+' DC '+d.dc+(d.onsetSeconds?' · begins after '+spanText(d.onsetSeconds):'')+(d.maximumSeconds?' · lasts up to '+spanText(d.maximumSeconds):''),...d.stages.map((s:Data,i:number)=>'Stage '+(i+1)+': '+[s.damage&&s.damage+' '+(s.damageType??d.kind)+' damage',
-  ...(s.conditions??[]).map((c:Data)=>words(c.id)+(c.value?' '+c.value:'')),s.speedPenalty&&'−'+s.speedPenalty.feet+' ft '+(s.speedPenalty.speeds==='all'?'to all Speeds':words(s.speedPenalty.speeds)+' Speed'),s.noReactions&&'no reactions',s.bleedRecovery&&'+'+s.bleedRecovery+' to the DC to end persistent bleed damage'].filter(Boolean).join(', ').replace(/^$/,'nothing yet')+' ('+(s.intervalDie?'1d'+s.intervalDie+' × ':'')+spanText(s.seconds)+')'),
+ 'affliction.expose':d=>[whom[d.target],upper(d.kind)+' · '+upper(d.save)+' DC '+d.dc+(d.onsetSeconds?' · begins after '+spanText(d.onsetSeconds):'')+(d.maximumSeconds?' · lasts up to '+spanText(d.maximumSeconds):''),...stageLines(d),
   d.repeatExposure==='ignored'&&'More exposure while it lasts does nothing'],
  'strike.bomb':d=>[(d.formula?d.formula+' '+d.damageType+' damage':'No damage of its own')+(d.material?' ('+words(d.material)+')':'')+(d.rangeFt?', thrown '+d.rangeFt+' ft':'')+(d.attackBonus?', +'+d.attackBonus+' item bonus to hit':''),d.splash+' '+d.damageType+' splash damage',
   d.persistent&&d.persistent.formula+' persistent '+d.persistent.type+' damage'+(d.persistent.speedPenaltyFt?', '+signed(d.persistent.speedPenaltyFt)+' ft Speed while it lasts':'')+(d.persistent.recoveryInteract?'; an Interact action helps end it':''),

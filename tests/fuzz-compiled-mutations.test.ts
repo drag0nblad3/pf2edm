@@ -15,6 +15,7 @@ import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entrie
 import {battleFormCases} from './battle-forms.cases';
 import {spellAuraOracleCases} from './spell-aura-oracle.cases';
 import {spellAreaOracleCases} from './spell-area-oracle.cases';
+import {spellAfflictionCases} from './spell-affliction.cases';
 import {spellCasts} from '../scripts/entry-spell-casts';
 import {savePenaltyCases,severalTargetSpellCases} from './several-target-spells.cases';
 import {publishedSpellRuleCases,timedSpellCases} from './published-spell-rules.cases';
@@ -529,6 +530,17 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   reword('condition value',/(\{(?:Frightened|Stunned|Sickened|Drained|Slowed|Stupefied|Enfeebled) )1\}/,'$14}');
   // In the degrees, not in what the caster gains.
   if(!/Two Rounds/.test(text))reword('duration',/for 1 minute(?![^]*Critical Success)/,'for 2 rounds');
+  if(/Stage 1</.test(text)){
+   reword('stage length',/(Stage 1<.*?\()1 round/,'$12 rounds');
+   reword('later stage',/(Stage 2<.*?(?:Enfeebled|Sickened)\]\{\w+ )\d/,'$14');
+   reword('stage damage',/(Stage 2<.*?)[14]d/,'$19d');
+   reword('bleeding',/1d6(?=[^<]*persistent bleed)/,'3d6');
+   reword('longest duration',/(Maximum Duration<\/strong> )4/,'$13');
+   reword('immunity',/for 1 week/,'for 2 weeks');
+   reword('who is immune',/the goblin trait/,'the orc trait');
+   reword('damage before the save',/You deal 1d4/,'You deal 1d8');
+   reword('first stage',/at stage 1/,'at stage 3');
+  }
   reword('ground',/ and on solid ground/,'');
   reword('persistent rise',/(persistent fire damage a creature takes on a critical failure increases by) 1d4/,'$1 2d4');
   if(base.heightening?.area)caught('wider area',s=>{s.heightening.area+=5;});
@@ -585,5 +597,6 @@ spellAuraOracleCases(docs);
 spellAreaOracleCases(docs);
 severalTargetSpellCases();
 savePenaltyCases();
+spellAfflictionCases();
 timedSpellCases(runtime,docs,rng);
 console.log('Compiled content: every mutation caught');
