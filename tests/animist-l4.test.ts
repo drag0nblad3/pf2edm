@@ -82,6 +82,7 @@ function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2
 {
  const b=setup('Medium'),request=l4ClassFeatRequest('relinquish',b.caster.id,RELINQUISH_CONTROL);
  assert.equal(play(b,b.state,request),undefined,'only as the turn begins');
+ assert.equal(b.caster.feats!.find(f=>f.name==='Relinquish Control')!.combatActionKey,'custom_active','the practice puts it among the feats to use');
  const begin=(state:Combatant[])=>settleTurnBoundary(state,b.foe.id,1,new Set([b.foe.id]),{sizeGeometry:{encounter,tileMap:new Map()}}).state;
  const begun=begin(b.state).map(c=>c.id===b.caster.id?{...c,actionsRemaining:3}:c);
  const state=play(b,begun,request)!,me=who(state,b.caster.id);

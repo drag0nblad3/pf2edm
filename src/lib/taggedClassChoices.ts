@@ -1,3 +1,4 @@
+import {L4_CLASS_FEAT_ACTION_SPECS,l4ActionFeatId} from './rules/integration/l4ClassFeatActionSpecs';
 import {OFFENSIVE_BOOST,offensiveBoostChoices} from './rules/integration/inventorOffensiveBoost';
 import {constructChoiceOptions,constructBreakthroughOptions,constructRevolutionOptions,REVOLUTIONARY_INNOVATION,BREAKTHROUGH_INNOVATION,CONSTRUCT_INNOVATION} from './rules/integration/constructCompanion';
 import {weaponModificationChoices,weaponProgressionChoices} from './rules/integration/inventorInnovation';
@@ -115,7 +116,7 @@ export function resolveTaggedClassChoices(className:string,level:number,choices:
  for(const group of available){
   const req=classLevelFeatureRequirements(className,level)!.find(r=>r.sourceId===group.parentId)!;
   const records:ImportedFeat[]=[];
-  const record=(item:Option)=>({id:'class-edge:'+req.classId+':'+req.edge+(group.embedded?'':':grant:'+item.id),name:item.name,category:'Feature' as const,level,...(item.extra?{extra:item.extra}:{}),actions:item.actions,traits:[...item.traits],ruleStatus:'resolved' as const,publishedFeatSourceId:item.id,sourceBook:item.book,summary:'Granted through '+group.name});
+  const record=(item:Option)=>({id:'class-edge:'+req.classId+':'+req.edge+(group.embedded?'':':grant:'+item.id),name:item.name,category:'Feature' as const,level,...(item.extra?{extra:item.extra}:{}),actions:item.actions,traits:[...item.traits],ruleStatus:'resolved' as const,publishedFeatSourceId:item.id,...(item.id.startsWith('feats:')&&L4_CLASS_FEAT_ACTION_SPECS.some(s=>l4ActionFeatId(s)===item.id)?{combatActionKey:'custom_active' as const}:{}),sourceBook:item.book,summary:'Granted through '+group.name});
   if(group.fixed){const item=group.fixed.option;if(ids.has(item.id))return;ids.add(item.id);records.push(record(item));}
   for(const flag of group.flags){
    const picked=choices.filter(c=>c.sourceId===group.parentId&&c.flag===flag);
