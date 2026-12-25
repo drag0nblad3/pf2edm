@@ -18,6 +18,8 @@ import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
 import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
 import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {withSpellshape} from '../src/lib/rules/integration/compiledSpellRequests';
+import type {SpellshapeChoice} from '../src/lib/rules/integration/spellshapes';
 import type {CombatEncounterData,Combatant,ImportedFeat} from '../src/types/pf2e';
 
 // Animist practices, feats and vessel spells, played from builder sheets.
@@ -46,13 +48,13 @@ function play(b:Board,state:Combatant[],request:Parameters<typeof previewBasicAc
  if(preview.route!=='resolver'||!preview.result.allowed)return undefined;
  return dispatchCombatAction(start,request,0,b.geometry,{next:()=>roll}).snapshot.state as Combatant[];
 }
-function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2|3,roll=.5,pool?:string,rank?:number){
+function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2|3,roll=.5,pool?:string,rank?:number,shape?:SpellshapeChoice,nowSeconds=b.g.nowSeconds){
  const chosen=option(who(state,b.caster.id),name,pool);assert.ok(chosen,name+' is known');
  const choice=requiresPrimitiveDirectionChoice(chosen.spell)?primitiveCastChoices(chosen.spell)![0].key:undefined;
- const request=compiledEffectSpellRequest('cast:'+name+roll,{actorId:b.caster.id,optionKey:chosen.key,rank:rank??chosen.defaultRank??chosen.spell.rank,actionCost,...(choice?{programChoice:choice}:{})},target);
+ const plain=compiledEffectSpellRequest('cast:'+name+roll,{actorId:b.caster.id,optionKey:chosen.key,rank:rank??chosen.defaultRank??chosen.spell.rank,actionCost,...(choice?{programChoice:choice}:{})},target),request=shape?withSpellshape(plain,shape):plain,g={...b.g,nowSeconds,round:1+(nowSeconds-b.g.nowSeconds)/6};
  const start=initialCombatantSnapshot(state);
- const preview=previewCompiledEffectSpell(start,request,b.g);if(!preview.allowed){if(process.env.WHY)console.log(name,JSON.stringify(preview).slice(0,500));return undefined;}
- const done=executeCompiledEffectSpell(start,request,0,b.g,{next:()=>roll});
+ const preview=previewCompiledEffectSpell(start,request,g);if(!preview.allowed){if(process.env.WHY)console.log(name,JSON.stringify(preview).slice(0,500));return undefined;}
+ const done=executeCompiledEffectSpell(start,request,0,g,{next:()=>roll});
  assert.ok(done.status==='completed',JSON.stringify(done).slice(0,400));
  return done.snapshot.state as Combatant[];
 }
@@ -112,5 +114,21 @@ function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2
  const hurt=(state:Combatant[])=>state.map(c=>c.id===b.caster.id?{...c,currentHp:1}:c);
  const healed=(state:Combatant[])=>who(cast(b,hurt(state),'Heal',b.caster.id,1,.4,'Animist (Divine)')!,b.caster.id).currentHp;
  assert.equal(healed(stance)-healed(b.state),1,'rank 1 Heal from any pool');
+}
+// Grasping Spirits Spell: farther, then a pull on a failed Fortitude save, once per 10 minutes.
+{
+ const b=setup('Medium',{feats:['Grasping Spirits Spell'],primary:'Lurker in Devouring Dark'});
+ const far=b.state.map(c=>c.id===b.foe.id?{...c,x:9,saves:{...c.saves!,fortitude:-10}}:c),away=(state:Combatant[]|undefined)=>who(state!,b.foe.id).x-1;
+ const vine=(state:Combatant[],shape?:SpellshapeChoice,now?:number)=>cast(b,state,'Tangle Vine',b.foe.id,2,.4,'Apparition (Divine)',undefined,shape,now);
+ assert.equal(vine(far),undefined,'40 feet is too far unshaped');
+ const pulled=vine(far,'grasping-spirits');
+ assert.equal(away(pulled),2,'30 feet farther, and pulled 30 feet');
+ assert.equal(who(pulled!,b.caster.id).actionsRemaining,0);
+ assert.equal(away(vine(far,'grasping-spirits:15')),5,'the player pulls it less far');
+ assert.equal(away(vine(far.map(c=>c.id===b.foe.id?{...c,saves:{...c.saves!,fortitude:40}}:c),'grasping-spirits')),8,'a successful save holds it in place');
+ const again=pulled!.map(c=>c.id===b.caster.id?{...c,actionsRemaining:3}:c);
+ assert.equal(vine(again,'grasping-spirits'),undefined,'once per 10 minutes');
+ assert.ok(vine(again,'grasping-spirits',b.g.nowSeconds+600));
+ assert.equal(cast(b,far.map(c=>({...c,feats:c.feats?.filter(f=>f.name!=='Grasping Spirits Spell')})),'Tangle Vine',b.foe.id,2,.4,'Apparition (Divine)',undefined,'grasping-spirits'),undefined,'only with the feat');
 }
 console.log('Animist through level 4: practices, class feats and vessel spells played');

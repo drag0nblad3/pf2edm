@@ -46,7 +46,7 @@ import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfCondi
 
 import {costs,actionId,selectionFor,withBonusType} from './compiledSpellRequests';
 import {effectiveSpellRank as castRank,resolveSpellDC} from './spellChecks';
-import {planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,inTuneOrigin,SPELLSHAPE_RIDER} from './spellshapeRiders';
+import {planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,inTuneOrigin,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
@@ -348,7 +348,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    }
    if(change.type===SPELLSHAPE_DEBIT){
     if(!shape||change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Unbound spellshape payment');
-    return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1));
+    return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1),g);
    }
    if(change.type===GUSTING_PAYMENT){
     if(!gustingRequested||!gusting||change.id!==request.id+':gusting-debit'||change.entityId!==request.actorId||change.source.id!==gustingSource.id||Object.keys(change.data).length)throw Error('Unbound Gusting Spell payment');
@@ -388,7 +388,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const settleLifecycle:ResolverPorts<Combatant[]>['settleLifecycle']=(state,input,history,context)=>{
   const riders=context.status==='completed'&&primitive&&spell?planVitalityRiders(context.snapshot.state,request.actorId,spell.publishedSpellSourceId,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,request.choices?.communalHealingId,request.id,actualSource):[];
   const shapeRiders=shape&&context.status==='completed'&&primitive&&spell?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,g,history.changes):[];
-  const inner={changes:[...riders,...shapeRiders],events:[],trace:[]};
+  const grasp=shape==='grasping-spirits'&&spell&&context.status==='completed'?planGraspingSpirits(state,request,spell,counterstat,context.random):undefined;
+  const inner={changes:[...riders,...shapeRiders,...(grasp?.changes??[])],events:grasp?.events??[],trace:[]};
   if(!bloodMagic||context.status!=='completed')return inner;
   const targetId=request.targetIds[0];
   const check=[...history.events].reverse().find(e=>e.targetIds.includes(targetId)&&(e.type==='check.degree'||e.type==='check.after'&&e.data.kind==='attack'));

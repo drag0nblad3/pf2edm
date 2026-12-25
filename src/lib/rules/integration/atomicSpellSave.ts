@@ -47,7 +47,7 @@ import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcer
 import {costs,actionId,isAreaRequest,targetPlan,selectionFor,gustingActionId,gustingChoiceFor,shapedActionId,spellshapeFor} from './atomicSpellSaveRequest';
 import {effectiveSpellRank as castRank} from './spellChecks';
 import {shapeSpell,spellshapeAction,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP,spellshapeKind,spellshapeCost,type SpellshapeChoice} from './spellshapes';
-import {planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,SPELLSHAPE_RIDER} from './spellshapeRiders';
+import {planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {channelersStanceDamageBonus} from './classFeatsL4NonCoreCasters';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 const source:RuleSource={id:'spell:direct-save',kind:'spell',name:'Cast a Spell (direct save pilot)'};
@@ -225,7 +225,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
      if(shape&&change.type===SPELLSHAPE_DEBIT){
        if(change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Invalid spellshape debit');
-       return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1));
+       return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1),g);
      }
      if(gusting&&change.type==='spell.gusting-debit'){
        const debit=planCombatActionDebit(state,request.actorId,1);
@@ -272,8 +272,9 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    },
    settleLifecycle:(state,_request,output,context)=>{
      const riders=shape&&spell&&context.status==='completed'?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,actorFor(context.snapshot.state,request.actorId)?.level??1),output.events,g):[];
+     const grasp=shape==='grasping-spirits'&&spell&&plan?.ok&&context.status==='completed'?planGraspingSpirits(state,request,spell,actorFor(state,request.actorId)?.spellcasters?.[plan.casterIndex],context.random):undefined;
      const flight=gusting?.order==='after'&&context.status==='completed'?planGustingFlight(state,request,gusting,g,context.random):undefined;
-     return {changes:[...riders,...(flight?.outcome.changes??[])],events:flight?.outcome.events??[],trace:flight?.outcome.trace??[]};
+     return {changes:[...riders,...(grasp?.changes??[]),...(flight?.outcome.changes??[])],events:[...(grasp?.events??[]),...(flight?.outcome.events??[])],trace:flight?.outcome.trace??[]};
    },
    resolve:(state,_action,random)=>run(state,random),
    resolvePhased:(state,_action,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
