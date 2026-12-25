@@ -41,6 +41,15 @@ export function godlessHealingBonus(patient:FeatOwner,degree:DegreeOfSuccess):nu
 export function hasRobustHealth(patient:FeatOwner&{level?:number}):boolean{
  return Number.isSafeInteger(patient.level)&&patient.level!>=3&&patient.level!<=20&&ownsMedicineFeat(patient,medicineFeatNames.robustHealth);
 }
+export const MAGIC_HANDS_ID='feats:Su4nbNnR0mjgusTT';
+export function ownsMagicHands(owner:FeatOwner&{level?:number}):boolean{
+ return (owner.level??0)>=6&&!!owner.feats?.some(f=>(f as Pick<ImportedFeat,'publishedFeatSourceId'>).publishedFeatSourceId===MAGIC_HANDS_ID||normalize(f.name)==='magic hands');
+}
+export function treatWoundsHealDice(practitioner:FeatOwner&{level?:number},degree:DegreeOfSuccess,skill:'medicine'|'nature'='medicine'):{formula:string;statusBonus:number}{
+ if(degree!=='success'&&degree!=='criticalSuccess')return {formula:'',statusBonus:0};
+ const magic=skill==='medicine'&&ownsMagicHands(practitioner);
+ return {formula:(degree==='criticalSuccess'?'4':'2')+(magic?'d10':'d8'),statusBonus:magic?(practitioner.level??0):0};
+}
 export function medicineHealingBonus(patient:FeatOwner&{level?:number},degree:DegreeOfSuccess,otherCircumstance=0):number{
  if(degree!=='success'&&degree!=='criticalSuccess')return 0;
  return godlessHealingBonus(patient,degree)+Math.max(otherCircumstance,hasRobustHealth(patient)?patient.level!:0);

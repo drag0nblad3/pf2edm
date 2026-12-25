@@ -60,10 +60,19 @@ export function strikeExploit(actor:Combatant|undefined,target:Combatant,isStrik
  const selected=actor.exploitedVulnerability;
  if(!selected||selected.amount<=0)return;
  if(selected.targetId===target.id)return selected;
- if(selected.mode!=='mortal'||!selected.creatureKey||selected.creatureKey!==exploitCreatureKey(target))return;
- // Same stat-block but a variant might lack the selected weakness.
- const weakness=target.weaknesses?.find(w=>canonicalDamageType(w.type)===canonicalDamageType(selected.type)&&w.value>0);
- return weakness?{mode:'mortal',type:weakness.type,amount:weakness.value}:undefined;
+ const sympathetic=acquiredThaumaturgeFeat(actor,'Sympathetic Vulnerabilities',6);
+ if(selected.mode==='mortal'){
+  const sameKind=!!selected.creatureKey&&selected.creatureKey===exploitCreatureKey(target);
+  if(!sameKind&&!sympathetic)return;
+  // Same stat-block (or any creature with that weakness via Sympathetic Vulnerabilities).
+  const weakness=target.weaknesses?.find(w=>canonicalDamageType(w.type)===canonicalDamageType(selected.type)&&w.value>0);
+  return weakness?{mode:'mortal',type:weakness.type,amount:weakness.value}:undefined;
+ }
+ // Sympathetic Vulnerabilities: personal antithesis applies to all non-humanoid creatures of the exact same kind.
+ if(sympathetic&&selected.creatureKey&&selected.creatureKey===exploitCreatureKey(target)&&!target.traits?.some(t=>t.trim().toLowerCase()==='humanoid')){
+  return selected;
+ }
+ return undefined;
 }
 
 /** Nonweapon implement equipment interaction; callers use the shared
