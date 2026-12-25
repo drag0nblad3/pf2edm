@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
 import { planSustainCondition } from '../src/lib/rules/integration/combatSustain';
-import { strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
-import { act, cast, creature, encounter, endTurn, hero, strike, tileMap } from './support/castingBoard';
+import { initialCombatantSnapshot, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { act, cast, creature, encounter, endTurn, geometry, hero, rolls, strike, tileMap } from './support/castingBoard';
 import { movementAllowanceFt } from '../src/lib/rules/combat/reachability';
 import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
 import { primitiveSpellRow } from '../src/lib/rules/integration/primitiveSpellProfile';
+import { compiledEffectSpellRequest } from '../src/lib/rules/integration/compiledSpellRequests';
+import { executeCompiledEffectSpell } from '../src/lib/rules/integration/atomicSpellEffect';
 import { buildCastOptions } from '../src/lib/spellcasting';
 
 const psychic = (mind: string, level = 4, over: Partial<Combatant> = {}) => hero('Psychic', level, { subclassName: mind, selectedCantrips: [], selectedRank1Spells: [], selectedRank2Spells: [] }, over);
@@ -182,6 +184,53 @@ const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
   assert.ok(!endTurn(base.state, 'hero')[0].conditions.some((c) => /Warp/.test(c.name)));
   const wizard = hero('Wizard', 4, { selectedCantrips: ['Warp Step'] }), plain = cast([wizard, foe], 'Warp Step', ['hero']);
   assert.equal(reach(plain.me) - reach(wizard), 5);
+}
+// Telekinetic Maneuver: a maneuver made with a spell attack roll against the maneuver's save DC.
+{
+  const me = psychic('The Distant Grasp'), sword = hero('Fighter', 4).weapons.find((w) => !w.isRanged)!, foe = creature({ x: 9, ac: 40, weapons: [sword] });
+  const on = (choice: string, d20: number, target = foe) => cast([me, target], 'Telekinetic Maneuver', ['foe'], { choice, d20 });
+  const names = (c: Combatant) => c.conditions.map((k) => k.name);
+  const place = (r: ReturnType<typeof on>) => [r.at('foe').x, r.at('foe').y];
+  // Attack +9 or so against a save DC of 16, never AC 40.
+  assert.deepEqual([place(on('shove', 10)), place(on('shove', 19)), place(on('shove', 2))], [[10, 5], [11, 5], [9, 5]]);
+  assert.deepEqual([place(on('reposition-north', 10)), place(on('reposition-southwest', 19))], [[9, 4], [8, 6]]);
+  const trip = on('trip', 10), hard = on('trip', 19);
+  assert.deepEqual([names(trip.at('foe')), trip.lost('foe')], [['Prone'], 0]);
+  assert.ok(hard.lost('foe') >= 1 && hard.lost('foe') <= 6 && names(hard.at('foe')).includes('Prone'));
+  assert.deepEqual([on('disarm', 10), on('disarm', 19)].map((r) => r.at('foe').conditions.find((c) => c.name === 'Disarmed')?.value), [1, 2]);
+  const weak = { ...foe, saves: { fortitude: 20, reflex: 20, will: 0 } };
+  assert.deepEqual(['trip', 'shove', 'disarm'].map((k) => names(on(k, 1, weak).me)), [['Prone'], ['Prone'], ['Off-Guard']]);
+  assert.equal(on('trip', 10).me.attacksThisTurn, 1);
+  assert.throws(() => on('disarm', 10, { ...foe, weapons: [] }), /Ineligible maneuver target/);
+  assert.throws(() => on('shove', 10, { ...foe, size: 'Huge' }), /Ineligible maneuver target/);
+}
+// Telekinetic Hand amped holds one creature: it is slowed, and shoved again once a round while sustained.
+{
+  const me = psychic('The Distant Grasp'), foe = creature({ x: 8, speedFt: 25 }), other = creature({ id: 'other', x: 8, y: 8 });
+  const speed = (state: Combatant[], id = 'foe') => movementAllowanceFt(state.find((c) => c.id === id)!, state, 'stride', undefined, 5, 1012);
+  const held = cast([me, foe, other], 'Telekinetic Hand (Amp)', ['foe'], { choice: 'north', d20: 10 });
+  assert.deepEqual([held.at('foe').x, held.at('foe').y, fp(held.me)], [8, 4, 1]);
+  assert.equal(speed(held.state), speed([me, foe, other]) - 10);
+  const repeats = (c: Combatant) => buildCastOptions(c as never).filter((o) => o.kind === 'repeat').length;
+  assert.equal(repeats(held.me), 0, 'not in the round it was cast');
+  let state = held.state;
+  for (const id of ['hero', 'foe', 'other']) state = endTurn(state, id);
+  state = state.map((c) => (c.id === 'hero' ? { ...c, actionsRemaining: 3 } : c));
+  assert.equal(repeats(state[0]), 1);
+  const again = (target: string, choice = 'east') => {
+    const option = buildCastOptions(state[0] as never).find((o) => o.kind === 'repeat')!;
+    const g = geometry('hero', 2).strike!, request = compiledEffectSpellRequest('again', { actorId: 'hero', optionKey: option.key, rank: option.spell.rank, actionCost: 1, programChoice: choice }, target);
+    return executeCompiledEffectSpell(initialCombatantSnapshot(state), request, 0, g, rolls(19), option.spell);
+  };
+  assert.notEqual(again('other').status, 'completed', 'only the creature it holds');
+  const pushed = again('foe');
+  assert.equal(pushed.status, 'completed', JSON.stringify((pushed as { issues?: unknown }).issues));
+  const next = pushed.snapshot.state;
+  assert.deepEqual([next[1].x, next[1].y, next[0].actionsRemaining, repeats(next[0]), fp(next[0])], [10, 4, 2, 0, 1]);
+  assert.equal(speed(endTurn(next, 'hero', 2)), speed([me, foe, other]) - 10, 'the penalty lasts as long as the spell');
+  let lapsed = state;
+  for (const id of ['hero', 'foe', 'other']) lapsed = endTurn(lapsed, id, 2);
+  assert.deepEqual([repeats(lapsed[0]), speed(lapsed)], [0, speed([me, foe, other])]);
 }
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');

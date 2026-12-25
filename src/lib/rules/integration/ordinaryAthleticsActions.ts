@@ -14,7 +14,7 @@ import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
-import {athleticsTargetSizeAllowed,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
+import {athleticsTargetSizeAllowed,maneuverConditions,targetHasDisarmableWeapon,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
 import {classFeatHarderFall,classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../combat/classFeatPassives';
 import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {sneakAttackProfile} from './sneakAttack';
@@ -68,9 +68,6 @@ export function lungeManeuverRequest(id:string,actorId:string,targetId:string,ki
 }
 export function lungeManeuverAvailable(state:readonly Combatant[],actorId:string,targetId:string,kind:LungeManeuver,g:StrikeGeometry|undefined,weaponId:string){
  return !!readManeuver(state,actorId,targetId,kind,false,g,weaponId,undefined,false,true);
-}
-function targetHasDisarmableWeapon(target:Combatant):boolean{
- return target.weapons.some(w=>!w.traits.some(t=>t.trim().toLowerCase()==='unarmed'));
 }
 /** Athletic Strategist (investigator L2, feats:Tu1hOEr6Ko9Df54L): the Devise a
  * Stratagem roll replaces the Athletics d20 against the stratagem target, using
@@ -233,9 +230,8 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   }
  }
  if(kind==='disarm'&&validDegree(degree)){
-  if(degree==='criticalSuccess')next=settleCombatConditionGrants(next,target.id,[{name:'Disarmed',value:2}],{sourceId:actor.id,applicationId:change.id});
-  else if(degree==='success')next=settleCombatConditionGrants(next,target.id,[{name:'Disarmed',value:1,durationRounds:1,expiresOnId:target.id,expiresAt:'start'}],{sourceId:actor.id,applicationId:change.id});
-  else if(degree==='criticalFailure')next=settleCombatConditionGrants(next,actor.id,[{name:'Off-Guard',durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}],{sourceId:actor.id,applicationId:change.id});
+  const left=maneuverConditions(kind,degree,actor.id,target.id),application={sourceId:actor.id,applicationId:change.id};
+  next=settleCombatConditionGrants(settleCombatConditionGrants(next,target.id,left.target,application),actor.id,left.self,application);
  }
  if(outcome){next=settleCombatConditionGrants(next,target.id,outcome.target,{sourceId:actor.id,applicationId:change.id});next=settleCombatConditionGrants(next,actor.id,outcome.self);}
  const tape=[...data.recoveryDice];

@@ -38,7 +38,7 @@ export interface SustainConditionChoice {
  targetId:string;targetName:string;name:ConditionName;applicationId:string|null;key:string;patronTrigger:boolean;spell:boolean;
 }
 type SustainPredicate=(c:ConditionInstance)=>boolean;
-export const canRenewSustainCondition:SustainPredicate=c=>!c.auraSustain&&(!c.sustainBenefit||c.sustainBenefit==='refresh-temporary-hp'&&Number.isSafeInteger(c.value)&&c.value!>0||c.sustainBenefit==='raise-shield')&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
+export const canRenewSustainCondition:SustainPredicate=c=>!c.auraSustain&&c.repeatCast?.targetId===undefined&&(!c.sustainBenefit||c.sustainBenefit==='refresh-temporary-hp'&&Number.isSafeInteger(c.value)&&c.value!>0||c.sustainBenefit==='raise-shield')&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
 const defaultPredicate=canRenewSustainCondition;
 export const isSustainedSpellCondition=(c:ConditionInstance):boolean=>c.sustainSourceKind==='spell'||c.hexSustainRemaining!==undefined||c.hymnRoundsRemaining!==undefined;
 const selectionKey=(targetId:string,name:ConditionName,applicationId?:string)=>JSON.stringify([targetId,name,applicationId??null]);

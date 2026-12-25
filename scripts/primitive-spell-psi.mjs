@@ -3,6 +3,7 @@
  * named "<cantrip> (Psi)" or "<cantrip> (Amp)" and keyed by the cantrip's source id
  * with that form, so the ordinary cantrip of another caster never changes.
  * Every form cites the sentences of the conscious mind (or the cantrip) it was read from. */
+import {DIRECTIONS,maneuver} from './primitive-spell-maneuvers.mjs';
 const clean=html=>html.replace(/@UUID\[[^\]]*?\.([^.\]]+)\](\{[^}]*\})?/g,'$1').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const attack=(rangeMode,extra={})=>({primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode,...extra}});
 const onHit=(success,criticalSuccess,failure=[])=>({primitive:'composition.branch',input:{on:'attack-degree',branches:{criticalFailure:[],failure,success,criticalSuccess}}});
@@ -11,6 +12,12 @@ const push=feet=>({primitive:'movement.forced',input:{recipient:'recipient',dire
 const ranks=make=>Object.fromEntries(Array.from({length:10},(_,i)=>[String(i+1),make(i+1)]));
 const alternatives=(row,change)=>ranks(r=>({alternatives:Object.fromEntries(Object.entries(row.profiles[String(r)].alternatives).map(([key,steps])=>[key,change(key,structuredClone(steps),r)]))}));
 const branchesOf=steps=>steps.find(s=>s.input.branches).input.branches;
+/** Held whatever the Shove does: the slowing lasts until the turn a Sustain must renew it. */
+const gripped=vector=>{
+ const steps=maneuver('shove',vector),slowed=()=>({primitive:'effect.check-modifier',input:{recipient:'recipient',value:-10,type:'circumstance',selector:'all Speeds',duration:{boundary:'end',owner:'origin',turn:'next'}}});
+ for(const branch of Object.values(branchesOf(steps)))branch.push(slowed());
+ return steps;
+};
 const phased={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:phased-cover',name:'Phased Cover',value:1,duration:{value:1,unit:'round'}}};
 const phaseBolt=(row,change)=>ranks(r=>{const steps=structuredClone(row.profiles[String(r)]);change?.(steps,r);const b=branchesOf(steps);for(const d of ['success','criticalSuccess'])b[d].push(structuredClone(phased));return steps;});
 /** One entry per form: the conscious mind, the sentences it rests on, and the row it makes of the ordinary program. */
@@ -64,12 +71,22 @@ const UNIQUE=[
   row:()=>({target:'enemy',profiles:ranks(r=>mark('Glimpse Weakness',1+r))})},
 ];
 FORMS.push(
+ {spell:'Telekinetic Hand',form:'Amp',mind:'The Distant Grasp',says:['Target a creature of Medium size or smaller with the amped spell instead of an object. You attempt to Shove the target in a direction of your choice, rolling a spell attack roll against its Fortitude DC instead of an Athletics check. The creature takes a –10-foot circumstance penalty to its Speeds until the spell ends','Starting the round after you Cast the Spell, the first time each round you Sustain the Spell, you can attempt to Shove the creature again'],
+  row:row=>({target:'enemy',targetText:'1 creature of Medium size or smaller',traits:[...row.traits,'attack'],sustainRepeat:{rounds:100,holdsTarget:true},
+   castChoice:{alternatives:DIRECTIONS.map(([key,label])=>({key,sourceLabel:'Shove '+label.toLowerCase()}))},variantRanges:Object.fromEntries(DIRECTIONS.map(([key])=>[key,row.rangeFt])),
+   profiles:ranks(()=>({alternatives:Object.fromEntries(DIRECTIONS.map(([key,,vector])=>[key,gripped(vector)]))}))})},
  {spell:'Telekinetic Rend',form:'Amp',mind:'The Distant Grasp',says:['The bursts deal 1d6 bludgeoning damage and 1d6 slashing damage, instead of the usual damage. A creature that critically fails its save is also Stunned','Both types of damage increase by 1d6 instead of just one. Add a third non-overlapping 5-foot burst to the area'],
   row:()=>({multiArea:{keys:REND,overlap:'disjoint',minimum:1},multiAreaRankCounts:Object.fromEntries(Array.from({length:10},(_,i)=>[String(i+1),i+1>=3?3:2])),castChoice:undefined,
    profiles:ranks(r=>bursts(r>=3?REND:REND.slice(0,2),[rendDice(r),rendDice(r)],['bludgeoning','slashing'],'fortitude',[stunned]))})},
  {spell:'Glimpse Weakness',form:'Amp',mind:'The Infinite Eye',says:['The additional precision damage is 1d4+1','The additional precision damage increases by 1d4+1'],
   row:()=>({profiles:ranks(r=>mark('Glimpse Weakness (Amp)',1+Math.floor((r-1)/2)))})},
 );
+/** A published cantrip with no ordinary program of its own, for a form that replaces what it does. */
+export const ordinaryCantrip=(sources,hash)=>name=>{
+ const s=[...sources.values()].find(x=>x.type==='spell'&&x.name===name),sys=s?.system;
+ if(!s?.publication.remaster||!sys.traits.value.includes('cantrip')||!/^[123]$/.test(String(sys.time.value)))return;
+ return {sourceId:s.id,sourceFingerprint:hash(s),name,publication:s.publication.title,baseRank:0,cost:Number(sys.time.value),rangeFt:Number.parseInt(sys.range.value),cantrip:true,focus:false,traits:sys.traits.value,traditions:sys.traits.traditions,targetText:sys.target.value};
+};
 /** Rows for the cantrips only a psychic can learn. */
 export function psychicCantripRows(sources,hash,requireThat,checkProgram){
  const byName=new Map([...sources.values()].filter(s=>s.type==='spell').map(s=>[s.name,s]));
@@ -84,9 +101,9 @@ export function psychicCantripRows(sources,hash,requireThat,checkProgram){
  });
 }
 /** Rows for every form whose ordinary program is `rows`' own. */
-export function psiFormRows(rows,features,requireThat,checkProgram){
+export function psiFormRows(rows,features,requireThat,checkProgram,ordinary){
  return FORMS.map(({spell,form,mind,says,row:change})=>{
-  const base=rows.find(r=>r.name===spell),feature=features.get(mind);
+  const base=rows.find(r=>r.name===spell)??ordinary(spell),feature=features.get(mind);
   requireThat(base&&base.cantrip&&!base.focus&&feature?.type==='feat','No program or conscious mind for the psi form '+spell);
   const text=clean(feature.system.description.value);
   requireThat(text.includes(' '+spell+' ')&&says.every(s=>text.includes(s)),'Uncorroborated psi form '+spell+' ('+form+')');

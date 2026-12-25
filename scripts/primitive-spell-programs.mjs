@@ -13,8 +13,9 @@ import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-s
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import {variantAttackRow} from './primitive-spell-variants.mjs';
 import {rayRows} from './primitive-spell-rays.mjs';
+import {maneuverRows} from './primitive-spell-maneuvers.mjs';
 import {eidolonLinkRows} from './primitive-spell-eidolon.mjs';
-import {psiFormRows,psychicCantripRows} from './primitive-spell-psi.mjs';
+import {psiFormRows,psychicCantripRows,ordinaryCantrip} from './primitive-spell-psi.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const archive=p=>read(p).trim().split('\n').map(JSON.parse);
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -241,8 +242,8 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[
   }
   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
  }
- if(features.size)rows.push(...rayRows(sources,hash,requireThat,checkProgram),...eidolonLinkRows(sources,hash,requireThat,checkProgram),...psychicCantripRows(sources,hash,requireThat,checkProgram));
- return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:[...rows,...compiledRows,...(features.size?psiFormRows([...rows,...compiledRows],features,requireThat,checkProgram):[])].map(row=>sources.get(row.sourceId.split('#')[0]).publication.remaster?row:{...row,legacy:true})};
+ if(features.size)rows.push(...rayRows(sources,hash,requireThat,checkProgram),...maneuverRows(sources,hash,requireThat,checkProgram),...eidolonLinkRows(sources,hash,requireThat,checkProgram),...psychicCantripRows(sources,hash,requireThat,checkProgram));
+ return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:[...rows,...compiledRows,...(features.size?psiFormRows([...rows,...compiledRows],features,requireThat,checkProgram,ordinaryCantrip(sources,hash)):[])].map(row=>sources.get(row.sourceId.split('#')[0]).publication.remaster?row:{...row,legacy:true})};
 }
 const reviews=JSON.parse(read('./primitive-spell-program-reviews.json'));
 const manifest=JSON.parse(read('../data/pf2e-source/manifest.json'));

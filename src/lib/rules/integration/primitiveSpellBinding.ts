@@ -13,6 +13,8 @@ import {creatureAquaticPhysiology} from '../combat/aquaticPhysiology';
 import {compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../effects/compiledEffects';
 import {spellConditionIdentities} from './spellConditionIdentities';
 import {nativePrimitiveImpalement,NATIVE_IMPALEMENT_CHANGE,type NativeImpalementReview} from './nativePrimitiveImpalement';
+import {spellManeuverOf} from '../spellcasting/spellManeuver';
+import {nativePrimitiveManeuver,NATIVE_MANEUVER_CHANGE} from './nativePrimitiveManeuver';
 import {nativePrimitiveLodgedProjectile,NATIVE_LODGED_PROJECTILE_CHANGE,type NativeLodgedProjectileReview} from './nativePrimitiveLodgedProjectile';
 import {spellConditionIdentities as ids} from './spellConditionIdentities';
 import {armedDefenseModifiers} from './armedDefense';
@@ -29,11 +31,12 @@ import type {RuleRegistry} from '../core/ruleRegistry';
 import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../core/primitiveNativeBinding';
 import {nativeActionChoice} from '../core/nativeActionChoice';
 import {nativeTargetSelection} from '../core/nativeTargetSelection';
-import {creatureDistanceFt as chainDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt as chainDistanceFt,creatureSizeRank} from '../combat/gridGeometry';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
+import {maneuverDefenseDC} from '../combat/statistics';
 import {isRecord} from '../core/predicates';
 import {itemActivationTraits} from '../spellcasting/itemSpellActivation';
-import {SUSTAINED_REPEAT_CHANGE,applySustainedRepeat,sustainedRepeatChange} from './sustainedRepeat';
+import {SUSTAINED_REPEAT_CHANGE,applySustainedRepeat,heldRepeatTarget,sustainedRepeatChange} from './sustainedRepeat';
 import {wieldedDamageTypes} from './weaponStrikeProgram';
 import {itemSpellAttack,itemSpellDC} from './itemSpellStatistics';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
@@ -41,6 +44,7 @@ import {resolveSpellDC,spellAttackAC} from './spellChecks';
 import {nativePrimitiveConditionCounteract,CONDITION_COUNTERACT_CHANGE,type NativeConditionCounteractReview} from './nativePrimitiveConditionCounteract';
 import {settleSpiritShieldDamage,applySpiritShieldDamage,SPIRIT_SHIELD_DAMAGE} from './spiritShieldRetaliation';
 import {championDevotionStatistic} from '../progression/champion';
+import {athleticsTargetSizeAllowed,targetHasDisarmableWeapon} from '../combat/athleticsManeuvers';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
 import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDamage';
 import {nativePrimitiveTimedModifier,type NativeTimedModifierReview} from './nativePrimitiveTimedModifier';
@@ -147,6 +151,13 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.row.targetText==='1 living or undead creature'&&!isLiving(target)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires living or undead recipient';
  if(['1 willing undead creature','1 undead creature'].includes(profile.row.targetText)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires undead recipient';
  if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target)&&!(profile.row.target==='enemy'&&profile.row.targetText==='1 living creature'&&spell.damageType==='void'&&canReceiveVitalDamage('void',target)))return 'Requires living recipient';
+ if(profile.row.targetText==='1 creature of Medium size or smaller'&&creatureSizeRank(target.size)>creatureSizeRank('Medium'))return 'Requires a Medium or smaller creature';
+ const held=heldRepeatTarget(caster,spell);
+ if(held!==undefined&&held!==target.id)return 'Only the creature this spell already holds';
+ const maneuver=spellManeuverOf(profile.steps);
+ if(maneuver&&!target.saves)return 'Target save statistics unavailable';
+ if(maneuver&&maneuver!=='disarm'&&!athleticsTargetSizeAllowed(caster,target,maneuver))return 'The target is more than one size larger than you';
+ if(maneuver==='disarm'&&!targetHasDisarmableWeapon(target))return 'The target holds nothing to Disarm';
  // Companions, familiars, eidolons, mounts and riders are ordinary casters and recipients; shared
  // Hit Points take one effect once in the damage owner, and a rider's Reflex penalty is a statistic.
  if(target.mergedFamiliar)return 'Linked actors not migrated';
@@ -185,11 +196,12 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   return !!origin&&!!target&&!primitiveSpellIssue(state,origin,target,spell,plan,profile,g,deliveryId);
  };
- const attack=nativePrimitiveSpellAttack(lookup,(state,origin,target,_source,rangeMode,offGuard)=>{
+ const attack=nativePrimitiveSpellAttack(lookup,(state,origin,target,_source,rangeMode,offGuard,defense)=>{
   if(!eligible(state,origin.id,target.id))return;
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-  const ac=spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock,rangeMode==='ranged',armedDefenseModifiers(target,'targeted-spell'),offGuard);
+  const against=defense&&maneuverDefenseDC(target,defense==='trip'||defense==='disarm'?'reflex':'fortitude',defense);
+  const ac=against!==undefined?{ac:against,circumstanceBonus:0}:spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock,rangeMode==='ranged',armedDefenseModifiers(target,'targeted-spell'),offGuard);
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,...(sc.ability?{attribute:sc.ability}:{}),ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock,extra:[...elementalResonanceModifiers(origin,state,traits,g.tileMap),...blessAttackModifiers(state,origin,g.tileMap)]}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
@@ -238,10 +250,11 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>counteractModifier(origin,plan),profile.counteractEffectId);
  const lightCounteract=nativePrimitiveLightCounteract(lookup,g,rank,origin=>{const sc=ownedSpellStatistic(origin,plan);return sc?sc.attackBonus+stackModifiers(combatConditionCandidates(origin,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total:undefined;});
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
- const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area||!!spell.saveType);
+ const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area||!!spell.saveType||!!row.sustainRepeat);
  const recurring=nativePrimitiveRecurringHealing(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area);
  const impalement=nativePrimitiveImpalement(lookup,eligible,g);
+ const spellManeuver=nativePrimitiveManeuver(lookup,eligible);
  const lodgedProjectile=nativePrimitiveLodgedProjectile(lookup,eligible);
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps),false,g.nowSeconds,(state,recipient,grant)=>grant.name==='Invisible'?{...grant,affectedIds:state.filter(observer=>observer.id!==recipient.id&&!observer.defeated&&!checkCreatureLine(observer,recipient,g.tileMap).blocked&&getTargetVisibilityState(observer,recipient,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden').map(a=>a.id)}:grant);
  const save=nativePrimitiveSave(lookup,(state,origin,target,_source,_statistic,invocation)=>{
@@ -268,6 +281,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('vitality.healing',healing.contract);
  native.register('condition.apply',condition.contract);
  native.register('condition.impalement',impalement.contract);
+ native.register('maneuver.outcome',spellManeuver.contract);
  native.register('condition.lodged-projectile',lodgedProjectile.contract);
  native.register('check.save',save);
  native.register('context.predicate',predicate);
@@ -341,7 +355,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  if(repeatTail)native.effects.register({type:repeatTail.type,targetScoped:true,
   validate(_state,v){return v.effect.id===repeatTail.id?[]:[{code:'sustained-repeat-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
   begin(state,v){
-   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&sustainedRepeatChange(caster,row,spell,rank,plan.casterIndex,profile.programChoice,v.occurrenceId,v.action.definition.source);
+   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&sustainedRepeatChange(caster,v.targetId,row,spell,spell.rank,plan.casterIndex,profile.programChoice,v.occurrenceId,v.action.definition.source);
    return {status:'continue',changes:change?[change]:[],events:[],trace:[]};
   }
  });
@@ -371,6 +385,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-healing':return healing.mutate(state,change);
    case 'primitive.native-condition':return condition.mutate(state,change);
    case NATIVE_IMPALEMENT_CHANGE:return impalement.mutate(state,change);
+   case NATIVE_MANEUVER_CHANGE:return spellManeuver.mutate(state,change);
    case NATIVE_LODGED_PROJECTILE_CHANGE:return lodgedProjectile.mutate(state,change);
    case 'primitive.native-forced-movement':return movement.mutate(state,change);
    case 'primitive.native-temporary-hp':return temporaryHp.mutate(state,change);

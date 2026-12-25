@@ -65,7 +65,7 @@ export interface Program {
   skillDiversion?: boolean;
   sourceFingerprint: string;
   /** Each Sustain repeats the attack, for up to this many rounds. */
-  sustainRepeat?: { rounds: number; };
+  sustainRepeat?: { rounds: number; holdsTarget?: boolean; };
   sourceId: string;
   spellEffectCounteract?: boolean;
   sustainedArea?: boolean;
