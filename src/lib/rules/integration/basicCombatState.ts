@@ -130,6 +130,7 @@ import { afterWispMove } from './wispVisibility';
 import type {RegenerationDamageAuthority} from './combatDamage';
 import { applyStrikeChange } from './atomicStrike';
 import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
+import {TRAIL_LAID,applyTrailLaid} from './trailStride';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -297,6 +298,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===SNARE_PLACE||change.type===SNARE_REMOVE)return applySnareAction(state,change,geometry);
   if(change.type===SNARE_SPRUNG){if(!geometry)throw Error('Missing snare geometry');return applySprungSnare(state,change,{...geometry,regeneration});}
   if(change.type===AURA_MET){if(!geometry)throw Error('Missing aura geometry');return applyAuraMet(state,change,{...geometry,regeneration});}
+  if(change.type===TRAIL_LAID){if(!geometry||!board||!tiles)throw Error('Missing trail geometry');return applyTrailLaid(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board,geometry?.nowSeconds);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
   if(change.type===BALANCE_FALL)return applyBalanceFall(state,change,geometry?.nowSeconds);

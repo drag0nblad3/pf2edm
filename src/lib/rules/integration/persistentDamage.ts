@@ -1,3 +1,4 @@
+import {keepsBleeding} from './attachedYoung';
 import {embeddedBleedLocked} from './embeddedInjury';
 import {wornPersistentRecoveryDC} from './wornResistanceEquipment';
 import {armorPropertyPersistentRecovery} from './propertyRuneCatalog';
@@ -38,7 +39,7 @@ export function strongestPersistentConditions(conditions:readonly ConditionInsta
 }
 export function removePersistentDamageType(conditions:readonly ConditionInstance[],type:string):ConditionInstance[]{
  const canonical=canonicalDamageType(type);
- return reconcileConditionDependencies(conditions.filter(c=>c.name!=='Persistent Damage'||persistentDamageType(c)!==canonical||embeddedBleedLocked(c)));
+ return reconcileConditionDependencies(conditions.filter(c=>c.name!=='Persistent Damage'||persistentDamageType(c)!==canonical||embeddedBleedLocked(c)||canonical==='bleed'&&keepsBleeding(conditions)));
 }
 export function mergePersistentCondition(conditions:readonly ConditionInstance[],incoming:ConditionInstance):ConditionInstance[]{
  if(incoming.name!=='Persistent Damage')throw Error('Expected persistent damage condition');
@@ -99,7 +100,7 @@ export function settlePersistentRecovery(actor:Combatant,selected:readonly Condi
   const type=persistentDamageType(c);
   const active=strongestPersistentConditions(conditions).find(k=>persistentDamageType(k)===type);
   if(!active||active.damageFormula!==c.damageFormula||active.persistentMultiplier!==c.persistentMultiplier||active.sourceId!==c.sourceId||active.applicationId!==c.applicationId)continue;
-  if(embeddedBleedLocked(active))continue;
+  if(embeddedBleedLocked(active)||type==='bleed'&&keepsBleeding(conditions))continue;
   // A source-backed automatic recovery is not a rolled flat check.
   if(automaticRecovery.has(type)){conditions=removePersistentDamageType(conditions,type);continue;}
   const recovery=rollPersistentRecovery(persistentRecoveryDC(actor,type),roll);

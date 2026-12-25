@@ -1,3 +1,5 @@
+import {planExpelWater,waterInLungs} from '../../src/lib/rules/integration/waterInLungs';
+import {reconcileAquaticBreath} from '../../src/lib/rules/integration/aquaticBreath';
 import {nativeSaveAbilityIndices} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {encounterOutcome} from '../../src/lib/rules/combat/encounterOutcome';
 import {defaultHeadlessDecision} from '../../src/lib/rules/core/actionDecision';
@@ -124,6 +126,10 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
       request=nativeEnemyDecisionRequest(id(),actor,d);
       if(!request){const ab=d.type==='ability'&&d.abilityIndex!==undefined?actor.abilities?.[d.abilityIndex]:undefined;return report('blocked','Enemy decision lacks native request: '+d.type+(ab?' ('+ab.name+', '+ab.type+')':''));}
      }
+    }else if(waterInLungs(actor)){
+     const coughed=planExpelWater(snapshot.state,actor.id,ownerId,Math.floor(rng.next()*20)+1,a=>reconcileAquaticBreath(a,tileMap));
+     if(!coughed)return report('blocked','A drowning hero cannot save');
+     snapshot=updateLegacyCombatants(snapshot,()=>coughed.state);actions++;continue;
     }else{
      const g=geometry.strike!;
      // Only use actual inventory instances. Draw is a native action; the

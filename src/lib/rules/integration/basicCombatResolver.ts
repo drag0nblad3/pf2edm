@@ -79,6 +79,7 @@ import { registerBatchAncestryEffectHandlers } from './ancestryActionsBatch';
 import {createFanFeintHandler} from './fanDancerFeint';
 import {createScoutsChargeHandler} from './scoutsCharge';
 import {createUnderhandedAssaultHandler} from './underhandedAssault';
+import {createTrailStrideHandler} from './trailStride';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
@@ -448,6 +449,7 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,true));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'authored'));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'defensive'));
+localEffects.register(createTrailStrideHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScoutsChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createUnderhandedAssaultHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
 localEffects.register(createDiversionThenSneakHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));

@@ -45,7 +45,7 @@ export const STRIKE_SCORE=20;
 export const strikeWorth=(actor:Combatant,w:WeaponAttack,attacks:number)=>weaponDamage(w)/strikeUnit(actor)*strikeLands(w,attacks);
 
 /** Worth of one point (or of having it at all) for as long as it matters. */
-const lasting:Readonly<Record<string,number>>={Slowed:.6,Blinded:.7,Dazzled:.25,Confused:.8,Paralyzed:1.5,Immobilized:.4,Fleeing:.9,Restrained:.8,Grabbed:.5,Unconscious:1.5,Petrified:1.5,Controlled:1.5,Charmed:.7,Fascinated:.4,'Off-Guard':.3,Deafened:.1};
+const lasting:Readonly<Record<string,number>>={Slowed:.6,Blinded:.7,Dazzled:.25,Confused:.8,Paralyzed:1.5,Drowning:1.2,Immobilized:.4,Fleeing:.9,Restrained:.8,Grabbed:.5,Unconscious:1.5,Petrified:1.5,Controlled:1.5,Charmed:.7,Fascinated:.4,'Off-Guard':.3,Deafened:.1};
 const once:Readonly<Record<string,number>>={Frightened:.45,Sickened:.55,Stupefied:.25,Clumsy:.4,Enfeebled:.3,Drained:.5,Doomed:.3,Stunned:.7,Prone:.6};
 const valued=new Set(['Slowed','Frightened','Sickened','Stupefied','Clumsy','Enfeebled','Drained','Doomed','Stunned']);
 function conditionWorth(target:Combatant,c:SpellSaveOutcome['conditions'][number]):number{
