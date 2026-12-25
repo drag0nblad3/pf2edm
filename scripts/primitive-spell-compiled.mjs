@@ -197,3 +197,114 @@ export function calmingAreaRows(sources,excluded,fingerprint,checkProgram){
    target:'area',targetText:'',profiles,area:{type:'burst',value:sys.area.value},areaConditionOnly:true,manualFollowups:['Emotion effects on a calmed creature are not suppressed.']}];
  });
 }
+
+/** Rank 4 ORC primal & divine save-and-control spells (Mantis's Grasp, Grasp of
+ * the Deep, Vampiric Maiden, Freezing Touch, Unending Tears, Roar of the Dragon). */
+export function rank4ControlSaveRows(sources,excluded,conditions,fingerprint,checkProgram){
+ const cid=new Map([...conditions.values()].map(c=>[c.name,c.id]));
+ const mantis=/^<p>[^.@]+dealing (\d+)d(\d+) force damage and attempting to pin the target in place\. The effects are determined by the creature's Reflex save\.<\/p><hr \/><p><strong>Critical Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Success<\/strong> The target takes half damage\.<\/p>\s*<p><strong>Failure<\/strong> The target takes full damage and is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Immobilized\] for 1 round\.<\/p>\s*<p><strong>Critical Failure<\/strong> The target takes double damage and is immobilized for 1 minute\. At the end of each of its turns, the target can attempt to @UUID\[Compendium\.pf2e\.actionspf2e\.Item\.Escape\]\. The Escape DC is equal to your spell DC\.<\/p><hr \/><p><strong>Heightened \((\d+)th\)<\/strong> You can target up to (\d+) creatures\.<\/p>$/;
+ const grasp=/^<p>[^.@]+\. The target takes (\d+)d(\d+) bludgeoning damage and other effects, depending on its Will saving throw\.<\/p>\s*<hr \/>\s*<p><strong>Critical Success<\/strong> The creature is unaffected\.<\/p>\s*<p><strong>Success<\/strong> The target takes half damage\.<\/p>\s*<p><strong>Failure<\/strong> The target takes full damage, and feels as though it's being crushed\. The target also becomes @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Grabbed\], but it can attempt to @UUID\[Compendium\.pf2e\.actionspf2e\.Item\.Escape\] with an Escape DC equal to your spell DC\.<\/p>\s*<p><strong>Critical Failure<\/strong> As failure, but the target takes double damage\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \((\d+)th\)<\/strong> You can target up to (\d+) creatures\.<\/p>$/;
+ const maiden=/^<p>[^.@]+\. This deals (\d+)d(\d+) piercing damage and (\d+)d(\d+) void damage, and the target must attempt a Fortitude save\.[^<]+<\/p><hr \/><p><strong>Critical Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Success<\/strong> The target takes half damage\.<\/p>\s*<p><strong>Failure<\/strong> The target is briefly trapped within the vampiric maiden\. The target takes full damage and is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Immobilized\] by the iron maiden for 1 round or until it uses an Interact action to extricate itself, whichever comes first\.<\/p>\s*<p><strong>Critical Failure<\/strong> The target takes double damage and is immobilized by the vampiric maiden for 1 round or until it @UUID\[Compendium\.pf2e\.actionspf2e\.Item\.Escape\]\{Escapes\} \(the DC is your spell DC\), whichever comes first\.<\/p><hr \/><p><strong>Heightened \(\+(\d+)\)<\/strong> The piercing and void damage increase by (\d+)d(\d+) each\.<\/p>$/;
+ const freeze=/^<p>[^.@]+\. The target takes (\d+)d(\d+) persistent cold damage and must attempt a Fortitude save\.<\/p><hr \/><p><strong>Critical Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Success<\/strong> The target takes half the persistent cold damage\.<\/p>\s*<p><strong>Failure<\/strong> The target takes the full persistent cold damage and is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Immobilized\] for 1 minute or until it Escapes\.[^<]+<\/p>\s*<p><strong>Critical Failure<\/strong> As a failure, but double the persistent cold damage, and the creature is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Off-Guard\] for as long as it's immobilized\.<\/p><hr \/><p><strong>Heightened \(\+(\d+)\)<\/strong> The persistent damage increases by (\d+)d(\d+)\.<\/p>$/;
+ const tears=/^<p>[^@]+\.<\/p><hr \/><p><strong>Critical Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Success<\/strong> The target is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Dazzled\] until they Interact to clear their vision\.<\/p>\s*<p><strong>Failure<\/strong> The target is dazzled and @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Stupefied\]\{Stupefied (\d+)\}, and one ongoing emotion effect on them of your choice that has a lower counteract rank than this spell is suppressed for the spell's duration\.<\/p>\s*<p><strong>Critical Failure<\/strong> As failure, and the target can't speak for as long as they are stupefied\.<\/p>$/;
+ const roar=/^<p>[^@]+<\/p>\s*<p>@UUID\[[^\]]+\]<\/p>\s*<p>Roar of the dragon affects non-dragon creatures[^@]+All enemies within the area other than dragons must attempt a Will save; to these enemies, roar of the dragon is a fear effect\.<\/p><hr \/><p><strong>Critical Success<\/strong> The creature is unaffected\.<\/p>\s*<p><strong>Success<\/strong> The creature is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Frightened\]\{Frightened (\d+)\}\.<\/p>\s*<p><strong>Failure<\/strong> The creature is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Frightened\]\{Frightened (\d+)\}\.<\/p>\s*<p><strong>Critical Failure<\/strong> The creature is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Frightened\]\{Frightened (\d+)\} and @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Fleeing\] for 1 round\.<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster)return [];
+  const m=mantis.exec(html),g=grasp.exec(html),v=maiden.exec(html),f=freeze.exec(html),t=tears.exec(html),r=roar.exec(html);
+  if(!m&&!g&&!v&&!f&&!t&&!r)return [];
+  const baseRank=sys.level.value,cost=Number(sys.time.value),focus=sys.traits.value.includes('focus'),profiles={};
+  const immobId=cid.get('Immobilized'),grabId=cid.get('Grabbed'),offId=cid.get('Off-Guard'),dazId=cid.get('Dazzled'),stupId=cid.get('Stupefied'),frightId=cid.get('Frightened'),fleeId=cid.get('Fleeing');
+  const rangeFt=sys.range?.value==='touch'?5:Number(/^(\d+) feet$/.exec(sys.range?.value??'')?.[1]??0);
+  if(m){
+   if(!immobId||!rangeFt||sys.defense?.save?.statistic!=='reflex'||sys.defense.save.basic||sys.target?.value!=='1 creature')throw Error('Unread mantis grasp '+s.id);
+   const dmg=multiplier=>({primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:m[1]+'d'+m[2],type:'force'}],multiplier,rounding:'whole-roll'}});
+   for(let rank=baseRank;rank<=10;rank++){
+    const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'reflex',actor:'recipient',basic:false}},
+     {primitive:'composition.branch',input:{on:'save-degree',branches:{
+      criticalSuccess:[],
+      success:[dmg(0.5)],
+      failure:[dmg(1),{primitive:'condition.apply',input:{recipient:'recipient',conditionId:immobId,name:'Immobilized',value:null,duration:{value:1,unit:'round'}}}],
+      criticalFailure:[dmg(2),{primitive:'condition.apply',input:{recipient:'recipient',conditionId:immobId,name:'Immobilized',value:null,duration:{value:10,unit:'round'},escapeDC:'spell-dc'}}]
+     }}}];
+    checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+   }
+   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip:false,focus,traits:sys.traits.value,traditions:sys.traits.traditions,
+    target:'enemy',targetText:sys.target.value,targetHeightening:{rank:Number(m[3]),max:Number(m[4])},manualFollowups:['End-of-turn Escape on Critical Failure is not automated; use the standard Escape action against the spell DC.'],profiles}];
+  }
+  if(g){
+   if(!grabId||!rangeFt||sys.defense?.save?.statistic!=='will'||sys.defense.save.basic||sys.target?.value!=='1 creature')throw Error('Unread grasp of the deep '+s.id);
+   const dmg=multiplier=>({primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:g[1]+'d'+g[2],type:'bludgeoning'}],multiplier,rounding:'whole-roll'}});
+   const grabbed={primitive:'condition.apply',input:{recipient:'recipient',conditionId:grabId,name:'Grabbed',value:null,duration:{value:10,unit:'round'},escapeDC:'spell-dc'}};
+   for(let rank=baseRank;rank<=10;rank++){
+    const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'will',actor:'recipient',basic:false}},
+     {primitive:'composition.branch',input:{on:'save-degree',branches:{criticalSuccess:[],success:[dmg(0.5)],failure:[dmg(1),grabbed],criticalFailure:[dmg(2),grabbed]}}}];
+    checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+   }
+   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip:false,focus,traits:sys.traits.value,traditions:sys.traits.traditions,
+    target:'enemy',targetText:sys.target.value,targetHeightening:{rank:Number(g[3]),max:Number(g[4])},profiles}];
+  }
+  if(v){
+   if(!immobId||!rangeFt||sys.defense?.save?.statistic!=='fortitude'||sys.defense.save.basic||sys.target?.value!=='1 creature'||v[2]!==v[7]||v[4]!==v[7])throw Error('Unread vampiric maiden '+s.id);
+   for(let rank=baseRank;rank<=10;rank++){
+    const steps=Math.floor((rank-baseRank)/Number(v[5]))*Number(v[6]);
+    const packets=[{formula:(Number(v[1])+steps)+'d'+v[2],type:'piercing'},{formula:(Number(v[3])+steps)+'d'+v[4],type:'void'}];
+    const dmg=multiplier=>({primitive:'damage.combat-application',input:{recipient:'recipient',packets,multiplier,rounding:'whole-roll'}});
+    const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:false}},
+     {primitive:'composition.branch',input:{on:'save-degree',branches:{
+      criticalSuccess:[],
+      success:[dmg(0.5)],
+      failure:[dmg(1),{primitive:'condition.apply',input:{recipient:'recipient',conditionId:immobId,name:'Immobilized',value:null,duration:{value:1,unit:'round'}}}],
+      criticalFailure:[dmg(2),{primitive:'condition.apply',input:{recipient:'recipient',conditionId:immobId,name:'Immobilized',value:null,duration:{value:1,unit:'round'},escapeDC:'spell-dc'}}]
+     }}}];
+    checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+   }
+   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip:false,focus,traits:sys.traits.value,traditions:sys.traits.traditions,
+    target:'enemy',targetText:sys.target.value,manualFollowups:['Temporary Hit Points equal to void damage taken and Interact extrication on Failure are not automated.'],profiles}];
+  }
+  if(f){
+   if(!immobId||!offId||sys.range?.value!=='touch'||sys.defense?.save?.statistic!=='fortitude'||sys.defense.save.basic||sys.target?.value!=='1 creature'||f[2]!==f[5])throw Error('Unread freezing touch '+s.id);
+   for(let rank=baseRank;rank<=10;rank++){
+    const dice=Number(f[1])+Math.floor((rank-baseRank)/Number(f[3]))*Number(f[4]);
+    const cold=(n,half)=>({primitive:'damage.combat-application',input:{recipient:'recipient',packets:[],multiplier:1,rounding:'whole-roll',persistent:[{formula:n+'d'+f[2],type:'cold',...(half?{persistentMultiplier:0.5}:{})}]}});
+    const held={primitive:'condition.apply',result:'held',input:{recipient:'recipient',conditionId:immobId,name:'Immobilized',value:null,duration:{value:10,unit:'round'},escapeDC:'spell-dc'}};
+    const off={primitive:'condition.apply',using:'held',input:{recipient:'recipient',conditionId:offId,name:'Off-Guard',value:null,duration:null,lifetimeBinding:{kind:'prior-condition',conditionId:immobId,name:'Immobilized'}}};
+    const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:false}},
+     {primitive:'composition.branch',input:{on:'save-degree',branches:{
+      criticalSuccess:[],
+      success:[cold(dice,true)],
+      failure:[cold(dice,false),{primitive:'condition.apply',input:{recipient:'recipient',conditionId:immobId,name:'Immobilized',value:null,duration:{value:10,unit:'round'},escapeDC:'spell-dc'}}],
+      criticalFailure:[cold(dice*2,false),held,off]
+     }}}];
+    checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+   }
+   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:5,rangeText:'touch',cantrip:false,focus,traits:sys.traits.value,traditions:sys.traits.traditions,
+    target:'enemy',targetText:sys.target.value,manualFollowups:['Once-per-round free Escape or DC 10 flat check when affected by a fire effect is not automated.'],profiles}];
+  }
+  if(t){
+   if(!dazId||!stupId||!rangeFt||sys.defense?.save?.statistic!=='will'||sys.defense.save.basic||sys.target?.value!=='1 creature'||sys.duration?.value!=='1 minute')throw Error('Unread unending tears '+s.id);
+   const dazSelf={primitive:'condition.apply',input:{recipient:'recipient',conditionId:dazId,name:'Dazzled',value:null,duration:{value:10,unit:'round'},interactRecovery:'self'}};
+   const daz={primitive:'condition.apply',input:{recipient:'recipient',conditionId:dazId,name:'Dazzled',value:null,duration:{value:10,unit:'round'}}};
+   const stup={primitive:'condition.apply',input:{recipient:'recipient',conditionId:stupId,name:'Stupefied',value:Number(t[1]),duration:{value:10,unit:'round'}}};
+   for(let rank=baseRank;rank<=10;rank++){
+    const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'will',actor:'recipient',basic:false}},
+     {primitive:'composition.branch',input:{on:'save-degree',branches:{criticalSuccess:[],success:[dazSelf],failure:[daz,stup],criticalFailure:[daz,stup]}}}];
+    checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+   }
+   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip:false,focus,traits:sys.traits.value,traditions:sys.traits.traditions,
+    target:'enemy',targetText:sys.target.value,manualFollowups:['Suppressing an ongoing emotion effect on Failure/Critical Failure and inability to speak while stupefied on Critical Failure are not automated.'],profiles}];
+  }
+  if(!frightId||!fleeId||sys.area?.type!=='emanation'||sys.defense?.save?.statistic!=='will'||sys.defense.save.basic)throw Error('Unread roar of the dragon '+s.id);
+  const fright=val=>({primitive:'condition.apply',input:{recipient:'recipient',conditionId:frightId,name:'Frightened',value:Number(val)}});
+  const flee={primitive:'condition.apply',input:{recipient:'recipient',conditionId:fleeId,name:'Fleeing',value:null,duration:{value:1,unit:'round'}}};
+  for(let rank=baseRank;rank<=10;rank++){
+   const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'will',actor:'recipient',basic:false}},
+    {primitive:'composition.branch',input:{on:'save-degree',when:{degree:'criticalFailure'},then:[fright(r[3]),flee]}},
+    {primitive:'composition.branch',input:{on:'save-degree',when:{degree:'failure'},then:[fright(r[2])]}},
+    {primitive:'composition.branch',input:{on:'save-degree',when:{degree:'success'},then:[fright(r[1])]}}];
+   checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+  }
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:sys.area.value,cantrip:false,focus,traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'area',targetText:'',area:{type:'emanation',value:sys.area.value},areaConditionOnly:true,areaRecipients:'enemies',manualFollowups:['Dragons (and dragon-aligned creatures) are unaffected, and the +2 circumstance bonus to Diplomacy checks against dragons in the area is not automated.'],profiles}];
+ });
+}

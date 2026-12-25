@@ -709,6 +709,17 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - **Held, each needs a rule of its own:** Curse of Death and Mycological Malady (they end with a sustained spell; the first also has a death stage and a stage it can't pass, the second affects undead), Divine Plagues (the caster picks the condition, which later stages hold), Bone Moth's Kiss, Gift of Dusk, Blood Chestnuts, Cordyceps Command, Advanced Scurvy, Dread Mosquito Storm, Pest Swarm, Crimson Breath.
 - **Next in 4.2:** a save asked again with each Sustain (Fiendish Rift, Circle of Weakness; Earth's Bile belongs to the animist work), then the rest of checkpoint 10's list.
 
+**4.2, checkpoint 12 (2026-12-25).** Branch `feat/rank-4-primal-divine-spells`. Nine Rank 4 ORC primal and divine spells compiled and certified through shared compilers and native primitive contracts, plus `Trinity Geode (Major)` spellheart armor/weapon benefits unlocked:
+- **Unified IR (`compiled-entries.json`, 142 → 144 spell entries / 152 executable spell actions):** Mountain Resilience (resistance 5/10/15/20 to physical except adamantine, 20 min; duration-decrease-on-hit recorded as `unplayed`), Glass Form (resistance 5 (+5/+2) to acid/cold/electricity/piercing and weakness 5 (+5/+2) to sonic/bludgeoning; Concealed/shatter/duration-decrease recorded as `unplayed`), and Life-Draining Roots (30-ft line basic Reflex, 8d6 piercing +2d6/+1; per-living-target temp HP recorded as `unplayed`). Also enabled `Trinity Geode (Major)`'s `AfterItemSpell` armor (`except adamantine`, doubled for non-cantrip) and weapon benefits, verified in `scripts/fuzz-spellheart-entries.ts`.
+- **Declarative primitive spell programs (`primitive-spell-actions.json`, 280 roots / 2,380 profiles → 288 roots / 2,433 profiles):**
+  - **Mantis's Grasp** (R4 arcane/divine, 120 ft, Reflex, 8d6 force + Immobilized 1 round / 1 min with Escape DC, up to 5 targets at 7th)
+  - **Grasp of the Deep** (R4 arcane/primal, 60 ft, Will, 6d6 bludgeoning + Escape-DC `Grabbed`, up to 5 targets at 6th; added `Grabbed` to `spellConditionIdentities`, `spellSaveOutcomes`, `primitiveSourceContracts`, and `nativePrimitiveCondition`)
+  - **Vampiric Maiden** (R4 arcane/divine/occult, 30 ft, Fortitude, 4d4 piercing + 4d4 void +1d4/+1d4/+1 + Immobilized 1 round)
+  - **Freezing Touch** (R4 arcane/primal, touch, Fortitude, 5d4 persistent cold +1d4/+1 + Escape-DC Immobilized 1 min + linked Off-Guard on critical failure)
+  - **Unending Tears** (R4 primal/arcane, 30 ft, Will, Dazzled with `interactRecovery: 'self'` on success / Dazzled + Stupefied 1 for 1 min on failure/critical failure)
+  - **Roar of the Dragon** (R4 cleric focus, 30-ft enemy emanation, Will, Frightened 1/2/3 + Fleeing 1 round on critical failure)
+- Certified with `fuzz-compiled-content.ts --certify` (0 failures, 1,381 verified). `compile-entries.test.ts`, `describe-compiled.test.ts`, `rules-primitive-native-binding.test.ts`, `rules-atomic-strike.primitive-spell-vitality.cases.ts`, `rules-atomic-strike.spell-greenlight.cases.ts`, `rules-spellhearts.cases.ts`, `primitive-spell-programs.mjs --check`, and `check-no-live-ai.mjs` all passed. `bun run lint` and `bun run census` pending CI (Bun 1.5.0 / `node_modules`).
+
 **Audit: where Foundry has the data and play does not use it (2026-12-22, eligible content after DNI).**
 
 | Content | Eligible | Links an effect | Slice |

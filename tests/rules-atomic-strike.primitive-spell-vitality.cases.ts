@@ -3,7 +3,7 @@ import {necromancerInitialDirge} from '../src/lib/rules/spellcasting/necromancer
 import assert from 'node:assert/strict';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildCastOptions} from '../src/lib/spellcasting';
-import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {compiledAreaSpellRequest,compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
 import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
@@ -447,3 +447,70 @@ import {raiseCursebound,refocusCursebound} from '../src/lib/oracleClass';
   assert.equal(result.snapshot.state[1].voidHealing,false);
  }
 }
+{
+ // Rank 4 ORC primal & divine control/save spells: Mantis's Grasp, Grasp of the Deep,
+ // Vampiric Maiden, Freezing Touch, Unending Tears, Roar of the Dragon.
+ const mantis=resolvePrimitiveSpell("Mantis's Grasp",4,'divine',7);
+ const cleric={...spellHero,level:7,heroPoints:0,actionsRemaining:3,conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:25,slotsMax:{4:2,7:1},slotsUsed:{},spells:[mantis]}]};
+ const foe={...saveEnemy,x:cleric.x+2,y:cleric.y,currentHp:80,maxHp:80,saves:{fortitude:5,reflex:5,will:5},conditions:[]};
+ const optM=buildCastOptions(cleric).find(o=>o.spell.name==="Mantis's Grasp")!;
+ const resM=executeCompiledEffectSpell(initialCombatantSnapshot([cleric,foe]),compiledEffectSpellRequest('mantis-grasp',{actorId:cleric.id,optionKey:optM.key,rank:4,actionCost:2},foe.id),0,spellGeometry,{next:()=>.05});
+ assert.equal(resM.status,'completed',JSON.stringify(resM));
+ if(resM.status!=='completed')throw Error("Missing Mantis's Grasp");
+ assert.ok(resM.snapshot.state[1].currentHp<80);
+ assert.ok(resM.snapshot.state[1].conditions.some(c=>c.name==='Immobilized'&&c.escapeBound&&c.spellDC===25));
+
+ const deep=resolvePrimitiveSpell('Grasp of the Deep',6,'primal',11);
+ const druid={...spellHero,level:11,heroPoints:0,actionsRemaining:3,conditions:[],spellcasters:[{...directCaster,tradition:'primal' as const,spellDC:28,slotsMax:{6:1},slotsUsed:{},spells:[deep]}]};
+ const foe2={...foe,id:'enemy-2',x:druid.x+3,y:druid.y};
+ const optG=buildCastOptions(druid)[0]!;
+ assert.equal(optG.spell.targetCount?.max,5);
+ const resG=executeCompiledEffectSpell(initialCombatantSnapshot([druid,foe,foe2]),compiledEffectSpellRequest('grasp-deep',{actorId:druid.id,optionKey:optG.key,rank:6,actionCost:2},[foe.id,foe2.id]),0,spellGeometry,{next:()=>.25});
+ assert.equal(resG.status,'completed',JSON.stringify(resG));
+ if(resG.status!=='completed')throw Error('Missing Grasp of the Deep');
+ assert.ok(resG.snapshot.state[1].conditions.some(c=>c.name==='Grabbed'&&c.escapeBound&&c.spellDC===28));
+ assert.ok(resG.snapshot.state[2].conditions.some(c=>c.name==='Grabbed'&&c.escapeBound&&c.spellDC===28));
+
+ const maiden=resolvePrimitiveSpell('Vampiric Maiden',4,'divine',7);
+ const cleric2={...cleric,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:25,slotsMax:{4:1},slotsUsed:{},spells:[maiden]}]};
+ const resV=executeCompiledEffectSpell(initialCombatantSnapshot([cleric2,foe]),compiledEffectSpellRequest('vampiric-maiden',{actorId:cleric2.id,optionKey:buildCastOptions(cleric2)[0].key,rank:4,actionCost:2},foe.id),0,spellGeometry,{next:()=>.25});
+ assert.equal(resV.status,'completed',JSON.stringify(resV));
+ if(resV.status!=='completed')throw Error('Missing Vampiric Maiden');
+ assert.ok(resV.snapshot.state[1].currentHp<80);
+ assert.ok(resV.snapshot.state[1].conditions.some(c=>c.name==='Immobilized'));
+
+ const freeze=resolvePrimitiveSpell('Freezing Touch',4,'primal',7);
+ const druid2={...cleric,spellcasters:[{...directCaster,tradition:'primal' as const,spellDC:25,slotsMax:{4:1},slotsUsed:{},spells:[freeze]}]};
+ const adj={...foe,x:druid2.x+1,y:druid2.y};
+ const resF=executeCompiledEffectSpell(initialCombatantSnapshot([druid2,adj]),compiledEffectSpellRequest('freezing-touch',{actorId:druid2.id,optionKey:buildCastOptions(druid2)[0].key,rank:4,actionCost:2},adj.id),0,spellGeometry,{next:()=>.05});
+ assert.equal(resF.status,'completed',JSON.stringify(resF));
+ if(resF.status!=='completed')throw Error('Missing Freezing Touch');
+ assert.ok(resF.snapshot.state[1].conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='cold'));
+ assert.ok(resF.snapshot.state[1].conditions.some(c=>c.name==='Immobilized'&&c.escapeBound&&c.spellDC===25));
+ assert.ok(resF.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'));
+
+ const tears=resolvePrimitiveSpell('Unending Tears',4,'primal',7);
+ const druid3={...cleric,spellcasters:[{...directCaster,tradition:'primal' as const,spellDC:25,slotsMax:{4:2},slotsUsed:{},spells:[tears]}]};
+ const optT=buildCastOptions(druid3)[0];
+ const foeWill={...foe,saves:{fortitude:5,reflex:5,will:10}};
+ const resTS=executeCompiledEffectSpell(initialCombatantSnapshot([druid3,foeWill]),compiledEffectSpellRequest('tears-succ',{actorId:druid3.id,optionKey:optT.key,rank:4,actionCost:2},foeWill.id),0,spellGeometry,{next:()=>.8});
+ assert.equal(resTS.status,'completed',JSON.stringify(resTS));
+ if(resTS.status!=='completed')throw Error('Missing Unending Tears success');
+ assert.ok(resTS.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'&&c.interactRecovery==='self'));
+ const resTF=executeCompiledEffectSpell(initialCombatantSnapshot([druid3,foe]),compiledEffectSpellRequest('tears-fail',{actorId:druid3.id,optionKey:optT.key,rank:4,actionCost:2},foe.id),0,spellGeometry,{next:()=>.25});
+ assert.equal(resTF.status,'completed',JSON.stringify(resTF));
+ if(resTF.status!=='completed')throw Error('Missing Unending Tears failure');
+ assert.ok(resTF.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'));
+ assert.ok(resTF.snapshot.state[1].conditions.some(c=>c.name==='Stupefied'&&c.value===1));
+
+ const roar=resolvePrimitiveSpell('Roar of the Dragon',4,'focus',7,true);
+ const clericF={...cleric,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[roar],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:25,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const optR=buildCastOptions(clericF).find(o=>o.spell.name==='Roar of the Dragon')!;
+ const reqR=compiledAreaSpellRequest('roar-dragon',{actorId:clericF.id,optionKey:optR.key,rank:4,actionCost:2},undefined,[clericF,foe],optR.spell,spellGeometry)!;
+ const resR=executeCompiledEffectSpell(initialCombatantSnapshot([clericF,foe]),reqR,0,spellGeometry,{next:()=>.05},optR.spell);
+ assert.equal(resR.status,'completed',JSON.stringify(resR));
+ if(resR.status!=='completed')throw Error('Missing Roar of the Dragon');
+ assert.ok(resR.snapshot.state[1].conditions.some(c=>c.name==='Frightened'&&c.value===3));
+ assert.ok(resR.snapshot.state[1].conditions.some(c=>c.name==='Fleeing'));
+}
+

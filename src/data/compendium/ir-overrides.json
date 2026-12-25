@@ -3440,6 +3440,24 @@
     "If you Cast this Spell outdoors, you can create two nonoverlapping clouds instead of one.",
     "As normal, if a Large or larger creature is in both clouds, it still only takes the initial damage once and the continuing damage once per turn."
    ]
+  },
+  "spells:2BV2yYPfVJ5zirZt": {
+   "unplayed": [
+    "Each time the target is hit by a bludgeoning, piercing, or slashing attack, mountain resilience 's duration decreases by 1 minute."
+   ]
+  },
+  "spells:3qz32XdiugYhsr32": {
+   "unplayed": [
+    "The target becomes Concealed, has no scent, and can't bleed.",
+    "A creature in this form is affected by the shatter spell as though the creature were an unattended object.",
+    "Each time the target takes damage to which the spell grants resistance or weakness, reduce the duration by 1 minute."
+   ]
+  },
+  "spells:FHfrCABOmGVaEpPx": {
+   "unplayed": [
+    "You gain 1d4 temporary Hit Points for every living creature in the line, as the roots transfer nutrients from those damaged into you.",
+    "The temporary Hit Points last for 1 minute."
+   ]
   }
  }
 }

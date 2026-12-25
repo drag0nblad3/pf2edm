@@ -61,7 +61,7 @@ const oneOfSeveral=(name:string)=>{const bonus=/^status bonus to (.+)$/.exec(nam
 function changesOf(line:string):Step['changes']|undefined{
  const out:Step['changes'][number][]=[];
  let verb='';
- for(const part of line.replace(/\.$/,'').split(/,? and (?=the )|\. (?=the )/)){
+ for(const part of line.replace(/\.$/,'').replace(/\bthe resistances and weaknesses (increase(?:s)? (?:to|by) \d+)\b/,'the resistances $1, and the weaknesses $1').split(/,? and (?=the )|\. (?=the )/)){
   // "The X increases by 5, and the Y by 2."
   const clause=verb&&/^the .+ (?:to|by) \+?\d+$/.test(part)&&!/ increases? | is /.test(part)?part.replace(/ (to|by) (\+?\d+)$/,' '+verb+' $1 $2'):part;
   verb=/ (increases?) (?:to|by) /.exec(clause)?.[1]??'';

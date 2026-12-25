@@ -125901,6 +125901,526 @@
    "skillDiversion": true
   },
   {
+   "sourceId": "spells:2BV2yYPfVJ5zirZt",
+   "sourceFingerprint": "dd1f41aa9aa6d4444409576b613e03ceba2e7c9220e0e4fe70128c2acd34e81d",
+   "name": "Mountain Resilience",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "earth",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "ally",
+   "targetText": "1 creature",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 5,
+         "exceptMaterials": [
+          "adamantine"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 200,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 5,
+         "exceptMaterials": [
+          "adamantine"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 200,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 10,
+         "exceptMaterials": [
+          "adamantine"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 200,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 10,
+         "exceptMaterials": [
+          "adamantine"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 200,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 15,
+         "exceptMaterials": [
+          "adamantine"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 200,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 15,
+         "exceptMaterials": [
+          "adamantine"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 200,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 20,
+         "exceptMaterials": [
+          "adamantine"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 200,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "touch",
+   "manualFollowups": [
+    "Each time the target is hit by a bludgeoning, piercing, or slashing attack, mountain resilience 's duration decreases by 1 minute."
+   ]
+  },
+  {
+   "sourceId": "spells:3qz32XdiugYhsr32",
+   "sourceFingerprint": "32c2b60d170b8f1692dd35577b2acd8d1623426a7ec29999c573bfa2176e1a58",
+   "name": "Glass Form",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "earth",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "ally",
+   "targetText": "1 willing creature",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "acid",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 5
+        },
+        {
+         "defense": "weakness",
+         "damageType": "sonic",
+         "value": 5
+        },
+        {
+         "defense": "weakness",
+         "damageType": "bludgeoning",
+         "value": 5
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "acid",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 5
+        },
+        {
+         "defense": "weakness",
+         "damageType": "sonic",
+         "value": 5
+        },
+        {
+         "defense": "weakness",
+         "damageType": "bludgeoning",
+         "value": 5
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "acid",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 10
+        },
+        {
+         "defense": "weakness",
+         "damageType": "sonic",
+         "value": 10
+        },
+        {
+         "defense": "weakness",
+         "damageType": "bludgeoning",
+         "value": 10
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "acid",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 10
+        },
+        {
+         "defense": "weakness",
+         "damageType": "sonic",
+         "value": 10
+        },
+        {
+         "defense": "weakness",
+         "damageType": "bludgeoning",
+         "value": 10
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "acid",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 15
+        },
+        {
+         "defense": "weakness",
+         "damageType": "sonic",
+         "value": 15
+        },
+        {
+         "defense": "weakness",
+         "damageType": "bludgeoning",
+         "value": 15
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "acid",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 15
+        },
+        {
+         "defense": "weakness",
+         "damageType": "sonic",
+         "value": 15
+        },
+        {
+         "defense": "weakness",
+         "damageType": "bludgeoning",
+         "value": 15
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "acid",
+         "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 20
+        },
+        {
+         "defense": "weakness",
+         "damageType": "sonic",
+         "value": 20
+        },
+        {
+         "defense": "weakness",
+         "damageType": "bludgeoning",
+         "value": 20
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "touch",
+   "manualFollowups": [
+    "The target becomes Concealed, has no scent, and can't bleed.",
+    "A creature in this form is affected by the shatter spell as though the creature were an unattended object.",
+    "Each time the target takes damage to which the spell grants resistance or weakness, reduce the duration by 1 minute."
+   ]
+  },
+  {
    "sourceId": "spells:YWrfKetOqDwVFut7",
    "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
    "name": "Oaken Resilience",
@@ -140726,960 +141246,6 @@
    "rangeText": "touch"
   },
   {
-   "sourceId": "spells:DnVTBGCsai6zqMwL",
-   "sourceFingerprint": "d959a79d1894560d613e30ee6ee8b21ae62e901065bad7f069bc786cc1bcfe54",
-   "name": "Ulcerous Canker",
-   "publication": "Pathfinder Lost Omens Divine Mysteries",
-   "baseRank": 1,
-   "cost": 2,
-   "rangeFt": 30,
-   "cantrip": false,
-   "focus": true,
-   "traits": [
-    "concentrate",
-    "focus",
-    "manipulate",
-    "oracle",
-    "poison",
-    "void"
-   ],
-   "traditions": [],
-   "target": "enemy",
-   "targetText": "1 living creature",
-   "profiles": {
-    "1": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "1d4",
-             "type": "void"
-            },
-            {
-             "formula": "1d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "2",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "1d4",
-             "type": "void"
-            },
-            {
-             "formula": "1d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "1",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "1d4",
-             "type": "void"
-            },
-            {
-             "formula": "1d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ],
-    "2": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "1d4",
-             "type": "void"
-            },
-            {
-             "formula": "1d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "2",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "1d4",
-             "type": "void"
-            },
-            {
-             "formula": "1d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "1",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "1d4",
-             "type": "void"
-            },
-            {
-             "formula": "1d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ],
-    "3": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "2d4",
-             "type": "void"
-            },
-            {
-             "formula": "2d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "6",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "2d4",
-             "type": "void"
-            },
-            {
-             "formula": "2d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "3",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "2d4",
-             "type": "void"
-            },
-            {
-             "formula": "2d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "2d4",
-             "type": "void"
-            },
-            {
-             "formula": "2d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "6",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "2d4",
-             "type": "void"
-            },
-            {
-             "formula": "2d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "3",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "2d4",
-             "type": "void"
-            },
-            {
-             "formula": "2d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d4",
-             "type": "void"
-            },
-            {
-             "formula": "3d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "10",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d4",
-             "type": "void"
-            },
-            {
-             "formula": "3d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "5",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d4",
-             "type": "void"
-            },
-            {
-             "formula": "3d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d4",
-             "type": "void"
-            },
-            {
-             "formula": "3d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "10",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d4",
-             "type": "void"
-            },
-            {
-             "formula": "3d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "5",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d4",
-             "type": "void"
-            },
-            {
-             "formula": "3d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "4d4",
-             "type": "void"
-            },
-            {
-             "formula": "4d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "14",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "4d4",
-             "type": "void"
-            },
-            {
-             "formula": "4d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "7",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "4d4",
-             "type": "void"
-            },
-            {
-             "formula": "4d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "4d4",
-             "type": "void"
-            },
-            {
-             "formula": "4d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "14",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "4d4",
-             "type": "void"
-            },
-            {
-             "formula": "4d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "7",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "4d4",
-             "type": "void"
-            },
-            {
-             "formula": "4d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d4",
-             "type": "void"
-            },
-            {
-             "formula": "5d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "18",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d4",
-             "type": "void"
-            },
-            {
-             "formula": "5d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "9",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d4",
-             "type": "void"
-            },
-            {
-             "formula": "5d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "check.roll",
-      "result": "save-degree",
-      "input": {
-       "kind": "save",
-       "statistic": "fortitude",
-       "actor": "recipient",
-       "basic": false
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "save-degree",
-       "branches": {
-        "criticalFailure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d4",
-             "type": "void"
-            },
-            {
-             "formula": "5d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "18",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "failure": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d4",
-             "type": "void"
-            },
-            {
-             "formula": "5d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll",
-           "persistent": [
-            {
-             "formula": "9",
-             "type": "bleed"
-            }
-           ]
-          }
-         }
-        ],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d4",
-             "type": "void"
-            },
-            {
-             "formula": "5d4",
-             "type": "poison"
-            }
-           ],
-           "multiplier": 0.5,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": []
-       }
-      }
-     }
-    ]
-   }
-  },
-  {
    "sourceId": "spells:EzB9i7R6aBRAtJCh",
    "sourceFingerprint": "719e5e65a5c3f4dcfb54a92b0cec3f40b910ccbae63cf6e321a9a00b3f41dae1",
    "name": "Tempest Touch",
@@ -142932,6 +142498,508 @@
     ]
    },
    "rangeText": "touch"
+  },
+  {
+   "sourceId": "spells:FHfrCABOmGVaEpPx",
+   "sourceFingerprint": "277a7deec6f4b3b47586ab6f92fa22e43c7c24747ebda7c5e29af4dc94a13265",
+   "name": "Life-Draining Roots",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "plant",
+    "wood"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "8d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "10d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "12d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "14d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "16d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "18d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "20d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "piercing",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "line",
+    "value": 30
+   },
+   "manualFollowups": [
+    "You gain 1d4 temporary Hit Points for every living creature in the line, as the roots transfer nutrients from those damaged into you.",
+    "The temporary Hit Points last for 1 minute."
+   ]
   },
   {
    "sourceId": "spells:FwW2asotQE8dH1WP",
@@ -179859,6 +179927,4363 @@
    "manualFollowups": [
     "Emotion effects on a calmed creature are not suppressed."
    ]
+  },
+  {
+   "sourceId": "spells:07xYlmGX32XtHGEt",
+   "sourceFingerprint": "2f19c24bb98d856cb7926c27c736849c51821d05e530b572117a4319b8285456",
+   "name": "Vampiric Maiden",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "void"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "manualFollowups": [
+    "Temporary Hit Points equal to void damage taken and Interact extrication on Failure are not automated."
+   ],
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "4d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "4d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "4d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "5d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "5d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "5d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "6d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "6d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "6d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "7d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "7d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "7d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "8d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "8d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "8d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "9d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "9d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "9d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "10d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "10d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "10d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "10d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "10d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "10d4",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sourceId": "spells:FSu6ZKxr3xdS75wq",
+   "sourceFingerprint": "626c43948a95d0567cda6abb33207442557bb5f6165df6818f208218885edfcf",
+   "name": "Roar of the Dragon",
+   "publication": "Pathfinder Lost Omens Divine Mysteries",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "auditory",
+    "cleric",
+    "concentrate",
+    "emotion",
+    "focus",
+    "manipulate",
+    "mental"
+   ],
+   "traditions": [],
+   "target": "area",
+   "targetText": "",
+   "area": {
+    "type": "emanation",
+    "value": 30
+   },
+   "areaConditionOnly": true,
+   "areaRecipients": "enemies",
+   "manualFollowups": [
+    "Dragons (and dragon-aligned creatures) are unaffected, and the +2 circumstance bonus to Diplomacy checks against dragons in the area is not automated."
+   ],
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 3
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+          "name": "Fleeing",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 3
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+          "name": "Fleeing",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 3
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+          "name": "Fleeing",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 3
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+          "name": "Fleeing",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 3
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+          "name": "Fleeing",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 3
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+          "name": "Fleeing",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 3
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+          "name": "Fleeing",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TBSHQspnbcqxsmjL",
+          "name": "Frightened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sourceId": "spells:Tl1QAqre7H0sQEXt",
+   "sourceFingerprint": "09b1bb5545c97c7f649bd4c302ac00b98cc6bab0645469589d5bc04c27ed3c52",
+   "name": "Mantis's Grasp",
+   "publication": "Pathfinder Adventure: Prey for Death",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "force",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "divine"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "targetHeightening": {
+    "rank": 7,
+    "max": 5
+   },
+   "manualFollowups": [
+    "End-of-turn Escape on Critical Failure is not automated; use the standard Escape action against the spell DC."
+   ],
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sourceId": "spells:XyVGPPhXO6ThXqAN",
+   "sourceFingerprint": "3e178108a2f7242d99c29889b7673874c153925f8747a292e6cf017b2950631f",
+   "name": "Unending Tears",
+   "publication": "Pathfinder Lost Omens Cheliax, Infernal Inheritance",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "emotion",
+    "manipulate",
+    "water"
+   ],
+   "traditions": [
+    "primal",
+    "arcane"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "manualFollowups": [
+    "Suppressing an ongoing emotion effect on Failure/Critical Failure and inability to speak while stupefied on Critical Failure are not automated."
+   ],
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "interactRecovery": "self"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "interactRecovery": "self"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "interactRecovery": "self"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "interactRecovery": "self"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "interactRecovery": "self"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "interactRecovery": "self"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "interactRecovery": "self"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+           "name": "Dazzled",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+           "name": "Stupefied",
+           "value": 1,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sourceId": "spells:rwWtpZpkNYvypknx",
+   "sourceFingerprint": "218be1b59a057f4f53da2a0801dee7b21cdefe1ce3b030ebada88d930d5749cc",
+   "name": "Grasp of the Deep",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "mental",
+    "water"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "targetHeightening": {
+    "rank": 6,
+    "max": 5
+   },
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "bludgeoning"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:kWc1fhmv9LBiTuei",
+           "name": "Grabbed",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sourceId": "spells:v2KE1ueuO5EjvF78",
+   "sourceFingerprint": "5405ffefe5064433ce6ff785b57055a46cad62ead17c03b502f15d43e9321a15",
+   "name": "Freezing Touch",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 5,
+   "rangeText": "touch",
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "cold",
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "manualFollowups": [
+    "Once-per-round free Escape or DC 10 flat check when affected by a fire effect is not automated."
+   ],
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "5d4",
+             "type": "cold",
+             "persistentMultiplier": 0.5
+            }
+           ]
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "5d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "10d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "result": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "using": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": null,
+           "lifetimeBinding": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+            "name": "Immobilized"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "6d4",
+             "type": "cold",
+             "persistentMultiplier": 0.5
+            }
+           ]
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "6d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "12d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "result": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "using": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": null,
+           "lifetimeBinding": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+            "name": "Immobilized"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "7d4",
+             "type": "cold",
+             "persistentMultiplier": 0.5
+            }
+           ]
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "7d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "14d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "result": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "using": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": null,
+           "lifetimeBinding": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+            "name": "Immobilized"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "8d4",
+             "type": "cold",
+             "persistentMultiplier": 0.5
+            }
+           ]
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "8d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "16d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "result": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "using": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": null,
+           "lifetimeBinding": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+            "name": "Immobilized"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "9d4",
+             "type": "cold",
+             "persistentMultiplier": 0.5
+            }
+           ]
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "9d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "18d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "result": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "using": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": null,
+           "lifetimeBinding": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+            "name": "Immobilized"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "10d4",
+             "type": "cold",
+             "persistentMultiplier": 0.5
+            }
+           ]
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "10d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "20d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "result": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "using": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": null,
+           "lifetimeBinding": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+            "name": "Immobilized"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalSuccess": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "11d4",
+             "type": "cold",
+             "persistentMultiplier": 0.5
+            }
+           ]
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "11d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         }
+        ],
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "22d4",
+             "type": "cold"
+            }
+           ]
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "result": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "using": "held",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": null,
+           "lifetimeBinding": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+            "name": "Immobilized"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
   },
   {
    "sourceId": "spells:b6AQvzs8EotmlK56",
