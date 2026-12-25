@@ -462,7 +462,7 @@ export function resolvePilotStrike(
     {source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},
     {source:"Hunter's Aim",type:'circumstance',value:aim?2:0},
     {source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},
-    ...nextAttackModifiers(target,attacker)
+    ...nextAttackModifiers(target,attacker,state)
   ]}).bonus;
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
@@ -474,7 +474,7 @@ export function resolvePilotStrike(
  const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,checkRoll,{fortune,misfortune,substitution,degreeAdjustments});
  if(lizard)append('strike.consume-draft-assist',lizard.id,{});
  if(defended)append('strike.consume-defense',targetId,{});
-  if(nextAttackHelp(target,attacker).length)append('strike.next-attack-spent',targetId,{actorId:attacker.id});
+  if(nextAttackHelp(target,attacker,state).length)append('strike.next-attack-spent',targetId,{actorId:attacker.id});
  const afterCast=mode==='ordinary'&&instance.actionId===STRIKE?afterCastStrike(attacker,geometry):undefined;
  if(afterCast){const c:StateChange={id:instance.id+':after-cast',type:'strike.turn-source-use',entityId:attacker.id,source:afterCast.source,data:{}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  const plan:PendingStrikeCheck={

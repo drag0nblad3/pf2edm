@@ -1,3 +1,4 @@
+import type {InfusionPick} from './weaponInfusion';
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellRow,bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
@@ -99,7 +100,7 @@ type StrikeOptions = {
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
     };
-type BlastChoice = {actorId:string;channel:boolean;targetId:string|null};
+type BlastChoice = {actorId:string;channel:boolean;targetId:string|null;infusion?:InfusionPick};
 type RageChoice = {actorId:string;free:boolean};
 type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat};
 type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};

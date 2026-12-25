@@ -1,3 +1,4 @@
+import {strategistOffGuard} from '../integration/marshalFollowups';
 import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
 import {investigationRecallDegreeAdjustments} from '../integration/investigatorFeatContributions';
@@ -96,7 +97,7 @@ export function applyRecallResult(state:Combatant[],actorId:string,target:Combat
  const next=result.guidanceUsed?updated.map(a=>a.id===actorId?{...a,conditions:consumeGuidance(a.conditions)}:a):updated;
  if(!['success','criticalSuccess'].includes(result.settledDegree??''))return next;
  // Any successful Recall Knowledge identifies the creature (and its kind).
- const identified=updateCombatantsWithEnemyIntel(next,target.id,intel=>intel.identifiedByIds?.includes(actorId)?intel:{...intel,identifiedByIds:[...intel.identifiedByIds??[],actorId]});
+ const identified=strategistOffGuard(updateCombatantsWithEnemyIntel(next,target.id,intel=>intel.identifiedByIds?.includes(actorId)?intel:{...intel,identifiedByIds:[...intel.identifiedByIds??[],actorId]}),actorId,target.id);
  const key=target.recallCreatureId;
  if(!key)return identified;
  return identified.map(a=>a.id===actorId&&ownedArchetypeGrant(a,'reports')&&!a.daily?.reportedCreatureIds?.includes(key)

@@ -54,6 +54,21 @@ import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeR
   return made.sheet;
  };
  const sheet=build(),names=sheet.feats.map(f=>f.name),[own,druid]=sheet.spellcasters;
+ // Syncretism and Expanded Domain Initiate, chosen while building: a second deity's domain and one of the deity's alternates.
+ {
+  const {domainFeatOptions}=await import('../src/lib/rules/spellcasting/domainFeats');
+  const {lookupCompendiumFeat}=await import('../src/lib/pf2eRulesCompendium');
+  const selectedFeats=['Syncretism','Expanded Domain Initiate','Canny Acumen (Reflex)'],open=build({selectedFeats});
+  assert.ok(selectedFeats.slice(0,2).every(n=>open.feats.some(f=>f.name===n&&f.slot)));assert.equal(open.focusPointsMax,1,'nothing is chosen for the player');
+  const labels=(name:string)=>domainFeatOptions({...open,feats:open.feats.filter(f=>f.name!==name)},lookupCompendiumFeat(name)!).map(o=>o.label);
+  const second=labels('Syncretism').find(l=>l.startsWith('Fire: '))!,alternate=labels('Expanded Domain Initiate')[0];
+  assert.match(second,/^Fire: Fire Ray \(.+\)$/);assert.ok(alternate);assert.equal(labels('Syncretism').some(l=>l.startsWith('Protection')),false);
+  const both=build({selectedFeats,dedicationChoices:{Syncretism:{option:second},'Expanded Domain Initiate':{option:alternate}}});
+  assert.deepEqual([both.focusSpells.length,both.focusPointsMax,both.feats.find(f=>f.name==='Syncretism')!.extra],[3,3,second]);
+  assert.ok(both.focusSpells.some(s=>s.name==='Fire Ray')&&both.focusSpells.every(s=>s.isFocus));
+  assert.equal(build({selectedFeats,dedicationChoices:{Syncretism:{option:'Fire: Made Up'}}}).focusPointsMax,1);
+  assert.deepEqual(domainFeatOptions({...open,subclass:'Warpriest'},lookupCompendiumFeat('Syncretism')!),[]);
+ }
  for(const name of ['Domain Initiate','Healing Hands','Divine Infusion','Canny Acumen','Druid Dedication','Basic Druid Spellcasting'])assert.ok(names.includes(name),name);
  assert.deepEqual([sheet.focusSpells.map(s=>s.name),sheet.focusPointsMax],[["Protector's Sacrifice"],1]);
  assert.deepEqual([own.fontSpell,own.fontSlots,own.preparedSlots?.[2].filter(s=>s.font).every(s=>s.spellName==='Heal')],['heal',4,true]);
