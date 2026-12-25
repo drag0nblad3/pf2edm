@@ -39,7 +39,7 @@ import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliati
 import {getStrikeVisibilityState} from '../combat/visibility';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {draftAssist} from '../combat/mountSupport';
-import {grindylowExtraReactionEligible,grindylowReactionDebit} from './grindylowReaction';
+import {extraStrikeReactionEligible,strikeReactionDebit} from './extraReactions';
 import {submergedWaterFootprint,aquaticNonFireComponents} from '../combat/waterMovement';
 import {classFeatMovementReactionDefense,certainStratagemDice} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -267,7 +267,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  }
  if(mode==='reaction'&&painFrenzyActive(a))return ['Pain Frenzy prevents reactions'];
  if(mode==='reaction'&&!reactionWeaponAllowed(a,w))return ['Reaction Strike limited to another attack'];
- if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!grindylowExtraReactionEligible(a,w,geometry.encounter.id))return ['Reaction unavailable'];
+ if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!extraStrikeReactionEligible(a,w,geometry.encounter.id))return ['Reaction unavailable'];
  if(w.attackEffects?.length&&ownedStrikeSaveRider(a,w)?.failurePenalty&&
    (!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!planStrikeSaveRider(a,w,geometry)))return ['Missing published penalty placement or clock'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
@@ -380,7 +380,7 @@ export function resolvePilotStrike(
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
    working=type===AUTHORED_NPC_STOCK?applyAuthoredNpcStockChange(working,change,geometry):applyStrikeChange(working,change,undefined,change.type==='strike.reaction'?geometry.encounter.id:undefined,geometry);changes.push(change);
  };
- if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,grindylowReactionDebit(attacker,weapon,geometry.encounter.id));
+ if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,strikeReactionDebit(attacker,weapon,geometry.encounter.id));
  if((mode!=='reaction'||actsOnOwnerTurn(attacker,geometry.turnOwnerId))&&!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:variant?.attacks??1,kind:'strike'});
  if(vicious||instance.actionId===UNITED_ASSAULT||instance.actionId===GORILLA_POUND||variant?.flourish)append('strike.flourish',attacker.id,{});
  {const slot=channelSmiteSlot(attacker,options.expendSlot);if(slot){append('strike.expend-slot',attacker.id,{optionKey:slot.optionKey,rank:slot.rank});events.push({...event(instance,'check.after',targetId,{kind:'class-feat',label:'Channel Smite',detail:'Expends '+(slot.spell==='heal'?'Heal':'Harm')+', rank '+slot.rank}),id:instance.id+':expend-slot'});}}

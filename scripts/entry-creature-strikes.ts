@@ -165,6 +165,13 @@ export function readPounce(text:string,strikes:readonly {name:string;average:num
  const own=strikes.filter(s=>!said?.[1]||s.name.toLowerCase()===said[1].trim()),best=[...own].sort((a,b)=>b.average-a.average)[0];
  return said&&best&&strikes.filter(s=>s.name===best.name).length===1?{weapon:best.name,any:true,unplayed:[said[2]]}:undefined;
 }
+/** "A chimera gains 2 extra reactions each round that it can use only to make Reactive Strikes. It must use a different head for each reaction …" */
+export function readExtraReactions(text:string,strikes:readonly string[]):{count:number;heads:string[];unplayed:string[]}|undefined{
+ const said=/^An? [\w -]+ gains (an|\d) extra reactions? each round that it can use only to make (?:a )?Reactive Strikes?\. It must use a different head for each (?:reaction|one it attempts), and it can['’]t (?:use more than one on|make more than one Reactive Strike for) the same triggering action\.( If it loses one of its heads, it also loses one of these extra reactions\.)?$/.exec(text.replace(/\s+/g,' ').trim());
+ const count=said?.[1]==='an'?1:Number(said?.[1]),named=strikes.filter(s=>/\b(?:jaws|horns?|beak|fangs|maw)$/i.test(s)),heads=named.length===1?[]:named;
+ // One reaction of its own, and one for every other head.
+ return said&&count>0&&(heads.length?heads.length===count+1:named.length===1&&count===1)?{count,heads,unplayed:said[2]?[said[2].trim()]:[]}:undefined;
+}
 /** "Each time an adjacent creature deals slashing or piercing damage to the brimorak, the attacker is sprayed with …" */
 export function readWoundSpray(text:string):{always:true;trigger:string[];save:string;dc:number;formula:string;type:string}|undefined{
  const said=/^Each time an adjacent creature deals ([a-z]+) or ([a-z]+) damage to the ([\w -]+), the attacker is sprayed with the \3['’]s [\w ]+, which deals @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage \(@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\] save\)\.$/.exec(text.replace(/\s+/g,' ').trim());

@@ -40,7 +40,7 @@ import {L4_DEFENSIVE_REACTION_PAYMENT,applyL4DefensiveReactionPayment} from './l
 import {DEFLECT_PROJECTILE_PAYMENT,applyDeflectProjectilePayment} from './deflectProjectile';
 import {FLASHY_DODGE_PAYMENT,FLASHY_DODGE_PANACHE,EXTRAVAGANT_PARRY_PANACHE,applyFlashyDodgePayment,applyFlashyDodgePanache,applyExtravagantParryPanache} from './swashbucklerReactions';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
-import {spendGrindylowExtraReaction} from './grindylowReaction';
+import {spendStrikeReaction} from './extraReactions';
 import {settleMetalContact} from './metalJunctionContact';
 import {SPIRIT_SHIELD_DAMAGE,applySpiritShieldDamage} from './spiritShieldRetaliation';
 import {CRITICAL_RECOIL,applyCriticalRecoil} from './criticalRecoil';
@@ -217,7 +217,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!a)throw Error('Reaction unavailable');
    if(d.weaponId!==undefined||d.encounterId!==undefined){
     if(change.source.id!=='basic:strike'||typeof d.weaponId!=='string'||typeof d.encounterId!=='string'||encounterId!==undefined&&d.encounterId!==encounterId||Object.keys(d).length!==2)throw Error('Invalid restricted Strike debit');
-    return state.map(c=>c.id===a.id?spendGrindylowExtraReaction(c,d.weaponId as string,d.encounterId as string):c);
+    return state.map(c=>c.id===a.id?spendStrikeReaction(c,d.weaponId as string,d.encounterId as string):c);
    }
    return state.map(c=>c.id===a.id?spendCombatReaction(c,{id:'strike',traits:['attack']}):c);
  }

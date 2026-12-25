@@ -10,7 +10,7 @@ import {assignDefaultInvestigation} from '../integration/investigatorLead';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
-import {grantGrindylowTurnReaction} from '../integration/grindylowReaction';
+import {grantTurnReactions} from '../integration/extraReactions';
 import {projectEncounterAquaticPhysiology} from './aquaticPhysiology';
 import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
@@ -565,7 +565,7 @@ export function initializeEncounterWithExploration(
 
   combatants=applyAfterYou(combatants,mobileParty.filter(pc=>afterYouIds.includes(pc.id)).map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
-  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs,mobileParty,initiativeActions).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs,mobileParty,initiativeActions).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantTurnReactions(c,encounter.id):c);
   combatants=applyHappenedBefore(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applyQuickTempered(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);

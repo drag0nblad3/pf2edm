@@ -33,6 +33,7 @@ import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integr
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
+import {grantTurnReactions} from '../src/lib/rules/integration/extraReactions';
 import {person,placementGap,type ReactionResult} from './fuzz-reaction-entries';
 
 const none=()=>({trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]});
@@ -674,4 +675,45 @@ export function checkRechargeEntry(entry:CompiledEntry,doc:SourceDoc,random:Rand
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
  return {...none(),trials:ran,accepted,gaps:failures.length||seen.size===cases?[]:['critical hits were not reached'],failures};
+}
+
+/** "Gains 2 extra reactions each round that it can use only to make Reactive Strikes." */
+export const publishedExtraReactions=(d:SourceDoc)=>{const s=textOf(d);return {extra:Number(/gains (\d) extra reactions/.exec(s)?.[1]??(/gains an extra reaction/.test(s)?1:NaN))};};
+export function checkExtraReactionsEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=12,expect=publishedExtraReactions(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>(),edge=footprintWidth(brute);
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['one after another','one long walk','without the ability'][trial%3],label=entry.sourceId+' #'+trial+' '+way+': ';
+  try{
+   const owner={...brute,abilities:way==='without the ability'?brute.abilities!.filter(a=>a.name!==doc.name):brute.abilities,currentHp:4000,maxHp:4000,reactionAvailable:true,sourceScopedEffects:[]} as Combatant,ready=()=>grantTurnReactions(owner,geometry().encounter.id);
+   const heads:string[]=[],step=(state:Combatant[],id:string,path:readonly [number,number][])=>{
+    const walker=state.find(c=>c.id===id)!,g=geometry(1,id),to=path.at(-1)!;
+    let r=dispatchCombatAction(initialCombatantSnapshot(state),moveRequest('walk-'+id,id,'stride',to[0],to[1],[walker.x+','+walker.y,...path.map(p=>p.join())]),0,g as never,{next:()=>.6}),used=0;
+    for(let n=0;r.snapshot.pending&&n<12;n++){const p=r.snapshot.pending;r=resumeCombatAction(r.snapshot,{id:'d'+n,transactionId:p.request.id,windowId:p.windowId,choiceId:p.choices[0].id},r.snapshot.revision,g as never,{next:()=>.6});}
+    for(const e of r.snapshot.receipts.at(-1)?.events??[])if(e.type==='check.after'&&e.data.kind==='attack'&&e.actorId===brute.id){used++;heads.push(brute.weapons.find(w=>w.id===e.data.weaponId)!.name);}
+    if(!settled(r))throw Error('the walk did not settle: '+refusal(r));
+    return {state:r.snapshot.state,used};
+   };
+   const x=15+edge,rows=[13,14,15,16,17,18].map((y,i)=>({...foe(0,1),id:'w'+i,name:'W'+i,x,y,actionsRemaining:3,speedFt:60} as Combatant));
+   if(way==='one long walk'){
+    const w={...rows[0],y:14} as Combatant,{used}=step([ready(),w],w.id,[[x,15],[x,16],[x,17],[x,18]]);
+    if(used!==1)throw Error('one Stride drew '+used+' Reactive Strikes');
+   }else{
+    let state:Combatant[]=[ready(),...rows],total=0;
+    // Each leaves the space beside it, one Stride at a time.
+    for(const w of rows){const s=step(state,w.id,[[x+1,w.y]]);state=[...s.state];total+=s.used;}
+    const want=way==='without the ability'?1:1+expect.extra;
+    if(total!==want)throw Error('made '+total+' Reactive Strikes in a round, published '+want);
+    const named=brute.weapons.filter(w=>/jaws|horns/i.test(w.name)).length>1;
+    if(named&&new Set(heads).size!==heads.length)throw Error('used a head twice: '+heads.join());
+    const next=grantTurnReactions({...state.find(c=>c.id===brute.id)!,reactionAvailable:true,sourceScopedEffects:[]},geometry().encounter.id);
+    if(!step([next,{...rows[2]}],rows[2].id,[[x+1,rows[2].y]]).used)throw Error('it does not get them back');
+   }
+   seen.add(way);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ void random;
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===3?[]:['not every case was exercised'],failures};
 }
