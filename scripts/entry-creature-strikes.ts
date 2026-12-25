@@ -87,6 +87,11 @@ export function readHitRetaliation(text:string,strikes:readonly string[]):{weapo
  return said&&weapon?{weapon,...(said[4]?{grabs:true as const}:{}),unplayed:said[1]?['A touch that is not an attack is a trigger too.']:[]}:undefined;
 }
 /** "The formation gains a +2 circumstance bonus to AC and Reflex until the start of their next turn", after at most one sentence that only shows it. */
+/** "Strides, trailing hoofprints in each square they exit. The hoofprints burn for 1 minute." */
+export function readTrail(text:string):{formula:string;damageType:string;rounds:number}|undefined{
+ const m=/^The [\w -]+ Strides, trailing ([a-z]+) in each square (?:it|they) exits?\. The \1 burn for 1 minute\. A creature on the ground that enters a square with burning \1 or begins its turn in one takes @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage\.$/.exec(text);
+ return m?{formula:m[2],damageType:m[3],rounds:10}:undefined;
+}
 export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;acAgainstRanged?:number}|undefined{
  const said=/^(?:([^.]+)\. )?(?:It|They|The [\w ]+?|[A-Z]\w+) gains? a \+([12]) circumstance bonus to AC( and Reflex(?: saves)?)? until the start of (?:its|their) next turn\.?(?: This bonus increases to \+(\d) against physical ranged attacks\.)?$/.exec(text.replace(/\s+/g,' ').trim());
  if(!said||/\d|\b(?:until|bonus|damage|adjacent|saves?|requirements?|frequency|trigger|strikes?|strides?|steps?)\b/i.test(said[1]??''))return;

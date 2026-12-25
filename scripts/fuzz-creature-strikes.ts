@@ -8,11 +8,13 @@ import {creatureDistanceFt,footprintsOverlap,footprintWidth} from '../src/lib/ru
 import {projectLinkedCombatantEncounter} from '../src/lib/rules/integration/linkedCombatants';
 import {reviewedSaveAbilityRequest} from '../src/lib/rules/integration/reviewedSaveAbility';
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
-import {dispatchCombatAction,immediateNativeFollowupHit,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,immediateNativeFollowupHit,initialCombatantSnapshot,moveRequest,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {strikePilotIssues,STRIKE} from '../src/lib/rules/integration/atomicStrike';
 import {FOCUSED_STRIKE,LONG_STRIKE,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import {bindPublishedStrikeSeries,chooseFocusedStrike,chooseLongStrike,choosePublishedStrikeSeries,focusedStrikeOf,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
+import {chooseTrailStride,trailStrideRequest} from '../src/lib/rules/integration/trailStride';
+import {advanceCombatTerrain,planTemporaryTerrainDamage,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {authoredChargeRequest,chooseAuthoredCharge} from '../src/lib/rules/integration/suddenCharge';
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
 import {chooseEnemyModifier} from '../src/lib/rules/integration/enemyModifierActivity';
@@ -235,6 +237,56 @@ export function checkRetaliationEntry(entry:CompiledEntry,doc:SourceDoc,random:R
   }catch(error){failures.push(entry.sourceId+' #'+trial+' '+way+': '+(error instanceof Error?error.message:String(error)));}
  }
  return {...none(),trials,accepted,gaps:failures.length||seen.size===5?[]:['not every case was exercised'],failures};
+}
+/** A trail left behind a Stride: what it deals, of which type, for how many rounds. */
+export const publishedTrail=(d:SourceDoc)=>{const s=String(d.system.description?.value),hurt=/@Damage\[(\d+)d(\d+)\[(\w+)\]\]/.exec(s),time=/burn for (\d+) (round|minute)/.exec(s);
+ return {dice:Number(hurt?.[1]),sides:Number(hurt?.[2]),type:hurt?.[3],rounds:Number(time?.[1])*(time?.[2]==='minute'?10:1),starts:/begins its turn in one/.test(s),grounded:/creature on the ground/.test(s),cost:Number(d.system.actions?.value)};};
+export function checkTrailEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedTrail(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe,encounter}=board(root),failures:string[]=[],width=footprintWidth(brute);
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const far=2+Math.floor(random.next()*3),down=Math.floor(random.next()*3)-1,share=random.next()*.99,dealt=expect.dice*(Math.floor(share*expect.sides)+1);
+  const prey={...foe(0,20),x:15+width+far,y:15+down,immunities:[]} as Combatant,actor={...brute,actionsRemaining:3,attacksThisTurn:0} as Combatant;
+  try{
+   const g=geometry(),to=chooseTrailStride(actor,[actor,prey],[prey],g as never);
+   if(!to)throw Error('the creature never chooses it');
+   const start=initialCombatantSnapshot([actor,prey]),go=(s=start,geo=g)=>dispatchCombatAction(s,trailStrideRequest('trail-'+trial,actor.id,to.x,to.y),s.revision,geo,{next:()=>share}),run=go();
+   if(!settled(run))throw Error('was refused: '+refusal(run));
+   const state=run.snapshot.state,after=state.find(c=>c.id===actor.id)!;
+   if(after.actionsRemaining!==3-expect.cost||after.x!==to.x||after.y!==to.y||after.currentHp!==actor.currentHp)throw Error('ended at '+after.x+','+after.y+' with '+after.actionsRemaining+' actions');
+   // Walk the receipt again: each square under it before a step and not after it.
+   const burnt=new Set<string>(),under=(x:number,y:number)=>Array.from({length:width*width},(_,i)=>(x+i%width)+','+(y+Math.floor(i/width)));
+   for(const c of run.snapshot.receipts.at(-1)!.changes)if(c.type==='ground.move'){const next=under(Number(c.data.x),Number(c.data.y));for(const k of under(Number(c.data.fromX),Number(c.data.fromY)))if(!next.includes(k))burnt.add(k);}
+   const ground=after.temporaryTerrain??[],cells=ground.flatMap(t=>t.cells.map(c=>c.x+','+c.y));
+   if(ground.length!==1||!burnt.size||show([...burnt].sort())!==show([...cells].sort()))throw Error('burns '+show(cells)+', it left '+show([...burnt]));
+   validateCombatTerrainHistory(state,run.snapshot.receipts,encounter);
+   const [bx,by]=cells[0].split(',').map(Number),tiles=buildTileMap([]);
+   // Somebody else walks into one such square from a clear one beside the trail.
+   const from=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]].map(([x,y])=>({x:bx+x,y:by+y})).find(p=>!burnt.has(p.x+','+p.y)&&!under(after.x,after.y).includes(p.x+','+p.y)&&!(p.x===prey.x&&p.y===prey.y));
+   if(from){
+    const walker={...prey,...from,actionsRemaining:3} as Combatant,geo={...geometry(1,walker.id),movementConsequences:{encounterLevel:5,hazardsDisabled:false,turnOwnerId:walker.id}};
+    const walk=dispatchCombatAction(initialCombatantSnapshot(state.map(c=>c.id===prey.id?walker:c)),moveRequest('step-'+trial,walker.id,'step',bx,by),0,geo as never,{next:()=>share});
+    if(!settled(walk))throw Error('nobody could step in: '+refusal(walk));
+    const lost=walker.currentHp-walk.snapshot.state.find(c=>c.id===walker.id)!.currentHp;
+    if(lost!==dealt)throw Error('stepping in cost '+lost+', published '+dealt);
+   }
+   const begins=(zFt:number)=>planTemporaryTerrainDamage(ground,encounter,tiles,{kind:'turn-start',actor:{...prey,x:bx,y:by,zFt}});
+   if(begins(0).length!==(expect.starts?1:0)||begins(0)[0]?.damageType!==expect.type||begins(0)[0]?.formula!==expect.dice+'d'+expect.sides||expect.grounded&&begins(10).length)throw Error('starting a turn there meets '+show([begins(0),begins(10)]));
+   let later=[...state];
+   for(let n=0;n<expect.rounds;n++){
+    if(!later.some(c=>c.temporaryTerrain?.length))throw Error('burnt out after '+n+' rounds');
+    later=advanceCombatTerrain(later,encounter,[{kind:'turn',actorId:actor.id,boundary:'end'},{kind:'turn',actorId:actor.id,boundary:'start'}]);
+   }
+   if(later.some(c=>c.temporaryTerrain?.length))throw Error('still burns after '+expect.rounds+' rounds');
+   if(settled(go(initialCombatantSnapshot([{...actor,actionsRemaining:expect.cost-1},prey]))))throw Error('was allowed with too few actions');
+   if(settled(go(start,geometry(1,prey.id) as never)))throw Error('was allowed on another turn');
+   if(settled(go(initialCombatantSnapshot([{...actor,abilities:[]},prey]))))throw Error('was allowed without the ability');
+   accepted++;
+  }catch(error){failures.push(entry.sourceId+' #'+trial+': '+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:[],failures};
 }
 /** "Strides and then makes a … Strike", what it adds to the damage, and the push. */
 export const publishedStrideStrike=(d:SourceDoc)=>{const s=textOf(d);return {strike:/makes? an? ([a-z ]+?) Strike/i.exec(s)?.[1].toLowerCase(),bonus:Number(/\+(\d) circumstance bonus to damage/.exec(s)?.[1]??0),push:Number(/push(?:ed|es the target) (\d+) feet/.exec(s)?.[1]??0),cost:Number((d.system.actions as {value?:number}|undefined)?.value??2),once:/^Frequency once per (?:round|turn)/i.test(s)||!!d.system.frequency};};

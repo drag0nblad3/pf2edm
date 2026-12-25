@@ -8,13 +8,14 @@ import {lowerReviewedDuration} from '../effects/reviewedDurationTranslation';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import {boundSpellArea,type SpellAreaBinding} from '../imports/compiledSpellAreas';
 import {compiledAmmunition} from '../effects/compiledAmmunition';
+import {compiledTrails,trailFormulas} from '../imports/compiledCreatureStrikes';
 import {compiledSnare} from '../effects/compiledSnares';
 import type {TransactionReceipt} from '../core/transactions';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import {RAVEL_OF_THORNS,hasStanceTerrain,stanceTerrain} from './auraStanceTerrain';
 
 /** 'sustain' fires only from the owner's Sustain action (terrainSustain.ts), never from movement or turn boundaries. */
-export type TerrainDamageTrigger='enter-square'|'enter-area'|'start-turn'|'end-turn'|'enter-area-or-start-turn'|'sustain';
+export type TerrainDamageTrigger='enter-square'|'enter-area'|'start-turn'|'end-turn'|'enter-area-or-start-turn'|'enter-square-or-start-turn'|'sustain';
 export interface TerrainDamagePolicy {
  readonly formula:string;
  readonly type:string;
@@ -74,7 +75,7 @@ type Board=Pick<CombatEncounterData,'id'|'gridWidth'|'gridHeight'>;
 const validId=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v);
 const types=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
-const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn','sustain'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
+const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn','enter-square-or-start-turn','sustain'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
 const validBalance=(b:TerrainBalancePolicy|undefined)=>!b||isRecord(b)&&Object.keys(b).length===2&&b.statistic==='reflex'&&b.alternativeSkill==='acrobatics';
 const validWindow=(w:unknown)=>exactKeys(w,['remainingEnds','spent'])&&isRecord(w)&&(w.remainingEnds===1||w.remainingEnds===2)&&typeof w.spent==='boolean';
 const validContact=(c:SpellAreaBinding|undefined,sourceId?:string)=>c===undefined||exactKeys(c,['entry','rank'])&&(sourceId===undefined||c.entry===sourceId)&&!!boundSpellArea(c);
@@ -180,11 +181,11 @@ export function planTemporaryTerrainDamage(grants:readonly TemporaryTerrainGrant
   const now=contacts(grant,event.actor,tiles).map(c=>tileKey(c.x,c.y));
   if(!now.length)continue;
   let hits:string[][]=[];
-  if(event.kind==='sustain'&&d.trigger==='sustain'||event.kind==='turn-end'&&d.trigger==='end-turn'||event.kind==='turn-start'&&['start-turn','enter-area-or-start-turn'].includes(d.trigger))hits=[now];
-  if(event.kind==='movement-entry'&&(d.trigger==='enter-area'||d.trigger==='enter-square'||d.trigger==='enter-area-or-start-turn')){
+  if(event.kind==='sustain'&&d.trigger==='sustain'||event.kind==='turn-end'&&d.trigger==='end-turn'||event.kind==='turn-start'&&['start-turn','enter-area-or-start-turn','enter-square-or-start-turn'].includes(d.trigger))hits=[now];
+  if(event.kind==='movement-entry'&&(d.trigger==='enter-area'||d.trigger==='enter-square'||d.trigger==='enter-area-or-start-turn'||d.trigger==='enter-square-or-start-turn')){
    const before=new Set(contacts(grant,event.previous,tiles).map(c=>tileKey(c.x,c.y)));
    if((d.trigger==='enter-area'||d.trigger==='enter-area-or-start-turn')&&!before.size)hits=[now];
-   if(d.trigger==='enter-square')hits=now.filter(k=>!before.has(k)).map(k=>[k]);
+   if(d.trigger==='enter-square'||d.trigger==='enter-square-or-start-turn')hits=now.filter(k=>!before.has(k)).map(k=>[k]);
   }
   for(const cells of hits)result.push({grantId:grant.id,sourceId:grant.sourceId,originId:grant.originId,recipientId:event.actor.id,
    formula:d.formula,damageType:d.type,cells,...(grant.sourceTraits?{sourceTraits:grant.sourceTraits}:{}),...(d.save?{save:{...d.save,dc:grant.saveDC!}}:{})});
@@ -311,6 +312,12 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
  for(const receipt of receipts)for(const change of receipt.changes){
   // A snare lays its ground during a walk or a push, and a shot with its Strike, wherever that is recorded.
   for(const grant of laidGrounds(change.data)){
+   if(change.type==='creature.trail-laid'){
+    const trail=[...compiledTrails.values()].find(t=>t.sourceId===grant.sourceId),d=grant.damage;
+    if(!trail||grant.originId!==change.entityId||change.source.id!==trail.sourceId||!d||d.save||d.type!==trail.damageType||!Object.values(trailFormulas(trail)).includes(d.formula)||d.trigger!=='enter-square-or-start-turn'||
+     grant.difficult||grant.darkness||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining!==trail.rounds)throw Error('Invalid trail history');
+    active=[...active,grant];validateRoster(active,board);continue;
+   }
    const shot=compiledAmmunition(grant.sourceId)?.area?.difficult,rule=shot?{difficult:true,darkness:undefined}:compiledSnare(grant.sourceId)?.ground;
    if(!rule||grant.difficult!==!!rule.difficult||(grant.darkness===true)!==!!rule.darkness||grant.damage||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining>(shot?600:10))throw Error('Invalid snare ground history');
    active=[...active,grant];validateRoster(active,board);
