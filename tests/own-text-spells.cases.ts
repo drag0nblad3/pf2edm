@@ -5,10 +5,16 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {compiledAreaSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatSnapshots';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {escapeChoices} from '../src/lib/rules/integration/conditionRecoveryActions';
-import {timberTreeCheckpointIssue,timberTrees,validateTimberTreeHistory} from '../src/lib/rules/integration/timberSentinelStock';
+import {damageTimberTree,timberTreeCheckpointIssue,timberTrees,validateTimberTreeHistory} from '../src/lib/rules/integration/timberSentinelStock';
 import {validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import {routeAnimatedTreeStrike} from '../src/lib/rules/integration/animatedTreeStrike';
+import {routeTimberStrike} from '../src/lib/rules/integration/nativeTimberStrike';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+import {computeReachableCells} from '../src/lib/combatEngine';
+import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 import {person} from '../scripts/fuzz-reaction-entries';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
@@ -73,6 +79,43 @@ export function ownTextSpellCases(){
   validateTimberTreeHistory(first.state,end.receipts);
   assert.notEqual(play(people,2,{aim:{x:6,y:10}},2,10)?.status,'completed','the square is taken');
  }
+ // Avenging Wildwood: a tree that Strikes with the cast, then with each Sustain, and holds its square.
+ {
+  const people=[caster('Avenging Wildwood',4),other('foe',8,10),other('far',10,10),other('friend',5,9,{side:'pc'})],end=done(play(people,4,{aim:{x:6,y:10}},3,10)),[grown]=timberTrees(end.state),id=grown.tree.id;
+  assert.deepEqual([grown.tree.hp,grown.tree.strike?.dc,grown.tree.strike?.formula,of(end.state,'caster').actionsRemaining],[30,20,'3d8',0]);
+  assert.equal(timberTreeCheckpointIssue(of(end.state,'caster')),undefined);
+  validateTimberTreeHistory(end.state,end.receipts);
+  const at=(round:number)=>({...(g as object),round}) as never,hit=(from:RuleSnapshot<Combatant[]>,to:string,die:number,round=1,type='piercing',key='s'+round)=>routeAnimatedTreeStrike(from,key,'caster',{treeId:id,targetId:to,damageType:type},at(round),{next:()=>(die-.5)/20});
+  const struck=(...args:Parameters<typeof hit>)=>{const r=hit(...args);assert.equal(r.kind,'native',JSON.stringify(r));assert.equal(r.kind==='native'&&r.result.status,'completed');return r.kind==='native'?r.result.snapshot:args[0];};
+  const lost=(s:RuleSnapshot<Combatant[]>,who='foe')=>100-of(s.state,who).currentHp;
+  const first=struck(end,'foe',11);
+  assert.deepEqual([lost(first),of(first.state,'caster').attacksThisTurn],[15,of(end.state,'caster').attacksThisTurn],'11 + 10 hits AC 20 for 3d8, apart from the caster\'s own attacks');
+  assert.equal(lost(struck(end,'foe',8)),0);
+  assert.equal(lost(struck(end,'foe',20)),48);
+  for(const refused of [hit(end,'far',11),hit(end,'friend',11),hit(end,'foe',11,1,'fire'),hit(first,'foe',11,1,'slashing','twice')])assert.equal(refused.kind,'unsupported');
+  // The recorded request plays again to the same end.
+  const replay=routeNativeDamageRequest(end,first.receipts.at(-1)!.request,at(1),{next:()=>10.5/20})!.route;
+  assert.ok(replay?.kind==='native'&&lost(replay.result.snapshot)===15);
+  const endTurn=(from:RuleSnapshot<Combatant[]>,round:number)=>{const r=executeEndTurn(from,endTurnRequest('t'+round,'caster'),{turnOwnerId:'caster',round,encounterId:'own',encounterStartSeconds:600,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources:[],darknessZones:[]}} as never,from.revision,{next:()=>0});assert.equal(r.status,'completed',JSON.stringify('issues' in r?r.issues:r));return updateLegacyCombatants(r.snapshot,s=>s.map(c=>c.id==='caster'?{...c,actionsRemaining:3}:c));};
+  const next=endTurn(first,1),kept=struck(next,'foe',11,2);
+  assert.deepEqual([lost(kept),of(kept.state,'caster').actionsRemaining],[30,2]);
+  assert.equal(hit(kept,'foe',11,2,'slashing','again').kind,'unsupported','one Sustain a turn');
+  assert.equal(timberTrees(endTurn(kept,2).state)[0].ordinary,false);
+  assert.deepEqual(timberTrees(endTurn(next,2).state).map(t=>[t.ordinary,t.tree.strike]),[[true,undefined]],'not Sustained: an ordinary tree in the soil');
+  // It guards nobody, keeps enemies out of its square, and falls with the spell.
+  const bitten=applyCombatDamage(end.state as Combatant[],{targetId:'friend',rawDamage:9,damageType:'slashing',extra:{attackerId:'foe',strike:true,auraTileMap:tileMap,nowSeconds:600}},'foe',()=>1).state;
+  assert.equal(100-of(bitten,'friend').currentHp,9);
+  const cells=(who:string)=>computeReachableCells({...of(end.state,who),speedFt:30},encounter,tileMap,end.state as Combatant[],'stride');
+  assert.deepEqual([cells('foe').has('6,10'),cells('friend').has('6,10'),cells('friend').has('7,10')],[false,false,true]);
+  const felled=updateLegacyCombatants(end,s=>damageTimberTree(s,id,30));
+  assert.deepEqual([timberTrees(felled.state).length,of(felled.state,'caster').conditions.length],[0,0]);
+  assert.equal(hit(felled,'foe',11).kind,'unsupported');
+  const claw={id:'claw',name:'Claw',attackBonus:12,damageDice:1,damageDie:6,damageBonus:3,damageType:'slashing',traits:['unarmed'],isRanged:false,reachFt:5,reload:0,loaded:true,propertyRunes:[],attackEffects:[],damageComponents:[]} as never,brute=end.state.map(c=>c.id==='foe'?{...c,x:7,weapons:[claw],actionsRemaining:3}:c),theirs={...(g as object),turnOwnerId:'foe'} as never;
+  const chop=routeTimberStrike(initialCombatantSnapshot(brute),'chop','foe',{kind:'timber-strike',treeId:id,weaponId:'claw'},theirs,{next:()=>7.5/20});
+  assert.ok(chop.kind==='native'&&timberTrees(chop.result.snapshot.state)[0].tree.hp<30,'8 + 12 hits its AC of 20');
+  const missed=routeTimberStrike(initialCombatantSnapshot(brute),'chop','foe',{kind:'timber-strike',treeId:id,weaponId:'claw'},theirs,{next:()=>6.5/20});
+  assert.ok(missed.kind==='native'&&timberTrees(missed.result.snapshot.state)[0].tree.hp===30);
+ }
  // Tacky Pine Sap: slow ground until the first fire, which everyone on it carries away.
  {
   const people=[caster('Tacky Pine Sap',2),other('foe',6,10),other('beside',5,9),other('away',9,10)],end=done(play(people,2,{aim:{x:6,y:10}},2,10)),state=end.state as Combatant[],zone=of(state,'caster').temporaryTerrain![0];
@@ -93,6 +136,19 @@ export function ownTextSpellCases(){
   const foe=of(turn.snapshot.state,'foe');
   assert.deepEqual(foe.conditions.map(c=>[c.name,c.conditionSpeedPenaltyFt,c.spellDC]),[['Immobilized',undefined,20],['Escape-bound Speed Penalty',-10,20]]);
   assert.deepEqual(escapeChoices(foe,turn.snapshot.state,()=>99).map(c=>c.dc),[20],'one Escape ends both');
+  // The slower Speed lasts as long as it stays there, and ends however it leaves; coming back is no trap.
+  const held=turn.snapshot,slowed=(c:Combatant)=>c.conditions.some(k=>k.endsOutsideArea),put=(from:typeof held,x:number)=>updateLegacyCombatants(from,s=>s.map(c=>c.id==='foe'?{...c,x}:c));
+  const area=new Set(of(held.state,'caster').temporaryTerrain![0].cells.map(c=>c.x+','+c.y));
+  assert.ok(area.has('9,10')&&!area.has('16,10'));
+  assert.equal(slowed(of(put(held,9).state,'foe')),true,'moving within the area changes nothing');
+  assert.deepEqual(of(put(held,16).state,'foe').conditions.map(c=>c.name),['Immobilized'],'only the slower Speed ends');
+  assert.equal(slowed(of(put(put(held,16),9).state,'foe')),false);
+  assert.equal(slowed(of(updateLegacyCombatants(held,s=>s.map(c=>c.id==='caster'?{...c,temporaryTerrain:undefined}:c)).state,'foe')),false,'the area is gone');
+  // Later saves do not stack it, and a success does not end it.
+  const endTurn=(from:typeof held,who:string,round:number,die:number)=>{const r=executeEndTurn(from,endTurnRequest('end-'+who+round,who),{turnOwnerId:who,round,encounterId:'own',encounterStartSeconds:600,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources:[],darknessZones:[]}} as never,from.revision,{next:()=>(die-.5)/20});assert.equal(r.status,'completed',JSON.stringify(r).slice(0,300));return r.snapshot;};
+  const again=(from:typeof held,die:number)=>endTurn(endTurn(from,'foe',1,10),'caster',2,die);
+  for(const die of [1,20])assert.equal(of(again(held,die).state,'foe').conditions.filter(k=>k.endsOutsideArea).length,1);
+  assert.deepEqual(of(again(held,20).state,'foe').conditions.map(k=>k.name),['Escape-bound Speed Penalty']);
  }
  console.log('Spells read from their own text play.');
 }
