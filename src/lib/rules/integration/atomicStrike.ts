@@ -1,3 +1,4 @@
+import {STRIKE_MARK_SPENT,strikeMarkId,strikeTargetMarks} from './strikeTargetMarks';
 import {activeClassStance,stanceCriticalConditions} from '../../earlyClassFeatures';
 import {swordAndPistolOpening} from './feintAttackEffects';
 import {nextAttackHelp,nextAttackModifiers} from '../combat/nextAttack';
@@ -667,6 +668,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:'Prone'}),id:rider.id,actionId:WOLF_DRAG});
    }
+   const marks=strikeTargetMarks(attacker,target,state);
+   if(marks.length)append(STRIKE_MARK_SPENT,targetId,{ids:marks.map(m=>strikeMarkId(m.condition))});
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
    // A merciful weapon's wielder may give up the specialization effect for the rune's.
    const declined=plan.criticalChoice?.effect==='merciful'&&weaponRuneGrants(weapon,'merciful'),special=critical&&!declined;

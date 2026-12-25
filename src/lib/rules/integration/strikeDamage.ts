@@ -8,6 +8,7 @@ import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
 import {hallowedSpiritDamage} from './eidolonFeatures';
+import {strikeTargetMarks} from './strikeTargetMarks';
 import {archetypePreciseStrike,backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {creatureSizeRank} from '../combat/gridGeometry';
@@ -219,6 +220,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += options.bonusPrecisionDice;
       precisionDmg += formula(`${options.bonusPrecisionDice}d6`).total;
     }
+    for(const m of strikeTargetMarks(attacker,target,combatants)){baseDiceCount+=countFormulaDice(m.formula);precisionDmg+=formula(m.formula).total;}
     precisionDmg+=backstabberPrecision(attacker,weapon,isOffGuard);
     const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
     if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}

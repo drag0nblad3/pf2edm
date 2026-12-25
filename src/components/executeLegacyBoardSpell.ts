@@ -146,7 +146,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     if(selection?.areaAims!==undefined||multiAreaProfile?.multiArea){
       const geometry=boardStrikeGeometry().strike;
-      if(!castChoice||!castPlan?.ok||!geometry||!multiAreaProfile?.multiArea||!selection?.areaAims||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||castPlan.option.psiAmp||selection.deliveryId||selection.weaponId||selection.targetIds||selection.gusting||selection.gustingAfter){
+      if(!castChoice||!castPlan?.ok||!geometry||!multiAreaProfile?.multiArea||!selection?.areaAims||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||selection.deliveryId||selection.weaponId||selection.targetIds||selection.gusting||selection.gustingAfter){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Requires a supported reviewed multi-area selection.'});return;
       }
       const request=compiledMultiAreaSpellRequest('board:multi-area:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selection.areaAims,combatantSnapshot.state,spell,geometry);

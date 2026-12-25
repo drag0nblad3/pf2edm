@@ -12,7 +12,7 @@ import {weaponStrikeProgramRow} from './primitive-spell-weapon-runes.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import {variantAttackRow} from './primitive-spell-variants.mjs';
-import {psiFormRows} from './primitive-spell-psi.mjs';
+import {psiFormRows,psychicCantripRows} from './primitive-spell-psi.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const archive=p=>read(p).trim().split('\n').map(JSON.parse);
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -239,6 +239,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[
   }
   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
  }
+ if(features.size)rows.push(...psychicCantripRows(sources,hash,requireThat,checkProgram));
  return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:[...rows,...compiledRows,...(features.size?psiFormRows([...rows,...compiledRows],features,requireThat,checkProgram):[])].map(row=>sources.get(row.sourceId.split('#')[0]).publication.remaster?row:{...row,legacy:true})};
 }
 const reviews=JSON.parse(read('./primitive-spell-program-reviews.json'));

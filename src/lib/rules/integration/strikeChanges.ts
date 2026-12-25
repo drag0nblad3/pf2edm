@@ -1,3 +1,4 @@
+import {STRIKE_MARK_SPENT,spendStrikeMarks} from './strikeTargetMarks';
 import {spendEsotericWarden} from './priorityClassDefenses';
 import {spendNextAttackHelp} from '../combat/nextAttack';
 import {applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
@@ -408,6 +409,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    return settleCombatConditionGrants(state,change.entityId,[condition],undefined,false,geometry?.nowSeconds);
  }
  if(change.type===FORCED_STEP_EFFECT)return applyPikeForcedStep(state,change);
+ if(change.type===STRIKE_MARK_SPENT)return state.map(c=>c.id===change.entityId?spendStrikeMarks(c,d.ids as string[]):c);
  if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);
  if(change.type==='strike.damage'){
    validateStrikePhysicalDefenseReceipt(state,String(d.attackerId),change.entityId,d.packets as unknown as DamagePacket[],d.damageSource as unknown as DamageSourceContext|undefined);

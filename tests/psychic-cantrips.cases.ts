@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
-import { cast, creature, encounter, hero, tileMap } from './support/castingBoard';
+import { cast, creature, encounter, hero, strike, tileMap } from './support/castingBoard';
 import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
 import { primitiveSpellRow } from '../src/lib/rules/integration/primitiveSpellProfile';
 import { buildCastOptions } from '../src/lib/spellcasting';
@@ -85,6 +85,37 @@ const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
   assert.ok(primitiveSpellRow(option.spell, wave, 2));
   assert.equal(primitiveSpellRow(option.spell, me, 2), undefined);
   assert.equal(primitiveSpellRow(option.spell, { ...wave, className: 'Bard' }, 2), undefined);
+}
+// Telekinetic Rend: two bursts of one kind of damage; the amp deals both, and stuns.
+{
+  const me = psychic('The Distant Grasp'), a = creature({ x: 9 }), b = creature({ id: 'other', x: 13 }), clear = creature({ id: 'clear', x: 9, y: 12 });
+  const aims = [{ x: 9, y: 5 }, { x: 13, y: 5 }];
+  const base = cast([me, a, b, clear], 'Telekinetic Rend', [], { aims, choice: 'slashing', d20: 5 });
+  assert.ok(base.lost('foe') > 0 && base.lost('foe') === base.lost('other'), 'one roll for both bursts');
+  assert.equal(base.lost('clear'), 0);
+  const immune = cast([me, { ...a, immunities: ['slashing'] }, b], 'Telekinetic Rend', [], { aims, choice: 'slashing', d20: 5 });
+  assert.deepEqual([immune.lost('foe'), immune.lost('other') > 0], [0, true]);
+  const amped = cast([me, a, b], 'Telekinetic Rend (Amp)', [], { aims, d20: 1 });
+  assert.ok(amped.at('foe').conditions.some((c) => c.name === 'Stunned' && c.value === 1));
+  assert.equal(amped.lost('foe'), 2 * cast([me, a, b], 'Telekinetic Rend', [], { aims, choice: 'slashing', d20: 1 }).lost('foe'), 'both kinds instead of one');
+  assert.equal(fp(amped.me), 1);
+}
+// Glimpse Weakness waits for the first ally's Strike to hit, and is then gone.
+{
+  const me = psychic('The Infinite Eye'), foe = creature(), ally = hero('Fighter', 4, {}, { id: 'ally', x: 8, y: 5 });
+  const weapon = ally.weapons.find((w) => !w.isRanged)!.id;
+  const plain = strike([me, foe, ally], 'ally', weapon, 'foe', 8).lost('foe');
+  for (const [name, extra] of [['Glimpse Weakness', 3], ['Glimpse Weakness (Amp)', 3]] as const) {
+    const seen = cast([me, foe, ally], name, ['foe']);
+    const miss = strike(seen.state, 'ally', weapon, 'foe', 2);
+    assert.ok(miss.at('foe').conditions.some((c) => c.name === name), 'a miss leaves it');
+    const hit = strike(miss.state.map((c) => (c.id === 'ally' ? { ...c, attacksThisTurn: 0, actionsRemaining: 3 } : c)), 'ally', weapon, 'foe', 8);
+    assert.equal(hit.lost('foe'), plain + extra, name);
+    assert.ok(!hit.at('foe').conditions.some((c) => c.name === name));
+    assert.equal(strike(hit.state.map((c) => (c.id === 'ally' ? { ...c, attacksThisTurn: 0, actionsRemaining: 3 } : c)), 'ally', weapon, 'foe', 8).lost('foe'), plain);
+  }
+  const mine = cast([me, creature({ x: 6 })], 'Glimpse Weakness', ['foe']);
+  assert.ok(strike(mine.state.map((c) => (c.id === 'hero' ? { ...c, actionsRemaining: 3 } : c)), 'hero', me.weapons[0].id, 'foe', 15).at('foe').conditions.some((c) => c.name === 'Glimpse Weakness'), 'the caster is not an ally of their own');
 }
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');

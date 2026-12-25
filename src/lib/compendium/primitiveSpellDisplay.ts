@@ -88,7 +88,7 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
  return actionTargetsRow(spell)&&typeof spell.actions==='number'&&[1,2,3].includes(spell.actions)?spell.actions:undefined;
 }
 function choiceRow(spell:ChoiceSpell){
- return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||r.target==='enemy'&&r.cantrip));
+ return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||(r.target==='enemy'||!!r.multiArea)&&r.cantrip));
 }
 export function allowsPrimitiveSpellEffectChoice(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'spellEffectCounteract' in r&&r.spellEffectCounteract===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
@@ -147,7 +147,7 @@ export function projectOwnedPsiCantrip(spell:SpellEntry,hit:CompendiumSpell,rank
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&isPsiProgram(r));
  if(!row||!Object.hasOwn(row.profiles,String(rank)))return;
  // A plain benefit has no table to show; its program states all of it.
- if((row.target==='ally'||row.target==='self')&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':'singleAlly',rangeFt:row.rangeFt};
+ if(!row.area&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':row.target==='ally'?'singleAlly':'singleEnemy',rangeFt:row.rangeFt};
  const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);
  return projected!==spell&&!projected.manualOnly?projected:undefined;
 }
@@ -216,7 +216,8 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  const textualCone=!!row&&area?.type==='cone'&&'rangeText' in row&&row.rangeText===area.value+'-foot cone'&&row.targetText==='1 or more creatures';
  if(!row||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?(textualCone?!!hit.ar&&(hit.ar.t!==area.type||hit.ar.v!==area.value)||hit.rng!==row.rangeText:hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''))||(hit.tg??'')!==row.targetText:hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText))return spell;
  if(row.areaRecipients==='enemies'&&row.cantrip&&!row.traditions.length&&!ownedGrantedCantrip)return {...spell,manualOnly:true};
- const steps=(row.profiles as Record<string,unknown>)[String(rank)];
+ // The kinds of damage a caster picks between read the same but for their name.
+ const profile=(row.profiles as Record<string,unknown>)[String(rank)],steps=area&&isRecord(profile)&&isRecord(profile.alternatives)?Object.values(profile.alternatives)[0]:profile;
  if(!Array.isArray(steps)||steps.length<2)return spell;
  const max=primitiveTargetMaximum(row,rank);
  if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
@@ -227,7 +228,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const wrapper=steps[1],living=steps.length===2&&isRecord(wrapper)&&wrapper.primitive==='composition.branch'&&isRecord(wrapper.input)&&isRecord(wrapper.input.when)&&
    isRecord(wrapper.input.when.recipient)&&(wrapper.input.when.recipient.trait==='living'||row.areaBreathingOnly===true&&wrapper.input.when.recipient.trait==='breathes'||row.areaUndeadOnly===true&&wrapper.input.when.recipient.trait==='undead-trait')&&Object.keys(wrapper.input.when.recipient).length===1&&Array.isArray(wrapper.input.then)&&wrapper.input.then.length===2&&wrapper.input.otherwise===undefined;
   const branch=living?(wrapper.input as {then:unknown[]}).then[1]:steps[row.areaTerrain?3:2];
-  if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!=='save-degree'||!isRecord(branch.input.branches))return spell;
+  if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!==(row.multiArea&&row.cantrip?'save-degree-'+row.multiArea.keys[0]:'save-degree')||!isRecord(branch.input.branches))return spell;
   for(const degree of degrees){
    const leaves=branch.input.branches[degree];
    if(!Array.isArray(leaves))return spell;
@@ -261,7 +262,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    const types=(branch.input.branches as Record<string,{input?:{types?:string[]}}[]>).failure.find(l=>l.input?.types)?.input?.types;
    if(types?.length!==several.length)return spell;
    spell={...spell,damageFormula:several[0],damageType:types[0],damageComponents:several.map((formula,i)=>({formula,type:types[i]}))};
-  }else if(row.areaRecipients==='enemies'){
+  }else if(row.areaRecipients==='enemies'||row.castChoice){
    const roll=steps[0],leaf=(branch.input.branches.failure as unknown[])[0];
    if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
    spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};

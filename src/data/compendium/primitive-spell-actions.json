@@ -125901,6 +125901,2863 @@
    "skillDiversion": true
   },
   {
+   "sourceId": "spells:yyz029C9eqfY38PT",
+   "sourceFingerprint": "0a9b24de6377bee3bfedb25aa71094a8cc19d16a16dd81d97e9295cc8fc8bd72",
+   "name": "Telekinetic Rend",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "manipulate",
+    "psychic"
+   ],
+   "traditions": [],
+   "targetText": "2 non-overlapping 5-foot bursts",
+   "target": "area",
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "multiArea": {
+    "keys": [
+     "burst-1",
+     "burst-2"
+    ],
+    "overlap": "disjoint",
+    "minimum": 1
+   },
+   "castChoice": {
+    "alternatives": [
+     {
+      "key": "bludgeoning",
+      "sourceLabel": "Bludgeoning"
+     },
+     {
+      "key": "slashing",
+      "sourceLabel": "Slashing"
+     }
+    ]
+   },
+   "profiles": {
+    "1": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "1d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "1d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "2": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "1d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "1d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "3": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "2d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "2d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "4": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "2d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "2d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "5": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "3d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "3d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "6": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "3d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "3d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "7": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "4d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "4d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "8": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "4d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "4d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "9": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "5d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "5d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "10": {
+     "alternatives": {
+      "bludgeoning": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "5d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "slashing": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "5d6",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-1",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-1"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-1",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-1"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree-burst-2",
+        "input": {
+         "kind": "save",
+         "statistic": "fortitude",
+         "actor": "recipient",
+         "basic": true
+        },
+        "recipientGroup": "burst-2"
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree-burst-2",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "slashing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            },
+            "recipientGroup": "burst-2"
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "sourceId": "spells:cNnHV97gPqxJ3Rrr",
+   "sourceFingerprint": "228beb5dbe257ab797e09c5af77aac758f247f675cf988c35c83a10712814010",
+   "name": "Glimpse Weakness",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 0,
+   "cost": 1,
+   "rangeFt": 60,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "psychic"
+   ],
+   "traditions": [],
+   "targetText": "1 creature",
+   "target": "enemy",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 3,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 4,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 5,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 6,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 7,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 8,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 9,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 10,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness",
+       "name": "Glimpse Weakness",
+       "value": 11,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
    "sourceId": "spells:YWrfKetOqDwVFut7",
    "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
    "name": "Oaken Resilience",
@@ -191614,6 +194471,2560 @@
     ]
    },
    "psiText": "The range of guidance increases to 120 feet."
+  },
+  {
+   "sourceId": "spells:yyz029C9eqfY38PT#amp",
+   "sourceFingerprint": "0a9b24de6377bee3bfedb25aa71094a8cc19d16a16dd81d97e9295cc8fc8bd72",
+   "name": "Telekinetic Rend (Amp)",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "manipulate",
+    "psychic"
+   ],
+   "traditions": [],
+   "targetText": "2 non-overlapping 5-foot bursts",
+   "target": "area",
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "multiArea": {
+    "keys": [
+     "burst-1",
+     "burst-2",
+     "burst-3"
+    ],
+    "overlap": "disjoint",
+    "minimum": 1
+   },
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "1d6",
+        "1d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "1d6",
+        "1d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d6",
+        "2d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-3",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-3"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-3",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "2d6",
+        "2d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-3",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-3"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-3",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "3d6",
+        "3d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-3",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-3"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-3",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "3d6",
+        "3d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-3",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-3"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-3",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d6",
+        "4d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-3",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-3"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-3",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "4d6",
+        "4d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-3",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-3"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-3",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d6",
+        "5d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-3",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-3"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-3",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formulas": [
+        "5d6",
+        "5d6"
+       ],
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-1",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-1"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-1",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-1"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-2",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-2"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-2",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-2"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree-burst-3",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": true
+      },
+      "recipientGroup": "burst-3"
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree-burst-3",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "types": [
+            "bludgeoning",
+            "slashing"
+           ],
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          },
+          "recipientGroup": "burst-3"
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "multiAreaRankCounts": {
+    "1": 2,
+    "2": 2,
+    "3": 3,
+    "4": 3,
+    "5": 3,
+    "6": 3,
+    "7": 3,
+    "8": 3,
+    "9": 3,
+    "10": 3
+   },
+   "psiText": "The bursts deal 1d6 bludgeoning damage and 1d6 slashing damage, instead of the usual damage. A creature that critically fails its save is also Stunned. Both types of damage increase by 1d6 instead of just one. Add a third non-overlapping 5-foot burst to the area."
+  },
+  {
+   "sourceId": "spells:cNnHV97gPqxJ3Rrr#amp",
+   "sourceFingerprint": "228beb5dbe257ab797e09c5af77aac758f247f675cf988c35c83a10712814010",
+   "name": "Glimpse Weakness (Amp)",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 0,
+   "cost": 1,
+   "rangeFt": 60,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "psychic"
+   ],
+   "traditions": [],
+   "targetText": "1 creature",
+   "target": "enemy",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 3,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 3,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 4,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 4,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 5,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:glimpse-weakness-amp",
+       "name": "Glimpse Weakness (Amp)",
+       "value": 5,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "psiText": "The additional precision damage is 1d4+1. The additional precision damage increases by 1d4+1."
   }
  ]
 }

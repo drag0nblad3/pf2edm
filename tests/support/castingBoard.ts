@@ -3,9 +3,10 @@ import type { Combatant, CombatEncounterData, GridTile } from '../../src/types/p
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../../src/lib/pf2eBuilderData';
 import { initializeCombatants } from '../../src/lib/combatEngine';
 import { buildCastOptions } from '../../src/lib/spellcasting';
-import { initialCombatantSnapshot, resumeCombatAction } from '../../src/lib/rules/integration/basicCombatActions';
+import type { ActionRequest } from '../../src/lib/rules/core/contracts';
+import { dispatchCombatAction, initialCombatantSnapshot, resumeCombatAction, strikeRequest } from '../../src/lib/rules/integration/basicCombatActions';
 import type { GroundGeometry } from '../../src/lib/rules/integration/groundMovement';
-import { compiledEffectSpellRequest } from '../../src/lib/rules/integration/compiledSpellRequests';
+import { compiledEffectSpellRequest, compiledMultiAreaSpellRequest } from '../../src/lib/rules/integration/compiledSpellRequests';
 import { executeCompiledEffectSpell } from '../../src/lib/rules/integration/atomicSpellEffect';
 
 /** A flat, bright 24 by 24 board on which built characters cast through the engine. */
@@ -33,15 +34,31 @@ export const creature = (over: Partial<Combatant> = {}): Combatant => ({
 export const rolls = (...d20: number[]) => { let i = 0; return { next: () => (d20[Math.min(i++, d20.length - 1)] - 0.5) / 20 }; };
 
 /** Cast an option of the first combatant and return the settled board. */
-export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number } = {}) {
+export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[] } = {}) {
   const caster = state[0], option = buildCastOptions(caster as never).find((x) => x.spell.name === spellName);
   assert.ok(option?.usable, `${spellName} is not offered`);
   const g = geometry(caster.id, o.round).strike!, start = initialCombatantSnapshot(state), actionCost = (o.cost ?? option.spell.actions) as 1 | 2 | 3;
-  const request = compiledEffectSpellRequest('cast:' + spellName, { actorId: caster.id, optionKey: option.key, rank: option.spell.rank, actionCost, ...(o.choice ? { programChoice: o.choice } : {}) }, targetIds.length === 1 ? targetIds[0] : targetIds);
+  const selection = { actorId: caster.id, optionKey: option.key, rank: option.spell.rank, actionCost, ...(o.choice ? { programChoice: o.choice } : {}) };
+  const request = o.aims ? compiledMultiAreaSpellRequest('cast:' + spellName, selection, o.aims, state, option.spell, g) : compiledEffectSpellRequest('cast:' + spellName, selection, targetIds.length === 1 ? targetIds[0] : targetIds);
+  assert.ok(request, `${spellName}: no such placement`);
   const done = executeCompiledEffectSpell(start, request, 0, g, rolls(...[o.d20 ?? 12].flat()), option.spell);
   assert.equal(done.status, 'completed', `${spellName}: ${JSON.stringify((done as { issues?: unknown }).issues ?? done.snapshot.pending)}`);
   const next = done.snapshot.state, me = next.find((c) => c.id === caster.id)!;
   assert.equal(me.actionsRemaining, caster.actionsRemaining - actionCost, spellName + ' cost');
   return { snapshot: done.snapshot, state: next, me, option, at: (id: string) => next.find((c) => c.id === id)!, lost: (id: string) => state.find((c) => c.id === id)!.currentHp - next.find((c) => c.id === id)!.currentHp };
 }
-export { resumeCombatAction };
+
+/** Take any other action to its end. `answer` picks a prompt's choice; otherwise each one is declined. */
+export function act(state: Combatant[], request: ActionRequest, o: { d20?: number | number[]; round?: number; answer?: (choices: readonly { id: string }[]) => string | null } = {}) {
+  const g = geometry(state.find((c) => c.id === request.actorId)!.id, o.round), dice = [o.d20 ?? 12].flat();
+  let done = dispatchCombatAction(initialCombatantSnapshot(state), request, 0, g, rolls(...dice));
+  for (let i = 0; done.snapshot.pending && i < 20; i++) {
+    const pending = done.snapshot.pending, choiceId = o.answer?.(pending.choices) ?? null;
+    done = resumeCombatAction(done.snapshot, { id: 'answer:' + i, transactionId: request.id, windowId: pending.windowId, choiceId }, done.snapshot.revision, g, rolls(...dice));
+  }
+  const result = (done.route as { result?: { status: string; issues?: unknown } }).result;
+  assert.equal(result?.status, 'completed', `${request.actionId}: ${JSON.stringify(result?.issues)}`);
+  const next = done.snapshot.state, at = (id: string) => next.find((c) => c.id === id)!;
+  return { snapshot: done.snapshot, state: next, me: at(request.actorId), at, lost: (id: string) => state.find((c) => c.id === id)!.currentHp - at(id).currentHp };
+}
+export const strike = (state: Combatant[], actorId: string, weaponId: string, targetId: string, d20 = 12) => act(state, strikeRequest('strike:' + actorId, actorId, targetId, weaponId), { d20 });

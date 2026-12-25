@@ -46,6 +46,43 @@ const FORMS=[
    for(const [d,m] of [['success',1],['criticalSuccess',2]])b[d]=[packets([{formula:2*r+1+'d4',type:'piercing'}],m,bypass?{bypass:{type:'piercing',value:bypass}}:{})];})})},
  {spell:'Guidance',form:'Psi',mind:'The Infinite Eye',says:['The range of guidance increases to 120 feet'],row:()=>({rangeFt:120})},
 ];
+const mark=(name,value)=>[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:'+name.toLowerCase().replace(/[()]/g,'').replace(/ /g,'-'),name,value,duration:{value:10,unit:'round'}}}];
+/** Bursts that never overlap: one roll of damage, and a save for each creature in them. */
+const bursts=(keys,formulas,types,statistic,criticalFailure=[])=>[{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',...(formulas.length>1?{formulas}:{formula:formulas[0]}),rollPolicy:'shared-action'}},
+ ...keys.flatMap(k=>[{primitive:'check.roll',result:'save-degree-'+k,input:{kind:'save',statistic,actor:'recipient',basic:true},recipientGroup:k},
+  {primitive:'composition.branch',input:{on:'save-degree-'+k,branches:Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([degree,multiplier])=>[degree,multiplier?[
+   {primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',...(types.length>1?{types}:{type:types[0]}),multiplier,valueBinding:'prior-shared-roll'},recipientGroup:k},
+   ...(multiplier===2?criticalFailure.map(leaf=>({...structuredClone(leaf),recipientGroup:k})):[])]:[]]))}}])];
+const REND=['burst-1','burst-2','burst-3'],rendDice=r=>1+Math.floor((r-1)/2)+'d6';
+const stunned={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:dfCMdR4wnpbYNTix',name:'Stunned',value:1}};
+/** Cantrips only psychics have: the spell itself, and what of its text the program was read from. */
+const UNIQUE=[
+ {spell:'Telekinetic Rend',says:['your choice of 1d6 bludgeoning or 1d6 slashing damage to all creatures in the area, with a basic Fortitude save','takes damage only once','The damage increases by 1d6'],
+  row:()=>({target:'area',area:{type:'burst',value:5},multiArea:{keys:REND.slice(0,2),overlap:'disjoint',minimum:1},castChoice:{alternatives:[{key:'bludgeoning',sourceLabel:'Bludgeoning'},{key:'slashing',sourceLabel:'Slashing'}]},
+   profiles:ranks(r=>({alternatives:Object.fromEntries(['bludgeoning','slashing'].map(type=>[type,bursts(REND.slice(0,2),[rendDice(r)],[type],'fortitude')]))}))})},
+ {spell:'Glimpse Weakness',says:["The first ally that hits the target with a successful Strike deals additional precision damage equal to 1 + this spell's rank, and then the spell ends"],
+  row:()=>({target:'enemy',profiles:ranks(r=>mark('Glimpse Weakness',1+r))})},
+];
+FORMS.push(
+ {spell:'Telekinetic Rend',form:'Amp',mind:'The Distant Grasp',says:['The bursts deal 1d6 bludgeoning damage and 1d6 slashing damage, instead of the usual damage. A creature that critically fails its save is also Stunned','Both types of damage increase by 1d6 instead of just one. Add a third non-overlapping 5-foot burst to the area'],
+  row:()=>({multiArea:{keys:REND,overlap:'disjoint',minimum:1},multiAreaRankCounts:Object.fromEntries(Array.from({length:10},(_,i)=>[String(i+1),i+1>=3?3:2])),castChoice:undefined,
+   profiles:ranks(r=>bursts(r>=3?REND:REND.slice(0,2),[rendDice(r),rendDice(r)],['bludgeoning','slashing'],'fortitude',[stunned]))})},
+ {spell:'Glimpse Weakness',form:'Amp',mind:'The Infinite Eye',says:['The additional precision damage is 1d4+1','The additional precision damage increases by 1d4+1'],
+  row:()=>({profiles:ranks(r=>mark('Glimpse Weakness (Amp)',1+Math.floor((r-1)/2)))})},
+);
+/** Rows for the cantrips only a psychic can learn. */
+export function psychicCantripRows(sources,hash,requireThat,checkProgram){
+ const byName=new Map([...sources.values()].filter(s=>s.type==='spell').map(s=>[s.name,s]));
+ return UNIQUE.map(({spell,says,row:change})=>{
+  const s=byName.get(spell),sys=s?.system,traits=sys?.traits.value??[];
+  requireThat(s&&s.publication.remaster&&traits.includes('psychic')&&traits.includes('cantrip')&&sys.traits.traditions.length===0,'No psychic cantrip '+spell);
+  const text=clean(sys.description.value);
+  requireThat(says.every(t=>text.includes(t)),'Uncorroborated psychic cantrip '+spell);
+  const row={sourceId:s.id,sourceFingerprint:hash(s),name:spell,publication:s.publication.title,baseRank:0,cost:Number(sys.time.value),rangeFt:Number.parseInt(sys.range.value),cantrip:true,focus:false,traits,traditions:[],targetText:sys.target.value,...change()};
+  for(const [rank,steps] of Object.entries(row.profiles))for(const p of steps.alternatives?Object.values(steps.alternatives):[steps])checkProgram(p,row.sourceId,rank);
+  return row;
+ });
+}
 /** Rows for every form whose ordinary program is `rows`' own. */
 export function psiFormRows(rows,features,requireThat,checkProgram){
  return FORMS.map(({spell,form,mind,says,row:change})=>{
@@ -54,7 +91,7 @@ export function psiFormRows(rows,features,requireThat,checkProgram){
   const text=clean(feature.system.description.value);
   requireThat(text.includes(' '+spell+' ')&&says.every(s=>text.includes(s)),'Uncorroborated psi form '+spell+' ('+form+')');
   const row={...structuredClone(base),...change(base),sourceId:base.sourceId+'#'+form.toLowerCase(),name:spell+' ('+form+')',psiText:says.map(s=>s.replace(/\.$/,'')+'.').join(' ')};
-  if(row.manualFollowups===undefined)delete row.manualFollowups;
+  for(const key of Object.keys(row))if(row[key]===undefined)delete row[key];
   for(const [rank,steps] of Object.entries(row.profiles))for(const s of steps.alternatives?Object.values(steps.alternatives):[steps])checkProgram(s,row.sourceId,rank);
   return row;
  });
