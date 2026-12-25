@@ -60,6 +60,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", target: 'self', traits: ['auditory', 'commander', 'concentrate', 'emotion', 'mental'] },
   // Kineticist (#1140)
   { id: 'feats:XJCsa3UbQtsKcqve', name: 'Thermal Nimbus', target: 'self', traits: ['fire', 'impulse', 'kineticist', 'primal', 'stance'] },
+  { id: 'feats:mHvkBdBN4gs6CH1g', name: 'Ravel of Thorns', target: 'self', traits: ['impulse', 'kineticist', 'plant', 'primal', 'stance', 'wood'] },
   { id: 'feats:cZa6br5C3Iyzqqi9', name: 'Hardwood Armor', target: 'self', traits: ['impulse', 'kineticist', 'primal', 'wood'] },
   { id: 'feats:cZa6br5C3Iyzqqi9:dismiss', feat: 'feats:cZa6br5C3Iyzqqi9', name: 'Dismiss Hardwood Armor', target: 'self', traits: ['concentrate'] },
   // Other books: alchemist, animist, commander, exemplar, gunslinger, inventor, rogue

@@ -17,6 +17,8 @@ import { FATIGUE_WARNING_MINUTES, formatClock, formatDuration, isFatiguedFromAwa
 import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
 import { assuranceResult,canUseVasodilation,unusualTreatmentChoices } from '../lib/rules/exploration/medicineFeats';
 import { slotSummary } from '../lib/spellcasting';
+import { canEatFruit, ripeFruitOwner } from '../lib/campaigns/familiarRecoveryActions';
+import { fruitDice } from '../lib/ancestryDailyFruit';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import {SlotReplacementPanel} from './SlotReplacementPanel';
 import {slotReplacementRule} from '../lib/rules/spellcasting/preparedSlotReplacement';
@@ -25,7 +27,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSlotReplacement, handleAnimistRefocus,handleCommanderDrill } = context;
+  const { handleLeshyFruit, party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSlotReplacement, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
   const [armoredSleepIds,setArmoredSleepIds]=useState<string[]>([]);
   const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
@@ -121,6 +123,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               const hp = partyHp[pc.id] ?? pc.maxHp;
               const master=eligible.find(p=>p.id===pc.id);
               const live=master&&projectCompanionVitality(master,partyCompanionHp[pc.id]);
+              const fruitOwner=ripeFruitOwner(eligible,partyDaily);
               const restorativeDice=live?restorativeFamiliarDice(live,partyDaily[pc.id]):0;
               const medicDice=live?familiarMedicDice(live,partyDaily[pc.id]):0;
               if(partyConditions[pc.id]?.some(c=>c.name==='Dead'))return <div key={pc.id} className="text-xs text-red-400">{pc.name} — Dead</div>;
@@ -174,6 +177,10 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                   {medicDice>0&&<button type="button" onClick={()=>handleRestorativeFamiliar(pc.id,true)}
                     className="w-full py-2 rounded bg-[#62C38E]/15 text-[#62C38E] font-medium">
                     Familiar Medic · Heal ({medicDice}d8 HP, once daily)
+                  </button>}
+                  {master&&fruitOwner&&canEatFruit(master,hp)&&<button type="button" onClick={()=>handleLeshyFruit(pc.id)}
+                    className="w-full py-2 rounded bg-[#62C38E]/15 text-[#62C38E] font-medium">
+                    Eat {fruitOwner.id===pc.id?'your':fruitOwner.name+'’s'} fruit ({fruitDice(fruitOwner.level)}d8 HP, once daily)
                   </button>}
                   {restorativeDice>0&&<button type="button" onClick={()=>handleRestorativeFamiliar(pc.id)}
                     className="w-full py-2 rounded bg-[#62C38E]/15 text-[#62C38E] font-medium">

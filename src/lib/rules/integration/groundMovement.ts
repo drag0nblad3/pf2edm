@@ -8,7 +8,7 @@ import {derivedSpeedFraction} from '../combat/derivedSpeeds';
 import {timedConsumableSwimEqualsLand} from './timedConsumableEffects';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {roundUseIssue} from './abilityResources';
-import {hasMovementTerrain,combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+import {hasMovementTerrain,hasCombatTerrain,combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {routeMeetsBalanceSurface} from './terrainBalance';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn,reviewedSwimSpeed} from '../combat/waterMovement';
@@ -98,7 +98,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   // A path with any actual ground consequence must not fall through to
   // the old board placement (which only checked its final tile).
   const points=(jumping?[cell.path[0],cell.path.at(-1)!]:cell.path).map(key=>{const [x,y]=key.split(',').map(Number);return {x,y,zFt:getTileElevationFt(x,y,tileMap)};});
-  const zones=state.some(a=>a.temporaryTerrain?.length)?combatTerrainRoster(state,encounter):[];
+  const zones=hasCombatTerrain(state)?combatTerrainRoster(state,encounter):[];
   const terrainContact=contactsGroundDuringMove(actor,mode)&&zones.length>0&&points.slice(1).some((to,i)=>planTemporaryTerrainDamage(zones,encounter,tileMap,{kind:'movement-entry',previous:{...actor,...points[i]},actor:{...actor,...to}}).length>0);
   const terrainCost=contactsGroundDuringMove(actor,mode)&&zones.some(z=>z.difficult);
   // Balance surfaces (Grease) are settled only by the native square-by-square resolver; a jump landing is not modeled yet.
