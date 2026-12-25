@@ -196708,6 +196708,231 @@
    ]
   },
   {
+   "sourceId": "spells:D442XMADp01qJ7Cs",
+   "sourceFingerprint": "e892869081384e6211c8b9b7ebaa0d020f4c285b35386a3ba99fa3b21d235e4e",
+   "name": "Mindlink",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "mental"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "ally",
+   "targetText": "1 willing creature",
+   "delivery": true,
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.communicate",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ]
+   },
+   "rangeText": "touch"
+  },
+  {
+   "sourceId": "spells:qTr2oCgIXl703Whb",
+   "sourceFingerprint": "6914793ab4ca8cc6e5e5b35e8d09590a725085a9b0ac4d6af341066d9e255879",
+   "name": "Thoughtful Gift",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 1,
+   "cost": 1,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "manipulate",
+    "teleportation"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "target": "ally",
+   "targetText": "1 willing creature",
+   "delivery": true,
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 0.1
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 0.1
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 0.1
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 0.1
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 1
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 1
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 1
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 1
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 1
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.send-held-item",
+      "input": {
+       "recipient": "recipient",
+       "maxBulk": 1
+      }
+     }
+    ]
+   },
+   "farther": {
+    "rank": 3,
+    "rangeFt": 500
+   }
+  },
+  {
    "sourceId": "spells:WPu3UE3kTXSLqO40",
    "sourceFingerprint": "7a4ca9171ac9d3466579878b99aa09ad9065381717a10dd622507b8bf0b02eb6",
    "name": "Spiritual Armament",

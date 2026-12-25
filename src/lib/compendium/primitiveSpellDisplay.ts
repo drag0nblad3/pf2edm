@@ -9,7 +9,7 @@ import {projectConditionTiming} from './primitiveConditionTiming';
 import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
-import {primitiveProgramChoices,primitiveRankTargetMaximum} from '../rules/core/primitiveSpellProgramChoice.mjs';
+import {primitiveProgramChoices,primitiveRankTargetMaximum,deliveryRangeFt} from '../rules/core/primitiveSpellProgramChoice.mjs';
 import programs from '../../data/compendium/primitive-spell-actions.json';
 import {atCost} from './actionCasts';
 import {psiFormOf,psiCantripName,isPsiProgram} from './psiForms';
@@ -206,7 +206,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
  }
 
- if(direct?.linkedCondition&&!direct.focus&&direct.cantrip===!!spell.isCantrip&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===direct.rangeFt+' feet'&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&Array.isArray(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,healFormula:undefined,conditionApplied:undefined,targetCount:undefined};
+ if((direct?.linkedCondition||direct?.delivery)&&!direct.focus&&direct.cantrip===!!spell.isCantrip&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&Array.isArray(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:deliveryRangeFt(direct,rank),healFormula:undefined,conditionApplied:undefined,targetCount:undefined};
  if(direct&&choiceRow(spell)===direct&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&primitiveProgramChoices(direct,rank)){
   const max=primitiveRankTargetMaximum(direct,rank);
   if(max)return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,...(max>1?{targetCount:{min:1,max}}:{targetCount:undefined})};

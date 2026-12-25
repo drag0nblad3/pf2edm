@@ -1,3 +1,5 @@
+import {canReceiveItem,sendableItems,sendsItem} from '../lib/rules/integration/thoughtfulGift';
+import {ownsCoreFinishFeat} from '../lib/rules/integration/classFeatsL4CoreFinish';
 import {benefitsCaster,tetheredCreature} from '../lib/rules/integration/astralTether';
 import {warpedCaster} from '../lib/rules/integration/warpSpace';
 import type {NumericModifier} from '../lib/rules/resolution/modifiers';
@@ -73,7 +75,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"|"setBoardChoice"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>;recastSpell:(spell:SpellEntry,cost:1|2|3,target?:Combatant|null,tile?:{x:number;y:number}|null,selection?:CastPicksSelection)=>void};
 /** Player picks gathered before the cast is dispatched (asked one at a time). */
-export type CastPicks={mentalBalm?:MentalBalmChoice;tether?:boolean;grantedMove?:GrantedMove|null;illusionAt?:{x:number;y:number};divert?:boolean;bonusType?:string;shapeCreature?:string;graspFeet?:number;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
+export type CastPicks={mentalBalm?:MentalBalmChoice;thoughtform?:boolean;tether?:boolean;sendItem?:string;grantedMove?:GrantedMove|null;illusionAt?:{x:number;y:number};divert?:boolean;bonusType?:string;shapeCreature?:string;graspFeet?:number;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
 type CastPicksSelection=Parameters<typeof executeLegacyBoardSpell>[5];
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
@@ -107,6 +109,8 @@ export function executeLegacyBoardSpell(ports:Ports,
     // Warp Space measures from the square picked before targeting.
     const aimer=warpedCaster(activeCombatant,castChoice?.warpFrom,tileMap);
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
+    // Thoughtform Summoning: the player calls the creature itself or a psychic construct of it.
+    if(spell.summonSubtype&&ownsCoreFinishFeat(activeCombatant,'thoughtformSummoning')&&picks.thoughtform===undefined){ask('Thoughtform Summoning',[{label:'Summon the creature',value:false},{label:'Create a psychic construct of it (resists physical damage, passes through enemies, weak to force and mental)',value:true}],thoughtform=>({thoughtform}));return;}
     if(selection?.counteractGroupId!==undefined&&(!paidAuraReview(spell)||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||selection.gusting||selection.gustingAfter||selection.areaAims||selection.areaExcludedIds||selection.deliveryId||selection.weaponId||selection.targetIds||selection.lingering))return;
     if(selection?.gusting){
       const geometry=boardStrikeGeometry().strike;
@@ -431,7 +435,15 @@ export function executeLegacyBoardSpell(ports:Ports,
       const tied=pictured&&castPlan.option.psiAmp&&benefitsCaster(primitiveProfile.steps)?tetheredCreature(combatantSnapshot.state,activeCombatant.id):undefined;
       if(tied&&picks.tether===undefined){ask('Astral Tether',[{label:activeCombatant.name+' gains the benefit',value:false},{label:tied.name+' gains it instead',value:true}],tether=>({tether}));return;}
       const passed=tied&&picks.tether?{...pictured!,choices:{...pictured!.choices,tether:true}}:pictured;
-      const directed=passed&&picks.grantedMove?{...passed,choices:{...passed.choices,grantedMove:{...picks.grantedMove}}}:passed;
+      // Thoughtful Gift: the player picks which held object goes.
+      const sending=!!passed&&sendsItem(primitiveProfile.steps);
+      if(sending&&!picks.sendItem){
+       const maxBulk=primitiveProfile.rank>=5?1:.1,items=sendableItems(activeCombatant,maxBulk);
+       if(!items.length||!primitiveTarget||!canReceiveItem(primitiveTarget)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:items.length?'The target must be another awake, willing character.':'Hold an object of light or negligible Bulk to send first.'});return;}
+       ask(spell.name,items.map(i=>({label:i.name,value:i.id})),sendItem=>({sendItem}));return;
+      }
+      const sent=sending?{...passed!,choices:{...passed!.choices,sendItem:picks.sendItem!}}:passed;
+      const directed=sent&&picks.grantedMove?{...sent,choices:{...sent.choices,grantedMove:{...picks.grantedMove}}}:sent;
       const devoted=directed&&picks.devotionFeat?{...directed,choices:{...directed.choices,devotionFeat:picks.devotionFeat}}:directed;
       const snowed=devoted&&snowOn(devoted);
       if(devoted&&!snowed)return;
@@ -591,7 +603,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(['sure strike','true strike'].includes(lowerSpellName))setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,[{name:'Sure Strike Immunity',durationRounds:100}]));
     const spellColors = vfxColorForDamageType(spell.damageType);
 
-    if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile))return;
+    if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,picks.thoughtform===true))return;
 
     if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency:Math.max(potency,channelersStanceHealingBonus(activeCombatant,spell,spell.rank)),damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
 

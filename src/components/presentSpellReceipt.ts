@@ -1,6 +1,6 @@
 import {SELF_CONDITION_CHANGE} from '../lib/rules/integration/selfConditionSpell';
 import {SPELLSHAPE_RIDER} from '../lib/rules/integration/spellshapeRiders';
-import {FLANKING_ILLUSION_CHANGE,MAGIC_SENSE_CHANGE,COMMUNICATE_CHANGE} from '../lib/rules/integration/nativePsychicLeaves';
+import {SEND_ITEM_CHANGE,FLANKING_ILLUSION_CHANGE,MAGIC_SENSE_CHANGE,COMMUNICATE_CHANGE} from '../lib/rules/integration/nativePsychicLeaves';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess,FloatingText} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import {degreeLabel} from '../lib/pf2eRules';
@@ -27,7 +27,8 @@ function psychicWords(receipt:RuleSnapshot<Combatant[]>['receipts'][number],acto
  return [...(placed?['an illusion ready to flank for one melee attack']:[]),
   ...(skill?['Create a Diversion '+Number(skill.data.total)+' vs DC '+Number(skill.data.dc)+': '+(missed?(target?.name??'the target')+' disbelieves the figment':'the caster is Hidden from '+(target?.name??'the target'))]:[]),
   ...(sense?[found.length?'magic found: '+found.map(f=>(actors.find(a=>a.id===f.id)?.name??'a creature')+' ('+f.magic.map(m=>MAGIC[m]).join(' and ')+')').join(', ')+(bonus?'; +'+bonus+' to saves against their magic for '+Number(sense.data.rounds)+' rounds':''):'no magic found on enemies within 30 feet']:[]),
-  ...(receipt.changes.some(c=>c.type===COMMUNICATE_CHANGE)?['the message arrives']:[])];
+  ...(receipt.changes.some(c=>c.type===COMMUNICATE_CHANGE)?['the message arrives']:[]),
+  ...(receipt.changes.some(c=>c.type===SEND_ITEM_CHANGE)?['the object arrives']:[])];
 }
 /** Presentation consumes committed receipts only. It never settles or pays for a cast. */
 export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor:Combatant,actors:Combatant[],ports:SpellReceiptPorts):boolean{

@@ -48,6 +48,10 @@ export interface Program {
   lightCounteraction?: string;
   /** A benefit that ties its recipient to one other creature. */
   linkedCondition?: boolean;
+  /** Words or one held object for another willing creature. */
+  delivery?: boolean;
+  /** From this rank the spell reaches farther. */
+  farther?: {rank:number;rangeFt:number};
   linkedRecipient?: string;
   livingRecipientOnly?: boolean;
   manualAreaSaves?: boolean;

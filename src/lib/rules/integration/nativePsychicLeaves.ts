@@ -9,11 +9,12 @@ import {FLANKING_ILLUSION,DISBELIEVES_FIGMENT,disbelieves} from '../combat/flank
 import {creatureDistanceFt,footprintFits,footprintsOverlap,getTileElevationFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {magicUpon} from '../combat/magicPresence';
+import {sendHeldItem} from './thoughtfulGift';
 import {validateSpellPoint} from './spellTargeting';
 
 /** What a psychic's Figment, Detect Magic and Message do that no other spell does. */
 export const FLANKING_ILLUSION_LEAF='effect.flanking-illusion',MAGIC_SENSE_LEAF='effect.magic-sense',COMMUNICATE_LEAF='effect.communicate';
-export const FLANKING_ILLUSION_CHANGE='primitive.native-flanking-illusion',MAGIC_SENSE_CHANGE='primitive.native-magic-sense',COMMUNICATE_CHANGE='primitive.native-communicate';
+export const FLANKING_ILLUSION_CHANGE='primitive.native-flanking-illusion',MAGIC_SENSE_CHANGE='primitive.native-magic-sense',COMMUNICATE_CHANGE='primitive.native-communicate',SEND_ITEM_CHANGE='primitive.native-send-item';
 type Native={contract:PrimitiveNativeContract<Combatant[],object>;mutate:MutationPort<Combatant[]>};
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid psychic effect');return v;};
@@ -89,3 +90,8 @@ export const nativeMagicSense=(lookup:(id:string)=>ActionDefinition|undefined,g:
  });
 /** Words or thoughts reach the target: nothing on the board changes. */
 export const nativeCommunicate=(lookup:(id:string)=>ActionDefinition|undefined):Native=>leaf(lookup,COMMUNICATE_CHANGE,'target',d=>exact(d,['recipient'])&&d.recipient==='recipient',()=>{},()=>({}),state=>[...state]);
+/** The object the player chose leaves the caster's hand for the target's. */
+export const nativeSendItem=(lookup:(id:string)=>ActionDefinition|undefined,itemId:string|undefined):Native=>leaf(lookup,SEND_ITEM_CHANGE,'target',d=>exact(d,['recipient','maxBulk'])&&d.recipient==='recipient'&&[.1,1].includes(Number(d.maxBulk)),
+ (state,v)=>{sendHeldItem(state,v.action.context.actorId,v.targetId!,itemId??'',Number(v.effect.data.maxBulk));},
+ (_state,v)=>({itemId:itemId!,maxBulk:Number(v.effect.data.maxBulk)}),
+ (state,casterId,targetId,d)=>sendHeldItem(state,casterId,targetId,String(d.itemId),Number(d.maxBulk)));

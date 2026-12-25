@@ -1,3 +1,4 @@
+import {SEND_ITEM_LEAF} from './thoughtfulGift';
 import {tetheredCreature} from './astralTether';
 import {warpedCaster,warpedState,type WarpPoint} from './warpSpace';
 import {isOffGuardAgainst} from '../combat/defensiveGeometry';
@@ -45,7 +46,7 @@ import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {maneuverDefenseDC} from '../combat/statistics';
 import {isRecord} from '../core/predicates';
 import {itemActivationTraits} from '../spellcasting/itemSpellActivation';
-import {FLANKING_ILLUSION_LEAF,FLANKING_ILLUSION_CHANGE,MAGIC_SENSE_LEAF,MAGIC_SENSE_CHANGE,COMMUNICATE_LEAF,COMMUNICATE_CHANGE,nativeFlankingIllusion,nativeMagicSense,nativeCommunicate,disbeliefMark,alreadyDisbelieves,type IllusionChoice} from './nativePsychicLeaves';
+import {FLANKING_ILLUSION_LEAF,FLANKING_ILLUSION_CHANGE,MAGIC_SENSE_LEAF,MAGIC_SENSE_CHANGE,COMMUNICATE_LEAF,COMMUNICATE_CHANGE,SEND_ITEM_CHANGE,nativeSendItem,nativeFlankingIllusion,nativeMagicSense,nativeCommunicate,disbeliefMark,alreadyDisbelieves,type IllusionChoice} from './nativePsychicLeaves';
 import {repeatCastId,SUSTAINED_REPEAT_CHANGE,applySustainedRepeat,heldRepeatTarget,sustainedRepeatChange} from './sustainedRepeat';
 import {wieldedDamageTypes} from './weaponStrikeProgram';
 import {itemSpellAttack,itemSpellDC} from './itemSpellStatistics';
@@ -152,7 +153,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
   const foe=state.find(a=>a.id===profile.chosenFoeId);
   if(!foe||foe.defeated||(foe.side==='enemy')===(caster.side==='enemy')||!validateSpellPoint(caster,foe,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Choose an enemy in range';
  }
- if(profile.row.linkedCondition&&profile.row.targetText==='1 ally and 1 enemy'&&target.id===caster.id)return 'Requires an ally other than the caster';
+ if((profile.row.delivery||profile.row.linkedCondition&&profile.row.targetText==='1 ally and 1 enemy')&&target.id===caster.id)return 'Requires an ally other than the caster';
  if(profile.linkedRecipient&&primitiveLinkedRecipient(state,caster.id,profile)?.id!==target.id)return 'Requires owned linked recipient';
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
  if('weaponEcho' in profile.row&&profile.row.weaponEcho===true&&!spell.sustainedRepeat){const types=wieldedDamageTypes(caster);if(!types.length||profile.programChoice!=='spirit'&&!types.includes(profile.programChoice!))return 'You have no weapon of that damage type';}
@@ -196,7 +197,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(saveType&&!g.outcomeWindows&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true,spell:true}))return 'Save response needs reaction windows';
 }
 /** The compiled ActionResolver owns payment and publication. */
-export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0,chosen:{bonusType?:string;aim?:{x:number;y:number};grantedMove?:GrantedMove;illusion?:IllusionChoice;warpFrom?:WarpPoint;tether?:boolean}={}){
+export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0,chosen:{bonusType?:string;aim?:{x:number;y:number};grantedMove?:GrantedMove;illusion?:IllusionChoice;warpFrom?:WarpPoint;tether?:boolean;sendItem?:string}={}){
  const {row,rank,steps}=profile,spell=plan.spell;
  const statistic=spell.itemActivation?undefined:ownedSpellStatistic(owner,plan);
  const castDC=spell.itemActivation?itemSpellDC(spell,owner,row.target==='enemy'||!!profile.area&&!profile.vitality):statistic?.spellDC!==undefined?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
@@ -323,10 +324,11 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  // The transaction that casts it names this casting of the figment, for whoever disbelieves it.
  const figment=(v:{action:{context:{targetIds:readonly string[];instance?:{rootId:string}}}})=>repeatCastId(spell,v.action.context.instance!.rootId,v.action.context.targetIds[0]);
  let castId='';
- const illusion=nativeFlankingIllusion(lookup,g,profile.rangeFt,chosen.illusion,()=>castId),sense=nativeMagicSense(lookup,g,tethered),words=nativeCommunicate(lookup);
+ const illusion=nativeFlankingIllusion(lookup,g,profile.rangeFt,chosen.illusion,()=>castId),sense=nativeMagicSense(lookup,g,tethered),words=nativeCommunicate(lookup),sending=nativeSendItem(lookup,chosen.sendItem);
  native.register(FLANKING_ILLUSION_LEAF,{...illusion.contract,handler:{...illusion.contract.handler,begin(state,v,random){castId=figment(v);return illusion.contract.handler.begin(state,v,random);}}});
  native.register(MAGIC_SENSE_LEAF,sense.contract);
  native.register(COMMUNICATE_LEAF,words.contract);
+ native.register(SEND_ITEM_LEAF,sending.contract);
  const diverts=chosen.illusion?.divert!==false;
  const diversion=visualDiversionBinding(2,profile.row.rangeFt,(id,actor,target,degree)=>degree==='failure'||degree==='criticalFailure'?{id,type:'ancestry.condition',entityId:target.id,source:{id:row.sourceId,kind:'spell',name:row.name},data:{condition:JSON.parse(JSON.stringify(disbeliefMark(actor.id,castId)))}}:undefined);
  native.register('check.skill-diversion',{maxPlanOccurrences:1,bind(op){return 'skillDiversion' in row&&row.skillDiversion===true&&op.scope==='action'&&op.data.mode==='visual'&&op.data.circumstanceBonus===2?{ok:true,data:op.data}:{ok:false,reason:'Requires reviewed illusion diversion'};},handler:{type:'primitive.native-skill-diversion',
@@ -429,6 +431,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case FLANKING_ILLUSION_CHANGE:return illusion.mutate(state,change);
    case MAGIC_SENSE_CHANGE:return sense.mutate(state,change);
    case COMMUNICATE_CHANGE:return words.mutate(state,change);
+   case SEND_ITEM_CHANGE:return sending.mutate(state,change);
    case GRANTED_MOVE_CHANGE:return grantedMove.mutate(state,change);
    case NATIVE_MANEUVER_CHANGE:return spellManeuver.mutate(state,change);
    case NATIVE_LODGED_PROJECTILE_CHANGE:return lodgedProjectile.mutate(state,change);
