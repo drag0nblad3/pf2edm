@@ -18,6 +18,7 @@ import {primitiveCastChoices,namesPrimitiveFoe,requiresPrimitiveCastChoice,requi
 import { extendsBoost } from '../lib/rules/integration/spellshapes';
 import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {eligibleSpellstrike} from '../lib/playerRules';
+import {reactionSpellOf} from '../lib/compendium/reactionSpells';
 import { heightenSpell, slotSummary } from '../lib/spellcasting';
 import {availableCastCosts} from '../lib/rules/integration/spellCastVariants';
 import { CombatActionFilter, PinButton } from './CombatActionFilter';
@@ -180,6 +181,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                       </div>
                                     ) : stowedSource ? (
                                       <button type="button" disabled={!canPay(activeCombatant,1)||!changeOrdinaryHeldItem(activeCombatant,stowedSource.id,true)} className="px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold whitespace-nowrap shrink-0 border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35 cursor-pointer" onClick={()=>dispatchEquipment(activeCombatant,'basic:draw',{kind:'item',itemId:stowedSource.id})}>Draw 1◆</button>
+                                    ) : reactionSpellOf(sp.publishedSpellSourceId) ? (
+                                      <span className="px-2 py-1.5 text-[10px] text-[#E5B85C] whitespace-nowrap shrink-0" title="The game asks you when its trigger happens">Reaction ↺</span>
                                     ) : (
                                       <button
                                         type="button"

@@ -392,6 +392,8 @@ export interface ConditionInstance {
   interactRecovery?: 'self'|'self-athletics';
   /** Persistent damage that ignores its target's resistance to its type. */
   ignoresResistance?: true;
+  /** Persistent damage from an effect a reaction protects against: that resistance to it. */
+  persistentResistance?: number;
   /** Source-reviewed increase to Clumsy, independent of ordinary maximum-value grants. */
   conditionValueMode?: 'additive';
   /** Reviewed source-owned expiry when the source uses a hostile action against this recipient (optionally its allies). */

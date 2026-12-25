@@ -262,6 +262,11 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
    d.wears&&(d.wears.on==='hit'?'Each hit by a '+list(d.wears.damageTypes,'or')+' attack':'Each time it takes damage it resists or is weak to because of the spell, that')+' takes '+spanText(d.wears.seconds)+' off its time',
    ...(r.choices?.length?['Choose one',...r.choices.map((c:Data)=>'• '+(c.label??c.key)+': '+grantLines(c.grants).join('; '))]:[])];
  },
+ 'spell.reaction':(d,rank)=>{
+  const r=atRank(d.ranks,rank);
+  return ['Rank '+r.rank+' · '+(d.target==='self'?'yourself':'yourself or 1 ally within '+d.rangeFt+' ft'),'When '+(d.strike?'a Strike':'an attack or effect')+' would deal '+(d.damageTypes?list(d.damageTypes,'or')+' ':'')+'damage to '+(d.target==='self'?'you':'the target'),
+   'Resistance '+r.value+(d.plusStrength?' + your Strength modifier':'')+' to '+(d.chooses?'one of '+list(d.resists,'or'):d.resists[0]==='all'?'all damage':list(d.resists))+(d.exceptMaterials?' (except '+list(d.exceptMaterials)+')':'')+(d.lasting?' until the target’s next turn starts':' against it')+(d.initialOnly?', but not to its persistent damage':'')];
+ },
  'spell.aura':(d,rank)=>{
   const r=atRank(d.ranks,rank);
   return ['Rank '+r.rank+' · aura '+d.radiusFt+' ft · '+(d.sustained?'sustained up to ':'')+spanText(d.seconds),upper(d.affects)+' in it: '+grantLines(r.grants).join('; ')+(d.save?', unless they succeed at a '+upper(d.save)+' save':''),

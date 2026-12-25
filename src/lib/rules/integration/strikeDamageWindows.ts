@@ -18,6 +18,7 @@ import {phaseFamiliarCandidate} from './witchHexEffects';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {shieldBlockHardness} from '../../playerRules';
 import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
+import {REACTION_SPELL_WINDOW} from './reactionSpells';
 import {mayRedirectDamage} from './protectorsSacrifice';
 import {target,json,event} from './strikeWindowEvents';
 import {finisherIds,planFinisherAftermath} from './swashbucklerFinishers';
@@ -130,6 +131,11 @@ export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput
  if(!skipChampion&&geometry.defensiveWindows&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&mitigated.total>0){
   const trigger=event(input,'damage.before',championTriggerData(plan,mitigated.total));
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'champion',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ }
+ // Spells cast as a reaction to this damage. Each caster is asked once.
+ if(geometry.defensiveWindows&&!plan.reactionSpellsOffered&&!plan.lifelinkOwnerId){
+  const trigger=event(input,'damage.before',{window:REACTION_SPELL_WINDOW,packets:json(mitigated.mitigatedPackets),amount:mitigated.total});
+  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'reaction-spell',input,plan:{...plan,reactionSpellsOffered:true},skipFamiliar}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
  const fam=skipFamiliar||!geometry.defensiveWindows||input.instance.mode!=='ordinary'&&!(input.instance.mode==='subordinate'&&input.activity&&!input.activity.collectDamage)?undefined:phaseFamiliarCandidate(state,plan.targetId);
  if(fam&&plan.packets.some(p=>p.amount>0)){
