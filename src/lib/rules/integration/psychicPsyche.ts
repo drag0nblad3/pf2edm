@@ -1,5 +1,6 @@
 import type {Combatant,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import {cannotAct,hasCondition} from '../combat/conditionState';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {effectiveSpellRank} from './spellChecks';
 
 /** Dark Archive Remastered, Psychic class edge 4aeg4. Encounter-local
@@ -12,21 +13,30 @@ export interface PsychicPsycheState {
  recoveryTurns:number;
  /** Actions left when the psyche was unleashed: Violent Unleash must come next. */
  unleashedAtActions?:number;
+ /** Conservation of Energy: what the last bound spell did. */
+ energy?:'fire'|'cold';
 }
 const initial=():PsychicPsycheState=>({castThisTurn:false,window:false,activeTurns:0,recoveryTurns:0});
 const psychic=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCase()==='psychic';
 const psyche=(a:Combatant)=>a.psychicPsyche??initial();
-export function recordPsychicCast(a:Combatant):Combatant{
- return psychic(a)?{...a,psychicPsyche:{...psyche(a),castThisTurn:true,window:false}}:a;
+export function recordPsychicCast(a:Combatant,energy?:'fire'|'cold'):Combatant{
+ return psychic(a)?{...a,psychicPsyche:{...psyche(a),castThisTurn:true,window:false,...(energy?{energy}:{})}}:a;
+}
+/** Psychic Rapport (psychic 1): casting a mental spell leaves the psychic attuned to others' minds until their next turn. */
+export function withPsychicRapport<T extends Combatant>(a:T,traits:readonly string[]|undefined):T{
+ return !acquiredClassFeat(a,'psychic','psychic rapport',1)||!traits?.some(t=>t.trim().toLowerCase()==='mental')?a:
+  {...a,conditions:[...a.conditions.filter(c=>c.name!=='Psychic Rapport'),{name:'Psychic Rapport',sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]};
 }
 export function closePsychicWindow(a:Combatant):Combatant{
  return psychic(a)&&a.psychicPsyche?.window?{...a,psychicPsyche:{...a.psychicPsyche,window:false}}:a;
 }
+/** Its benefit lasts as long as the psyche stays unleashed. */
+export const PSI_STRIKES='feats:uisI6b7Ua5zSHDwj';
 const backlashSource='psychic:unleash-psyche';
 function backlash(a:Combatant):Combatant{
  const p=psyche(a);
  return {...a,psychicPsyche:{...p,activeTurns:0,window:false,recoveryTurns:2},
-  conditions:[...a.conditions.filter(c=>c.sourceId!==backlashSource),{name:'Stupefied',value:1,sourceId:backlashSource,durationRounds:2,expiresOnId:a.id,expiresAt:'start'}]};
+  conditions:[...a.conditions.filter(c=>c.sourceId!==backlashSource&&c.applicationId!==PSI_STRIKES),{name:'Stupefied',value:1,sourceId:backlashSource,durationRounds:2,expiresOnId:a.id,expiresAt:'start'}]};
 }
 export function reconcilePsychicUnconscious(a:Combatant):Combatant{
  return psychic(a)&&psyche(a).activeTurns>0&&(hasCondition(a,'Unconscious')||a.defeated)?backlash(a):a;
@@ -44,6 +54,8 @@ export function canUnleashPsyche(a:Combatant):boolean{
  const p=psyche(a);
  return psychic(a)&&p.window&&!p.activeTurns&&!p.recoveryTurns&&!cannotAct(a)&&!hasCondition(a,'Stupefied')&&!hasCondition(a,'Confused')&&!hasCondition(a,'Fleeing');
 }
+/** Whether unleashing the psyche was the last thing they did. */
+export const justUnleashed=(a:Pick<Combatant,'psychicPsyche'|'actionsRemaining'>):boolean=>a.psychicPsyche?.activeTurns===2&&a.psychicPsyche.unleashedAtActions===a.actionsRemaining;
 export function unleashPsyche(a:Combatant):Combatant{
  return canUnleashPsyche(a)?{...a,psychicPsyche:{...psyche(a),activeTurns:2,window:false,unleashedAtActions:a.actionsRemaining}}:a;
 }

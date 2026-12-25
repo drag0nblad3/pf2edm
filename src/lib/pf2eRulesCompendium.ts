@@ -1,3 +1,4 @@
+import { psiFormHit } from './compendium/psiForms';
 import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted,reviewedDirectSaveTargetCount,reviewedSaveTargetCount} from './rules/integration/reviewedDirectSaveRanks';
 import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
 import {linkSpellAcquisition} from './compendium/spellIdentity';
@@ -120,6 +121,9 @@ export function lookupCompendiumFeat(name: string): CompendiumFeat | null {
 }
 
 export function lookupCompendiumSpell(name: string): CompendiumSpell | null {
+  // Before the parenthesis is dropped: "Daze (Amp)" is a psychic's own form of Daze.
+  const psi = psiFormHit(name, (base) => SPELLS[normalizeRulesName(base)]);
+  if (psi) return psi;
   for (const key of candidates(name)) {
     const hit = SPELLS[key];
     if (hit) return hit;

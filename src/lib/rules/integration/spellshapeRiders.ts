@@ -13,8 +13,10 @@ import {applyLiveCompiledEffect} from './liveCompiledEffects';
 import {membersOf} from '../../compendium/compiledSpells';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
-import {graspingFeet,spellshapeAction,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
+import {isEidolonBoost} from './eidolonFeatures';
+import {isLengthening,graspingFeet,spellshapeAction,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
 import type {StrikeGeometry} from './atomicStrike';
+import {lingerComposition} from './bardComposition';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
 import {equalJson,isJson} from '../core/predicates';
 
@@ -78,6 +80,10 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice);
  if(!kind)return [];
  const change=(entityId:string,data:StateChange['data']):StateChange=>({id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId,source:spellshapeSource(kind),data});
+ if(isLengthening(kind)){
+  const check=events.find(e=>e.id===request.id+':lingering');
+  return check?[change(request.actorId,{kind,rounds:check.data.rounds,refund:check.data.refund})]:[];
+ }
  if(kind==='divine-infusion'){
   const done=healed(before,request.actorId,spell,request.targetIds);
   return done?[change(done.target.id,{kind,dice:rank>=8?3:rank>=5?2:1,damageType:done.polarity})]:[];
@@ -136,6 +142,11 @@ function dragged(state:readonly Combatant[],casterId:string,targetId:string,feet
 export function applySpellshapeRider(state:readonly Combatant[],change:StateChange,request:ActionRequest,g:StrikeGeometry):Combatant[]{
  const kind=spellshapeKind(request.choices?.spellshape),{data}=change;
  if(!kind||data.kind!==kind||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource(kind).id)throw Error('Unbound spellshape rider');
+ if(isLengthening(kind)){
+  if(change.entityId!==request.actorId||![1,3,4].includes(Number(data.rounds))||typeof data.refund!=='boolean')throw Error('Invalid '+kind+' duration');
+  const rounds=Number(data.rounds),lasting=kind==='lingering'?lingerComposition(state,request.actorId,request.id,rounds):state.map(a=>request.targetIds.includes(a.id)?{...a,conditions:a.conditions.map(c=>isEidolonBoost(c.name)?{...c,durationRounds:rounds}:c)}:a);
+  return data.refund?lasting.map(a=>a.id===request.actorId?{...a,focusPointsCurrent:Math.min(a.focusPointsMax??1,(a.focusPointsCurrent??0)+1)}:a):lasting;
+ }
  if(kind==='grasping-spirits'){
   if(!request.targetIds.includes(change.entityId)||data.feet!==graspingFeet(request.choices?.spellshape))throw Error('Invalid Grasping Spirits Spell');
   return dragged(state,request.actorId,change.entityId,Number(data.feet),g);

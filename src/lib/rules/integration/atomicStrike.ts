@@ -1,3 +1,7 @@
+import {ampedGuidanceBonus,ampedGuidanceCasters} from './ampedGuidance';
+import type {NumericModifier} from '../resolution/modifiers';
+import {STRIKE_MARK_SPENT,strikeMarkId,strikeTargetMarks} from './strikeTargetMarks';
+import {hasStoredReaction} from './sustainedGifts';
 import {bombMixDamage} from '../combat/loadedShot';
 import {misfireChange} from './weaponMisfire';
 import {fakeOutMark} from './attackAid';
@@ -10,6 +14,7 @@ import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {npcPocketGrip} from './publishedNpcDoses';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
+import {settleVesselDefense} from './vesselDefenses';
 import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 import {planStrategicAssessment} from './strategicAssessment';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
@@ -228,7 +233,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  try{combatEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
  state=projectStrikeState(state,geometry.tileMap);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
- if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
+ if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||((a.side==='enemy')===(t.side==='enemy'))!==(strikeVariant(actionId)?.snapsAllyOut===true))return ['Invalid hostile target or weapon'];
  if(npcPocketGrip(a)&&!weaponHeld(a,w))return ['Draw the owned weapon before Striking'];
  {const interior=internalStrikeIssue(a,t,w);if(interior)return [interior];}
  {const ward=attackWardIssue(state,a.id,t.id,attackWardTurnId(geometry.round,geometry.turnOwnerId),true);if(ward)return [ward];}
@@ -260,7 +265,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
    t,
    geometry
  )||a.hasCritSpecialization||w.attackEffects?.length))return ['Force Fling requires a source-owned one-handed weapon, valid grip and target within 15 feet; specialized weapon riders require migration'];
- const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,retaliation?Math.max(0,creatureDistanceFt(a,t)):actionId===LUNGE_STRIKE?5:Math.max(0,(strikeVariant(actionId)?.reachFt??0)-meleeReachFt(a,w)),actionId===FORCE_FLING?15:undefined,geometry.nowSeconds);
+ const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,retaliation?Math.max(0,creatureDistanceFt(a,t)):actionId===LUNGE_STRIKE?5:Math.max(strikeVariant(actionId)?.extraReachFt??0,(strikeVariant(actionId)?.reachFt??0)-meleeReachFt(a,w)),actionId===FORCE_FLING?15:undefined,geometry.nowSeconds);
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&!actsOnOwnerTurn(a,geometry.turnOwnerId)){
   const owner=state.find(c=>c.id===geometry.turnOwnerId);
@@ -268,7 +273,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  }
  if(mode==='reaction'&&painFrenzyActive(a))return ['Pain Frenzy prevents reactions'];
  if(mode==='reaction'&&!reactionWeaponAllowed(a,w))return ['Reaction Strike limited to another attack'];
- if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!extraStrikeReactionEligible(a,w,geometry.encounter.id))return ['Reaction unavailable'];
+ if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!extraStrikeReactionEligible(a,w,geometry.encounter.id)&&!(hasStoredReaction(a,'reaction:reactive-strike')&&combatReactionEligible(a,{id:'strike',traits:['attack']},true)))return ['Reaction unavailable'];
  if(w.attackEffects?.length&&ownedStrikeSaveRider(a,w)?.failurePenalty&&
    (!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!planStrikeSaveRider(a,w,geometry)))return ['Missing published penalty placement or clock'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
@@ -292,7 +297,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
    'kobold',
    'Cringe'
  )))))return ['Defensive reaction window not migrated'];
- if((!geometry.defensiveWindows||mode!=='ordinary'||actionId!==STRIKE)&&t.side==='pc'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
+ if((!geometry.defensiveWindows||mode!=='ordinary'||actionId!==STRIKE)&&t.side==='pc'&&a.side==='enemy'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
  if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive&&![
    'horse_charge_bonus',
    'antelope_bleed',
@@ -332,6 +337,8 @@ export interface PendingStrikeCheck {
  damageContributions?:StrikeDamageContributions;
  sharedDamageRolls?:readonly number[];
  previousMovementEvidence?:import('./previousActionEvidence').PreviousMovementEvidence;
+ /** What a further +1 status bonus would add, when an ally could still grant one. */
+ statusLift?:number;
  nonlethal?:boolean;
  damageTypeChoice?:string;
  /** Where the shooter centers a blast, chosen once the Strike has hit. */
@@ -460,7 +467,7 @@ export function resolvePilotStrike(
  const map=mode==='reaction'&&!actsOnOwnerTurn(attacker,geometry.turnOwnerId)?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const lizard=draftAssist(readState,attacker.id,target);
-  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{defense:acInfo,tileMap:geometry.tileMap,combatants:readState,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(
+  const attackBonus=(late:readonly NumericModifier[]=[])=>getEffectiveAttackBonus(attacker,weapon,target,map,{defense:acInfo,tileMap:geometry.tileMap,combatants:readState,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(
     attacker,
     target,
     weapon,
@@ -480,8 +487,10 @@ export function resolvePilotStrike(
     {source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},
     {source:"Hunter's Aim",type:'circumstance',value:aim?2:0},
     {source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},
-    ...nextAttackModifiers(target,attacker,state)
+    ...nextAttackModifiers(target,attacker,state),
+    ...late
   ]}).bonus;
+ const bonus=attackBonus(),statusLift=attacker.side==='pc'&&geometry.outcomeWindows&&mode!=='subordinate'&&ampedGuidanceCasters(state,attacker.id,geometry.tileMap).length?attackBonus([ampedGuidanceBonus])-bonus:0;
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
@@ -505,6 +514,7 @@ export function resolvePilotStrike(
    bonus,
    ac,
    circumstanceAC:acInfo.circumstanceBonus,
+   ...(statusLift>0?{statusLift}:{}),
    ...(options.sharedDamageRolls?{sharedDamageRolls:[...options.sharedDamageRolls]}:{}),
    natural:check.nat,
    ...(weaponCriticalOn19(weapon)||ownedCriticalOn19(attacker,weapon)?{criticalOn19:true as const}:{}),
@@ -560,7 +570,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  };
  const ward=settlePendingStrikeRoll(plan).degree==='criticalSuccess'?settleCriticalWard(working,instance,targetId,roll):undefined;
  if(ward){working=applyStrikeChange(working,ward.spend,undefined,undefined,geometry);changes.push(ward.spend);events.push(ward.event);}
- const check=settlePendingStrikeRoll(plan,ward?.softened);
+ // Trickster's Mirrors may take the hit in the target's place: nothing else about it lands.
+ const rolled=settlePendingStrikeRoll(plan,ward?.softened),defense=settleVesselDefense(working,instance,attacker.id,targetId,rolled.degree,geometry,random,true);
+ working=defense.state;changes.push(...defense.changes);events.push(...defense.events);
+ const check=defense.intercepted?{...rolled,degree:'failure' as const}:rolled;
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  const splash=strikeSplashProjection(state,attacker,target,weapon,check.degree,geometry);
@@ -648,7 +661,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
     }
   }
-  if(hit||check.degree==='failure'&&strikeVariant(instance.actionId)?.damagesOnFailure){
+  if(hit||check.degree==='failure'&&!defense.intercepted&&strikeVariant(instance.actionId)?.damagesOnFailure){
    const critical=check.degree==='criticalSuccess';
    let sharedIndex=0;
    const damageRoll=plan.sharedDamageRolls?(sides:number)=>{
@@ -692,6 +705,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:'Prone'}),id:rider.id,actionId:WOLF_DRAG});
    }
+   const marks=strikeTargetMarks(attacker,target,state);
+   if(marks.length)append(STRIKE_MARK_SPENT,targetId,{ids:marks.map(m=>strikeMarkId(m.condition))});
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
    // A merciful weapon's wielder may give up the specialization effect for the rune's.
    const declined=plan.criticalChoice?.effect==='merciful'&&weaponRuneGrants(weapon,'merciful'),special=critical&&!declined;
@@ -749,6 +764,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}),id:rider.id,actionId:instance.actionId});
    }
+   {const variant=strikeVariant(instance.actionId),struck=working.find(c=>c.id===targetId);
+    if(variant?.snapsAllyOut&&struck&&struck.currentHp+struck.tempHp<target.currentHp+target.tempHp&&hasCondition(struck,'Confused')){
+     const rider:StateChange={id:instance.id+':variant:snaps-out',type:'strike.end-confusion',entityId:targetId,source:variant.source,data:{}};
+     working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+   }}
    {const grip=hit?retaliationGrip(working,instance,attacker,target,weapon):undefined;if(grip){
      const rider:StateChange={id:instance.id+':retaliation-grip',type:'strike.condition',entityId:targetId,source:grip.source,data:{condition:json(grip.condition)}};
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);

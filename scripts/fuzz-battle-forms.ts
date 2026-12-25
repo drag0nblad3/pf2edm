@@ -10,7 +10,8 @@ import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {battleFormCheckpointIssue} from '../src/lib/rules/integration/battleForms';
 import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
-import {dismissSustainChoices,planNativeEffectLifecycle} from '../src/lib/rules/integration/combatSustain';
+import {battleFormChoices} from '../src/lib/rules/integration/battleFormState';
+import {dismissSustainChoices,planNativeEffectLifecycle,sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
 import {lentActivities,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {reviewedBurrowSpeed} from '../src/lib/rules/integration/burrowMovement';
 import {planEquipmentAction} from '../src/lib/rules/integration/equipmentActionPlan';
@@ -195,4 +196,54 @@ export function checkFormEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  }
  for(const need of ['too few actions','already polymorphed'])if(!seen.has(need)&&trials>=60&&!stopAtFirst)failures.push(entry.sourceId+': never tried '+need);
  return {trials:ran,accepted,disrupted:0,gaps:[],failures};
+}
+
+/** A focus spell that takes the forms of other spells. Those spells' own forms are held to their text above, so
+ * here each form must equal what the lending spell gives at the same rank, from the rank the text names on. */
+export function checkBorrowedForms(entry:CompiledEntry,doc:SourceDoc,random:RandomSource):ReactionResult{
+ const {system}=doc,text=String(system.description.value),failures:string[]=[],seen=new Set<string>(),item='@UUID\\[Compendium\\.pf2e\\.spells-srd\\.Item\\.([^\\]]+)\\]';
+ const lenders=[...new RegExp('You can polymorph into any form listed in '+item).exec(text)?.slice(1).map(name=>({name,rank:1}))??[],...[...text.matchAll(new RegExp('Heightened \\((\\d+)\\w\\w\\)(?:</strong>)?\\s*You can also transform into the forms listed in '+item,'g'))].map(m=>({name:m[2],rank:Number(m[1])}))];
+ // No form gains anything past rank 9, and a rank 10 slot has its own rules: rank 10 is held to rank 9.
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',nowSeconds:600} as unknown as StrikeGeometry;
+ let ran=0,accepted=0;
+ if(!lenders.length)failures.push(entry.sourceId+': no lending spell in its text');
+ for(let rank=1;rank<=10;rank++){
+  const level=rank*2-(random.next()<.5&&rank<10?0:1),mine=resolveSpellEntry(doc.name,1,'focus',level,true),lentRank=Math.min(rank,9),open=lenders.filter(l=>l.rank<=rank).map(l=>resolveSpellEntry(l.name,lentRank,'primal',level));
+  const person1=(spell:SpellEntry,over:Partial<Combatant>={})=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:10,y:10,ac:31,speedFt:25,actionsRemaining:3,freeHands:2,attacksThisTurn:0,tempHp:0,playerAttributes:{str:4,dex:4,con:2,int:0,wis:4,cha:0},className:'Animist',skills:{athletics:2,acrobatics:2,stealth:2},
+   weapons:[weapon({id:'fist',name:'Fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:3,traits:['unarmed','agile'],isRanged:false,reachFt:5})],conditions:[],focusSpells:spell.isFocus?[spell]:[],focusPointsCurrent:1,focusPointsMax:1,
+   spellcasters:[{name:'Fuzz',tradition:'primal',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{[lentRank]:1},slotsUsed:{},spells:spell.isFocus?[]:[spell]} as unknown as SpellcasterProfile],...over});
+  const cast=(spell:SpellEntry,choice:string|undefined,over?:Partial<Combatant>)=>{
+   const caster=person1(spell,over),option=buildCastOptions(person1(spell)).find(o=>o.spell.name===spell.name)!,start=initialCombatantSnapshot([caster,person({id:'foe',side:'enemy',level,x:18,y:10})]);
+   return executeCompiledEffectSpell(start,compiledEffectSpellRequest('cast',{actorId:caster.id,optionKey:option.key,rank:spell.isFocus?rank:lentRank,actionCost:spell.actions as 1,...(choice?{programChoice:choice}:{})},caster.id),0,g,random,option.spell);
+  };
+  const forms=open.flatMap(spell=>(battleFormChoices(spell)??[{key:undefined,sourceLabel:spell.name}]).map(c=>({spell,key:c.key,name:c.sourceLabel})));
+  try{
+   same('choices at rank '+rank,battleFormChoices(mine)?.map(c=>c.sourceLabel),forms.length>1?forms.map(f=>f.name):undefined);
+   for(const form of forms){
+    ran++;
+    const own=battleFormChoices(mine)?.find(c=>c.sourceLabel===form.name)?.key,took=cast(mine,own),lent=cast(form.spell,form.key);
+    if(took.status!=='completed'||lent.status!=='completed')throw Error(form.name+' was refused');
+    accepted++;
+    const a=took.snapshot.state[0] as Combatant,b=lent.snapshot.state[0] as Combatant;
+    for(const key of ['ac','size','speedFt','alternateSpeeds','weapons','skills','resistances','weaknesses','senseRanges','vision','tempHp','x','y'] as const)same(form.name+' '+key,a[key]??null,b[key]??null);
+    same('Focus Points',a.focusPointsCurrent,0);same('actions',a.actionsRemaining,3-Number(system.time.value));
+    if(battleFormCheckpointIssue(a))throw Error(battleFormCheckpointIssue(a));
+    // It lasts while Sustained, to a minute at most.
+    let all:readonly Combatant[]=took.snapshot.state;
+    const boundary=(phase:'start'|'end')=>{all=tickConditionDurations(all as Combatant[],['comb-pc-caster'],phase,{encounter,tileMap:new Map()}).combatants;},end=()=>boundary('end'),begin=()=>{boundary('start');all=all.map(c=>({...c,actionsRemaining:3}));};
+    end();if(!all[0].battleForm)throw Error('ended with the turn it was cast');
+    begin();const [choice]=sustainConditionChoices(all,'comb-pc-caster');if(!choice)throw Error('it cannot be Sustained');
+    const kept=planNativeEffectLifecycle(all,'comb-pc-caster','comb-pc-caster',choice.targetId,choice.name,choice.applicationId,'sustain');if(!kept)throw Error('Sustain was refused');
+    end();if(all[0].battleForm)throw Error('went on without a Sustain');
+    all=kept;end();if(!all[0].battleForm)throw Error('ended although Sustained');
+    seen.add('rank '+rank);
+   }
+   for(const [over,choice,said] of [[{actionsRemaining:0},undefined,'too few actions'],[{focusPointsCurrent:0},undefined,'no Focus Point'],[{conditions:[{name:'Enlarged' as const,sourceId:'x',durationRounds:5,sizeChange:{originalSize:'Medium' as const,reachBonusFt:5,meleeDamageBonus:2}}]},undefined,'already polymorphed'],[{},'no-such-form','no such form']] as const){
+    if(cast(mine,choice??battleFormChoices(mine)?.[0].key,over as Partial<Combatant>).status==='completed')throw Error('an illegal cast went through: '+said);
+    seen.add(said);
+   }
+  }catch(error){failures.push(entry.sourceId+' rank '+rank+': '+(error instanceof Error?error.message:String(error)));}
+ }
+ const must=[...Array.from({length:10},(_,i)=>'rank '+(i+1)),'too few actions','no Focus Point','already polymorphed','no such form'];
+ return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }

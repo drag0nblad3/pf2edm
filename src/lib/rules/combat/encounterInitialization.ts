@@ -1,3 +1,4 @@
+import {withAncestralMind} from '../spellcasting/psychicCantrips';
 import {withCombinationForm} from '../../inventoryWeapon';
 import {thrallSanctification} from '../integration/thrallLifecycle';
 import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
@@ -379,7 +380,7 @@ export function initializeEncounterWithExploration(
       ...encounterImplementFacts(pc,thaumaturgeImplement),
       thaumaturgeImplementWeaponId,
       shield: availableEncounterShield(pc)?{...pc.shield!}:undefined,
-      spellcasters: pc.spellcasters.map((sc) => ({
+      spellcasters: withAncestralMind(pc,pc.spellcasters).map((sc) => ({
         ...sc,
         slotsUsed: { ...sc.slotsUsed },
         spells: [...sc.spells],
@@ -493,7 +494,7 @@ export function initializeEncounterWithExploration(
           saves: familiarStats?.saves ?? {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
           wornSaveAcquisition:sharedSaveProof,
-          skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
+          skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(evolution.skills??comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
           weapons: (evolvedWeapons??comp.weapons).map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
           ...(steedTrait?{traits:[steedTrait]}:{}),
           hasReactiveStrike: false,
@@ -508,7 +509,7 @@ export function initializeEncounterWithExploration(
           demoralizedTargetIds: [],
           sneakAttackDice: 0,
           actionsRemaining: 0,
-          reactionAvailable: !!comp.purchasedMount,
+          reactionAvailable: !!comp.purchasedMount || isEidolon && combatants.some((c) => c.id === masterId && c.reactionAvailable),
           attacksThisTurn: 0,
           conditions: [],
           heroPoints: 0,

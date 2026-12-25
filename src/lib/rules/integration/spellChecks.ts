@@ -1,3 +1,4 @@
+import {runningModifiers} from '../imports/liveEffectRules';
 import {relinquishedSaveModifiers} from '../../animistPractices';
 import {nextAttackModifiers} from '../combat/nextAttack';
 import {originScopedCheckModifiers} from './combatConditionModifiers';
@@ -144,7 +145,7 @@ export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Com
 }
 
 export function resolveSpellDC(caster:Combatant,base:number,attribute?:AttributeKey,extra:readonly NumericModifier[]=[],offensive=false){
- const resolved=stackModifiers([...combatConditionCandidates(caster,'spell-dc',attribute),...sereneOffensiveSpellDCModifiers(caster.conditions,offensive),...extra]);
+ const resolved=stackModifiers([...combatConditionCandidates(caster,'spell-dc',attribute),...runningModifiers(caster,'spell-dc'),...sereneOffensiveSpellDCModifiers(caster.conditions,offensive),...extra]);
  return {base,total:base+resolved.total,trace:resolved.trace};
 }
 
@@ -169,6 +170,7 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
    ...timedConsumableDexAttackModifiers(caster.conditions,context.attribute),
    ...combatStatusCandidates(caster,'attack'),
    ...liveCompiledModifiers(caster,'attack',undefined,context.effectClock),
+   ...runningModifiers(caster,'spell-attack'),
    {source:'guidance',type:'status',value:context.guidance?guidanceBonus(caster.conditions):0},
    {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
    ...(context.extra??[]),
@@ -178,8 +180,8 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
  return {base,total:base+result.total,mapPenalty,trace:result.trace,adjustmentTrace:result.adjustmentTrace};
 }
 /** Feed the target's contextual typed defensive modifier into the existing AC stack. */
-export function spellAttackAC(target:Combatant,origin:Combatant,state:Combatant[],tiles:Parameters<typeof getEffectiveAC>[3],spell:SpellRankSource,effectClock?:CompiledEffectClockContext,ranged=true,extra:readonly NumericModifier[]=[]){
- return getEffectiveAC(target,origin,state,tiles,{ranged,spell:true,effectClock,extraModifiers:[...classFeatSpellAttackDefense(target,spell.traits),...extra]});
+export function spellAttackAC(target:Combatant,origin:Combatant,state:Combatant[],tiles:Parameters<typeof getEffectiveAC>[3],spell:SpellRankSource,effectClock?:CompiledEffectClockContext,ranged=true,extra:readonly NumericModifier[]=[],offGuard=false){
+ return getEffectiveAC(target,origin,state,tiles,{ranged,spell:true,...(offGuard?{activityOffGuard:true}:{}),effectClock,extraModifiers:[...classFeatSpellAttackDefense(target,spell.traits),...extra]});
 }
 export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>&Partial<Combatant>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){
  const projected=projectSpellEphemeral(context.ephemeral,caster.id,target.id,'attack','attack');

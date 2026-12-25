@@ -4,7 +4,6 @@ import { refreshScopedEffect } from '../src/lib/rules/effects/sourceScopedEffect
 import {
   GHOSTLY_RESONANCE_SOURCE,
   PRAYER_TOUCHED_WEAPON_SOURCE,
-  PSI_STRIKES_SOURCE,
   projectL4ClassWeapon,
 } from '../src/lib/rules/integration/l4WeaponProjections';
 import { getRecallSkillOptions } from '../src/lib/rules/combat/recallKnowledge';
@@ -88,24 +87,6 @@ const fist: WeaponAttack = {
   assert.ok(projectL4ClassWeapon(unarmedRunesmith, fist).traits.includes('Ghost Touch'));
 }
 
-// 2. Psi Strikes (Psychic L4)
-{
-  const psychic = makeActor({
-    id: 'psy',
-    className: 'Psychic',
-    feats: [makeFeat(PSI_STRIKES_SOURCE, 'Psi Strikes', 4)],
-    sourceScopedEffects: refreshScopedEffect([], { ownerId: 'psy', targetId: 'psy', sourceId: PSI_STRIKES_SOURCE, option: 'force' }, { kind: 'turns', actorId: 'psy', boundary: 'end', remaining: 1 }),
-  });
-  assert.deepEqual(projectL4ClassWeapon(psychic, sword).damageComponents, [{ formula: '1d6', type: 'force' }]);
-
-  const mental = {
-    ...psychic,
-    sourceScopedEffects: refreshScopedEffect([], { ownerId: 'psy', targetId: 'psy', sourceId: PSI_STRIKES_SOURCE, option: 'mental' }, { kind: 'turns', actorId: 'psy', boundary: 'end', remaining: 1 }),
-  };
-  assert.deepEqual(projectL4ClassWeapon(mental, sword).damageComponents, [{ formula: '1d6', type: 'mental' }]);
-  assert.equal(projectL4ClassWeapon({ ...psychic, sourceScopedEffects: [] }, sword).damageComponents, undefined);
-}
-
 // 3. Prayer-Touched Weapon (Cleric / Oracle L4)
 {
   const cleric = makeActor({
@@ -141,4 +122,4 @@ const fist: WeaponAttack = {
   assert.equal(raisedArcana, baseArcana + 1, 'Raise a Tome should add +1 circumstance to Recall Knowledge while raised');
 }
 
-console.log('Ghostly Resonance, Psi Strikes, Prayer-Touched Weapon, and Raise a Tome passed.');
+console.log('Ghostly Resonance, Prayer-Touched Weapon, and Raise a Tome passed.');

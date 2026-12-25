@@ -7,7 +7,9 @@ import {getClassWeaponRank,getWeaponSpecializationBonus} from '../src/lib/pf2eCl
 import {effectiveRageVision} from '../src/lib/playerBarbarianRules';
 import type {CompiledEffectClockContext} from '../src/lib/rules/effects/compiledEffects';
 import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
-import {maneuverDefenseDC,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {runningModifiers} from '../src/lib/rules/imports/liveEffectRules';
+import {resolveSpellAttackModifier,resolveSpellDC} from '../src/lib/rules/integration/spellChecks';
+import {getEffectiveAttackBonus,maneuverDefenseDC,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import {derivedSpeedFraction} from '../src/lib/rules/combat/derivedSpeeds';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
@@ -24,13 +26,15 @@ const str=3,dex=2,className='wizard';
 const checks:readonly (readonly [SkillKey,string])[]=[['deception','lie'],['deception','impersonate'],['deception','feint'],['intimidation','coerce'],['intimidation','demoralize'],['athletics','swim'],['athletics','climb']];
 const defenses:readonly (readonly [Exclude<SaveKey,'will'>,'shove'|'trip'|'disarm'])[]=[['fortitude','shove'],['reflex','trip'],['reflex','disarm']];
 
+/** A focus spell's effect may ask for the caster's level: a rank is first cast two levels after the last. */
+const reached=(bound:readonly unknown[],rank:number)=>bound[0]==='self:level'?rank*2-1:rank;
 /** Whether a predicate holds for the rank of the cast and the caster's choice;
  * what it asks of the moment is returned, not decided. */
 function settle(rule:Rule,rank:number,flag:string,option:string,chosen:string):Rule|undefined{
  const later:unknown[]=[];
  for(const p of [rule.predicate??[]].flat()){
   const bound=p?.gte??p?.lt;
-  if(Array.isArray(bound)){if(p.gte?rank<bound[1]:rank>=bound[1])return;}
+  if(Array.isArray(bound)){if(p.gte?reached(bound,rank)<bound[1]:reached(bound,rank)>=bound[1])return;}
   else if(option&&JSON.stringify(p).includes('"'+option+':')){if(![p?.or??p].flat().includes(option+':'+chosen))return;}
   else later.push(p);
  }
@@ -42,18 +46,28 @@ function settle(rule:Rule,rank:number,flag:string,option:string,chosen:string):R
 export function optionsAt(effect:SourceDoc,rank:number):readonly Option[]{
  const rules=effect.system.rules as Rule[],set=rules.find(r=>r.key==='ChoiceSet'),rest=rules.filter(r=>r!==set);
  if(!set)return [{key:'',rules:rest.flatMap(r=>settle(r,rank,'','','')??[])}];
- return (set.choices as Rule[]).filter(c=>[c.predicate??[]].flat().every((p:Rule)=>rank>=p.gte[1])).map(c=>{
+ return (set.choices as Rule[]).filter(c=>[c.predicate??[]].flat().every((p:Rule)=>reached(p.gte,rank)>=p.gte[1])).map(c=>{
   const object=typeof c.value==='object',key=object?String(c.label).replace(/^.*Trait/,'').toLowerCase():String(c.value);
   const parts=object?rest.map(r=>({...r,...(typeof r.type==='string'&&r.type.startsWith('{')?{type:c.value[r.type.split('.').pop()!.slice(0,-1)]}:{})})):rest;
   return {key,rules:parts.flatMap(r=>settle(r,rank,String(set.flag??''),String(set.rollOption??''),key)??[])};
  });
 }
+/** Martial weapons used as well as simple ones. */
+const lendsMartial=(r:Rule)=>r.key==='ActiveEffectLike'&&r.path==='system.proficiencies.attacks.martial.rank'&&r.value==='@actor.system.proficiencies.attacks.simple.rank';
+/** A spell the engine plays itself, with only the rules stated here: training and lent actions have their own tests,
+ * and where it also offers battle forms the caster's own shape is the first choice. */
+export function ownShape(effect:SourceDoc):SourceDoc{
+ const rules=(effect.system.rules as Rule[]).filter(r=>r.key!=='GrantItem'&&(r.key!=='ActiveEffectLike'||lendsMartial(r))),set=rules.find(r=>r.key==='ChoiceSet');
+ return set&&rules.some(r=>r.key==='BattleForm')?{...effect,system:{...effect.system,rules:rules.flatMap(r=>String(r.predicate)===set.rollOption+':'+set.choices[0].value?[{...r,predicate:undefined}]:[])}}:{...effect,system:{...effect.system,rules}};
+}
 const number=(v:unknown,rank:number,level:number,land:number)=>{
- const r=typeof v==='number'?undefined:resolveFoundryFormula(String(v).replaceAll('@actor.level',String(level)).replaceAll('@actor.system.movement.speeds.land.value',String(land)).replace(/^(?:round|floor)\((\d+)\/2\)$/,(_,n)=>String(Math.floor(Number(n)/2))),{'item:level':rank});
+ const r=typeof v==='number'?undefined:resolveFoundryFormula(String(v).replaceAll('@actor.level',String(level)).replaceAll('@actor.system.movement.speeds.land.value',String(land)).replace(/^min\((\d+), (\d+)\)$/,(_,a,b)=>String(Math.min(Number(a),Number(b)))).replace(/^(?:round|floor)\((\d+)\/2\)$/,(_,n)=>String(Math.floor(Number(n)/2))),{'item:level':rank});
  return r?r.ok?r.value:NaN:v as number;
 };
 /** Rules this file states. The rest are for the spell fuzzer's own oracle. */
-export const isPublished=(r:Rule):boolean=>['ItemAlteration','DamageDice','Strike','TempHP'].includes(r.key)||r.key==='Sense'&&!['darkvision','greater-darkvision'].includes(r.selector)||
+const plainRow:Readonly<Record<string,string>>={'weapon-attack-roll':'to hit with sword','unarmed-attack-roll':'to hit with fist','weapon-damage':'damage bonus sword','unarmed-damage':'damage bonus fist'};
+const plainly=['weapon-attack-roll','unarmed-attack-roll','weapon-damage','unarmed-damage','spell-attack','spell-dc'];
+export const isPublished=(r:Rule):boolean=>lendsMartial(r)||r.key==='FlatModifier'&&[r.selector].flat().every(s=>plainly.includes(s))||['ItemAlteration','DamageDice','Strike','TempHP'].includes(r.key)||r.key==='Sense'&&!['darkvision','greater-darkvision'].includes(r.selector)||
  r.key==='BaseSpeed'&&r.selector==='swim'||r.key==='FlatModifier'&&(r.predicate!==undefined||r.selector==='damage');
 
 const fist=(level:number):WeaponAttack=>{
@@ -78,10 +92,12 @@ export function publishedChanges(actor:Combatant,before:Combatant,clock?:Compile
   for(const sense of ['scent','tremorsense'] as const)rows[sense]=ownedRuleSenseRange(c,sense)??0;
   for(const [skill,action] of checks)rows['check '+skill+' '+action]=resolveCombatSkillCheck(c,skill,[],'rolled-skill',action,undefined,clock).total;
   for(const [save,action] of defenses)rows['dc '+save+' '+action]=maneuverDefenseDC(c,save,action);
+  rows['spell-dc']=resolveSpellDC(c,20).total;rows['spell-attack']=resolveSpellAttackModifier(c,10,{onOwnTurn:true,effectClock:clock}).total;
   for(const w of armed.weapons){
+   if(w.id==='sword'||w.id==='fist')rows['to hit with '+w.id]=getEffectiveAttackBonus(armed,w,null,undefined,{effectClock:clock}).bonus;
    rows[strikeRow(w)]=(rows[strikeRow(w)]??0)+1;
    const on=w.id==='sword'?'sword':w.id==='fist'?'fist':'new';
-   rows['damage bonus '+on]=ownedStrikeDamageModifiers(armed,w).reduce((n,m)=>n+m.value,0);
+   rows['damage bonus '+on]=[...ownedStrikeDamageModifiers(armed,w),...runningModifiers(armed,on==='sword'?'weapon-damage':'unarmed-damage')].reduce((n,m)=>n+m.value,0);
    for(const d of ownedStrikeDice(armed,target,w,w.damageDie))rows[diceRow(on,d)]=1;
   }
   return rows;
@@ -94,7 +110,7 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
  const rows:Rows={},put=(k:string,v:number)=>{if(v)rows['published '+k]=Math.max(rows['published '+k]??0,v);},add=(k:string,v:number)=>{rows['published '+k]=(rows['published '+k]??0)+v;},base=fist(level);
  const alter=rules.filter(r=>r.key==='ItemAlteration'),amount=(property:string)=>Math.max(0,...alter.filter(r=>r.property===property).map(r=>number(r.value,rank,level,land)));
  const own=rules.filter(r=>r.key==='Strike'),everyUnarmed=alter.some(r=>r.predicate&&JSON.stringify(r.predicate)==='["item:category:unarmed"]'),potency=amount('runes-potency'),striking=amount('runes-striking');
- if(everyUnarmed){add(strikeRow(base),-1);add(strikeRow({...base,damageDice:1+striking,attackBonus:base.attackBonus+potency}),1);}
+ if(everyUnarmed){add(strikeRow(base),-1);add(strikeRow({...base,damageDice:1+striking,attackBonus:base.attackBonus+potency}),1);add('to hit with fist',potency);}
  for(const s of own){
   if(s.fist){
    const traits=alter.filter(r=>r.property==='traits').reduce((t:string[],r)=>r.mode==='remove'?t.filter(x=>x!==r.value):[...t,r.value],base.traits);
@@ -102,12 +118,17 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
   }
   const d=s.damage.base,printed=[...new Set([...text.toLowerCase().matchAll(new RegExp(d.dice+d.die+' (\\w+) damage','g'))].map(m=>m[1]))];
   if(!printed.length)return;
-  add(strikeRow({damageDice:d.dice+striking,damageDie:Number(d.die.slice(1)),damageType:printed.includes(d.damageType)?d.damageType:printed[0],attackBonus:base.attackBonus+potency,traits:s.traits}),1);
+  add(strikeRow({damageDice:d.dice+striking,damageDie:Number(d.die.slice(1)),damageType:printed.includes(d.damageType)?d.damageType:printed[0],attackBonus:base.attackBonus+potency,reachFt:Number(/reach-(\d+)/.exec(String(s.traits))?.[1]??5),traits:s.traits}),1);
  }
  for(const r of rules){
   if(!isPublished(r)&&r.key!=='FlatModifier'||r.key==='Strike'||r.key==='ItemAlteration')continue;
+  // Darkvision sees everything low-light vision does.
+  if(r.key==='Sense'&&r.selector==='low-light-vision'&&rules.some(o=>o.key==='Sense'&&o.selector==='darkvision'))continue;
+  // The sword's own bonus is below what training would give it from some level on.
+  if(lendsMartial(r)){add('to hit with sword',Math.max(0,level+getClassWeaponRank(className,level,'simple','club')-(sword.attackBonus-str)));continue;}
   const value=number(r.value??r.range??r.diceNumber,rank,level,land);
   if(r.key==='TempHP')put('temporary Hit Points',value);
+  else if(r.key==='FlatModifier'&&[r.selector].flat().every(s=>plainly.includes(s)))for(const s of [r.selector].flat())add(plainRow[s]??s,value);
   else if(r.key==='Sense')put(r.selector==='low-light-vision'?'low-light vision':r.selector,r.range===undefined?1:value);
   else if(r.key==='BaseSpeed')put(r.selector+' speed',value);
   else if(r.key==='DamageDice'){
@@ -117,6 +138,7 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
   else{
    const said=JSON.stringify(r.predicate),to=[r.selector].flat().flatMap(s=>s==='saving-throw'?['fortitude','reflex']:s==='cha-based'?['deception','intimidation']:s==='skill-check'?checks.map(c=>c[0]):[s]);
    const during=(action:string)=>said===undefined||said.includes('"action:'+action+'"');
+   if(said===undefined&&to.some(s=>s==='attack'||s==='attack-roll'))for(const row of ['to hit with fist','to hit with sword','spell-attack'])add(row,value);
    for(const [skill,action] of checks)if(to.includes(skill)&&during(action))add('check '+skill+' '+action,value);
    for(const [save,action] of defenses)if(said&&to.includes(save)&&during(action))add('dc '+save+' '+action,value);
   }
