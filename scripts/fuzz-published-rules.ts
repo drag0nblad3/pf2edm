@@ -90,9 +90,9 @@ export function publishedChanges(actor:Combatant,before:Combatant,clock?:Compile
   for(const sense of ['scent','tremorsense'] as const)rows[sense]=ownedRuleSenseRange(c,sense)??0;
   for(const [skill,action] of checks)rows['check '+skill+' '+action]=resolveCombatSkillCheck(c,skill,[],'rolled-skill',action,undefined,clock).total;
   for(const [save,action] of defenses)rows['dc '+save+' '+action]=maneuverDefenseDC(c,save,action);
-  rows['spell-dc']=resolveSpellDC(c,20).total;rows['spell-attack']=resolveSpellAttackModifier(c,10,{onOwnTurn:true}).total;
+  rows['spell-dc']=resolveSpellDC(c,20).total;rows['spell-attack']=resolveSpellAttackModifier(c,10,{onOwnTurn:true,effectClock:clock}).total;
   for(const w of armed.weapons){
-   if(w.id==='sword'||w.id==='fist')rows['to hit with '+w.id]=getEffectiveAttackBonus(armed,w,null).bonus;
+   if(w.id==='sword'||w.id==='fist')rows['to hit with '+w.id]=getEffectiveAttackBonus(armed,w,null,undefined,{effectClock:clock}).bonus;
    rows[strikeRow(w)]=(rows[strikeRow(w)]??0)+1;
    const on=w.id==='sword'?'sword':w.id==='fist'?'fist':'new';
    rows['damage bonus '+on]=[...ownedStrikeDamageModifiers(armed,w),...runningModifiers(armed,on==='sword'?'weapon-damage':'unarmed-damage')].reduce((n,m)=>n+m.value,0);
@@ -134,6 +134,7 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
   else{
    const said=JSON.stringify(r.predicate),to=[r.selector].flat().flatMap(s=>s==='saving-throw'?['fortitude','reflex']:s==='cha-based'?['deception','intimidation']:s==='skill-check'?checks.map(c=>c[0]):[s]);
    const during=(action:string)=>said===undefined||said.includes('"action:'+action+'"');
+   if(said===undefined&&to.some(s=>s==='attack'||s==='attack-roll'))for(const row of ['to hit with fist','to hit with sword','spell-attack'])add(row,value);
    for(const [skill,action] of checks)if(to.includes(skill)&&during(action))add('check '+skill+' '+action,value);
    for(const [save,action] of defenses)if(said&&to.includes(save)&&during(action))add('dc '+save+' '+action,value);
   }

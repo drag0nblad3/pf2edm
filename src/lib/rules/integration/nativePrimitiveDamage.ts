@@ -49,6 +49,8 @@ export interface NativeDamageAuthority {
  readonly damageHealingMark?:DamageHealingMarkReview;
  readonly turnOwnerId:string;
  readonly nowSeconds?:number;
+ /** The spell fills an area. */
+ readonly area?:boolean;
  /** Source-bound independent weak/elite adjustment, once per recipient roll. */
  readonly templateDamageAdjustment?:number;
  /** `type` is the caster's choice when one roll deals several types. */
@@ -161,7 +163,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
  function settle(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,roll:DieRoller,applicationId:string,transactionId:string,sharedAmounts?:readonly number[],windows?:ReturnType<typeof createDamageWindows>){
   const authority=target(state,originId,recipientId,action.source,data.shared);
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
-  const recipient=state.find(a=>a.id===recipientId)!,area=action.target.kind==='area';
+  const recipient=state.find(a=>a.id===recipientId)!,area=authority.area===true||action.target.kind==='area';
   if(authority.damageType!==undefined&&!damageTypes.includes(authority.damageType))throw Error('Invalid chosen damage type');
   const chosen=<P extends {type:string}>(p:P):P=>authority.damageType?{...p,type:authority.damageType}:p;
   const selected=activePackets(data.packets,recipient).map(chosen),selectedPersistent=activePersistent(data.persistent,recipient);
@@ -196,7 +198,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const persistentBase=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?selectedPersistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:selectedPersistent;
   const persistent=persistentBase.map(p=>({...p,formula:formula(p.formula),...(p.type==='bleed'&&authority.persistentSource?{counteractTarget:structuredClone(authority.persistentSource)}:{})}));
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
-   ...(area?{area}:{}),originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).filter((_part,i)=>i===0||i===1||i===3)),targetId:recipientId,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,auraTileMap:deathGeometry?.tileMap,containmentGeometry,...(data.degree===null&&!data.shared&&traits.includes('attack')&&action.source.kind==='spell'?{automaticShieldAttack:authority.automaticShieldAttack}:{}),fallbackDamageType:data.damageType,
+   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).filter((_part,i)=>i===0||i===1||i===3)),targetId:recipientId,area,dealsDamage:true,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,auraTileMap:deathGeometry?.tileMap,containmentGeometry,...(data.degree===null&&!data.shared&&traits.includes('attack')&&action.source.kind==='spell'?{automaticShieldAttack:authority.automaticShieldAttack}:{}),fallbackDamageType:data.damageType,
    ...(authority.regeneration?{regeneration:authority.regeneration}:{}),
    ...(windows?{protectDamage:(s:readonly Combatant[],p:import('../../../types/pf2e').DamagePacket[],d:DieRoller,mitigated?:number,lethality?:{critical?:boolean;nonlethal?:boolean})=>windows.protect(s,recipientId,data.magical,p,action.source.name,d,mitigated,lethality)}:{}),
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',...(action.source.kind==='spell'?{spellSourceId:action.source.id}:{}),

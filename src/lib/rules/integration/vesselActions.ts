@@ -99,7 +99,7 @@ function blast(r:Run,state:Combatant[],caught:readonly Combatant[],b:Blast):Comb
   const failed=save.degree==='failure'||save.degree==='criticalFailure',lasting=b.persistent&&failed?b.persistent*(save.degree==='criticalFailure'?2:1):0;
   const settled=settleSaveOutcome(state,{packets:save.degree==='criticalSuccess'?[]:scaleBasicPackets([...b.packets],save.degree),conditions:[] as ConditionInstance[],persistent:lasting?[{formula:String(lasting),type:'fire'}]:[]},
    {originId:r.actor.id,applicationId:'vessel:'+b.sourceId+':'+(r.g.round??0),targetId:id,turnOwnerId:r.g.turnOwnerId,nowSeconds:r.g.nowSeconds,fallbackDamageType:b.packets[0].type,saveDegree:save.degree,criticalDamage:save.degree==='criticalFailure',magical:true,spell:true,spellSourceId:b.sourceId,
-    area:!!b.area,damageSource:{magical:true,directEffectTraits:[...b.traits]},tileMap:r.g.tileMap,regeneration:r.g.regeneration},r.roll);
+    area:!!b.area,dealsDamage:true,damageSource:{magical:true,directEffectTraits:[...b.traits]},tileMap:r.g.tileMap,regeneration:r.g.regeneration},r.roll);
   state=settled.state;
   r.note({detail:`${t.name}: ${b.save==='reflex'?'Reflex':'Fortitude'} ${save.rollTotal} vs DC ${dc}, ${settled.damage} damage${lasting?` and ${lasting} persistent fire`:''}`,degree:save.degree,targetId:id});
  }

@@ -4824,5 +4824,65 @@
     "integrationEvidence": [
       "A spellshape that asks its own save after the spell and moves the target"
     ]
+  },
+  {
+    "id": "spell.sustained-gift",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/sustainedGifts.ts",
+      "symbol": "openGift"
+    },
+    "testCandidate": "tests/animist-l4.test.ts",
+    "integrationEvidence": [
+      "Something a spell lets its caster do once when cast and on each Sustain, paid for by the spell"
+    ]
+  },
+  {
+    "id": "defense.vessel-response",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/vesselDefenses.ts",
+      "symbol": "settleVesselDefense"
+    },
+    "testCandidate": "tests/animist-l4.test.ts",
+    "integrationEvidence": [
+      "A spell that answers an attack roll against its caster (mirrors, winds)"
+    ]
+  },
+  {
+    "id": "movement.river-bed",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/riverBed.ts",
+      "symbol": "layRiverBed"
+    },
+    "testCandidate": "tests/animist-l4.test.ts",
+    "integrationEvidence": [
+      "Ground laid along the squares of a move"
+    ]
+  },
+  {
+    "id": "spell.battle-form-change",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/battleForms.ts",
+      "symbol": "changeBattleForm"
+    },
+    "testCandidate": "tests/animist-l4.test.ts",
+    "integrationEvidence": [
+      "A running battle form becomes another form without ending the spell"
+    ]
+  },
+  {
+    "id": "daily.apparition-attunement",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/animistApparitions.ts",
+      "symbol": "attuneApparitions"
+    },
+    "testCandidate": "tests/animist-l4.test.ts",
+    "integrationEvidence": [
+      "Daily preparations change apparitions, Lores, spells and the vessel spell together"
+    ]
   }
 ]

@@ -95,7 +95,8 @@ export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly 
    const dc=c.spellDC??(source?sourceDC(source,actor):undefined);
    if(dc===undefined||!Number.isSafeInteger(dc)||dc<=0)return [];
    return [{condition:c,index,dc}];
- });
+ // Whoever holds it comes before what merely clings to it.
+ }).sort((a,b)=>Number(a.condition.name==='Attached Larva')-Number(b.condition.name==='Attached Larva'));
 }
 /** Only a live creature's actual hold establishes a creature-specific Escape
  * task. Environmental restraints and unrelated spell DCs remain independent. */
