@@ -18,6 +18,7 @@ export interface SpellArea {
  /** Damage without a save, `lingers` of each rank, for whoever is there at that moment. */readonly lingering?:'start-turn'|'end-turn';
  /** Leaves alone who is immune to this damage type. */readonly unlessImmune?:string;
  /** Sustaining it asks everyone inside again, the first time each round; `soon` in the round it is cast, too. */readonly repeats?:'soon'|'later';
+ /** Whoever fails is this many feet slower for the round, and Escapes that and Immobilized against the spell DC. */readonly entangles?:number;
  readonly moves?:AreaMoves;
  /** What its caster chose, where the entry has an action for each choice. */readonly choice?:{readonly key:string;readonly label:string};
  readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;readonly damage:readonly {readonly formula:string;readonly type:string;/** Dealt to such creatures only. */readonly recipientTrait?:string}[];/** Conditions of a result that an Escape against the spell's DC ends. */readonly escapes?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly string[]>>>;readonly outcomes:SpellSaveOutcomes;

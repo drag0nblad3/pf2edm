@@ -43,7 +43,7 @@ function byKind(spell:LinkedSource,html:string,effects:readonly LinkedSource[]):
   const also=/^the affected creatures fall (?=@UUID)/.test(worst)?'and is '+worst.replace(/^the affected creatures fall /,''):/^@Damage/.test(worst)?'and takes '+worst+' damage':'and is '+worst;
   const told=html.replace(list[0],'<p><strong>Critical Success</strong> The creature is unaffected.</p><p><strong>Success</strong> The creature takes half damage.</p><p><strong>Failure</strong> The creature takes full damage.</p><p><strong>Critical Failure</strong> The creature takes double damage '+also.replace(/ damage damage$/,' damage')+'.</p>')
    .replace(amount[0],' Each creature in the area takes '+amount[1]+' '+type.toLowerCase()+' damage.').replace(rise[3]||'\0',/@item/.test(worst)?rise[3].replace(/ from \w+(?= increases)/,''):'');
-  return {choice:named(name),effects,spell:retold({...spell,system:plain} as LinkedSource,told,{defense:{...system.defense,save:{...system.defense.save,basic:false}},
+  return {choice:{...named(name),label:name+' ('+type.toLowerCase()+')'},effects,spell:retold({...spell,system:plain} as LinkedSource,told,{defense:{...system.defense,save:{...system.defense.save,basic:false}},
    damage:{chosen:{formula:amount[1],type:type.toLowerCase(),category:null,kinds:['damage']}},heightening:{type:'interval',interval:Number(rise[1]),damage:{chosen:rise[2]}}})};
  });
 }

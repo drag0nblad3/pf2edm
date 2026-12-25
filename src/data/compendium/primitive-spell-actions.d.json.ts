@@ -8,7 +8,7 @@ interface Step {
 }
 
 /** What a spell does when it is cast with one count of actions. */
-export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'area' | 'areaConditionOnly' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks'>>;
+export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'area' | 'areaConditionOnly' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks' | 'exactTargets'>>;
 
 export interface Program {
   /** The caster chooses how many actions to spend; the row itself shows the first count. */
@@ -24,6 +24,8 @@ export interface Program {
   areaHeightening?: { rank: number; value: number; } | { every: number; by: number; };
   areaLivingOnly?: boolean;
   areaRecipients?: string;
+  /** The area is the aimed square alone, for something that stands in it. */
+  areaSquare?: boolean;
   areaTerrain?: boolean;
   areaTerrainDamage?: boolean;
   areaTraitPersistent?: boolean;
@@ -39,6 +41,8 @@ export interface Program {
   delayedAreaSaves?: boolean;
   directCondition?: boolean;
   directionChoice?: string;
+  /** Exactly this many different targets, no fewer. */
+  exactTargets?: number;
   focus: boolean;
   legacy?: boolean;
   lightCounteraction?: string;
