@@ -136,6 +136,7 @@ export interface ImportedFeat {
     | 'knowledge_of_shapes'
     | 'poison_weapon'
     | 'divine_infusion'
+    | 'cast_down'
     | 'restorative_strike'
     | 'snowdrift_spell'
     | 'in_tune'

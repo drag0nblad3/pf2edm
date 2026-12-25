@@ -6,6 +6,7 @@ import {weaponReady} from '../../playerRules';
 import {isAirborne} from '../combat/groundContact';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
 import {spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
 import type {StrikeGeometry} from './atomicStrike';
@@ -30,6 +31,11 @@ const healed=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undefi
  const polarity=spell?.publishedSpellSourceId===HEAL_SOURCE?'vitality' as const:spell?.publishedSpellSourceId===HARM_SOURCE?'void' as const:undefined;
  return caster&&target&&polarity&&vitalityEffectMode(polarity,target,target.side===caster.side)==='heal'?{target,polarity}:undefined;
 };
+const damaged=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undefined,targetIds:readonly string[])=>{
+ const caster=alive(state,casterId),target=targetIds.length===1?alive(state,targetIds[0]):undefined;
+ const polarity=spell?.publishedSpellSourceId===HEAL_SOURCE?'vitality' as const:spell?.publishedSpellSourceId===HARM_SOURCE?'void' as const:undefined;
+ return caster&&target&&polarity&&vitalityEffectMode(polarity,target,target.side===caster.side)==='damage'?{target,polarity}:undefined;
+};
 const frightened=(state:readonly Combatant[],id:string|undefined)=>{const a=id===undefined?undefined:alive(state,id);return !!a&&hasCondition(a,'Frightened');};
 /** Restorative Strike: a melee weapon that can reach some foe right after the healing. */
 const meleeFoe=(state:readonly Combatant[],caster:Combatant)=>state.some(t=>t.side!==caster.side&&!t.defeated&&caster.weapons.some(w=>!w.isRanged&&weaponReady(caster,w)&&creatureDistanceFt(caster,t)<=Math.max(5,w.reachFt??5)));
@@ -37,6 +43,7 @@ const meleeFoe=(state:readonly Combatant[],caster:Combatant)=>state.some(t=>t.si
 export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry):string|undefined{
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice),caster=alive(state,request.actorId);
  if(kind==='divine-infusion')return healed(state,request.actorId,spell,request.targetIds)?undefined:'Divine Infusion needs a Heal or Harm that restores Hit Points to a single creature';
+ if(kind==='cast-down')return damaged(state,request.actorId,spell,request.targetIds)?undefined:'Cast Down needs a Heal or Harm that damages a single creature';
  if(kind==='restorative-strike'){
   if(healed(state,request.actorId,spell,request.targetIds)?.target.id!==request.actorId)return 'Restorative Strike heals yourself';
   return caster&&meleeFoe(state,caster)?undefined:'Restorative Strike needs a foe within reach of a melee attack';
@@ -66,6 +73,14 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
  if(kind==='divine-infusion'){
   const done=healed(before,request.actorId,spell,request.targetIds);
   return done?[change(done.target.id,{kind,dice:rank>=8?3:rank>=5?2:1,damageType:done.polarity})]:[];
+ }
+ if(kind==='cast-down'){
+  const done=damaged(before,request.actorId,spell,request.targetIds);
+  if(!done)return [];
+  const tookDamage=events.some(e=>e.type==='damage.after'&&e.actorId===request.actorId&&e.targetIds.includes(done.target.id)&&typeof e.data.amount==='number'&&e.data.amount>0);
+  if(!tookDamage)return [];
+  const save=events.filter(e=>e.targetIds.includes(done.target.id)).findLast(e=>e.type==='check.degree');
+  return [change(done.target.id,{kind,critFail:save?.data.degree==='criticalFailure'})];
  }
  if(kind==='restorative-strike'){
   const done=healed(before,request.actorId,spell,request.targetIds),amount=changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===request.actorId)?.data.amount;
@@ -101,6 +116,11 @@ export function applySpellshapeRider(state:readonly Combatant[],change:StateChan
  if(kind==='tender-ministrations'){
   if(!request.targetIds.includes(change.entityId))throw Error('Invalid Tender Ministrations');
   return state.map(a=>a.id===change.entityId?{...a,conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:a);
+ }
+ if(kind==='cast-down'){
+  if(!request.targetIds.includes(change.entityId)||typeof data.critFail!=='boolean')throw Error('Invalid Cast Down');
+  const speedPenalty:ConditionInstance|undefined=data.critFail?{name:'Item Effect',sourceId:change.source.id,applicationId:change.id,conditionSpeedPenaltyFt:-10,durationRounds:10,expiresOnId:request.actorId,expiresAt:'start'}:undefined;
+  return state.map(a=>a.id!==change.entityId?a:applyCombatConditionGrants(a,[{name:'Prone'},...(speedPenalty?[speedPenalty]:[])]));
  }
  if(kind!=='divine-infusion'||!request.targetIds.includes(change.entityId)||![1,2,3].includes(Number(data.dice))||typeof data.damageType!=='string')throw Error('Invalid spellshape rider');
  const mark:ConditionInstance={name:'Divine Infusion',value:Number(data.dice),damageType:data.damageType,sourceId:request.actorId,durationRounds:g.turnOwnerId===change.entityId?2:1,expiresAt:'end',expiresOnId:change.entityId};

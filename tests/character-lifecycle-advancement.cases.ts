@@ -374,6 +374,27 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
  const druid=cleric.spellcasters.find(s=>s.castingSource==='archetype')!;
  assert.deepEqual(druid.slotsMax,{1:1,2:1,3:1});assert.equal(druid.spellDC,cleric.spellcasters[0].spellDC);
  climb('Kineticist',{name:'Moss',ancestryName:'Leshy',ancestryFreeBoosts:['str'],backgroundFixedBoost:'str',backgroundFreeBoost:'cha',freeBoostsLvl1:['con','str','cha','dex'],freeArchetypeFeats:['Champion Dedication']},{});
+ // Level 5-6 progression for all four party builds, including L6 feats and Champion's Reaction via Champion Dedication.
+ const gnome6=climb('Thaumaturge',{name:'Fizz',ancestryName:'Gnome',heritageName:'Wellspring Gnome',heritageMagic:{tradition:'occult',cantrip:'Daze'},backgroundFixedBoost:'cha',backgroundFreeBoost:'str',freeBoostsLvl1:['cha','dex','str','wis'],
+  subclassName:'Mirror Implement',trainedSkills:['intimidation','diplomacy','athletics','stealth'],selectedFeats:['Unexpected Shift','Divine Disharmony','Esoteric Warden'],freeArchetypeFeats:['Marshal Dedication']},{3:['Toughness'],4:['Instructive Strike','Dread Marshal Stance'],6:['Rallying Charge (Marshal)']},6).pc;
+ assert.equal(gnome6.level,6);
+ const ranger6=climb('Ranger',{...wrestler,selectedFeats:['Orc Ferocity','Twin Takedown','Initiate Warden'],freeArchetypeFeats:['Wrestler Dedication']},{3:['Untrained Improvisation'],4:['Disrupt Prey','Combat Grab'],6:['Skirmish Strike','Whirling Throw']},6).pc;
+ assert.equal(ranger6.level,6);
+ const cleric6=climb('Cleric',{name:'Ael',ancestryName:'Human',heritageName:'Aiuvarin',subclassName:'Cloistered Cleric',freeArchetypeFeats:['Druid Dedication']},{4:['Basic Druid Spellcasting'],6:['Cast Down']},6).pc;
+ assert.equal(cleric6.level,6);
+ const kineticist4=climb('Kineticist',{name:'Moss',ancestryName:'Leshy',ancestryFreeBoosts:['str'],backgroundFixedBoost:'str',backgroundFreeBoost:'cha',freeBoostsLvl1:['con','str','cha','dex'],freeArchetypeFeats:['Champion Dedication'],dedicationChoices:{'Champion Dedication':{option:'Justice',skills:['diplomacy']}}},{},4).pc;
+ const kineticist6=climb('Kineticist',{name:'Moss',ancestryName:'Leshy',ancestryFreeBoosts:['str'],backgroundFixedBoost:'str',backgroundFreeBoost:'cha',freeBoostsLvl1:['con','str','cha','dex'],freeArchetypeFeats:['Champion Dedication'],dedicationChoices:{'Champion Dedication':{option:'Justice',skills:['diplomacy']}}},{6:["Champion's Reaction"]},6).pc;
+ assert.equal(kineticist6.level,6);
+ const {championStrikeCandidates}=await import('../src/lib/rules/integration/championStrikeReaction');
+ const enc={id:'champ-ded',ambientLight:'bright' as const,title:'',subtitle:'',description:'',severity:'Low' as const,xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1},{x:2,y:1}],enemies:[]};
+ const k4Comb=initializeCombatants([kineticist4],enc,[]).find(c=>c.side==='pc')!;
+ assert.deepEqual([k4Comb.hasChampionsReaction,k4Comb.championCause],[false,undefined],'Champion Dedication alone does not grant Champion Reaction before L6');
+ const k6Party=initializeCombatants([kineticist6,cleric6],enc,[]).filter(c=>c.side==='pc');
+ const k6Comb=k6Party.find(c=>c.name==='Moss')!,allyComb=k6Party.find(c=>c.name==='Ael')!;
+ assert.deepEqual([k6Comb.hasChampionsReaction,k6Comb.championCause],[true,'justice'],'L6 Champion Reaction archetype feat activates Retributive Strike for Justice cause');
+ const foeComb={...allyComb,id:'foe-1',name:'Orc',side:'enemy' as const,x:2,y:2};
+ const choices=championStrikeCandidates([k6Comb,allyComb,foeComb],{id:'ev:hit',type:'damage.before',transactionId:'tx',actorId:'foe-1',actionId:'basic:strike',targetIds:[allyComb.id],data:{amount:8}},{encounter:enc,tileMap:new Map(),lightSources:[],darknessZones:[],turnOwnerId:'foe-1',round:1,nowSeconds:0});
+ assert.ok(choices.some(c=>c.reactorId===k6Comb.id&&c.actionId==='reaction:champions-reaction'),'Leshy Wood Kineticist with Champion Dedication + L6 Champion Reaction is offered Retributive Strike');
  // A pool that does need a choice still waits for one.
  const opaque={...gnome.pc,spellcasters:[{...innate(gnome.pc),slotsMax:{1:1}}]};
  assert.equal(planAutomaticPf2eLevelUp(opaque,undefined,true).ok,false);
