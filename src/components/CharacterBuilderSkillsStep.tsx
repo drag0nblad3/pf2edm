@@ -1,3 +1,4 @@
+import {createdDevotionOptions} from '../lib/archetypeLevelFourExistingGrants';
 import {pirateTrainingGrant,pirateTrainingChildOptions,projectPirateTrainingChoice} from '../lib/pirateTraining';
 import {AncestryNaturalChoiceFields} from './AncestryNaturalChoiceFields';
 import { Check, Plus, X } from 'lucide-react';
@@ -332,6 +333,16 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                 </div>
               )}
 
+              {createdDevotionOptions(livePreview).length > 0 && (
+                <label className="block text-xs text-[#E5B85C]">
+                  Devout Magic — devotion spell your deity allows
+                  <select className="w-full px-3 py-2 mt-1 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                    value={livePreview.feats.find(f=>f.name==='Devout Magic')?.extra ?? ''}
+                    onChange={e=>{const option=e.target.value;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,'Devout Magic':{option}}}));}}>
+                    {createdDevotionOptions(livePreview).map(name=><option key={name} value={name}>{name}</option>)}
+                  </select>
+                </label>
+              )}
               {pirateTrainingGrant(livePreview) && (
                 <label className="block text-xs text-[#E5B85C]">
                   Pirate Combat Training — bonus skill feat

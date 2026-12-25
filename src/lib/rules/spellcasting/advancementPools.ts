@@ -12,7 +12,7 @@ export function classAdvancementPools(pc:CharacterSheet):SpellcasterProfile[]{
 }
 const empty=(o:object)=>!Object.keys(o).length;
 function choiceFree(pc:CharacterSheet,sc:SpellcasterProfile):boolean{
- if(!sc.archetypeDedicationSourceId)return (sc.castingType==='innate'||sc.castingSource==='focus')&&empty(sc.slotsMax)&&empty(sc.slotsUsed);
+ if(!sc.archetypeDedicationSourceId||sc.castingSource==='focus')return (sc.castingType==='innate'||sc.castingSource==='focus')&&empty(sc.slotsMax)&&empty(sc.slotsUsed);
  if(pc.spellcasters.filter(p=>p.archetypeDedicationSourceId===sc.archetypeDedicationSourceId).length!==1)return false;
  const skills=Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.profRank])) as Partial<Record<SkillKey,number>>;
  const now=reviewedArchetypeSlots(sc,pc.feats,pc.level,skills),next=reviewedArchetypeSlots(sc,pc.feats,pc.level+1,skills);

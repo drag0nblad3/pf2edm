@@ -3,7 +3,7 @@ import { WEAPON_CATALOG } from '../data/characterBuilder/equipment';
 import type { RuleElement } from './rules/core/contracts';
 import type { FeatOwner } from './rules/imports/runtimeModifiers';
 import { isDniCompendiumFeat, isDniCompendiumSpell, isDniFeat } from './compendium/contentDni';
-import { normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
+import {lookupCompendiumFeat, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { canonicalFeatName } from './rulesFilter';
 import { advanceVerifiedCasterRank } from './characterSheetPresentation';
@@ -532,6 +532,22 @@ export function applyExistingLevelFourChoice(before: CharacterSheet, pc: Charact
   }
 
   return;
+}
+
+/** The devotion spells a character created with Devout Magic can have. */
+export function createdDevotionOptions(pc: CharacterSheet): string[] {
+  const feat = lookupCompendiumFeat('Devout Magic');
+  return feat && pc.feats.some((f) => f.publishedFeatSourceId === IDS.devoutMagic)
+    ? existingLevelFourChoiceOptions({ ...pc, focusSpells: pc.focusSpells.filter((s) => s.name !== pc.feats.find((f) => f.publishedFeatSourceId === IDS.devoutMagic)?.extra), feats: pc.feats.filter((f) => f.publishedFeatSourceId !== IDS.devoutMagic) }, feat)?.options ?? [] : [];
+}
+/** Devout Magic on a character created with it: the chosen devotion spell, else the first allowed. */
+export function withCreatedDevotion(pc: CharacterSheet, choice?: string): CharacterSheet {
+  const feat = lookupCompendiumFeat('Devout Magic'), row = pc.feats.find((f) => f.publishedFeatSourceId === IDS.devoutMagic);
+  if (!feat || !row || row.extra) return pc;
+  const options = createdDevotionOptions(pc), extra = choice && options.includes(choice) ? choice : options[0];
+  if (!extra) return pc;
+  const record = { ...row, extra }, before = { ...pc, feats: pc.feats.filter((f) => f !== row) };
+  return applyExistingLevelFourChoice(before, { ...pc, feats: pc.feats.map((f) => (f === row ? record : f)) }, feat, record) ?? pc;
 }
 
 export function existingLevelFourDefenseElements(owner: FeatOwner): RuleElement[] {
