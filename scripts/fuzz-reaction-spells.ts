@@ -50,7 +50,7 @@ export function checkReactionSpellEntry(entry:CompiledEntry,doc:SourceDoc,random
    const book={name:'Fuzz',tradition,castingType:prepared?'prepared':'spontaneous',...(prepared?{preparedSlots:{[rank]:[{spellName:spell.name,expended:spent}]}}:{}),ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus?{}:{[rank]:1},slotsUsed:spent&&!focus?{[rank]:1}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile;
    const me=person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:2,y:2,ac:5,reactionAvailable:ready,playerAttributes:{str:strength,dex:0,con:0,int:0,wis:4,cha:0},spellcasters:[book],focusPointsCurrent:focus&&!spent?1:0,focusPointsMax:focus?1:0,focusSpells:focus?[spell]:[],conditions:held?[{name:'Grabbed',sourceId:'foe'}]:[]} as Partial<Combatant>);
    const friend=person({id:'friend',side:'pc',level,x:2+squares,y:2,ac:5}),victim=own?me:friend;
-   const fire=resolveSpellEntry('Fireball',3,'arcane',5),foe=person({id:'foe',side:'enemy',level,x:victim.x,y:3,abilities:[],sourceEnemyId:'fuzz',weapons:[weapon({id:'maul',attackBonus:40,damageDie:12,damageDice:2,damageType:types[0],...(types[1]?{damageComponents:[{type:types[1],formula:'2d8'}]}:{})})]});
+   const fire=resolveSpellEntry('Fireball',3,'arcane',5),foe=person({id:'foe',side:'enemy',level,x:victim.x,y:3,abilities:[],sourceEnemyId:'fuzz',weapons:[weapon({id:'maul',attackBonus:40,damageDie:12,damageDice:2,damageType:types[0],...(types[1]?{damageComponents:[{type:types[0],formula:'2d12'},{type:types[1],formula:'2d8'}]}:{})})]});
    // The fireball comes from another caster far enough away to be out of it.
    const mage=person({id:'comb-pc-mage',sourceCharacterId:'mage',side:'pc',level:5,x:victim.x+10,y:6,spellcasters:[{name:'Fuzz',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:10,spellDC:99,slotsMax:{3:1},slotsUsed:{},spells:[fire]} as unknown as SpellcasterProfile]});
    const start=[me,friend,foe,mage],turnOwnerId=burst?mage.id:foe.id,geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:6,turnOwnerId,defensiveWindows:true,outcomeWindows:true}} as unknown as GroundGeometry;
@@ -94,7 +94,11 @@ export function checkReactionSpellEntry(entry:CompiledEntry,doc:SourceDoc,random
    const natural=cast.receipt.changes.find(c=>c.type==='strike.reaction-spell')?.data.natural,fizzled=held&&system.traits.value.includes('manipulate')&&(natural===undefined?lost(cast.state)===lost(plain.state):Number(natural)<5);
    if(fizzled)disrupted++;
    const stops=(t:string)=>said.picks?cast.taken.split(':')[3]===t:said.against(t);
-   const left=(ps:readonly DamagePacket[])=>[...new Set(ps.map(p=>p.type))].reduce((n,t)=>{const sum=ps.filter(p=>p.type===t).reduce((m,p)=>m+p.amount,0);return n+(stops(t)&&!fizzled?Math.max(0,sum-amount):sum);},0);
+   // One resistance counts once for the whole hit, where it stops the most (Player Core 408, Spring 2026 errata).
+   const left=(ps:readonly DamagePacket[])=>{
+    const sums=[...new Set(ps.map(p=>p.type))].map(t=>({t,sum:ps.filter(p=>p.type===t).reduce((n,p)=>n+p.amount,0)}));
+    return sums.reduce((n,{sum})=>n+sum,0)-(fizzled?0:Math.max(0,...sums.filter(({t})=>stops(t)).map(({sum})=>Math.min(sum,amount))));
+   };
    if(lost(cast.state)!==left(packets))throw Error('lost '+lost(cast.state)+' of '+JSON.stringify(packets)+', not '+left(packets)+' (resistance '+amount+')');
    // What stays, and for whom it is no longer there.
    const guarded=cast.state.find(c=>c.id===victim.id)!,again=(c:Combatant,materials:readonly string[]=[])=>c.currentHp-applyCombatDamage([c],{targetId:c.id,rawDamage:50,damageType:'slashing',isCrit:false,extra:{packets:[{type:'slashing',amount:50}],nowSeconds:7,strike:true,damageSource:{magical:false,ghostTouch:false,materials}}},c.id,()=>1).state[0].currentHp;
