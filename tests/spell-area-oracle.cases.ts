@@ -8,7 +8,7 @@ import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 
 export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  const areas=docs.filter(d=>d.type==='spell'&&['spell.area','spell.ground'].includes(findCompiledEntry(d.id)?.actions[0]?.effects[0]?.type??'')),names=areas.map(d=>d.name).sort();
- assert.deepEqual(names,['500 Toads','Acid Storm','Ancestral Winds','Ash Cloud','Circle of Weakness','Conjured Clockwork','Diamond Dust','Dust Storm','Entangling Flora','Fiendish Rift','Freezing Rain','Frozen Fog','Grasping Earth','Ice Storm','Invoke Spirits','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Phantom Orchestra','Rouse Skeletons','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger','Whirlpool']);
+ assert.deepEqual(names,['500 Toads','Acid Storm','Ancestral Winds','Ash Cloud','Circle of Weakness','Conjured Clockwork','Diamond Dust','Discomfiting Whispers','Dust Storm','Entangling Flora','Fiendish Rift','Freezing Rain','Frozen Fog','Grasping Earth','Ice Storm','Invoke Spirits','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Phantom Orchestra','Rouse Skeletons','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger','Whirlpool']);
  // Certification has already played each spell unchanged.
  const run=(name:string,edit:(d:SourceDoc)=>void,trials=16)=>{
   const doc=structuredClone(areas.find(d=>d.name===name)!),was=JSON.stringify(doc);edit(doc);
@@ -56,6 +56,8 @@ export function spellAreaOracleCases(docs:readonly SourceDoc[]){
   ['Fiendish Rift',/the holy trait/,'the unholy trait'],['Fiendish Rift',/@Damage\[10\[/,'@Damage[15['],['Fiendish Rift',/ or until it Escapes/,''],['Fiendish Rift',/\.Restrained\]/,'.Grabbed]'],
   ['Circle of Weakness',/, or sonic/,', sonic, or vitality'],['Circle of Weakness',/acid, cold/,'cold, acid'],['Circle of Weakness',/the weakness is doubled/,'the creature frowns'],['Circle of Weakness',/a success increases by 1/,'a success increases by 2'],['Circle of Weakness',/ or until they \[\[\/act escape\]\]/,''],
  ] as const)assert.notEqual(run(name,says(from,to),32),'',name+' '+from);
+ // One that spoils an attack: how much a failed one costs, how that grows, and which save holds it off.
+ for(const [from,to] of [[/takes (\d+)d6/,'takes 9d6'],[/ (\w+) damage dealt on a failure increases by (\d+)d6/,' $1 damage dealt on a failure increases by 7d6'],[/takes (\d+)d(\d+) void/,'takes $1d$2 fire']] as const)assert.notEqual(run('Discomfiting Whispers',says(from,to),48),'','Discomfiting Whispers '+from);
  // One that draws creatures to its center, and one that holds them and hurts them on each Sustain.
  for(const [name,from,to] of [
   ['Whirlpool',/drawn 10 feet/,'drawn 5 feet'],['Whirlpool',/is drawn to the center/,'is drawn 5 feet toward the center'],['Whirlpool',/20-foot tall/,'15-foot tall'],['Whirlpool',/are difficult terrain/,'are wet'],['Whirlpool',/takes half damage/,'takes full damage'],
