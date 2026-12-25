@@ -79,8 +79,10 @@ export interface PendingReaction {
 }
 
 export interface PendingHeroReroll {
-  luckOptions?: {name:import('../../lib/ancestryReactions').AncestryLuckName;onUse:()=>void}[];
+  luckOptions?: {name:string;onUse:()=>void}[];
   heroAvailable?: boolean;
+  /** An ally's amped Guidance is offered: it adds a bonus instead of rerolling. A secret check keeps its numbers. */
+  guidance?: 'open' | 'secret';
   pcId: string;
   pcName: string;
   label: string;

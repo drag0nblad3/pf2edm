@@ -50,6 +50,10 @@ export interface Program {
   lightCounteraction?: string;
   /** A benefit that ties its recipient to one other creature. */
   linkedCondition?: boolean;
+  /** Words or one held object for another willing creature. */
+  delivery?: boolean;
+  /** From this rank the spell reaches farther. */
+  farther?: {rank:number;rangeFt:number};
   linkedRecipient?: string;
   livingRecipientOnly?: boolean;
   manualAreaSaves?: boolean;
@@ -58,6 +62,8 @@ export interface Program {
   multiArea?: { keys: Array<string>; minimum: number; overlap: string; };
   multiAreaRankCounts?: Record<string, number>;
   name: string;
+  /** It bends around walls: an open path as long as its range reaches the target. */
+  bendsAroundWalls?: boolean;
   /** The cast picks what the target is ordered to do. */
   orderChoice?: 'command';
   /** What a conscious mind says about this psi form of the cantrip. */

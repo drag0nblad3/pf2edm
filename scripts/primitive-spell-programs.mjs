@@ -8,7 +8,7 @@ import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,balanceSurfaceAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,attackWardProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
-import { guardianTreeRows, ignitingGroundRows, volleyRows, animatedTreeRows } from './primitive-spell-own-text.mjs';
+import {animatedTreeRows,deliveryRows,guardianTreeRows,ignitingGroundRows,volleyRows} from './primitive-spell-own-text.mjs';
 import {weaponStrikeProgramRow} from './primitive-spell-weapon-runes.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
@@ -36,7 +36,7 @@ function saveProgram(save,branches,packet){
 }
 const sharedSaveSteps=(formula,type,statistic,riders,basic=true)=>buildSharedSaveSteps(formula,type,statistic,riders,basic,requireThat);
 export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[],conditions=new Map(),dni=new Set(),features=new Map()){
- const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram),...linkedConditionRows(sources,dni,hash,checkProgram),...calmingAreaRows(sources,dni,hash,checkProgram),...volleyRows(sources,dni,hash,checkProgram),...guardianTreeRows(sources,dni,hash,checkProgram),...animatedTreeRows(sources,dni,hash,checkProgram),...ignitingGroundRows(sources,dni,hash,checkProgram),...sustainedAttackRows(sources,dni,hash,(s,review,ctx)=>variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,checkProgram))],compiled=new Set(compiledRows.map(r=>r.sourceId));
+ const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram),...linkedConditionRows(sources,dni,hash,checkProgram),...calmingAreaRows(sources,dni,hash,checkProgram),...volleyRows(sources,dni,hash,checkProgram),...guardianTreeRows(sources,dni,hash,checkProgram),...animatedTreeRows(sources,dni,hash,checkProgram),...ignitingGroundRows(sources,dni,hash,checkProgram),...deliveryRows(sources,dni,hash,checkProgram),...sustainedAttackRows(sources,dni,hash,(s,review,ctx)=>variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,checkProgram))],compiled=new Set(compiledRows.map(r=>r.sourceId));
  requireThat(reviews.schemaVersion===1&&Array.isArray(reviews.records)&&new Set(reviews.records.map(r=>r.sourceId)).size===reviews.records.length,'Invalid review inventory');
  requireThat(!reviews.records.some(r=>compiled.has(r.sourceId)),'A compiled entry already supplies a reviewed spell');
  for(const review of reviews.records){
@@ -48,7 +48,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[
   if(review.skillDiversion){
    requireThat(cantrip&&cost===2&&rangeFt===30&&sys.target.value===''&&sys.duration.sustained&&sys.description.value.includes('+2 circumstance bonus'),'Invalid illusion diversion review');
    const profiles={};for(let rank=1;rank<=10;rank++){const steps=[{primitive:'check.skill-diversion',input:{mode:'visual',circumstanceBonus:2}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:0,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:'enemy',targetText:sys.target.value,profiles,skillDiversion:true});continue;
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:0,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:'enemy',targetText:sys.target.value,profiles,skillDiversion:true,sustainRepeat:{rounds:100}});continue;
   }
   if(review.directConditionRanks){
    const ranks=review.directConditionRanks;

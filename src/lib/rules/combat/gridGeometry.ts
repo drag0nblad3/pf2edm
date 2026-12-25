@@ -174,7 +174,7 @@ export function nearestLegalAnchor(c:Footprint&{id?:string},grid:{gridWidth:numb
 }
 export function creatureSizeRank(size?:string):number{return ['Tiny','Small','Medium','Large','Huge','Gargantuan'].indexOf(normalizeCreatureSize(size)??'Medium');}
 
-export type OccupancyActor=Footprint&Partial<Pick<Combatant,'id'|'side'|'defeated'|'mountedOnId'|'traits'|'barrelsThroughIds'|'sourceScopedEffects'>>;
+export type OccupancyActor=Footprint&Partial<Pick<Combatant,'id'|'side'|'defeated'|'mountedOnId'|'traits'|'barrelsThroughIds'|'passesThroughEnemies'|'sourceScopedEffects'>>;
 /** Same-faction prone actors are assumed willing; unconscious actors cannot oppose transit.
  * Defeated tokens are removed by the encounter board, not treated as persistent corpses. */
 const isSwarm=(a:OccupancyActor)=>a.traits?.includes('swarm')===true;
@@ -185,7 +185,7 @@ export function sizeAllowsTransit(mover:Footprint,other:Footprint):boolean {
   return normalizeCreatureSize(mover.size)==='Tiny'||Math.abs(creatureSizeRank(mover.size)-creatureSizeRank(other.size))>=3;
 }
 export function canTransitCreature(mover:OccupancyActor,other:OccupancyActor):boolean{
-  return isSwarm(mover)||isSwarm(other)||mover.barrelsThroughIds?.includes(other.id??'')===true||friendly(mover,other)||isUnconscious(other)||sizeAllowsTransit(mover,other);
+  return isSwarm(mover)||isSwarm(other)||mover.barrelsThroughIds?.includes(other.id??'')===true||mover.passesThroughEnemies===true||friendly(mover,other)||isUnconscious(other)||sizeAllowsTransit(mover,other);
 }
 export function canShareFootprint(c:OccupancyActor,actors:readonly (OccupancyActor&{id:string})[]):boolean {
   if(isSwarm(c))return true;

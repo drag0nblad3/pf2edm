@@ -494,7 +494,7 @@ export function resolvePilotStrike(
     ...nextAttackModifiers(target,attacker,state),
     ...late
   ]}).bonus;
- const bonus=attackBonus(),statusLift=attacker.side==='pc'&&geometry.outcomeWindows&&mode!=='subordinate'&&ampedGuidanceCasters(state,attacker.id,geometry.tileMap).length?attackBonus([ampedGuidanceBonus])-bonus:0;
+ const bonus=attackBonus(),guide=attacker.side==='pc'&&geometry.outcomeWindows&&mode!=='subordinate'?ampedGuidanceCasters(state,attacker.id,geometry.tileMap)[0]:undefined,statusLift=guide?attackBonus([ampedGuidanceBonus(guide)])-bonus:0;
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {misfortune,substitution,degreeAdjustments}=options.checkContributions??{};

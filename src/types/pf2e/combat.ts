@@ -196,6 +196,12 @@ export type ConditionName =
   | 'Forbidden Thought (Amp)'
   | 'Glimpse Weakness (Amp)'
   | 'Phased Cover'
+  | 'Teleport Blocked'
+  | 'Astral Tether'
+  | 'Telekinetic Hand'
+  | 'Flanking Illusion'
+  | 'Disbelieves Figment'
+  | 'Detected Magic'
   | 'Calculate Threats'
   | 'Fade Into Daydreams'
   | 'Recall the Teachings'
@@ -302,7 +308,7 @@ export interface ConditionInstance {
   /** Its caster's Hit Points pass to the holder at the start of the caster's turns. */
   painLink?: true;
   /** The spell attack its holder repeats by Sustaining this effect. */
-  repeatCast?: {/** The one creature a Sustain may affect again, once a round, with any choice. */targetId?:string;sourceId:string;rank:number;casterIndex:number;choice:string;tradition:import('./spells').SpellEntry['tradition']};
+  repeatCast?: {/** The one creature a Sustain may affect again, once a round, with any choice. */targetId?:string;sourceId:string;rank:number;casterIndex:number;choice?:string;tradition:import('./spells').SpellEntry['tradition']};
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
@@ -311,6 +317,10 @@ export interface ConditionInstance {
   afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** An illusion standing in one square, and the casting it belongs to: it flanks for one melee attack. */
+  flankingIllusion?: {x:number;y:number;zFt:number;castId:string};
+  /** A magical hand carries the item this creature lost; it cannot pick the item up while this lasts. */
+  carriesFromId?: string;
   /** A circumstance modifier to the next save against `vsId`, spent by that save. */
   nextSaveModifier?: number;
   /** Authoritative effect traits owned by this condition application (e.g., emotion, fear). */
@@ -398,6 +408,8 @@ export interface ConditionInstance {
   endsOutsideSourceHandReach?: boolean;
   /** Ends farther than this from its source; `lingersRounds` later when set. */
   endsBeyondFt?: number;
+  /** With endsBeyondFt: it also ends once its source is Unconscious. */
+  endsWithSourceAwareness?: true;
   lingersRounds?: number;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
