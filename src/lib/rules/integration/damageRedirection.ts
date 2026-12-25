@@ -25,7 +25,7 @@ export function redirectDamageRecipient<T extends {targetId:string;packets:reado
 /** Same pre-IWR contract for future save, hazard and other damage owners. */
 export function redirectPhysicalDamageInput(state:readonly Combatant[],input:CombatDamageInput,recipientId:string):CombatDamageInput|undefined{
  const e=input.extra;
- if(e?.persistent?.length||e?.persistentOrigin||e?.persistentRecovery||e?.blockHardness!==undefined||e?.magicShieldHardness!==undefined||e?.boneArmor||e?.reactionResistance!==undefined||e?.reactionDamageIncrease!==undefined||e?.phaseFamiliarResistance!==undefined||e?.orcFerocity||e?.damageSource?.physicalDefenseAlternative)return;
+ if(e?.persistent?.length||e?.persistentOrigin||e?.persistentRecovery||e?.blockHardness!==undefined||e?.magicShieldHardness!==undefined||e?.boneArmor||e?.reactionResistance!==undefined||e?.reactionResistances?.length||e?.reactionDamageIncrease!==undefined||e?.phaseFamiliarResistance!==undefined||e?.orcFerocity||e?.damageSource?.physicalDefenseAlternative)return;
  const packets=e?.packets??[{amount:input.rawDamage,type:input.damageType,precision:e?.precision}];
  if(!redirectDamageRecipient(state,{targetId:input.targetId,packets},recipientId))return;
  return {...input,targetId:recipientId,extra:{...e,packets}};

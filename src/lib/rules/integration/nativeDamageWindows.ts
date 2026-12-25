@@ -7,6 +7,8 @@ import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactio
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,applyUnexpectedShiftPayment,resilientChassisEligible,payResilientChassis,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {PROTECTORS_SACRIFICE,applySacrificePayment,sacrificeCasters,sacrificePayment} from './protectorsSacrifice';
+import {REACTION_SPELL_WINDOW,offerReactionSpells,type ReactionSpellOffer} from './reactionSpells';
+import type {ReactionResistance} from './combatDamageInput';
 import {consumeMagicShieldBlock} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
 import {survivalActionId,survivalChoices} from '../effects/survivalReaction';
@@ -18,6 +20,9 @@ export class NativeDamageWindow {
  get choices(){return [this.choice,...this.alternatives];}
 }
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
+/** Spells cast in answer while one set of decisions plays out, for the phase that plays it to report. */
+const casts=new WeakMap<readonly DamageDecision[],Map<string,RuleEvent>>();
+const noteCast=(decisions:readonly DamageDecision[],event:RuleEvent)=>{casts.set(decisions,(casts.get(decisions)??new Map()).set(event.id,event));};
 /** The root transaction owns all payment, damage and reaction effects.
  * A private draft is replayed with the recorded RNG prefix and decisions.
  * The event is scoped to one actual damage packet batch, not an action name. */
@@ -69,10 +74,22 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    if(!fortuneAvailable||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)return false;
    return postCheck(target,check,['fortune:hero-point'])==='fortune:hero-point';
   },
-  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean}):{state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}}{
-   const amount=mitigatedAmount??packets.reduce((n,p)=>n+p.amount,0);
+  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean},spells?:ReactionSpellOffer):{reactionResistances?:readonly ReactionResistance[];state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}}{
+   let amount=mitigatedAmount??packets.reduce((n,p)=>n+p.amount,0);
    if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid damage response amount');
    let working=[...state],phaseFamiliarResistance:number|undefined,magicShieldHardness:number|undefined;
+   let resisted:{reactionResistances?:readonly ReactionResistance[]}={};
+   if(spells){
+    const cast=offerReactionSpells(working,targetId,spells,(reactorId,actionIds,left)=>{
+     const eventId=prefix+':damage-window:'+(offset+index),actionId=offerMany('damage',reactorId,actionIds,targetId,'damage.before',{window:REACTION_SPELL_WINDOW,amount:left,label});
+     return actionId?{actionId,eventId}:undefined;
+    },roll,(casterId,eventId,{source,resists,value,success,natural})=>noteCast(decisions,{id:eventId+':cast',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'check.after',
+     data:{kind:REACTION_SPELL_WINDOW,casterId,sourceId:source.id,name:source.name,resists,value,success,natural}}));
+    working=cast.state;
+    if(cast.given.length)resisted={reactionResistances:cast.given};
+    if(mitigatedAmount!==undefined)amount=cast.amount;
+   }
+   state=working;
    const target=working.find(c=>c.id===targetId);
    if(mitigatedAmount!==undefined&&target&&resilientChassisEligible(target,amount)&&offer('damage',target.id,RESILIENT_CHASSIS,targetId,'damage.before',{window:'resilient-chassis',amount,label}))working=working.map(c=>c.id===targetId?payResilientChassis(c,amount):c);
    const candidate=damageReactionCandidate(working,targetId,magical,amount);
@@ -80,8 +97,8 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    if(owner){
     const phase=candidate?.kind==='phase-familiar'&&candidate.reactorId===owner.id;
     const selected=offerMany('damage',owner.id,phase?['reaction:lifelink','reaction:phase-familiar']:['reaction:lifelink'],targetId,'damage.before',{window:'lifelink',amount,label});
-    if(selected==='reaction:lifelink')return {state:payLifelink(state,targetId,amount,owner.id),packets,lifelinkOwnerId:owner.id};
-    if(!selected)return {state:working,packets};
+    if(selected==='reaction:lifelink')return {state:payLifelink(state,targetId,amount,owner.id),packets,lifelinkOwnerId:owner.id,...resisted};
+    if(!selected)return {state:working,packets,...resisted};
     const change=phaseFamiliarReactionChange(working,targetId,owner.id,roll(20),prefix+':damage-window:'+(offset+index-1)+':protect');
     working=applyPhaseFamiliarReactionChange(working,change);
     phaseFamiliarResistance=Number(change.data.resistance);
@@ -131,9 +148,9 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    const survival=lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined&&after?survivalChoices(after,left,lethality.critical===true,lethality.nonlethal===true):[];
    if(survival.length){
     const chosen=offerMany('damage',after!.id,survival.map(survivalActionId),targetId,'damage.before',{window:'ferocity',amount:left,critical:lethality!.critical===true,nonlethal:lethality!.nonlethal===true,label});
-    if(chosen)return {state:working,packets,phaseFamiliarResistance,magicShieldHardness,...(sacrifice?{sacrifice}:{}),orcFerocity:survival.find(c=>survivalActionId(c)===chosen)!};
+    if(chosen)return {...resisted,state:working,packets,phaseFamiliarResistance,magicShieldHardness,...(sacrifice?{sacrifice}:{}),orcFerocity:survival.find(c=>survivalActionId(c)===chosen)!};
    }
-   return {state:working,packets,phaseFamiliarResistance,magicShieldHardness,...(sacrifice?{sacrifice}:{})};
+   return {...resisted,state:working,packets,phaseFamiliarResistance,magicShieldHardness,...(sacrifice?{sacrifice}:{})};
   },
   /** One optional third-party reaction on the same ordered decision tape
    * (e.g. Emotional Push after a failed save). True when accepted. */
@@ -175,7 +192,8 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
 export function damagePhase(kind:string,random:RandomSource,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,prefix:readonly number[]=[],decisions:readonly DamageDecision[]=[],attachTape=true):EventResolution{
  const tape:number[]=[];
  try{
-  const result=run({next:()=>{const v=tape.length<prefix.length?prefix[tape.length]:random.next();if(!Number.isFinite(v)||v<0||v>=1)throw Error('Invalid damage dice tape');tape.push(v);return v;}},decisions);
+  casts.delete(decisions);
+  const played=run({next:()=>{const v=tape.length<prefix.length?prefix[tape.length]:random.next();if(!Number.isFinite(v)||v<0||v>=1)throw Error('Invalid damage dice tape');tape.push(v);return v;}},decisions),result={...played,events:[...casts.get(decisions)?.values()??[],...played.events]};
   if(tape.length<prefix.length)throw Error('Unused damage dice prefix');
   return {status:'continue',...result,changes:attachTape?result.changes.map(c=>({...c,data:{...c.data,tape,decisions:json(decisions)}})):result.changes};
  }catch(e){

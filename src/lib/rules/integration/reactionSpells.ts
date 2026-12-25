@@ -1,0 +1,175 @@
+import type {Combatant,DamagePacket,GridTile} from '../../../types/pf2e';
+import type {ReactionChoice,RuleEvent,RuleSource,StateChange} from '../core/contracts';
+import type {CompiledEffectDefinition} from '../effects/compiledEffects';
+import type {ReactionResistance} from './combatDamageInput';
+import {reactionSpellOf,type ReactionSpellData} from '../../compendium/reactionSpells';
+import {canonicalDamageType,physicalDamage} from '../../damagePackets';
+import {buildCastOptions} from '../spellcasting/castOptions';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {cannotAct,hasCondition} from '../combat/conditionState';
+import {planCastResources} from './spellCastResources';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {rollSpellDisruption,spellActionTraits,spellCastingIssue} from './spellDisruption';
+import {resolveSpellDC} from './spellChecks';
+import {applyLiveCompiledEffect} from './liveCompiledEffects';
+
+/** Spells cast as a reaction to damage: whoever could cast one is asked, the
+ * spell is paid for like any other, and its resistance meets the damage that
+ * set it off. The compiled entry holds what each spell does. */
+export const REACTION_SPELL_WINDOW='reaction-spell';
+export const REACTION_SPELL_CAST='strike.reaction-spell';
+const prefix='reaction:cast-spell:';
+export interface IncomingDamage {
+ readonly targetId:string;
+ /** What is left of each type after the target's own defenses. */
+ readonly packets:readonly DamagePacket[];
+ /** The damage comes from a Strike that hit. */
+ readonly strike?:boolean;
+ /** Persistent damage, not what an effect does at first. */
+ readonly persistent?:boolean;
+}
+export interface ReactionSpellGround {
+ readonly tileMap?:ReadonlyMap<string,GridTile>;
+ /** Whose turn it is, for a benefit that outlasts the damage. */
+ readonly turnOwnerId?:string;readonly encounterId?:string;readonly nowSeconds?:number;
+}
+interface Offer {readonly sourceId:string;readonly name:string;readonly book:string;readonly optionKey:string;readonly kind:string;readonly rank:number;readonly data:ReactionSpellData;readonly value:number}
+const known=new WeakMap<Combatant,readonly Offer[]>();
+/** Every way this creature could cast such a spell now. Combatants are never changed in place, so it is worked out once for each. */
+function offersOf(c:Combatant):readonly Offer[]{
+ const cached=known.get(c);
+ if(cached)return cached;
+ const offers=c.side!=='pc'||c.masterCombatantId?[]:buildCastOptions(c).filter(o=>o.usable&&o.spell.actions==='reaction').flatMap(o=>{
+  const sourceId=o.spell.publishedSpellSourceId,data=reactionSpellOf(sourceId)?.data,ranks=o.kind==='prepared'||o.kind==='spontaneous'?o.ranks.filter(r=>r.free>0).map(r=>r.rank):[o.defaultRank??o.spell.rank];
+  return data&&sourceId?ranks.flatMap(rank=>{
+   const value=data.ranks.find(r=>r.rank===rank)?.value;
+   return value===undefined?[]:[{sourceId,name:o.spell.name,book:o.spell.sourceBook??'Published spell',optionKey:o.key,kind:o.kind,rank,data,value:value+(data.plusStrength?c.playerAttributes?.str??0:0)}];
+  }):[];
+ }).sort((a,b)=>a.rank-b.rank)
+  // A higher slot that protects no better is no choice worth asking about.
+  .filter((o,i,all)=>o.value>0&&!all.slice(0,i).some(p=>p.sourceId===o.sourceId&&p.kind===o.kind&&p.value===o.value));
+ known.set(c,offers);
+ return offers;
+}
+const resistsType=(resisted:string,type:string)=>resisted==='all'||resisted==='physical'&&physicalDamage(type)||canonicalDamageType(type)===resisted;
+function mayCast(state:readonly Combatant[],caster:Combatant,target:Combatant,offer:Offer,g:ReactionSpellGround):boolean{
+ if(caster.defeated||caster.currentHp<=0||target.defeated||target.mergedFamiliar||cannotAct(caster)||hasCondition(caster,'Confused')||hasCondition(caster,'Fleeing')||!combatReactionEligible(caster))return false;
+ if(caster.id!==target.id&&(offer.data.target==='self'||target.side!==caster.side||!g.tileMap||creatureDistanceFt(caster,target)>offer.data.rangeFt||checkCreatureLine(caster,target,g.tileMap as Map<string,GridTile>,offer.data.rangeFt).blocked))return false;
+ // It would add nothing to what an earlier casting still gives.
+ if(target.compiledEffects?.damageDefenses?.some(d=>d.source.id===offer.sourceId&&d.member.value>=offer.value))return false;
+ const cast=planCastResources(caster,{actorId:caster.id,optionKey:offer.optionKey,rank:offer.rank});
+ return cast.ok&&!spellCastingIssue(caster,cast.spell,g.tileMap as Map<string,GridTile>|undefined)&&combatReactionEligible(caster,{id:offer.sourceId,traits:spellActionTraits(cast.spell)});
+}
+/** Whether anyone at all holds such a spell and a reaction, asked before the damage is worked out. */
+export const mayCastReactionSpell=(state:readonly Combatant[]):boolean=>state.some(c=>c.side==='pc'&&c.reactionAvailable&&!c.defeated&&offersOf(c).length>0);
+const idOf=(o:Offer,resists:string)=>prefix+o.rank+':'+resists+':'+o.optionKey;
+/** Each reactor with what they could cast at this damage, in board order. */
+export function reactionSpellChoices(state:readonly Combatant[],damage:IncomingDamage,g:ReactionSpellGround):{reactorId:string;actionIds:string[]}[]{
+ const target=state.find(c=>c.id===damage.targetId),types=[...new Set(damage.packets.filter(p=>p.amount>0).map(p=>canonicalDamageType(p.type)))];
+ if(!target||!types.length)return [];
+ return state.flatMap(caster=>{
+  if(!caster.reactionAvailable)return [];
+  const actionIds=offersOf(caster).flatMap(o=>{
+   const {data}=o;
+   if(data.strike&&!damage.strike||data.initialOnly&&damage.persistent||data.damageTypes&&!types.some(t=>data.damageTypes!.some(d=>resistsType(d,t))))return [];
+   // One choice for each type of damage the caster could pick here.
+   const resists=data.chooses?data.resists.filter(r=>types.includes(r)):data.resists;
+   return resists.length&&mayCast(state,caster,target,o,g)?resists.map(r=>idOf(o,r)):[];
+  });
+  return actionIds.length?[{reactorId:caster.id,actionIds}]:[];
+ });
+}
+function offerOf(caster:Combatant|undefined,actionId:string):{offer:Offer;resists:string}|undefined{
+ const m=/^reaction:cast-spell:(\d+):([a-z]+):(.+)$/.exec(actionId),offer=m&&caster?offersOf(caster).find(o=>o.rank===Number(m[1])&&o.optionKey===m[3]&&o.data.resists.includes(m[2])):undefined;
+ return offer&&{offer,resists:m![2]};
+}
+export const isReactionSpell=(actionId:string)=>actionId.startsWith(prefix);
+const words=(o:Offer,resists:string)=>'resistance '+o.value+' to '+(resists==='all'?'all':resists)+' damage';
+/** What the prompt says about one choice. */
+export function reactionSpellLabel(state:readonly Combatant[],choice:Pick<ReactionChoice,'actionId'|'reactorId'>,trigger:RuleEvent|undefined):string|undefined{
+ const found=offerOf(state.find(c=>c.id===choice.reactorId),choice.actionId),target=state.find(c=>c.id===trigger?.targetIds[0]);
+ if(!found)return;
+ const {offer:o,resists}=found,cost=o.kind==='focus'?'1 Focus Point':o.kind==='prepared'||o.kind==='spontaneous'?'a rank '+o.rank+' slot':o.kind==='innate'?'an innate casting':'your '+o.kind;
+ return o.name+' ↺ — '+(target&&target.id!==choice.reactorId?target.name+' gains ':'')+words(o,resists)+(o.data.lasting?' until the target’s next turn':'')+' ('+cost+(typeof trigger?.data.amount==='number'?'; '+trigger.data.amount+' damage is coming':'')+')';
+}
+/** What the combat log says about a casting. */
+export function reactionSpellResult({data,source}:{readonly data:StateChange['data'];readonly source:{readonly id:string}},targetName?:string):string{
+ if(data.success!==true)return 'The spell is lost: a flat check of '+data.natural+' fails.';
+ return (targetName?targetName+' gains r':'R')+'esistance '+data.value+' to '+(data.resists==='all'?'all':data.resists)+' damage '+(reactionSpellOf(source.id)?.data.lasting?'until their next turn starts.':'against this.');
+}
+export interface ReactionSpellCast {readonly targetId:string;readonly eventId:string;readonly actionId:string;readonly natural:number}
+/** Pays for the spell and casts it. A flat check to cast it can still fail. */
+export function castReactionSpell(state:readonly Combatant[],casterId:string,cast:ReactionSpellCast,g:ReactionSpellGround):{state:Combatant[];resistance?:ReactionResistance;source:RuleSource;resists:string;value:number;success:boolean}{
+ const caster=state.find(c=>c.id===casterId),target=state.find(c=>c.id===cast.targetId),found=offerOf(caster,cast.actionId);
+ if(!caster||!target||!found||!mayCast(state,caster,target,found.offer,g)||!Number.isInteger(cast.natural)||cast.natural<1||cast.natural>20)throw Error('Reaction spell unavailable');
+ const {offer:{sourceId,name,book,optionKey,rank,data,value},resists}=found,plan=planCastResources(caster,{actorId:casterId,optionKey,rank});
+ if(!plan.ok)throw Error('Reaction spell cannot be paid for');
+ const success=rollSpellDisruption(caster,plan.spell,()=>cast.natural).success,paid:Combatant={...spendCombatReaction(caster,{id:sourceId,traits:spellActionTraits(plan.spell)}),...plan.resources};
+ let next=state.map(c=>c.id===casterId?paid:c);
+ const source:RuleSource={id:sourceId,kind:'spell',name};
+ if(!success)return {source,state:next,resists,value,success};
+ if(!data.lasting)return {source,state:next,resistance:{type:resists,value,...(data.initialOnly?{initialOnly:true as const}:{})},resists,value,success};
+ if(!g.encounterId||!g.turnOwnerId)throw Error('A lasting reaction spell needs the encounter');
+ const statistic=caster.spellcasters?.[plan.option.casterIndex];
+ const definition:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name,origin:book},...(statistic?{counteractTarget:{kind:'spell',rank,dc:resolveSpellDC(caster,statistic.spellDC,statistic.ability).total}}:{}),duration:{kind:'next-turn-boundary',subject:'recipient',boundary:'start'},
+  members:[{id:sourceId+'/rule:0',kind:'damage-defense',defense:'resistance',damageType:resists,value,...(data.exceptMaterials?{exceptMaterials:data.exceptMaterials}:{})}]};
+ next=applyLiveCompiledEffect(next,definition,{id:cast.eventId+':'+casterId+':'+sourceId,originId:casterId,recipientId:target.id,encounterId:g.encounterId,turnOwnerId:g.turnOwnerId,offTurn:true,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds})});
+ return {source,state:next,resists,value,success};
+}
+
+/** The battlefield of a Strike, as these spells read it. */
+export const strikeSpellGround=(g:{readonly encounter:{readonly id:string};readonly tileMap:ReadonlyMap<string,GridTile>;readonly turnOwnerId:string;readonly nowSeconds?:number}|undefined):ReactionSpellGround=>
+ g?{encounterId:g.encounter.id,tileMap:g.tileMap,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds})}:{};
+/** The Strike driver's side: its window, its receipt, and what the receipt gives. */
+export const strikeReactionSpellChoices=(state:readonly Combatant[],trigger:RuleEvent,g:ReactionSpellGround):ReactionChoice[]=>
+ !Array.isArray(trigger.data.packets)?[]:reactionSpellChoices(state,{targetId:trigger.targetIds[0],packets:trigger.data.packets as unknown as DamagePacket[],strike:true},g)
+  .flatMap(({reactorId,actionIds})=>actionIds.map(actionId=>({id:JSON.stringify([trigger.id,reactorId,actionId.slice(9)]),eventId:trigger.id,reactorId,actionId})));
+export function reactionSpellChange(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,natural:number,g:ReactionSpellGround):StateChange{
+ const cast={targetId:trigger.targetIds[0],eventId:trigger.id,actionId:choice.actionId,natural},{source,resists,value,success}=castReactionSpell(state,choice.reactorId,cast,g);
+ return {id:choice.id+':cast',type:REACTION_SPELL_CAST,entityId:choice.reactorId,source,data:{...cast,resists,value,success}};
+}
+function castOf(change:StateChange):ReactionSpellCast{
+ const {targetId,eventId,actionId,natural}=change.data;
+ if(change.type!==REACTION_SPELL_CAST||typeof targetId!=='string'||typeof eventId!=='string'||typeof actionId!=='string'||typeof natural!=='number'||change.id!==JSON.stringify([eventId,change.entityId,actionId.slice(9)])+':cast')throw Error('Invalid reaction spell receipt');
+ return {targetId,eventId,actionId,natural};
+}
+export function applyReactionSpellChange(state:readonly Combatant[],change:StateChange,g:ReactionSpellGround):Combatant[]{
+ const cast=castOf(change),done=castReactionSpell(state,change.entityId,cast,g);
+ if(change.source.id!==done.source.id||change.data.resists!==done.resists||change.data.value!==done.value||change.data.success!==done.success)throw Error('Reaction spell receipt does not match its cast');
+ return done.state;
+}
+/** The resistances these casts give against the damage that set them off. One that lasts is already on its target. */
+export function reactionSpellResistances(changes:readonly StateChange[],eventId:string,targetId:string):ReactionResistance[]{
+ return changes.filter(c=>c.type===REACTION_SPELL_CAST).flatMap(c=>{
+  const cast=castOf(c),data=reactionSpellOf(c.source.id)?.data;
+  if(cast.eventId!==eventId||cast.targetId!==targetId||!data)throw Error('Invalid reaction spell receipt');
+  return c.data.success===true&&!data.lasting?[{type:String(c.data.resists),value:Number(c.data.value),...(data.initialOnly?{initialOnly:true as const}:{})}]:[];
+ });
+}
+
+/** What the shared damage windows need to ask about these spells. */
+export interface ReactionSpellOffer {
+ readonly ground:ReactionSpellGround;readonly strike?:boolean;readonly persistent?:boolean;
+ /** Resistance already given against this same effect. */
+ readonly given?:readonly ReactionResistance[];
+ /** What the target would take with this much resistance. */
+ readonly left:(state:readonly Combatant[],given:readonly ReactionResistance[])=>{total:number;mitigatedPackets:readonly DamagePacket[]};
+}
+/** Asks each reactor once, casting what they choose before the damage lands. */
+export function offerReactionSpells(state:readonly Combatant[],targetId:string,offer:ReactionSpellOffer,ask:(reactorId:string,actionIds:readonly string[],amount:number)=>{actionId:string;eventId:string}|undefined,roll:(sides:number)=>number,settled:(casterId:string,eventId:string,cast:ReturnType<typeof castReactionSpell>&{natural:number})=>void):{state:Combatant[];given:readonly ReactionResistance[];amount:number}{
+ const asked=new Set<string>();
+ let working=[...state],given=offer.given??[],left=offer.left(working,given);
+ for(;;){
+  const next=reactionSpellChoices(working,{targetId,packets:left.mitigatedPackets,strike:offer.strike,persistent:offer.persistent},offer.ground).find(r=>!asked.has(r.reactorId));
+  if(!next)return {state:working,given,amount:left.total};
+  asked.add(next.reactorId);
+  const chosen=ask(next.reactorId,next.actionIds,left.total);
+  if(!chosen)continue;
+  const natural=roll(20),cast=castReactionSpell(working,next.reactorId,{targetId,...chosen,natural},offer.ground);
+  settled(next.reactorId,chosen.eventId,{...cast,natural});
+  working=cast.state;
+  if(cast.resistance)given=[...given,cast.resistance];
+  left=offer.left(working,given);
+ }
+}
