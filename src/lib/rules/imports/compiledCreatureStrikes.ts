@@ -44,6 +44,8 @@ export interface Guard {sourceId:string;name:string;ac:number;reflex?:true;/** I
 export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string;/** What the Strikes gain with it. */traits:readonly string[]}
 /** A save against damage for whoever lands a critical hit with a short weapon. */
 export interface CriticalRecoil {sourceId:string;name:string;/** After any such damage by an adjacent attacker, without a reaction. */always?:true;trigger:readonly string[];save:'fortitude'|'reflex'|'will';dc:number;formula:string;type:string;/** On a critical failure. */persistent?:{formula:string;type:string}}
+/** Extra reactions each round for Reactive Strikes, each with a head not used yet. */
+export interface ExtraReactions {sourceId:string;name:string;count:number;/** Its heads by the names of their Strikes; none when one Strike stands for them all. */heads:readonly string[]}
 /** Cover for an ally in its reach against one attack; more when it already stood in the way. */
 export interface Interpose {sourceId:string;name:string;ac:number;greaterAc:number}
 /** On its guild's business, a bonus to weapon attacks and their damage. */
@@ -92,6 +94,7 @@ export const compiledInterposes=read<Interpose>('creature.interpose');
 export const compiledGuildDuties=read<GuildDuty>('strike.guild-duty');
 export const compiledRallies=read<Rally>('creature.rally');
 export const compiledAttachedYoung=read<AttachedYoung>('strike.attached-young');
+export const compiledExtraReactions=read<ExtraReactions>('creature.extra-reactions');
 export const compiledTrails=read<Trail>('creature.trail');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
