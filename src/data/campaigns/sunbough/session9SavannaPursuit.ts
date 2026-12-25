@@ -29,6 +29,8 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
   levelRange: { min: 9, max: 10 },
   advancementXp: 1000,
   downtimeDays: 3,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Elder Star-Reader Zirra & Scout-Leader Krezak',
   summary:
     'Race back to smoke-wreathed Kituva after raiders abduct Kolnaka and dozens of villagers, track their trail across the storm-swept Baobab Plains past a swooping Kongamato and Graveknight Bharla Sajor, forge a historic alliance with the Savanna Scale-Lords by mentoring prodigy Vesk, and liberate the Baobab Orchard slave-waystation to learn the location of the Prison of the Vacant Eye!',
@@ -114,7 +116,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       title: 'Smoke Over Kituva — Aftermath of the Squall Raid',
       location: 'Kituva River Village · Silt-Red Lake',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.url,
-      narration:
+      introNarration:
         'You reach **Kituva** at sunrise to find charred reed-roofs and heavy boot-tracks cutting north into the tall golden grass of the **Baobab Plains**. Thanks to whatever repairs your cohort completed during downtime, weeping survivors emerge from stilt shelters to grip your hands—**Kolnaka** and over a dozen village craftspeople were bound and marched north by black-cloaked **Knights of the Squall** led by a towering armored undead knight! *(If Iboka stayed in Kituva during Session 8, she fought fiercely beside her father until taken captive too; if she remained with your expedition, she stands pale and steel-eyed at your shoulder, swearing to bring Kolnaka home!)*',
       startTurnId: 'turn-s9-kituva-1',
       returnNodeId: 's9-kongamato-approach',
@@ -160,7 +162,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               skill: 'survival',
               dc: 25,
               isSecret: true,
-              checkAction: 'seek',
               stayOnTurn: true,
               setsFlag: 's9_trail_locked',
               outcomes: {
@@ -204,7 +205,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       title: 'Shadow Over the Baobab Ridge: The Kongamato',
       location: 'Baobab Plains Cliff-Trail (30×20)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.aerialPredator.url,
-      narration:
+      introNarration:
         'A leathery shadow sweeps across the red earth! Circling fifty feet above the rocky ridge is a **Huge Kongamato**—a scarred, crested sky-reptile whose nestlings shriek from a high baobab fork after raiders fired crossbow bolts up into its rookery hours ago.',
       startTurnId: 'turn-s9-kong-1',
       returnNodeId: 's9-kongamato-combat',
@@ -223,7 +224,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               dc: 25,
               setsFlag: 's9_kongamato_calmed',
               concludesConversation: true,
-              nextNodeId: 's9-bharla-approach',
               outcomes: {
                 criticalSuccess:
                   'The Kongamato flares its enormous wings inches above the ground, snatches the tossed rations gently, and wheels peacefully back to its rookery—dropping a gleaming fallen bronze amulet from the raiders’ ambush! (Full 60 XP Peaceful Bypass!)',
@@ -240,7 +240,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               dc: 26,
               setsFlag: 's9_kongamato_calmed',
               concludesConversation: true,
-              nextNodeId: 's9-bharla-approach',
               outcomes: {
                 success:
                   'Your boots whisper through dry red grass until the great shadow drifts away over the eastern plateau! (Full 60 XP Bypass!)',
@@ -254,7 +253,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               skill: 'nature',
               dc: 24,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               outcomes: {
                 success:
@@ -281,6 +279,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-kongamato-combat': {
       id: 's9-kongamato-combat',
       type: 'combat',
+      victoryFlag: 's9_kongamato_combat_won',
       title: 'Baobab Ridge: Swooping Kongamato',
       location: 'Baobab Plains Cliff-Trail (30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.aerialPredator),
@@ -295,7 +294,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       title: 'The Shell-Strewn Clearing: Graveknight Bharla Sajor',
       location: 'Baobab Plains Clearing (18×12)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.undeadKnight.url,
-      narration:
+      introNarration:
         'Ahead, crimson lightning flickers across a wind-scoured clearing littered with sun-bleached tortoise shells. Standing motionless beside a scorched mile-marker is **Bharla Sajor**—a terrifying **Graveknight** clad in blackened storm-plate, left behind as the Knights of the Squall’s lethal rearguard to butcher any pursuers from Kituva!',
       startTurnId: 'turn-s9-bharla-1',
       returnNodeId: 's9-bharla-combat',
@@ -313,7 +312,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               skill: 'religion',
               dc: 25,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               setsFlag: 's9_knows_graveknight_rejuv',
               outcomes: {
@@ -355,7 +353,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               skill: 'survival',
               dc: 24,
               isSecret: true,
-              checkAction: 'seek',
               stayOnTurn: true,
               setsFlag: 's9_bharla_terrain_scouted',
               outcomes: {
@@ -373,6 +370,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-bharla-combat': {
       id: 's9-bharla-combat',
       type: 'combat',
+      victoryFlag: 's9_bharla_combat_won',
       title: 'Rearguard Duel: Graveknight Bharla Sajor',
       location: 'Baobab Plains Clearing (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.undeadKnightBharla),
@@ -385,7 +383,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       type: 'conversation',
       title: 'The Blackened Plate — Fate of Bharla’s Armor',
       location: 'Baobab Plains Clearing',
-      narration:
+      introNarration:
         'Bharla Sajor’s skeletal frame crumbles to ash inside her scorching **blackened full plate**—yet even empty, the breastplate hums with a faint, ominous violet heartbeat. What do you do with her cursed armor before continuing north to the Savanna Scale-Lords’ camp?',
       startTurnId: 'turn-s9-bharla-post-1',
       returnNodeId: 's9-bharla-vengeance-intro',
@@ -404,7 +402,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               dc: 25,
               setsFlag: 's9_bharla_armor_destroyed',
               concludesConversation: true,
-              nextNodeId: 's9-scale-lords-hub',
               outcomes: {
                 success:
                   'With a piercing wail of escaping storm-wind, the blackened breastplate cracks cleanly in half and turns to harmless iron slag! Bharla Sajor is laid to rest forever—saving the Scale-Lords camp from her vengeance! (Full 80 XP Bypass!)',
@@ -419,7 +416,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               dc: 25,
               setsFlag: 's9_bharla_armor_destroyed',
               concludesConversation: true,
-              nextNodeId: 's9-scale-lords-hub',
               outcomes: {
                 success:
                   'Hissing green vapor eats straight through the necrotic runes as your hammer shatters the core! Bharla Sajor will never rise again! (Full 80 XP Bypass!)',
@@ -433,7 +429,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               tone: 'Urgent',
               setsFlag: 's9_bharla_armor_intact',
               concludesConversation: true,
-              nextNodeId: 's9-bharla-vengeance-intro',
               outcomes: {
                 success:
                   'You sprint northward toward the Savanna Scale-Lords’ lookout hill—unaware that faint purple lightning is already knitting new sinew inside the empty helm behind you...',
@@ -446,7 +441,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               dc: 25,
               setsFlag: 's9_bharla_armor_destroyed',
               concludesConversation: true,
-              nextNodeId: 's9-scale-lords-hub',
               outcomes: {
                 success:
                   'Arcs of violet static snap harmlessly into the wet earth as the breastplate splits right down its rune-seam—Bharla Sajor’s curse is ended forever! (Full 80 XP Bypass!)',
@@ -465,7 +459,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       type: 'conversation',
       title: 'Midnight Alarm: Bharla Sajor’s Vengeance!',
       location: 'Savanna Scale-Lords Hilltop Perimeter',
-      narration:
+      introNarration:
         'Just as you reach the lantern-lit perimeter of the **Savanna Scale-Lords’** camp, a bone-chilling war-cry splits the dusk! Rejuvenated inside her unshattered armor, **Bharla Sajor** charges up the savanna slope with shrieking storm-wights at her heels—forcing you to fight shoulder-to-shoulder beside **Scout-Leader Krezak’s** Scale-Kin warriors!',
       startTurnId: 'turn-s9-veng-1',
       returnNodeId: 's9-bharla-vengeance-combat',
@@ -528,6 +522,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-bharla-vengeance-combat': {
       id: 's9-bharla-vengeance-combat',
       type: 'combat',
+      victoryFlag: 's9_bharla_vengeance_combat_won',
       title: 'Allied Camp Defense: Bharla’s Vengeance',
       location: 'Savanna Scale-Lords Perimeter (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.bharlaVengeanceCamp),
@@ -542,7 +537,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       title: 'Savanna Scale-Lords Camp: Krezak, Zirra & Prodigy Vesk',
       location: 'Savanna Scale-Lords Star-Hill Encampment',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.url,
-      narration:
+      introNarration:
         'Atop a breeze-swept ridge encircled by painted hide pavilions and carved bone star-wheels gathers a proud enclave of the **Savanna Scale-Lords** (Scale-Kin star-readers and swift savanna warriors). **Scout-Leader Krezak** stands tall beside serene, amber-eyed **Elder Star-Reader Zirra**—while at the edge of the firelight sits bright-scaled young **Prodigy Vesk**, tracing glowing star-constellations in red sand with uncanny natural magic.',
       startTurnId: 'turn-s9-sl-1',
       returnNodeId: 's9-orchard-hub',
@@ -606,7 +601,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
             {
               id: 'opt-s9-sl-sense-zirra',
               label: '[Sense Motive] Read Elder Zirra’s subtle warnings about the skull-shaped fortress further north.',
-              skill: 'perception',
               dc: 25,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -707,7 +701,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
           id: 'lead-s9-orchard-sentries',
           title: 'Farmstead & Northeast Shed (B1–B4) · Defeat Sentries & Free 5 Kituva Villagers',
           location: 'Baobab Orchard Yard & Shed',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Break the Knights of the Squall sentries and bog-toad brute guarding the courtyard and shed.',
           targetNodeId: 's9-orchard-sentries-combat',
           timeCostSegments: 1,
@@ -716,7 +710,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
           id: 'lead-s9-orchard-barn',
           title: 'L-Shaped Storage Barn (B5–B6) · Confront Mire-Toad Mobogo & Bog Scouts',
           location: 'Baobab Orchard Storage Barn',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Investigate the wet chanting coming from the southeast barn—watch for a deceptive surrender ruse!',
           targetNodeId: 's9-mobogo-parley',
           timeCostSegments: 1,
@@ -727,6 +721,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-orchard-sentries-combat': {
       id: 's9-orchard-sentries-combat',
       type: 'combat',
+      victoryFlag: 's9_orchard_sentries_combat_won',
       title: 'Baobab Orchard Yard: Sentries & Escaped Villagers',
       location: 'Baobab Orchard Compound (30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.baobabOrchardSentries),
@@ -739,7 +734,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       type: 'conversation',
       title: 'Five Escaped Kituva Villagers Freed!',
       location: 'Baobab Orchard · Northeast Prisoner Shed',
-      narration:
+      introNarration:
         'You snap the iron padlock on the northeast shed, and **five trembling Kituva villagers** spill into the sunlight weeping with relief! Scale-Kin outriders emerge quietly from the orchard tree-line to escort them safely back to Kituva.',
       startTurnId: 'turn-s9-vill-1',
       returnNodeId: 's9-orchard-hub',
@@ -806,7 +801,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       title: 'Storage Barn (B6): The Mire-Toad Mobogo’s Fake Surrender',
       location: 'Baobab Orchard · L-Shaped Storage Barn (30×20)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.baobabOrchard.url,
-      narration:
+      introNarration:
         'Swinging open the double barn doors reveals a towering, wart-crowned **Mire-Toad Mobogo** kneeling beside two hay-wagons with webbed hands raised innocently in the air while bog-reeds rustle softly in the rafters above!',
       startTurnId: 'turn-s9-mobogo-1',
       returnNodeId: 's9-mobogo-combat',
@@ -821,7 +816,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
             {
               id: 'opt-s9-mobogo-sense',
               label: '[Sense Motive] Pierce the Mobogo’s theatrical groveling and spot the two Bog Scouts crouched behind the wagons!',
-              skill: 'perception',
               dc: 25,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -866,7 +860,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               skill: 'nature',
               dc: 25,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               outcomes: {
                 success:
@@ -883,6 +876,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-mobogo-combat': {
       id: 's9-mobogo-combat',
       type: 'combat',
+      victoryFlag: 's9_mobogo_combat_won',
       title: 'Storage Barn: Mire-Toad Mobogo & Bog Scouts',
       location: 'Baobab Orchard Storage Barn (30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.baobabMobogoBarn),
@@ -897,7 +891,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       title: 'Crossing the River: The Wounded Behemoth Hippopotamus',
       location: 'Turquoise Savanna River Ford (24×16)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.crossingTheRiver.url,
-      narration:
+      introNarration:
         'North of the orchard, the raiders’ tracks plunge directly across a shimmering turquoise river ford. Thrashing waist-deep in the central sandbar is a colossal **Huge Behemoth Hippopotamus**—bellowing in agony with a barbed black-iron Knights of the Squall boar-spear lodged painfully behind its shoulder!',
       startTurnId: 'turn-s9-hippo-1',
       returnNodeId: 's9-hippo-combat',
@@ -916,7 +910,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               dc: 25,
               setsFlag: 's9_hippo_healed',
               concludesConversation: true,
-              nextNodeId: 's9-stragglers-combat',
               choice: {
                 id: 's9_river_hippo',
                 value: 'healed_peacefully',
@@ -939,7 +932,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               dc: 25,
               setsFlag: 's9_hippo_healed',
               concludesConversation: true,
-              nextNodeId: 's9-stragglers-combat',
               outcomes: {
                 success:
                   'The hippopotamus crunches the sweet fruit happily, rolls lazily off the sandbar, and lets you wade across without a scratch! (Full 80 XP Peaceful Bypass!)',
@@ -953,7 +945,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               skill: 'nature',
               dc: 23,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               outcomes: {
                 success:
@@ -980,6 +971,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-hippo-combat': {
       id: 's9-hippo-combat',
       type: 'combat',
+      victoryFlag: 's9_hippo_combat_won',
       title: 'River Ford: Behemoth Hippopotamus',
       location: 'Turquoise Savanna River Ford (24×16)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.riverHippopotamus),
@@ -991,6 +983,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-stragglers-combat': {
       id: 's9-stragglers-combat',
       type: 'combat',
+      victoryFlag: 's9_stragglers_combat_won',
       title: 'Stepping-Stone Creek: Knights of the Squall Stragglers',
       location: 'Palm-Fringed Creek Crossing (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.raiderStragglers),
@@ -1004,7 +997,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       title: 'Interrogating the Stragglers: Road to the Vacant Eye',
       location: 'Northern Creek Crossing · Foothills of the Drowned Reaches',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.url,
-      narration:
+      introNarration:
         'As the final storm-cloaked brute yields beside the stepping-stones, you unroll his oilskin dispatch map—revealing a jagged crag carved like a colossal one-eyed skull barely half a day’s climb north: **The Prison of the Vacant Eye**!',
       startTurnId: 'turn-s9-inter-1',
       returnNodeId: 's9-debrief',
@@ -1049,7 +1042,6 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
             {
               id: 'opt-s9-inter-sense',
               label: '[Sense Motive] Check whether Kolnaka and the Kituva captives are still alive inside the Vacant Eye right now.',
-              skill: 'perception',
               dc: 24,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1083,13 +1075,17 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       title: 'Session 9 Complete — Savanna Allied & Level 10 Reached!',
       location: 'Foothills Beneath the Prison of the Vacant Eye',
       xpAward: 1000,
-      gpAward: 1100,
+      // 1100 gp for the party of four.
+      goldAwardPerPc: 275,
       reputationAward: 5,
+      factionAffected: 'Grand Archive',
       setsFlag: 's9_vacant_eye_located',
-      narration:
+      baseSummary:
         'You have completed **Book 3, Chapter 2 (*Vanished Villagers*)** and reached **Level 10**! Five Kituva villagers are already riding home under Scale-Kin escort, the proud **Savanna Scale-Lords** stand beside Sunbough, and the trail of **Kolnaka** and the Knights of the Squall leads straight up the rain-slick cliffs to the **Prison of the Vacant Eye**!',
       chronicleSummary:
         'Completed Book 3, Chapter 2 (Vanished Villagers & Savanna Scale-Lords): tended Kituva after the raid, crossed the Baobab Plains past the Kongamato and Graveknight Bharla Sajor, allied with the Savanna Scale-Lords & Prodigy Vesk, liberated the Baobab Orchard, and tracked the captives to the Prison of the Vacant Eye (Level 10).',
+      nextArcTeaser:
+        'Next in Chapter 10 (Prison of the Vacant Eye): find a way into the skull-shaped cyclops mountain, and free Iboka, Gully and the remaining captives.',
     },
   },
 };

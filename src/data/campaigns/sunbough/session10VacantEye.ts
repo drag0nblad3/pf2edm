@@ -31,6 +31,8 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
   levelRange: { min: 10, max: 11 },
   advancementXp: 1000,
   downtimeDays: 1,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Halbrix Far-Sight (Conditional Pact) & Nourishing Gull ("Gully")',
   summary:
     'Choose one of four distinct infiltration routes into the storm-carved cyclops skull mountain, navigate Warden Yonsa’s upper jailhouse and an unhinged shrine priest’s deadly ruse, tame giant riding frogs below, win a historic scholarly reform bargain with past-seeing cyclops historian Halbrix Far-Sight, and rescue both Iboka and prophetic gnoll Gully before racing forty miles north toward Julara!',
@@ -155,7 +157,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       title: 'Eye Ledge (C1): Mess Hall Brutes & Disguise Test',
       location: 'Vacant Eye Upper Level · Eye Ledge (30×20)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
-      narration:
+      introNarration:
         'Three scarred **Knights of the Squall Enforcers** lean on jagged halberds across the curved **Eye Ledge (C1)** while a keen-eyed **Mess Hall Spotter** peers from behind the twin oak dining tables inside (C2). One brute narrows his eyes at your rain-soaked cloaks.',
       startTurnId: 'turn-s10-ledge-1',
       returnNodeId: 's10-eye-ledge-combat',
@@ -174,7 +176,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               dc: 25,
               setsFlag: 's10_eye_ledge_bluffed',
               concludesConversation: true,
-              nextNodeId: 's10-upper-hub',
               outcomes: {
                 criticalSuccess:
                   'The brute straightens up sheepishly and waves you past the mess tables: "Right away, sergeants—Yonsa’s brooding over her verse-book in C6 as usual!" (Full 80 XP Peaceful Bypass!)',
@@ -191,7 +192,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               dc: 26,
               setsFlag: 's10_eye_ledge_bluffed',
               concludesConversation: true,
-              nextNodeId: 's10-upper-hub',
               outcomes: {
                 success:
                   'Mentioning Ajban’s wrath makes all three brutes pale instantly; they scramble to open the mess hall doors! (Full 80 XP Peaceful Bypass!)',
@@ -202,7 +202,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
             {
               id: 'opt-s10-ledge-sense',
               label: '[Sense Motive] Check how alert the Mess Hall Spotter is and where the nearest alarm bell hangs.',
-              skill: 'perception',
               dc: 24,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -232,6 +231,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     's10-eye-ledge-combat': {
       id: 's10-eye-ledge-combat',
       type: 'combat',
+      victoryFlag: 's10_eye_ledge_combat_won',
       title: 'Upper Level Entry: Eye Ledge Brutes & Mess Hall',
       location: 'Vacant Eye Upper Level (C1–C2, 30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.vacantEyeLedgeBrutes),
@@ -269,7 +269,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
           id: 'lead-s10-yonsa',
           title: 'Warden Yonsa’s Suite (C6) · Confront the Poetry-Writing Catfolk Warden',
           location: 'Upper Level Warden Quarters (C6)',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Recover Yonsa’s prisoner transfer roster—and watch for her sly fake-surrender escape!',
           targetNodeId: 's10-yonsa-parley',
           timeCostSegments: 1,
@@ -278,7 +278,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
           id: 'lead-s10-shrine',
           title: 'Circular Shrine (C7) · Investigate the Weeping "Captive" Beneath the Star-Dome',
           location: 'Upper Level Circular Shrine (C7)',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Approach carefully—the Four-Faced Shadow’s unhinged priest waits with a treacherous ruse!',
           targetNodeId: 's10-shrine-parley',
           timeCostSegments: 1,
@@ -292,7 +292,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       type: 'conversation',
       title: 'Squalid Cell (C5): Winning the Captives’ Trust',
       location: 'Vacant Eye Upper Level · Cell C5 (30×20)',
-      narration:
+      introNarration:
         'Four exhausted Kituva villagers press against the far wall of the damp cell—flinching when your torchlight hits the bars because **Warden Yonsa** loves sending disguised cultists to trick prisoners into naming escapees.',
       startTurnId: 'turn-s10-c5-1',
       returnNodeId: 's10-upper-hub',
@@ -367,7 +367,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       title: 'Warden Yonsa’s Quarters (C6): Poetry & Sharp Claws',
       location: 'Vacant Eye Upper Level · Area C6 (30×20)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
-      narration:
+      introNarration:
         'Seated beside a scarlet-draped canopy bed, sleek catfolk duelist **Warden Yonsa** dips a crow-quill into crimson ink, muttering dark verses over a bound **Prisoner Transfer Roster**. Two armored mancatcher jailers stand motionless at her desk corners. The instant your shadow crosses the doorway, her amber eyes slice straight through any disguise!',
       startTurnId: 'turn-s10-yonsa-1',
       returnNodeId: 's10-yonsa-combat',
@@ -382,7 +382,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
             {
               id: 'opt-s10-yonsa-sense',
               label: '[Sense Motive] Study Yonsa’s escape angles and demeanor—is she truly loyal to Ajban, or merely a mercenary poet?',
-              skill: 'perception',
               dc: 25,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -442,6 +441,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     's10-yonsa-combat': {
       id: 's10-yonsa-combat',
       type: 'combat',
+      victoryFlag: 's10_yonsa_combat_won',
       title: 'Upper Level: Warden Yonsa & Mancatcher Jailers',
       location: 'Vacant Eye Upper Level (C6, 30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.wardenYonsaSuite),
@@ -454,7 +454,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       type: 'conversation',
       title: 'Warden Yonsa’s Prisoner Transfer Roster',
       location: 'Vacant Eye Upper Level · Area C6',
-      narration:
+      introNarration:
         'Atop Yonsa’s ink-stained desk lies the **Prisoner Transfer Roster**, stamped with **Ajban Kimora’s** black four-faced seal. The latest entry makes your stomach drop: **Kolnaka** and five other Kituva craftspeople were shipped **forty miles north to Julara’s Smuggler Caves** for a looming seventy-two-hour sacrifice ritual!',
       startTurnId: 'turn-s10-rost-1',
       returnNodeId: 's10-upper-hub',
@@ -503,7 +503,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
             {
               id: 'opt-s10-rost-search-desk',
               label: '[Perception / Seek] Check the false drawer beneath Yonsa’s crimson inkwell for cipher keys or notes from Ajban Kimora.',
-              skill: 'perception',
               dc: 25,
               isSecret: true,
               checkAction: 'seek',
@@ -528,7 +527,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       title: 'Circular Shrine (C7): The Unhinged Priest’s Captive Ruse',
       location: 'Vacant Eye Upper Level · Star-Mosaic Dome (30×20)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
-      narration:
+      introNarration:
         'Beneath four carved pillars of the domed **Circular Shrine (C7)** kneels a woman in torn linen weeping piteously with a loose chain draped across her lap—while behind the far pillar lurks a huge, smitten **Squall Enforcer** clutching a heavy morningstar.',
       startTurnId: 'turn-s10-shr-1',
       returnNodeId: 's10-shrine-combat',
@@ -543,7 +542,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
             {
               id: 'opt-s10-shr-sense',
               label: '[Sense Motive] Inspect the chain around her wrists and the shadows behind the northern pillars before taking a single step!',
-              skill: 'perception',
               dc: 26,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -564,7 +562,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               skill: 'religion',
               dc: 25,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               outcomes: {
                 success:
@@ -605,6 +602,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     's10-shrine-combat': {
       id: 's10-shrine-combat',
       type: 'combat',
+      victoryFlag: 's10_shrine_combat_won',
       title: 'Circular Shrine: Unhinged Cult Priest & Smitten Brute',
       location: 'Vacant Eye Upper Level (C7, 30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.shrineCultPriest),
@@ -651,7 +649,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
           id: 'lead-s10-excavation',
           title: 'Excavation Hall (C15) · Defeat Great Cyclops & Rescue Iboka + Laborers',
           location: 'Lower Level Excavation Hall (C15)',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Shatter the giant slave-overseers while Iboka calls out tactical angles from the chains!',
           targetNodeId: 's10-excavation-combat',
           timeCostSegments: 1,
@@ -660,7 +658,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
           id: 'lead-s10-grotto',
           title: 'Northwest Grotto (C16) · Clear the Pale Chasm-Stalker',
           location: 'Lower Level Northwest Grotto (C16)',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Hunt the spider-limbed predator skittering down the spiral scree steps.',
           targetNodeId: 's10-grotto-combat',
           timeCostSegments: 1,
@@ -693,7 +691,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       title: 'Tooth-Moat Basin (C12): Taming the Giant Riding Frogs',
       location: 'Vacant Eye Lower Level · Riding Frog Pen (36×24)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.url,
-      narration:
+      introNarration:
         'Four sleek, turquoise-mottled **Giant Riding Frogs**—each the size of a sturdy warhorse and fitted with brass-buckled rain-saddles—blink golden eyes at you from the turquoise moat basin (C12). With forty miles of flooded coastal trail separating this crag from Julara, these mounts could save countless lives on the Sacrifice Clock!',
       startTurnId: 'turn-s10-frog-1',
       returnNodeId: 's10-lower-hub',
@@ -751,7 +749,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               skill: 'occultism',
               dc: 24,
               isSecret: true,
-              checkAction: 'seek',
               setsFlag: 's10_riding_frogs_secured',
               concludesConversation: true,
               outcomes: {
@@ -773,7 +770,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       title: 'Sanctum (C13): Cyclops Historian Halbrix Far-Sight',
       location: 'Vacant Eye Lower Level · Astronomical Study (36×24)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.url,
-      narration:
+      introNarration:
         'Hunched over a towering basalt table covered in **First-Eye Empire** star-rubbings stands **Halbrix Far-Sight**—a scarred, silver-braided cyclops oracle wearing bronze lens-spectacles over her single luminous eye. Flanking her stands an eerie, floating **Bone-Eye Ritual Construct** humming with ancient ivory light. When she sees your braided Sunbough Lore-Speaker stoles, her grip on her ironwood staff hesitates.',
       startTurnId: 'turn-s10-halbrix-1',
       returnNodeId: 's10-halbrix-combat',
@@ -788,7 +785,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
             {
               id: 'opt-s10-halbrix-sense',
               label: '[Sense Motive] Read the deep exhaustion and guilt beneath Halbrix’s booming voice.',
-              skill: 'perception',
               dc: 25,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -810,7 +806,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               dc: 26,
               setsFlag: 's10_halbrix_reformed',
               concludesConversation: true,
-              nextNodeId: 's10-lower-hub',
               choice: {
                 id: 's10_halbrix_fate',
                 value: 'reformed_scholar_pact',
@@ -858,6 +853,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     's10-halbrix-combat': {
       id: 's10-halbrix-combat',
       type: 'combat',
+      victoryFlag: 's10_halbrix_combat_won',
       title: 'Lower Sanctum: Halbrix Far-Sight & Bone-Eye Construct',
       location: 'Vacant Eye Lower Level (C13, 36×24)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.halbrixSanctum),
@@ -869,6 +865,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     's10-excavation-combat': {
       id: 's10-excavation-combat',
       type: 'combat',
+      victoryFlag: 's10_excavation_combat_won',
       title: 'Excavation Hall (C15): The Great Cyclops & Rescuing Iboka',
       location: 'Vacant Eye Lower Level (C15, 36×24)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.greatCyclopsExcavation),
@@ -881,7 +878,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       type: 'conversation',
       title: 'Excavation Hall Freed — Reunion with Iboka & Kituva Workers',
       location: 'Vacant Eye Lower Level · Area C15',
-      narration:
+      introNarration:
         'As the towering Great Cyclops crashes across the excavated flagstones, cheers erupt from the chained Kituva laborers! Among them—bruised but unbroken, having shouted tactical blind-spots throughout the entire brawl—stands **Iboka** *(or, if Iboka stayed on your expedition in Session 8, her spirited young cousin **Malo** carrying her ribbon)*, holding a gleaming **Investigating Exploration Lens** dug from the rubble.',
       startTurnId: 'turn-s10-ibo-1',
       returnNodeId: 's10-lower-hub',
@@ -949,6 +946,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     's10-grotto-combat': {
       id: 's10-grotto-combat',
       type: 'combat',
+      victoryFlag: 's10_grotto_combat_won',
       title: 'Northwest Grotto (C16): Pale Chasm-Stalker',
       location: 'Vacant Eye Lower Level (C16, 36×24)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.chasmStalkerGrotto),
@@ -963,7 +961,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       title: 'Flooded Cells (C17–C18): Rescuing Nourishing Gull ("Gully")',
       location: 'Vacant Eye Lower Level · Tidal Sea-Cells (36×24)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.url,
-      narration:
+      introNarration:
         'Perched cheerfully atop a dry ledge above waist-deep turquoise surf inside Cell C17b sits **Nourishing Gull**—known to everyone as **"Gully"**—a bright-eyed, white-spotted **gnoll prognosticator** using a wet charcoal nub to sketch a remarkably detailed map of a cliff-top coastal town onto her cell wall! Spotting you, her ears perk upright in a huge toothy grin.',
       startTurnId: 'turn-s10-gully-1',
       returnNodeId: 's10-lower-hub',
@@ -991,7 +989,6 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               skill: 'occultism',
               dc: 24,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               setsFlag: 's10_gully_clock_warning',
               outcomes: {
@@ -1033,13 +1030,17 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       title: 'Session 10 Complete — Vacant Eye Liberated & Level 11 Reached!',
       location: 'Northern Coastal Road Toward Julara',
       xpAward: 1000,
-      gpAward: 1500,
+      // 1500 gp for the party of four.
+      goldAwardPerPc: 375,
       reputationAward: 5,
+      factionAffected: 'Grand Archive',
       setsFlag: 's10_vacant_eye_cleared',
-      narration:
+      baseSummary:
         'You have conquered—or peacefully reformed!—the **Prison of the Vacant Eye** and reached **Level 11**! **Iboka**, **Gully**, and the captive Kituva laborers are free, your cohort’s newly harnessed **Giant Riding Frogs** bound northward into the howling coastal gale, and forty miles ahead atop sea-lashed cliffs waits **Julara**—where **Kolnaka** and five villagers hang on the edge of a seventy-two-hour **Sacrifice Clock**!',
       chronicleSummary:
         'Completed Book 3, Chapter 3 (Prison of the Vacant Eye): infiltrated the skull-crag fortress, captured Warden Yonsa’s Julara transfer roster, resolved Halbrix Far-Sight’s sanctum, rescued Iboka and gnoll prognosticator Gully, and secured Giant Riding Frogs for the storm march to Julara (Level 11).',
+      nextArcTeaser:
+        'Next in Chapter 11 (Julara’s Plight & The Smuggler Caves): unite the cliff-town’s four rebel factions and reach Ajban Kimora before the sacrifices are complete.',
     },
   },
 };

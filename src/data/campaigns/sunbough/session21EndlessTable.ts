@@ -11,8 +11,11 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
   subtitle: 'Book 6, Act II · Fable Sandbox Part 1 (Level 19)',
   golarionRegion: 'The Endless Table · Potted Plant, The Drum & Ash Desert',
   levelRange: { min: 19, max: 19 },
-  advancementXp: 1000,
+  advancementXp: 500,
   downtimeDays: 2,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
+  foreshadowingSeeds: [],
   ventureCaptain: 'Norn Halaka & Lioness Isha',
   summary:
     'Shrunk to miniature scale atop a two-mile-wide storybook tabletop, rescue kindly Norn Halaka beneath the Potted Plant, calm thunder-kitten Nyanja against the Relentless Chronometer, out-dance Regent Reverie atop The Drum, build a brass Sandsailer, and face Uncle Ember inside the Golden Signet Ring.',
@@ -23,6 +26,7 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
     's21-combat-potted-plant': {
       id: 's21-combat-potted-plant',
       type: 'combat',
+      victoryFlag: 's21_combat_potted_plant_won',
       allowPostCombatRecovery: true,
       title: 'Potted Plant (C1): Red Ant Raid on Halaka’s Cottage',
       location: 'Endless Table Planter Apron (C1)',
@@ -35,7 +39,7 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
       title: 'Norn Halaka’s Fable Bargain & The Cat & Clock',
       location: 'Halaka’s Thread-Loom Cottage (C2)',
       backdropUrl: SUNBOUGH_BOOK6_MAPS.pottedPlant.url,
-      narration:
+      introNarration:
         'Silver fate-spools gleam around **Norn Halaka’s** cottage beneath towering fern fronds. Outside across the two-mile floorboards, a furious brass **Clockwork Tower** chimes in pursuit of **Nyanja**, the thunder-pelted kitten of proud **Lioness Isha**!',
       startTurnId: 'turn-s21-halaka-1',
       returnNodeId: 's21-combat-cat-clock',
@@ -69,6 +73,7 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
     's21-combat-cat-clock': {
       id: 's21-combat-cat-clock',
       type: 'combat',
+      victoryFlag: 's21_combat_cat_clock_won',
       allowPostCombatRecovery: true,
       title: 'The Cat & The Clock: The Relentless Chronometer',
       location: 'Endless Table Floorboards',
@@ -81,7 +86,7 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
       title: 'The Drum (D1–D3): Assembly & Shadow-Dance Contest',
       location: 'Colossal Carved Djembe Drum (D1–D2)',
       backdropUrl: SUNBOUGH_BOOK6_MAPS.theDrum.url,
-      narration:
+      introNarration:
         'Hundreds of cheering shadow-silhouettes line the rope laces of the mountain-sized djembe drum. Vain **Regent Reverie** struts at center stage holding **Koride’s Shadow of Recognition**, daring the newcomers to beat their rhythm!',
       startTurnId: 'turn-s21-drum-1',
       returnNodeId: 's21-combat-drum',
@@ -116,6 +121,7 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
     's21-combat-drum': {
       id: 's21-combat-drum',
       type: 'combat',
+      victoryFlag: 's21_combat_drum_won',
       allowPostCombatRecovery: true,
       title: 'The Drum (D3): Regent Reverie & Alapolo Shadow-Dancers',
       location: 'Colossal Djembe Center Stage (D3)',
@@ -128,7 +134,7 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
       title: 'Caravan Elyra & The Buried Brass Snuffbox (E1–E2)',
       location: 'Ash Desert · Turquoise Rim Tents (E1)',
       backdropUrl: SUNBOUGH_BOOK6_MAPS.ashDesert.url,
-      narration:
+      introNarration:
         'With **Koride’s Shadow of Recognition** safely bottled, you arrive at the pale cinder dunes of the **Ash Desert**. Beetle-caravan leader **Merchant Ruika** offers silk rigging to build a wind-skimming **Sandsailer** if you clear six blazing **Marrmoras** from the buried brass **Snuffbox**!',
       startTurnId: 'turn-s21-ash-1',
       returnNodeId: 's21-combat-ash-snuffbox',
@@ -163,6 +169,7 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
     's21-combat-ash-snuffbox': {
       id: 's21-combat-ash-snuffbox',
       type: 'combat',
+      victoryFlag: 's21_combat_ash_snuffbox_won',
       allowPostCombatRecovery: true,
       title: 'Ash Desert (E2): Excavated Snuffbox & Six Marrmoras',
       location: 'Ash Desert Dunes (E2)',
@@ -172,6 +179,7 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
     's21-combat-uncle-ember': {
       id: 's21-combat-uncle-ember',
       type: 'combat',
+      victoryFlag: 's21_combat_uncle_ember_won',
       allowPostCombatRecovery: true,
       title: 'Ash Desert (E4): Uncle Ember & The Golden Signet Ring',
       location: 'Broken Ceramic Saucer (E4)',
@@ -183,14 +191,18 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
       type: 'debrief',
       title: 'Session 21 Complete · Two Shadows Secured on the Endless Table',
       location: 'Endless Table · Caravan Elyra Camp',
-      xpAward: 1000,
-      gpAward: 20000,
+      xpAward: 500,
+      // 20000 gp for the party of four.
+      goldAwardPerPc: 5000,
       reputationAward: 8,
+      factionAffected: 'Grand Archive',
       setsFlag: 's21_isha_whiskers_restored',
-      narration:
+      baseSummary:
         'You saved **Norn Halaka**, calmed thunder-kitten **Nyanja**, won **Koride’s Shadow of Recognition** atop **The Drum**, rigged the **Brass Snuffbox Sandsailer** through the Fiery Rain, restored **Lioness Isha’s** silver whiskers, and vanquished **Uncle Ember** for **Koride’s Shadow of Ambition**!',
       chronicleSummary:
         'Completed Session 21 (The Endless Table — Halaka, The Drum & The Ash Desert): rescued Norn Halaka, defeated the Relentless Chronometer, out-danced Regent Reverie for Koride’s Shadow of Recognition, built the Brass Sandsailer, restored Lioness Isha’s whiskers, and claimed the Shadow of Ambition from Uncle Ember.',
+      nextArcTeaser:
+        'Next in Chapter 22 (Gourd Fortress, Acid Lakeshore & The Hatching Larva): the remaining shadows lie behind the Scarlet Queen’s calabash walls.',
     },
   },
 };

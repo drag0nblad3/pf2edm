@@ -25,8 +25,10 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
   subtitle: 'Book 5, Act I · Nine Faculty Events, Airship Trial & Iobani Diplomacy',
   golarionRegion: 'The Sunbough Collegium, Kafira & The Crimson Monolith Highlands',
   levelRange: { min: 15, max: 16 },
-  advancementXp: 1000,
+  advancementXp: 500,
   downtimeDays: 14,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Elder Dimari, High Sun-Warden Oyambe & Instructor Izenna Mezitan',
   summary:
     'Spend a bustling final teaching semester preparing for planar travel beyond the Crimson Gate: master three archive research topics, retrain into Driving Lore for free, navigate all nine iconic faculty episodes (from parleying with sovereign dragon Raido-Kaan and defusing rigged Kafira noodle carts to piloting Sunbough’s prototype airship and lecturing four notorious student pranksters), then trek to the Crimson Plaza to win over Warder-Chief Mponda and uncover Instructor Koride’s shocking theft of the Caustic Egg!',
@@ -96,7 +98,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       title: 'Tree-Stump Archives: Three Months Before the Conjunction',
       location: 'Sunbough Collegium · Tree-Stump Library',
       backdropUrl: SUNBOUGH_MAPS.treeStumpLibrary.url,
-      narration:
+      introNarration:
         'Golden light filters through the hollowed colossus of the **Tree-Stump Library**. **Elder Dimari** traces a shimmering celestial map in midair while **High Sun-Warden Oyambe** sets three leather-bound dossiers upon the table: *The Crimson Gate*, *The Iobani Wardens*, and *The Sovereign of Biting Swarms*. You have one full three-month teaching semester before the planetary conjunction aligns!',
       startTurnId: 'turn-s16-brief-1',
       returnNodeId: 's16-raido-kaan-parley',
@@ -178,7 +180,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       title: 'Event 1 · A Diplomatic Dilemma (Sovereign Dragon Raido-Kaan)',
       location: 'Sunbough Ceremonial Courtyard',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.courtyardParley.url,
-      narration:
+      introNarration:
         'Golden clouds part as the immense sovereign dragon **Raido-Kaan** folds his wings onto Sunbough’s sunlit flagstones! **Lore-Keeper Asunna** hurries to your side, whispering that Raido-Kaan demands the central shard of the *Soulkeeping Scepter*—yet his patience cools every five minutes.',
       startTurnId: 'turn-s16-dragon-1',
       returnNodeId: 's16-raido-kaan-combat',
@@ -239,6 +241,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
     's16-raido-kaan-combat': {
       id: 's16-raido-kaan-combat',
       type: 'combat',
+      victoryFlag: 's16_raido_kaan_combat_won',
       allowPostCombatRecovery: true,
       title: 'Courtyard Clash: Sovereign Dragon Raido-Kaan',
       location: 'Sunbough Ceremonial Courtyard',
@@ -253,7 +256,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       title: 'Events 2, 4, 7, 8 & 9 · Pixies, Concerts, First Flight, Seminar & Prism Ritual',
       location: 'Sunbough Collegium · Auditorium, Launch Tower & Observatory',
       backdropUrl: SUNBOUGH_MAPS.auditorium.url,
-      narration:
+      introNarration:
         'Mid-semester whirls by in a joyful cascade of Sunbough traditions: six starry-eyed **pixie admirers** sneak into Instructor Izenna’s study (Event 2); **Instructor Leseda** begs your help summoning a celestial bard backstage before her conservatory concert (Event 4); **Master Tahenka & Torin Skyflame** invite you aboard Sunbough’s prototype **airship** for its three-phase Maiden Flight (Event 7); **Lore-Keeper Tunde Osei** asks you to lecture four notorious prankster conversants—**Travino, Nahaja, Blen, and Bura**—who teleported Coach Mafika’s noodle cart onto the bell tower (Event 8); and **Lecturer Zuman** prepares his daring **Prism-Divination** ritual (Event 9)!',
       startTurnId: 'turn-s16-mid-1',
       returnNodeId: 's16-koride-field-trip',
@@ -338,6 +341,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
     's16-koride-field-trip': {
       id: 's16-koride-field-trip',
       type: 'combat',
+      victoryFlag: 's16_koride_field_trip_won',
       allowPostCombatRecovery: true,
       title: 'Event 3 · Instructor Koride’s Riverbank Field Trip',
       location: 'Riverbank Carcass Flats',
@@ -349,6 +353,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
     's16-mafika-noodle-bombs': {
       id: 's16-mafika-noodle-bombs',
       type: 'combat',
+      victoryFlag: 's16_mafika_noodle_bombs_won',
       allowPostCombatRecovery: true,
       title: 'Event 5 · Coach Mafika’s Kafira Noodle Bombs',
       location: 'Kafira Canal-Market Plaza',
@@ -360,6 +365,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
     's16-nhyra-viper-vines': {
       id: 's16-nhyra-viper-vines',
       type: 'combat',
+      victoryFlag: 's16_nhyra_viper_vines_won',
       allowPostCombatRecovery: true,
       title: 'Event 6 · Lore-Keeper Nhyra’s Pollen for Paintings',
       location: 'Deep Canopy Vine Clearing',
@@ -374,7 +380,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       title: 'Plaza of the Crimson Gate: Warder-Chief Mponda & Koride’s Secret',
       location: 'Highland Rim · Plaza of the Crimson Monoliths',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
-      narration:
+      introNarration:
         'At the semester’s close, you march into the misty highlands alongside **Instructor Izenna**, **Master Tahenka**, and the four prankster conversants (**Travino, Nahaja, Blen, and Bura**). Before six towering magnetic red monoliths stand **Warder-Chief Mponda** and four armored **Iobani Wardens**—their spell-blades drawn and eyes cold with old betrayal!',
       startTurnId: 'turn-s16-iobani-1',
       returnNodeId: 's16-iobani-combat',
@@ -435,6 +441,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
     's16-iobani-combat': {
       id: 's16-iobani-combat',
       type: 'combat',
+      victoryFlag: 's16_iobani_combat_won',
       allowPostCombatRecovery: true,
       title: 'Crimson Plaza Stand-Off: Warder-Chief Mponda & Iobani Wardens',
       location: 'Plaza of the Crimson Monoliths',
@@ -448,14 +455,18 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       type: 'debrief',
       title: 'Session 16 Complete — The Iobani Pact & Cathedral Threshold',
       location: 'Highland Camp · Crimson Monolith Plaza',
-      xpAward: 1000,
-      gpAward: 6000,
+      xpAward: 500,
+      // 6000 gp for the party of four.
+      goldAwardPerPc: 1500,
       reputationAward: 6,
+      factionAffected: 'Grand Archive',
       setsFlag: 's16_plaza_pact_sealed',
-      narration:
+      baseSummary:
         'Your final Sunbough teaching semester is complete! You weathered nine memorable faculty commissions, flew the Collegium’s prototype airship above Kafira, mentored four prankster conversants, uncovered **Instructor Koride’s theft of the Caustic Egg**, and stood face-to-face with **Warder-Chief Mponda** beside the humming crimson monoliths.\n\nOnly one obstacle bars the **Crimson Gate**: the towering black-stone **Cathedral of the Hollow**, where **Arch-Lich Dwandor** and the **Hollow Maw** cult poison the highland ley-lines—awaiting your assault in **Session 17**!',
       chronicleSummary:
         'Completed Session 16 (Pranksters, Preparations & the Crimson Plaza): conducted Preparatory Research, resolved the nine-event Sunbough faculty semester, earned Ten-Warriors relics, uncovered Koride’s theft of the Caustic Egg from the Iobani Wardens, and secured the pact to cleanse the Cathedral of the Hollow.',
+      nextArcTeaser:
+        'Next in Chapter 17 (Cathedral of the Hollow & Opening the Gate): Arch-Lich Dwandor’s cathedral stands between you and the Rite of the Crimson Gate.',
     },
   },
 };

@@ -1,6 +1,6 @@
-import type { AdventurePathSubsystem } from '../../../lib/campaigns/apFramework/types';
+import type { AdventurePathSubsystem, SubsystemActionResult } from '../../../lib/campaigns/apFramework/types';
 import { evaluateDegreeOfSuccess } from '../../../lib/pf2eRules';
-import { applyStudyIncrement, ensureCharacterAcademia } from './academia';
+import { applyStudyIncrement, ensureCharacterAcademia, nextLogSerial } from './academia';
 import type {
   Book6AncientsState,
   Book6AncientsSubsystemAction,
@@ -663,7 +663,7 @@ function appendLog(
 ) {
   return [
     {
-      id: `${idPrefix}-${state.log.length + 1}`,
+      id: `${idPrefix}-${nextLogSerial(state)}`,
       month: state.academicMonth,
       category: 'ancients' as const,
       summary,
@@ -710,7 +710,7 @@ export const book6AncientsSubsystem: AdventurePathSubsystem<
     return { ok: true };
   },
 
-  applyAction(state, action) {
+  applyAction(state, action): SubsystemActionResult<SunboughApState> {
     const b6 = ensureBook6State(state);
 
     if (action.type === 'RUN_CEREMONY_DEMO') {

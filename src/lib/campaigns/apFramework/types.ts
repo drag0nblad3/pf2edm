@@ -208,7 +208,7 @@ export interface AdventurePathPresentationHooks {
     campaign: CampaignState,
     npcId?: string,
     speakerName?: string,
-  ) => string | null;
+  ) => string | null | undefined;
 }
 
 export interface AdventurePathStateLifecycle<

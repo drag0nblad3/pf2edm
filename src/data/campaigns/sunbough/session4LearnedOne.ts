@@ -320,7 +320,6 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               id: 'opt-sefu-q3-sense',
               label: '[Sense Motive] Watch Sefu’s and Tunde’s eyes closely—is this hypothetical actually about a colleague on campus?',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 19,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -705,7 +704,6 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
                 {
                   id: 'inl-tunde-sense',
                   label: '[Sense Motive] Watch Tunde’s shoulders when he mentions Instructor Koride’s wing—is he hiding a deeper worry?',
-                  skill: 'perception',
                   dc: 19,
                   isSecret: true,
                   checkAction: 'sense-motive',
@@ -794,7 +792,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           label: 'Examine the Locked Doors of Instructor Koride’s Domed Lab',
           description:
             'Check the heavy brass seal on the east dome steps without trespassing.',
-          skill: 'perception',
+          checkAction: 'seek',
           dc: 19,
           timeMinutes: 5,
           setFlagOnSuccess: 's4_koride_door_noted',
@@ -964,7 +962,6 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               id: 'opt-spy-sash',
               label: '[Discrepancy 2] Point out their blank chalk slates, mismatched House sashes, and the faint scent of formic acid on their cuffs.',
               tone: 'Observant',
-              skill: 'perception',
               dc: 19,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1229,7 +1226,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               id: 'opt-vipers-check-satchel',
               label: '[Perception] Glance swiftly at the acid-stained satchel beside the fallen keeper before stepping past.',
               topicTag: 'Lab Clue',
-              skill: 'perception',
+              checkAction: 'seek',
               dc: 18,
               stayOnTurn: true,
               setsFlag: 's4_keeper_satchel_checked',
@@ -1415,7 +1412,6 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               id: 'opt-mada-sense-motive',
               label: '[Sense Motive] Study Mada’s frantic hammering and red-rimmed eyes—is she hiding negligence, or genuinely terrified for her creatures?',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 18,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1678,7 +1674,6 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       returnNodeId: 's4-menagerie-hub',
       nextNodeId: 's4-menagerie-hub',
       nextLabel: 'Return to the Menagerie Service Path',
-      completionFlag: 's4_birds_and_clue_done',
     },
 
     's4-basilisk-prep': {
@@ -1699,7 +1694,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           label: 'Retrieve Mada’s Mirror Buckler & Preserved Basilisk Blood',
           description:
             'Angle the polished bronze mirror to reflect the beast’s petrifying stare and pocket two emergency reversal vials.',
-          skill: 'perception',
+          checkAction: 'seek',
           dc: 17,
           timeMinutes: 5,
           setFlagOnSuccess: 's4_mirror_shield_found',
@@ -1869,45 +1864,34 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       title: 'Elevation to Conversant Rank',
       location: 'Sunbough Collegium · Tireless Auditorium & Lantern Lawn',
       backdropUrl: SUNBOUGH_MAPS.auditorium.url,
-      restAvailability: 'full',
       narration:
         'Lanterns strung in gold and emerald illuminate Tireless Auditorium as High Chronicler Sefu drapes richly embroidered **Conversant** sashes over your shoulders—authorizing your cohort to act as official civic envoys throughout all of Kafira! Before you step onto the city’s civic commission board, your Spire Dormitory classmates crowd the dais to toast your promotion—and Zahir Slypaw already has a mischievous grin ready.',
-      downtimeDays: 7,
       vignettes: [
         {
           id: 'vig-s4-zahir-tart',
           npcId: 'zahir-slypaw',
           title: 'Zahir Slypaw’s Mango-Tart Toast',
+          npcName: 'Zahir Slypaw',
+          npcRole: 'Dormmate & Kitchen Raider',
+          location: 'Tireless Auditorium · Front Pews',
+          setup:
+            'Right as you pause dramatically in your formal Conversant speech, Zahir Slypaw leans forward from the front pew cradling a stolen kitchen pastry.',
           prompt:
-            'Right as you pause dramatically in your formal Conversant speech, Zahir Slypaw leans forward from the front pew cradling a stolen kitchen pastry: "Magnificent rhetoric, honored Conversants—truly moving—now tell the assembly the question Kafira REALLY cares about: does Conversant rank get double mango tarts at supper, or am I wasting my time studying?"',
+            '"Magnificent rhetoric, honored Conversants—truly moving—now tell the assembly the question Kafira REALLY cares about: does Conversant rank get double mango tarts at supper, or am I wasting my time studying?"',
           responses: [
             {
               id: 'resp-zahir-banter',
               label: 'Play along with quick wit—promise to sponsor a formal Cascade Weaver petition for extra mango tarts.',
-              skill: 'performance',
-              dc: 18,
               setsFlag: 's4_ceremony_witty',
-              outcomes: {
-                criticalSuccess:
-                  'The entire auditorium bursts into roaring laughter—even High Chronicler Sefu wipes tears of mirth from his eyes! Zahir salutes you with his tart and whispers later: "Best promotion speech in twenty years."',
-                success:
-                  'Warm chuckles ripple across the pews, turning stiff formality into genuine campus joy.',
-                failure:
-                  'Zahir grins anyway and slides you half his mango tart once you step down from the dais.',
-              },
+              reply:
+                'Warm chuckles ripple across the pews, turning stiff formality into genuine campus joy.',
             },
             {
               id: 'resp-zahir-sincere',
               label: 'Smile warmly and dedicate the speech to the classmates—including Zahir—who kept you sharp all first year.',
-              skill: 'diplomacy',
-              dc: 18,
               setsFlag: 's4_ceremony_heartfelt',
-              outcomes: {
-                success:
-                  'Zahir’s playful mask softens into rare, genuine pride as Amara Kofi, Kess Bonewhisper, and Silken-Dawn Nyala lead a standing ovation!',
-                failure:
-                  'Your Spire peers cheer loudly from the front row, drowning out any lingering nerves.',
-              },
+              reply:
+                'Zahir’s playful mask softens into rare, genuine pride as Amara Kofi, Kess Bonewhisper, and Silken-Dawn Nyala lead a standing ovation!',
             },
           ],
         },
@@ -1915,33 +1899,32 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           id: 'vig-s4-peers-circle',
           npcId: 'amara-kofi',
           title: 'Lantern Lawn Reception with All Eight Dormmates',
-          prompt:
-            'Out on the warm lawn afterward, Amara Kofi, Torin Skyflame, Kess Bonewhisper (Pebble perched proudly on her staff), Dario Cipher, Sadia Omen, Ndali Whisperbone (with river-croc Miri), Kweku Talespin, and Silken-Dawn Nyala gather around a long spice-tea table to hear what you found in the Old Storeroom Wing.',
+          npcName: 'Amara Kofi',
+          npcRole: 'Dormmate · Spire Dormitory',
+          location: 'Lantern Lawn',
+          setup:
+            'Out on the warm lawn afterward, Amara Kofi, Torin Skyflame, Kess Bonewhisper (Pebble perched proudly on her staff), Dario Cipher, Sadia Omen, Ndali Whisperbone (with river-croc Miri), Kweku Talespin, and Silken-Dawn Nyala gather around a long spice-tea table.',
+          prompt: '"Well?" Amara asks, pouring you the first cup. "What did you find in the Old Storeroom Wing?"',
           responses: [
             {
               id: 'resp-peers-share-clues',
               label: 'Brief your Spire Dormitory allies candidly on the Coil Spies, the halfling sun-chisel mark, and the Marsh Queen’s lockpick.',
               setsFlag: 's4_peers_briefed',
-              outcomes: {
-                success:
-                  'Dario immediately sketches the sun-chisel mark into his coded notebook, Sadia shivers excitedly about "serpents in the canals," Ndali vows to listen for rumors at Chroniclers’ Hearth, and Kweku offers to keep watch near Instructor Koride’s dome while your cohort serves Kafira!',
-              },
+              reply:
+                'Dario immediately sketches the sun-chisel mark into his coded notebook, Sadia shivers excitedly about "serpents in the canals," Ndali vows to listen for rumors at Chroniclers’ Hearth, and Kweku offers to keep watch near Instructor Koride’s dome while your cohort serves Kafira!',
             },
             {
               id: 'resp-peers-celebrate',
               label: 'Keep the dark conspiracy brief tonight and share a celebratory board game and lantern songs with your friends.',
               setsFlag: 's4_peers_celebrated',
-              outcomes: {
-                success:
-                  'Kweku breaks out his prized river-trade board, Torin juggles glowing ember-stones, and Kess laughs so hard Pebble flaps onto Sadia’s hat—reminding you exactly what you are fighting to protect.',
-              },
+              reply:
+                'Kweku breaks out his prized river-trade board, Torin juggles glowing ember-stones, and Kess laughs so hard Pebble flaps onto Sadia’s hat—reminding you exactly what you are fighting to protect.',
             },
           ],
         },
       ],
       nextNodeId: 's4-debrief',
       nextLabel: 'Conclude Chapter 1 & Step Into Kafira as Conversants',
-      completionFlag: 's4_ceremony_complete',
     },
 
     's4-debrief': {
@@ -1952,6 +1935,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       baseSummary:
         'You have completed Session 4 (Book 2, Chapter 1: The Learned One Returns)! Your cohort impressed High Chronicler Sefu, unmasked serpentfolk Coil Spies brewing caustic insect-acid solvent beside Instructor Koride’s domed lab, traced Book 1’s Welcome Walk griffons to Mada’s sabotaged menagerie, and earned formal promotion to Conversant rank at Level 5. Kafira’s Chime-Ringers and civic board now await your cohort in Session 5.',
       xpAward: 720,
+      setsFlag: 's4_ceremony_complete',
       goldAwardPerPc: 65,
       reputationAward: 8,
       factionAffected: 'Grand Archive',

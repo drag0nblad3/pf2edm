@@ -151,7 +151,6 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
               id: 'opt-s2-ask-koride-fascination',
               label: '[Sense Motive] Gauge why Instructor Koride seems half-worried and half-thrilled by the insect surge.',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 15,
               isSecret: true,
               checkAction: 'sense-motive',

@@ -1,5 +1,6 @@
-import type { AdventurePathSubsystem } from '../../../lib/campaigns/apFramework/types';
+import type { AdventurePathSubsystem, SubsystemActionResult } from '../../../lib/campaigns/apFramework/types';
 import type { DegreeOfSuccess } from '../../../types/pf2e';
+import { nextLogSerial, withLogEntry } from './academia';
 import type {
   Book5BoardingTier,
   Book5IobaniAttitude,
@@ -587,7 +588,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
     }
     return { ok: true };
   },
-  applyAction(state, action) {
+  applyAction(state, action): SubsystemActionResult<SunboughApState> {
     const b5 = ensureBook5State(state);
 
     if (action.type === 'LOG_PREP_RESEARCH') {
@@ -620,10 +621,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
           ...state,
           bookNumber: Math.max(state.bookNumber, 5) as SunboughApState['bookNumber'],
           book5: { ...b5, prepResearch: nextPrep },
-          log: [
-            { id: `b5-prep-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-prep-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary, degree }, 60),
         },
         worldFlagsAdded: flags.length ? flags : undefined,
         xpAwarded: masteredNow ? 30 : 0,
@@ -638,10 +636,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book5: { ...b5, drivingLoreRetrained: true },
-          log: [
-            { id: `b5-drive-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-drive-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary }, 60),
         },
         worldFlagsAdded: ['s16_driving_lore_retrained'],
         logEntry: summary,
@@ -674,10 +669,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             noodleCartsDisarmed: nextCarts,
             queenSorshaContacted: nextSorsha,
           },
-          log: [
-            { id: `b5-ev-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-ev-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary }, 60),
         },
         worldFlagsAdded: [
           `s16_event_${action.eventId}`,
@@ -726,10 +718,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             flightPoints: nextFp,
             semesterEventsCompleted: nextEvents,
           },
-          log: [
-            { id: `b5-fly-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-fly-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary, degree }, 60),
         },
         worldFlagsAdded:
           nextPhases >= 3
@@ -748,10 +737,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book5: { ...b5, airshipName: cleaned },
-          log: [
-            { id: `b5-name-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-name-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary }, 60),
         },
         logEntry: summary,
       };
@@ -783,10 +769,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             seminarLessonPoints: nextLp,
             semesterEventsCompleted: nextEvents,
           },
-          log: [
-            { id: `b5-sem-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-sem-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary, degree }, 60),
         },
         worldFlagsAdded: passedNow ? ['s16_event_pranksters-in-peril', 's16_essays_of_ten_earned'] : undefined,
         xpAwarded: passedNow ? 60 : 0,
@@ -821,10 +804,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             queenSorshaContacted: b5.queenSorshaContacted || contactedNow,
             semesterEventsCompleted: nextEvents,
           },
-          log: [
-            { id: `b5-prism-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-prism-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary, degree }, 60),
         },
         worldFlagsAdded: contactedNow ? ['s16_event_prism-divination', 's16_queen_sorsha_contacted'] : undefined,
         xpAwarded: contactedNow ? 60 : 0,
@@ -842,10 +822,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book5: { ...b5, iobaniRelicGifts: nextGifts },
-          log: [
-            { id: `b5-gift-${state.log.length + 1}`, month: state.academicMonth, category: 'diplomacy', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-gift-${nextLogSerial(state)}`, month: state.academicMonth, category: 'diplomacy', summary }, 60),
         },
         logEntry: summary,
       };
@@ -886,10 +863,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             iobaniAttitude: nextAttitude,
             korideTheftRevealed: b5.korideTheftRevealed || friendlyNow,
           },
-          log: [
-            { id: `b5-iob-${state.log.length + 1}`, month: state.academicMonth, category: 'diplomacy', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-iob-${nextLogSerial(state)}`, month: state.academicMonth, category: 'diplomacy', summary, degree }, 60),
         },
         worldFlagsAdded: friendlyNow
           ? ['s16_iobani_friendly', 's16_koride_theft_revealed']
@@ -930,10 +904,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book5: nextB5,
-          log: [
-            { id: `b5-cath-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-cath-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary }, 60),
         },
         worldFlagsAdded: flags.length ? flags : undefined,
         xpAwarded: soulDestroyedNow ? 80 : 0,
@@ -960,10 +931,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             ...b5,
             gateOpened: b5.gateOpened || opened,
           },
-          log: [
-            { id: `b5-gate-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-gate-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary, degree }, 60),
         },
         worldFlagsAdded: opened
           ? ['s17_crimson_gate_opened', 's17_arrived_akitra']
@@ -991,10 +959,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             clarityWardsCleared: nextCount,
             echoesFreed: nextEchoes,
           },
-          log: [
-            { id: `b5-clar-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-clar-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary }, 60),
         },
         worldFlagsAdded: freedNow ? ['s18_echoes_freed', 's18_clarity_hall_restored'] : undefined,
         xpAwarded: freedNow ? 120 : 0,
@@ -1032,10 +997,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             seldaResearch: nextResearch,
             prisonerIdentityRevealed: b5.prisonerIdentityRevealed || revealedNow,
           },
-          log: [
-            { id: `b5-selda-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-selda-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary, degree }, 60),
         },
         worldFlagsAdded: revealedNow ? ['s18_selda_prisoner_revealed'] : undefined,
         xpAwarded: xpEarned,
@@ -1062,10 +1024,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             seldaResolution: action.resolution,
             sandSkimmersOwned: Math.max(b5.sandSkimmersOwned, skimmers),
           },
-          log: [
-            { id: `b5-feud-${state.log.length + 1}`, month: state.academicMonth, category: 'diplomacy', summary: label },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-feud-${nextLogSerial(state)}`, month: state.academicMonth, category: 'diplomacy', summary: label }, 60),
         },
         worldFlagsAdded: [
           's18_sand_skimmers_secured',
@@ -1157,10 +1116,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
             airshipBoardingTier: nextBoardingTier,
             highAlertActive: nextHighAlert,
           },
-          log: [
-            { id: `b5-race-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-race-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary, degree }, 60),
         },
         worldFlagsAdded: flags,
         xpAwarded: combatBypassed && !b5.raceLegs[action.legId].completed ? 120 : 0,
@@ -1213,10 +1169,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book5: nextB5,
-          log: [
-            { id: `b5-ship-${state.log.length + 1}`, month: state.academicMonth, category: 'horizon', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b5-ship-${nextLogSerial(state)}`, month: state.academicMonth, category: 'horizon', summary }, 60),
         },
         worldFlagsAdded: flags.length ? flags : undefined,
         xpAwarded: (queenFreedNow ? 120 : 0) + (sovereignNow ? 160 : 0),
