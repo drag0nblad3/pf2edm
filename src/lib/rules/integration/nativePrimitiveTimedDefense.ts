@@ -16,11 +16,11 @@ export interface NativeTimedDefenseReview {ordinaryTimedDefense:true}
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
 export function timedDefenseDefinition(source:RuleSource,effect:EffectDefinition):CompiledEffectDefinition|undefined{
  const d=effect.data;
- const nextRecipientStart=d.nextRecipientStart===true;
- if(!exact(d,['recipient','defenses',nextRecipientStart?'nextRecipientStart':'rounds'])||d.recipient!=='recipient'||!Array.isArray(d.defenses)||!d.defenses.length||d.defenses.length>8||!nextRecipientStart&&(typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600))return;
+ const edge=d.nextRecipientStart===true?'nextRecipientStart':d.nextOriginEnd===true?'nextOriginEnd':undefined,sustained=!edge&&d.sustained===true;
+ if(!exact(d,['recipient','defenses',edge??'rounds',...(sustained?['sustained']:[])])||d.recipient!=='recipient'||!Array.isArray(d.defenses)||!d.defenses.length||d.defenses.length>8||!edge&&(typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600))return;
  const members=d.defenses.map((row,i)=>isRecord(row)&&exact(row,['defense','damageType','value',...(Object.hasOwn(row,'exceptMaterials')?['exceptMaterials']:[])])?{...row,id:source.id+'/rule:'+effect.id+':'+i,kind:'damage-defense'}:null);
  if(!members.every(validCompiledDefense)||new Set(members.map(m=>m.defense+':'+m.damageType)).size!==members.length)return;
- const def:CompiledEffectDefinition={source,duration:nextRecipientStart?{kind:'next-turn-boundary',subject:'recipient',boundary:'start'}:{kind:'origin-start-or-elapsed',rounds:Number(d.rounds),seconds:Number(d.rounds)*6},members};
+ const def:CompiledEffectDefinition={source,duration:edge?{kind:'next-turn-boundary',...(edge==='nextRecipientStart'?{subject:'recipient',boundary:'start'}:{subject:'origin',boundary:'end'})}:sustained?{kind:'sustained',maximumSeconds:Number(d.rounds)*6}:{kind:'origin-start-or-elapsed',rounds:Number(d.rounds),seconds:Number(d.rounds)*6},members};
  return liveCompiledEffectIssue(def)?undefined:def;
 }
 /** One parameterized finite damage-defense group. Reuse existing compiled effect

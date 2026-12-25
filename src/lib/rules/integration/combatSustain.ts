@@ -72,6 +72,17 @@ export function refreshSelectedSustain(target:Combatant,sourceId:string,name:Con
  const renewed=renewConditionSustain(selected,sourceId);
  return renewed?grantSustainedTemporaryHp({...target,conditions:target.conditions.map(c=>c===selected?renewed:c)},renewed,selection):null;
 }
+/** The cast an application belongs to, when its identity names one. */
+function castRoot(id:string|undefined):string|undefined{
+ try{const key:unknown=JSON.parse(id??'');return Array.isArray(key)&&key.length>=2&&typeof key[0]==='string'?key[0]:undefined;}catch{return;}
+}
+/** What else the same cast left (a weakness beside its condition) is sustained, or lost, with it. */
+function settleRestOfCast(state:Combatant[],ownerId:string,application:string,outcome:'completed'|'disrupted'):Combatant[]{
+ const root=castRoot(application);
+ if(root===undefined)return state;
+ return state.flatMap(c=>c.defeated?[]:(c.compiledEffects?.groups??[]).filter(g=>g.ownerId===ownerId&&g.duration.kind==='sustained-turn'&&g.duration.remainingEnds===1&&castRoot(g.id)===root).map(g=>({recipientId:c.id,group:g})))
+  .reduce((next,{recipientId,group})=>settleLiveCompiledLifecycle(next,recipientId,group.sourceId,{effectId:group.id,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:group.id,ownerId})??next,state);
+}
 /** One paid or free Sustain renews every live duration grant of the selected
  * cast, not one action per recipient or condition. Anonymous legacy slots
  * remain single-recipient. Independent casts never share a renewal. */
@@ -95,7 +106,7 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
  if(!application)return state.map(c=>c.id===targetId?refreshSelectedSustain(c,sourceId,name,applicationId,predicate,selections?.get(c.id))??c:c);
  const valid=state.filter(c=>!c.defeated).every(c=>c.conditions.filter(k=>sameSustainApplication(k,sourceId,application)).every(k=>predicate(k)&&!!conditionSustainClock(k)));
  if(!valid)return null;
- return state.map(c=>{
+ return settleRestOfCast(state.map(c=>{
   if(c.defeated)return c;
   const refreshed:ConditionInstance[]=[];
   const conditions=c.conditions.map(k=>{
@@ -105,7 +116,7 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
    return next??k;
   });
   return refreshed.length?refreshed.reduce<Combatant>((actor,condition)=>grantSustainedTemporaryHp(actor,condition,condition.sustainBenefit==='refresh-temporary-hp'?selections?.get(c.id):undefined),{...c,conditions}):c;
- });
+ }),sourceId,application,'completed');
 }
 /** A dismissible effect with a plain countdown needs no Sustain clock to end. */
 const dismissClock=(c:ConditionInstance):boolean=>!hasConditionSustainClock(c)&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId;
@@ -139,7 +150,8 @@ function endingMembers(state:readonly Combatant[],actorId:string,targetId:string
 export function endSustainApplication(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss'):Combatant[]|null{
  const members=endingMembers(state,sourceId,targetId,name,applicationId,kind);
  if(!members)return null;
- return state.map(c=>{
+ const application=groupedApplication(members[0].condition),left=kind==='sustain'&&application?settleRestOfCast([...state],sourceId,application,'disrupted'):state;
+ return left.map(c=>{
   const removed=new Set(members.filter(m=>m.actorId===c.id).map(m=>m.condition));
   return removed.size?reconcileCombatTemporaryHp({...c,conditions:c.conditions.filter(k=>!removed.has(k))}):c;
  });
@@ -211,7 +223,8 @@ export function compiledSustainChoices(state:readonly Combatant[],ownerId:string
   if(!member)return [];
   return [{recipientId:target.id,recipientName:target.name,groupId:group.id,sourceId:group.sourceId,name:member.source.name,key:JSON.stringify([target.id,group.id])}];
  }));
- return choices.filter((c,i)=>choices.findIndex(o=>castOf(o.groupId)===castOf(c.groupId))===i).map(c=>{
+ const withCondition=new Set(sustainConditionChoices(state,ownerId).flatMap(c=>castRoot(c.applicationId??undefined)??[]));
+ return choices.filter(c=>!withCondition.has(castRoot(c.groupId)??'')).filter((c,i,choices)=>choices.findIndex(o=>castOf(o.groupId)===castOf(c.groupId))===i).map(c=>{
   const others=choices.filter(o=>castOf(o.groupId)===castOf(c.groupId)).length;
   return others>1?{...c,recipientName:others+' targets'}:c;
  });

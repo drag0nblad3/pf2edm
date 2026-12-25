@@ -153,7 +153,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   if(!current||current.kind!=='combat'||!state.some(a=>a.id===current.turnOwnerId))throw Error('Missing authoritative native condition clock');
   if(data.duration.kind==='sustained'){
    const sustainClock=startTurnSustainClock(originId,data.duration.maximumSeconds/6,current.turnOwnerId===originId);
-   return {...data.condition,sustainClock,sustainSourceKind:'spell',durationRounds:sustainClock.remainingEnds,expiresOnId:originId,expiresAt:'end'};
+   return {...data.condition,...(data.condition.name==='Fascinated'?{vsId:originId}:{}),sustainClock,sustainSourceKind:'spell',durationRounds:sustainClock.remainingEnds,expiresOnId:originId,expiresAt:'end'};
   }
   const duration=bindDurationTemplate(data.duration,{originId,recipientId,clock:current});
   if(duration.kind!=='turns')throw Error('Condition duration is not a supported native turn clock');

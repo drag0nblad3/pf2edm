@@ -314,8 +314,9 @@ const glyph=/^([123]) ⟦D(\d+)⟧(?: damage)?$/;
 /** Read one Foundry creature action item. Returns {mechanics} or {reason}.
  * `root` is the creature, for texts that spare its own kind; `flavor` lists
  * whole sentences reviewed as no rule (ir-overrides.json).
- * @param {readonly string[]} [flavor] */
-export function readSaveActivity(item,root,flavor=[]){
+ * With `elsewhere`, the caller holds results of its own, so none may be left here.
+ * @param {readonly string[]} [flavor] @param {boolean} [elsewhere] */
+export function readSaveActivity(item,root,flavor=[],elsewhere=false){
  const sys=item.system??{};
  if(item.type!=='action'||sys.actionType?.value!=='action'||![1,2,3].includes(sys.actions?.value))return {reason:'not-an-activity'};
  if(Array.isArray(sys.rules)&&sys.rules.length)return {reason:'has-rule-elements'};
@@ -582,7 +583,7 @@ export function readSaveActivity(item,root,flavor=[]){
    if(lingering&&persistent.length)result.persistent=scaled(lingering);
    table4[k]=result;
   }
-  if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
+  if(!elsewhere&&DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
  }
  if(limits.drowns){
   if(check.save!=='fortitude'||table4.failure.conditions.length||table4.criticalFailure.conditions.length)return {reason:'unread-degree'};

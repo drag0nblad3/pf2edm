@@ -3461,6 +3461,16 @@
    "unplayed": [
     "If the globe overlaps with an area of magical light or affects a creature affected by magical light, eclipse burst attempts to counteract the light effect."
    ]
+  },
+  "spells:czO0wbT1i320gcu9": {
+   "flavor": [
+    "The target becomes mildly distracted and applauds while it isn't fully occupied."
+   ],
+   "unplayed": [
+    "The target of this spell must be able to see, hear, or otherwise understand you.",
+    "The applause is so involved that it has the manipulate trait.",
+    "This triggers reactions based on the manipulate trait at the start of the target's turn."
+   ]
   }
  }
 }

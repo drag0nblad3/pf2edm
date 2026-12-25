@@ -27,8 +27,11 @@ export function compiledBenefitRows(entries,sources,fingerprint,checkProgram){
 const degrees=['criticalFailure','failure','success','criticalSuccess'];
 /** Conditions that nothing takes away on its own: without a duration they are permanent. */
 const endless=new Set(['Blinded','Deafened','Dazzled']);
+/** What a spell does to a creature that is no printed condition. */
+const nativeConditions={'No Reactions':'native:no-reactions'};
 /** How long a condition from a save lasts. One counted from the caster's turn is a number of rounds. */
-function lifetime({durationRounds,expiresOn,expiresAt},permanent=false){
+function lifetime({durationRounds,expiresOn,expiresAt,sustainRounds},permanent=false){
+ if(sustainRounds)return {duration:{kind:'maximum',value:sustainRounds,unit:'round'}};
  if(durationRounds===undefined)return permanent?{duration:null}:{};
  if(expiresOn==='caster'&&expiresAt==='start')return {duration:{value:durationRounds,unit:'round'}};
  return durationRounds===1?{duration:{boundary:expiresAt,owner:expiresOn==='caster'?'origin':'recipient',turn:'next'}}:undefined;
@@ -36,7 +39,7 @@ function lifetime({durationRounds,expiresOn,expiresAt},permanent=false){
 /** What one degree of success does, after its damage. */
 function riders({conditions,forcedMovement},conditionIds,penalties=[],escapes=[]){
  const apply=(c,extra={})=>{
-  const time=lifetime(c,endless.has(c.name)),conditionId=conditionIds.get(c.name);
+  const time=lifetime(c,endless.has(c.name)),conditionId=conditionIds.get(c.name)??nativeConditions[c.name];
   if(!time||!conditionId)throw Error('No program for '+JSON.stringify(c));
   return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(escapes.includes(c.name)?{escapeDC:'spell-dc'}:{})}};
  };
