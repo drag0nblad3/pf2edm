@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { FURIOUS_STRIKE, TENDRIL_STRIKE, strikeVariantRequest } from '../src/lib/rules/integration/strikeVariants';
 import { SURPRISING_ANATOMY } from '../src/lib/rules/integration/dutifulRetaliation';
-import { strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { moveRequest, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { act, bonded, cast, creature, geometry, strike } from './support/castingBoard';
 import { l4ClassFeatRequest } from '../src/lib/rules/integration/l4ClassFeatActions';
 import { ACT_TOGETHER, DEFEND_SUMMONER, MANIFEST_EIDOLON, SHRINK_DISMISS, SHRINK_DOWN, TANDEM_MOVEMENT, UNMANIFEST_EIDOLON } from '../src/lib/rules/integration/eidolonActions';
@@ -12,6 +12,13 @@ import { reconcileCombatMutation } from '../src/lib/rules/integration/combatMuta
 import { getEffectiveAC, resolveAthleticsDefenseDC, resolveEffectiveSave } from '../src/lib/rules/combat/statistics';
 import { movementAllowanceFt } from '../src/lib/rules/combat/reachability';
 import { effectiveRageVision } from '../src/lib/playerBarbarianRules';
+import { mountRequest } from '../src/lib/rules/integration/mountAction';
+import { advancementParameterNext, applyAdvancementParameter } from '../src/lib/advancementFeatParameters';
+import { listCompendiumFeats } from '../src/lib/pf2eRulesCompendium';
+import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
+import { initializeCombatants } from '../src/lib/combatEngine';
+import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
+import { demoralizeHasIntimidatingGlare } from '../src/lib/playerRules';
 import { encounter, tileMap } from './support/castingBoard';
 
 {
@@ -155,5 +162,38 @@ const use = (state: Parameters<typeof act>[0], actorId: string, id: string, mode
   assert.equal(saved.at(me.id).reactionAvailable, false);
   assert.throws(() => use(saved.state, me.id, MANIFEST_EIDOLON, '6,5'), /Reactive Dismissal/);
   assert.ok(REACTIVE_DISMISSAL);
+}
+{
+  // Advanced Weaponry, Dual Studies and Skilled Partner: each recorded choice reaches the eidolon.
+  const taught = (level: number, name: string, extra: string) => {
+    const sheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Summoner', level), selectedFeats: [], attachCompanion: true, companionKind: 'eidolon', subclassName: 'Beast Eidolon' } as never);
+    const feat = listCompendiumFeats().find((f) => f.n === name)!, answers = extra.split(' | ');
+    answers.forEach((a, i) => assert.ok(advancementParameterNext(sheet, feat, answers.slice(0, i))?.includes(a), `${name}: ${a} is not offered`));
+    const record = { ...classifyImportedFeat(name, 'Class', level, extra), slot: 'Class ' + level }, pc = applyAdvancementParameter({ ...sheet, feats: [...sheet.feats, record] }, feat, record)!;
+    const all = initializeCombatants([pc], encounter, []), eid = all.find((c) => c.companionKind === 'eidolon')!;
+    return { pc, eid, me: all.find((c) => c.id === eid.masterCombatantId)! };
+  };
+  const armed = taught(1, 'Advanced Weaponry', 'Secondary attack: Grapple').eid;
+  assert.deepEqual(armed.weapons.map((w) => w.traits.includes('Grapple')), [false, true]);
+  const study = taught(4, 'Dual Studies', 'Eidolon: Thievery | You: Medicine'), [, before] = bonded(4, 'Beast Eidolon');
+  assert.equal(study.pc.skills.medicine.profRank, 2);
+  assert.deepEqual([study.eid.skillRanks?.thievery, study.eid.skillRanks?.medicine], [2, 0], 'neither shares the other\'s skill');
+  assert.equal(study.eid.skills!.thievery! - before.skills!.thievery!, 6);
+  const partner = taught(4, 'Skilled Partner', 'Intimidating Glare | Quick Coercion');
+  assert.equal(demoralizeHasIntimidatingGlare(partner.eid), true);
+  assert.equal(demoralizeHasIntimidatingGlare(partner.me), false);
+  assert.equal(demoralizeHasIntimidatingGlare(before), false);
+}
+{
+  // Steed Form: a large enough eidolon carries its own summoner.
+  const [me, eid] = bonded(4, 'Beast Eidolon', { selectedFeats: ['Steed Form'] }, { size: 'Large', x: 6 }), up = act([me, eid], mountRequest('up', me.id, eid.id, false));
+  assert.equal(up.at(me.id).mountedOnId, eid.id);
+  assert.equal(up.at(me.id).actionsRemaining, 2);
+  const rode = act(up.state, moveRequest('ride', eid.id, 'stride', 9, 5));
+  assert.deepEqual([rode.at(eid.id).x, rode.at(me.id).x, rode.at(me.id).actionsRemaining], [9, 9, 1]);
+  assert.equal(act(rode.state, mountRequest('down', me.id, eid.id, true)).at(me.id).mountedOnId, undefined);
+  assert.throws(() => act([me, { ...eid, size: 'Medium' }], mountRequest('up', me.id, eid.id, false)));
+  const [other, plain] = bonded(4, 'Beast Eidolon', {}, { size: 'Large', x: 6 });
+  assert.throws(() => act([other, plain], mountRequest('up', other.id, plain.id, false)));
 }
 console.log('Eidolon starting abilities in play');

@@ -85,6 +85,20 @@ const specials:Readonly<Record<string,{times?:number;walk:Walk}>>={
   const next=withChild(pc,record,subclassFeatGrants('Bard',pick)[0],'Feature','Multifarious Muse grant',undefined,nested);
   return next?{...next,specials:[...next.specials,pick]}:undefined;
  }},
+ // Dual Studies: read by the eidolon's statistics; the summoner's half is an ordinary rank.
+ 'feats:2Lcwqwq8CF40TYHd':{walk:(pc,take)=>{
+  const open=ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank===0),learned=take(open.map(s=>'Eidolon: '+s.label));
+  const own=open.filter(s=>'Eidolon: '+s.label!==learned),mine=learned&&take(own.map(s=>'You: '+s.label)),skill=own.find(s=>'You: '+s.label===mine)?.key;
+  return skill&&withSkillRank(pc,skill,pc.level>=7?4:2);
+ }},
+ // Skilled Partner: the eidolon's own feats, not the summoner's. A feat that
+ // asks for a choice of its own (Assurance, Additional Lore) is not offered.
+ 'feats:xXHoyccK5ZG2AJKg':{walk:(pc,take,_,nested)=>{
+  const open=(most:number)=>listCompendiumFeats().filter(f=>f.c==='skill'&&f.l>=1&&f.l<=most&&!f.t.includes('archetype')&&f.sourceId&&!isDniCompendiumFeat(f)&&!nested.asks(f)&&
+   checkFeatEligibility(f,contextFromCharacter(pc),{slotLevel:pc.level}).status!=='blocked').map(f=>f.n).sort();
+  const first=take(open(1));
+  return first!==undefined&&take(open(2).filter(n=>n!==first))!==undefined?pc:undefined;
+ }},
 };
 /** How the feat a choice grants asks for and settles its own choices. */
 export interface NestedFeats {

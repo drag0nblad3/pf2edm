@@ -46,7 +46,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                   >
                     {turnOwner.name.split(' ')[0]} ({ownerActionsRemaining}◆)
                   </button>
-                  {combatants.filter(c=>turnOwner.mountedOnId===c.id||linkedCompanions.includes(c)&&c.companionKind==='animal_companion'&&rideable(turnOwner,c)).map(m=>{
+                  {combatants.filter(c=>turnOwner.mountedOnId===c.id||linkedCompanions.includes(c)&&rideable(turnOwner,c)).map(m=>{
                     const down=turnOwner.mountedOnId===m.id;
                     const request=(id:string)=>mountRequest(id,turnOwner.id,m.id,down);
                     const preview=previewBasicAction(combatantSnapshot,request('preview:mount:'+m.id),boardStrikeGeometry());

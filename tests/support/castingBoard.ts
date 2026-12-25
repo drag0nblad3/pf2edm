@@ -17,7 +17,7 @@ export const encounter: CombatEncounterData = {
   terrainTiles: [], pcSpawns: [{ x: 5, y: 5 }], ambientLight: 'bright', enemies: [],
 };
 export const geometry = (turnOwnerId: string, round = 1, defensiveWindows = false): GroundGeometry => ({
-  encounter, tileMap, strike: { encounter, tileMap, lightSources: [], darknessZones: [], turnOwnerId, round, nowSeconds: 1000 + round * 6, ...(defensiveWindows ? { defensiveWindows } : {}) },
+  encounter, tileMap, movementConsequences: { encounterLevel: 2, hazardsDisabled: false, turnOwnerId }, strike: { encounter, tileMap, lightSources: [], darknessZones: [], turnOwnerId, round, nowSeconds: 1000 + round * 6, ...(defensiveWindows ? { defensiveWindows } : {}) },
 });
 /** A builder-made character standing at 5,5 with a full turn and no Hero Points to spend. */
 export function hero(className: string, level: number, draft: Record<string, unknown> = {}, over: Partial<Combatant> = {}): Combatant {
