@@ -549,5 +549,31 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   denied([called.me, nearAlly, foe], 'Cadence Call');
   denied([{ ...marshal, flourishUsed: true }, nearAlly, foe], 'Cadence Call');
   denied([marshal, farAlly, foe], 'Cadence Call');
+
+  // Dash of Herbs (L6 Wood Kineticist): injuries mode heals d10s+4, sickened mode grants Fort save, 10-min immunity.
+  const kin = actor({ className: 'Kineticist', level: 6, kineticAuraActive: true, freeHands: 1, feats: [feat('Dash of Herbs', 6, 'Class')] });
+  const hurtAlly = { ...ally, id: 'hurt', x: 6, y: 5, currentHp: 10, maxHp: 60 };
+  const healed = run([kin, hurtAlly, foe], 'Dash of Herbs', ['hurt'], { mode: 'injuries', d20: 10 });
+  assert.ok(healed.other('hurt').currentHp > 10, 'Dash of Herbs heals hurt ally');
+  assert.equal(healed.me.actionsRemaining, 1, 'costs 2 actions');
+  denied([healed.me, healed.other('hurt'), foe], 'Dash of Herbs', ['hurt'], 'injuries');
+  denied([{ ...kin, kineticAuraActive: false }, hurtAlly, foe], 'Dash of Herbs', ['hurt'], 'injuries');
+  const sickAlly = { ...hurtAlly, id: 'sick', conditions: [{ name: 'Sickened' as const, value: 2, spellDC: 15 }] };
+  const cured = run([kin, sickAlly, foe], 'Dash of Herbs', ['sick'], { mode: 'sickened', d20: 18 });
+  assert.ok(getConditionValue(cured.other('sick'), 'Sickened') < 2, 'sickened mode grants a new Fortitude save');
+
+  // Whirling Throw (L6 Wrestler / Monk): throws Grabbed foe, deals bludgeoning damage, Prone on crit, releases on crit fail.
+  const wrestler = actor({ level: 6, size: 'Large', playerAttributes: { str: 4, dex: 2, con: 3, int: 0, wis: 1, cha: 1 }, skills: { athletics: 14 }, feats: [feat('Whirling Throw', 6, 'Archetype')] });
+  const grabbedFoe = { ...foe, x: 6, y: 5, currentHp: 40, maxHp: 40, saves: { fortitude: 8, reflex: 6, will: 6 }, conditions: [{ name: 'Grabbed' as const, sourceId: 'actor' }] };
+  const thrown = run([wrestler, grabbedFoe], 'Whirling Throw', ['foe'], { mode: '10,5', d20: 10 });
+  assert.deepEqual([thrown.other('foe').x, thrown.other('foe').y, thrown.me.attacksThisTurn], [10, 5, 1]);
+  assert.ok(thrown.other('foe').currentHp < 40, 'thrown foe takes bludgeoning damage');
+  assert.ok(!hasCondition(thrown.other('foe'), 'Grabbed'), 'throw releases Grabbed');
+  assert.ok(!hasCondition(thrown.other('foe'), 'Prone'), 'ordinary success does not knock Prone');
+  const critThrown = run([wrestler, grabbedFoe], 'Whirling Throw', ['foe'], { mode: '10,5', d20: 20 });
+  assert.ok(hasCondition(critThrown.other('foe'), 'Prone'), 'critical success knocks Prone');
+  const critFail = run([wrestler, { ...grabbedFoe, saves: { fortitude: 20, reflex: 6, will: 6 } }], 'Whirling Throw', ['foe'], { mode: '10,5', d20: 1 });
+  assert.deepEqual([critFail.other('foe').x, hasCondition(critFail.other('foe'), 'Grabbed')], [6, false], 'crit fail releases without throwing');
+  denied([wrestler, { ...grabbedFoe, conditions: [] }], 'Whirling Throw', ['foe'], '10,5');
 }
 console.log(`Class feat actions passed (${L4_CLASS_FEAT_ACTION_SPECS.length} actions).`);
