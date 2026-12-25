@@ -12,7 +12,8 @@ import { type CompendiumSpell, lookupCompendiumSpell, spellFromCompendium, hasRe
 import { loadResolvedRulesCache } from './resolvedCache';
 import {linkSpellAcquisition} from './spellIdentity';
 
-/** A spell its caster can cast with several counts of actions, each with its own program. */
+/** A spell its caster can cast with several counts of actions, each with its own program.
+ * The caster's tradition need not list it, because classes grant spells from other lists; who may have it is settled when it is acquired. */
 function actionCastSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank:number):SpellEntry|undefined{
   const row=hit&&programs.records.find(r=>r.sourceId===hit.sourceId&&r.actionCasts);
   if(!hit||!row||isInnate||isFocus!==row.focus||rank===0!==row.cantrip||!Object.hasOwn(row.profiles,String(effectiveRank)))return;

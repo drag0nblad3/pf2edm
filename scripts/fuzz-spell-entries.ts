@@ -149,8 +149,11 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
  const open10=focus||cantrip||base===10;
  let ran=0,accepted=0;
  for(let trial=0;trial<trials&&!(stopAtFirst&&failures.length);trial++){
-  const rank=base+trial%(11-base),level=rank*2-1,toSelf=!wanted&&!around&&rank<others,reach=toSelf?0:around?around:!wanted||system.range.value==='touch'?5:parseInt(system.range.value,10),roll=(n:number)=>Math.floor(random.next()*n);
-  const max=perAction?3:most(rank),count=max>1&&roll(4)?1+Math.floor(trial/7)%Math.min(max,6):1,crowd=max>1&&!perAction&&!roll(8),price=perAction?roll(4)?count:1+roll(3):cost,actions=roll(6)?3:roll(price),far=!toSelf&&!roll(6),undead=!roll(only==='undead'?1.2:4),spent=!cantrip&&!roll(8),land=[15,25,40,70][roll(4)],id='cast-'+trial,options=offered(rank),picked=options[Math.floor(trial/(11-base))%options.length],unpicked=!!picked.key&&!roll(8);
+  const rank=base+trial%(11-base),options=offered(rank);
+  // The pinned rules leave nothing to pick at this rank, so an entry that offers something is wrong.
+  if(!options.length){failures.push(entry.sourceId+' #'+trial+' rank '+rank+': the pinned rules offer no choice');continue;}
+  const level=rank*2-1,toSelf=!wanted&&!around&&rank<others,reach=toSelf?0:around?around:!wanted||system.range.value==='touch'?5:parseInt(system.range.value,10),roll=(n:number)=>Math.floor(random.next()*n);
+  const max=perAction?3:most(rank),count=max>1&&roll(4)?1+Math.floor(trial/7)%Math.min(max,6):1,crowd=max>1&&!perAction&&!roll(8),price=perAction?roll(4)?count:1+roll(3):cost,actions=roll(6)?3:roll(price),far=!toSelf&&!roll(6),undead=!roll(only==='undead'?1.2:4),spent=!cantrip&&!roll(8),land=[15,25,40,70][roll(4)],id='cast-'+trial,picked=options[Math.floor(trial/(11-base))%options.length],unpicked=!!picked.key&&!roll(8);
   const worn:Gear={dexterity:roll(8),rank:roll(2)?4:2,unarmored:roll(2)?4:2,item:0,potency:roll(4),resilient:roll(4) as Gear['resilient'],proven:roll(2)===0,cap:5,...[{},{cap:99},{item:2,cap:3},{item:6,cap:0}][roll(4)]},unknown=armored&&!roll(8),garb=(id:string)=>!armored?{}:unknown?{...geared(id,level,worn),armorClassBasis:undefined}:geared(id,level,worn);
   const label=entry.sourceId+' #'+trial+' rank '+rank+', '+actions+' actions'+(far?', far':'')+(max>1?', '+count+(crowd?' and too many':'')+' targets for '+price:'')+(undead?', undead':'')+(spent?', nothing left to cast with':'')+(picked.key?', '+picked.key:'')+(unpicked?' not chosen':'')+(armored?', '+(unknown?'unknown armor':JSON.stringify(worn)):'');
   try{
