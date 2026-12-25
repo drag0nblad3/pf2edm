@@ -4764,5 +4764,65 @@
     "integrationEvidence": [
       "Set-Up Strike and Guiding Shot help the next attack by someone else"
     ]
+  },
+  {
+    "id": "combat.weapon-misfire",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/weaponMisfire.ts",
+      "symbol": "misfireChoices"
+    },
+    "testCandidate": "tests/rules-atomic-strike.gun-gambles.cases.ts",
+    "integrationEvidence": [
+      "A failed gamble jams the firearm; Risky Reload, Alchemical Shot and Instant Backup share it"
+    ]
+  },
+  {
+    "id": "trigger.attack-aid",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/attackAid.ts",
+      "symbol": "ATTACK_AID"
+    },
+    "testCandidate": "tests/rules-atomic-strike.gun-gambles.cases.ts",
+    "integrationEvidence": [
+      "A reaction that Aids an ally's Strike before its roll (Fake Out)"
+    ]
+  },
+  {
+    "id": "trigger.condition-gained",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionResponses.ts",
+      "symbol": "openConditionResponses"
+    },
+    "testCandidate": "tests/rules-atomic-strike.barbarian-rage.cases.ts",
+    "integrationEvidence": [
+      "A table of reactions to gaining a condition (Creature Comforts)"
+    ]
+  },
+  {
+    "id": "combat.rage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/rage.ts",
+      "symbol": "enterRage"
+    },
+    "testCandidate": "tests/rules-atomic-strike.barbarian-rage.cases.ts",
+    "integrationEvidence": [
+      "Every way into a rage: the action, Quick-Tempered and Wounded Rage"
+    ]
+  },
+  {
+    "id": "spell.forced-pull-shape",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellshapeRiders.ts",
+      "symbol": "planGraspingSpirits"
+    },
+    "testCandidate": "tests/animist-l4.test.ts",
+    "integrationEvidence": [
+      "A spellshape that asks its own save after the spell and moves the target"
+    ]
   }
 ]

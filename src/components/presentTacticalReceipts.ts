@@ -1,3 +1,4 @@
+import {WOUNDED_RAGE_CHANGE} from '../lib/rules/integration/rage';
 import {BURROW} from '../lib/rules/integration/burrowMovement';
 import {DISCOVER_LOOSE_ITEM} from '../lib/rules/integration/unattendedItemIdentity';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItemIdentity';
@@ -77,6 +78,14 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       }
       setReachSpellActive(false);
       presentTacticalReceiptEvents(receipt,combatantSnapshot,{pushLog,spawnFloat,spawnVfx,spawnDefenseOverlay,showResultBanner});
+      for(const rage of receipt.changes.filter(c=>c.type===WOUNDED_RAGE_CHANGE)){
+        const angry=combatantSnapshot.state.find(c=>c.id===rage.entityId);
+        if(angry)pushLog({actorName:angry.name,side:angry.side,action:'Wounded Rage (reaction)',detail:'Enters a rage.'});
+      }
+      for(const backup of receipt.changes.filter(c=>c.type==='strike.instant-backup')){
+        const drawn=actor.weapons.find(w=>w.id===backup.data.drawId);
+        pushLog({actorName:actor.name,side:actor.side,action:'Instant Backup (reaction)',detail:'Drops the jammed firearm and draws '+(drawn?.name??'another weapon')+'.'});
+      }
       if(presentPlayerAbilityReceipt(receipt,actor,combatantSnapshot.state,pushLog,spawnFloat))continue;
       if(receipt.request.actionId===DRINK_CHALICE){
         const change=receipt.changes.find(c=>c.type==='thaumaturge.chalice');
