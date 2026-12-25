@@ -268,3 +268,5 @@ spellAuraCases();
 spellAreaBoardCases();
 import {spellBonusTypeCases} from './spell-bonus-type.cases';
 spellBonusTypeCases();
+import {ownTextSpellCases} from './own-text-spells.cases';
+ownTextSpellCases();

@@ -23,6 +23,7 @@ import {combatTerrainRoster,followsCaster,insideTerrain} from './temporaryBattle
 import {boundSpellArea,type SavePenalty} from '../imports/compiledSpellAreas';
 import {isAirborne} from '../combat/groundContact';
 import {damageTypeImmunity} from '../../packetDefenseProjection';
+import {projectCombatConditionGrants} from './combatConditionGrants';
 import {applySavePenalties,savePenaltyNames} from './savePenalties';
 import {resolveAbilitySave,settleReviewedSaveAbilityOutcome} from './reviewedSaveAbilitySettlement';
 
@@ -41,7 +42,7 @@ export type AuraMoment='enter'|'start'|'end';
 export const AURA_MET='aura.met';
 type Geometry=SaveAbilityGeometry;
 /** `mark`: what remembers that this creature has been asked, and for how long. */
-type Definition=ReviewedSaveAbility&{aura:{readonly id:string};mark?:{sourceId:string;scope:'same-caster';seconds?:number};penalties?:Readonly<Partial<Record<DegreeOfSuccess,readonly SavePenalty[]>>>};
+type Definition=ReviewedSaveAbility&{aura:{readonly id:string};mark?:{sourceId:string;scope:'same-caster';seconds?:number};penalties?:Readonly<Partial<Record<DegreeOfSuccess,readonly SavePenalty[]>>>;entangles?:number};
 type CreatureAura=Definition&{aura:SaveAura;mark:object};
 const familyId=(family:string)=>'aura:'+family;
 
@@ -82,7 +83,7 @@ function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMo
   if(m.immunity&&temporaryImmunityActivity(effects,{sourceId:id,scope:m.immunity.scope},recipient.id,owner.id,clock)!==false)return [];
   if(explicitEffectTraitImmunities(recipient,traits,'area',owner).length||traits.includes('auditory')&&!traits.includes('visual')&&hasCondition(recipient,'Deafened')||follows&&traits.includes('visual')&&!visualOriginVisible(recipient,owner,state,g))return [];
   const outcomes=moment==='sustain'&&rank.again||rank.outcomes,damage=rank.damage.map(p=>({...p})),spell:SpellEntry={id,publishedSpellSourceId:id,name,rank:rank.rank,actions:1,tradition:'arcane',targetType:'emanation',rangeFt:rank.sizeFt,ruleStatus:'resolved',saveType:m.save,saveOutcomes:outcomes,description:'',...(damage[0]?{damageType:damage[0].type}:{}),traits};
-  const aura:Definition={aura:{id},...(mark?{mark}:{}),...(rank.penalties?{penalties:rank.penalties}:{}),id,source:{id,kind:'spell',name,origin:'archive@'+creatureRevision,edition:'remaster'},revision:id,fingerprint:zone.id,creatureId:owner.id,nativeAbility:{name,type:'spell',actions:1,description:'',traits,spell},review:'complete',frequency:'unlimited',actions:1,traits,
+  const aura:Definition={aura:{id},...(mark?{mark}:{}),...(rank.penalties?{penalties:rank.penalties}:{}),...(m.entangles?{entangles:m.entangles}:{}),id,source:{id,kind:'spell',name,origin:'archive@'+creatureRevision,edition:'remaster'},revision:id,fingerprint:zone.id,creatureId:owner.id,nativeAbility:{name,type:'spell',actions:1,description:'',traits,spell},review:'complete',frequency:'unlimited',actions:1,traits,
    save:m.save,dc:zone.saveDC!,magical:true,damage,outcomes,...(m.immunity?{immunity:{...m.immunity}}:{}),target:{kind:'area',shape:m.target.shape,rangeFt:rank.sizeFt,sizeFt:rank.sizeFt,includeOrigin:!m.excludeCaster}};
   return [{ownerId:owner.id,recipientId:recipient.id,aura}];
  });
@@ -90,6 +91,16 @@ function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMo
 /** Everyone in one spell's area, asked again because its caster Sustained it so. */
 export function sustainedAreaContacts(state:readonly Combatant[],zoneId:string,g:Geometry):AuraContact[]{
  return state.filter(c=>!c.defeated&&!c.mergedFamiliar&&(c.currentHp>0||c.side==='pc')).flatMap(c=>spellAreas(state,c,'sustain',g).filter(x=>x.aura.fingerprint===zoneId));
+}
+/** Slower for the round; that and Immobilized end with an Escape against the spell DC. */
+function entangle(state:Combatant[],recipientId:string,ownerId:string,id:string,feet:number,dc:number,nowSeconds?:number):Combatant[]{
+ const bound={sourceId:ownerId,applicationId:id,escapeBound:true as const,spellDC:dc};
+ return state.map(c=>{
+  if(c.id!==recipientId||c.defeated)return c;
+  const own=c.conditions.map(k=>k.name==='Immobilized'&&k.applicationId===id?{...k,...bound}:k);
+  const grown=projectCombatConditionGrants(c,[{name:'Escape-bound Speed Penalty',...bound,conditionSpeedPenaltyFt:-feet,durationRounds:1,expiresOnId:ownerId,expiresAt:'start'}],undefined,own,nowSeconds);
+  return {...grown.actor,conditions:grown.conditions};
+ });
 }
 export interface AuraContact {readonly ownerId:string;readonly recipientId:string;readonly aura:Definition}
 /** Whose auras this creature meets now. `from` is the square a mover left. */
@@ -120,8 +131,9 @@ export function settleAuraContact(state:readonly Combatant[],contact:AuraContact
  const base=shared?shared.map(p=>({...p})):d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
  const result=settleReviewedSaveAbilityOutcome(paid,d,{id,actorId:ownerId,actionId:d.id,targetIds:[]},recipientId,check.degree,base,g,roll,windows);
  const left=d.penalties?.[check.degree]?applySavePenalties(result.state,d.penalties[check.degree]!,d.source,{id,originId:ownerId,recipientId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}):result.state;
- const next=left.map(c=>d.mark&&c.id===recipientId&&!c.defeated?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],d.mark,recipientId,ownerId,d.mark.seconds&&g.nowSeconds!==undefined?{kind:'elapsed',expiresAtSeconds:g.nowSeconds+d.mark.seconds}:{kind:'encounter',encounterId:g.encounter.id},{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})}:c);
- const label=origin.name+': '+d.source.name,gained=[...result.outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)),...savePenaltyNames(d.penalties?.[check.degree]??[],origin.level)];
+ const caught=d.entangles&&(check.degree==='failure'||check.degree==='criticalFailure')?entangle(left,recipientId,ownerId,id,d.entangles,d.dc,g.nowSeconds):left;
+ const next=caught.map(c=>d.mark&&c.id===recipientId&&!c.defeated?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],d.mark,recipientId,ownerId,d.mark.seconds&&g.nowSeconds!==undefined?{kind:'elapsed',expiresAtSeconds:g.nowSeconds+d.mark.seconds}:{kind:'encounter',encounterId:g.encounter.id},{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})}:c);
+ const label=origin.name+': '+d.source.name,gained=[...result.outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)),...savePenaltyNames(d.penalties?.[check.degree]??[],origin.level),...(caught===left?[]:['-'+d.entangles+' ft Speed'])];
  return {state:next,degree:check.degree,facts:{
   save:{degree:check.degree,natural:check.natural,total:check.rollTotal,dc:d.dc,saveType:d.save,label,aura:d.aura.id,...(gained.length?{gained:gained.join(', ')}:{}),...saveResponseData(check)},
   ...(base.length?{damage:{amount:result.damage,hpLost:result.hpDamage,damageType:base[0].type,label}}:{})}};

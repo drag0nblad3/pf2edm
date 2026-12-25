@@ -144,6 +144,13 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
   - **Refusals are not rulings:** a feat button the engine owns now writes why it cannot be used to the log instead of opening the manual ruling form. Reactions the engine offers by itself (`promptedReactions.ts`) say when they come up.
   - **New:** a Heal scroll read on a companion at 0 HP between fights (`emergencyRecovery.ts`), also by Scroll Thaumaturgy; **Splinter Faith** (`splinterFaith.ts`), four domains chosen while building, the outside one a rank lower.
   - **Left out:** Splinter Faith at level-up or on import; between fights scrolls only for companions at 0 HP.
+- **Checkpoint 12, wood spells for the party (user, 2026-12-24).** Before this, 2 of the 13 wood spells of ranks 1–2 played. New: Flourishing Flora, Protector Tree, Splinter Volley, Tacky Pine Sap and Entangling Flora, from slots and from scrolls; Blazing Bolt came with the volley rule.
+  - `scripts/primitive-spell-own-text.mjs` reads the first four whole from their own text; a sentence or number that differs stops the generator. Shared rules they gave: a choice at the cast for an area save, several attacks in one cast that all have the penalty it began with (`volley`), an area of one square (`areaSquare`), ground that burns up at the first fire (`ignites`, `ignitingGround.ts`).
+  - Protector Tree is the tree of Timber Sentinel (`timberSentinelStock.ts`), placed by `nativePrimitiveGuardianTree.ts`; several can stand at once.
+  - Entangling Flora is an ordinary lasting area (`entangles`): one Escape ends the slower Speed and Immobilized. The area oracle checks it from the text.
+  - **Fixed:** a stowed scroll of a spell with several action costs (Heal, Splinter Volley) offered greyed-out costs instead of Draw.
+  - **Left out, said on the cast:** a fire effect used on the sap without fire damage; the Speed penalty ends with the round, not on leaving; plants are not recorded on the board.
+  - **Wood spells still manual, ranks 1–2:** Wall of Shrubs (walls and cover), Avenging Wildwood (a tree that attacks and can be attacked), Helpful Wood Spirits, Reed Whistle, One with Plants, Weave Wood, Shape Wood; the cantrips Bramble Bush and Root Reading.
 - **Party feats still not played:** Talisman Esoterica (daily talismans), Turn Away Misfortune (nothing in play gives a character a misfortune effect yet), Paired Link; Galloping Launch, Natural Conduit.
 - **Left out:** Tumbling Lumber does not flatten difficult terrain yet.
 - **Wood kineticist next:** Command Elemental, Extended Kinesis.

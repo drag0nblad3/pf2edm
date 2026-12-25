@@ -68,11 +68,12 @@ function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}
  return {direction:leaf.input.direction,feet:leaf.input.feet};
 }
 export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
- const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src);
+ const row=atCost(programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src),hit.a);
  const profile=row&&(row.profiles as Record<string,unknown>)[String(rank)];
  const steps=isRecord(profile)&&isRecord(profile.alternatives)?Object.values(profile.alternatives)[0]:profile;
  if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||(hit.tg??'')!==row.targetText||hit.rm!==('legacy' in row&&row.legacy===true?0:1))return spell;
- return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+ const several=row.exactTargets;
+ return {...spell,manualOnly:false,isSpellAttack:true,targetType:several?'multiEnemy':'singleEnemy',...(several?{targetCount:{min:several,max:several}}:{}),rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
 /** Whom an area leaves out although they stand in it. */
 export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean;livingOnly:boolean}{
@@ -201,7 +202,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  }
  if(direct&&(!direct.cantrip||direct.focus||direct.traditions.length>0||ownedGrantedCantrip)&&direct.cantrip===!!spell.isCantrip&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&(hit.rng??'')===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&(hit.tg??'')===direct.targetText&&Array.isArray(directSteps)&&(directSteps.length===1&&(hasPrimitiveTemporaryHp(directSteps)||hasPrimitiveTimedDefense(directSteps)||hasPrimitiveRecurringHealing(directSteps))||directSteps.length===2&&directSteps.every(step=>isRecord(step)&&['effect.damage-defense','effect.recurring-healing'].includes(String(step.primitive)))&&hasPrimitiveTimedDefense(directSteps)&&hasPrimitiveRecurringHealing(directSteps)))return {...spell,manualOnly:false,targetType:direct.target==='self'||'linkedRecipient' in direct?'self':'singleAlly',rangeFt:direct.rangeFt,...(direct.manualFollowups?{description:spell.description+'\nManual adjudication: '+direct.manualFollowups.join(' ')}:{}),...(hasPrimitiveRecurringHealing(directSteps)?{conditionApplied:undefined,...(direct.castTraits?{traits:[...new Set([...direct.traits,...direct.castTraits])]}:{})}: {})};
  const ground=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&'areaTerrain' in r&&r.areaTerrain===true);
- if(ground&&ground.area&&Object.hasOwn(placed,ground.area.type)&&hit.rm===('legacy' in ground&&ground.legacy===true?0:1)&&(!hit.sv||'delayedAreaSaves' in ground&&ground.delayedAreaSaves===true||'manualAreaSaves' in ground&&ground.manualAreaSaves===true)&&!hit.atk&&!spell.isInnate&&spell.ruleStatus!=='custom'&&ground.focus===!!spell.isFocus&&ground.cantrip===!!spell.isCantrip&&hit.r===ground.baseRank&&hit.a===String(ground.cost)&&hit.ar?.t===ground.area.type&&hit.ar.v===ground.area.value&&(hit.rng??'')===(ground.area.type==='burst'?ground.rangeFt+' feet':'')&&(hit.tg??'')===ground.targetText&&(ground.focus||(ground.traditions as readonly string[]).includes(spell.tradition))&&Object.hasOwn(ground.profiles,String(rank)))return {...spell,manualOnly:false,targetType:placed[ground.area.type as keyof typeof placed],rangeFt:ground.rangeFt,areaRadiusFt:ground.area.value,saveType:undefined,saveOutcomes:undefined,damageFormula:undefined,damageType:undefined,damageComponents:undefined,conditionApplied:undefined,...(ground.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+ground.manualFollowups.join(' ')}:{})};
+ if(ground&&ground.area&&Object.hasOwn(placed,ground.area.type)&&hit.rm===('legacy' in ground&&ground.legacy===true?0:1)&&(!hit.sv||'delayedAreaSaves' in ground&&ground.delayedAreaSaves===true||'manualAreaSaves' in ground&&ground.manualAreaSaves===true)&&!hit.atk&&!spell.isInnate&&spell.ruleStatus!=='custom'&&ground.focus===!!spell.isFocus&&ground.cantrip===!!spell.isCantrip&&hit.r===ground.baseRank&&hit.a===String(ground.cost)&&(ground.areaSquare===true?!hit.ar:hit.ar?.t===ground.area.type&&hit.ar.v===ground.area.value)&&(hit.rng??'')===(ground.area.type==='burst'?ground.rangeFt+' feet':'')&&(hit.tg??'')===ground.targetText&&(ground.focus||(ground.traditions as readonly string[]).includes(spell.tradition))&&Object.hasOwn(ground.profiles,String(rank)))return {...spell,manualOnly:false,targetType:placed[ground.area.type as keyof typeof placed],rangeFt:ground.rangeFt,areaRadiusFt:ground.area.value,...(ground.areaSquare?{areaSquare:true as const}:{}),saveType:undefined,saveOutcomes:undefined,damageFormula:undefined,damageType:undefined,damageComponents:undefined,conditionApplied:undefined,...(ground.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+ground.manualFollowups.join(' ')}:{})};
  // Four contiguous squares (Grease) have no source area template: terrain, a
  // save, then a degree table of condition leaves on each creature in the squares.
  const squares=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&'contiguousSquares' in r&&r.contiguousSquares===4);
@@ -226,7 +227,8 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  const textualCone=!!row&&area?.type==='cone'&&'rangeText' in row&&row.rangeText===area.value+'-foot cone'&&row.targetText==='1 or more creatures';
  if(!row||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?(textualCone?!!hit.ar&&(hit.ar.t!==area.type||hit.ar.v!==area.value)||hit.rng!==row.rangeText:hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''))||(hit.tg??'')!==row.targetText:hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText))return spell;
  if(row.areaRecipients==='enemies'&&row.cantrip&&!row.traditions.length&&!ownedGrantedCantrip)return {...spell,manualOnly:true};
- const steps=(row.profiles as Record<string,unknown>)[String(rank)];
+ // What the caster picks at the cast: every choice has the same save and dice, and the first one stands for them.
+ const profile=(row.profiles as Record<string,unknown>)[String(rank)],chosen=!!area&&isRecord(profile)&&isRecord(profile.alternatives),steps=chosen?Object.values((profile as {alternatives:object}).alternatives)[0]:profile;
  if(!Array.isArray(steps)||steps.length<2)return spell;
  const max=primitiveTargetMaximum(row,rank);
  if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
@@ -271,7 +273,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    const types=(branch.input.branches as Record<string,{input?:{types?:string[]}}[]>).failure.find(l=>l.input?.types)?.input?.types;
    if(types?.length!==several.length)return spell;
    spell={...spell,damageFormula:several[0],damageType:types[0],damageComponents:several.map((formula,i)=>({formula,type:types[i]}))};
-  }else if(row.areaRecipients==='enemies'){
+  }else if(row.areaRecipients==='enemies'||chosen){
    const roll=steps[0],leaf=(branch.input.branches.failure as unknown[])[0];
    if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
    spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
