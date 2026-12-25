@@ -8,7 +8,7 @@ import {reconcileAquaticBreath} from './aquaticBreath';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {checkedDie} from '../resolution/checks';
 
-export type ContainmentPolicy={source:string;maxSize:string;rupture:number;damage:InternalContainment['damage']};
+export type ContainmentPolicy={source:string;maxSize:string;rupture:number;/** Printed DC to Escape; otherwise the holder's own. */escape?:number;damage:InternalContainment['damage']};
 export type ContainmentGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
 
 /** One occupant is the deterministic basic cohort. The source does not give
@@ -28,7 +28,7 @@ export function enterContainment(state:readonly Combatant[],holderId:string,vict
  const holder=state.find(c=>c.id===holderId),victim=state.find(c=>c.id===victimId);
  if(!holder||!victim||!canContain(state,holder,victim,hold,policy))return;
  const applicationId=JSON.stringify(['internal',holderId,victimId,policy.source]);
- const grant:ConditionInstance={name:'Grabbed',sourceId:holderId,applicationId,internalContainment:{source:policy.source,rupture:policy.rupture,damage:{...policy.damage},rescueActions:0}};
+ const grant:ConditionInstance={name:'Grabbed',sourceId:holderId,applicationId,...(policy.escape?{spellDC:policy.escape}:{}),internalContainment:{source:policy.source,rupture:policy.rupture,damage:{...policy.damage},rescueActions:0}};
  if(!containmentGrant({id:victimId,conditions:[grant]}))return;
  const slow:ConditionInstance={name:'Slowed',value:1,sourceId:holderId,applicationId:applicationId+':slowed',conditionFloor:true,expiresWithCondition:{name:'Grabbed',sourceId:holderId,applicationId}};
  return state.map(c=>c.id===victimId?{...c,x:holder.x,y:holder.y,zFt:holder.zFt,conditions:[...c.conditions.filter(k=>k!==hold),grant,slow]}:c);

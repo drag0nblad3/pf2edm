@@ -1,3 +1,4 @@
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 // Headless execution of the abilities that are made of a creature's own Strikes
 // (slice 4.3): several in one activity, and what a critical hit recharges. The
 // text is read again here by counting words, not with entry-creature-strikes.ts.
@@ -33,6 +34,8 @@ import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integr
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
+import {chooseEngulf,engulfRequest} from '../src/lib/rules/integration/engulf';
+import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
 import {grantTurnReactions} from '../src/lib/rules/integration/extraReactions';
 import {person,placementGap,type ReactionResult} from './fuzz-reaction-entries';
 
@@ -743,4 +746,55 @@ export function checkCriticalWardEntry(entry:CompiledEntry,doc:SourceDoc,random:
   }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
  }
  return {...none(),trials,accepted,gaps:failures.length||seen.size===5?[]:['only '+seen.size+' cases were exercised'],failures};
+}
+
+/** The printed line of Engulf; the rest is the glossary's: Grabbed, Slowed 1, no air, and three ways to be rid of it. */
+export const publishedEngulfText=(d:SourceDoc)=>{const s=String(d.system.description?.value),m=/@Damage\[\(?(\d+)d(\d+)\)?\[(\w+)\]/.exec(s);return {dc:Number(/@Check\[reflex\|dc:(\d+)/.exec(s)?.[1]),count:Number(m?.[1]),sides:Number(m?.[2]),type:String(m?.[3]),escape:Number(/escape dc=(\d+)/.exec(s)?.[1]),rupture:Number(/Rupture (\d+)/.exec(s)?.[1])};};
+export function checkEngulfEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedEngulfText(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>(),edge=footprintWidth(brute),speed=Math.floor(brute.speedFt/5);
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['beside it','one Stride','two Strides','too far','too big','already full'][trial%6],face=[1,7,13,19][Math.floor(trial/6)%4],bonus=expect.dc-10,label=entry.sourceId+' #'+trial+' '+way+' '+face+': ';
+  try{
+   const away=way==='one Stride'?speed:way==='two Strides'?2*speed:way==='too far'?2*speed+1:0;
+   const prey={...foe(0,20),x:15+edge+away,y:15,size:way==='too big'?'Gargantuan':'Medium',saves:{fortitude:0,reflex:bonus,will:0},aquaticBreathing:'air',currentHp:5000,maxHp:5000,immunities:[],actionsRemaining:3} as unknown as Combatant;
+   const tar={...brute,size:way==='too big'?'Huge':brute.size,actionsRemaining:3,attacksThisTurn:0,currentHp:4000,maxHp:4000,conditions:[]} as Combatant;
+   const inside={...foe(1,20),x:tar.x,y:tar.y,zFt:tar.zFt,conditions:way==='already full'?[{name:'Grabbed',sourceId:tar.id,applicationId:'x',spellDC:expect.escape,internalContainment:{source:entry.sourceId,rupture:expect.rupture,damage:{dice:expect.count,die:expect.sides,bonus:0,type:expect.type},rescueActions:0}}]:[]} as unknown as Combatant;
+   const people=way==='already full'?[tar,prey,inside]:[tar,prey],g=geometry(),dice:RandomSource={next:()=>(face-.5)/20};
+   const choice=chooseEngulf(tar,people,[prey],g as never),legal=!['too far','too big','already full'].includes(way);
+   if(!!choice!==legal)throw Error(choice?'was chosen':'was not chosen');
+   if(!choice){
+    if(settled(dispatchCombatAction(initialCombatantSnapshot(people),engulfRequest('try-'+trial,tar.id,{targetId:prey.id,stops:[]}),0,g as never,dice)))throw Error('was allowed');
+    seen.add(way);accepted++;continue;
+   }
+   if(choice.stops.length!==(way==='beside it'?0:way==='one Stride'?1:2))throw Error('takes '+choice.stops.length+' Strides');
+   const run=dispatchCombatAction(initialCombatantSnapshot(people),engulfRequest('engulf-'+trial,tar.id,choice),0,g as never,dice);
+   if(!settled(run))throw Error('was refused: '+refusal(run));
+   const after=(id:string)=>run.snapshot.state.find(c=>c.id===id)!,victim=after(prey.id),caught=face+bonus<expect.dc||face===1,rolled=expect.count*(Math.floor((face-.5)/20*expect.sides)+1);
+   if(after(tar.id).actionsRemaining!==1)throw Error('it cost '+(3-after(tar.id).actionsRemaining)+' actions');
+   if(5000-victim.currentHp!==(caught?rolled:0))throw Error('dealt '+(5000-victim.currentHp)+', published '+(caught?rolled:0));
+   const names=victim.conditions.map(c=>c.name+(c.value??'')).sort().join();
+   if(names!==(caught?'Grabbed,Slowed1':''))throw Error('left '+(names||'nothing'));
+   if(!caught){if(victim.x!==prey.x||victim.y!==prey.y)throw Error('moved who it missed');seen.add(way+'-');accepted++;continue;}
+   const [hold]=escapeChoices(victim,run.snapshot.state,()=>0);
+   if(hold?.dc!==expect.escape)throw Error('Escape DC '+hold?.dc+', published '+expect.escape);
+   if(encounterOutcome([{...after(tar.id),defeated:true},victim],{objectives:[]},[])!=='active')throw Error('nobody has to be cut out of it');
+   // The end of its turn inside, then a blow from inside just short of the Rupture value and one that meets it.
+   const end=executeEndTurn(run.snapshot,endTurnRequest('end-'+trial,prey.id),{turnOwnerId:prey.id,round:1,encounterId:'strikes',encounterStartSeconds:0,sizeGeometry:{encounter:g.encounter,tileMap:g.tileMap},auraGeometry:{encounter:g.encounter,lightSources:[],darknessZones:[]}} as never,run.snapshot.revision,dice);
+   if(end.status!=='completed'||victim.currentHp-end.snapshot.state.find(c=>c.id===prey.id)!.currentHp!==rolled)throw Error('a turn inside costs '+(end.status==='completed'?victim.currentHp-end.snapshot.state.find(c=>c.id===prey.id)!.currentHp:end.status)+', published '+rolled);
+   for(const [amount,free] of [[expect.rupture-1,false],[expect.rupture,true]] as const){
+    const fist={...brute.weapons.find(w=>!w.isRanged)!,id:'fist',name:'Fist',damageDice:0,damageDie:4,damageBonus:amount,damageType:'slashing',damageComponents:[{formula:String(amount),type:'slashing'}],attackEffects:[],traits:['unarmed'],propertyRunes:[],reachFt:5,attackBonus:brute.ac-9};
+    const cut=dispatchCombatAction(initialCombatantSnapshot([{...after(tar.id),immunities:[],resistances:[],weaknesses:[],reactionAvailable:false},{...victim,actionsRemaining:3,weapons:[fist]}] as unknown as Combatant[]),strikeRequest('cut-'+trial+amount,prey.id,tar.id,'fist'),0,geometry(1,prey.id) as never,{next:()=>.5});
+    if(!settled(cut))throw Error('it cannot be cut from inside: '+refusal(cut));
+    const out=!cut.snapshot.state.find(c=>c.id===prey.id)!.conditions.some(c=>c.name==='Grabbed'),lost=4000-cut.snapshot.state.find(c=>c.id===tar.id)!.currentHp;
+    if(lost!==amount)continue;
+    if(out!==free)throw Error(amount+' damage from inside '+(out?'frees it':'does not free it'));
+   }
+   seen.add(way+'+');accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ void random;
+ return {...none(),trials,accepted,gaps:failures.length||seen.size>=8?[]:['only '+seen.size+' cases were exercised'],failures};
 }
