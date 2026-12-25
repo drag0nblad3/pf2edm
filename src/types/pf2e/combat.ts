@@ -144,6 +144,8 @@ export type ConditionName =
   | 'Runic Weapon'
   | 'Magic Shield'
   | 'Layered Shield'
+  | 'Warp Step'
+  | 'Warped Strides'
   | 'Shields of the Spirit'
   | 'Spirit Shield'
   | 'Illumination'

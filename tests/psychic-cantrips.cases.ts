@@ -3,6 +3,7 @@ import type { Combatant } from '../src/types/pf2e';
 import { planSustainCondition } from '../src/lib/rules/integration/combatSustain';
 import { strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { act, cast, creature, encounter, endTurn, hero, strike, tileMap } from './support/castingBoard';
+import { movementAllowanceFt } from '../src/lib/rules/combat/reachability';
 import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
 import { primitiveSpellRow } from '../src/lib/rules/integration/primitiveSpellProfile';
 import { buildCastOptions } from '../src/lib/spellcasting';
@@ -165,6 +166,22 @@ const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
   assert.equal(raised[0].actionsRemaining, 2);
   assert.equal(layers(raised[1]), 2);
   assert.equal(layers(endTurn(state, 'hero')[1]), undefined, 'it ends when not Sustained');
+}
+// Warp Step: a status bonus to Speed for the turn, and two Strides already paid for.
+{
+  const me = psychic('The Unbound Step'), foe = creature({ x: 20, y: 20 });
+  const reach = (c: Combatant) => movementAllowanceFt(c, [c, foe], 'stride');
+  const move = (state: Combatant[], x: number, y: number) => act(state, { id: 'move:' + x, actorId: 'hero', actionId: 'basic:stride', targetIds: [], choices: { x, y } });
+  const base = cast([me, foe], 'Warp Step', ['hero']), amped = cast([me, foe], 'Warp Step (Amp)', ['hero']);
+  assert.deepEqual([reach(base.me) - reach(me), base.me.actionsRemaining, amped.me.actionsRemaining, fp(amped.me)], [10, 1, 2, 1]);
+  const once = move(base.state, 12, 5), twice = move(once.state, 19, 5), third = move(twice.state, 19, 10);
+  assert.deepEqual([once, twice, third].map((r) => r.me.actionsRemaining), [1, 1, 0], 'two Strides come with the spell');
+  assert.deepEqual([twice.me.x, twice.me.y], [19, 5]);
+  const other = act(once.state, { id: 'step', actorId: 'hero', actionId: 'basic:step', targetIds: [], choices: { x: 13, y: 5 } });
+  assert.ok(!other.me.conditions.some((c) => c.name === 'Warped Strides'), 'another action gives up the rest');
+  assert.ok(!endTurn(base.state, 'hero')[0].conditions.some((c) => /Warp/.test(c.name)));
+  const wizard = hero('Wizard', 4, { selectedCantrips: ['Warp Step'] }), plain = cast([wizard, foe], 'Warp Step', ['hero']);
+  assert.equal(reach(plain.me) - reach(wizard), 5);
 }
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');

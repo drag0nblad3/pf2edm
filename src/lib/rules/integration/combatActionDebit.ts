@@ -1,3 +1,4 @@
+import {endWarpedStrides,isWarpedMove,spendWarpedStride} from '../combat/warpStep';
 import {settleReflection} from '../effects/mirrorSelf';
 import {quickstrikeWeapons} from '../effects/compiledCoatings';
 import {expireGunslingerOpeningMove} from './gunslingerOpeningMove';
@@ -11,6 +12,8 @@ import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
 export interface CombatActionDebit {
  actorId:string;ownerId:string;regularCost:number;useQuickened:boolean;useTandem:boolean;mapIds:readonly string[];
  cost:number;addAttacks:number;kind:PlayerActionKind;weaponId?:string;
+ /** One of the Strides Warp Step already paid for. */
+ warped?:true;
 }
 /** Quickened permissions, with a quickstrike weapon's own Strike added. */
 function quickenedFor(actor:Combatant,weaponId?:string):readonly string[]|null{
@@ -29,6 +32,8 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  if(!owner)return null;
  if(cost===1&&(kind==='strike'||kind==='basic:strike')&&actor.chargeStrike&&actor.chargeStrike===actor.mountedOnId&&
     state.some(c=>c.id===actor.chargeStrike&&c.mountedRiderId===actor.id&&c.chargeStrides))cost=0;
+ const warped=cost===1&&isWarpedMove(actor,kind);
+ if(warped)cost=0;
  const paid=playerActionPayment(owner.actionsRemaining,!!actor.quickenedAction,actor.side==='pc'&&!!actor.tandemBonusAction,cost,kind,quickenedFor(actor,weaponId));
  if(!paid)return null;
  const mapIds=new Set([actor.id]);
@@ -36,7 +41,7 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  else for(const c of state)if(c.companionKind==='eidolon'&&c.masterCombatantId===actor.id)mapIds.add(c.id);
  const mounted=actor.mountedOnId??actor.mountedRiderId;
  if(mounted&&state.some(c=>c.id===mounted&&c.side===actor.side))mapIds.add(mounted);
- return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind,...(weaponId===undefined?{}:{weaponId})};
+ return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind,...(warped?{warped:true as const}:{}),...(weaponId===undefined?{}:{weaponId})};
 }
 /** Saoc Astrology helps only the next action: that one takes the bonus up, and the one after it finds it gone. */
 const settleSaocAstrology=(conditions:Combatant['conditions'])=>conditions.flatMap(c=>c.name!=='Saoc Astrology'?[c]:c.note==='pending'?[{...c,note:'in use'}]:[]);
@@ -50,7 +55,7 @@ export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit
  if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
  if(paid&&next.conditions?.some(c=>c.name==='Saoc Astrology'))next={...next,conditions:settleSaocAstrology(next.conditions)};
  if(paid){
-  next=closePsychicWindow(next);
+  next=endWarpedStrides(closePsychicWindow(next));
   if(next.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};
   if(next.witchPuppetWindow)next={...next,witchPuppetWindow:false};
  }
@@ -72,6 +77,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
    // Casting is an action consequence regardless of who submitted the request.
    // Actual breath expenditure remains owned by the turn boundary.
    if(debit.kind==='cast-a-spell'&&c.aquaticBreathing==='air')next={...next,aquaticCastThisTurn:true};
+   if(debit.warped){if(!isWarpedMove(c,debit.kind))throw Error('Warped Stride already spent');next=spendWarpedStride(next);}
    if(debit.cost>0)next=settleActionStart(next,true);
    if(debit.cost>0&&actionBreaksBoundDetection(debit.kind)){
     const conditions=breakBoundDetection(next.conditions,c.id);

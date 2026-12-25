@@ -9,6 +9,7 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {hasCondition,removeCondition} from '../combat/conditionState';
 import {effectiveSpellRank} from './spellChecks';
 import {SHIELDS_OF_THE_SPIRIT,SPIRIT_SHIELDS_MARKER,COMPANION_SPIRIT_SHIELD,spiritShieldDice} from '../combat/spiritShields';
+import {WARP_STEP,warpStepGrant} from '../combat/warpStep';
 import {LAYERED_SHIELD} from './magicShieldBlock';
 import {startTurnSustainClock} from '../effects/durations';
 import {isShieldBroken} from '../combat/armorClass';
@@ -33,7 +34,7 @@ export const SELF_CONDITION_CHANGE='spell.self-condition';
 const shieldSource='spells:TVKNbcgTee19PXZR';
 const hasteSource='spells:o6YCGx4lycsYpww4';
 export function hasSelfConditionSpellSource(spell:SpellEntry):boolean{
- return isBattleFormSpell(spell)||spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT||spell.publishedSpellSourceId===hasteSource&&spell.rank===3;
+ return isBattleFormSpell(spell)||spell.publishedSpellSourceId===WARP_STEP||spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT||spell.publishedSpellSourceId===hasteSource&&spell.rank===3;
 }
 /** Pinned Player Core, archive revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
  * Shield: +1 circumstance AC through the existing Magic Shield marker,
@@ -53,6 +54,13 @@ export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,compa
  }
  if(spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT)return spiritShieldsBinding(spell,actor,companionId);
  if(companionId!==undefined)return;
+ // The Speed bonus lasts the turn; the two Strides follow as their caster's next moves.
+ if(spell.publishedSpellSourceId===WARP_STEP){
+  const speed=spell.conditionApplied;
+  if(spell.manualOnly||!spell.isCantrip||spell.actions!==1&&spell.actions!==2||spell.targetType!=='self'||speed?.name!=='Warp Step'||!speed.value)return;
+  const grant=warpStepGrant(actor.id,speed.value);
+  return {source:{id:WARP_STEP,kind:'spell',name:spell.name},condition:grant.speed,prohibited:[],also:[grant.strides]};
+ }
  // The Tangible Dream's shield may guard an ally instead; its amp has three layers.
  const amped=spell.name==='Shield (Amp)',lent=spell.targetType==='singleAlly'&&spell.rangeFt===30;
  if(!hasSelfConditionSpellSource(spell)||spell.name!=='Shield'&&!amped||!spell.isCantrip||spell.manualOnly||

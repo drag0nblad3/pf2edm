@@ -203,6 +203,9 @@ function resolveSpellDisplay(
   if (norm === 'daze') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1, onCriticalFailureOnly: true }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
   }
+  if (norm === 'warp step') {
+    return { ...base, actions: 2, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Warp Step', value: 5, durationRounds: 1, expiresAt: 'end' }, description: compendiumHit?.d ?? '+5-foot status bonus to Speed until the end of your turn, then Stride twice.' };
+  }
   if (norm === 'shield') {
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Magic Shield', value:5*Math.max(1,Math.ceil(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Raises a magical ward (+1 circumstance AC until your next turn); permits Shield Block.' };
   }

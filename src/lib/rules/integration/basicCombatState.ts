@@ -1,3 +1,4 @@
+import {isWarpedMove,spendWarpedStride} from '../combat/warpStep';
 import {VITALITY_RIDER} from './vitalityRiders';
 import {NPC_POCKET_ROUND,npcPocketDraw} from './publishedNpcDoses';
 import {applyTerrainConsumable} from './terrainConsumables';
@@ -344,6 +345,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
         if(burst){
           if(!geometry)throw Error('Missing flight clock');
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
+        }
+        if(change.data.warped===true){
+          if(!isWarpedMove(c,change.source.id))throw Error('Warped Stride already spent');
+          c=spendWarpedStride(c);
         }
         return {
           ...settleActionStart(c,change.data.paid===true,
