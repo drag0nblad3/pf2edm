@@ -37,6 +37,7 @@ import {ancestryInitiativeModifiers} from '../../ancestryCombatPassives';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
+import { sheetItemActivators } from '../spellcasting/itemActivators';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { characterAncestryResistances } from '../../ancestryHeritageRules';
@@ -45,7 +46,7 @@ import {wildernessSpotterInitiative,unnaturalWildernessInitiative,lowLevelSkillS
 import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import { encounterEnemySpawns, spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import {settleOpeningDemoralize} from '../integration/openingDemoralize';
-import { resolveChampionCause } from '../progression/champion';
+import { archetypeChampionCause, ownsArchetypeChampionsReaction, resolveChampionCause } from '../progression/champion';
 import {expectedDiehardAcquisitions,deathThreshold} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
@@ -382,7 +383,7 @@ export function initializeEncounterWithExploration(
         ...sc,
         slotsUsed: { ...sc.slotsUsed },
         spells: [...sc.spells],
-      })),
+      })).concat(sheetItemActivators(pc)),
       focusPointsMax: pc.focusPointsMax,
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
@@ -395,7 +396,7 @@ export function initializeEncounterWithExploration(
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
       hasNimbleDodge: pc.hasNimbleDodge,
-      hasChampionsReaction: pc.hasChampionsReaction,
+      hasChampionsReaction: pc.hasChampionsReaction || ownsArchetypeChampionsReaction(pc),
       hasBattleMedicine: pc.hasBattleMedicine,
       hasGangUp: pc.hasGangUp,
       hasCatFall: pc.hasCatFall,
@@ -422,7 +423,9 @@ export function initializeEncounterWithExploration(
       playerAttributes:{...pc.attributes},playerSpecials:encounterPlayerSpecials(pc),playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,...(pc.source==='builder'?{nativeArchetypeSpeedBaseline:true as const}:{}),quickTemperAvailable,
       languages: pc.languages,
       championBlessing: pc.source==='builder'&&pc.className==='Champion'&&pc.level>=3?pc.championBlessing:undefined,
-      championCause: pc.hasChampionsReaction ? resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) : undefined,
+      championCause: (pc.hasChampionsReaction || ownsArchetypeChampionsReaction(pc))
+        ? (resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) ?? archetypeChampionCause(pc))
+        : undefined,
       sneakAttackDice: pc.sneakAttackDice,
       sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,

@@ -1,3 +1,4 @@
+import type {InfusionPick} from '../lib/rules/integration/weaponInfusion';
 import {spellshapeKind} from '../lib/rules/integration/spellshapes';
 import type {AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -48,7 +49,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const setReachSpellActive=(active:boolean)=>setSpellshapeActive(active?'reach':null);
   const setWidenSpellActive=(active:boolean)=>setSpellshapeActive(active?'widen':null);
   const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean}|null>(null);
-  const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null}|null>(null);
+  const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null;infusion?:InfusionPick}|null>(null);
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
   const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
   const [multiSpellTargetIds,setMultiSpellTargetIds]=useState<string[]>([]);

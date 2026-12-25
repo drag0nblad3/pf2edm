@@ -1,3 +1,4 @@
+import {splinterOptions} from '../lib/rules/spellcasting/splinterFaith';
 import {championStartingWeaponAllowed} from '../lib/rules/progression/championDeity';
 import {dragonArcanaChoices} from '../lib/rules/spellcasting/dragonArcana';
 import {dirgePresetChoiceCount} from '../lib/reducedPreparedCasting';
@@ -33,7 +34,7 @@ import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderGearStep({context}: {context:CharacterBuilderViewContext}) {
-  const { onCreateRestricted, restrictedCreationPending, SPELL_PICK_ROWS, step, draft, setDraft, restrictedSelection, setRestrictedSelection, spellBrowserRank, setSpellBrowserRank, selectedClass, tradition, livePreview, chosenDeity, deityBenefits, domainDeity, domainOptions, bloodline, patron, basicLesson, maxSpellRank, toggleInList } = context;
+  const { onCreateRestricted, restrictedCreationPending, SPELL_PICK_ROWS, step, draft, setDraft, restrictedSelection, setRestrictedSelection, spellBrowserRank, setSpellBrowserRank, selectedClass, tradition, livePreview, chosenDeity, deityBenefits, domainDeity, domainOptions, splinter, domainFeatPicks, bloodline, patron, basicLesson, maxSpellRank, toggleInList } = context;
   return (<>
           {/* STEP 4: Weapons, Armor, Shield & Spells */}
           {step === 4 && (
@@ -140,6 +141,14 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                   {deityBenefits.skills.map(k=><option key={k} value={k}>Trained: {k}</option>)}
                 </select>}
               </label>}
+              {splinter&&chosenDeity&&<fieldset className="text-xs text-[#B4BAC6] space-y-1">
+                <legend>Splinter Faith — your four domains (at most one from outside the deity’s)</legend>
+                {[0,1,2,3].map(i=>{const others=splinter.filter((_,j)=>j!==i);return <select key={i} aria-label={'Splinter Faith domain '+(i+1)} disabled={restrictedCreationPending||i>splinter.length} className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6] disabled:opacity-40"
+                  value={splinter[i]??''} onChange={e=>{const next=[...splinter];if(e.target.value)next[i]=e.target.value;else next.splice(i,1);setDraft(d=>({...d,clericDomain:undefined,dedicationChoices:{...d.dedicationChoices,'Splinter Faith':{option:next.join(', ')}}}));}}>
+                  <option value="">Choose a domain</option>
+                  {splinterOptions(chosenDeity,others).map(o=><option key={o} value={o}>{o}</option>)}
+                </select>;})}
+              </fieldset>}
               {domainDeity&&domainOptions.length>0&&<label className="block text-xs text-[#B4BAC6]">
                 Domain Initiate — primary domain
                 <select className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6]" disabled={restrictedCreationPending}
@@ -149,6 +158,15 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                   {domainOptions.map(o=><option key={o.domain} value={o.domain}>{o.domain} — {o.spell}</option>)}
                 </select>
               </label>}
+              {domainFeatPicks.map(({name,options})=><label key={name} className="block text-xs text-[#B4BAC6]">
+                {name} — {name==='Syncretism'?'a second deity’s domain':'another domain'}
+                <select className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6]" disabled={restrictedCreationPending}
+                  value={options.includes(draft.dedicationChoices?.[name]?.option??'')?draft.dedicationChoices?.[name]?.option:''}
+                  onChange={e=>{const option=e.target.value||undefined;setDraft(d=>({...d,dedicationChoices:{...d.dedicationChoices,[name]:{option}}}));}}>
+                  <option value="">No domain selected (manual)</option>
+                  {options.map(o=><option key={o} value={o}>{o}</option>)}
+                </select>
+              </label>)}
               {rangerFavoredTerrainGranted(draft)&&(
  <label className="block text-sm text-[#E5B85C]">Favored terrain
  <select value={draft.rangerFavoredTerrain??''} onChange={e=>{const v=e.target.value;setDraft(prev=>({...prev,rangerFavoredTerrain:validRangerTerrain(v)?v:undefined}));}} className="block w-full mt-1 min-h-[44px] bg-[#11141B] rounded border border-white/15 text-[#F3F4F6] px-2">

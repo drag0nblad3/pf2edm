@@ -73,6 +73,86 @@ function readSeries(text:string,strikes:readonly string[],melee:readonly string[
  const weapons=one&&flat(one[1].split(/,? and |, /).map(w=>repeated(named(w,strikes),1))),count=one&&counted(one[3]);
  if(one&&weapons&&count&&weapons.length>1)return {weapons,min:weapons.length,penalty:-Number(one[2]),count,timing:'deferred'};
 }
+const LIMBS:Readonly<Record<string,number>>={'both its two':2,'all three of its':3,'all four of its':4};
+/** "Attacks a single target with both its two leaves … On a failure, the flytrap deals the damage from one leaf Strike." */
+export function readFocusedStrike(text:string,strikes:readonly string[]):{weapon:string;limbs:number;formula:string;type?:string}|undefined{
+ const said=/^The ([\w -]+) attacks a single target with (both its two|all (?:three|four) of its) leaves\. The \1 makes one leaf Strike\. On a success, the \1 deals the damage from one leaf Strike plus an additional (\d)(d\d+)(?: ([a-z]+))? damage for every leaf beyond the first\. On a failure, the \1 deals the damage from one leaf Strike(?:, but it can['’]t use Improved Grab)?\. It deals no damage on a critical failure\. This counts toward the \1['’]s multiple attack penalty as a number of attacks equal to the number of leaves the \1 has\.$/.exec(text.replace(/\s+/g,' ').trim());
+ const weapon=said&&named('leaf',strikes),limbs=LIMBS[said?.[2]??''];
+ return said&&weapon&&limbs?{weapon,limbs,formula:Number(said[3])*(limbs-1)+said[4],...(said[5]?{type:said[5]}:{})}:undefined;
+}
+/** "Trigger A creature hits or touches the flytrap. Effect The flytrap makes a leaf Strike against the triggering creature." */
+export function readHitRetaliation(text:string,strikes:readonly string[]):{weapon:string;grabs?:true;unplayed:string[]}|undefined{
+ const said=/^Trigger A creature hits( or touches)? the ([\w -]+)\. Effect The \2 makes an? ([\w ]+) Strike against the triggering creature\.( If it hits, the creature is Grabbed in that \3\.)?$/.exec(text.replace(/\s+/g,' ').trim());
+ const weapon=said&&named(said[3],strikes);
+ return said&&weapon?{weapon,...(said[4]?{grabs:true as const}:{}),unplayed:said[1]?['A touch that is not an attack is a trigger too.']:[]}:undefined;
+}
+/** "The formation gains a +2 circumstance bonus to AC and Reflex until the start of their next turn", after at most one sentence that only shows it. */
+export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;acAgainstRanged?:number}|undefined{
+ const said=/^(?:([^.]+)\. )?(?:It|They|The [\w ]+?|[A-Z]\w+) gains? a \+([12]) circumstance bonus to AC( and Reflex(?: saves)?)? until the start of (?:its|their) next turn\.?(?: This bonus increases to \+(\d) against physical ranged attacks\.)?$/.exec(text.replace(/\s+/g,' ').trim());
+ if(!said||/\d|\b(?:until|bonus|damage|adjacent|saves?|requirements?|frequency|trigger|strikes?|strides?|steps?)\b/i.test(said[1]??''))return;
+ // Foundry's switch must state the same bonus, and the same higher one.
+ const [toggle,bonus,more,...rest]=rules as readonly (Rule&{type?:unknown;mode?:unknown})[],both=JSON.stringify(said[3]?['ac','reflex']:['ac']);
+ if(rules.length&&(rest.length||!bonus||toggle.key!=='RollOption'||toggle.toggleable!==true||bonus.key!=='FlatModifier'||bonus.type!=='circumstance'||bonus.value!==Number(said[2])||JSON.stringify([bonus.selector].flat())!==both||JSON.stringify(bonus.predicate)!==JSON.stringify([toggle.option])||
+  !!more!==!!said[4]||more&&(more.key!=='AdjustModifier'||more.mode!=='upgrade'||more.value!==Number(said[4]))))return;
+ return {ac:Number(said[2]),...(said[3]?{reflex:true as const}:{}),...(said[4]?{acAgainstRanged:Number(said[4])}:{})};
+}
+/** "The vordine makes a trident Strike, increasing their reach to 10 feet for that Strike. If there is an unholy ally between …, an additional 1d6 spirit damage." */
+export function readLongStrike(text:string,strikes:readonly string[],rules:readonly unknown[]=[]):{weapon:string;reachFt:number;through:{trait:string;formula:string;type:string}}|undefined{
+ const said=/^The ([\w -]+) makes an? ([\w ]+?) Strike, increasing (?:their|its) reach to (\d+) feet for that Strike\. If there is an? ([a-z]+) ally between the \1 and (?:their|its) target, that creature['’]s energy causes the Strike to deal an additional (\d+d\d+) ([a-z]+) damage\.$/.exec(text.replace(/\s+/g,' ').trim());
+ const weapon=said&&named(said[2],strikes);
+ // Foundry's switch must add the same reach and the same dice.
+ const [,reach,dice]=rules as readonly (Rule&{property?:unknown;diceNumber?:unknown;dieSize?:unknown;damageType?:unknown})[];
+ if(rules.length&&(rules.length!==3||reach.key!=='ItemAlteration'||reach.property!=='traits'||reach.value!=='reach-'+said?.[3]||dice.key!=='DamageDice'||dice.damageType!==said?.[6]||''+dice.diceNumber+dice.dieSize!==said?.[5]))return;
+ return said&&weapon&&Number(said[3])%5===0?{weapon,reachFt:Number(said[3]),through:{trait:said[4],formula:said[5],type:said[6]}}:undefined;
+}
+/** "Trigger The dragon is critically hit by a melee weapon without reach or an unarmed attack that deals slashing or piercing damage … dealing 5d6 piercing damage (basic Reflex save)." */
+export function readCriticalRecoil(text:string):{trigger:string[];save:string;dc:number;formula:string;type:string;persistent?:{formula:string;type:string}}|undefined{
+ const said=/^Trigger The ([\w -]+) is critically hit by a melee weapon without reach or an unarmed attack that deals ([a-z]+) or ([a-z]+) damage Effect (?:[^.@\d]+\. )?The [\w ]+ impales the triggering creature, dealing @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage \(@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\] save\)\.(?: The triggering creature also takes @Damage\[(\d+d\d+)\[persistent,([a-z]+)\]\] damage on a critical failure\.)?(?: Regardless of the outcome, the [\w ]+ crumbles to dust\.)?$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{trigger:[said[2],said[3]],save:said[6],dc:Number(said[7]),formula:said[4],type:said[5],...(said[8]?{persistent:{formula:said[8],type:said[9]}}:{})}:undefined;
+}
+/** "When the coarti takes damage from their holy weakness …, but their Despairing Shriek recharges." */
+export function readWeaknessAnswer(text:string,abilities:readonly string[]):{weakness:string;bleed:string;ability:string}|undefined{
+ const said=/^When the ([\w -]+) takes damage from their (holy|unholy) weakness, [^.@\d]+\. They take @Damage\[(\d+d\d+)\[persistent,bleed\]\] damage and are Dazzled as long as the persistent damage continues, but their ([\w ]+) recharges\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said&&abilities.filter(a=>a===said[4]).length===1?{weakness:said[2],bleed:said[3],ability:said[4]}:undefined;
+}
+/** "The sarglagon interposes themself, giving the creature or object standard cover against the attack (+2 …), or greater cover (+4 …) if the sarglagon was already granting it lesser cover." */
+export function readInterpose(text:string):{ac:number;greaterAc:number;unplayed:string[]}|undefined{
+ const said=/^Trigger A creature or object within the ([\w -]+)['’]s reach is targeted by an attack Effect The \1 interposes themself, giving the creature or object Standard Cover against the attack \(\+(\d) circumstance bonus to AC\), or Greater Cover \(\+(\d) circumstance bonus to AC\) if the \1 was already granting it lesser cover\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{ac:Number(said[2]),greaterAc:Number(said[3]),unplayed:['It can protect an object, and against a spell attack.']}:undefined;
+}
+/** "While within the guild or presiding over guild business, the guildmaster gains a +2 circumstance bonus to weapon attack rolls and deals an additional 2d6 damage on a successful weapon attack." */
+export function readGuildDuty(text:string,rules:readonly unknown[]):{attack:number;formula:string}|undefined{
+ const said=/^While within the guild or presiding over guild business, the [\w ]+ gains a \+(\d) circumstance bonus to weapon attack rolls and deals an additional (\d+)(d\d+) damage on a successful weapon attack\.$/.exec(text.replace(/\s+/g,' ').trim());
+ const [toggle,bonus,dice]=rules as readonly (Rule&{type?:unknown;diceNumber?:unknown;dieSize?:unknown})[],on=JSON.stringify([toggle?.option]);
+ return said&&rules.length===3&&toggle.key==='RollOption'&&toggle.toggleable===true&&bonus.key==='FlatModifier'&&bonus.type==='circumstance'&&bonus.selector==='attack'&&bonus.value===Number(said[1])&&JSON.stringify(bonus.predicate)===on&&
+  dice.key==='DamageDice'&&dice.selector==='weapon-damage'&&dice.diceNumber===Number(said[2])&&dice.dieSize===said[3]&&JSON.stringify(dice.predicate)===on?{attack:Number(said[1]),formula:said[2]+said[3]}:undefined;
+}
+/** A leader's call: "themself and all orc allies within 60 feet a +1 status bonus to attack and damage rolls until the start of the …'s next turn." */
+export function readRally(text:string):{value:number;rangeFt:number;members:string}|undefined{
+ const said=/^[^.@\d]+ themself and all ([a-z-]+?)(?:-member)? allies within (?:@Template\[emanation\|distance:(\d+)\]\{\2 feet\}|(\d+) feet)(?: who can hear them)?(?:, granting them)? a \+(\d) status bonus to attack(?: rolls)? and damage rolls until the start of the [\w ]+['’]s next turn\.(?: Effect: [\w ]+(?: \([\w ]+\))?)?$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{value:Number(said[4]),rangeFt:Number(said[2]??said[3]),members:said[1]}:undefined;
+}
+/** Oozes: what cuts them in two, and the Hit Points they need for it. */
+export function readSplit(text:string):{types:string[];minHp:number}|undefined{
+ const s=text.replace(/\s+/g,' ').trim(),alike='it splits into two identical (?:oozes|slimes),? (?:each )?with half the original[\'’]s (?:HP|Hit Points)\\. One [\\w ]+ is in the same space as the original, and the other (?:is|appears) in an adjacent,? unoccupied space\\. If no adjacent space is unoccupied, ';
+ const said=new RegExp("^Whenever an? [\\w ]+ would take (\\w+) damage \\(if it weren['’]t immune\\) and has at least (\\d+) (?:HP|Hit Points), "+alike+"move smaller creatures and objects out of the way to make a space or the split is canceled at the GM['’]s discretion\\.$").exec(s);
+ const hit=new RegExp('^When an? [\\w ]+ that has (\\d+) or more HP is hit by an attack that would deal (\\w+) or (\\w+) damage, '+alike+'it automatically pushes creatures and objects out of the way to fill a space \\(the GM decides if an object or creature is too big or sturdy to push\\)\\.$').exec(s);
+ return said?{types:[said[1]],minHp:Number(said[2])}:hit?{types:[hit[2],hit[3]],minHp:Number(hit[1])}:undefined;
+}
+/** "After the golem casts a holy spell, their Strikes deal an additional 1d8 spirit damage and gain the divine and holy traits." */
+export function readAfterHolyCast(text:string,rules:readonly unknown[]):{formula:string;type:string;traits:string[]}|undefined{
+ const said=/^After the ([\w' -]+) casts a holy spell, (?:their|its) Strikes deal an additional (\d)(d\d+) ([a-z]+) damage and gain the ([a-z]+ and [a-z]+) traits\. These benefits last until the end of the \1['’]s next turn\.$/.exec(text.replace(/\s+/g,' ').trim()),dice=rules.filter(r=>(r as {key?:unknown}).key==='DamageDice') as {diceNumber?:unknown;dieSize?:unknown;damageType?:unknown}[];
+ return said&&dice.length===1&&dice[0].diceNumber===Number(said[2])&&dice[0].dieSize===said[3]&&dice[0].damageType===said[4]?{formula:said[2]+said[3],type:said[4],traits:said[5].split(' and ')}:undefined;
+}
+/** "Strides and then makes a shield bash Strike. If the attack hits, the target is pushed 10 feet." */
+export function readStrideStrike(text:string,strikes:readonly string[],rules:readonly unknown[]=[]):{weapon:string;damageBonus?:number;pushFt?:number}|undefined{
+ const said=new RegExp('^(?:'+who+") Strides(?: or Climbs)?(?:,| and|,? and then|, then) makes? an? ([\\w ]+?) Strike(?: with a \\+(\\d) circumstance bonus to damage)?\\.(?: If the (?:attack|[Ss]trike) hits, (?:the target is pushed|(?:the|an?) [\\w' -]+? automatically pushes the target) (\\d+) feet\\.)?$").exec(text.replace(/\s+/g,' ').trim());
+ const weapon=said&&named(said[1],strikes),bonus=Number(said?.[2]??0);
+ // Foundry's switch for the bonus must name the same Strike and number.
+ const [toggle,modifier]=rules as readonly (Rule&{type?:unknown})[],told=!rules.length||rules.length===2&&bonus>0&&toggle.key==='RollOption'&&toggle.toggleable===true&&modifier.key==='FlatModifier'&&modifier.type==='circumstance'&&modifier.value===bonus&&
+  modifier.selector===weapon?.toLowerCase().replace(/\s+/g,'-')+'-damage'&&JSON.stringify(modifier.predicate)===JSON.stringify([toggle.option]);
+ return weapon&&told?{weapon,...(said[2]?{damageBonus:Number(said[2])}:{}),...(said[3]?{pushFt:Number(said[3])}:{})}:undefined;
+}
 /** What scoring a critical hit with any Strike makes ready again. A creature
  * may regain a spell slot instead when its stat block prints one pool of them. */
 export function readCriticalRecharge(text:string,abilities:readonly string[],rules:readonly unknown[]=[],slots?:SpellSlots):{ability:string;slots?:SpellSlots;unplayed:string[]}|undefined{

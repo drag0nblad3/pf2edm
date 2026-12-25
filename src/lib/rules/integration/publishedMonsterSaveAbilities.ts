@@ -8,9 +8,9 @@ import {equalJson} from '../core/predicates';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {packTargetKnown} from './packAnimalSeek';
 import {projectEnemyTemplate} from '../../pf2eRules';
-import {templateSaveProfile} from '../core/creatureTemplate';
+import {templateDC,templateSaveProfile} from '../core/creatureTemplate';
 import {saveAbilityKey} from './reviewedSaveAbilityDefinition';
-import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
+import {kinWithin,previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {bindEnemySaveCantrip,enemySaveSpellId,isPreparedEnemySave,ENEMY_SAVE_PREPARED_PREFIX,ENEMY_SAVE_CANTRIP_PREFIX,ENEMY_SAVE_INNATE_PREFIX} from './publishedEnemySaveSpells';
 import {chooseGrabRenewal} from './monsterGrab';
@@ -111,7 +111,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  }
  return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:dni.archiveRevision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
   actions:m.actions+extra as 1|2|3,traits:[...m.traits],save:m.save,dc,magical:m.magical,...(extra?{costOf:actionId(row)}:{}),
-  target,damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{}),...(m.livingOnly?{livingOnly:true as const}:{}),...(m.groundedOnly?{groundedOnly:true as const}:{}),...(m.sharesSpace?{sharesSpace:true as const}:{}),...(m.held?{held:m.held}:{}),...(m.leaves?{leaves:{...m.leaves}}:{}),...(m.exposure?{exposure:{...m.exposure}}:{})};
+  target,damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{}),...(m.livingOnly?{livingOnly:true as const}:{}),...(m.groundedOnly?{groundedOnly:true as const}:{}),...(m.sharesSpace?{sharesSpace:true as const}:{}),...(m.toKin?{toKin:true as const}:{}),...(m.escapeDC?{escapeDC:templateDC(template,m.escapeDC)}:{}),...(m.onlyAgainst?{onlyAgainst:structuredClone(m.onlyAgainst)}:{}),...(m.held?{held:m.held}:{}),...(m.leaves?{leaves:{...m.leaves}}:{}),...(m.exposure?{exposure:{...m.exposure}}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
@@ -224,6 +224,15 @@ function* plannedMonsterSaves(snapshot:RuleSnapshot<Combatant[]>,actorId:string,
  for(const key of [...new Set([...unheldKeys,FILTH_WAVE_ACTION,...(chooseGrabRenewal(actor,snapshot.state,g)?[]:heldKeys),...authored,...spells])]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
+  if(d.toKin){
+   for(const kin of kinWithin(snapshot.state,actor,d,g)){
+    const request=reviewedSaveAbilityRequest(id,actor.id,d.id,{kind:'area',aim:{x:kin.x,y:kin.y}}),plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,request,g);
+    if(!plan?.length||planIssue(snapshot,d,request,g))continue;
+    const reached=who(plan),allies=reached.filter(t=>t.side===actor.side).length;
+    if(areaAllyRiskAcceptable(reached.length-allies,allies))yield {d,request,reached};
+   }
+   continue;
+  }
   for(const target of targets){
    // Preserve ordinary debuff tactics: don't repeatedly spend actions on an
    // already-present condition. Selection is a policy, not outcome logic.

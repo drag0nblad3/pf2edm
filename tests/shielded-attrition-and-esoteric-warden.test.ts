@@ -14,6 +14,7 @@ import { compiledEffectSpellRequest, executeCompiledEffectSpell } from '../src/l
 import { dispatchCombatAction, initialCombatantSnapshot, resumeCombatAction, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { ownedRecoveryCheckDC } from '../src/lib/rules/integration/dyingState';
 import { l4ClassFeatRequest } from '../src/lib/rules/integration/l4ClassFeatActions';
+import { promptedReactionNote } from '../src/lib/rules/integration/promptedReactions';
 import { authoredMonsterSaveId, publishedMonsterSaveCandidates, routePublishedMonsterSave } from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 
 function makeFeat(id: string, name: string, level = 2, category: ImportedFeat['category'] = 'Class'): ImportedFeat {
@@ -294,4 +295,87 @@ console.log('Shielded Attrition suppression & Esoteric Warden Exploit grant pass
   // Toughness also makes recovery checks easier.
   assert.equal(ownedRecoveryCheckDC(gnome, 1), 10);
   console.log('A gnome with the named choices plays each of them.');
+
+  // Strategist Stance: the aura helps Reflex saves, and one thing learned each turn leaves that enemy open to the next attack from inside it.
+  {
+    const { applyRecallResult } = await import('../src/lib/rules/combat/recallKnowledge');
+    const { settleTurnBoundary } = await import('../src/lib/rules/integration/turnBoundary');
+    const { projectSpellAuras } = await import('../src/lib/rules/integration/combatReadProjection');
+    const { marshalSaveModifiers } = await import('../src/lib/rules/integration/combatConditionModifiers');
+    const planner = { ...gnome, feats: [...gnome.feats!, { ...gnome.feats!.find((f) => f.name === 'Dread Marshal Stance')!, id: 'strategist', name: 'Strategist Stance', publishedFeatSourceId: 'feats:fJwsZM6WXwP8EStV' }], skillRanks: { ...gnome.skillRanks, society: 2 as const } };
+    const near = { ...gnome, id: 'near-ally', name: 'Near', sourceCharacterId: undefined, x: 5, y: 3, feats: [], conditions: [] }, far = { ...near, id: 'far-ally', x: 10, y: 10 };
+    const enter = (roll: number) => dispatchCombatAction(initialCombatantSnapshot([planner, near, far, brute]), l4ClassFeatRequest('plan', planner.id, 'feats:fJwsZM6WXwP8EStV', []), 0, geo(planner.id), dice(roll)).snapshot.state;
+    assert.equal(enter(0.1).find((c) => c.id === planner.id)!.stanceState?.active, undefined, 'a failed check');
+    const ready = enter(0.99), reflex = (id: string) => marshalSaveModifiers(projectSpellAuras([...ready], new Map()).find((c) => c.id === id)!, 'reflex', false).length;
+    assert.deepEqual([reflex(planner.id), reflex(near.id), reflex(far.id)], [1, 1, 0]);
+    const learned = { settledDegree: 'success', applyToIntel: (i: unknown) => i } as unknown as Parameters<typeof applyRecallResult>[3];
+    const open = applyRecallResult([...ready], planner.id, brute, learned), ac = (state: Combatant[], id: string) => getEffectiveAC(of(state, brute.id), of(state, id), state, new Map()).ac;
+    assert.deepEqual([planner.id, near.id, far.id].map((id) => ac(open, id) - ac([...ready], id)), [-2, -2, 0]);
+    const fail = { ...learned, settledDegree: 'failure' } as typeof learned;
+    assert.equal(ac(applyRecallResult([...ready], planner.id, brute, fail), near.id), ac([...ready], near.id));
+    // One attack spends it, and it comes once a turn.
+    const g = geo(planner.id);
+    let hit = dispatchCombatAction(initialCombatantSnapshot(open), strikeRequest('open', planner.id, brute.id, planner.weapons[0].id), 0, g, dice(0.5)).snapshot;
+    for (let n = 0; hit.pending && n < 6; n++) hit = resumeCombatAction(hit, { id: 'pass' + n, transactionId: 'open', windowId: hit.pending.windowId, choiceId: null }, hit.revision, g, dice(0.5)).snapshot;
+    const after = [...hit.state], again = applyRecallResult(after, planner.id, brute, learned);
+    assert.equal(ac(after, near.id), ac([...ready], near.id));
+    assert.equal(ac(again, near.id), ac(after, near.id), 'once per turn');
+    const later = settleTurnBoundary(after, planner.id, 1, new Set([planner.id]), { sizeGeometry: { encounter: field, tileMap: new Map() }, auraGeometry: { encounter: field, lightSources: [], darknessZones: [] }, encounterStartSeconds: 1000 }).state;
+    assert.equal(ac(applyRecallResult(later, planner.id, brute, learned), near.id), ac(later, near.id) - 2);
+    console.log('Strategist Stance plays.');
+  }
+
+  // Scroll Thaumaturgy: a scroll of any tradition, drawn into the hand that holds the mirror, with the class DC.
+  {
+    const { matchLootToConsumable } = await import('../src/data/outfitterCatalog');
+    const { equipmentRequest } = await import('../src/lib/rules/integration/basicCombatActions');
+    const { carriedItemCheckpointIssue, expectedCarriedItems } = await import('../src/lib/combatCarriedItems');
+    const { ownCasting } = await import('../src/lib/rules/spellcasting/itemActivators');
+    const { ensureCharacterInventory } = await import('../src/lib/inventoryState');
+    const scrolls = ['Fear', 'Heal', 'Grease'].map((n) => ({ ...matchLootToConsumable('Scroll of ' + n + ' (Rank 1)', 'reward')!, id: 'scroll-' + n }));
+    const reader = { ...sheet, inventory: undefined, consumables: scrolls, feats: [...sheet.feats, { ...sheet.feats.find((f) => f.name === 'Esoteric Warden')!, id: 'scrolls', name: 'Scroll Thaumaturgy', level: 1, publishedFeatSourceId: 'feats:sf73K6f8xlfhHS1n' }] };
+    const setup = (pc: typeof reader) => ({ ...initializeCombatants([{ ...pc, inventory: ensureCharacterInventory(pc) }], field, []).find((c) => c.side === 'pc')!, actionsRemaining: 3, x: 3, y: 3 });
+    const full = setup(reader), link = (n: string) => full.carriedItems!.find((i) => i.name.includes(n))!.id;
+    assert.equal(full.freeHands, 0, 'a sword in one hand and the mirror in the other');
+    assert.equal(ownCasting(full.spellcasters!).length, sheet.spellcasters.length, 'and nothing new on the sheet');
+    const draw = (state: readonly Combatant[], item: string) => dispatchCombatAction(initialCombatantSnapshot([...state]), equipmentRequest('draw' + item, full.id, 'basic:draw', { kind: 'item', itemId: item }), 0, geo(full.id), dice(0.5)).snapshot;
+    const held = draw([full, brute], link('Fear')).state, holder = of(held, full.id);
+    assert.equal(holder.heldItemHands?.[link('Fear')], 1);
+    assert.equal(holder.actionsRemaining, 2);
+    assert.equal(carriedItemCheckpointIssue(held, expectedCarriedItems([{ ...reader, inventory: ensureCharacterInventory(reader) }])), undefined);
+    assert.equal(draw(held, link('Heal')).receipts.at(-1)?.status === 'completed', false, 'one scroll at a time');
+    const fear = buildCastOptions(holder).find((o) => o.kind === 'scroll' && o.usable)!;
+    assert.deepEqual(buildCastOptions(holder).filter((o) => o.kind === 'scroll').map((o) => [o.spell.name, o.usable]), [['Fear', true], ['Heal', false], ['Grease', false]]);
+    const read = (roll: number) => executeCompiledEffectSpell(initialCombatantSnapshot([...held]), compiledEffectSpellRequest('fear', { actorId: full.id, optionKey: fear.key, rank: 1, actionCost: 2 }, brute.id), 0, { ...geo(full.id).strike, defensiveWindows: false, outcomeWindows: false }, dice(roll));
+    // Will +4 against the class DC: the same roll one face apart succeeds and fails.
+    const needed = full.classDC! - 4, face = (n: number) => (n - 0.5) / 20;
+    const value = (n: number) => { const r = read(face(n)); assert.equal(r.status, 'completed', JSON.stringify(r)); if (r.status !== 'completed') throw new Error(); return of(r.snapshot.state, brute.id).conditions.find((c) => c.name === 'Frightened')?.value; };
+    assert.deepEqual([value(needed), value(needed - 1)], [1, 2]);
+    const done = read(face(needed)); if (done.status !== 'completed') throw new Error();
+    assert.deepEqual([of(done.snapshot.state, full.id).consumables?.find((c) => c.name.includes('Fear'))?.usedThisSession, Object.keys(of(done.snapshot.state, full.id).heldItemHands ?? {}).length], [1, 0]);
+    assert.equal(buildCastOptions(setup({ ...reader, feats: sheet.feats })).some((o) => o.kind === 'scroll'), false);
+    // Between fights the same scroll of Heal brings back a fallen companion, once, and only for someone who can read it.
+    const { emergencyOptions, planEmergencyRound } = await import('../src/lib/campaigns/emergencyRecovery');
+    const fallen = { ...sheet, id: 'fallen', name: 'Fallen', ancestry: 'Human', ancestryTraits: undefined, consumables: [], inventory: [] } as unknown as typeof sheet;
+    const rescue = (pc: typeof reader) => ({ party: [{ ...pc, inventory: ensureCharacterInventory(pc) }, fallen] as unknown as (typeof sheet)[], hp: { [pc.id]: pc.maxHp, fallen: 0 }, conditions: { [pc.id]: [], fallen: [{ name: 'Dying' as const, value: 1 }] }, heroPoints: { [pc.id]: 0, fallen: 0 }, used: {} as Record<string, string[]> });
+    const state = rescue(reader), offers = emergencyOptions(state).filter((o) => o.action.kind === 'scroll');
+    assert.deepEqual(offers.map((o) => o.label), ['Fizz — Scroll of Heal (Rank 1) on Fallen']);
+    const saved = planEmergencyRound(state, [offers[0].action], [], (n) => n)!;
+    assert.deepEqual([saved.hp.fallen, saved.conditions.fallen.some((c) => c.name === 'Dying'), saved.used[reader.id].length], [16, false, 1], '1d8 and 8');
+    assert.equal(emergencyOptions({ ...state, used: saved.used }).some((o) => o.action.kind === 'scroll'), false);
+    assert.equal(emergencyOptions(rescue({ ...reader, feats: sheet.feats } as typeof reader)).some((o) => o.action.kind === 'scroll'), false);
+    console.log('Scroll Thaumaturgy plays.');
+  }
+}
+
+// Reactions the engine offers by itself explain that when pressed, and never ask for a manual ruling.
+{
+  const pressed = (['Gnome', 'Leshy'] as const).map((ancestryName) =>
+    buildCharacterSheetFromDraft({ ...createRecommendedDraft('Thaumaturge', 2), ancestryName, selectedFeats: [ancestryName === 'Gnome' ? 'Unexpected Shift' : 'Leshy Superstition'] })
+      .feats.find((f) => ['Unexpected Shift', 'Leshy Superstition'].includes(f.name))!);
+  assert.deepEqual(pressed.map((f) => promptedReactionNote(f)), [
+    'No need to press this: you are asked when you would take damage.',
+    'No need to press this: you are asked when you attempt a save against magic.',
+  ]);
+  assert.equal(promptedReactionNote({ publishedFeatSourceId: THAUMATURGE_FEAT_IDS.instructiveStrike }), undefined);
 }

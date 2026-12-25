@@ -16,7 +16,8 @@ import dni from '../../../data/compendium/content-dni.json';
 
 /** Bind the exact simple one-packet glossary shape. The Warg and Giant
  * Moray Eel share the same resolver; different formulas are source data.
- * Compound damage and unusual capacity policies remain unreviewed. */
+ * One more damage type may be rolled with it. A creature without jaws swallows
+ * what it holds in the limb it grabs with (a flytrap's leaf). */
 export function publishedSwallowWhole(actor:Combatant):ContainmentPolicy|undefined{
  const root=ownedSenseSource(actor);
  if(!root||dni.archiveRevision!==actor.monsterSaveRoot?.revision||dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability==='Swallow Whole'))))return;
@@ -24,13 +25,13 @@ export function publishedSwallowWhole(actor:Combatant):ContainmentPolicy|undefin
  const owned=actor.abilities?.filter(a=>a.ruleSlug==='swallow-whole')??[];
  if(rows.length!==1||owned.length!==1||row.name!=='Swallow Whole'||row.action!=='action'||row.actions!==1||row.traits.join(',')!=='attack'||
    owned[0].name!==row.name||owned[0].actions!==1||owned[0].type!=='manual'||owned[0].traits?.join(',')!=='attack'||owned[0].description!=='Published rule (manual unless separately automated): '+row.text)return;
- const match=/^(Tiny|Small|Medium|Large|Huge|Gargantuan), @Damage\[\((\d+)d(4|6|8|10|12)\+(\d+)\)\[bludgeoning\]\], Rupture (\d+)\n\n\n\[Reference: SwallowWhole\]$/.exec(row.text);
+ const match=/^(Tiny|Small|Medium|Large|Huge|Gargantuan), @Damage\[\((\d+)d(4|6|8|10|12)\+(\d+)\)\[bludgeoning\](?:,(\d+)d(4|6|8|10|12)\[([a-z]+)\])?\], Rupture (\d+)\n\n\n\[Reference: SwallowWhole\]$/.exec(row.text);
  if(!match)return;
- return {source:root.id+'/swallow-whole',maxSize:match[1],rupture:Number(match[5]),damage:{dice:Number(match[2]),die:Number(match[3]),bonus:Number(match[4]),type:'bludgeoning'}};
+ return {source:root.id+'/swallow-whole',maxSize:match[1],rupture:Number(match[8]),damage:{dice:Number(match[2]),die:Number(match[3]),bonus:Number(match[4]),type:'bludgeoning',...(match[7]?{also:{dice:Number(match[5]),die:Number(match[6]),type:match[7]}}:{})}};
 }
 export function planSwallowWhole(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,paid=false){
  const held=reviewedHeldTarget(state,actorId,targetId,g),actor=state.find(c=>c.id===actorId);
- if(!actor||!held?.existing||held.w.name!=='Jaws'||g.turnOwnerId!==actorId||maneuverAthleticsBase(actor)===undefined||combatActionRestrictions(actor,{id:'swallow-whole',traits:['attack']}).length)return;
+ if(!actor||!held?.existing||held.w.name!=='Jaws'&&actor.weapons.some(w=>w.name==='Jaws')||g.turnOwnerId!==actorId||maneuverAthleticsBase(actor)===undefined||combatActionRestrictions(actor,{id:'swallow-whole',traits:['attack']}).length)return;
  const policy=publishedSwallowWhole(actor);
  if(!policy||!canContain(state,actor,held.t,held.existing,policy)||held.t.aquaticBreathing!=='air'||held.t.regenerationState||actor.regenerationState||g.regeneration?.grants.length)return;
  const debit=planCombatActionDebit(state,actor.id,paid?0:1,1,'attack');
@@ -57,7 +58,7 @@ export function resolveSwallowWhole(state:readonly Combatant[],actorId:string,ta
  if(!contained)throw Error('Swallow Whole hold changed after payment');
  const amount=containmentDamage(contained.find(c=>c.id===targetId)!,roll)!;
  const breathed=contained.map(c=>c.id===targetId?reconcileAquaticBreath(c,g.tileMap):c);
- const result=applyCombatDamage(breathed,{targetId,rawDamage:amount.amount,damageType:amount.type,extra:{attackerId:actorId,physicalAttack:true}},actorId,roll);
+ const result=applyCombatDamage(breathed,{targetId,rawDamage:amount.amount,damageType:amount.type,extra:{attackerId:actorId,physicalAttack:true,...(amount.packets?{packets:amount.packets}:{})}},actorId,roll);
  return {state:result.state,natural,total,dc:p.dc,degree,damage:result.damage};
 }
 

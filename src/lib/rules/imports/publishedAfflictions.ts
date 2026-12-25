@@ -1,6 +1,6 @@
 import {lookupCreature} from '../../bestiary';
 import {playerInjuryPoison} from './playerInjuryPoisons';
-import {compiledVenom,isCompiledVenomRoot,stagedPoison} from './compiledPoisons';
+import {compiledVenom,isCompiledVenomRoot,spellAffliction,stagedPoison} from './compiledPoisons';
 export {playerInjuryPoison,isPlayerInjuryPoison} from './playerInjuryPoisons';
 import type {ReviewedAfflictionOperations} from '../integration/afflictionComposition';
 
@@ -76,6 +76,7 @@ export function publishedAffliction(rootId:string){
 /** Rebind the exact source item after the exposing creature leaves combat. */
 export function publishedAfflictionByItem(sourceItemId:string){
  if(sourceItemId.startsWith('equipment:'))return playerInjuryPoison(sourceItemId);
+ if(sourceItemId.startsWith('spells:'))return spellAffliction(sourceItemId);
  const rootId=sourceItemId.split('/item:')[0],found=publishedAffliction(rootId);
  return found&&rootId+'/item:'+found.source.itemId===sourceItemId?found:undefined;
 }

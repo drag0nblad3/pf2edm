@@ -1,3 +1,4 @@
+import { hasScopedEffect, refreshScopedEffect } from '../effects/sourceScopedEffects';
 import type { Combatant, ConditionInstance, DegreeOfSuccess } from '../../../types/pf2e';
 import type { DieRoller } from '../resolution/checks';
 import { evaluateDegreeOfSuccess } from '../../pf2eRules';
@@ -84,6 +85,20 @@ export function marshalAuraRadiusFt(actor: Pick<Combatant, 'stanceState'>): numb
   return actor.stanceState?.active?.id === STRATEGIST_STANCE_EXPANDED_ACTION_ID ? 20 : 15;
 }
 
+/** Strategist Stance: once per turn, learning about an enemy leaves it off-guard to the next attack by the marshal or an ally in the aura. */
+export function strategistOffGuard(state: Combatant[], actorId: string, targetId: string): Combatant[] {
+  const actor = state.find((c) => c.id === actorId), active = actor?.stanceState?.active?.id;
+  const target = state.find((c) => c.id === targetId);
+  if (!actor || actor.defeated || !target || target.defeated || target.side === actor.side || (active !== STRATEGIST_STANCE_ACTION_ID && active !== STRATEGIST_STANCE_EXPANDED_ACTION_ID) || !ownsMarshalFollowup(actor, STRATEGIST_STANCE_ID, 'Strategist Stance')) return state;
+  const scope = { ownerId: actor.id, targetId: actor.id, sourceId: STRATEGIST_STANCE_ID, option: 'recalled' };
+  if (hasScopedEffect(actor.sourceScopedEffects ?? [], scope)) return state;
+  return state.map((c) => c.id === actor.id
+    ? { ...c, sourceScopedEffects: refreshScopedEffect(c.sourceScopedEffects ?? [], scope, { kind: 'turns', actorId: actor.id, boundary: 'end', remaining: 1 }) }
+    : c.id === target.id
+      ? { ...c, conditions: [...c.conditions.filter((k) => k.name !== 'Strategist Stance'), { name: 'Strategist Stance', sourceId: actor.id, nextAttack: { offGuard: true, alliesOf: actor.side, withinFt: marshalAuraRadiusFt(actor) } }] }
+      : c);
+}
+
 /** Active Marshal stance aura condition projected onto the Marshal and allies in range. */
 export function marshalStanceAuraCondition(
   source: Pick<Combatant, 'id' | 'stanceState' | 'weapons'>,
@@ -139,6 +154,11 @@ export function resolveMarshalStance(
     return { ok: false, reason: `${spec.name} requires being trained in ${spec.skill}` };
   }
 
+  // One stance action a round, whether or not the check succeeds.
+  const sequence = actor.stanceTurnSequence ?? 0, ready = enterStance(actor.stanceState ?? {}, spec.actionId, [spec.actionId], sequence, inEncounter, true);
+  if (!ready.ok) return { ok: false, reason: ready.reason };
+  const spent = { ...actor, stanceState: { ...actor.stanceState, lastEnteredTurn: sequence } };
+
   const dc = levelDc(actor.level) + spec.dcOffset;
   const natural = roll(20);
   let total: number;
@@ -158,7 +178,7 @@ export function resolveMarshalStance(
       sourceId: spec.actionId,
       durationRounds: 10,
     };
-    const nextConditions = settleCombatConditionList(actor, [...actor.conditions, lockout]);
+    const nextConditions = settleCombatConditionList(spent, [...actor.conditions, lockout]);
     return {
       ok: true,
       actor: nextConditions,
@@ -171,7 +191,7 @@ export function resolveMarshalStance(
   if (degree === 'failure') {
     return {
       ok: true,
-      actor,
+      actor: spent,
       degree,
       dc,
       total,

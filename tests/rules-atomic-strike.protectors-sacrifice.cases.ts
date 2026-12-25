@@ -54,6 +54,64 @@ import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeR
   return made.sheet;
  };
  const sheet=build(),names=sheet.feats.map(f=>f.name),[own,druid]=sheet.spellcasters;
+ // Splinter Faith: four chosen domains replace the deity's; the one from outside is cast a rank lower.
+ {
+  const {domainFeatOptions}=await import('../src/lib/rules/spellcasting/domainFeats');
+  const {splinterOptions}=await import('../src/lib/rules/spellcasting/splinterFaith');
+  const {lookupCompendiumFeat}=await import('../src/lib/pf2eRulesCompendium');
+  const inventory=(await import('../src/data/compendium/owned-rule-inventory.json')).default;
+  const deity=inventory.deities.find(d=>sheet.specials.includes('Deity: '+d.name))!,own=[...new Set([...deity.domains,...deity.alternateDomains])],outside=splinterOptions(deity.id,[]).filter(d=>!own.includes(d));
+  const three=['protection',...own.filter(d=>d!=='protection')].slice(0,3),four=[...three,'fire'];assert.ok(outside.includes('fire'));
+  assert.equal(splinterOptions(deity.id,['fire']).some(d=>!own.includes(d)),false,'only one from outside');
+  const split=(option:string,extra={})=>build({selectedFeats:['Splinter Faith','Expanded Domain Initiate','Canny Acumen (Reflex)'],dedicationChoices:{'Splinter Faith':{option},...extra}});
+  const plain=split(''),torn=split(four.join(', '));
+  assert.deepEqual(clericDomainOptions(deity.id,torn).map(o=>o.domain),four);
+  assert.deepEqual(clericDomainOptions(deity.id,plain).map(o=>o.domain),clericDomainOptions(deity.id).map(o=>o.domain),'nothing chosen, nothing changed');
+  assert.equal(split([...three,'made-up'].join(', ')).feats.find(f=>f.name==='Splinter Faith')!.extra,plain.feats.find(f=>f.name==='Splinter Faith')!.extra);
+  const further=domainFeatOptions({...torn,feats:torn.feats.filter(f=>f.name!=='Expanded Domain Initiate')},lookupCompendiumFeat('Expanded Domain Initiate')!).map(o=>o.label.split(':')[0].toLowerCase());
+  assert.ok(further.every(d=>own.includes(d)&&!four.includes(d)));
+  const {bindNativeClericDomain}=await import('../src/lib/rules/integration/clericDomains');
+  const chosen=(domain:string)=>bindNativeClericDomain({...torn,focusSpells:[],focusPointsMax:0,focusPointsCurrent:0},deity.id,{deityId:deity.id,domain})!;
+  const rank=(pc:Parameters<typeof initializeCombatants>[0][number])=>buildCastOptions(initializeCombatants([pc],{id:'f',gridWidth:5,gridHeight:5,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]} as unknown as Parameters<typeof initializeCombatants>[1],[])[0]).find(o=>o.kind==='focus')!.spell.rank;
+  assert.deepEqual([rank(chosen('protection')),rank(chosen('fire'))],[2,1]);
+ }
+ // A bomb thrown at an ally beside nobody: the offer pauses the Strike and the throw still finishes, taken or not.
+ {
+  const {createCampaignState}=await import('../src/data/campaigns/factory');
+  const {strikeSplashHistoryIssue}=await import('../src/lib/rules/integration/strikeSplashHistory');
+  const {COMBAT_RULESET_VERSION}=await import('../src/lib/rules/integration/encounterCheckpoint');
+  const field=createCampaignState().sessions.flatMap(s=>Object.values(s.nodes)).flatMap(n=>n.type==='combat'?[n.encounter]:[]).find(e=>e.id==='enc-cairnlands-causeway-ambush')!;
+  const all=initializeCombatants([sheet],field,[]),priest={...all.find(c=>c.side==='pc')!,x:6,y:6,reactionAvailable:true,heroPoints:0} as Combatant;
+  const bomber={...all.find(c=>c.weapons.some(w=>w.id==='sapper-flask'))!,x:1,y:3,actionsRemaining:3} as Combatant;
+  const friend={...priest,id:'bombed',name:'Bombed',sourceCharacterId:undefined,x:4,y:3,feats:[],focusSpells:[],focusPointsCurrent:0,conditions:[],currentHp:60,maxHp:60,ac:5,resistances:[],reactionAvailable:false} as Combatant;
+  const g={encounter:field,tileMap:new Map(),strike:{encounter:field,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:bomber.id,nowSeconds:0,defensiveWindows:true,outcomeWindows:true}};
+  const thrown=dispatchCombatAction(initialCombatantSnapshot([bomber,friend,priest]),strikeRequest('flask',bomber.id,friend.id,'sapper-flask'),0,g,{next:()=>.6}).snapshot,offer=thrown.pending!;
+  assert.equal(offer?.choices[0]?.actionId,'spells:rQYob0QMJ0I1U2sU');
+  for(const choiceId of [offer.choices[0].id,null]){
+   const done=resumeCombatAction(thrown,{id:'answer',transactionId:'flask',windowId:offer.windowId,choiceId},thrown.revision,g,{next:()=>.6}).snapshot;
+   assert.equal(done.receipts.at(-1)?.status,'completed');assert.equal(strikeSplashHistoryIssue(done,field,1),undefined);
+   assert.equal(done.state.find(c=>c.id===priest.id)!.currentHp<priest.currentHp,choiceId!==null);
+  }
+  // A cast that waits for an answer carries the version that lets the fight be saved and reopened.
+  const lucky={...priest,heroPoints:1,actionsRemaining:3,conditions:[],x:3,y:3} as Combatant,target={...bomber,conditions:[]} as Combatant;
+  const waiting=buildCastOptions(lucky).filter(o=>o.usable&&!o.spell.manualOnly&&o.spell.actions===2).map(o=>executeCompiledEffectSpell(initialCombatantSnapshot([lucky,target]),compiledEffectSpellRequest('wait',{actorId:lucky.id,optionKey:o.key,rank:o.defaultRank??o.spell.rank,actionCost:2},target.id),0,{...g.strike,turnOwnerId:lucky.id},{next:()=>.05})).find(r=>r.snapshot.pending)!;
+  assert.ok(waiting,'an attack spell offers the Hero Point');assert.equal(waiting.snapshot.pending!.rulesetVersion,COMBAT_RULESET_VERSION);
+ }
+ // Syncretism and Expanded Domain Initiate, chosen while building: a second deity's domain and one of the deity's alternates.
+ {
+  const {domainFeatOptions}=await import('../src/lib/rules/spellcasting/domainFeats');
+  const {lookupCompendiumFeat}=await import('../src/lib/pf2eRulesCompendium');
+  const selectedFeats=['Syncretism','Expanded Domain Initiate','Canny Acumen (Reflex)'],open=build({selectedFeats});
+  assert.ok(selectedFeats.slice(0,2).every(n=>open.feats.some(f=>f.name===n&&f.slot)));assert.equal(open.focusPointsMax,1,'nothing is chosen for the player');
+  const labels=(name:string)=>domainFeatOptions({...open,feats:open.feats.filter(f=>f.name!==name)},lookupCompendiumFeat(name)!).map(o=>o.label);
+  const second=labels('Syncretism').find(l=>l.startsWith('Fire: '))!,alternate=labels('Expanded Domain Initiate')[0];
+  assert.match(second,/^Fire: Fire Ray \(.+\)$/);assert.ok(alternate);assert.equal(labels('Syncretism').some(l=>l.startsWith('Protection')),false);
+  const both=build({selectedFeats,dedicationChoices:{Syncretism:{option:second},'Expanded Domain Initiate':{option:alternate}}});
+  assert.deepEqual([both.focusSpells.length,both.focusPointsMax,both.feats.find(f=>f.name==='Syncretism')!.extra],[3,3,second]);
+  assert.ok(both.focusSpells.some(s=>s.name==='Fire Ray')&&both.focusSpells.every(s=>s.isFocus));
+  assert.equal(build({selectedFeats,dedicationChoices:{Syncretism:{option:'Fire: Made Up'}}}).focusPointsMax,1);
+  assert.deepEqual(domainFeatOptions({...open,subclass:'Warpriest'},lookupCompendiumFeat('Syncretism')!),[]);
+ }
  for(const name of ['Domain Initiate','Healing Hands','Divine Infusion','Canny Acumen','Druid Dedication','Basic Druid Spellcasting'])assert.ok(names.includes(name),name);
  assert.deepEqual([sheet.focusSpells.map(s=>s.name),sheet.focusPointsMax],[["Protector's Sacrifice"],1]);
  assert.deepEqual([own.fontSpell,own.fontSlots,own.preparedSlots?.[2].filter(s=>s.font).every(s=>s.spellName==='Heal')],['heal',4,true]);
