@@ -790,6 +790,14 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - **Checks.** Every spell at every rank against its text, with changed numbers and words noticed; all eight cast on the real board.
 - **Limits, said on the cast:** Freezing Touch's free Escape or flat check beside fire, Unending Tears' suppressed emotion effect and lost speech, Roar of the Dragon's Diplomacy bonus and dragon kinship, Glass Form's scent and the shatter spell.
 
+**4.2, checkpoint 16 (2026-12-25).** Spells cast as a reaction to damage: Hidebound, Flame Barrier, Energy Absorption, Enduring Might. Tyler asked to stop slice 4.2 after this set.
+- **One reader and one runtime.** `scripts/entry-spell-reaction.ts` reads the trigger, the resistance and the heightening from the text and checks Foundry's linked effect at every rank (`spell.reaction`). `integration/reactionSpells.ts` offers the spell in the shared damage windows: Strikes, saves, areas, planned enemy attacks, splash, terrain and damage at the end of a turn. Each caster is asked, with the damage that is coming; a higher slot is offered only when it protects better, and Energy Absorption asks which energy.
+- **What the resistance meets.** One that lasts (Hidebound) goes on the target as a live effect. The others hold for the triggering damage; the persistent damage that same effect leaves is resisted too, except by Energy Absorption. Resistance to all damage counts once for a hit of several types (Player Core 408, Spring 2026 errata), as everywhere in the engine.
+- **On the board** a spell like this shows "Reaction" instead of a Cast button, and the combat log says who gained what, or that the flat check lost the spell.
+- **Checks.** `scripts/fuzz-reaction-spells.ts` plays the same Strike or Fireball declined and answered at every rank. Real board: Tyrannosaurus, Fire Giant, Magma Worm's breath on an ally.
+- **Limits:** enemies are never asked and never offered as targets; a bystander splashed by a Strike is not asked about.
+- **What is left for 4.2:** about 80 other Remaster reaction spells (Eat Fire, Scintillating Safeguard), each with a trigger or result of its own; the lists in checkpoints 10 to 15 stand.
+
 **Audit: where Foundry has the data and play does not use it (2026-12-22, eligible content after DNI).**
 
 | Content | Eligible | Links an effect | Slice |
