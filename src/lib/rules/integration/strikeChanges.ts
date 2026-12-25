@@ -402,7 +402,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   if(change.type==='strike.next-attack-spent'){
     const attacker=state.find(c=>c.id===d.actorId);
     if(!attacker)throw Error('Invalid next attack receipt');
-    return state.map(c=>c.id===change.entityId?spendNextAttackHelp(c,attacker):c);
+    return state.map(c=>c.id===change.entityId?spendNextAttackHelp(c,attacker,state):c);
   }
   if(change.type==='strike.condition'){
    const condition=d.condition as unknown as ConditionInstance;

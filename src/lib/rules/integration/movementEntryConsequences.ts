@@ -77,7 +77,7 @@ export function applyMovementEntryDamage(state:readonly Combatant[],change:State
   if(!actor||!from||![from.x,from.y,from.zFt].every(n=>typeof n==='number'&&Number.isFinite(n))||typeof evidence.mode!=='string'||!contactsGroundDuringMove(actor,evidence.mode)||d.falling===true)throw Error('Invalid terrain entry geometry');
   const hit=planTemporaryTerrainDamage(combatTerrainRoster(state,board),board,tiles,{kind:'movement-entry',actor,previous:{...actor,...from}}).find(h=>h.grantId===evidence.grantId&&JSON.stringify(h.cells)===JSON.stringify(evidence.cells));
   if(!hit||hit.damageType!==d.damageType||hit.originId!==evidence.originId)throw Error('Unbound terrain entry receipt');
-  if(terrainContactImmune(actor,hit))throw Error('Immune terrain recipient cannot receive entry damage');
+  if(terrainContactImmune(actor,hit,state))throw Error('Immune terrain recipient cannot receive entry damage');
   terrainContact=hit;
  }
  const boneArmor=planDamageTriggeredRetaliation(state,change.entityId,[{type:d.damageType,amount}],tiles);
@@ -144,7 +144,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
  if(board&&get()&&!get()!.defeated&&get()!.currentHp>0&&contactsGroundDuringMove(get()!,moveMode)&&hasCombatTerrain(working)){
   const hits=planTemporaryTerrainDamage(combatTerrainRoster(working,board),board,tiles,{kind:'movement-entry',previous:{...get()!,...from},actor:{...get()!,...to}});
   for(const [i,hit] of hits.entries()){
-   if(terrainContactImmune(get()!,hit))continue;
+   if(terrainContactImmune(get()!,hit,working))continue;
    const id=invocation.occurrenceId+':entry:'+index+':terrain:'+i,label=terrainLabel(working,hit),key=hit.cells.join(';');
    let multiplier:0|0.5|1|2=1,critical=false;
    if(hit.save){

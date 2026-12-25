@@ -518,4 +518,36 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.equal(run([hurt, foe, { ...ally, currentHp: 10 }], 'Searing Restoration', [], { mode: 'ally', d20: 15 }).other('ally').currentHp, 18);
   denied([hurt, foe, { ...ally, x: 9 }], 'Searing Restoration', [], 'ally');
 }
+// L5-L6 party choices: Stretching Reach (Minotaur), Energized Font (Gnome), Cadence Call (Marshal).
+{
+  const { meleeReachFt } = await import('../src/lib/rules/combat/sizeEffects');
+  const minotaur = actor({ level: 5, feats: [feat('Stretching Reach', 5, 'Ancestry')] });
+  const greataxe = { id: 'axe', name: 'Greataxe', attackBonus: 12, damageDice: 1, damageDie: 12, damageBonus: 4, damageType: 'slashing', isRanged: false, handsRequired: 2, reachFt: 5, traits: [], propertyRunes: [] } as unknown as Combatant['weapons'][number];
+  const shortsword = { ...greataxe, id: 'short', name: 'Shortsword', handsRequired: 1 as const };
+  assert.equal(meleeReachFt(minotaur, greataxe), 5, '5 ft before entering Stretching Reach');
+  const stretched = run([minotaur, foe], 'Stretching Reach').me;
+  assert.equal(stretched.stanceState?.active?.id, 'feats:1yXmi6vKae6J1A0L');
+  assert.equal(meleeReachFt(stretched, greataxe), 10, 'two-handed melee weapon without reach gains 10 ft reach');
+  assert.equal(meleeReachFt(stretched, shortsword), 5, 'one-handed weapon unchanged');
+  denied([{ ...minotaur, feats: [] }, foe], 'Stretching Reach');
+
+  const gnome = actor({ level: 5, focusPointsCurrent: 1, focusPointsMax: 2, feats: [feat('Energized Font', 5, 'Ancestry')] });
+  const energized = run([gnome, foe], 'Energized Font');
+  assert.equal(energized.me.focusPointsCurrent, 2, 'regains 1 Focus Point');
+  denied([energized.me, foe], 'Energized Font');
+  denied([{ ...energized.me, focusPointsCurrent: 1 }, foe], 'Energized Font');
+  denied([{ ...gnome, focusPointsCurrent: 2, focusPointsMax: 2 }, foe], 'Energized Font');
+
+  const marshal = actor({ level: 6, feats: [{ id: 'feats:MYzRfNExDYp25rro', publishedFeatSourceId: 'feats:MYzRfNExDYp25rro', name: 'Marshal Dedication', category: 'Archetype', level: 2, summary: '', ruleStatus: 'resolved' }, feat('Cadence Call', 6, 'Archetype')] });
+  const nearAlly = { ...ally, id: 'near', x: 5, y: 6 };
+  const farAlly = { ...ally, id: 'far', x: 11, y: 6 };
+  const called = run([marshal, nearAlly, farAlly, foe], 'Cadence Call');
+  assert.equal(called.me.flourishUsed, true);
+  const quick = called.other('near').conditions.find((c) => c.name === 'Quickened');
+  assert.deepEqual(quick?.extraActions, ['basic:stride'], 'ally in marshal aura is Quickened for Stride');
+  assert.ok(!hasCondition(called.other('far'), 'Quickened'), 'ally outside aura is unaffected');
+  denied([called.me, nearAlly, foe], 'Cadence Call');
+  denied([{ ...marshal, flourishUsed: true }, nearAlly, foe], 'Cadence Call');
+  denied([marshal, farAlly, foe], 'Cadence Call');
+}
 console.log(`Class feat actions passed (${L4_CLASS_FEAT_ACTION_SPECS.length} actions).`);
