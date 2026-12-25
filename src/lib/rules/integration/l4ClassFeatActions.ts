@@ -1,3 +1,4 @@
+import { HAFT_STRIKER_STANCE, hasStrikingHaft } from './haftStriker';
 import { BORN_TO_THE_TREES } from './treeAdaptation';
 import { RAVEL_OF_THORNS, growStanceTerrain } from './auraStanceTerrain';
 import { designateSafeElements, safeElementsLimit } from './safeElements';
@@ -619,6 +620,13 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(acquiredClassFeat(r.actor, 'kineticist', 'thermal nimbus', 4), 'Thermal Nimbus is not acquired');
       need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
       return markThermalNimbus(designateSafe(r, enterFeatStance(r)), r.actor.id, r.mode as 'fire' | 'cold');
+    },
+  },
+  [HAFT_STRIKER_STANCE]: {
+    run(r) {
+      owned(r);
+      need(r.actor.weapons.some((w) => hasStrikingHaft(w) && r.actor.heldWeaponHands?.[w.id] === 2), 'You must wield a two-handed hammer, spear or polearm');
+      return enterFeatStance(r);
     },
   },
   [BORN_TO_THE_TREES]: {

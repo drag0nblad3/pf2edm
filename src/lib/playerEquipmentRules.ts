@@ -11,6 +11,7 @@ import {recordedActorAttribute} from './rules/combat/actorAttributes';
 import {collectShieldWeaponAdjustments} from './rules/integration/equipmentModeState';
 import {bestialWeaponAvailable} from './rules/integration/bestialRage';
 import {ammunitionThaumaturgy,implementHeld} from './rules/integration/thaumaturge';
+import {haftReady} from './rules/integration/haftStriker';
 import {ownsScrollThaumaturgy} from './rules/spellcasting/itemActivators';
 import {normalizeTraits,hasTrait} from './rules/traits/traitRegistry';
 import type {NumericModifier} from './rules/resolution/modifiers';
@@ -116,6 +117,7 @@ export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:next})};
 }
 export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'playerSubclass'|'playerSpecials'|'conditions'|'beastkinForm'>>,w:WeaponAttack){
+ if(w.haftOf&&!haftReady(actor,w))return false;
  if(w.requiresStance&&isClassStance(w.requiresStance)&&activeClassStance(actor)!==w.requiresStance)return false;
  if(w.requiresBeastkinHybrid&&actor.beastkinForm!=='hybrid')return false;
  if(!bestialWeaponAvailable(actor,w)||!mutagenWeaponAvailable(actor.conditions??[],w))return false;
