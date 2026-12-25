@@ -33,7 +33,7 @@ import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
 import {settleTurnBoundary,type TurnBoundaryGeometry} from './turnBoundary';
 import {reconcileCombatMutation} from './basicCombatState';
-import {advancePersistentAfflictions} from './afflictionConditions';
+import {advancePersistentAfflictions,afflictionTitle} from './afflictionConditions';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {encounterRoundSeconds} from './encounterTime';
@@ -223,10 +223,10 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
     const current=working.find(c=>c.id===actor.id)!;
     const natural=roll(20),check=resolveRolledEffectSave({...current,conditions:[...input.conditions]},input.save,natural,input.dc,input.traits,input.modifiers,input.originTraits,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction,movement:input.movement});
     const degree=applyIncapacitation({source:{kind:'non-spell',generatingLevel:input.sourceLevel},targetLevel:actor.level,checkRole:'target-resisting',traits:input.traits},check.degree).degree;
-    event('check.degree',actor.id,{label:'Poison save',natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
-   },roll,'poison',(stage,conditions)=>{
+    event('check.degree',actor.id,{label:input.traits.includes('poison')?'Poison save':'Disease save',natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
+   },roll,'in-combat',(stage,conditions)=>{
     working=working.map(c=>c.id===actor.id?{...c,conditions}:c);
-    if(stage.packets.length)damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:stage.packets[0].type,extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false,damageSource:traitDamageSource(stage.traits)}},'Poison: '+stage.sourceItemId,nextId,now);
+    if(stage.packets.length)damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:stage.packets[0].type,extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false,damageSource:traitDamageSource(stage.traits)}},(stage.traits.includes('poison')?'Poison: ':'Disease: ')+afflictionTitle(stage.sourceItemId),nextId,now);
     if(stage.lasting.length)working=settleCombatConditionGrants(working,actor.id,stage.lasting,undefined,false,now);
     const after=working.find(c=>c.id===actor.id)!;
     return {conditions:after.conditions,dead:after.defeated};

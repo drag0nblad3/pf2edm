@@ -16,7 +16,7 @@ import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
-import {reconcileConditionDependencies,validConditionRecoveryRiders} from './conditionDependencies';
+import {isConditionFloor,reconcileConditionDependencies,validConditionRecoveryRiders} from './conditionDependencies';
 import {impalementGrantValid,linkedImpalementParent,releaseImpalement} from './impalement';
 import {sickenedRecovery,resolveRetch,resolveStand,resolveEscape} from '../effects/recovery';
 import type {ConditionEffect} from '../effects/conditions';
@@ -44,10 +44,12 @@ export function planRetch(state:readonly Combatant[],actorId:string,turnOwnerId:
  return {state:next,degree:result.degree,remaining:result.remaining,dc:result.dc};
 }
 
+/** Sickened that an affliction's stage or its bleeding keeps in place. */
+const heldSickened=(c:ConditionInstance)=>c.name==='Sickened'&&(!!c.afflictionGrant||isConditionFloor(c));
 /** Pure Retch outcome; the action owner pays exactly once. */
 export function settleRetch(actor:Combatant,natural:number,floor=0){
  if(!Number.isInteger(natural)||natural<1||natural>20)return null;
- const effects:ConditionEffect[]=actor.conditions.flatMap((c,index)=>c.name==='Sickened'&&!c.afflictionGrant?.recoveryLocked?[{
+ const effects:ConditionEffect[]=actor.conditions.flatMap((c,index)=>c.name==='Sickened'&&!heldSickened(c)?[{
    id:String(index),sourceId:c.sourceId??'legacy',name:'sickened',value:c.value??1,duration:{kind:'until-removed' as const},
    ...(Number.isSafeInteger(c.spellDC)&&c.spellDC!>0?{recoveryDC:c.spellDC}:{})
  }]:[]);
@@ -64,9 +66,9 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
  const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc,undefined,[...recoveryTreatmentModifiers(actor,'Sickened'),...ancestrySickenedRecoveryModifiers(actor)]);
  const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor,ancestrySickenedRecoveryBonus(actor));
  const byIndex=new Map(recovered.map(e=>[e.id,e.value]));
- const remaining=Math.max(0,...recovered.map(e=>e.value??0),...actor.conditions.filter(c=>c.name==='Sickened'&&c.afflictionGrant?.recoveryLocked).map(c=>c.value??1));
+ const remaining=Math.max(0,...recovered.map(e=>e.value??0),...actor.conditions.filter(heldSickened).map(c=>c.value??1));
  const conditions=actor.conditions.flatMap((k,index)=>{
-   if(k.name!=='Sickened'||k.afflictionGrant?.recoveryLocked)return [k];
+   if(k.name!=='Sickened'||heldSickened(k))return [k];
    const value=byIndex.get(String(index));
    return value?[{...k,value}]:[];
  });

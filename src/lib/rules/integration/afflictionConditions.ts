@@ -41,6 +41,8 @@ export function effectiveAfflictionSource<T extends {dc:number;sourceLevel:numbe
 type Carrier=ConditionInstance&{name:'Affliction';affliction:PersistentAffliction};
 const isCarrier=(c:ConditionInstance):c is Carrier=>c.name==='Affliction'&&!!c.affliction;
 export const persistentAfflictionCondition=(c:ConditionInstance)=>isCarrier(c)||!!c.afflictionGrant;
+/** "Goblin Pox", for the log. */
+export const afflictionTitle=(sourceItemId:string)=>(publishedAfflictionByItem(sourceItemId)?.review.definition.id.split(':')[1]??'').split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
 /** Whether this condition carries a poison, a disease or another affliction. */
 export const afflictionKind=(c:ConditionInstance)=>isCarrier(c)?publishedAfflictionByItem(c.affliction.sourceItemId)?.review.definition.kind:undefined;
 export const afflictionRecoveryLocked=(c:ConditionInstance)=>c.afflictionGrant?.recoveryLocked===true;
@@ -170,7 +172,14 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
  for(const op of plan.operations){
   if(op.kind==='death'){dead=true;continue;}
   if(op.kind==='damage')continue;
-  if(op.lasting){lasting.push({name:op.name,...(op.value===undefined?{}:{value:op.value}),sourceId:b.review.definition.id,...(op.name==='Sickened'?{spellDC:b.dc}:{})});continue;}
+  if(op.lasting&&op.name==='Persistent Damage'){
+   // One bleed for each application, so a worse stage's takes over what the milder one held.
+   const bleed={sourceId:b.review.definition.id,applicationId:instanceId+':bleed'};
+   lasting.push({name:op.name,damageFormula:op.formula,damageType:op.damageType,...bleed});
+   if(op.holdsSickened)lasting.push({name:'Sickened',value:1,conditionFloor:true,spellDC:b.dc,sourceId:b.review.definition.id,applicationId:instanceId+':bleeding',expiresWithCondition:{name:op.name,damageType:op.damageType,...bleed}});
+   continue;
+  }
+  if(op.lasting){lasting.push({name:op.name,...(op.value===undefined?{}:{value:op.value}),sourceId:b.review.definition.id,...(op.name==='Sickened'?{spellDC:b.dc}:{}),...(op.name==='Blinded'?{durationRounds:op.rounds}:{})});continue;}
   const locked=plan.afflictionGroups?.find(g=>g.effectId===op.effectId);
   const groupId=locked?.groupId??plan.stageGroupId;
   if(!groupId)throw Error('Missing affliction grant group');
@@ -243,13 +252,14 @@ const dueAt=(c:Carrier)=>{const b=bind(c,c.affliction.occurrence.recipientId),s=
 type SaveAtBoundary=(input:{sourceLevel:number;conditions:readonly ConditionInstance[];save:'fortitude'|'will';dc:number;traits:readonly string[];originTraits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[];affliction:import('./timedConsumableEffects').AfflictionSaveContext;movement:ReturnType<typeof afflictionSaveContext>})=>SaveDegree;
 /** Settle each due boundary against the CURRENT conditions, in chronological
  * order. The enclosing campaign or encounter transaction commits the result
- * atomically, including the returned terminal vitality intent. */
-export function advancePersistentAfflictions(conditions:readonly ConditionInstance[],recipientId:string,nowSeconds:number,save:SaveAtBoundary,roll:DieRoller,kind?:'poison'|'disease',damagePort?:AfflictionDamagePort,authoritativeParty:readonly AfflictionPartyMember[]=[]){
+ * atomically, including the returned terminal vitality intent. An encounter
+ * settles all but what can kill outright, which the campaign's clock owns. */
+export function advancePersistentAfflictions(conditions:readonly ConditionInstance[],recipientId:string,nowSeconds:number,save:SaveAtBoundary,roll:DieRoller,kind?:'poison'|'disease'|'in-combat',damagePort?:AfflictionDamagePort,authoritativeParty:readonly AfflictionPartyMember[]=[]){
  requireState(conditions,recipientId);
  if(!time(nowSeconds))throw Error('Invalid affliction campaign clock');
  let next=[...conditions],dead=false,settled=0;
  for(;;){
-  const carriers=next.filter(isCarrier).filter(c=>!kind||bind(c,recipientId).review.definition.kind===kind);
+  const carriers=next.filter(isCarrier).filter(c=>{const d=!kind||bind(c,recipientId).review.definition;return d===true||(kind==='in-combat'?!d.stages.some(s=>s.terminal):d.kind===kind);});
   if(carriers.some(c=>c.affliction.occurrence.lifecycle.startedAt>nowSeconds))throw Error('Reversed affliction campaign clock');
   const carrier=carriers.sort((a,b)=>dueAt(a)-dueAt(b))[0];
   if(!carrier||dead||dueAt(carrier)>nowSeconds)break;

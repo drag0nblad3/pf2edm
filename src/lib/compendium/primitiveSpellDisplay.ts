@@ -44,13 +44,22 @@ export function hasPrimitiveTemporaryHp(steps:unknown):boolean{
 export function hasPrimitiveTimedDefense(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='effect.damage-defense'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveTimedDefense(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveTimedDefense))));
 }
-/** A finite penalty the native program settles; the display table never shows it. */
-const timedPenalty=(leaf:unknown):boolean=>isRecord(leaf)&&(leaf.primitive==='effect.check-modifier'||leaf.primitive==='effect.damage-defense')&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&isRecord(leaf.input.duration);
+/** A finite penalty or an affliction the native program settles; the display table never shows it. */
+const timedPenalty=(leaf:unknown):boolean=>isRecord(leaf)&&leaf.primitive==='affliction.expose'||isRecord(leaf)&&(leaf.primitive==='effect.check-modifier'||leaf.primitive==='effect.damage-defense')&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&isRecord(leaf.input.duration);
 export function hasPrimitiveTimedPenalty(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>timedPenalty(s)||isRecord(s)&&s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveTimedPenalty(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveTimedPenalty)));
 }
 /** A grouped save's branches as the display reads them. */
 const withoutTimedPenalties=(steps:unknown[]):unknown[]=>steps.map(s=>isRecord(s)&&s.primitive==='composition.branch'&&isRecord(s.input)&&isRecord(s.input.branches)?{...s,input:{...s.input,branches:Object.fromEntries(Object.entries(s.input.branches).map(([d,leaves])=>[d,Array.isArray(leaves)?leaves.filter(l=>!timedPenalty(l)):leaves]))}}:s);
+/** Damage dealt whatever the save, before a spell's affliction: the table shows
+ * that packet at every degree, and what one degree adds is the program's. */
+const damageBeforeAffliction=(steps:unknown[]):unknown[]=>{
+ const branches=steps.map(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.branches)?Object.values(s.input.branches):undefined).find(Boolean);
+ if(!branches?.some(b=>Array.isArray(b)&&b.some(l=>isRecord(l)&&l.primitive==='affliction.expose')))return steps;
+ const first=(b:unknown)=>{const l=Array.isArray(b)?b[0]:undefined;return isRecord(l)&&l.primitive==='damage.combat-application'&&isRecord(l.input)&&Array.isArray(l.input.packets)?l.input.packets[0]:undefined;};
+ if(!first(branches[0])||new Set(branches.map(b=>JSON.stringify(first(b)))).size!==1)return steps;
+ return steps.map(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.branches)?{...s,input:{...s.input,branches:Object.fromEntries(Object.entries(s.input.branches).map(([d,b])=>[d,(b as {input:object}[]).map((l,i)=>i?l:{...l,input:{...l.input,packets:[first(b)]}})]))}}:s);
+};
 export function hasPrimitiveRecurringHealing(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='effect.recurring-healing'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveRecurringHealing(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveRecurringHealing))));
 }
@@ -221,7 +230,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  if(!Array.isArray(steps)||steps.length<2)return spell;
  const max=primitiveTargetMaximum(row,rank);
  if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
- const groupedSave=projectGroupedSaveSpell(spell,hit,withoutTimedPenalties(steps),row,isPrimitiveGroupedAttack);if(groupedSave)return groupedSave!==spell&&row.manualFollowups?.length?{...groupedSave,description:groupedSave.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:groupedSave;
+ const groupedSave=projectGroupedSaveSpell(spell,hit,withoutTimedPenalties(damageBeforeAffliction(steps)),row,isPrimitiveGroupedAttack);if(groupedSave)return groupedSave!==spell&&row.manualFollowups?.length?{...groupedSave,description:groupedSave.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:groupedSave;
  if(area&&hit.sv&&!row.areaConditionOnly){
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   // A reviewed living-only wrapper holds the save and its outcome table.
@@ -296,7 +305,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    // Native-only properties are not flattened into a legacy condition table.
    if(row.sourceId==='spells:PVXqMko4yGgw90uo'&&isRecord(leaf)&&leaf.primitive==='effect.timed-property'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.property==='reactions-prohibited'&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&leaf.input.duration.value===10)continue;
    // A weakness beside basic damage still has its own entry in the older display owner.
-   if(timedPenalty(leaf)&&(leaf as {primitive:string}).primitive==='effect.check-modifier')continue;
+   if(timedPenalty(leaf)&&(leaf as {primitive:string}).primitive!=='effect.damage-defense')continue;
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
    const c=leaf.input,d=c.duration;
    const timing=row.allDegreeImmunity&&d===null?{}:projectConditionTiming(d);if(!timing)return spell;

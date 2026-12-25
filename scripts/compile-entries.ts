@@ -23,6 +23,7 @@ import {linkedGrants} from './entry-linked-effect';
 import {ammunitionFits} from './entry-ammunition-grammar.mjs';
 import {spellBenefit} from './entry-spell-effect';
 import {readSpellSave} from './entry-spell-save';
+import {readSpellAffliction} from './entry-spell-affliction';
 import {spellCasts} from './entry-spell-casts';
 import {readSpellArea,readSpellGround} from './entry-spell-area';
 import {readSpellAura} from './entry-spell-aura';
@@ -511,14 +512,16 @@ function countedSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[stri
 const saveSpell=(...[d,...rest]:Parameters<typeof onceSpell>)=>countedSpell(d,...rest)??onceSpell(d,...rest);
 /** A spell that is one save against its target or area, asked again of who meets an area that stays, or an area that stays without one. */
 function onceSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
- const {system}=d,reviewed=override?.unplayed??[],once=readSpellSave(d,override?.flavor,reviewed,effects),met='refused' in once?readSpellArea(d,override?.flavor,reviewed,effects):once,read='refused' in met?readSpellGround(d,override?.flavor,reviewed):met;
+ const {system}=d,reviewed=override?.unplayed??[],afflicts=readSpellAffliction(d);
+ if(afflicts&&'refused' in afflicts)return;
+ const once=readSpellSave(afflicts?.spell??d,override?.flavor,reviewed,effects),met='refused' in once&&!afflicts?readSpellArea(d,override?.flavor,reviewed,effects):once,read='refused' in met&&!afflicts?readSpellGround(d,override?.flavor,reviewed):met;
  if('refused' in read)return;
  const kind=!('save' in read.data)?'ground':'on' in read.data?'area':'save';
  return {status:'partial',rules:[],triggers:[],resources:[],
   unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...reviewed].map(c=>notPlayed+c)],
   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
    costs:[{id:d.id+'/cost',resource:'actions',amount:Number(system.time.value)}],target:read.data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},
-   effects:[{id:d.id+'/'+kind,type:'spell.'+kind,data:read.data as unknown as EffectDefinition['data']}]}]};
+   effects:[{id:d.id+'/'+kind,type:'spell.'+kind,data:{...read.data,...(afflicts?{affliction:afflicts.affliction,...(afflicts.first?{first:afflicts.first}:{})}:{})} as unknown as EffectDefinition['data']}]}]};
 }
 /** A timed use that lends its user a save activity, such as a breath. */
 function lentUse(d:SourceDoc,html:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
