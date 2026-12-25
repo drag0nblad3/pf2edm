@@ -1,3 +1,5 @@
+import {runningModifiers} from '../imports/liveEffectRules';
+import {borrowedMartialTraining,isUnarmedAttack} from './borrowedTraining';
 import {treeSkillModifiers} from '../integration/treeAdaptation';
 import {ammunitionAttackModifiers} from '../effects/compiledAmmunition';
 import {formModifiers,isBattleFormWeapon} from '../integration/battleFormState';
@@ -353,6 +355,8 @@ export function getEffectiveAttackBonus(
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack',undefined,opts?.effectClock),
+    ...runningModifiers(attacker,isUnarmedAttack(weapon)?'unarmed-attack-roll':'weapon-attack-roll'),
+    ...borrowedMartialTraining(attacker,weapon),
     ...cooperationModifiers(attacker,target?.id),
     ...monsterHunterCandidates(attacker,'Monster Hunter',target?.id),
     ...oracleCurseAttackModifiers(attacker,weapon.isRanged),

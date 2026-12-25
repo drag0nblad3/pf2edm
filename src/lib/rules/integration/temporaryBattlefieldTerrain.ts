@@ -1,3 +1,4 @@
+import {RIVER} from './sustainedGifts';
 import {ITEM_ACTIVITY} from '../effects/compiledItemActivities';
 import {TERRAIN_CONSUMABLE,TERRAIN_CONSUMABLE_EFFECT,smokeBallRadius} from './terrainConsumableSources';
 import type {Combatant,CombatEncounterData,DarknessZone,GridTile,SaveKey} from '../../../types/pf2e';
@@ -317,8 +318,8 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
  for(const receipt of receipts)for(const change of receipt.changes){
   // A snare lays its ground during a walk or a push, and a shot with its Strike, wherever that is recorded.
   for(const grant of laidGrounds(change.data)){
-   const shot=compiledAmmunition(grant.sourceId)?.area?.difficult,rule=shot?{difficult:true,darkness:undefined}:compiledSnare(grant.sourceId)?.ground;
-   if(!rule||grant.difficult!==!!rule.difficult||(grant.darkness===true)!==!!rule.darkness||grant.damage||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining>(shot?600:10))throw Error('Invalid snare ground history');
+   const shot=compiledAmmunition(grant.sourceId)?.area?.difficult,river=change.type==='movement.river-bed'&&grant.sourceId===RIVER,rule=shot||river?{difficult:true,darkness:undefined}:compiledSnare(grant.sourceId)?.ground;
+   if(!rule||grant.difficult!==!!rule.difficult||(grant.darkness===true)!==!!rule.darkness||grant.damage||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining>(river?1:shot?600:10))throw Error('Invalid snare ground history');
    active=[...active,grant];validateRoster(active,board);
   }
   if(change.type==='primitive.native-terrain'){

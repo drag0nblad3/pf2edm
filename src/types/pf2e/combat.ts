@@ -106,6 +106,7 @@ export type ConditionName =
   | 'Anointed'
   | 'Unimpeded'
   | 'Turn Start Trigger'
+  | 'Sustained Gift'
   | 'Blinded'
   | 'Confused'
   | 'Controlled'

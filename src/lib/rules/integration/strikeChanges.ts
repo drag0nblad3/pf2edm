@@ -1,3 +1,4 @@
+import {hasStoredReaction,spendStoredReaction} from './sustainedGifts';
 import {WOUNDED_RAGE_CHANGE,applyWoundedRage} from './rage';
 import {STRIKE_MISFIRE,applyMisfire,applyBackup} from './weaponMisfire';
 import {CRACK_SHOT} from '../combat/loadedShot';
@@ -215,6 +216,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a)throw Error('Reaction unavailable');
+   if(d.stored===true){
+    if(!hasStoredReaction(a,'reaction:reactive-strike'))throw Error('No stored reaction');
+    return state.map(c=>c.id===a.id?spendStoredReaction(c):c);
+   }
    if(d.weaponId!==undefined||d.encounterId!==undefined){
     if(change.source.id!=='basic:strike'||typeof d.weaponId!=='string'||typeof d.encounterId!=='string'||encounterId!==undefined&&d.encounterId!==encounterId||Object.keys(d).length!==2)throw Error('Invalid restricted Strike debit');
     return state.map(c=>c.id===a.id?spendGrindylowExtraReaction(c,d.weaponId as string,d.encounterId as string):c);
