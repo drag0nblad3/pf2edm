@@ -68,7 +68,8 @@ function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor
         }
         if(primitive){
           const target=actors.find(c=>c.id===receipt.request.targetIds[0]);
-          const attack=receipt.events.find(e=>e.type==='check.after'&&e.data.kind==='attack');
+          // The last roll that stood: a Hero Point or an ally's Guidance may have changed the first.
+          const attack=receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.targetIds.includes(receipt.request.targetIds[0])).at(-1);
           const damage=receipt.events.find(e=>e.type==='damage.after');
           const save=receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(receipt.request.targetIds[0]));
           const degree=(attack?.data.degree??save?.data.degree) as DegreeOfSuccess|undefined;

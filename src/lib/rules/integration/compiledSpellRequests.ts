@@ -6,12 +6,13 @@ import {primitiveSpellRow} from './primitiveSpellBinding';
 import {resolveSpellArea} from './spellTargeting';
 import {compiledAllyTargets,primitiveEmanationTargets,withDirectedChannel,type ChannelShape} from './primitiveSpellRecipients';
 import {planAtomicSaveTargets,planReviewedMultiAreaCast} from './atomicSpellTargetPlan';
+import {warpPoint,warpedState} from './warpSpace';
 import {inTuneOrigin} from './spellshapeRiders';
 import {shapeSpell,spellshapeKind,type SpellshapeChoice} from './spellshapes';
 export const costs=[1,2,3] as const;
 export const actionId=(cost:number)=>'spell:compiled-effect:'+cost;
 export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[]):ActionRequest{
- return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}};
+ return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{}),...(selection.warpFrom?{warpFrom:{...selection.warpFrom}}:{})}};
 }
 export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionSelection,projectileTargets:readonly string[]):ActionRequest{
  const request=compiledEffectSpellRequest(id,selection,[...new Set(projectileTargets)]);
@@ -20,6 +21,7 @@ export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionS
 /** Area selections use the same authoritative geometry plan as native area
  * saves. Client coordinates are a choice, never a supplied recipient list. */
 export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],published:SpellEntry,g:StrikeGeometry,shape?:SpellshapeChoice):ActionRequest|undefined{
+ state=warpedState(state,selection.actorId,selection.warpFrom,g.tileMap);
  const caster=state.find(a=>a.id===selection.actorId);
  const profile=caster&&primitiveSpellRow(published,caster,selection.actionCost,selection.programChoice);
  if(profile?.multiArea)return;
@@ -37,6 +39,7 @@ export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelect
  return {...request,choices:{...request.choices,areaAim:aim?{x:aim.x,y:aim.y}:null,...(shape?{spellshape:shape}:{})}};
 }
 export function compiledMultiAreaSpellRequest(id:string,selection:CastExecutionSelection,aims:readonly {x:number;y:number}[],state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
+ state=warpedState(state,selection.actorId,selection.warpFrom,g.tileMap);
  const caster=state.find(a=>a.id===selection.actorId),profile=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
  if(!profile?.multiArea)return;
  const plan=planReviewedMultiAreaCast(state,selection.actorId,spell,profile.multiArea,aims,g.encounter,g.tileMap);
@@ -64,8 +67,9 @@ export function compiledAllySpellRequest(id:string,selection:CastExecutionSelect
 }
 export function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank,programChoice=request.choices?.programChoice;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='areaAims'&&k!=='areaExcludedIds'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter'&&k!=='spellshape'&&k!=='bloodMagic'&&k!=='bloodMove'&&k!=='communalHealingId'&&k!=='castigation'&&k!=='directedChannel'&&k!=='devotionFeat'&&k!=='bonusType'&&k!=='grantedMove'&&k!=='mentalBalm'&&k!=='illusion')||programChoice!==undefined&&typeof programChoice!=='string')return;
- return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{})};
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='areaAims'&&k!=='areaExcludedIds'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter'&&k!=='spellshape'&&k!=='bloodMagic'&&k!=='bloodMove'&&k!=='communalHealingId'&&k!=='castigation'&&k!=='directedChannel'&&k!=='devotionFeat'&&k!=='bonusType'&&k!=='grantedMove'&&k!=='mentalBalm'&&k!=='illusion'&&k!=='warpFrom'&&k!=='tether')||programChoice!==undefined&&typeof programChoice!=='string'||request.choices?.warpFrom!==undefined&&!warpPoint(request.choices.warpFrom))return;
+ const warpFrom=warpPoint(request.choices?.warpFrom);
+ return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{}),...(warpFrom?{warpFrom}:{})};
 }
 /** Compose a spellshape with a compiled cast. Area recipients are planned
  * from the shaped spell, since Widen Spell changes the area. */

@@ -1,3 +1,4 @@
+import type {WarpPoint} from './warpSpace';
 import {relinquishedCastIssue} from '../../animistPractices';
 import {itemSpellIsDaily,itemSpellDrawsCard} from '../spellcasting/itemSpellActivation';
 import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
@@ -29,7 +30,7 @@ export function isArchetypeSpellstrikeOnly(actor: { className?: string; level: n
     d.level! >= 2 && s.level! >= 4 && d.level! < s.level! && s.level! <= actor.level && d.slot !== s.slot;
 }
 
-export interface CastSelection {actorId:string;optionKey:string;rank:number;programChoice?:string}
+export interface CastSelection {actorId:string;optionKey:string;rank:number;programChoice?:string;/** Warp Space's square. */warpFrom?:WarpPoint}
 type Actor=CasterLike&{id:string};
 type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean};
 export type CastResourcePlan=

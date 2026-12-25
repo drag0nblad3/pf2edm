@@ -1,3 +1,5 @@
+import {guidedChoices,ampedGuidanceBonus,ampedGuidancePayment} from './ampedGuidance';
+import type {NumericModifier} from '../resolution/modifiers';
 import {spendEsotericWarden} from './priorityClassDefenses';
 import {revealed} from '../combat/stealthDetection';
 import {spendFlankingIllusion} from '../combat/defensiveGeometry';
@@ -35,11 +37,11 @@ function policy(x:unknown){
 }
 export const HERO_POINT='fortune:hero-point';
 const heroPointAvailable=(a:Combatant)=>a.side==='pc'&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
-function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAuthority,data:NonNullable<ReturnType<typeof policy>>,instance:NonNullable<EffectInvocation['action']['context']['instance']>,v:EffectInvocation,natural:number,window?:'hero',suffix=''){
+function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAuthority,data:NonNullable<ReturnType<typeof policy>>,instance:NonNullable<EffectInvocation['action']['context']['instance']>,v:EffectInvocation,natural:number,window?:'hero'|'amped-guidance',suffix='',lift?:NumericModifier){
  const ac=authority.ac-Math.min(authority.circumstanceBonus,data.reduceCircumstanceAC);
  // The attacks of one volley share the multiple attack penalty it began with.
  const previousAttacks=data.volley?origin.attacksThisTurn-Math.max(0,v.action.context.targetIds.indexOf(target.id)):undefined;
- const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,...(previousAttacks===undefined?{}:{previousAttacks}),onOwnTurn:true,rangeMode:data.rangeMode,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
+ const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,...(previousAttacks===undefined?{}:{previousAttacks}),onOwnTurn:true,...(lift?{extra:[...(authority.context?.extra??[]),lift]}:{}),rangeMode:data.rangeMode,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
  const event:RuleEvent={id:v.occurrenceId+':check'+suffix,type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree,...(window?{window}:{})}};
  return {result,event};
 }
@@ -48,7 +50,7 @@ function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation[
 }
 /** Native check leaf: no spell identities, damage, conditions, or branch
  * execution. EffectRegistry owns outcomes and all dependent leaves. */
-export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|undefined,authorize:Authorize,defended?:Parameters<typeof settleVesselDefense>[5]):{contract:PrimitiveNativeContract<Combatant[],NativeSpellAttackReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|undefined,authorize:Authorize,defended?:Parameters<typeof settleVesselDefense>[5]&{outcomeWindows?:boolean},guided:Parameters<typeof guidedChoices>[2]=defended):{contract:PrimitiveNativeContract<Combatant[],NativeSpellAttackReview>;mutate:MutationPort<Combatant[]>}{
  function scope(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string,rangeMode:'ranged'|'melee',offGuard:boolean,defense?:SpellManeuver){
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   if(!origin||!target||origin.defeated||target.defeated||origin.id===target.id||new Set(state.map(a=>a.id)).size!==state.length)throw Error('Invalid attack recipient');
@@ -66,6 +68,13 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   const defense=defended&&settleVesselDefense(state,{id:v.occurrenceId,rootId:instance.rootId},origin.id,target.id,result.degree,defended,die,false);
   return {status:'continue' as const,outcome:defense?.intercepted?'failure' as const:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,heroPoint,result.rollTotal),...(defense?.changes??[])],trace:[],events:[...events,...(defense?.events??[])]};
  }
+ /** A failed roll may still be lifted by an ally's amped Guidance before it settles. */
+ function conclude(state:readonly Combatant[],v:EffectInvocation,call:ReturnType<typeof invoke>,natural:number,heroPoint:boolean,events:RuleEvent[],die:DieRoller){
+  const {origin,target,authority,data,instance}=call,{result,event}=settle(origin,target,authority,data,instance,v,natural,'amped-guidance',':guidance');
+  const choices=guidedChoices(state,origin.id,guided,event.id,result.degree,m=>settle(origin,target,authority,data,instance,v,natural,undefined,'',m).result.degree);
+  return choices.length?{status:'pending' as const,windowId:v.occurrenceId+':guidance',choices,continuation:{natural,guided:true,...(heroPoint?{heroPoint:true}:{})},changes:[],events:[...events,event],trace:[]}:
+   finish(state,v,instance,origin,target,result,heroPoint,events,die);
+ }
  return {contract:{fanout:'independent',maxPlanOccurrences:1,handler:{type,targetScoped:true,outcomes:degrees,
   // The final attack roll total, for a consumer comparing it with another AC (axe critical specialization).
   numericOutputs:['attack-total'],
@@ -76,7 +85,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   },
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-attack-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,random){
-   const {origin,target,authority,data,instance}=invoke(state,v);
+   const call=invoke(state,v),{origin,target,authority,data,instance}=call;
    const die=dieRollerFromRandom(random),first=checkedDie(die,20);
    // Sure Strike: roll twice and use the better result. It is already a
    // fortune effect, so no Hero Point reroll is offered on top of it.
@@ -88,23 +97,32 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
     const choice={id:JSON.stringify([event.id,origin.id,'hero-point']),eventId:event.id,reactorId:origin.id,actionId:HERO_POINT};
     return {status:'pending',windowId:v.occurrenceId+':hero',choices:[choice],continuation:{natural},changes:[],events:[event],trace:[]};
    }
-   const {result,event}=settle(origin,target,authority,data,instance,v,natural);
-   return finish(state,v,instance,origin,target,result,false,[event],die);
+   const {event}=settle(origin,target,authority,data,instance,v,natural);
+   return conclude(state,v,call,natural,false,[event],die);
   },
   resume(state,v,continuation,decision,random){
-   const {origin,target,authority,data,instance}=invoke(state,v);
-   if(!exact(continuation,['natural'])||typeof continuation.natural!=='number'||!Number.isSafeInteger(continuation.natural)||continuation.natural<1||continuation.natural>20)throw Error('Invalid Hero Point continuation');
+   const call=invoke(state,v),{origin,target,authority,data,instance}=call;
+   const held=isRecord(continuation)&&continuation.guided===true?continuation:undefined;
+   if(!exact(continuation,held?['natural','guided',...(held.heroPoint===true?['heroPoint']:[])]:['natural'])||typeof continuation.natural!=='number'||!Number.isSafeInteger(continuation.natural)||continuation.natural<1||continuation.natural>20)throw Error('Invalid Hero Point continuation');
+   if(held){
+    const natural=continuation.natural,heroPoint=held.heroPoint===true,id=v.occurrenceId+':check:guidance',{result}=settle(origin,target,authority,data,instance,v,natural);
+    const choice=decision.choiceId===null?undefined:guidedChoices(state,origin.id,guided,id,result.degree,m=>settle(origin,target,authority,data,instance,v,natural,undefined,'',m).result.degree).find(c=>c.id===decision.choiceId);
+    if(decision.windowId!==v.occurrenceId+':guidance'||decision.choiceId!==null&&!choice)throw Error('Stale amped Guidance decision');
+    if(!choice)return finish(state,v,instance,origin,target,result,heroPoint,[],dieRollerFromRandom(random));
+    const lifted=settle(origin,target,authority,data,instance,v,natural,undefined,':guided',ampedGuidanceBonus(state.find(a=>a.id===choice.reactorId)!));
+    const settled=finish(state,v,instance,origin,target,lifted.result,heroPoint,[lifted.event],dieRollerFromRandom(random));
+    return {...settled,changes:[...settled.changes,ampedGuidancePayment(v.occurrenceId+':guidance',choice.reactorId,origin.id,id)]};
+   }
    const window=v.occurrenceId+':hero',offered=JSON.stringify([v.occurrenceId+':check',origin.id,'hero-point']);
    if(decision.windowId!==window||decision.choiceId!==null&&decision.choiceId!==offered||!heroPointAvailable(origin))throw Error('Stale Hero Point decision');
    if(decision.choiceId===null){
     // The window's check event already records the kept roll.
-    const {result}=settle(origin,target,authority,data,instance,v,continuation.natural);
-    return finish(state,v,instance,origin,target,result,false,[],dieRollerFromRandom(random));
+    return conclude(state,v,call,continuation.natural,false,[],dieRollerFromRandom(random));
    }
    // Reroll and take the second result.
    const die=dieRollerFromRandom(random),natural=checkedDie(die,20);
-   const {result,event}=settle(origin,target,authority,data,instance,v,natural,undefined,':reroll');
-   return finish(state,v,instance,origin,target,result,true,[event],die);
+   const {event}=settle(origin,target,authority,data,instance,v,natural,undefined,':reroll');
+   return conclude(state,v,call,natural,true,[event],die);
   }
  },bind(op,review,authority){
   if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'&&!(review.action.source.kind==='feat'&&authority.featSpellAttack===true)||!exact(op.data,['rangeMode','reduceCircumstanceAC',...['offGuard','defense'].filter(k=>Object.hasOwn(op.data,k)),...(op.data.volley===true?['volley']:[])]))return {ok:false,reason:'Ordinary spell attack authority required'};

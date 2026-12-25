@@ -1,3 +1,5 @@
+import { ampedGuidanceBonus, ampedGuidanceCasters, guidedChoices, payAmpedGuidance } from './ampedGuidance';
+import type { NumericModifier } from '../resolution/modifiers';
 import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
 /**
  * Universal native tactical combat actions shared by players and enemies
@@ -424,9 +426,11 @@ export function applyOrdinaryTacticalChange(
       const natural = data.natural;
       const fortune = data.fortune;
       if (!target || !choice || (fortune !== undefined && !validFortune(fortune))) throw Error('Invalid ' + kind + ' receipt');
+      const guide = data.guidedBy === undefined ? undefined : ampedGuidanceCasters(state, actor.id, g.tileMap).find((c) => c.id === data.guidedBy);
+      if (data.guidedBy !== undefined && !guide) throw Error('Amped Guidance unavailable');
       const available = socialAvailable(state, kind, actor.id, target.id, g, choice);
       const recordedAid = data.aid as { aiderId?: unknown; natural?: unknown } | undefined;
-      const plan = available ? planSocialCheck(state, actor, target, kind, choice, g, recordedAidDie(recordedAid?.natural)) : undefined;
+      const plan = available ? planSocialCheck(state, actor, target, kind, choice, g, recordedAidDie(recordedAid?.natural), guide && ampedGuidanceBonus(guide)) : undefined;
       if (!plan || !sameAid(plan, data.aid)) throw Error(kind + ' eligibility changed');
       if (plan.fixed ? natural !== null : typeof natural !== 'number' || !Number.isInteger(natural) || natural < 1 || natural > 20) {
         throw Error('Invalid ' + kind + ' die');
@@ -437,7 +441,8 @@ export function applyOrdinaryTacticalChange(
       if (fortune !== undefined && (plan.fixed || (fortune === 'hero-point' ? !(plan.actor.heroPoints > 0) : !socialFortuneOptions(plan, 'failure').includes(fortune as SocialFortune)))) {
         throw Error('Fortune unavailable');
       }
-      return settleSocialCheck(state, plan, degree, change.id, fortune as SocialFortune | undefined, g.nowSeconds, g.turnOwnerId);
+      const settled = settleSocialCheck(state, plan, degree, change.id, fortune as SocialFortune | undefined, g.nowSeconds, g.turnOwnerId);
+      return guide ? payAmpedGuidance(settled, guide.id, actor.id) : settled;
     }
     case 'take-cover': {
       if (!ordinaryTakeCoverAvailable(state, actor.id, g)) {
@@ -523,9 +528,9 @@ export function applyOrdinaryTacticalChange(
 function validFortune(v: unknown): boolean {
   return v === 'hero-point' || v === 'Halfling Luck' || v === "Cat's Luck" || v === 'Spiritual Guides';
 }
-function socialPlanFor(state: readonly Combatant[], c: EffectInvocation['action']['context'], kind: SocialKind, actor: Combatant, target: Combatant, g: StrikeGeometry, aidRoll?: () => number) {
+function socialPlanFor(state: readonly Combatant[], c: EffectInvocation['action']['context'], kind: SocialKind, actor: Combatant, target: Combatant, g: StrikeGeometry, aidRoll?: () => number, lift?: NumericModifier) {
   const choice = readSocialChoice(c.facts['social.choice']);
-  return choice ? planSocialCheck(state, actor, target, kind, choice, g, aidRoll) : undefined;
+  return choice ? planSocialCheck(state, actor, target, kind, choice, g, aidRoll, lift) : undefined;
 }
 /** Replays a recorded prepared Aid die; null means no die was rolled. */
 export function recordedAidDie(n: unknown): () => number {
@@ -539,7 +544,7 @@ function sameAid(plan: SocialPlan, recorded: unknown): boolean {
   const r = recorded as { aiderId?: unknown } | undefined;
   return plan.aid ? r?.aiderId === plan.aid.aiderId : recorded === undefined;
 }
-function socialEvent(i: EffectInvocation, plan: SocialPlan, natural: number | null, suffix: string, window: boolean): RuleEvent {
+function socialEvent(i: EffectInvocation, plan: SocialPlan, natural: number | null, suffix: string, window: string | undefined): RuleEvent {
   const c = i.action.context;
   const n = natural ?? 10;
   const degree = socialDegree(plan, n);
@@ -553,7 +558,7 @@ function socialEvent(i: EffectInvocation, plan: SocialPlan, natural: number | nu
     type: window ? 'check.after' : 'check.degree',
     data: {
       kind: window ? plan.kind + '-roll' : plan.kind,
-      ...(window ? { window: 'hero' } : {}),
+      ...(window ? { window } : {}),
       skill: plan.skill,
       label: socialLabel(plan),
       natural,
@@ -567,9 +572,9 @@ function socialEvent(i: EffectInvocation, plan: SocialPlan, natural: number | nu
     },
   };
 }
-function socialResult(i: EffectInvocation, plan: SocialPlan, natural: number | null, fortune: SocialFortune | undefined) {
+function socialResult(i: EffectInvocation, plan: SocialPlan, natural: number | null, fortune: SocialFortune | undefined, guidedBy?: string) {
   const n = natural ?? 10;
-  const event = socialEvent(i, plan, natural, fortune ? ':reroll' : ':result', false);
+  const event = socialEvent(i, plan, natural, fortune ? ':reroll' : ':result', undefined);
   const source = i.action.definition.source;
   return {
     status: 'continue' as const,
@@ -587,6 +592,7 @@ function socialResult(i: EffectInvocation, plan: SocialPlan, natural: number | n
         degree: socialDegree(plan, n),
         choice: { ...plan.choice },
         ...(fortune ? { fortune } : {}),
+        ...(guidedBy ? { guidedBy } : {}),
         ...aidRecord(plan),
       },
     }],
@@ -632,6 +638,35 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
     return { c, d, kind, actor, target };
   }
 
+  /** The same check with an ally's amped Guidance added; the prepared Aid die is not rolled again. */
+  function liftedBy(state: readonly Combatant[], i: EffectInvocation, plan: SocialPlan, casterId: string): SocialPlan {
+    const caster = state.find((u) => u.id === casterId);
+    const lifted = caster && socialPlanFor(state, i.action.context, plan.kind, plan.actor, plan.target, g, recordedAidDie(plan.aid?.natural), ampedGuidanceBonus(caster));
+    if (!lifted) throw Error('Amped Guidance unavailable');
+    return lifted;
+  }
+  const guidance = (state: readonly Combatant[], i: EffectInvocation, plan: SocialPlan, natural: number) =>
+    plan.fixed
+      ? []
+      : guidedChoices(state, plan.actor.id, g, i.occurrenceId + ':guidance', socialDegree(plan, natural), (bonus) => {
+          const lifted = socialPlanFor(state, i.action.context, plan.kind, plan.actor, plan.target, g, recordedAidDie(plan.aid?.natural), bonus);
+          return lifted ? socialDegree(lifted, natural) : socialDegree(plan, natural);
+        });
+  /** A failed check may still be lifted by an ally's amped Guidance before it settles. */
+  function conclude(state: readonly Combatant[], i: EffectInvocation, plan: SocialPlan, natural: number, fortune: SocialFortune | undefined) {
+    const choices = guidance(state, i, plan, natural);
+    if (!choices.length) return socialResult(i, plan, natural, fortune);
+    return {
+      status: 'pending' as const,
+      windowId: i.occurrenceId + ':guidance',
+      choices,
+      continuation: { natural, guided: true, ...(fortune ? { fortune } : {}), ...aidRecord(plan) },
+      changes: [],
+      events: [socialEvent(i, plan, natural, ':guidance', 'amped-guidance')],
+      trace: [],
+    };
+  }
+
   return {
     type: ORDINARY_TACTICAL,
     validate(state, i) {
@@ -642,18 +677,24 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
     resume(state, i, continuation, decision, random) {
       const plan0 = read(state, i);
       if (!plan0 || !isSocial(plan0.kind) || !plan0.target) throw Error('Unavailable tactical action');
-      const saved = isJson(continuation) && typeof continuation === 'object' && !Array.isArray(continuation) ? (continuation as { natural?: unknown; aid?: { natural?: unknown } }) : {};
+      const saved = isJson(continuation) && typeof continuation === 'object' && !Array.isArray(continuation) ? (continuation as { natural?: unknown; aid?: { natural?: unknown }; guided?: unknown; fortune?: unknown }) : {};
       const plan = socialPlanFor(state, plan0.c, plan0.kind, plan0.actor, plan0.target, g, recordedAidDie(saved.aid?.natural));
       const first = saved.natural;
       if (!plan || !sameAid(plan, saved.aid) || plan.fixed || typeof first !== 'number' || !Number.isInteger(first) || first < 1 || first > 20) throw Error('Invalid fortune continuation');
+      if (saved.guided === true) {
+        const fortune = saved.fortune === undefined ? undefined : validFortune(saved.fortune) ? (saved.fortune as SocialFortune) : null;
+        const choice = guidance(state, i, plan, first).find((o) => o.id === decision.choiceId);
+        if (fortune === null || decision.windowId !== i.occurrenceId + ':guidance' || (decision.choiceId !== null && !choice)) throw Error('Stale amped Guidance decision');
+        return choice ? socialResult(i, liftedBy(state, i, plan, choice.reactorId), first, fortune, choice.reactorId) : socialResult(i, plan, first, fortune);
+      }
       const options = socialFortuneOptions(plan, socialDegree(plan, first));
       const eventId = i.occurrenceId + ':check';
       const picked = decision.choiceId === null ? undefined : options.find((o) => JSON.stringify([eventId, plan.actor.id, o]) === decision.choiceId);
       if (decision.windowId !== i.occurrenceId + ':fortune' || (decision.choiceId !== null && !picked)) throw Error('Stale fortune decision');
-      if (!picked) return socialResult(i, plan, first, undefined);
+      if (!picked) return conclude(state, i, plan, first, undefined);
       const second = checkedDie(dieRollerFromRandom(random), 20);
       const natural = picked === 'hero-point' ? second : selectAncestryLuckRoll(picked, first, second, (n) => socialDegree(plan, n));
-      return socialResult(i, plan, natural, picked);
+      return conclude(state, i, plan, natural, picked);
     },
     begin(state, i, random) {
       const plan = read(state, i);
@@ -668,8 +709,8 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
         if (plan.fixed) return socialResult(i, plan, null, undefined);
         const natural = checkedDie(roll, 20);
         const options = g.outcomeWindows ? socialFortuneOptions(plan, socialDegree(plan, natural)) : [];
-        if (!options.length) return socialResult(i, plan, natural, undefined);
-        const event = socialEvent(i, plan, natural, ':check', true);
+        if (!options.length) return conclude(state, i, plan, natural, undefined);
+        const event = socialEvent(i, plan, natural, ':check', 'hero');
         return {
           status: 'pending',
           windowId: i.occurrenceId + ':fortune',

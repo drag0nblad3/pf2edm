@@ -196,6 +196,7 @@ export type ConditionName =
   | 'Glimpse Weakness (Amp)'
   | 'Phased Cover'
   | 'Teleport Blocked'
+  | 'Astral Tether'
   | 'Telekinetic Hand'
   | 'Flanking Illusion'
   | 'Disbelieves Figment'
@@ -404,6 +405,8 @@ export interface ConditionInstance {
   endsOutsideSourceHandReach?: boolean;
   /** Ends farther than this from its source; `lingersRounds` later when set. */
   endsBeyondFt?: number;
+  /** With endsBeyondFt: it also ends once its source is Unconscious. */
+  endsWithSourceAwareness?: true;
   lingersRounds?: number;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;

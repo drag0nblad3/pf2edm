@@ -16,7 +16,7 @@ const amps:Record<string,string>={
  'telekinetic projectile':'Increase damage by the amp heightening; push the target 5 feet on a hit or 10 feet on a critical hit.',
  'telekinetic rend':'Resolve the two damage areas and their amped damage and critical-failure effects.',
  'detect magic':'Apply the defensive bonus against detected magical sources.',
- guidance:'You are asked when an ally in range misses by a point on a Strike or a save. For a skill check or a spell attack, add the +1 yourself.',
+ guidance:'You are asked when an ally in range fails a check that the bonus would turn. It also covers spell attacks, skill checks and Perception checks.',
  'glimpse weakness':'Increase the next eligible allied Strike’s precision damage to the amped amount.',
  frostbite:'Apply the amped damage and temporary HP; respect the energy-alternation rule.',
  ignition:'Apply increased range, damage, splash and persistent damage; respect energy alternation.',
@@ -52,10 +52,11 @@ export function psiBaseSpell(spell:SpellEntry,level=1):SpellEntry{
 export interface PsiAmpFeat {key:string;label:string;spell:SpellEntry;balm?:true}
 /** The amps a feat offers in place of the cantrip's own. */
 export function psiAmpFeats(owner:Owner,spell:SpellEntry,level:number):PsiAmpFeat[]{
- const owns=(name:string)=>!!owner.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name&&f.level<=level)&&level>=4;
- const beacon=owns('homing beacon')?psiFormSpell(spell,'Homing Beacon',psiRank(level)):undefined,base=owns('mental balm')?psiBaseSpell(spell,level):undefined;
+ const owns=(name:string,from=4)=>!!owner.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name&&f.level<=level)&&level>=from;
+ const beacon=owns('homing beacon')?psiFormSpell(spell,'Homing Beacon',psiRank(level)):undefined,warps=owns('warp space',2),base=owns('mental balm')||warps?psiBaseSpell(spell,level):undefined;
  return [...(beacon?[{key:'beacon',label:'Homing Beacon',spell:beacon}]:[]),
-  ...(base&&!base.manualOnly&&(base.targetType==='self'||base.targetType==='singleAlly')?[{key:'balm',label:'Mental Balm',spell:base,balm:true as const}]:[])];
+  ...(base&&owns('mental balm')&&!base.manualOnly&&(base.targetType==='self'||base.targetType==='singleAlly')?[{key:'balm',label:'Mental Balm',spell:base,balm:true as const}]:[]),
+  ...(base&&warps&&!base.manualOnly&&base.rangeFt>0&&!['self','emanation','aoeCone','aoeLine'].includes(base.targetType)?[{key:'warp',label:'Warp Space',spell:{...base,warpSpace:true as const}}]:[])];
 }
 export function psiAmpSpell(spell:SpellEntry,level=1):SpellEntry{
  const name=norm(spell.name),rank=psiRank(level);

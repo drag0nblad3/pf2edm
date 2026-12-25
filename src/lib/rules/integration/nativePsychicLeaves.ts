@@ -67,7 +67,7 @@ export const nativeFlankingIllusion=(lookup:(id:string)=>ActionDefinition|undefi
  });
 /** Every enemy and magical hazard in the pulse with magic about it; the amp also steels the caster against each one's magic. */
 const senseValid=(d:unknown)=>exact(d,['radiusFt','saveBonus','rounds'])&&[d.radiusFt,d.rounds].every(n=>Number.isSafeInteger(n)&&Number(n)>0)&&[0,1,2].includes(Number(d.saveBonus));
-export const nativeMagicSense=(lookup:(id:string)=>ActionDefinition|undefined,g:StrikeGeometry):Native=>leaf(lookup,MAGIC_SENSE_CHANGE,'action',senseValid,()=>{},
+export const nativeMagicSense=(lookup:(id:string)=>ActionDefinition|undefined,g:StrikeGeometry,instead?:(state:readonly Combatant[],casterId:string)=>Combatant|undefined):Native=>leaf(lookup,MAGIC_SENSE_CHANGE,'action',senseValid,()=>{},
  (state,v)=>{
   const caster=state.find(c=>c.id===v.action.context.actorId)!,d=v.effect.data;
   const found=state.flatMap(c=>{
@@ -84,7 +84,8 @@ export const nativeMagicSense=(lookup:(id:string)=>ActionDefinition|undefined,g:
   const marks=ids.map((vsId):ConditionInstance=>({name:'Detected Magic',sourceId:casterId,vsId,applicationId:id+':'+vsId,durationRounds:Number(d.rounds),expiresOnId:casterId,expiresAt:'start',
    note:'+'+value+' to saves against magic from '+(state.find(c=>c.id===vsId)!.name),
    checkModifiers:(['save','reflex'] as const).map(selector=>({kind:'check' as const,selector,type:'status' as const,value,only:'magical' as const}))}));
-  return state.map(c=>c.id===casterId?{...c,conditions:[...c.conditions.filter(k=>!(k.name==='Detected Magic'&&ids.includes(k.vsId??''))),...marks]}:c);
+  const helped=instead?.(state,casterId)?.id??casterId;
+  return state.map(c=>c.id===helped?{...c,conditions:[...c.conditions.filter(k=>!(k.name==='Detected Magic'&&ids.includes(k.vsId??''))),...marks]}:c);
  });
 /** Words or thoughts reach the target: nothing on the board changes. */
 export const nativeCommunicate=(lookup:(id:string)=>ActionDefinition|undefined):Native=>leaf(lookup,COMMUNICATE_CHANGE,'target',d=>exact(d,['recipient'])&&d.recipient==='recipient',()=>{},()=>({}),state=>[...state]);

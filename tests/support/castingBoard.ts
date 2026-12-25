@@ -7,7 +7,7 @@ import type { ActionRequest } from '../../src/lib/rules/core/contracts';
 import { dispatchCombatAction, initialCombatantSnapshot, resumeCombatAction, strikeRequest } from '../../src/lib/rules/integration/basicCombatActions';
 import type { GroundGeometry } from '../../src/lib/rules/integration/groundMovement';
 import { compiledAreaSpellRequest, compiledEffectSpellRequest, compiledMultiAreaSpellRequest } from '../../src/lib/rules/integration/compiledSpellRequests';
-import { executeCompiledEffectSpell } from '../../src/lib/rules/integration/atomicSpellEffect';
+import { executeCompiledEffectSpell, resumeCompiledEffectSpell } from '../../src/lib/rules/integration/atomicSpellEffect';
 import { settleTurnBoundary } from '../../src/lib/rules/integration/turnBoundary';
 import { resolveCastVariant } from '../../src/lib/rules/integration/spellCastVariants';
 
@@ -42,17 +42,21 @@ export const creature = (over: Partial<Combatant> = {}): Combatant => ({
 export const rolls = (...d20: number[]) => { let i = 0; return { next: () => (d20[Math.min(i++, d20.length - 1)] - 0.5) / 20 }; };
 
 /** Cast an option of the first combatant and return the settled board. */
-export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[]; shape?: string; sustain?: true; choices?: ActionRequest['choices']; shift?: 'fire' | 'cold' } = {}) {
-  const caster = state[0], option = buildCastOptions(caster as never).find((x) => x.spell.name === spellName && (!o.shift || x.spell.energyShift === o.shift) && !o.sustain === !x.spell.sustainedRepeat);
+export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[]; shape?: string; sustain?: true; amp?: string; from?: { x: number; y: number }; choices?: ActionRequest['choices']; shift?: 'fire' | 'cold'; answer?: (choices: readonly { id: string; actionId?: string }[]) => string | null } = {}) {
+  const caster = state[0], option = buildCastOptions(caster as never).find((x) => x.spell.name === spellName && (!o.shift || x.spell.energyShift === o.shift) && !o.sustain === !x.spell.sustainedRepeat && (!o.amp || x.ampFeat === o.amp));
   assert.ok(option?.usable, `${spellName} is not offered`);
-  const payer = caster.masterCombatantId ?? caster.id, g = geometry(payer, o.round).strike!, start = initialCombatantSnapshot(state), actionCost = (o.cost ?? option.spell.actions) as 1 | 2 | 3;
-  const selection = { actorId: caster.id, optionKey: option.key, rank: option.spell.rank, actionCost, ...(o.choice ? { programChoice: o.choice } : {}) };
+  const payer = caster.masterCombatantId ?? caster.id, g = geometry(payer, o.round, !!o.answer).strike!, start = initialCombatantSnapshot(state), actionCost = (o.cost ?? option.spell.actions) as 1 | 2 | 3;
+  const selection = { actorId: caster.id, optionKey: option.key, rank: option.spell.rank, actionCost, ...(o.choice ? { programChoice: o.choice } : {}), ...(o.from ? { warpFrom: o.from } : {}) };
   const variant = resolveCastVariant(option.spell, actionCost, caster.level);
   assert.ok(variant.ok, `${spellName} cannot be cast with ${actionCost} actions`);
   const request = o.aims ? (o.aims.length === 1 ? compiledAreaSpellRequest('cast:' + spellName, selection, o.aims[0], state, option.spell, g) : compiledMultiAreaSpellRequest('cast:' + spellName, selection, o.aims, state, option.spell, g)) : compiledEffectSpellRequest('cast:' + spellName, selection, targetIds.length === 1 ? targetIds[0] : targetIds);
   assert.ok(request, `${spellName}: no such placement`);
   const shaped = { ...request, choices: { ...request.choices, ...(o.shape ? { spellshape: o.shape } : {}), ...o.choices } };
-  const done = executeCompiledEffectSpell(start, shaped, 0, g, rolls(...[o.d20 ?? 12].flat()), variant.spell);
+  let done = executeCompiledEffectSpell(start, shaped, 0, g, rolls(...[o.d20 ?? 12].flat()), variant.spell);
+  for (let i = 0; o.answer && done.snapshot.pending && i < 20; i++) {
+    const { windowId, choices } = done.snapshot.pending;
+    done = resumeCompiledEffectSpell(done.snapshot, { id: 'answer:' + i, transactionId: request.id, windowId, choiceId: o.answer(choices) }, done.snapshot.revision, g, rolls(...[o.d20 ?? 12].flat()));
+  }
   assert.equal(done.status, 'completed', `${spellName}: ${JSON.stringify((done as { issues?: unknown }).issues ?? done.snapshot.pending)}`);
   const next = done.snapshot.state, me = next.find((c) => c.id === caster.id)!;
   assert.equal(next.find((c) => c.id === payer)!.actionsRemaining, state.find((c) => c.id === payer)!.actionsRemaining - actionCost, spellName + ' cost');

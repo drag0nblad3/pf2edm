@@ -130,7 +130,7 @@ function recallLores(actor:Combatant){
   return legendary&&l.profRank===2?{...l,profRank:4 as const,modifier:l.modifier+2}:l;
  });
 }
-export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor],tiles?:Map<string,import('../../../types/pf2e').GridTile>,clueBonus=0): RecallSkillOption[] {
+export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor],tiles?:Map<string,import('../../../types/pf2e').GridTile>,clueBonus=0,lift?:import('../resolution/modifiers').NumericModifier): RecallSkillOption[] {
   const assessmentBonus=typeof assessmentBonusOrState==='number'?assessmentBonusOrState:0;
   if(typeof assessmentBonusOrState!=='number')state=assessmentBonusOrState;
   const options: RecallSkillOption[] = [];
@@ -146,6 +146,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       : ['arcana', 'society'];
 
   const subjectModifiers=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...recallSubjectCheckModifiers(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits),{source:'Clue In',type:'circumstance' as const,value:clueBonus}];
+  if(lift)subjectModifiers.push(lift);
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
   if(actor.side==='pc'&&actor.className?.trim().toLowerCase()==='magus'&&actor.level>=1&&actor.conditions.some(c=>c.name==='Shield Raised')&&actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='raise a tome'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId==='feats:JoxEspM0kbCop7og')))subjectModifiers.push({source:'Raise a Tome',type:'circumstance',value:1});
   const tomeBonus=heldImplementBonus(actor,'tome');

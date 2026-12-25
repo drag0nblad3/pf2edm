@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import type { Combatant } from '../src/types/pf2e';
+import type { Combatant, PendingHeroReroll } from '../src/types/pf2e';
+import { demoralizeRequest } from '../src/lib/rules/integration/ordinaryTacticalActions';
+import { l4ClassFeatRequest } from '../src/lib/rules/integration/l4ClassFeatActions';
+import { reconcileReachBoundConditions } from '../src/lib/rules/combat/conditionState';
+import { warpSquares } from '../src/lib/rules/integration/warpSpace';
+import { packSeekRequest } from '../src/lib/rules/integration/packAnimalSeek';
+import { createBoardCheckActions } from '../src/lib/rules/integration/boardCheckActions';
 import { strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { act, cast, creature, encounter, endTurn, hero, tileMap } from './support/castingBoard';
 import { isOffGuardAgainst } from '../src/lib/rules/combat/defensiveGeometry';
@@ -99,5 +105,95 @@ const fresh = (state: readonly Combatant[]) => state.map((c) => ({ ...c, actions
   const spell = buildCastOptions(me as never).find((o) => o.spell.name === 'Message (Psi)')!.spell, reach = (ft: number, s = spell) => validateSpellReach(s, me, foe, ft, encounter, walled).ok;
   assert.equal(validateSpellPoint(me, foe, 120, encounter, walled).ok, false);
   assert.deepEqual([reach(120), reach(30), reach(120, { ...spell, publishedSpellSourceId: 'spells:none' })], [true, false, false]);
+}
+// Guidance's amp also lifts an ally's spell attack, skill check or Perception check.
+{
+  const seer = psychic('The Infinite Eye', 4, { id: 'seer', name: 'Seer', x: 6, y: 6 }), me = psychic('The Unbound Step');
+  const take = (choices: readonly { id: string; actionId?: string }[]) => choices.find((c) => c.actionId === 'reaction:amped-guidance')?.id ?? null, no = () => null;
+  const total = cast([me, creature({ ac: 5 })], 'Phase Bolt (Psi)', ['foe'], { d20: 10 }).snapshot.receipts.at(-1)!.events.find((e) => e.data.kind === 'attack')!.data.total as number;
+  const bolt = (ac: number, answer: typeof take, state = [me, seer]) => cast([...state, creature({ ac })], 'Phase Bolt (Psi)', ['foe'], { d20: 10, answer });
+  const hit = bolt(total + 1, take);
+  assert.ok(hit.lost('foe') > 0);
+  assert.deepEqual([fp(hit.at('seer')), hit.at('seer').reactionAvailable, hit.me.attacksThisTurn], [fp(seer) - 1, false, 1]);
+  const missed = bolt(total + 1, no);
+  assert.deepEqual([missed.lost('foe'), fp(missed.at('seer')), missed.at('seer').reactionAvailable, missed.me.attacksThisTurn], [0, fp(seer), true, 1]);
+  assert.equal(fp(bolt(total + 2, take).at('seer')), fp(seer), 'a bonus that turns nothing is not offered');
+  // +2 once the cantrip is 6th rank.
+  assert.ok(bolt(total + 2, take, [me, { ...seer, level: 11 }]).lost('foe') > 0);
+  // It follows a Hero Point: the reroll fails too, then Guidance lifts it.
+  const offers: string[] = [], both = bolt(total + 1, (c) => (offers.push(c[0].actionId!), c[0].id), [{ ...me, heroPoints: 1 }, seer]);
+  assert.deepEqual([offers, both.me.heroPoints, fp(both.at('seer')), both.lost('foe') > 0], [['fortune:hero-point', 'reaction:amped-guidance'], 0, fp(seer) - 1, true]);
+
+  const frighten = (will: number, answer?: typeof take, state = [me, seer]) => act([...state, creature({ x: 7, saves: { fortitude: 6, reflex: 6, will } })], demoralizeRequest('d', 'hero', 'foe'), { d20: 10, windows: true, answer });
+  const roll = frighten(0).snapshot.receipts.at(-1)!.events.find((e) => e.data.kind === 'demoralize')!.data.total as number;
+  const cowed = frighten(roll - 9, take);
+  assert.deepEqual([has(cowed.at('foe'), 'Frightened'), fp(cowed.at('seer')), cowed.at('seer').reactionAvailable], [true, fp(seer) - 1, false]);
+  assert.deepEqual([has(frighten(roll - 9).at('foe'), 'Frightened'), fp(frighten(roll - 8, take).at('seer'))], [false, fp(seer)]);
+
+  const hidden = (stealth: number, answer?: typeof take) => act([me, seer, creature({ x: 7, skills: { stealth } as never, conditions: [{ name: 'Hidden', vsId: 'hero' }] })], packSeekRequest('s', 'hero'), { d20: 10, windows: true, answer });
+  const found = (r: ReturnType<typeof hidden>) => !has(r.at('foe'), 'Hidden');
+  const edge = Array.from({ length: 30 }, (_, n) => n).find((n) => !found(hidden(n)))!;
+  assert.deepEqual([found(hidden(edge)), found(hidden(edge, take)), fp(hidden(edge, take).at('seer')), found(hidden(edge + 1, take))], [false, true, fp(seer) - 1, false]);
+}
+// The board's own checks (maneuvers, Escape, Hide, Recall Knowledge) prompt the same way.
+{
+  const seer = psychic('The Infinite Eye', 4, { id: 'seer', name: 'Seer', x: 6, y: 6 }), me = psychic('The Unbound Step', 4, { heroPoints: 1 });
+  let state: readonly Combatant[] = [me, seer], prompt: PendingHeroReroll | null = null, mod = 5; const shown: string[] = [], settled: number[] = [];
+  const { runChecksWithHeroPoints } = createBoardCheckActions({ combatants: [...state], tileMap, setCombatants: (u) => { state = u([...state]); }, setPendingHeroReroll: (p) => { prompt = p; if (p) shown.push(p.guidance ?? 'hero'); }, pushLog: () => {} });
+  const run = (dc: number) => runChecksWithHeroPoints([{ pc: me, label: 'Trip', dc, nat: 10, totalOf: (n) => n + mod, degreeOf: (n) => (n + mod >= dc ? 'success' : 'failure'), apply: (n) => settled.push(n + mod), guided: { gain: (b) => b.value, add: (g) => { mod += g; } } }]);
+  run(16); prompt!.onKeep!();
+  assert.deepEqual([shown, settled, mod], [['hero', 'open'], [], 5]);
+  prompt!.luckOptions![0].onUse(); prompt!.onKeep!();
+  assert.deepEqual([settled, fp(state[1]), state[1].reactionAvailable, state[0].heroPoints], [[16], fp(seer) - 1, false, 1]);
+  run(17); prompt!.onKeep!();
+  assert.deepEqual([settled, shown.length], [[16, 16], 3], 'the reaction is spent');
+}
+const withFeat = (c: Combatant, name: string, id: string): Combatant => ({ ...c, feats: [...(c.feats ?? []), { id, publishedFeatSourceId: id, name, category: 'Class', level: 4, summary: '' }] as Combatant['feats'] });
+// Warp Space: the cantrip is measured from a square the psychic picks.
+{
+  const me = withFeat(psychic('The Unbound Step'), 'Warp Space', 'feats:eJPu2Sj7XYCM0h0R'), amp = 'Warp Space', from = { x: 11, y: 5 };
+  assert.ok(!buildCastOptions(psychic('The Unbound Step') as never).some((o) => o.ampFeat === amp));
+  const offered = buildCastOptions(me as never).filter((o) => o.ampFeat === amp).map((o) => o.spell.name);
+  assert.ok(offered.includes('Phase Bolt (Psi)') && !offered.some((n) => n.startsWith('Warp Step')), offered.join());
+  // 85 feet away: out of Phase Bolt's 60 feet, but 55 feet from the square.
+  const far = creature({ x: 22, ac: 10 });
+  assert.throws(() => cast([me, far], 'Phase Bolt (Psi)', ['foe'], { d20: 12 }));
+  const hit = cast([me, far], 'Phase Bolt (Psi)', ['foe'], { d20: 12, amp, from });
+  assert.ok(hit.lost('foe') > 0);
+  assert.deepEqual([hit.me.x, fp(hit.me)], [5, fp(me) - 1]);
+  assert.throws(() => cast([me, far], 'Phase Bolt (Psi)', ['foe'], { amp, from: { x: 12, y: 5 } }), /30 feet/);
+  assert.throws(() => cast([me, creature()], 'Phase Bolt (Psi)', ['foe'], { amp }), /30 feet/);
+  assert.throws(() => cast([me, creature()], 'Phase Bolt (Psi)', ['foe'], { from }), /30 feet/);
+  // The target hides behind a wall; from the square there is no wall, and no cover either.
+  const total = (r: ReturnType<typeof cast>) => { const e = r.snapshot.receipts.at(-1)!.events.find((x) => x.data.kind === 'attack')!; return e.data.dc as number; };
+  const near = creature({ x: 10, y: 5 }), open = total(cast([me, near], 'Phase Bolt (Psi)', ['foe'], { d20: 12 })), kept = new Map(tileMap);
+  try {
+    for (let y = 0; y < 8; y++) tileMap.set('8,' + y, { ...tileMap.get('8,' + y)!, terrain: 'wall' } as never);
+    assert.throws(() => cast([me, near], 'Phase Bolt (Psi)', ['foe']));
+    assert.throws(() => cast([me, near], 'Phase Bolt (Psi)', ['foe'], { amp, from: { x: 10, y: 6 } }), /30 feet/, 'the square itself must be in sight');
+    assert.equal(total(cast([me, near], 'Phase Bolt (Psi)', ['foe'], { d20: 12, amp, from: { x: 8, y: 9 } })), open);
+    assert.ok(warpSquares(me, geometry('hero').strike!).every((p) => p.x < 8 || p.y >= 8));
+  } finally { for (const [k, v] of kept) tileMap.set(k, v); }
+}
+// Astral Tether passes along what an amp would give the psychic.
+{
+  const me = withFeat(psychic('The Oscillating Wave'), 'Astral Tether', 'feats:sM3nmDi3PHWI64SH'), ally = hero('Fighter', 4, {}, { id: 'ally', name: 'Ally', x: 7, y: 7 }), foe = creature();
+  const tied = act([me, ally, foe], l4ClassFeatRequest('t', 'hero', 'feats:sM3nmDi3PHWI64SH', ['ally']));
+  assert.ok(has(tied.at('ally'), 'Astral Tether'));
+  assert.equal(tied.me.actionsRemaining, 2);
+  const temp = (r: ReturnType<typeof cast>) => [r.me.tempHp > 0, r.at('ally').tempHp > 0];
+  assert.deepEqual(temp(cast([...tied.state], 'Frostbite (Amp)', ['foe'], { d20: 5 })), [true, false]);
+  assert.deepEqual(temp(cast([...tied.state], 'Frostbite (Amp)', ['foe'], { d20: 5, choices: { tether: true } })), [false, true]);
+  assert.throws(() => cast([me, ally, foe], 'Frostbite (Amp)', ['foe'], { choices: { tether: true } }));
+  assert.throws(() => cast([...tied.state], 'Ignition (Amp)', ['foe'], { choices: { tether: true } }), 'it alters the spell');
+  const seer = withFeat(psychic('The Infinite Eye'), 'Astral Tether', 'feats:sM3nmDi3PHWI64SH'), armed = creature({ weapons: [{ id: 'axe', name: 'Axe', weaponCategory: 'martial', traits: [], potency: 1, propertyRunes: [], isRanged: false, reachFt: 5 }] as never });
+  const sensed = cast([...act([seer, ally, armed], l4ClassFeatRequest('t', 'hero', 'feats:sM3nmDi3PHWI64SH', ['ally'])).state], 'Detect Magic (Amp)', ['hero'], { choices: { tether: true } });
+  assert.deepEqual([has(sensed.me, 'Detected Magic'), has(sensed.at('ally'), 'Detected Magic')], [false, true]);
+  // It ends with distance, unconsciousness or a new tether.
+  const held = (over: Partial<Combatant>, mine: Partial<Combatant> = {}) => has(reconcileReachBoundConditions(tied.state.map((c) => (c.id === 'ally' ? { ...c, ...over } : c.id === 'hero' ? { ...c, ...mine } : c)))[1], 'Astral Tether');
+  assert.deepEqual([held({}), held({ x: 17, y: 5 }), held({ x: 18, y: 5 }), held({}, { currentHp: 0 })], [true, true, false, false]);
+  const other = { ...ally, id: 'other', x: 6, y: 7 }, moved = act([...tied.state, other], l4ClassFeatRequest('t2', 'hero', 'feats:sM3nmDi3PHWI64SH', ['other']));
+  assert.deepEqual([has(moved.at('ally'), 'Astral Tether'), has(moved.at('other'), 'Astral Tether')], [false, true]);
+  assert.throws(() => act([me, { ...ally, x: 18, y: 5 }], l4ClassFeatRequest('t', 'hero', 'feats:sM3nmDi3PHWI64SH', ['ally'])));
 }
 console.log('Psychic amps that place, sense, take and speak');

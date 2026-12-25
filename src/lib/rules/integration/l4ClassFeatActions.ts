@@ -1,3 +1,4 @@
+import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import { justUnleashed } from './psychicPsyche';
 import { CREATURE_COMFORTS, answerConditionResponse } from './conditionResponses';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
@@ -406,6 +407,16 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         ...c,
         sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, ARRAY, { targetId: c.id, option: active!.option, duration: turns(c.id, 'end', 2) }),
       }));
+    },
+  },
+  [ASTRAL_TETHER]: {
+    run(r) {
+      const target = targetOf(r), { actor } = r;
+      need(ownsCoreFinishFeat(actor, 'astralTether'), 'Astral Tether is not acquired');
+      need(target.id !== actor.id && target.side === actor.side, 'Choose a willing creature');
+      need(creatureDistanceFt(actor, target) <= ASTRAL_TETHER_FT, 'Choose a creature within 60 feet');
+      r.note({ detail: `${target.name} is tethered: a benefit from your amps can go to them instead`, targetId: target.id });
+      return tetherTo(r.state, actor.id, target.id);
     },
   },
   [CORE_FINISH_FEAT_SPECS.violentUnleash.id]: {

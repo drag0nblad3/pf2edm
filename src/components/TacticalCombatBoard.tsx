@@ -29,6 +29,7 @@ import {forceBarrageProjectiles} from '../lib/rules/integration/spellAllocation'
 import {spellTargetCount} from '../lib/rules/integration/spellTargetSelection';
 import {primitiveSpellRow} from '../lib/rules/integration/primitiveSpellProfile';
 import {emanationCandidates,emanationExclusionLimit,primitiveEmanationTargets} from '../lib/rules/integration/primitiveSpellRecipients';
+import {warpedCaster,warpedState} from '../lib/rules/integration/warpSpace';
 import {planReviewedMultiAreaCast} from '../lib/rules/integration/atomicSpellTargetPlan';
 import {useTacticalObjectives} from './useTacticalObjectives';
 import {tacticalActionDescriptions} from './tacticalActionDescriptions';
@@ -380,7 +381,7 @@ function useTacticalBoardController({
   }, [turnIndex]);
 
   // Spell target and area previews.
-  const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ programChoice:castChoiceRef.current?.programChoice,pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile]);
+  const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ programChoice:castChoiceRef.current?.programChoice,pendingSpellCast, activeCombatant:activeCombatant&&warpedCaster(activeCombatant,castChoiceRef.current?.warpFrom,tileMap), combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile]);
 
   const handleAttemptObjective=useTacticalObjectives({encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled});
 
@@ -407,7 +408,7 @@ function useTacticalBoardController({
    * Property Runes, Sneak Attack, Rage bonus, Weapon Crit Specializations, Hero Point Rerolls,
    * and Reactive Shield Block / Nimble Dodge / Champion's Reaction!)
    */
-  const { runChecksWithHeroPoints, resolvePreparedAid } = createBoardCheckActions({ combatants, setCombatants, setPendingHeroReroll, pushLog });
+  const { runChecksWithHeroPoints, offerGuidance, resolvePreparedAid } = createBoardCheckActions({ combatants, tileMap, setCombatants, setPendingHeroReroll, pushLog });
 
   /**
    * Reactive Strike (RAW): triggers when a creature within reach uses a manipulate or move action,
@@ -550,7 +551,7 @@ function useTacticalBoardController({
     if(runicTargetId&&runicTargetId!==target.id)setRunicTargetId(null);
     setSpellAimTargetId(target.id);setBoardAim({x:target.x,y:target.y});
     if(allocate){
-      const result=previewSpellTargetPick(activeCombatant,pendingSpellCast.spell,pendingSpellCast.actionCost,target,multiSpellTargetIds,combatants,spellTargetingInfo.effectiveRangeFt,encounter,tileMap);
+      const result=previewSpellTargetPick(warpedCaster(activeCombatant,castChoiceRef.current?.warpFrom,tileMap),pendingSpellCast.spell,pendingSpellCast.actionCost,target,multiSpellTargetIds,combatants,spellTargetingInfo.effectiveRangeFt,encounter,tileMap);
       if(!result.ok){setAimIssue(result.reason);return;}
       if(result.targetIds)setMultiSpellTargetIds(result.targetIds);
       if(result.weaponTargetId)setRunicTargetId(result.weaponTargetId);
@@ -567,8 +568,8 @@ function useTacticalBoardController({
     selectSpellTargetId(target.id,allocate);
   };
   const spellAimTarget=spellTargetingInfo.validTargets.find(c=>c.id===spellAimTargetId);
-  const multiAreaPreview=multiAreaLayout&&activeCombatant&&pendingSpellCast&&boardAim?planReviewedMultiAreaCast(combatantSnapshot.state,activeCombatant.id,pendingSpellCast.spell,multiAreaLayout,[...multiAreaAims,boardAim],encounter,tileMap,true):undefined;
-  const multiAreaCommitted=multiAreaLayout&&activeCombatant&&pendingSpellCast&&multiAreaAims.length?planReviewedMultiAreaCast(combatantSnapshot.state,activeCombatant.id,pendingSpellCast.spell,multiAreaLayout,multiAreaAims,encounter,tileMap,true):undefined;
+  const multiAreaPreview=multiAreaLayout&&activeCombatant&&pendingSpellCast&&boardAim?planReviewedMultiAreaCast(warpedState(combatantSnapshot.state,activeCombatant.id,castChoiceRef.current?.warpFrom,tileMap),activeCombatant.id,pendingSpellCast.spell,multiAreaLayout,[...multiAreaAims,boardAim],encounter,tileMap,true):undefined;
+  const multiAreaCommitted=multiAreaLayout&&activeCombatant&&pendingSpellCast&&multiAreaAims.length?planReviewedMultiAreaCast(warpedState(combatantSnapshot.state,activeCombatant.id,castChoiceRef.current?.warpFrom,tileMap),activeCombatant.id,pendingSpellCast.spell,multiAreaLayout,multiAreaAims,encounter,tileMap,true):undefined;
   const multiAreaProgress=multiAreaLayout?{confirmed:multiAreaAims.length,total:multiAreaLayout.keys.length,group:multiAreaLayout.keys[multiAreaAims.length],plans:multiAreaCommitted?.ok?multiAreaCommitted.plans:[],canFinish:multiAreaLayout.minimum!==undefined&&multiAreaAims.length>=multiAreaLayout.minimum&&!!multiAreaCommitted?.ok&&multiAreaCommitted.targetIds.length>0}:undefined;
   const undoMultiArea=()=>{if(!interactionBlocked()&&multiAreaAims.length){setMultiAreaAims(prev=>prev.slice(0,-1));setBoardAim(null);setSpellHoverTile(null);}};
   const spellAimReady=!!pendingSpellCast&&!!activeCombatant&&(
@@ -644,7 +645,8 @@ function useTacticalBoardController({
   const initiateSpellCast = (spellOrOption: SpellEntry | CastOption, actionOverride?: 1 | 2 | 3, slotRank?: number, programChoice?:string) => {
     setBloodMagicSelection('');
     setOvertureSkill(undefined);
-    initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry:()=>boardStrikeGeometry().strike, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff:request=>dispatchBoardTransaction(request,boardStrikeGeometry()), nextSpinningStaffId:()=> 'board:spinning-staff:'+(++pilotSequence.current), tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }, spellOrOption, actionOverride, slotRank,programChoice);
+    initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry:()=>boardStrikeGeometry().strike, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff:request=>dispatchBoardTransaction(request,boardStrikeGeometry()), nextSpinningStaffId:()=> 'board:spinning-staff:'+(++pilotSequence.current), tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn,
+      pickSquare:(title,group,squares,onPick)=>setBoardChoice({title,options:squares.map(p=>({label:'Square '+(p.x+1)+', '+(p.y+1),square:{x:p.x,y:p.y,group}})),onPick:i=>onPick(squares[i])}) }, spellOrOption, actionOverride, slotRank,programChoice);
   };
 
   /**
@@ -814,7 +816,7 @@ function useTacticalBoardController({
   };
   const retchSight=(source:Combatant,target:Combatant)=>!checkCreatureLine(source,target,tileMap).blocked&&['observed','concealed'].includes(getTargetVisibilityState(source,target,encounter,tileMap,lightSources,darknessZones,false,false,encounterRoundSeconds(trustedStartSeconds,round)).state);
   const inspectionNowSeconds=encounterRoundSeconds(trustedStartSeconds,round);
-  const { handleConfirmRecallKnowledge,finishStratagem, handleSecretCombatCheck:legacySecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones,inspectionNowSeconds),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
+  const { handleConfirmRecallKnowledge,finishStratagem, handleSecretCombatCheck:legacySecretCombatCheck } = createBoardSecretChecks({ offerGuidance,preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones,inspectionNowSeconds),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
     stealthShelterFrom });
   const handleSecretCombatCheck:typeof legacySecretCombatCheck=(kind,useAssurance,inspection,clueHelperId)=>{
     // Authored concealed loose objects use the common receipt-backed Seek.
