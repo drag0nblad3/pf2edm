@@ -153,7 +153,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     {choiceOptions&&<select aria-label={namesPrimitiveFoe(sp)?"Enemy warded against":secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
                                       <option value="">{fling?"Choose melee weapon":thunderous?"Choose cone direction":spinning?"Choose second foe":dimensional?"Choose arrival square":shielding?"Choose shield":secondary?"Choose healing recipient":pushChoice?"Choose push direction":forms?"Choose form":benefits?"Choose benefit":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{fling||thunderous||spinning||dimensional||shielding||secondary||pushChoice||forms||benefits?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
                                     </select>}
-                                    {isVar ? (
+                                    {isVar&&!stowedSource ? (
                                       <div className="flex items-center gap-1 shrink-0">
                                         {!castCosts.length&&<span className="text-[10px] text-[#E5B85C]">Variant unavailable</span>}
                                         {castCosts.map((a) => (

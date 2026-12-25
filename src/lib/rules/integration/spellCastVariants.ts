@@ -23,7 +23,7 @@ function validVariant(v:unknown):v is SpellCastVariant{
  if(v.targetType==='aoeBurst'&&v.areaRadiusFt===undefined)return false;
  if(v.saveType!==undefined&&!['fortitude','reflex','will'].includes(String(v.saveType)))return false;
  if(v.isSpellAttack!==undefined&&typeof v.isSpellAttack!=='boolean')return false;
- if(v.isSpellAttack&&(v.saveType!==undefined||area||v.targetType!=='singleEnemy'))return false;
+ if(v.isSpellAttack&&(v.saveType!==undefined||area||!['singleEnemy','multiEnemy'].includes(v.targetType)))return false;
  if(v.damageFormula!==undefined&&(!formula(v.damageFormula)||!damageType(v.damageType)))return false;
  if(v.damageType!==undefined&&!damageType(v.damageType))return false;
  if(v.healFormula!==undefined&&(!formula(v.healFormula)||!['self','singleAlly'].includes(v.targetType)||v.saveType!==undefined||v.isSpellAttack||v.damageFormula!==undefined||v.damageComponents!==undefined))return false;

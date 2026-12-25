@@ -4,6 +4,7 @@ import {rollFormula} from '../../pf2eRules';
 import {wakeFromAffliction} from './afflictionSleep';
 import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
 import {timberInterception,settleTimberInterception} from './timberSentinelStock';
+import {igniteGround} from './ignitingGround';
 import {triggerPyrophobia} from './monsterPyrophobia';
 import {lifelinkOwner} from './damageReactionEligibility';
 import {reconcileTrance} from './spiritTrance';
@@ -372,7 +373,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
  // Transferred damage does not establish a typed hit on the original recipient.
  const settledDamageTypes=settledDamage>0&&!link&&!transferred&&!unmitigatedTransfer
   ?definiteSettledDamageTypes(result.mitigatedPackets,magicHardness===undefined?(blocked?.prevented??0):0,(magicHardness!==undefined?(blocked?.prevented??0):0)+(sacrifice?.amount??0)):[];
- if(settledDamageTypes.includes('fire'))updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c,extra?.nowSeconds):c);
+ if(settledDamageTypes.includes('fire'))updatedList=igniteGround(updatedList.map(c=>c.id===targetId?triggerPyrophobia(c,extra?.nowSeconds):c),targetId,extra?.nowSeconds);
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }

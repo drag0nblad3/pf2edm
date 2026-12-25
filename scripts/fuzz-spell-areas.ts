@@ -26,10 +26,12 @@ function timing(doc:SourceDoc):Timing{
  const once=/only once per (turn|round)/.exec(text)?.[1] as 'turn'|'round'|undefined;
  return {on:[...(/\benter(?:s|ing)?\b/.test(meeting)?['enter' as const]:[]),...(/\b(?:start|begin)(?:s|ing)? (?:its|their) turn/.test(meeting)?['start' as const]:[]),...(/\bend(?:s|ing)? (?:its|their) turn/.test(meeting)?['end' as const]:[])],
   initial:/when (?:it['’]s created|you cast the spell)/i.test(meeting)||/When you Cast the Spell, a burst/.test(text),...(/isn['’]t immune to (\w+) damage/.test(meeting)?{spares:/isn['’]t immune to (\w+) damage/.exec(meeting)![1]}:{}),...(once?{once}:/first time an? \w+ enters [\w ]+ each round/.test(meeting)?{once:'entry' as const}:{}),
-  enemies:/\ban enemy\b/.test(meeting),apart:/other than you/.test(meeting),difficult:/(?:The (?:area|mud) is|making the area) difficult terrain\b/.test(text),hides:/become Concealed, and all creatures outside|with the effect of Mist\.|has the effects of Mist\b/.test(text),
+  enemies:/\ban enemy\b/.test(meeting),apart:/other than you/.test(meeting),difficult:/(?:The (?:area|mud) is|making the area|All surfaces in the area are) difficult terrain\b/.test(text),hides:/become Concealed, and all creatures outside|with the effect of Mist\.|has the effects of Mist\b/.test(text),
   rounds:Number(length[1])*(length[2]==='minute'?10:1),sustained:doc.system.duration.sustained===true,brief:/ this turn\./.test(text)};
 }
 const CONTINUES=/ Any creature that ends its turn in the storm takes @Damage\[\(floor\(@item\.level\/(\d+)\)\)\[\w+\]\] damage\./;
+/** "On a failure, it takes a –10-foot circumstance penalty to its Speeds …, and on a critical failure, it's also Immobilized for 1 round." */
+const ENTANGLES=/ On a failure, it takes a –(\d+)-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it's also (@UUID\[[^\]]*\.Immobilized\]) for 1 round\./;
 /** "Must succeed at a save or become dazzled for 1 round (or blinded for 1 round on a critical failure)", as two results. */
 function result(doc:SourceDoc,rank:number,level:number):PublishedRank{
  // Without a save everyone takes it whole.
@@ -37,6 +39,11 @@ function result(doc:SourceDoc,rank:number,level:number):PublishedRank{
   const parts=Object.values(doc.system.damage??{}) as {formula:string;type:string}[],up=doc.system.heightening,[count,sides]=(parts[0]?.formula??'0d0').split('d').map(Number),whole={half:2,conditions:{},persistent:[],pushed:0};
   const more=up?Math.floor((rank-doc.system.level.value)/up.interval)*parseInt(Object.values(up.damage as Record<string,string>)[0],10):0;
   return {damage:parts.length?[[(count+more)+'d'+sides,parts[0].type]]:[],degrees:[whole,whole,whole,whole]} as unknown as PublishedRank;
+ }
+ const held=ENTANGLES.exec(doc.system.description.value);
+ if(held){
+  const read=published({...doc,system:{...doc.system,description:{...doc.system.description,value:'<p>Meets it.</p><p><strong>Success</strong> Nothing.</p><p><strong>Failure</strong> Nothing.</p><p><strong>Critical Failure</strong> Becomes '+held[2]+' for 1 round.</p>'}}},rank,level);
+  return {...read,degrees:read.degrees.map((d,i)=>i<2?{...d,conditions:{...d.conditions,'Escape-bound Speed Penalty':'/1'}}:d)} as PublishedRank;
  }
  const short=/must succeed at an? \w+ (?:save|saving throw) or become ((?:@UUID\[[^\]]*\]|[^.(@])+)(?: ?\(or ((?:@UUID\[[^\]]*\]|[^.()@])+) on a critical failure\))?\./.exec(doc.system.description.value);
  // The save of a cloud that says "with a Fortitude save" has its own results below; anything unpublished here is manual.
@@ -107,6 +114,8 @@ function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
      if(health-c.currentHp!==met*(lingers??dealt))throw Error(text+': '+labels[degree]+' cost '+c.id+' '+(health-c.currentHp)+' HP, published '+met*(lingers??dealt));
      const has=Object.fromEntries(c.conditions.map(x=>[x.name,(x.value??'')+(when.brief?'':'/'+(x.durationRounds??''))])),want=met&&!lingers?Object.fromEntries(Object.entries(outcome.conditions).map(([n,v])=>[n,when.brief?v.split('/')[0]:v])):{};
      if(show(has)!==show(want))throw Error(text+': '+labels[degree]+' gave '+c.id+' '+show(has)+', published '+show(want));
+     const slowed=ENTANGLES.exec(doc.system.description.value);
+     for(const x of slowed?c.conditions:[])if(x.spellDC!==dc||!x.escapeBound||(x.name==='Immobilized'?undefined:-Number(slowed![1]))!==x.conditionSpeedPenaltyFt)throw Error(text+': '+x.name+' is not what an Escape against '+dc+' ends');
      const held=penaltiesOf(c,meId),due=met&&!lingers?(outcome.penalties??[]).map(p=>c.id===meId?p.replace('its own turn','1'):p):[];
      if(show(held)!==show(due))throw Error(text+': '+labels[degree]+' left '+c.id+' with '+show(held)+', published '+show(due));
      if(met&&lingers)seen.add('went on');

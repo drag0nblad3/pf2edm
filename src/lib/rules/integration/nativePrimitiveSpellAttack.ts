@@ -25,14 +25,17 @@ export interface NativeSpellAttackAuthority {
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,target:Combatant,source:RuleSource,rangeMode:'ranged'|'melee')=>NativeSpellAttackAuthority|undefined;
 function policy(x:unknown){
- if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC'])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||(x.rangeMode!=='ranged'&&x.rangeMode!=='melee')||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
- return {rank:x.rank,traits:x.traits as string[],rangeMode:x.rangeMode as 'ranged'|'melee',reduceCircumstanceAC:x.reduceCircumstanceAC};
+ const volley=isRecord(x)&&x.volley===true;
+ if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC',...(volley?['volley']:[])])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||(x.rangeMode!=='ranged'&&x.rangeMode!=='melee')||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
+ return {rank:x.rank,traits:x.traits as string[],rangeMode:x.rangeMode as 'ranged'|'melee',reduceCircumstanceAC:x.reduceCircumstanceAC,...(volley?{volley:true as const}:{})};
 }
 export const HERO_POINT='fortune:hero-point';
 const heroPointAvailable=(a:Combatant)=>a.side==='pc'&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
 function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAuthority,data:NonNullable<ReturnType<typeof policy>>,instance:NonNullable<EffectInvocation['action']['context']['instance']>,v:EffectInvocation,natural:number,window?:'hero',suffix=''){
  const ac=authority.ac-Math.min(authority.circumstanceBonus,data.reduceCircumstanceAC);
- const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,rangeMode:data.rangeMode,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
+ // The attacks of one volley share the multiple attack penalty it began with.
+ const previousAttacks=data.volley?origin.attacksThisTurn-Math.max(0,v.action.context.targetIds.indexOf(target.id)):undefined;
+ const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,...(previousAttacks===undefined?{}:{previousAttacks}),onOwnTurn:true,rangeMode:data.rangeMode,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
  const event:RuleEvent={id:v.occurrenceId+':check'+suffix,type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree,...(window?{window}:{})}};
  return {result,event};
 }
@@ -54,7 +57,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   if(!instance||instance.mode!=='ordinary'||!data||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!v.action.context.targetIds.includes(v.targetId))throw Error('Unbound attack invocation');
   return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode),data,instance};
  }
- return {contract:{maxPlanOccurrences:1,handler:{type,targetScoped:true,outcomes:degrees,
+ return {contract:{fanout:'independent',maxPlanOccurrences:1,handler:{type,targetScoped:true,outcomes:degrees,
   // The final attack roll total, for a consumer comparing it with another AC (axe critical specialization).
   numericOutputs:['attack-total'],
   readNumericOutputs(v,changes){
@@ -95,7 +98,9 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,true,result.rollTotal)],trace:[],events:[event]};
   }
  },bind(op,review,authority){
-  if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'&&!(review.action.source.kind==='feat'&&authority.featSpellAttack===true)||!exact(op.data,['rangeMode','reduceCircumstanceAC']))return {ok:false,reason:'Ordinary spell attack authority required'};
+  if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'&&!(review.action.source.kind==='feat'&&authority.featSpellAttack===true)||!exact(op.data,['rangeMode','reduceCircumstanceAC',...(op.data.volley===true?['volley']:[])]))return {ok:false,reason:'Ordinary spell attack authority required'};
+  // Several attacks in one cast say when the multiple attack penalty rises.
+  if(review.action.target.max>1!==(op.data.volley===true))return {ok:false,reason:'Several attacks need one volley'};
   const data={rank:authority.castRank,traits:(review.action.traits.spell??[]).map(t=>t.id),...op.data};
   return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid attack parameters'};
  }},mutate(state,change){
