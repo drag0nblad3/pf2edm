@@ -82,6 +82,8 @@ import { THERMAL_NIMBUS_SOURCE, markThermalNimbus } from './kineticistAuraJuncti
 import { HARDWOOD_ARMOR, canCreateShield, createdArmor, endCreatedArmor, freeForImpulses, growArmor } from '../effects/createdArmor';
 import { actorVerifiedArmorClassBasis } from './stagedEquipmentModifiers';
 import { THOUSAND_VISIONS_SOURCE, thousandVisionsActive } from '../combat/classFeatPassives';
+import { danceSeason, MASQUERADE_STANCE, masqueradeResistances, SEASON_TRAITS } from './masqueradeOfSeasons';
+import { grantedMoveOptions, projectGrantedMove } from './delegatedTacticMovement';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
 export { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, type L4ActionSpec };
@@ -171,6 +173,15 @@ const mark = (c: Combatant, sourceId: string, targetId: string, option: string, 
 });
 const marked = (c: Combatant, sourceId: string, targetId: string, option: string) =>
   hasScopedEffect(c.sourceScopedEffects ?? [], { ownerId: c.id, targetId, sourceId, option });
+/** Squares an ally could reach with the reaction this action gives them. */
+const moveModes = (r: Pick<Run, 'state' | 'target' | 'g'>) =>
+  r.target ? grantedMoveOptions(r.state, r.target.id, r.g).map((p) => ({ key: `${p.x},${p.y}`, label: `${p.x},${p.y}` })) : [];
+const grantedMove = (r: Run, target: Combatant): Combatant[] => {
+  const [x, y] = (r.mode ?? '').split(',').map(Number), next = projectGrantedMove(r.state, target.id, x, y, r.g);
+  need(next, `${target.name} cannot safely go there`);
+  r.note({ detail: `${target.name} Strides as a reaction`, targetId: target.id });
+  return next!;
+};
 /** Temporary immunity lasting `seconds` of game time, recorded on the feat's owner. */
 const immunity = (r: Run, seconds: number): EffectDuration =>
   r.g.nowSeconds === undefined ? { kind: 'encounter', encounterId: r.g.encounter.id } : { kind: 'elapsed', expiresAtSeconds: r.g.nowSeconds + seconds };
@@ -202,9 +213,9 @@ const succeeded = (d: DegreeOfSuccess) => d === 'success' || d === 'criticalSucc
 const skillModes = (skills: readonly SkillKey[]) => (r: { actor: Combatant }) =>
   skills.map((s) => ({ key: s, label: `${s[0].toUpperCase()}${s.slice(1)} (${getEffectiveSkill(r.actor, s) >= 0 ? '+' : ''}${getEffectiveSkill(r.actor, s)})` }));
 /** Stance entry through the shared stance slot, so only one stance is ever active. */
-function enterFeatStance(r: Run): Combatant[] {
+function enterFeatStance(r: Run, again = false): Combatant[] {
   const id = l4ActionFeatId(r.spec);
-  const plan = enterStance(r.actor.stanceState ?? {}, id, [id], r.actor.stanceTurnSequence ?? 0, r.g.turnOwnerId === r.actor.id, r.actor.stanceState?.active?.id !== id);
+  const plan = enterStance(r.actor.stanceState ?? {}, id, [id], r.actor.stanceTurnSequence ?? 0, r.g.turnOwnerId === r.actor.id, again || r.actor.stanceState?.active?.id !== id);
   if (!plan.ok) throw new Unavailable(plan.reason);
   return patch(r.state, r.actor.id, (c) => ({ ...c, stanceState: plan.state }));
 }
@@ -649,6 +660,24 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(acquiredClassFeat(r.actor, 'kineticist', 'ravel of thorns', 4), 'Ravel of Thorns is not acquired');
       need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
       return growStanceTerrain(designateSafe(r, enterFeatStance(r)), r.actor.id, r.g.encounter, r.g.tileMap);
+    },
+  },
+  'feats:sv3ywEHaab9oZ3Nj': {
+    freeMode: true,
+    modes: (r) => moveModes(r),
+    run(r) {
+      const target = targetOf(r), sung = r.started ? r.actor.castBeforeThisAction : r.actor.mostRecentAction;
+      owned(r, 'Bard');
+      need(sung?.spellName === 'Courageous Anthem', 'Use Courageous Advance right after you cast Courageous Anthem');
+      need(target.conditions.some((c) => c.name === 'Courageous' && c.sourceId === r.actor.id), `${target.name} gains no bonus from your anthem`);
+      return grantedMove(r, target);
+    },
+  },
+  [MASQUERADE_STANCE]: {
+    modes: () => SEASON_TRAITS.map((t) => ({ key: t, label: t[0].toUpperCase() + t.slice(1) })),
+    run(r) {
+      owned(r);
+      return patch(enterFeatStance(r, !masqueradeResistances(r.actor).some((x) => x.type === r.mode)), r.actor.id, (c) => danceSeason(c, r.mode!));
     },
   },
   [MIRRORS_REFLECTION]: {

@@ -57,7 +57,7 @@ export function compiledEmanationSpellRequest(id:string,selection:CastExecutionS
 }
 /** Every ally the benefit reaches. The caster chooses only a cone's direction. */
 export function compiledAllySpellRequest(id:string,selection:CastExecutionSelection,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry,cone?:{x:number;y:number},shape?:SpellshapeChoice):ActionRequest|undefined{
- const caster=state.find(a=>a.id===selection.actorId),from=caster&&inTuneOrigin(state,caster,shape),ids=caster&&(!shape||from)?compiledAllyTargets(state,caster,spell,g,cone,from):undefined;
+ const caster=state.find(a=>a.id===selection.actorId),from=caster&&inTuneOrigin(state,caster,shape),ids=caster&&(shape===undefined||shape==='lingering'||from)?compiledAllyTargets(state,caster,spell,g,cone,from):undefined;
  if(!ids?.length)return;
  const plain=compiledEffectSpellRequest(id,selection,ids),request=shape?withSpellshape(plain,shape):plain;
  return cone?{...request,choices:{...request.choices,areaAim:{x:cone.x,y:cone.y}}}:request;

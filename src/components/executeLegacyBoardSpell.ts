@@ -204,6 +204,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     const overture=lowerSpellName==='uplifting overture';
     if(overture&&(!overtureSkill||!OVERTURE_COMBAT_SKILLS.includes(overtureSkill)||!chosenTarget||chosenTarget.id===activeCombatant.id||chosenTarget.side!=='pc'||chosenTarget.defeated))return;
     if(composition&&activeCombatant.compositionUsedThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one composition can be cast per turn.'});return;}
+    const lingerNative=selection?.lingering===true&&!!compiledAllyArea(spell);
     const lingeringOption=selection?.lingering?buildCastOptions(activeCombatant).find(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable):undefined;
     const lingeringPlan=lingeringOption?planCastResources(activeCombatant,{actorId:activeCombatant.id,optionKey:lingeringOption.key,rank:lingeringOption.spell.rank}):undefined;
     if(selection?.lingering&&(!castPlan?.ok||castPlan.option.kind!=='cantrip'||!supportsLingeringComposition(spell)||!lingeringPlan?.ok||spellshapeActive))return;
@@ -338,7 +339,7 @@ export function executeLegacyBoardSpell(ports:Ports,
        if(allies.length){ask(spell.name,[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...allies.map(a=>({label:'Security (2 actions): companion shield for '+a.name,value:{kind:'security' as const,allyId:a.id}}))],devotionFeat=>({devotionFeat}));return;}
       }
       const effectId='board:spell-effect:'+(++pilotSequence.current),effectCast={...castChoice,actionCost:cost};
-      const plain=compiledAllyArea(spell)?compiledAllySpellRequest(effectId,effectCast,combatantSnapshot.state,spell,geometry,directedCone?.aim,shapeKind==='in-tune'?`in-tune:${picks.shapeCreature!}`:undefined):compiledEffectSpellRequest(effectId,effectCast,selectedTargets?.map(t=>t.id)??recipient.id);
+      const plain=compiledAllyArea(spell)?compiledAllySpellRequest(effectId,effectCast,combatantSnapshot.state,spell,geometry,directedCone?.aim,shapeKind==='in-tune'?`in-tune:${picks.shapeCreature!}`:lingerNative?'lingering':undefined):compiledEffectSpellRequest(effectId,effectCast,selectedTargets?.map(t=>t.id)??recipient.id);
       if(!plain){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'No ally is in the area.'});return;}
       const request=picks.devotionFeat?{...plain,choices:{...plain.choices,devotionFeat:picks.devotionFeat}}:plain;
       const expected=combatantSnapshot.revision;
@@ -459,7 +460,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(!castPlan&&witchHex(spell))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,hexCastThisTurn:true}:c));
 
     spendActions(activeCombatant.id, cost+spellshapeCost(spellshapeActive),0,'ordinary',true);
-    if(composition)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,compositionUsedThisTurn:true}:c));
+    if(composition)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,compositionUsedThisTurn:true,mostRecentAction:{kind:'spell-cast',spellRank:spell.rank,casterIndex:castPlan?.ok?castPlan.option.casterIndex:0,cantrip:!!spell.isCantrip,spellName:spell.name,grantedSelfBloodMagic:false,composition:true}}:c));
     setReachSpellActive(false);
 
     // Observable casting reveals the caster; subtle effects are handled below.

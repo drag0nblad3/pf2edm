@@ -10,6 +10,7 @@ import {applyCombatConditionGrants} from './combatConditionGrants';
 import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
 import {spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
 import type {StrikeGeometry} from './atomicStrike';
+import {lingerComposition} from './bardComposition';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
 import {equalJson,isJson} from '../core/predicates';
 
@@ -70,6 +71,10 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice);
  if(!kind)return [];
  const change=(entityId:string,data:StateChange['data']):StateChange=>({id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId,source:spellshapeSource(kind),data});
+ if(kind==='lingering'){
+  const check=events.find(e=>e.id===request.id+':lingering');
+  return check?[change(request.actorId,{kind,rounds:check.data.rounds,refund:check.data.refund})]:[];
+ }
  if(kind==='divine-infusion'){
   const done=healed(before,request.actorId,spell,request.targetIds);
   return done?[change(done.target.id,{kind,dice:rank>=8?3:rank>=5?2:1,damageType:done.polarity})]:[];
@@ -103,6 +108,11 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
 export function applySpellshapeRider(state:readonly Combatant[],change:StateChange,request:ActionRequest,g:StrikeGeometry):Combatant[]{
  const kind=spellshapeKind(request.choices?.spellshape),{data}=change;
  if(!kind||data.kind!==kind||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource(kind).id)throw Error('Unbound spellshape rider');
+ if(kind==='lingering'){
+  if(change.entityId!==request.actorId||![1,3,4].includes(Number(data.rounds))||typeof data.refund!=='boolean')throw Error('Invalid Lingering Composition');
+  const lasting=lingerComposition(state,request.actorId,request.id,Number(data.rounds));
+  return data.refund?lasting.map(a=>a.id===request.actorId?{...a,focusPointsCurrent:Math.min(a.focusPointsMax??1,(a.focusPointsCurrent??0)+1)}:a):lasting;
+ }
  if(kind==='snowdrift'){
   const grant=data.terrainGrant as unknown as TemporaryTerrainGrant;
   if(change.entityId!==request.actorId||!grant||grant.originId!==request.actorId)throw Error('Invalid Snowdrift Spell snow');

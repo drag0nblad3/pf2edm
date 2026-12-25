@@ -7,7 +7,9 @@ import {applyCombatActionDebit,planCombatActionDebit} from './combatActionDebit'
 import {deliveryFamiliar,deliveryRoute,settleDelivery} from './spellDelivery';
 import {CONSUME_SPELL_DEFENSE,consumeSpellDefense,spellDefenseChanges} from './armedDefense';
 import {isImmuneToSpell} from './spellImmunity';
-import {isBardComposition,clearBardComposition} from './bardComposition';
+import {accompanist} from './familiarSupport';
+import {resolveCombatSkillCheck} from '../combat/statistics';
+import {isBardComposition,clearBardComposition,lingeringCompositionOutcome} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
 import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitiveEmanationTargets,supportsNativeSpellAttackWard} from './primitiveSpellBinding';
@@ -159,7 +161,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(gustingRequested&&(!gusting||!primitive||!profile||!owner||deliveryId!==undefined||spell.itemActivation||!profile.row.traits.some(t=>t==='air'||t==='electricity')||!gustingCastDebit(state,selection,spell,ground)||!planGustingFlight(state,request.actorId,gusting,ground)))return 'Gusting Spell requires an eligible native air or electricity cast and legal short flight';
   if(shapeRequested){
    const caster=state.find(c=>c.id===request.actorId);
-   if(!shape||!shaped||!primitive&&!(shape==='in-tune'&&allyArea)||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation||spell.sustainedRepeat)return 'Spellshape unavailable for this cast';
+   if(!shape||!shaped||!primitive&&!((shape==='in-tune'||shape==='lingering')&&allyArea)||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation||spell.sustainedRepeat)return 'Spellshape unavailable for this cast';
    const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell)??(planCombatActionDebit(state,caster.id,selection.actionCost+shapeActions)?undefined:'Not enough actions for the spellshape and the spell');
    if(issue)return issue;
   }
@@ -261,6 +263,12 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    }
    return {outcome:'eligible',events};
  }});
+ // How long the composition will last is decided before anyone hears it.
+ const lingeringCheck=(state:readonly Combatant[],random:RandomSource):RuleEvent=>{
+  const caster=state.find(a=>a.id===request.actorId)!,natural=dieRollerFromRandom(random)(20),modifier=resolveCombatSkillCheck(caster,'performance',accompanist([...state],caster,'performance')).total;
+  const result=lingeringCompositionOutcome(natural,modifier,request.targetIds.flatMap(id=>state.filter(a=>a.id===id).map(a=>a.level)),caster.level);
+  return event('lingering',{kind:'skill',natural,total:natural+modifier,dc:result.dc,degree:result.degree,rounds:result.rounds,refund:result.refund});
+ };
  const disruptionStart=(state:readonly Combatant[],random:RandomSource):EventResolution=>{
    if(!spell)throw Error('Effect spell unavailable');
    const interruption=rollSpellDisruption(getActors(state).caster!,castingSpell??spell,dieRollerFromRandom(random));
@@ -285,7 +293,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
         return {status:ward.proceeds?'continue':'disrupted',changes,events:[...castingEvents,wardEvent],trace:[]};
       }
     }
-    return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&(primitive||definition)&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:castingEvents,trace:[]};
+    return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&(primitive||definition)&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.success&&shape==='lingering'?[...castingEvents,lingeringCheck(state,random)]:castingEvents,trace:[]};
  };
  const counterstat=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
  const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;
@@ -387,7 +395,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  // save or attack degree against the spell's (first) target.
  const settleLifecycle:ResolverPorts<Combatant[]>['settleLifecycle']=(state,input,history,context)=>{
   const riders=context.status==='completed'&&primitive&&spell?planVitalityRiders(context.snapshot.state,request.actorId,spell.publishedSpellSourceId,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,request.choices?.communalHealingId,request.id,actualSource):[];
-  const shapeRiders=shape&&context.status==='completed'&&primitive&&spell?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,g,history.changes):[];
+  const shapeRiders=shape&&context.status==='completed'&&(primitive||shape==='lingering')&&spell?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,g,history.changes):[];
   const inner={changes:[...riders,...shapeRiders],events:[],trace:[]};
   if(!bloodMagic||context.status!=='completed')return inner;
   const targetId=request.targetIds[0];

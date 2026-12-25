@@ -8,7 +8,9 @@ import {manipulateThreats} from './manipulateReactionDriver';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import type {StrikeGeometry} from './atomicStrike';
 import {curseboundProblem,raiseCursebound} from '../../oracleClass';
-import {isBardComposition} from './bardComposition';
+import {isBardComposition,supportsLingeringComposition} from './bardComposition';
+import {buildCastOptions} from '../../spellcasting';
+import {planCastResources} from './spellCastResources';
 import {compiledAllyArea} from '../../compendium/compiledSpells';
 import {HEAL_SOURCE,HARM_SOURCE} from './vitalityRiders';
 import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
@@ -17,11 +19,11 @@ import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEf
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','snowdrift','in-tune','restorative-strike','tender-ministrations'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
 export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
-const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations'};
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',lingering:'Lingering Composition'};
 /** Another class's feat with the same rules as a shape above. */
 const SAME_SHAPE:Partial<Record<SpellshapeKind,SpellshapeFeatName>>={widen:'Spiritual Expansion Spell'};
 const KNOWLEDGE_OF_SHAPES='Knowledge of Shapes';
@@ -39,7 +41,7 @@ export type ElementTrait=typeof ELEMENT_TRAITS[number];
 export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`|`${'snowdrift'|'in-tune'}:${string}`|`${'reach'|'widen'}:known`;
 const isKnownShape=(choice:unknown)=>choice==='reach:known'||choice==='widen:known';
 /** Actions the shape itself costs, on top of the spell's. */
-export const spellshapeCost=(choice:unknown):0|1=>choice===undefined||choice===null||choice==='restorative-strike'||isKnownShape(choice)?0:1;
+export const spellshapeCost=(choice:unknown):0|1=>choice===undefined||choice===null||choice==='restorative-strike'||choice==='lingering'||isKnownShape(choice)?0:1;
 /** The creature a Snowdrift Spell or In Tune choice names. */
 export function spellshapeCreatureId(choice:unknown):string|undefined{
  return typeof choice==='string'?/^(?:snowdrift|in-tune):(.+)$/s.exec(choice)?.[1]:undefined;
@@ -57,8 +59,14 @@ export function ablationEnergy(choice:unknown,spell:SpellEntry):AblationEnergy|u
  return (ABLATION_ENERGY as readonly string[]).includes(type)?type as AblationEnergy:undefined;
 }
 export const spellshapeName=(kind:SpellshapeMode)=>names[spellshapeKind(kind)!];
+/** What casting Lingering Composition costs: its own Focus Point, as a free action. */
+function lingeringResources(caster:Combatant){
+ const option=buildCastOptions(caster).find(o=>o.kind==='focus'&&o.spell.name==='Lingering Composition'&&o.usable);
+ const plan=option&&planCastResources(caster,{actorId:caster.id,optionKey:option.key,rank:option.spell.rank});
+ return plan?.ok?plan.resources:undefined;
+}
 /** Whether the caster can use this shape: their own feat, or Knowledge of Shapes. */
-export const ownsSpellshapeChoice=(caster:Combatant,choice:unknown)=>{const kind=spellshapeKind(choice);return !!kind&&(isKnownShape(choice)?ownsSpellshape(caster,KNOWLEDGE_OF_SHAPES):ownsSpellshape(caster,names[kind])||!!SAME_SHAPE[kind]&&ownsSpellshape(caster,SAME_SHAPE[kind]!));};
+export const ownsSpellshapeChoice=(caster:Combatant,choice:unknown)=>{const kind=spellshapeKind(choice);return !!kind&&(kind==='lingering'?!!lingeringResources(caster):isKnownShape(choice)?ownsSpellshape(caster,KNOWLEDGE_OF_SHAPES):ownsSpellshape(caster,names[kind])||!!SAME_SHAPE[kind]&&ownsSpellshape(caster,SAME_SHAPE[kind]!));};
 export function spellshapeKind(value:unknown):SpellshapeKind|undefined{
  if(typeof value==='string'&&value.startsWith('energy-ablation:'))return (ABLATION_ENERGY as readonly string[]).includes(value.slice(16))?'energy-ablation':undefined;
  if(value==='reach:known')return 'reach';
@@ -97,6 +105,7 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  if(kind==='tender-ministrations')return spell.rank>0&&!traitSet(spell).has('cantrip')&&['singleAlly','singleEnemy','utility'].includes(spell.targetType)?spell:undefined;
  if(kind==='snowdrift'){const t=traitSet(spell);return ['air','water','cold'].some(x=>t.has(x))&&!t.has('fire')?spell:undefined;}
  if(kind==='in-tune')return isBardComposition(spell)&&(spell.targetType==='emanation'||!!compiledAllyArea(spell))?spell:undefined;
+ if(kind==='lingering')return supportsLingeringComposition(spell)&&!!compiledAllyArea(spell)?spell:undefined;
  if(kind==='reach'){
   const range=spellshapeRange(spell,cost,true);
   return range>spellshapeRange(spell,cost,false)?{...spell,rangeFt:range}:undefined;
@@ -129,6 +138,11 @@ export const ELEMENTAL_DEFENSE_SOURCE='elemental-defense';
  * scoped resistances immediately until the applicable turn boundary. */
 export function payForSpellshape(state:readonly Combatant[],actorId:string,choice?:unknown,spell?:SpellEntry,rank?:number):Combatant[]{
  if(isKnownShape(choice))return state.map(a=>a.id===actorId?raiseCursebound(a):a);
+ if(choice==='lingering'){
+  const actor=state.find(a=>a.id===actorId),resources=actor&&lingeringResources(actor);
+  if(!resources)throw Error('Lingering Composition is unavailable');
+  return state.map(a=>a.id===actorId?{...a,...resources}:a);
+ }
  if(!spellshapeCost(choice))return [...state];
  const debit=planCombatActionDebit(state,actorId,1);
  if(!debit)throw Error('Invalid spellshape debit');

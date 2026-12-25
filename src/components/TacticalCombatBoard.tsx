@@ -707,7 +707,7 @@ function useTacticalBoardController({
     if(!abilityDraft?.ready||!abilityAimDraft)return;
     if(areaAim){
       setAbilityAimDraft(null);
-      if(areaAim.feat){dispatchBoardTransaction(l4ClassFeatRequest('board:class-feat:'+(++pilotSequence.current),activeCombatant!.id,areaAim.feat.actionId,[],{mode:areaAim.feat.mode}),boardStrikeGeometry());return;}
+      if(areaAim.feat){dispatchBoardTransaction(l4ClassFeatRequest('board:class-feat:'+(++pilotSequence.current),activeCombatant!.id,areaAim.feat.actionId,areaAim.feat.targetId?[areaAim.feat.targetId]:[],{mode:areaAim.feat.mode}),boardStrikeGeometry());return;}
       if(areaAim.sustain){dispatchBoardTransaction(sustainTerrainRequest('board:move-zone:'+(++pilotSequence.current),activeCombatant!.id,areaAim.sustain.grantId,areaAim.sustain.choice),boardStrikeGeometry());return;}
       if(areaAim.choice&&!tryNativeAbility(areaAim.choice))showResultBanner({actorName:activeCombatant!.name,actionName:areaAim.label,headline:'Cannot use '+areaAim.label,detail:'A creature in the area or a reaction is not supported; nothing was spent.',tone:'info'});
       return;

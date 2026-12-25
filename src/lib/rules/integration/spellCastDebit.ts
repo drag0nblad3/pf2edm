@@ -55,7 +55,7 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  const next=applyCombatActionDebit(state,debit).map(c=>{
    if(c.id!==actor.id)return c;
    // Every native cast is the caster's most recent action until the next paid action (Bespell Strikes, blood magic programs).
-   const recent={kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:plan.option.casterIndex,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false,...(composition?{composition:true as const}:{}),...(plan.option.kind==='prepared'||plan.option.kind==='spontaneous'?{fromSlot:true as const}:{}),...dealt(spell)};
+   const recent={kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:plan.option.casterIndex,cantrip:!!spell.isCantrip,spellName:spell.name,grantedSelfBloodMagic:false,...(composition?{composition:true as const}:{}),...(plan.option.kind==='prepared'||plan.option.kind==='spontaneous'?{fromSlot:true as const}:{}),...dealt(spell)};
    const cast=recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{}),mostRecentAction:recent});
    // Subtle spells explicitly require no speech. Ordinary verbal casting
    // ends Flood Stance even on dry ground, and spends submerged air.

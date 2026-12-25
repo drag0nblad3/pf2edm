@@ -172,4 +172,3 @@ if(burst){
  assert.equal(planPsiBurst(burst.state,burstActor.id,foe.id,burstActor.id,2,'mental',{...encounter,id:'other-encounter'},new Map()),undefined);
 }
 assert.equal(planPsiBurst([{...burstActor,psychicPsyche:undefined},foe],burstActor.id,foe.id,burstActor.id,1,'mental',encounter,new Map()),undefined);
-import './psychic-cantrips.cases';

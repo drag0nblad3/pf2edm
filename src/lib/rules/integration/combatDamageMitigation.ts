@@ -1,6 +1,7 @@
 import {ownedOriginResistances} from '../imports/ownedDefenseRules';
 import {timberInterception} from './timberSentinelStock';
 import {produceResistance} from './freshProduceStock';
+import {masqueradeResistances} from './masqueradeOfSeasons';
 import {energyAblationResistances,elementalDefenseResistances} from './spellshapes';
 import {oceansBalmResistances} from './kineticistHealingEffects';
 import {kineticAuraDamageDefenses} from './kineticistAuraJunctions';
@@ -66,7 +67,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct,damageType:firstType,spellSourceId:extra?.spellSourceId});
   const marshalUndeadRes=extra?.strike===true||extra?.physicalAttack===true?marshalUndeadStrikeResistance(target,originTraits):0;
   const ruledOrigin=direct&&source?ownedOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]):[];
-  const elementalDef=kept(elementalDefenseResistances(target));
+  const elementalDef=kept([...elementalDefenseResistances(target),...masqueradeResistances(target)]);
   const elementalTraitRes=elementalDef.filter(r=>originTraits.some(t=>t.trim().toLowerCase()===r.type)).reduce((best,r)=>Math.max(best,r.value),0);
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),

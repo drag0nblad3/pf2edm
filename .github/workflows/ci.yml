@@ -2197,6 +2197,7 @@ jobs:
         bun tests/integration-import-progression.test.ts
         bun tests/integration-import-weapon-progression.test.ts
         bun tests/integration-restricted-checkpoint.test.ts
+        bun tests/l4-casters.test.ts
         bun tests/published-feat-choices.test.ts
         bun tests/published-reactions.test.ts
         bun tests/rules-direct-hp-loss.test.ts

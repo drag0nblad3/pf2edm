@@ -1,5 +1,5 @@
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
-import {l4ActionIssue} from './l4ClassFeatActions';
+import {l4ActionIssue,L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActions';
 import {areaCatches} from '../combat/areaGeometry';
 import {routeTimberStrike,type TimberStrikeChoice} from './nativeTimberStrike';
 import {routeTimberSentinel} from './nativeTimberSentinel';
@@ -54,14 +54,14 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
 }
 type Square={x:number;y:number};
 /** An area its user aims, or that surrounds them, before anything is spent. */
-export type AreaAbility={kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
+export type AreaAbility={kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
 /** Where the player has pointed so far: one square, a first cone, or a path. */
 export interface AreaAim {aim?:Square|null;first?:Square;path?:readonly Square[]}
 export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
  /** It surrounds its user, so there is nothing to aim. */
  around:boolean;cells?:ReadonlySet<string>;targetIds:readonly string[];issue?:string;choice?:PlayerSaveChoice;
  /** A class feat action that takes the aimed square as its choice. */
- feat?:{actionId:string;mode:string};
+ feat?:{actionId:string;mode:string;targetId?:string};
  /** A Sustain that moves an area already on the map to the aimed spot. */
  sustain?:{grantId:string;choice:SustainChoice};
  /** The first of two cones is aimed and can be fixed in place. */
@@ -89,6 +89,13 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   if(!at)return {...base,issue:'Tap an empty space within 15 ft'};
   const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,undefined,mode,g);
   return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode}};
+ }
+ if(ability.kind==='granted-move'){
+  const mover=state.find(c=>c.id===ability.targetId),spec=L4_CLASS_FEAT_ACTION_SPECS.find(s=>s.id===ability.actionId)!;
+  const base={label:spec.name,actions:spec.cost??1,summary:(mover?.name??'An ally')+' moves as a reaction',around:false,targetIds:[]};
+  if(!at)return {...base,issue:'Tap where '+(mover?.name??'they')+' should go'};
+  const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,ability.targetId,mode,g);
+  return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode,targetId:ability.targetId}};
  }
  if(ability.kind==='class-feat-burst'){
   const base={label:'Spell Protection Array',actions:1,summary:'A 5-foot burst within 30 ft: +1 status to saves against magic',around:false,targetIds:[]};

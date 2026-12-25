@@ -50,6 +50,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:uWGpR5hfYS9znnxr', name: 'Scatter Swarm', target: 'creature', traits: ['manipulate', 'witch'] },
   { id: 'feats:cErltcAC7OVnIyO1', name: 'Predictable!', target: 'creature', traits: ['rogue'] },
   { id: 'feats:kqW6d3Dfk4nApd7y', name: 'Combat Reading', target: 'creature', traits: ['bard', 'secret'] },
+  // Used once the anthem has begun, so the ally who moves is one it already helps.
+  { id: 'feats:sv3ywEHaab9oZ3Nj', name: 'Courageous Advance', target: 'creature', ally: true, traits: ['auditory', 'bard', 'concentrate', 'spellshape'] },
+  { id: 'feats:KMVXUgFArcftg1jQ', name: 'Masquerade of Seasons Stance', target: 'self', traits: ['bard', 'rogue', 'stance', 'swashbuckler'] },
   { id: 'feats:kYccIlNIDYFlJdSf', name: 'Thousand Visions', target: 'self', traits: ['cursebound', 'oracle', 'prediction'], cost: 0 },
   // Marshal (#1132)
   { id: 'feats:bvOsJNeI0ewvQsFa', name: 'Inspiring Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
