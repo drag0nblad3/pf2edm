@@ -45,7 +45,7 @@ import {wildernessSpotterInitiative,unnaturalWildernessInitiative,lowLevelSkillS
 import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import { encounterEnemySpawns, spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import {settleOpeningDemoralize} from '../integration/openingDemoralize';
-import { resolveChampionCause } from '../progression/champion';
+import { archetypeChampionCause, ownsArchetypeChampionsReaction, resolveChampionCause } from '../progression/champion';
 import {expectedDiehardAcquisitions,deathThreshold} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
@@ -395,7 +395,7 @@ export function initializeEncounterWithExploration(
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
       hasNimbleDodge: pc.hasNimbleDodge,
-      hasChampionsReaction: pc.hasChampionsReaction,
+      hasChampionsReaction: pc.hasChampionsReaction || ownsArchetypeChampionsReaction(pc),
       hasBattleMedicine: pc.hasBattleMedicine,
       hasGangUp: pc.hasGangUp,
       hasCatFall: pc.hasCatFall,
@@ -422,7 +422,9 @@ export function initializeEncounterWithExploration(
       playerAttributes:{...pc.attributes},playerSpecials:encounterPlayerSpecials(pc),playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,...(pc.source==='builder'?{nativeArchetypeSpeedBaseline:true as const}:{}),quickTemperAvailable,
       languages: pc.languages,
       championBlessing: pc.source==='builder'&&pc.className==='Champion'&&pc.level>=3?pc.championBlessing:undefined,
-      championCause: pc.hasChampionsReaction ? resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) : undefined,
+      championCause: (pc.hasChampionsReaction || ownsArchetypeChampionsReaction(pc))
+        ? (resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) ?? archetypeChampionCause(pc))
+        : undefined,
       sneakAttackDice: pc.sneakAttackDice,
       sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,

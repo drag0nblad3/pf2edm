@@ -40,6 +40,18 @@ export function championCauseGrant(subclass: string): string[] {
   const cause = championCauseFromLabel(subclass);
   return cause ? [CHAMPION_REACTIONS[cause]] : [];
 }
+export const CHAMPION_DEDICATION_ID = 'feats:0YjetnLVIUz9zQt5';
+export const CHAMPIONS_REACTION_ARCHETYPE_ID = 'feats:7wk6yVM3OJdc4LEU';
+export function ownsArchetypeChampionsReaction(pc: Pick<CharacterSheet, 'level' | 'feats'>): boolean {
+  return pc.level >= 6
+    && pc.feats.some((f) => f.publishedFeatSourceId === CHAMPIONS_REACTION_ARCHETYPE_ID || normalize(f.name) === "champion's reaction")
+    && pc.feats.some((f) => f.publishedFeatSourceId === CHAMPION_DEDICATION_ID || normalize(f.name) === 'champion dedication');
+}
+export function archetypeChampionCause(pc: Pick<CharacterSheet, 'feats'>): ChampionCause | undefined {
+  const ded = pc.feats.find((f) => f.publishedFeatSourceId === CHAMPION_DEDICATION_ID || normalize(f.name) === 'champion dedication');
+  if (!ded?.extra) return undefined;
+  return championCauseFromLabel(ded.extra.split('·')[0].trim().replace(/^cause:\s*/i, ''));
+}
 export function supportedAllyChampionReaction(cause: string | undefined): boolean {
   return cause === 'justice' || cause === 'redemption' || cause === 'liberation' || cause === 'grandeur';
 }

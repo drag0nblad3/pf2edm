@@ -206,4 +206,48 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   for (const [steps, from] of [[[punch, punch], state], [[trip], state], [[{ targetId: 'foe', weaponId: 'sword' }, trip], state], [[trip, punch], [{ ...monk, flourishUsed: true }, target]], [[trip, punch], [{ ...monk, className: 'Fighter', feats: [flurry] }, target]],
     [[trip, punch], [monk, { ...target, x: 8 }]], [[{ targetId: 'foe', maneuver: 'basic:disarm' }, punch], state]] as [FlurryStep[], Combatant[]][]) assert.ok(!go(steps, 15, from).done, JSON.stringify(steps) + from[0].feats?.map((f) => f.name));
 }
-console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap and Black Powder Boost in play');
+// Skirmish Strike (L6 Ranger/Rogue): either Step then Strike, or Strike then Step.
+{
+  const stepFirst = row('Skirmish Strike (Step, then Strike)'), strikeFirst = row('Skirmish Strike (Strike, then Step)');
+  const ranger = hero('Ranger', 'Skirmish Strike (Step, then Strike)', { level: 6, feats: [{ id: stepFirst.id, publishedFeatSourceId: stepFirst.id, name: 'Skirmish Strike', category: 'Class', level: 6, summary: '', ruleStatus: 'resolved' } as ImportedFeat] });
+  const farFoe = foe({ x: 3, y: 2 }), stateA = [ranger, farFoe];
+  const stepStrike: MoveActivitySelection = { actorId: 'hero', actionId: stepFirst.id, move: 'step', path: route(stateA, 'step', '2,2'), strike: { targetId: 'foe', weaponId: 'sword' } };
+  const doneA = play(stateA, stepStrike);
+  assert.deepEqual([doneA.hero.x, doneA.hero.actionsRemaining, doneA.hero.attacksThisTurn, doneA.hero.flourishUsed], [2, 2, 1, true]);
+  assert.ok(doneA.foe.currentHp < 40, 'Step then Strike lands');
+  denied([{ ...ranger, flourishUsed: true }, farFoe], stepStrike);
+  denied([{ ...ranger, feats: [] }, farFoe], stepStrike);
+  // Strike, then Step: Strike from starting square before Stepping out of reach.
+  const nearFoe = foe({ x: 2, y: 2 }), stateB = [ranger, nearFoe];
+  const strikeStep: MoveActivitySelection = { actorId: 'hero', actionId: strikeFirst.id, move: 'step', path: route(stateB, 'step', '0,2'), strike: { targetId: 'foe', weaponId: 'sword' } };
+  assert.ok(moveActivityStrikes(stateB, { ...strikeStep, strike: undefined }, g).some((s) => s.weaponId === 'sword' && s.targetId === 'foe'), 'Strike is evaluated from the starting square');
+  const doneB = play(stateB, strikeStep);
+  assert.deepEqual([doneB.hero.x, doneB.hero.actionsRemaining, doneB.hero.attacksThisTurn, doneB.hero.flourishUsed], [0, 2, 1, true]);
+  assert.ok(doneB.foe.currentHp < 40, 'Strike then Step lands before stepping away');
+}
+// Rallying Charge (Marshal, L6): Stride + melee Strike; on a damaging hit, allies within 60 ft who saw it gain Cha mod temp HP until start of next turn.
+{
+  const rally = row('Rallying Charge (Marshal)');
+  const marshal = hero('Thaumaturge', 'Rallying Charge (Marshal)', {
+    level: 6,
+    playerAttributes: { str: 3, dex: 2, con: 2, int: 1, wis: 1, cha: 4 },
+    feats: [{ id: rally.id, publishedFeatSourceId: rally.id, name: rally.name, category: 'Archetype', level: 6, summary: '', ruleStatus: 'resolved' } as ImportedFeat],
+    weapons: [weapon({}), weapon({ id: 'bow', name: 'Shortbow', isRanged: true, rangeIncrementFt: 60 })],
+  });
+  const watcher = { ...hero('Cleric', 'Flying Kick'), id: 'ally1', name: 'Cleric', x: 5, y: 2, feats: [], tempHp: 0 } as Combatant;
+  const blinded = { ...watcher, id: 'ally2', name: 'Blinded Ally', x: 5, y: 3, conditions: [{ name: 'Blinded' as const }] } as Combatant;
+  const target = foe({ x: 4, y: 2 });
+  const state = [marshal, watcher, blinded, target];
+  const charge: MoveActivitySelection = { actorId: 'hero', actionId: rally.id, move: 'stride', path: route(state, 'stride', '3,2'), strike: { targetId: 'foe', weaponId: 'sword' } };
+  const hit = play(state, charge, 18);
+  assert.deepEqual([hit.hero.x, hit.hero.actionsRemaining, hit.hero.tempHp], [3, 1, 0], 'marshal moves, spends 2 actions, does not gain own temp HP');
+  const rallied = hit.state.find((c) => c.id === 'ally1')!;
+  assert.equal(rallied.tempHp, 4, 'ally who saw the hit gains Cha mod temp HP');
+  assert.equal(rallied.temporaryHpSource, rally.id);
+  assert.deepEqual(rallied.temporaryHpTurnDuration, { kind: 'turns', actorId: 'hero', boundary: 'start', remaining: 1 });
+  assert.equal(hit.state.find((c) => c.id === 'ally2')!.tempHp, 0, 'blinded ally did not see the hit');
+  const miss = play(state, charge, 1);
+  assert.equal(miss.state.find((c) => c.id === 'ally1')!.tempHp, 0, 'no temp HP on a miss');
+  denied(state, { ...charge, strike: { targetId: 'foe', weaponId: 'bow' } });
+}
+console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap, Black Powder Boost, Skirmish Strike and Rallying Charge in play');
