@@ -48,6 +48,7 @@ import {itemSpellAttack,itemSpellDC} from './itemSpellStatistics';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
 import {resolveSpellDC,spellAttackAC} from './spellChecks';
 import {nativePrimitiveConditionCounteract,CONDITION_COUNTERACT_CHANGE,type NativeConditionCounteractReview} from './nativePrimitiveConditionCounteract';
+import {JINXED_ATTACK,applyJinxedAttack} from './jinxedAttack';
 import {VESSEL_DEFENSE,applyVesselDefense} from './vesselDefenses';
 import {settleSpiritShieldDamage,applySpiritShieldDamage,SPIRIT_SHIELD_DAMAGE} from './spiritShieldRetaliation';
 import {championDevotionStatistic} from '../progression/champion';
@@ -395,6 +396,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){
    case HELD_ITEM_VULNERABILITY_DAMAGE:return applyHeldItemAttackChange(state,change,g).state;
+   case JINXED_ATTACK:return applyJinxedAttack(state,change,g.turnOwnerId);
    case VESSEL_DEFENSE:return applyVesselDefense(state,change,g);
    case SPIRIT_SHIELD_DAMAGE:return applySpiritShieldDamage(state,change,g);
    case SUSTAINED_REPEAT_CHANGE:return applySustainedRepeat(state,change,row);

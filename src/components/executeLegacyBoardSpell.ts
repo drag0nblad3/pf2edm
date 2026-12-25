@@ -1,3 +1,5 @@
+import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
+import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
 import type {BoardChoiceSquare} from './useTacticalBoardPresentationState';
 import {channelersStanceDamageBonus,channelersStanceHealingBonus} from '../lib/rules/integration/classFeatsL4NonCoreCasters';
 import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
@@ -698,7 +700,8 @@ export function executeLegacyBoardSpell(ports:Ports,
           return;
         }
       }
-      const firstNat = sure?Math.max(rollD20(),rollD20()):rollD20();
+      const jinxed=!!attackMisfortune(activeCombatant);
+      const firstNat = sure===jinxed?rollD20():(sure?Math.max:Math.min)(rollD20(),rollD20());
       const spellCaster = activeCombatant;
       const spellTarget = primaryTarget;
       const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true, spell:true });
@@ -786,7 +789,12 @@ export function executeLegacyBoardSpell(ports:Ports,
         });
       }
       };
-      if (sure) finishSpellAttack(firstNat);
+      if(jinxed){
+        const harm=sure?undefined:jinxedAttackChange(spell.id+':jinxed:'+Date.now(),spellCaster,attackOf(firstNat).degree,sides=>Math.floor(Math.random()*sides)+1);
+        setCombatants(prev=>{const spent=prev.map(c=>c.id===spellCaster.id?spendAttackMisfortune(c):c);return harm?applyJinxedAttack(spent,harm,spellCaster.id):spent;});
+        if(harm)pushLog({actorName:spellCaster.name,side:'pc',action:harm.source.name,detail:jinxedAttackLine(spellCaster,harm)});
+      }
+      if (sure||jinxed) finishSpellAttack(firstNat);
       else runChecksWithHeroPoints([{ pc: spellCaster, label: `${spell.name} spell attack vs ${spellTarget.name}`, dc: ac, nat: firstNat, totalOf: (n) => attackOf(n).rollTotal, degreeOf: (n) => attackOf(n).degree, apply: finishSpellAttack }]);
       return;
     }

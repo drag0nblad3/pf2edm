@@ -103,6 +103,7 @@ export type ConditionName =
   | 'Crossbow Crack Shot'
   | 'Fake Out'
   | 'Set-Up Strike'
+  | 'Jinxed Attack'
   | "Slayer's Strike"
   | 'Distracting Pratfall'
   | 'Unsteadying Strike'
@@ -429,6 +430,8 @@ export interface ConditionInstance {
   holdModifiers?: readonly import('../../lib/rules/integration/heldDamageDefinitions').HoldModifierGrant[];
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
+  /** Its next attack roll is rolled twice for the lower result, and hurts it on a failure. */
+  attackMisfortune?: import('../../lib/rules/combat/attackMisfortune').AttackMisfortune;
   /** Helps the next attack against this creature by someone other than `sourceId`, which spends it. */
   nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;alliesOf?:import('./combatant').Combatant['side'];/** Helps only `sourceId` and whoever is this close to it. */withinFt?:number};
   /** Circumstance penalties to this creature's DCs against single Athletics maneuvers. */

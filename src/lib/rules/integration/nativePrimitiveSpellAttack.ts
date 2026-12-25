@@ -1,4 +1,6 @@
 import {spendEsotericWarden} from './priorityClassDefenses';
+import {attackMisfortune,spendAttackMisfortune} from '../combat/attackMisfortune';
+import {jinxedAttackChange,jinxedAttackEvent} from './jinxedAttack';
 import {spendNextAttackHelp} from '../combat/nextAttack';
 import type {Combatant,AttributeKey} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleEvent,RuleSource,StateChange} from '../core/contracts';
@@ -60,9 +62,10 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode,data.offGuard,data.defense),data,instance};
  }
  /** The settled roll, after what surrounds the target (Trickster's Mirrors) had its say. */
- function finish(state:readonly Combatant[],v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,origin:Combatant,target:Combatant,result:ReturnType<typeof settle>['result'],heroPoint:boolean,events:RuleEvent[],die:DieRoller){
+ function finish(state:readonly Combatant[],v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,origin:Combatant,target:Combatant,result:ReturnType<typeof settle>['result'],heroPoint:boolean,events:RuleEvent[],die:DieRoller,lowered=false){
+  const jinx=lowered?jinxedAttackChange(v.occurrenceId+':jinxed',origin,result.degree,die):undefined;
   const defense=defended&&settleVesselDefense(state,{id:v.occurrenceId,rootId:instance.rootId},origin.id,target.id,result.degree,defended,die,false);
-  return {status:'continue' as const,outcome:defense?.intercepted?'failure' as const:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,heroPoint,result.rollTotal),...(defense?.changes??[])],trace:[],events:[...events,...(defense?.events??[])]};
+  return {status:'continue' as const,outcome:defense?.intercepted?'failure' as const:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,heroPoint,result.rollTotal),...(defense?.changes??[]),...(jinx?[jinx]:[])],trace:[],events:[...events,...(defense?.events??[]),...(jinx?[jinxedAttackEvent(origin,jinx,instance.rootId)]:[])]};
  }
  return {contract:{fanout:'independent',maxPlanOccurrences:1,handler:{type,targetScoped:true,outcomes:degrees,
   // The final attack roll total, for a consumer comparing it with another AC (axe critical specialization).
@@ -78,16 +81,16 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    const die=dieRollerFromRandom(random),first=checkedDie(die,20);
    // Sure Strike: roll twice and use the better result. It is already a
    // fortune effect, so no Hero Point reroll is offered on top of it.
-   const sure=hasCondition(origin,'Sure Strike'),natural=sure?Math.max(first,checkedDie(die,20)):first;
+   const sure=hasCondition(origin,'Sure Strike'),jinxed=!!attackMisfortune(origin),natural=sure===jinxed?first:(sure?Math.max:Math.min)(first,checkedDie(die,20));
    // A Hero Point reroll is a fortune decision by the caster after seeing the
    // result (Player Core, Hero Points). Offer it before any change commits.
-   if(!sure&&heroPointAvailable(origin)){
+   if(!sure&&!jinxed&&heroPointAvailable(origin)){
     const {event}=settle(origin,target,authority,data,instance,v,natural,'hero');
     const choice={id:JSON.stringify([event.id,origin.id,'hero-point']),eventId:event.id,reactorId:origin.id,actionId:HERO_POINT};
     return {status:'pending',windowId:v.occurrenceId+':hero',choices:[choice],continuation:{natural},changes:[],events:[event],trace:[]};
    }
    const {result,event}=settle(origin,target,authority,data,instance,v,natural);
-   return finish(state,v,instance,origin,target,result,false,[event],die);
+   return finish(state,v,instance,origin,target,result,false,[event],die,jinxed&&!sure);
   },
   resume(state,v,continuation,decision,random){
    const {origin,target,authority,data,instance}=invoke(state,v);
@@ -124,7 +127,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   return applyCombatActionDebit(state,debit).map(a=>{
    if(a.id===change.entityId){
     if(heroPoint&&!heroPointAvailable(a))throw Error('Hero Point unavailable');
-    const used=consumeFeintAttackEffects(a,String(d.targetId),data.rangeMode==='melee');
+    const used=spendAttackMisfortune(consumeFeintAttackEffects(a,String(d.targetId),data.rangeMode==='melee'));
     return {...used,conditions:consumeWhispersOfWeakness(consumeMonsterHunterReward(removeCondition(used.conditions,'Sure Strike'),'Monster Hunter',String(d.targetId)),String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
    }
    if(a.id===d.targetId){const used=spendEsotericWarden(spendNextAttackHelp(consumeOverextendingFeint(a,change.entityId),attacker,state),change.entityId,'ac');return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
