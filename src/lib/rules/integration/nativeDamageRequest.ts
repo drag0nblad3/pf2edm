@@ -46,7 +46,7 @@ export function chooseNativeEnemyActivity(snapshot:RuleSnapshot<Combatant[]>,act
  if(actor&&dose&&actor.actionsRemaining>0&&healingDoseReadiness(actor,dose).held)return {id,actorId,actionId:USE_HEALING_CONSUMABLE,targetIds:[actorId],choices:{itemId:dose.id}};
  // Breaths, save spells and every other spell compete on one scale.
  const save=bestPublishedMonsterSave(snapshot,actorId,id,g,known),cast=bestPublishedCast(snapshot,actorId,id,g,known);
- return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??(cast&&(!save||cast.turn>=save.turn)?cast:save)?.request??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g);
+ return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??(cast&&(!save||cast.turn>=save.turn)?cast:save)?.request??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g,true);
 }
 
 /** Rebind an existing native action from authoritative owned state.

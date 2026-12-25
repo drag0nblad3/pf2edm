@@ -44,7 +44,7 @@ export const persistentAfflictionCondition=(c:ConditionInstance)=>isCarrier(c)||
 /** Whether this condition carries a poison, a disease or another affliction. */
 export const afflictionKind=(c:ConditionInstance)=>isCarrier(c)?publishedAfflictionByItem(c.affliction.sourceItemId)?.review.definition.kind:undefined;
 export const afflictionRecoveryLocked=(c:ConditionInstance)=>c.afflictionGrant?.recoveryLocked===true;
-const penalty=(op:object):Pick<ConditionInstance,'conditionSpeedPenaltyFt'|'penalizesAllSpeeds'>=>'feet' in op?{conditionSpeedPenaltyFt:-Number(op.feet),...('speeds' in op&&op.speeds==='all'?{penalizesAllSpeeds:true as const}:{})}:{};
+const penalty=(op:object):Pick<ConditionInstance,'conditionSpeedPenaltyFt'|'penalizesAllSpeeds'|'bleedRecoveryIncrease'>=>'bleedDC' in op?{bleedRecoveryIncrease:Number(op.bleedDC)}:'feet' in op?{conditionSpeedPenaltyFt:-Number(op.feet),...('speeds' in op&&op.speeds==='all'?{penalizesAllSpeeds:true as const}:{})}:{};
 const validId=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0&&s===s.trim();
 const time=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 
@@ -104,7 +104,7 @@ function groupsFor(conditions:readonly ConditionInstance[],carrier:Carrier,b:Bin
    const c=rows[0];
    if(c.name!==op.name||c.value!==value||c.sourceId!==d.definition.id||
       afflictionRecoveryLocked(c)!==e.locked||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined||c.affliction||
-      op.name==='Sickened'&&c.spellDC!==b.dc||c.conditionSpeedPenaltyFt!==penalty(op).conditionSpeedPenaltyFt||c.penalizesAllSpeeds!==penalty(op).penalizesAllSpeeds)
+      op.name==='Sickened'&&c.spellDC!==b.dc||c.conditionSpeedPenaltyFt!==penalty(op).conditionSpeedPenaltyFt||c.penalizesAllSpeeds!==penalty(op).penalizesAllSpeeds||c.bleedRecoveryIncrease!==penalty(op).bleedRecoveryIncrease)
     throw Error('Affliction grant differs from source');
   }
   if(members.length!==materialized)throw Error('Missing or duplicate affliction grants');

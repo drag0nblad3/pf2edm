@@ -9,6 +9,7 @@ import {ActionResolver} from '../core/actionResolver';
 import {equalJson} from '../core/predicates';
 import type {RuleSnapshot} from '../core/transactions';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
+import {compiledGuards} from '../imports/compiledCreatureStrikes';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -29,7 +30,7 @@ const idFor=(root:string,key:string)=>ENEMY_MODIFIER_PREFIX+JSON.stringify([root
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
 const find=(s:readonly Combatant[],id:string)=>s.find(a=>a.id===id);
 const traits=['auditory','concentrate','emotion','linguistic','mental'];
-type Binding={source:RuleSource;ability:EnemyAbility;definition:CompiledEffectDefinition;rangeFt:number};
+type Binding={source:RuleSource;ability:EnemyAbility;definition:CompiledEffectDefinition;rangeFt:number;/** Its own guard rather than an order to allies. */self?:true};
 const effectId='bestiary-effects:TjRZbd52qWPjTbNT';
 /** Lower the complete pinned action + linked effect occurrence. The action
  * text governs recipient, range and duration (the linked effect supplies
@@ -40,7 +41,16 @@ export function bindEnemyModifier(a:Combatant,id:string,g:StrikeGeometry):Bindin
  if(!placed||!root)return;
  const projection=projectEnemyTemplate(a,g.encounter,root.level);
  if(!projection)return;
+ const guard=compiledGuards.get(root.id);
  for(const row of root.abilities){
+  if(guard?.name===row.name){
+   const slug=row.slug??row.name.toLowerCase().replace(/\s+/g,'-'),rows=(list:Combatant['abilities'])=>list?.filter(x=>x.name===row.name&&x.ruleSlug===slug&&x.type==='manual'&&x.actions===1)??[];
+   if(id!==idFor(root.id,slug))continue;
+   if(row.action!=='action'||row.actions!==1||row.traits.length||rows(a.abilities).length!==1||rows(projection.effective.abilities).length!==1)return;
+   const source:RuleSource={id,kind:'creature',name:row.name,origin:root.id};
+   return {source,ability:rows(a.abilities)[0],self:true,rangeFt:0,definition:{source:{id:guard.sourceId,kind:'creature',name:row.name,origin:root.id},duration:{kind:'origin-start-or-elapsed',rounds:1,seconds:6},
+    members:[{id:guard.sourceId+'/rule:0',kind:'modifier',selectors:guard.reflex?['ac','reflex']:['ac'],type:'circumstance',value:guard.ac,predicate:{all:[]},requiresEffectTraits:false}]}};
+  }
   const key=row.slug??row.name.toLowerCase().replace(/\s+/g,'-');
   if(id!==idFor(root.id,key)||row.action!=='action'||row.actions!==1||!same([...row.traits].sort(),[...traits].sort()))continue;
   const m=/^The [\w -]+ orders their shipmates to fight without mercy\. All allied creatures of equal or lower level within (\d+) feet of the ship captain gain a \+1 status bonus to attack rolls and damage rolls until the end of the ship captain's next turn\.\s+@UUID\[Compendium\.pf2e\.bestiary-effects\.Item\.Effect: No Quarter!\]$/.exec(row.text);
@@ -53,6 +63,7 @@ export function bindEnemyModifier(a:Combatant,id:string,g:StrikeGeometry):Bindin
  }
 }
 function recipient(a:Combatant,t:Combatant,b:Binding,g:StrikeGeometry){
+ if(b.self)return a.id===t.id&&!t.defeated&&t.currentHp>0&&!t.compiledEffects?.groups.some(group=>group.sourceId===b.definition.source.id);
  return a.id!==t.id&&a.side===t.side&&!t.defeated&&t.currentHp>0&&t.level<=a.level&&!t.masterCombatantId&&!t.mountedOnId&&!t.mountedRiderId&&
   a.languages?.some(l=>t.languages?.includes(l))===true&&creatureDistanceFt(a,t)<=b.rangeFt&&!checkCreatureLine(a,t,g.tileMap).blocked&&
   !sensoryConsequences(projectCombatConditions(t),{visionOnlyPrecise:false,incomingTraits:traits}).auditoryImmune&&!explicitEffectTraitImmunities(t,traits).length&&
@@ -62,20 +73,21 @@ const targets=(s:readonly Combatant[],a:Combatant,b:Binding,g:StrikeGeometry)=>s
 function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
  const b=bindEnemyModifier(actor,request.actionId,g);
  if(!b)return;
+ const acts=b.self?[]:traits;
  const rules=new RuleRegistry(),effects=new EffectRegistry<Combatant[]>();
  const eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>{
   const a=find(state,originId),t=find(state,recipientId);
   return !!a&&!!t&&a.id===actor.id&&same(source,b.source)&&!!bindEnemyModifier(a,b.source.id,g)&&recipient(a,t,b,g);
  };
- const modifier=nativePrimitiveTimedModifier(id=>rules.action(id),eligible,{encounterId:g.encounter.id,turnOwnerId:actor.id},false,(action,effect)=>
+ const modifier=nativePrimitiveTimedModifier(id=>rules.action(id),eligible,{encounterId:g.encounter.id,turnOwnerId:actor.id,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds})},false,(action,effect)=>
   action.id===b.source.id&&effect.id===b.source.id+':apply'?{source:b.definition.source,memberId:b.definition.members[0].id}:undefined);
  const member=b.definition.members[0];
  if(member.kind!=='modifier')return;
- const def:ActionDefinition={id:b.source.id,source:b.source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:b.source.id+':actions',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:Math.max(1,request.targetIds.length)},effects:[{id:b.source.id+':apply',type:modifier.contract.handler.type,scope:'target',data:{recipient:'recipient',selectors:member.selectors,value:member.value,type:member.type,nextOriginEnd:true,effectTrait:null}}]};
+ const def:ActionDefinition={id:b.source.id,source:b.source,automation:'automated',traits:{action:acts.map(id=>({id}))},costs:[{id:b.source.id+':actions',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:Math.max(1,request.targetIds.length)},effects:[{id:b.source.id+':apply',type:modifier.contract.handler.type,scope:'target',data:{recipient:'recipient',selectors:member.selectors,value:member.value,type:member.type,...(b.self?{rounds:1}:{nextOriginEnd:true}),effectTrait:null}}]};
  rules.registerAction(def);effects.register(modifier.contract.handler);
  const issue=(state:readonly Combatant[],cost:boolean)=>{
   const a=find(state,actor.id);
-  if(!a||g.turnOwnerId!==a.id||!bindEnemyModifier(a,b.source.id,g)||combatActionRestrictions(a,{id:b.source.id,traits}).length||cost&&!planCombatActionDebit(state,a.id,1)||!request.targetIds.length||Object.keys(request.choices??{}).length||
+  if(!a||g.turnOwnerId!==a.id||!bindEnemyModifier(a,b.source.id,g)||combatActionRestrictions(a,{id:b.source.id,traits:acts}).length||cost&&!planCombatActionDebit(state,a.id,1)||!request.targetIds.length||Object.keys(request.choices??{}).length||
    !same([...request.targetIds].sort(),targets(state,a,b,g)))return 'Invalid timed modifier owner, cost or recipients';
   return nativeRegenerationIssue(state,g.encounter.id,g.regeneration);
  };
@@ -93,17 +105,18 @@ function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
   pay:()=>[{id:request.id+':debit',entityId:actor.id,type:'enemy-modifier.debit',source:b.source,data:{amount:1}}],
   onStart:(state,_prepared,_event,random)=>{
    const a=find(state,actor.id)!;
-   const disruption=actionDisruption(projectCombatConditions(a),{id:b.source.id,traits});
+   const disruption=actionDisruption(projectCombatConditions(a),{id:b.source.id,traits:acts});
    return {status:disruption&&!resolveFlatCheck(disruption.dc,dieRollerFromRandom(random)).success?'disrupted':'continue',changes:[],events:[],trace:[]};
   },resolve:()=>{throw Error('Expected registered modifier effect');}
  },COMBAT_RULESET_VERSION);
 }
-export function chooseEnemyModifier(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry):ActionRequest|undefined{
+/** `guard`: an action left over after everything else it could do. */
+export function chooseEnemyModifier(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry,guard=false):ActionRequest|undefined{
  const a=find(snapshot.state,actorId),placed=g.encounter.enemies.find(e=>e.id===a?.sourceEnemyId);
- if(!a||!placed?.compendiumId||a.actionsRemaining<1||a.attacksThisTurn!==0)return;
+ if(!a||!placed?.compendiumId||a.actionsRemaining<1||(guard?a.actionsRemaining!==1||a.attacksThisTurn===0&&a.weapons.length>0:a.attacksThisTurn!==0))return;
  for(const ab of a.abilities??[]){
   const actionId=idFor(placed.compendiumId,ab.ruleSlug??ab.name.toLowerCase().replace(/\s+/g,'-')),b=bindEnemyModifier(a,actionId,g);
-  if(!b)continue;
+  if(!b||!!b.self!==guard)continue;
   const request={id,actorId,actionId,targetIds:targets(snapshot.state,a,b,g)};
   if(request.targetIds.length&&resolverFor(a,request,g)?.availability(snapshot,request).allowed)return request;
  }
@@ -122,6 +135,11 @@ export function enemyModifierGreenlightIssues(actor:Combatant,ability:EnemyAbili
  const actionId=idFor(placed.compendiumId,ability.ruleSlug??ability.name.toLowerCase().replace(/\s+/g,'-'));
  const tileMap=new Map(),g={encounter:{...encounter,gridWidth:Math.max(16,encounter.gridWidth??0),gridHeight:Math.max(16,encounter.gridHeight??0)},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
  const b=bindEnemyModifier(actor,actionId,g);if(!b)return;
+ if(b.self){
+  const origin={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:1,attacksThisTurn:1},clock={...g,nowSeconds:0},snapshot=initialCombatantSnapshot([origin]),request=chooseEnemyModifier(snapshot,origin.id,'guard-greenlight',clock,true);
+  const run=request?.actionId===actionId?routeEnemyModifier(snapshot,request,clock,{next:()=>0.5}):undefined,after=run?.kind==='native'&&run.result.status==='completed'?run.result.snapshot.state[0]:undefined;
+  return after&&liveCompiledModifiers(after,'ac',undefined,{nowSeconds:0}).length===1&&!liveCompiledModifiers(tickLiveCompiledEffects(after,[origin.id],'start'),'ac',undefined,{nowSeconds:6}).length?[]:['Native guard did not complete or did not expire'];
+ }
  const allies:Combatant[]=[];spawnEncounterEnemies(allies,encounter,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
  const origin={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
  const ally=allies.find(c=>recipient(origin,{...c,x:3,y:1,zFt:0,conditions:[]},b,g));
