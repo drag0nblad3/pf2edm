@@ -69,7 +69,7 @@ export function invisibleUnseenFor(actor:Combatant,observer:Combatant):'hidden'|
 function unpowdered(actor:Combatant,observer:Combatant):'hidden'|'undetected'|undefined{
  const invisible=spellInvisibleState(actor);
  if(!invisible)return wispUnseenFor(actor,observer);
- if(actor.id===observer.id||actor.conditions.some(c=>c.name==='Champion Revealing Light'||c.name==='Revealing Light'))return;
+ if(actor.id===observer.id||actor.conditions.some(c=>c.name==='Champion Revealing Light'||c.name==='Revealing Light'||c.name==='Homing Beacon'))return;
  return invisible.affectedIds?.includes(observer.id)?'hidden':'undetected';
 }
 export function settleInvisibleSeek(actor:Combatant,observerId:string,degree:DegreeOfSuccess):ConditionInstance[]{

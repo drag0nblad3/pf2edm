@@ -57,10 +57,6 @@
         "note": "Authored campaign bypass option (sessions 9 and 11)."
       },
       {
-        "name": "Shape Wood",
-        "note": "Authored campaign bypass option (session 6)."
-      },
-      {
         "name": "Hallucination",
         "note": "Authored campaign bypass option (session 12)."
       },
@@ -20316,6 +20312,13 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "User-directed 2026-12-25: needs study of a place where a creature lives before a poison is crafted for it. Scenes do not model that study. No replacement."
+    },
+    {
+      "id": "spells:CXICME10TkEJxz0P",
+      "name": "Shape Wood",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-25: shapes unworked wood into a rough form of the caster's choice. Its Session 6 use (bridging the Surge Pool) was removed; Water Walk, Safe Passage and Fly still do that. No replacement."
     }
   ],
   "clauseExclusions": [

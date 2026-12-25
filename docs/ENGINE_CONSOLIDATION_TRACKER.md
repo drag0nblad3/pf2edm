@@ -151,12 +151,12 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
   - **Fixed:** a stowed scroll of a spell with several action costs (Heal, Splinter Volley) offered greyed-out costs instead of Draw.
   - **Left out, said on the cast:** a fire effect used on the sap without fire damage; plants are not recorded on the board.
 - **Checkpoint 13, wood spells sorted out (user, 2026-12-25).**
-  - **DNI:** Weave Wood (free-form creation), One with Plants, Reed Whistle and Root Reading (nothing in the campaign calls for them). **Shape Wood stays:** Session 6 names it as a way to bridge the Surge Pool.
+  - **DNI:** Weave Wood (free-form creation), One with Plants, Reed Whistle and Root Reading (nothing in the campaign calls for them), and Shape Wood (free-form creation; user, 2026-12-25). Session 6 no longer offers Shape Wood to bridge the Surge Pool; Water Walk, Safe Passage and Fly remain.
   - **Entangling Flora's slower Speed** lasts until the creature is outside the area, however it left, or the area ends (`endsOutsideArea`, `areaHolds.ts`); coming back does not bring it back. An Escape ends it with Immobilized as before.
   - **Avenging Wildwood** is a tree of `timberSentinelStock.ts` with its caster's spell DC for AC and DC – 10 to attack (`animatedTreeStrike.ts`). Its Strike comes free with the cast, that turn only, then as part of each Sustain, with the damage type chosen each time. It guards nobody, enemies cannot pass its square, nobody can stop there, and enemies can Strike it. Lapsed in soil it becomes an ordinary tree.
   - **Left out:** the tree's saves (areas do not hurt it); forced movement and teleports ignore its square; enemies the app plays do not choose to attack trees; the simulated party does not use its Strike.
   - **Reading taken:** the tree's attacks neither suffer nor raise its caster's multiple attack penalty.
-  - **Wood spells still manual, ranks 1–2:** Wall of Shrubs (cover), Helpful Wood Spirits, Shape Wood; the cantrip Bramble Bush.
+  - **Wood spells still manual, ranks 1–2:** Wall of Shrubs (cover), Helpful Wood Spirits; the cantrip Bramble Bush.
 - **Party feats still not played:** Talisman Esoterica (daily talismans), Turn Away Misfortune (nothing in play gives a character a misfortune effect yet), Paired Link; Galloping Launch, Natural Conduit.
 - **Left out:** Tumbling Lumber does not flatten difficult terrain yet.
 - **Wood kineticist next:** Command Elemental, Extended Kinesis.

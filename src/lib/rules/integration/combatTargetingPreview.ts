@@ -1,4 +1,5 @@
 import {expandedEmanation} from './spellshapes';
+import {spellReachFt} from '../combat/distortionLens';
 import {deliveryFamiliar,deliveryRoute} from './spellDelivery';
 import {primitiveSpellRow} from './primitiveSpellProfile';
 import {movementAllowanceFt} from '../combat/reachability';
@@ -95,7 +96,7 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
         if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       }
       if(delivering)return !!courier&&pendingSpellCast.deliveryId===courier.id&&!!deliveryRoute(combatants,activeCombatant,courier,c,encounter,tileMap);
-      return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
+      return validateSpellPoint(activeCombatant,c,spellReachFt(combatants,activeCombatant,c,spell,effectiveRangeFt),encounter,tileMap).ok;
     });
 
     const fixedArea=mode==='fixed'&&(spell.targetType==='emanation'||(['heal','harm'].includes(lower)&&actionCost===3))?resolveSpellArea({...spell,targetType:'emanation'},activeCombatant,undefined,spell.areaRadiusFt??(actionCost===3&&['heal','harm'].includes(lower)?30:effectiveRangeFt),encounter,tileMap):undefined;

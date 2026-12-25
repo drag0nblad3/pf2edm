@@ -50,7 +50,6 @@ export const CORE_FINISH_FEAT_SPECS = {
   // Psychic (5)
   astralTether: { id: 'feats:sM3nmDi3PHWI64SH', name: 'Astral Tether', level: 4, classes: ['psychic'] },
   homingBeacon: { id: 'feats:MU9qS0QuBdcyLkza', name: 'Homing Beacon', level: 4, classes: ['psychic'] },
-  psiStrikes: { id: 'feats:uisI6b7Ua5zSHDwj', name: 'Psi Strikes', level: 4, classes: ['psychic'] },
   thoughtformSummoning: { id: 'feats:pqVG9mRKcXg5Rsjc', name: 'Thoughtform Summoning', level: 4, classes: ['psychic'] },
   violentUnleash: { id: 'feats:N8mhYbr5xBI8jydb', name: 'Violent Unleash', level: 4, classes: ['psychic'] },
   // Witch (5)
@@ -103,20 +102,6 @@ export function farabellusFlipAcBonus(actor: Combatant): number {
   return ownsCoreFinishFeat(actor, 'farabellusFlip') && actor.reactionAvailable ? 2 : 0;
 }
 
-export function inuredToAlchemyStageReduction(actor: Combatant, degree: DegreeOfSuccess, virulent: boolean): number {
-  if (!ownsCoreFinishFeat(actor, 'inuredToAlchemy')) return 0;
-  if (degree === 'criticalSuccess') return virulent ? 2 : 3;
-  if (degree === 'success') return virulent ? 1 : 2;
-  return 0;
-}
-
-export function settleKnockSenseHit(state: readonly Combatant[], actorId: string, allyId: string): Combatant[] {
-  const actor = state.find((c) => c.id === actorId);
-  const ally = state.find((c) => c.id === allyId);
-  if (!actor || !ally || ally.side !== actor.side || !hasCondition(ally, 'Confused') || !ownsCoreFinishFeat(actor, 'knockSense')) return [...state];
-  return state.map((c) => (c.id === allyId ? { ...c, conditions: c.conditions.filter((cond) => cond.name !== 'Confused') } : c));
-}
-
 export function prayerTouchedWeaponBonus(actor: Combatant, castNonCantripDivineLastAction: boolean): { dice: '1d6'; type: 'vitality' } | undefined {
   if (!castNonCantripDivineLastAction || !ownsCoreFinishFeat(actor, 'prayerTouchedWeapon')) return undefined;
   return { dice: '1d6', type: 'vitality' };
@@ -155,12 +140,6 @@ export function peafowlStanceFreeStepEligible(actor: Combatant, hitWithMonkSword
 export function tranceOfCeleritySpeedBonusFt(actor: Combatant, curseboundValue: number): number {
   if (!ownsCoreFinishFeat(actor, 'tranceOfCelerity')) return 0;
   return curseboundValue >= 4 ? 20 : curseboundValue === 3 ? 15 : curseboundValue === 2 ? 10 : 5;
-}
-
-// --- Psychic ---
-export function psiStrikesExtraDamage(actor: Combatant, castOrUnleashedLastAction: boolean): { dice: '1d6'; type: 'force' } | undefined {
-  if (!castOrUnleashedLastAction || !ownsCoreFinishFeat(actor, 'psiStrikes')) return undefined;
-  return { dice: '1d6', type: 'force' };
 }
 
 // --- Wizard ---

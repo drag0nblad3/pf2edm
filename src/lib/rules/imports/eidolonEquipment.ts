@@ -1,7 +1,7 @@
 import {DRAGON_EIDOLON,DRAGON_BREATH,validDragonBreathChoice,dragonEidolonTradition,EIDOLON_BREATH_FREQUENCY,type DragonBreathChoice} from '../integration/eidolonBreathChoice';
 import type {CharacterSheet,CompanionProfile,Combatant} from '../../../types/pf2e';
-import {EIDOLON_PRESETS,NATIVE_EIDOLON_SOURCE_IDS,resolveNativeEidolonSubtype} from '../../pf2eCompanions';
-import {CONSTRUCT_HEART,HALLOWED_STRIKES} from '../integration/eidolonFeatures';
+import {eidolonBaseStatistics} from '../../eidolonPresets';
+import {NATIVE_EIDOLON_SOURCE_IDS,resolveNativeEidolonSubtype} from '../../pf2eCompanions';
 import {explicitRuneTier,replaceIncludedItemBonus} from './equipmentProvenance';
 
 export interface EidolonArmorAuthority {
@@ -23,13 +23,11 @@ function deriveEidolonArmor(owner:CharacterSheet,comp:CompanionProfile):EidolonA
  const included=explicitRuneTier(stamp?.includedPotency),owned=explicitRuneTier(owner.armorPotency);
  if(stamp?.version!=='native-eidolon-ac-v1'||included===undefined||owned===undefined||
     !Number.isSafeInteger(owner.level)||owner.level<1||owner.level>20)return undefined;
- const preset=EIDOLON_PRESETS.find(p=>p.subtype===comp.subtype);
- const expectedPotency=owner.level>=10?2:owner.level>=2?1:0;
- const expectedBase=preset?preset.acBase+owner.level+(owner.level>=11?4:2)+expectedPotency:undefined;
- if(included!==expectedPotency||comp.ac!==expectedBase)return undefined;
- // Native Beast and Devotion Phantom use the same trusted subtype projection.
+ const base=eidolonBaseStatistics(comp,owner.level);
+ if(included!==base?.potency||comp.ac!==base.ac)return undefined;
+ // Every type uses the same trusted subtype projection.
  // Dragon still requires its explicit breath choice before granting authority.
- const featureSourceId=owner.source==='builder'&&resolveNativeEidolonSubtype(owner.subclass??'')===comp.subtype?(comp.subtype==='Construct Eidolon'?CONSTRUCT_HEART:comp.subtype==='Angel Eidolon'?HALLOWED_STRIKES:comp.subtype==='Dragon Eidolon'?(validDragonBreathChoice(comp.dragonBreathChoice)&&owner.spellcasters.filter(s=>s.castingSource==='class'&&s.tradition===dragonEidolonTradition(comp.dragonBreathChoice)&&s.castingType==='spontaneous').length===1?DRAGON_EIDOLON:undefined):NATIVE_EIDOLON_SOURCE_IDS[comp.subtype]):undefined;
+ const featureSourceId=owner.source==='builder'&&resolveNativeEidolonSubtype(owner.subclass??'')===comp.subtype?(comp.subtype==='Dragon Eidolon'?(validDragonBreathChoice(comp.dragonBreathChoice)&&owner.spellcasters.filter(s=>s.castingSource==='class'&&s.tradition===dragonEidolonTradition(comp.dragonBreathChoice)&&s.castingType==='spontaneous').length===1?DRAGON_EIDOLON:undefined):NATIVE_EIDOLON_SOURCE_IDS[comp.subtype]):undefined;
  return {characterId:owner.id,companionId:comp.id,baseAc:comp.ac,includedPotency:included,ownedPotency:owned,ac:replaceIncludedItemBonus(comp.ac,included,owned),...(featureSourceId?{featureSourceId}:{}),...(featureSourceId===DRAGON_EIDOLON?{dragonBreathChoice:{...comp.dragonBreathChoice!}}:{})};
 }
 
@@ -87,10 +85,7 @@ export function sharedEidolonResilient(owner:CharacterSheet,comp:CompanionProfil
     !Number.isSafeInteger(owner.level)||owner.level<1||owner.level>20||
     owner.passiveSaveBase!=='pathbuilder-resilient-v1')return undefined;
  const tier=explicitRuneTier(owner.armorResilient);
- const preset=EIDOLON_PRESETS.find(p=>p.subtype===comp.subtype);
- if(tier===undefined||!preset)return undefined;
- const def=owner.level+(owner.level>=11?4:2);
- if(comp.saves.fortitude!==preset.conMod+def||comp.saves.reflex!==preset.dexMod+def||
-    comp.saves.will!==preset.wisMod+def)return undefined;
+ const base=eidolonBaseStatistics(comp,owner.level);
+ if(tier===undefined||!base||comp.saves.fortitude!==base.saves.fortitude||comp.saves.reflex!==base.saves.reflex||comp.saves.will!==base.saves.will)return undefined;
  return tier;
 }

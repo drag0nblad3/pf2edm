@@ -1,3 +1,4 @@
+import type {PsychicPsycheState} from '../integration/psychicPsyche';
 import {arcaneSensePool,arcaneSenseSpell} from './arcaneSense';
 import {dragonArcanaAccess} from './dragonArcana';
 import {restrictedFocusExcluded} from '../integration/desperatePrayer';
@@ -12,7 +13,9 @@ import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import { extraSlotOf,extraSlotSpent } from './extraSlotCasting';
 import {witchHex} from '../integration/witchPatrons';
-import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
+import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpFeats, psiAmpSpell } from './psychicCantrips';
+import {energyShifts} from './energyConservation';
+import {shiftSpellEnergy} from './spellEnergy';
 import { fontChoiceShapeValid,fontSlotSpellAllowed } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
@@ -57,6 +60,10 @@ export interface CastOption {
   extraSlotSource?: string;
   isSignature?: boolean;
   psiAmp?: boolean;
+  /** The feat whose amp replaces the cantrip's own. */
+  ampFeat?: string;
+  /** Mental Balm: the cast also soothes a creature the player picks. */
+  balm?: true;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
   scrollItemId?: string;
@@ -73,6 +80,7 @@ export interface CasterLike extends ScrollHands {
   className?: string;
   subclass?: string;
   playerSubclass?: string;
+  psychicPsyche?: PsychicPsycheState;
   playerSpecials?: string[];
   wizardThesis?: CharacterSheet['wizardThesis'];
   feats?:ImportedFeat[];
@@ -97,13 +105,14 @@ export function focusPointsAvailableForSpell(pc:CasterLike,spell:SpellEntry):num
  return Math.max(0,total-(pc.daily?.graveFocusRestricted&&!(pc.className==='Necromancer'&&isGraveSpell(spell)&&pc.focusSpells?.some(s=>s.isFocus&&!s.isCantrip&&s.publishedSpellSourceId===spell.publishedSpellSourceId))?1:0)-(restrictedFocusExcluded(pc.daily,spell)?1:0));
 }
 /** One for each sustained spell whose attack the caster can repeat. */
-function sustainedRepeatOptions(pc:CasterLike):CastOption[]{
+function sustainedRepeatOptions(pc:CasterLike,offered:readonly CastOption[]):CastOption[]{
  return (pc.conditions??[]).flatMap(c=>{
   const r=c.repeatCast,sc=r&&pc.spellcasters?.[r.casterIndex];
-  if(!r||!sc||!c.applicationId)return [];
-  const spell=resolveSpellEntry(c.name,r.rank,r.tradition,pc.level);
+  if(!r||!sc||!c.applicationId||r.targetId!==undefined&&c.sustainClock?.remainingEnds!==1)return [];
+  // A psychic's amp is no published spell of its own: read it as the psychic casts it.
+  const spell=offered.find(o=>o.psiAmp&&o.spell.publishedSpellSourceId===r.sourceId)?.spell??resolveSpellEntry(c.name,r.rank,r.tradition,pc.level);
   if(spell.publishedSpellSourceId!==r.sourceId)return [];
-  return [{key:'repeat:'+c.applicationId,kind:'repeat' as const,casterIndex:r.casterIndex,spell:{...spell,id:spell.id+'-repeat',actions:1 as const,sustainedRepeat:{applicationId:c.applicationId,choice:r.choice}},ranks:[],defaultRank:r.rank,remaining:Infinity,usable:true}];
+  return [{key:'repeat:'+c.applicationId,kind:'repeat' as const,casterIndex:r.casterIndex,spell:{...spell,id:spell.id+'-repeat',actions:1 as const,sustainedRepeat:{applicationId:c.applicationId,...(r.targetId===undefined?{choice:r.choice}:{})}},ranks:[],defaultRank:r.rank,remaining:Infinity,usable:true}];
  });
 }
 /** Shared identity of the existing caster-local daily expenditure counter. */
@@ -174,6 +183,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       if(psi&&isPsychicMainCaster(pc,sc)){
         const fp=Math.max(0,(pc.focusPointsCurrent??0)-(pc.daily?.graveFocusRestricted?1:0)-(pc.daily?.restrictedFocus?1:0));
         out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
+        for(const amp of psiAmpFeats(pc,refreshed,pc.level))out.push({key:`c${ci}-${sp.id}:amp-${amp.key}`,kind:'cantrip',casterIndex:ci,spell:amp.spell,ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true,ampFeat:amp.label,...(amp.balm?{balm:true as const}:{})});
       }
     }
 
@@ -272,6 +282,12 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     }
   });
 
+  // Conservation of Energy: one row for each way the spell may go now.
+  for(const option of out.splice(0)){
+    const sc=option.casterIndex>=0?pc.spellcasters?.[option.casterIndex]:undefined,shifts=sc&&energyShifts(pc,sc,option.spell);
+    out.push(...(shifts?shifts.map(to=>({...option,key:option.key+':'+to,spell:shiftSpellEnergy(option.spell,to)})):[option]));
+  }
+
   out.push(...staffCastOptions(pc));
 
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
@@ -293,7 +309,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
-  return [...out,...scrollCastOptions(pc),...wandCastOptions(pc),...itemActivationCastOptions(pc),...sustainedRepeatOptions(pc)];
+  return [...out,...scrollCastOptions(pc),...wandCastOptions(pc),...itemActivationCastOptions(pc),...sustainedRepeatOptions(pc,out)];
 }
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */

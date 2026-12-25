@@ -50,6 +50,13 @@ export const sourceContracts={
     !exact(i.contact,['entry','rank'])||typeof i.contact.entry!=='string'||!i.contact.entry.startsWith('spells:')||!pos(i.contact.rank)||i.contact.rank>10)return issue('Expected a spell area placed by its cast, with its entry and finite duration');
    return {scope:'action',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority','original-save-dc']};
   }
+  // Warped space: it stretches or shortens ranged attacks, and its amp fixes it in place.
+  if(i.lens!==undefined){
+   const l=i.lens;
+   if(!exact(i,['anchor','difficult','duration','lens'])||i.anchor!=='cast-area'||i.difficult!==false||!exact(l,['ft'],['fixed'])||!pos(l.ft)||l.ft%5||l.fixed!==undefined&&l.fixed!==true||
+    !exact(clock,['value','unit'],['sustained'])||clock.unit!=='round'||clock.value!==10||(clock.sustained===true)===(l.fixed===true))return issue('Expected a lens placed by its cast, Sustained or fixed in place');
+   return {scope:'action',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority']};
+  }
   const next=exact(clock,['boundary','owner','turn'])&&['start','end'].includes(clock.boundary)&&['origin','recipient'].includes(clock.owner)&&clock.turn==='next'&&(i.anchor==='target-space'||clock.owner==='origin');
   const rounds=exact(clock,['value','unit'])&&clock.unit==='round'&&pos(clock.value)&&clock.value<=600;
   // A sustained cast area (Animated Assault): its only trigger is the caster's Sustain, capped at the spell's rounds.
@@ -127,6 +134,9 @@ export const sourceContracts={
   return declaration('frequency',i,['frequency-policy','owned-use-history','clock-authority']);
  },
  'condition.lodged-projectile':i=>exact(i,['recipient','degree','trigger','removal'])&&i.recipient==='recipient'&&['success','criticalSuccess'].includes(i.degree)&&i.trigger==='recipient-next-turn-end'&&i.removal==='paid-interact'?{scope:'target',operation:'condition.lodged-projectile',data:i,requires:['owning-application','cast-rank','recipient-turn-boundary','interact-recovery','shared-area-damage'],requiresGate:true}:issue('Expected reviewed hit-gated lodged projectile'),
+ 'effect.forbidden-action':i=>exact(i,['recipient','action','dice'])&&i.recipient==='recipient'&&['strike','stride','cast-a-spell'].includes(i.action)&&pos(i.dice)&&i.dice<=20?{scope:'target',operation:'effect.forbidden-action',data:i,requires:['owning-application','original-spell-dc','recipient-turn-boundary']}:issue('Expected one forbidden action and its damage dice'),
+ 'movement.granted-reaction':i=>exact(i,['recipient'])&&i.recipient==='recipient'?{scope:'target',operation:'movement.granted-reaction',data:i,requires:['recipient-reaction','safe-ground-movement','player-destination']}:issue('Expected a recipient reaction to Step or Stride'),
+ 'maneuver.outcome':i=>exact(i,['recipient','maneuver','degree'])&&i.recipient==='recipient'&&['trip','shove','disarm'].includes(i.maneuver)&&['success','criticalSuccess','criticalFailure'].includes(i.degree)?{scope:'target',operation:'maneuver.outcome',data:i,requires:['owning-application','condition-ownership'],requiresGate:true}:issue('Expected one graded maneuver outcome'),
  'affliction.expose':i=>exact(i,['recipient','affliction','degree'])&&i.recipient==='recipient'&&typeof i.affliction==='string'&&/^spells:[A-Za-z0-9]+$/.test(i.affliction)&&['criticalFailure','failure','criticalSuccess'].includes(i.degree)?{scope:'target',operation:'affliction.expose',data:i,requires:['owning-application','original-spell-dc','affliction-authority','clock-authority'],requiresGate:true}:issue('Expected the owning spell affliction and its save result'),
  'condition.impalement':i=>exact(i,['recipient','degree','grounding','duration'])&&i.recipient==='recipient'&&['success','criticalSuccess'].includes(i.degree)&&i.grounding==='board-at-hit'&&exact(i.duration,['value','unit'])&&i.duration.value===10&&i.duration.unit==='round'?{scope:'target',operation:'condition.impalement',data:i,requires:['owning-application','original-spell-dc','cast-rank','grounding-authority','escape-recovery'],requiresGate:true}:issue('Expected reviewed hit-gated impalement'),
  'condition.apply':i=>{
