@@ -209,7 +209,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   }
   let target:Combatant|undefined,snapshot,request;
   for(const [x,y] of spots){
-   target={...probeTarget(origin,x,false),y,saves:{fortitude:save,reflex:save,will:save,...(exposure?{[exposure.save]:exposure.dc+DEGREE_SHIFT.failure}:{})},immunities:[],resistances:[],weaknesses:[],...(d.held?{conditions:grip}:{})} as unknown as Combatant;
+   target={...probeTarget(origin,x,false),y,saves:{fortitude:save,reflex:save,will:save,...(exposure?{[exposure.save]:exposure.dc+DEGREE_SHIFT.failure}:{})},immunities:[],resistances:[],weaknesses:[],...(d.held?{conditions:grip}:{}),...(d.drowns?{aquaticBreathing:'air',playerAttributes:{str:0,dex:0,con:1,int:0,wis:0,cha:0}}:{})} as unknown as Combatant;
    snapshot=initialCombatantSnapshot([origin,target,...(kin?[kin]:[])]);
    request=[...publishedMonsterSaveCandidates(snapshot,origin.id,'ability-greenlight:'+degree,g)].find(candidate=>candidate.actionId===id&&!candidate.choices?.deliveryWeaponId);
    if(request?.actionId===id)break;
