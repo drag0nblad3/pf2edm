@@ -2,7 +2,7 @@ import type {Combatant,ConditionInstance,SpellEntry} from '../../../types/pf2e';
 import type {EffectInvocation,EffectRegistry} from '../core/effectRegistry';
 import type {StateChange,Json,RuleIssue,RuleSource} from '../core/contracts';
 import {battleFormCast,battleFormIssue,enterBattleForm,type BattleFormCast} from './battleForms';
-import {isBattleFormSpell} from './battleFormState';
+import {castsBattleForm,isBattleFormSpell} from './battleFormState';
 import type {SizeGeometry} from '../combat/sizeEffects';
 import {equalJson} from '../core/predicates';
 import {settleCombatConditionGrants} from './combatConditionGrants';
@@ -38,7 +38,7 @@ export function hasSelfConditionSpellSource(spell:SpellEntry):boolean{
  * Hardness 5 (+5 per two ranks), until the caster's next turn starts.
  * The reaction/cooldown owner is magicShieldBlock.ts. */
 export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,companionId?:string,recipientId?:string,shape?:{choice?:string;casterIndex?:number;geometry:SizeGeometry}):SelfConditionSpellBinding|undefined{
- if(isBattleFormSpell(spell)){
+ if(castsBattleForm(spell,shape?.choice)){
   const cast=shape&&!companionId&&battleFormCast(spell,actor,effectiveSpellRank(spell,actor.level),shape.choice,shape.casterIndex);
   return cast?{source:cast.source,condition:cast.condition,prohibited:[],form:{cast,geometry:shape.geometry}}:undefined;
  }

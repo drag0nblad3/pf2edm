@@ -196,7 +196,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const source={id:d.id,kind,name:d.name,...(d.publication?.remaster===undefined?{}:{edition:d.publication.remaster?'remaster' as const:'legacy' as const})};
  const cut=(match:RegExpExecArray)=>{html=html.replace(match[0],()=>'');};
 
- const benefit=d.type==='spell'?borrowedForms(d,source,override,clauses.get(d.id)??[],spellNamed)??(override?.native?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):formSpell(d,spellEffects.filter(e=>e.system.rules?.some((r:{key?:unknown})=>r.key==='BattleForm')),source,override,clauses.get(d.id)??[])??auraSpell(d,source,override,clauses.get(d.id)??[],spellEffects)??(linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[],spellEffects)):undefined;
+ const benefit=d.type==='spell'?borrowedForms(d,source,override,clauses.get(d.id)??[],spellNamed)??(override?.native?linkedSpell(d,linked,source,override,clauses.get(d.id)??[],spellNamed):formSpell(d,spellEffects.filter(e=>e.system.rules?.some((r:{key?:unknown})=>r.key==='BattleForm')),source,override,clauses.get(d.id)??[])??auraSpell(d,source,override,clauses.get(d.id)??[],spellEffects)??(linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[],spellEffects)):undefined;
  if(benefit)return {...base,...benefit};
  // A wand or scroll: its owner casts the spell in it, which owns every cost but the item's own use.
  const held=!root&&!override&&!clauses.has(d.id)?readInscription(d):undefined;
@@ -509,8 +509,18 @@ function linkedDose(d:SourceDoc,effect:SourceDoc,text:string):{effects:EffectDef
  const read=linkedGrants(d,effect,text);
  return 'refused' in read||read.grants.some(g=>g.kind==='temporary-hp')?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:read.grants}}],unplayed:[]};
 }
+/** Battle forms of other spells that a spell offers instead of its own benefit, each from a rank on; and the text without them. */
+function besideForms(d:SourceDoc,spellNamed:(name:string)=>SourceDoc|undefined):{d:SourceDoc;forms?:EffectDefinition}{
+ const borrows:{from:string;rank:number;only:string}[]=[],lasts=/^(?:sustained up to )?(\d+) minutes?$/.exec(String(d.system.duration?.value));
+ const value=String(d.system.description?.value).replace(/<strong>Heightened \((\d+)\w\w\)<\/strong> You can choose to take on the (\w+)(?: elemental)? battle form from @UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\](?:\{[^}]*\})? instead of [^.]+, heightened to the same level as this vessel spell\. When you do, this spell loses the morph trait and gains the polymorph trait\./g,(_,rank:string,only:string,name:string)=>{
+  const lender=spellNamed(name);if(!lender||!lasts)throw Error('No spell lends its forms: '+name);
+  borrows.push({from:lender.id,rank:Number(rank),only});return '';
+ });
+ return borrows.length?{d:{...d,system:{...d.system,description:{...d.system.description,value}}},forms:{id:d.id+'/form',type:'spell.battle-form',data:{seconds:Number(lasts![1])*60,...(d.system.duration.sustained?{sustained:true}:{}),forms:[],borrows}}}:{d};
+}
 /** A spell that only gives its target what its linked effect grants. */
-function linkedSpell(d:SourceDoc,linked:SourceDoc|undefined,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+function linkedSpell(d:SourceDoc,linked:SourceDoc|undefined,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],spellNamed?:(name:string)=>SourceDoc|undefined):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+ const beside=override?.native&&spellNamed?besideForms(d,spellNamed):{d};d=beside.d;
  // A linked effect no reviewed difference names is not about the running spell.
  const native=override?.native,effect=native?linked&&override.printed?withoutForms(linked):{...d,system:{rules:[]}}:linked;
  if(!effect)return;
@@ -532,7 +542,7 @@ function linkedSpell(d:SourceDoc,linked:SourceDoc|undefined,source:RuleSource,ov
   unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...reviewed].map(c=>notPlayed+c)],
   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
    costs:[{id:d.id+'/cost',resource:'actions',amount:cost}],target:read.data.target!=='creature'?{min:0,max:0,kind:String(read.data.target)}:{min:1,max:read.data.count==='actions'?3:Number(read.data.count??1),kind:'creature'},
-   effects:[{id:d.id+'/benefit',type:'spell.timed-benefit',data:read.data}]}]};
+   effects:[{id:d.id+'/benefit',type:'spell.timed-benefit',data:read.data},...(beside.forms?[beside.forms]:[])]}]};
 }
 /** A spell that turns its caster into a battle form. Its linked effects hold the
  * forms; the printed text settles every number. */
