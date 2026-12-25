@@ -50,6 +50,7 @@ import {
   STEEL_YOURSELF_ID,
   SNAP_OUT_OF_IT_MARSHAL_ID,
   PUSH_BACK_THE_DEAD_ID,
+  marshalAuraRadiusFt,
   resolveMarshalStance,
   resolveSteelYourself,
   resolveSnapOutOfItMarshal,
@@ -874,6 +875,42 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const check = resolveFlatCheck(10, r.roll);
       r.note({ detail: `Flat check ${check.natural} vs DC 10 to stop the bleeding`, degree: check.success ? 'success' : 'failure', targetId: target!.id });
       return check.success ? patch(healed.state, target!.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => k !== bleed))) : healed.state;
+    },
+  },
+  // Stretching Reach (L5 Minotaur stance): two-handed melee weapons without reach gain 10-foot reach.
+  'feats:1yXmi6vKae6J1A0L': {
+    run(r) {
+      owned(r, 'Ancestry');
+      r.note({ detail: 'Two-handed melee weapons without reach gain a reach of 10 feet while in this stance' });
+      return enterFeatStance(r);
+    },
+  },
+  // Energized Font (L5 Gnome, 1/day): regain 1 Focus Point up to focusPointsMax.
+  'feats:NBDwiz1NDioc2eMP': {
+    run(r) {
+      owned(r, 'Ancestry');
+      need(timedActionReady(r.actor, r.spec.id, abilityClock(r), 86400), `${r.spec.name} is already used today`);
+      const max = r.actor.focusPointsMax ?? 0, cur = r.actor.focusPointsCurrent ?? 0;
+      need(max > 0, 'Focus pool required');
+      need(cur < max, 'Focus Points are already full');
+      r.note({ detail: `Regains 1 Focus Point (${cur + 1}/${max})` });
+      return spendOnce(r, patch(r.state, r.actor.id, (c) => ({ ...c, focusPointsCurrent: Math.min(max, cur + 1) })), 86400);
+    },
+  },
+  // Cadence Call (L6 Marshal, 1/min, flourish): allies in marshal's aura become Quickened (Stride only) until end of their next turn.
+  'feats:a9zzu4kb7vstq0HQ': {
+    run(r) {
+      once(r, 60);
+      need(!r.actor.flourishUsed, 'Flourish already used this turn');
+      const radius = marshalAuraRadiusFt(r.actor);
+      const allies = r.state.filter((c) => c.id !== r.actor.id && c.side === r.actor.side && !c.defeated && !c.mergedFamiliar && creatureDistanceFt(r.actor, c) <= radius && !checkCreatureLine(r.actor, c, r.g.tileMap).blocked);
+      need(allies.length > 0, "No allies in your marshal's aura");
+      let next = spendOnce(r, patch(r.state, r.actor.id, (c) => ({ ...c, flourishUsed: true })), 60);
+      for (const ally of allies) {
+        next = settleCombatConditionGrants(next, ally.id, [{ name: 'Quickened', extraActions: ['basic:stride'], durationRounds: 1, expiresAt: 'end', expiresOnId: ally.id, sourceId: r.actor.id, applicationId: r.spec.id }]);
+      }
+      r.note({ detail: `${allies.map((a) => a.name).join(', ')} quickened (Stride only) until end of next turn` });
+      return next;
     },
   },
 });
