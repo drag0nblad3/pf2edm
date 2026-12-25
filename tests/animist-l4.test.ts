@@ -6,7 +6,7 @@ import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {primitiveCastChoices,requiresPrimitiveDirectionChoice} from '../src/lib/compendium/primitiveSpellDisplay';
 import {buildCastOptions} from '../src/lib/spellcasting';
-import {animistApparitions} from '../src/lib/animistApparitions';
+import {animistApparitions,attuneApparitions,collectAttunements} from '../src/lib/animistApparitions';
 import {CIRCLE_OF_SPIRITS,RELINQUISH_CONTROL,ownsPracticeFeat,relinquishedControl} from '../src/lib/animistPractices';
 import {dispatchCombatAction,initialCombatantSnapshot,previewBasicAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
@@ -26,7 +26,7 @@ import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {withSpellshape} from '../src/lib/rules/integration/compiledSpellRequests';
 import type {SpellshapeChoice} from '../src/lib/rules/integration/spellshapes';
-import type {CombatEncounterData,Combatant,ImportedFeat} from '../src/types/pf2e';
+import type {CharacterSheet,CombatEncounterData,Combatant,ImportedFeat} from '../src/types/pf2e';
 
 // Animist practices, feats and vessel spells, played from builder sheets.
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name.toLowerCase()==='wolf')!;
@@ -244,5 +244,39 @@ const move=(b:Board,state:Combatant[],mode:'stride'|'step'|'leap',x:number,y:num
  for(const [primary,name] of [['Witness to Ancient Battles','Embodiment of Battle'],['Crafter in the Vault','Traveling Workshop']] as const){
   const b=vessel(primary),state=cast(b,b.state,name,b.caster.id,1);assert.ok(state,name);assert.ok(sustain(b,fresh(b,roundOn(b,state!))),name+' goes on');
  }
+}
+
+// Daily preparations: other apparitions bring their Lores, spells and vessel spell, and yesterday's leave.
+{
+ const start=setup('Seer').sheet,[stone,groves]=start.animistApparitions!,ocean=apparition('Lurker in Devouring Dark'),battles=apparition('Witness to Ancient Battles');
+ const sheet:CharacterSheet={...start,lores:[...start.lores,{name:'Ocean Lore',modifier:6,profRank:2}]};
+ const lore=(pc:CharacterSheet,name:string)=>pc.lores.find(l=>l.name===name),pool=(pc:CharacterSheet)=>pc.spellcasters.find(s=>s.name==='Apparition (Divine)')!;
+ assert.ok(lore(sheet,'Volcano Lore'));assert.ok(sheet.apparitionLores!.includes('Volcano Lore'));
+ const {pool:spells,...change}=attuneApparitions(sheet,{animistAttuned:[groves,ocean],animistPrimaryId:ocean})!,next:CharacterSheet={...sheet,...change};
+ assert.deepEqual(next.animistApparitions,[ocean,groves]);
+ assert.ok(!lore(next,'Volcano Lore')&&lore(next,'Sailing Lore')&&lore(next,'Farming Lore'));
+ assert.equal(next.lores.filter(l=>l.name==='Ocean Lore').length,1,'a Lore of their own stays theirs');assert.ok(!next.apparitionLores!.includes('Ocean Lore'));
+ assert.equal(lore(next,'Farming Lore')!.modifier,lore(sheet,'Farming Lore')!.modifier);
+ assert.ok(spells.spells.some(s=>s.name==='Acid Grip')&&!spells.spells.some(s=>s.name==='Ignition')&&spells.spells.some(s=>s.name==='Tangle Vine'));
+ assert.deepEqual(spells.slotsMax,pool(sheet).slotsMax);
+ assert.deepEqual(next.focusSpells.map(s=>s.name),['Devouring Dark Form']);
+ // Back again: nothing of the other day is left over.
+ const back={...next,spellcasters:next.spellcasters.map(s=>s.name===spells.name?spells:s)},{pool:_,...again}=attuneApparitions(back,{animistAttuned:[stone,groves]})!;
+ assert.deepEqual([...again.lores!].map(l=>l.name).sort(),sheet.lores.map(l=>l.name).sort());
+ for(const ids of [[stone],[stone,stone],[stone,'nobody'],[stone,groves,ocean]])assert.equal(attuneApparitions(sheet,{animistAttuned:ids}),undefined);
+ assert.equal(attuneApparitions(sheet,{animistAttuned:[stone,groves],animistPrimaryId:ocean}),undefined);
+ // An older sheet, from before borrowed Lores were recorded.
+ const {apparitionLores:__,...older}=start;
+ assert.ok(!attuneApparitions(older as CharacterSheet,{animistAttuned:[ocean,battles]})!.lores!.some(l=>l.name==='Volcano Lore'));
+ // Relinquish Control keeps the apparition it was learned with.
+ const medium=setup('Medium').sheet,[first,second]=medium.animistApparitions!;
+ assert.equal(attuneApparitions(medium,{animistAttuned:[first,ocean]}),undefined,'the player names it first');
+ const bound={...medium,...attuneApparitions(medium,{animistAttuned:[first,ocean],boundApparitionId:first})};
+ assert.equal(bound.boundApparitionId,first);
+ assert.equal(attuneApparitions(bound,{animistAttuned:[second,ocean]}),undefined);assert.ok(attuneApparitions(bound,{animistAttuned:[first,second],animistPrimaryId:second}));
+ assert.equal(attuneApparitions(bound,{animistAttuned:[ocean,second],boundApparitionId:ocean}),undefined,'it cannot be named again');
+ // One invalid character stops the whole save; unchanged ones are left alone.
+ assert.equal(collectAttunements([sheet],{[sheet.id]:{animistAttuned:[stone,stone]}}),undefined);
+ assert.equal(collectAttunements([sheet],{[sheet.id]:{animistPrimaryId:stone}})!.size,0);
 }
 console.log('Animist through level 4: practices, class feats and vessel spells played');
