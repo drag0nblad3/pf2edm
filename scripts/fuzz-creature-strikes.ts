@@ -344,6 +344,59 @@ export function checkInterposeEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
  }
  return {...none(),trials,accepted,gaps:failures.length||['besidetrue','in the waytrue','declinedtrue'].every(x=>seen.has(x))?[]:['not every case was exercised'],failures};
 }
+/** Call to Action, Battle Cry: who hears the call, and what it gives them. */
+export const publishedRally=(d:SourceDoc)=>{const s=textOf(d);return {value:Number(/a \+(\d) status bonus to attack/.exec(s)?.[1]),feet:Number(/allies within (?:@Template\[emanation\|distance:)?(\d+)/.exec(s)?.[1]),kin:/all ([a-z]+)(?:-member)? allies/.exec(s)?.[1]};};
+export function checkRallyEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedRally(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe,encounter}=board(root),failures:string[]=[],seen=new Set<string>(),guild=expect.kin==='guild';
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['kin','stranger','too far','alone','second call','attacked already'][trial%6],label=entry.sourceId+' #'+trial+' '+way+': ';
+  try{
+   const helper={...instantiateCreature({compendiumId:root,id:'helper',spawnX:20,spawnY:15}),...(guild&&way!=='stranger'?{guild:'trial'}:{})},fight={...encounter,enemies:[{...encounter.enemies[0],...(guild?{guild:'trial'}:{})},helper]} as CombatEncounterData;
+   const leader={...brute,actionsRemaining:3,attacksThisTurn:way==='attacked already'?1:0,conditions:[]} as Combatant,friend={...initializeCombatants([],fight,[]).find(c=>c.sourceEnemyId==='helper')!,x:15+(way==='too far'?expect.feet/5+footprintWidth(brute):4),y:15,zFt:0,...(way==='stranger'?{traits:['human']}:{})} as Combatant;
+   const g={...(geometry().strike as object),encounter:fight} as never,people=way==='alone'?[leader,foe(0,20)]:[leader,friend,foe(0,20)],start=initialCombatantSnapshot(people),chosen=chooseEnemyModifier(start,leader.id,'call-'+trial,g),on=way==='kin'||way==='second call';
+   if(!!chosen!==on)throw Error(chosen?'was chosen':'was not chosen');
+   if(!chosen){seen.add(way);accepted++;continue;}
+   const run=routeNativeDamageRequest(start,chosen,g,random)?.route;
+   if(run?.kind!=='native'||run.result.status!=='completed')throw Error('did not settle');
+   const state=run.result.snapshot.state,at=(id:string)=>state.find(c=>c.id===id)!,gives=(c:Combatant,what:string,from=606)=>liveCompiledModifiers(c,what,undefined,{nowSeconds:from}).filter(m=>m.type==='status').reduce((n,m)=>n+m.value,0);
+   for(const id of [leader.id,friend.id])for(const what of ['attack','damage'])if(gives(at(id),what)!==expect.value)throw Error(id+' has '+gives(at(id),what)+' to '+what);
+   if(gives(at('foe-0'),'attack')||at(leader.id).actionsRemaining!==2)throw Error('helped a foe or cost '+(3-at(leader.id).actionsRemaining));
+   for(const id of [leader.id,friend.id])if(gives(tickLiveCompiledEffects(at(id),[leader.id],'start'),'attack')||gives(tickLiveCompiledEffects(at(id),[friend.id],'start'),'attack')!==expect.value)throw Error('it does not end as the leader’s next turn starts');
+   if(way==='second call'&&chooseEnemyModifier(initialCombatantSnapshot(state),leader.id,'again',g))throw Error('was chosen again while it lasts');
+   seen.add(way);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===6?[]:['not every case was exercised'],failures};
+}
+/** Sworn Duty: a bonus to weapon attacks and damage on its guild's business. */
+export const publishedDuty=(d:SourceDoc)=>{const s=textOf(d),m=/additional (\d)d(\d+) damage/.exec(s);return {bonus:Number(/\+(\d) circumstance bonus to weapon attack/.exec(s)?.[1]),count:Number(m?.[1]),sides:Number(m?.[2])};};
+export function checkDutyEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedDuty(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe,encounter}=board(root),failures:string[]=[],seen=new Set<string>(),armed=brute.weapons.find(w=>!w.isRanged&&!w.traits.includes('unarmed')),fist=brute.weapons.find(w=>w.traits.includes('unarmed'));
+ if(!armed||!fist)return {...none(),gaps:['no weapon and fist to compare']};
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['on duty','off duty','fist'][trial%3],share=[.5,.6,.7][Math.floor(random.next()*3)],weapon=way==='fist'?fist:armed,label=entry.sourceId+' #'+trial+' '+way+': ';
+  try{
+   const strike=(duty:boolean)=>{const fight={...encounter,enemies:[{...encounter.enemies[0],...(duty?{guildBusiness:true}:{})}]},g=geometry() as unknown as {strike:object};
+    return dispatchCombatAction(initialCombatantSnapshot([{...brute,actionsRemaining:3,attacksThisTurn:0},foe(0,24)]),strikeRequest('duty-'+duty,brute.id,'foe-0',weapon.id),0,{...g,encounter:fight,strike:{...g.strike,encounter:fight}} as never,{next:()=>share});};
+   const run=strike(way!=='off duty'),plain=strike(false);
+   if(!settled(run)||!settled(plain))throw Error('was refused: '+refusal(run));
+   const roll=(r:Run)=>r.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.before'&&e.data.kind==='attack')!.data.bonus as number,lost=(r:Run)=>5000-r.snapshot.state.find(c=>c.id==='foe-0')!.currentHp,degree=(r:Run)=>r.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')!.data.degree;
+   const on=way==='on duty';
+   if(roll(run)-roll(plain)!==(on?expect.bonus:0))throw Error('attack rose by '+(roll(run)-roll(plain)));
+   if(degree(run)!==degree(plain))throw Error('the comparison changed degree');
+   const want=on?expect.count*(Math.floor(share*expect.sides)+1)*(degree(run)==='criticalSuccess'?2:/ailure/.test(String(degree(run)))?0:1):0;
+   if(lost(run)-lost(plain)!==want)throw Error('dealt '+(lost(run)-lost(plain))+' more, published '+want);
+   seen.add(way);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===3?[]:['not every case was exercised'],failures};
+}
 /** Biomineralize: a basic save for whoever lands a critical hit with a short weapon. */
 export const publishedRecoil=(d:SourceDoc)=>{const s=textOf(d),m=/dealing @Damage\[(\d+)d(\d+)\[(\w+)\]\]/.exec(s),c=/@Check\[(\w+)\|dc:(\d+)\|basic/.exec(s),p=/@Damage\[([\dd]+)\[persistent,(\w+)\]\] damage on a critical failure/.exec(s);return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3],save:String(c?.[1]),dc:Number(c?.[2]),bleed:p?p[1]+' '+p[2]:undefined,types:/deals (\w+) or (\w+) damage/.exec(s)?.slice(1)};};
 export function checkRecoilEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48,expect=publishedRecoil(doc)):ReactionResult{
