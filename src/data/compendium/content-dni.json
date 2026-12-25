@@ -57,10 +57,6 @@
         "note": "Authored campaign bypass option (sessions 9 and 11)."
       },
       {
-        "name": "Shape Wood",
-        "note": "Authored campaign bypass option (session 6)."
-      },
-      {
         "name": "Hallucination",
         "note": "Authored campaign bypass option (session 12)."
       },
@@ -20302,6 +20298,13 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "User-directed 2026-12-25: senses unnoticed creatures and old tracks. Placed encounters begin with every creature known, and tracking is not a modeled scene. Seek plays without it. No replacement."
+    },
+    {
+      "id": "spells:CXICME10TkEJxz0P",
+      "name": "Shape Wood",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-25: shapes unworked wood into a rough form of the caster's choice. Its Session 6 use (bridging the Surge Pool) was removed; Water Walk, Safe Passage and Fly still do that. No replacement."
     }
   ],
   "clauseExclusions": [

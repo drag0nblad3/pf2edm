@@ -73,9 +73,9 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s6-wreck-rig-magic',
           exclusiveGroup: 's6-wreck-salvage',
-          label: 'Bridge the Surge Pool with Shape Wood, Water Walk, Safe Passage, or Fly',
-          description: 'Reshape the broken oak spar into a solid footbridge or carry the rescue line straight across the razor-coral surge.',
-          utilitySpell: { names: ['Shape Wood', 'Water Walk', 'Safe Passage', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
+          label: 'Bridge the Surge Pool with Water Walk, Safe Passage, or Fly',
+          description: 'Carry the rescue line straight across the razor-coral surge by magic.',
+          utilitySpell: { names: ['Water Walk', 'Safe Passage', 'Fly'], minRank: 2, maxTargets: 4, minutes: 10 },
           setFlagOnSuccess: 's6_wreck_rigged',
           outcomes: {
             success:
