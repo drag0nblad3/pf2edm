@@ -2,21 +2,24 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: 8f75cb30dd6d43277d97adb9909d5c955569259a
+Input revision: ac67b409979c2ad85a96a0212a239caee4cc8a4a
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 43 | 0 |
-| changed | 62 | 0 |
-| failed | 1 | 0 |
+| baseline-pass-needs-case | 42 | 0 |
+| changed | 50 | 0 |
+| failed | 4 | 0 |
 | never | 84 | 684 |
-| scoped-pass-needs-case | 20 | 0 |
-| stale | 3229 | 314 |
+| scoped-pass-needs-case | 18 | 0 |
+| stale | 3225 | 314 |
 
-Pending direct changes: 62
+Pending direct changes: 50
 
 ## Current failures and source-review blockers
-- feat:ambush awareness: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:communal crafting: Error: Unsafe test path tests/campaign-crafting.cases.ts
+- feat:recognize spell: Error: Unsafe test path tests/monster-rules.innate-save-spells.cases.ts
+- feat:refined motion in darkness: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:scar-thick skin: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.
