@@ -162,7 +162,7 @@ export function projectOwnedPsiCantrip(spell:SpellEntry,hit:CompendiumSpell,rank
  // Its save waits for the creature to try the forbidden action.
  if(isForbiddenThought(row.sourceId))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:row.rangeFt,saveType:undefined,damageFormula:undefined,damageType:undefined,damageComponents:undefined};
  // A plain benefit has no table to show; its program states all of it.
- if(!row.area&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':['ally','creature'].includes(row.target)?'singleAlly':'singleEnemy',rangeFt:row.rangeFt};
+ if(!row.area&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':['ally','creature'].includes(row.target)?'singleAlly':'singleEnemy',rangeFt:row.rangeFt,...(row.target==='creature'?{anyCreature:true as const}:{})};
  const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);
  return projected!==spell&&!projected.manualOnly?projected:undefined;
 }

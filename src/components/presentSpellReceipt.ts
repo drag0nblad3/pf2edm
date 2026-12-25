@@ -1,5 +1,6 @@
 import {SELF_CONDITION_CHANGE} from '../lib/rules/integration/selfConditionSpell';
 import {SPELLSHAPE_RIDER} from '../lib/rules/integration/spellshapeRiders';
+import {NATIVE_MANEUVER_CHANGE} from '../lib/rules/integration/nativePrimitiveManeuver';
 import {SEND_ITEM_CHANGE,FLANKING_ILLUSION_CHANGE,MAGIC_SENSE_CHANGE,COMMUNICATE_CHANGE} from '../lib/rules/integration/nativePsychicLeaves';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess,FloatingText} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
@@ -24,11 +25,13 @@ function psychicWords(receipt:RuleSnapshot<Combatant[]>['receipts'][number],acto
  const skill=receipt.events.find(e=>e.type==='check.after'&&e.data.kind==='skill'),placed=receipt.changes.some(c=>c.type===FLANKING_ILLUSION_CHANGE);
  const sense=receipt.changes.find(c=>c.type===MAGIC_SENSE_CHANGE),found=(sense?.data.found??[]) as {id:string;magic:string[]}[],bonus=Number(sense?.data.saveBonus??0);
  const missed=skill&&(skill.data.degree==='failure'||skill.data.degree==='criticalFailure');
- return [...(placed?['an illusion ready to flank for one melee attack']:[]),
+ // What a maneuver left behind, on its target or in the caster's magical hand.
+ const left=receipt.changes.filter(c=>c.type===NATIVE_MANEUVER_CHANGE).flatMap(c=>actors.flatMap(a=>a.conditions.filter(k=>k.applicationId===c.id.slice(0,-':maneuver'.length)).map(k=>a.id===c.entityId?k.name:k.note??k.name)));
+ return [...left,...(placed?['an illusion ready to flank for one melee attack']:[]),
   ...(skill?['Create a Diversion '+Number(skill.data.total)+' vs DC '+Number(skill.data.dc)+': '+(missed?(target?.name??'the target')+' disbelieves the figment':'the caster is Hidden from '+(target?.name??'the target'))]:[]),
   ...(sense?[found.length?'magic found: '+found.map(f=>(actors.find(a=>a.id===f.id)?.name??'a creature')+' ('+f.magic.map(m=>MAGIC[m]).join(' and ')+')').join(', ')+(bonus?'; +'+bonus+' to saves against their magic for '+Number(sense.data.rounds)+' rounds':''):'no magic found on enemies within 30 feet']:[]),
   ...(receipt.changes.some(c=>c.type===COMMUNICATE_CHANGE)?['the message arrives']:[]),
-  ...(receipt.changes.some(c=>c.type===SEND_ITEM_CHANGE)?['the object arrives']:[])];
+  ...receipt.changes.filter(c=>c.type===SEND_ITEM_CHANGE).map(c=>{const name=actors.flatMap(a=>a.carriedItems??[]).find(i=>i.id===c.data.itemId)?.name??'the object';return name+' arrives';})];
 }
 /** Presentation consumes committed receipts only. It never settles or pays for a cast. */
 export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor:Combatant,actors:Combatant[],ports:SpellReceiptPorts):boolean{

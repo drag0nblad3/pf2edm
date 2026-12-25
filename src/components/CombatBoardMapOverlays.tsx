@@ -60,7 +60,7 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
               {/* Pending Hero Point Reroll */}
               {mapPresentation.showFortune && pendingHeroReroll && (
                 <div className="pointer-events-auto w-full max-w-[460px] rounded-lg bg-[#1D1810]/95 backdrop-blur-md border border-[#D4A24C]/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl">
-                  <div className="text-xs text-[#F3F4F6] min-w-0 flex-1">
+                  <div className="text-xs text-[#F3F4F6] flex-1 basis-52">
                     <strong className="text-[#E5B85C]">{pendingHeroReroll.guidance?'Reaction:':'Fortune choice:'}</strong> {pendingHeroReroll.pcName}{pendingHeroReroll.guidance==='secret'
                       ?` failed a secret check (${pendingHeroReroll.label}).`
                       :` rolled ${pendingHeroReroll.previousTotal} (d20=${pendingHeroReroll.previousNat}) on ${pendingHeroReroll.label} and failed (DC ${pendingHeroReroll.dc}).`}{' '}

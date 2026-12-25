@@ -261,7 +261,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       spell.targetType !== 'aoeLine' &&
       spell.targetType !== 'aoeCone' &&
       (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
-    const cands = combatants.filter((c) => !c.mergedFamiliar&&!c.defeated && (isAlly ? (c.side==='enemy')===(activeCombatant.side==='enemy') : (c.side==='enemy')!==(activeCombatant.side==='enemy')));
+    const cands = combatants.filter((c) => !c.mergedFamiliar&&!c.defeated && (spell.anyCreature ? true : isAlly ? (c.side==='enemy')===(activeCombatant.side==='enemy') : (c.side==='enemy')!==(activeCombatant.side==='enemy')));
     if (cands.length > 0) {
       focusActionAndReturn(
         [{ x: activeCombatant.x, y: activeCombatant.y }, ...cands.slice(0, 3).map((c) => ({ x: c.x, y: c.y }))],
