@@ -72,6 +72,11 @@ let braked=0;
  assert.deepEqual([spit.damageDice,spit.damageComponents],[0,[{formula:'2d8',type:'bleed',category:'persistent'}]]);
  const stuck={...b.me,speedFt:0,alternateSpeeds:undefined} as Combatant,d=b.decide([b.foe('prey',14,10)],stuck);
  assert.deepEqual([d.type,d.weapon?.name],['strike','Larval Spit']);
+ // Closing in, it spits once at whoever has no larva yet, and then walks on.
+ const near=b.foe('near',14,10),first=b.decide([near]);
+ assert.deepEqual([first.type,first.weapon?.name],['strike','Larval Spit']);
+ assert.equal(b.decide([{...near,conditions:[{name:'Attached Larva',sourceId:b.me.id,applicationId:'one',escapeBound:true,spellDC:21}]}]).type,'move');
+ assert.equal(b.decide([b.foe('beside',11,10)]).weapon?.name,'Tentacle');
 }
 { // Blade Brake answers a push that a hit brings, once the Strike is over.
  for(const root of ['pathfinder-monster-core:0rm0UDbXvwg4sSxQ','pathfinder-monster-core:V4rVnbjJbcOIdC4Z']){

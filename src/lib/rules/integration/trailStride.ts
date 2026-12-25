@@ -7,7 +7,8 @@ import {createActivity} from '../resolution/activities.mjs';
 import {ownedEnemyPlacement} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {compiledTrails,trailFormulas,type Trail} from '../imports/compiledCreatureStrikes';
-import {creatureDistanceFt,footprintCells,tileKey,withinCreatureReach} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey,withinCreatureReach} from '../combat/gridGeometry';
 import {computeReachableCells} from '../combat/reachability';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
@@ -102,7 +103,7 @@ export function createTrailStrideHandler(g:GroundGeometry|undefined,mutate:Mutat
  * that leaves the most fire beside its foes. */
 export function chooseTrailStride(actor:Combatant,state:readonly Combatant[],foes:readonly Combatant[],g:GroundGeometry|undefined):{x:number;y:number}|undefined{
  if(!g?.strike||actor.actionsRemaining<3||actor.attacksThisTurn||!owned(actor,g))return;
- const reach=Math.max(0,...actor.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(actor,w))),near=(x:number,y:number)=>foes.some(f=>withinCreatureReach({...actor,x,y},f,reach));
+ const reach=Math.max(0,...actor.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(actor,w))),near=(x:number,y:number)=>foes.some(f=>withinCreatureReach({...actor,x,y,zFt:getTileElevationFt(x,y,g.tileMap)},f,reach)&&!checkCreatureLine({...actor,x,y,zFt:getTileElevationFt(x,y,g.tileMap)},f,g.tileMap).blocked);
  if(!reach||near(actor.x,actor.y))return;
  const cells=[...computeReachableCells(actor,g.encounter,g.tileMap,[...state],'stride').keys()].map(k=>k.split(',').map(Number) as [number,number]).filter(([x,y])=>near(x,y))
   .sort((a,b)=>creatureDistanceFt(actor,{...actor,x:b[0],y:b[1]})-creatureDistanceFt(actor,{...actor,x:a[0],y:a[1]})).slice(0,12);
