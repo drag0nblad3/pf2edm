@@ -59,8 +59,15 @@ const conditionsIn=(text:string,rounds?:number)=>Object.fromEntries(names.flatMa
 /** Feet moved, away from the creature or (negative) toward it. */
 const movedIn=(text:string)=>{const m=/\b(push|pull)ed (?:back )?(\d+) feet/.exec(text);return m?Number(m[2])*(m[1]==='push'?1:-1):undefined;};
 /** What the document's own markup says. */
+/** A breath printed once for each tradition: Foundry's own default, in one sentence. */
+function chosenTradition(doc:SourceDoc):string{
+ const all=String(doc.system.description?.value),pick=(doc.system.rules as {key?:unknown;selection?:unknown}[]|undefined)?.find(r=>r.key==='RollOption')?.selection;
+ if(!all.includes('is linked to one of the traditions of magic')||typeof pick!=='string')return all;
+ const row=all.slice(all.toLowerCase().indexOf('<strong>'+pick+'</strong>')).split('</li>')[0],grab=(k:string)=>new RegExp('@'+k+'\\[(?:[^\\[\\]]|\\[[^\\]]*\\])*\\]').exec(row)![0];
+ return '<p>Each creature in a '+grab('Template')+' takes '+grab('Damage')+' damage ('+grab('Check')+' save).</p>'+all.split('</p>').find(l=>l.includes("can't use"))+'</p>';
+}
 export function publishedSave(doc:SourceDoc):PublishedSave{
- const html=String(doc.system.description?.value).replace(/@UUID\[[^\]]*\.([A-Za-z-]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name);
+ const html=chosenTradition(doc).replace(/@UUID\[[^\]]*\.([A-Za-z-]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name);
  // Without the check's own tags, which repeat condition names.
  const words=(raw:string)=>raw.replace(/@Check\[[^\]]*\]/g,'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
  const text=html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');

@@ -1,3 +1,5 @@
+import {hasReviewedMonsterDamageDefense} from './rules/imports/monsterDamageDefenses';
+import {archivedResistances} from './rules/imports/archivedResistances';
 import {ownedRuleDefenses} from './rules/imports/ownedDefenseRules';
 import {affixedTalismanWeaknesses} from './rules/effects/compiledTalismans';
 import {coatingResistances} from './rules/effects/compiledCoatings';
@@ -31,6 +33,12 @@ export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealin
 }
 
 export const defenseSelector=(type:string)=>type==='all'?'all-damage':type;
+/** What a published creature's stat block states with exceptions, unless its
+ * encounter took it away or a reviewed row already plays it. */
+function publishedResistances(target:Defenses){
+ const root=target.monsterSaveRoot;
+ return target.side!=='enemy'||!root||root.actorId!==target.id||root.resistanceSuppressed||hasReviewedMonsterDamageDefense(root.parentId)?[]:archivedResistances(root.parentId);
+}
 /** Shared packet-stage defense candidates, before attack/effect-specific
  * modifiers supplied by the event owner. Same-type grants are alternatives. */
 export function projectPacketDefenses(target:Defenses,clock?:CompiledEffectClockContext){
@@ -54,7 +62,7 @@ export function projectPacketDefenses(target:Defenses,clock?:CompiledEffectClock
  const voidResistance=archetypeVoidResistance(target);
  const resistances=strongest([...(target.resistances??[]),...ownedResistances,...wornEquipmentResistances(target).filter(r=>!suppressed.includes(r.type)),...armorPropertyResistances(target.wornArmorPropertyRunes).filter(r=>!suppressed.includes(r.type)),...(voidResistance&&!suppressed.includes('void')?[{type:'void',value:voidResistance}]:[]),...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...[...timedConsumableResistances(target.conditions??[]),...coatingResistances(target.conditions)].filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
 
- const materialResistances=[...(timed.materialResistances??[]),...ruled.materialResistances,...(target.battleForm?.materialResistances??[])].filter(r=>!suppressed.includes(r.type));
+ const materialResistances=[...(timed.materialResistances??[]),...ruled.materialResistances,...(target.battleForm?.materialResistances??[]),...publishedResistances(target)].filter(r=>!suppressed.includes(r.type));
  return {immunities,weaknesses,resistances,...(materialResistances.length?{materialResistances}:{})};
 }
 
@@ -62,5 +70,5 @@ export function projectPacketDefenses(target:Defenses,clock?:CompiledEffectClock
 /** Material-exception defenses stay separate from unconditional typed grants.
  * Unknown provenance does not establish that the incoming damage qualifies. */
 export function packetMaterialResistanceCandidates(projected:ReturnType<typeof projectPacketDefenses>,knownMaterials:boolean){
- return knownMaterials?(projected.materialResistances??[]).map((r,i)=>({id:'compiled:material-resistance:'+i,label:r.type+' (except '+r.exceptMaterials.join(', ')+')',value:r.value,require:[r.type],except:r.exceptMaterials.map(m=>'material:'+m)})):[];
+ return (projected.materialResistances??[]).filter(r=>knownMaterials||r.exceptMaterials.every(physicalDamage)).map((r,i)=>({id:'compiled:material-resistance:'+i,label:r.type+' (except '+r.exceptMaterials.join(', ')+')',value:r.value,require:[r.type],except:r.exceptMaterials.map(m=>physicalDamage(m)?m:'material:'+m)}));
 }

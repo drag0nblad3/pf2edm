@@ -129,7 +129,9 @@ export function reviewedSwimTurn(state:readonly Combatant[],actor:Combatant,turn
  return !!owner&&!owner.defeated&&actor.commandedThisTurn===true&&isOwnedConstructInnovation(state,owner,actor);
 }
 export function waterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boolean{
- return occupiedSquareKeys(actor).every(k=>{const t=tiles.get(k);return t?.terrain==='water'&&(t.elevationFt??0)===(actor.zFt??0);})&&getTileElevationFt(actor.x,actor.y,tiles)===(actor.zFt??0);
+ const cells=occupiedSquareKeys(actor);
+ // A creature inside another has no square of its own, so it is not in the water either.
+ return cells.length>0&&cells.every(k=>{const t=tiles.get(k);return t?.terrain==='water'&&(t.elevationFt??0)===(actor.zFt??0);})&&getTileElevationFt(actor.x,actor.y,tiles)===(actor.zFt??0);
 }
 
 /** Players can Swim in ordinary water without an acquired swim Speed.

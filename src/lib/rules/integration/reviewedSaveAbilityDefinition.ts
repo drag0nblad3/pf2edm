@@ -22,6 +22,8 @@ export interface ReviewedSaveAbility {
  fingerprint:string;
  creatureId:string;
  nativeAbility:EnemyAbility;
+ /** Traits it has through a choice its text leaves open; its printed line lacks them. */
+ gains?:readonly string[];
  /** Exact authored occurrence, bound from the live encounter, not a request. */
  authoredIndex?:number;
  review:'complete';
@@ -84,7 +86,7 @@ const recipientLimits=['livingOnly','groundedOnly','sharesSpace'] as const;
 export const LENT_ACTIVITY='item:lent-activity:';
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedDoseConsumption={sourceId:string;applicationId:string;expiresAtSeconds:number};
-export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player';/** Its damage meets a weakness to silver. */countsAsSilver?:true;consumeDose?:OwnedDoseConsumption;/** The held item that this use spends. */consumeItem?:{itemId:string;sourceId:string};impulseJunction?:'fire'|'earth'|'wood'|'metal';metalJunctionType?:MetalJunctionType;/** A creature that fails is pushed out of the area by the shortest way. */clearsArea?:true};
+export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'|'gains'>&{owner:'player';/** Its damage meets a weakness to silver. */countsAsSilver?:true;consumeDose?:OwnedDoseConsumption;/** The held item that this use spends. */consumeItem?:{itemId:string;sourceId:string};impulseJunction?:'fire'|'earth'|'wood'|'metal';metalJunctionType?:MetalJunctionType;/** A creature that fails is pushed out of the area by the shortest way. */clearsArea?:true};
 export type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
 export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility & {nativeAbility:EnemyAbility & {type:'spell';spell:SpellEntry}}=>'nativeAbility' in d&&!!d.nativeAbility&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
 /** Creature abilities may push or pull; of the player's, only Tidal Hands does. */
@@ -109,7 +111,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
  const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'drowns')?['drowns']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'exposure')?['exposure']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','leaves','costOf','toKin','onlyAgainst','escapeDC'].filter(k=>Object.hasOwn(raw,k))];
- if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...['consumeDose','consumeItem','countsAsSilver'].filter(k=>Object.hasOwn(raw,k)),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[]),...(Object.hasOwn(raw,'clearsArea')?['clearsArea']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
+ if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...['consumeDose','consumeItem','countsAsSilver'].filter(k=>Object.hasOwn(raw,k)),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[]),...(Object.hasOwn(raw,'clearsArea')?['clearsArea']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'gains')?['gains']:[]),...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose||d.consumeItem||d.id.startsWith(LENT_ACTIVITY)?d.source.kind!=='item'||d.id.startsWith(LENT_ACTIVITY)&&d.id!==LENT_ACTIVITY+d.source.origin:d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
  if(Object.hasOwn(raw,'costOf')&&(isOwnedSaveAbility(d)||!str(d.costOf)||d.actions<2||d.id!==d.costOf+'@'+d.actions||isEnemySaveSpell(d)||d.authoredIndex!==undefined))return 'Unbound action cost';
@@ -129,7 +131,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
     (spell.isCantrip?spell.rank!==0||uses!==undefined||!d.id.startsWith('monster-save:cantrip:'):spell.rank<1||!Number.isSafeInteger(spell.rank)||(!prepared&&!d.id.startsWith('monster-save:innate:')))||
     (uses===undefined?d.frequency!=='unlimited':d.frequency==='unlimited'||d.frequency.kind!=='scope'||d.frequency.scope!=='day'||d.frequency.limit!==uses))return 'Unsupported native enemy spell policy';
  }
- if(!(isOwnedSaveAbility(d))&&d.nativeAbility.traits!==undefined&&(!Array.isArray(d.nativeAbility.traits)||!equalJson(json([...d.nativeAbility.traits].sort()),json([...d.traits].sort()))))return 'Native trait binding mismatch';
+ if(!(isOwnedSaveAbility(d))&&d.nativeAbility.traits!==undefined&&(!Array.isArray(d.nativeAbility.traits)||!equalJson(json([...d.nativeAbility.traits].sort()),json(d.traits.filter(t=>!d.gains?.includes(t)).sort()))))return 'Native trait binding mismatch';
  if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined&&(!Number.isSafeInteger(d.authoredIndex)||d.authoredIndex<0||d.frequency!=='unlimited'))return 'Invalid authored occurrence policy';
  if(!record(d.target)||!positive(d.target.rangeFt))return 'Invalid target geometry';
  if(d.target.kind==='single-hostile'){if(!exact(d.target,['kind','rangeFt']))return 'Unknown direct target fields';}

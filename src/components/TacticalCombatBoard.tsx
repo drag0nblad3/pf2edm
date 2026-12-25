@@ -6,6 +6,7 @@ import {containedById} from '../lib/rules/effects/internalContainment';
 import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
 import {openConditionResponses} from '../lib/rules/integration/conditionResponses';
 import {coverAllyRequest,coverableAllies,l4ClassFeatRequest} from '../lib/rules/integration/l4ClassFeatActions';
+import {deathBlastRequest,pendingDeathBlast} from '../lib/rules/integration/deathBlast';
 import {sustainTerrainRequest} from '../lib/rules/integration/terrainSustain';
 import {aimAreaAbility,drawFlight,heldAreaAbility,type AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
 import {activateAmmunitionRequest,chooseAmmunitionWeapon} from '../lib/rules/integration/ammunitionActivation';
@@ -382,7 +383,15 @@ function useTacticalBoardController({
   // Spell target and area previews.
   const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ programChoice:castChoiceRef.current?.programChoice,pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile]);
 
-  const handleAttemptObjective=useTacticalObjectives({encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled});
+  // What a death does to those around it comes before anything else, the end of the fight included.
+  const [failedBlasts,setFailedBlasts]=useState<readonly string[]>([]);
+  const dying=pendingDeathBlast(combatantSnapshot.state,{encounter}),blastOwner=dying&&!failedBlasts.includes(dying.id)?dying:undefined;
+  useEffect(()=>{
+    if(!blastOwner||checkpointBlocked||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||pilotBusyRef.current)return;
+    const timer=setTimeout(()=>{if(!dispatchBoardTransaction(deathBlastRequest('death-blast:'+blastOwner.id+':'+(++pilotSequence.current),blastOwner.id),boardStrikeGeometry())&&!pilotBusyRef.current)setFailedBlasts(ids=>[...ids,blastOwner.id]);},120);
+    return ()=>clearTimeout(timer);
+  },[blastOwner?.id,combatantSnapshot,resolverPending,pendingReaction,pendingHeroReroll,battleOutcome,checkpointBlocked]);
+  const handleAttemptObjective=useTacticalObjectives({unsettled:!!blastOwner,encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled});
 
   const reachableCells = useMemo(() => buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId:moveAssurance?.mode==='quick_jump'?moveAssurance.actorId:undefined,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round) }), [activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, moveAssurance,trustedStartSeconds,round]);
 
@@ -952,18 +961,18 @@ function useTacticalBoardController({
    */
   useEffect(() => {
     if (checkpointBlocked || battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
-    if (!turnOwner || !turnOwner.defeated) return;
+    if (!turnOwner || !turnOwner.defeated || blastOwner) return;
     const timer = setTimeout(() => {
       handleEndTurn();
     }, 350);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turnOwner?.id, turnOwner?.defeated, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending]);
+  }, [turnOwner?.id, turnOwner?.defeated, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending,blastOwner?.id]);
 
   /**
    * Automated Enemy AI Turn Step
    */
-  useEffect(() => awaitedResponse?undefined:executeLegacyEnemyTurn({ reviewedAuras,setReviewedAuras,setCombatantSnapshot,tryNativeMonsterAbility, combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark }), [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending]);
+  useEffect(() => awaitedResponse||blastOwner?undefined:executeLegacyEnemyTurn({ reviewedAuras,setReviewedAuras,setCombatantSnapshot,tryNativeMonsterAbility, combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark }), [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending,blastOwner?.id]);
 
   /**
    * Inline GM Adjudication Drawer Apply

@@ -122,9 +122,12 @@ const creatureStates=new Map<string,string|undefined>([
  ['self:effect:lost-red-cap',undefined],
  ['turn-to-mist',undefined],
 ]);
+/** Toggles printed as on that nothing in a campaign turns off: every fight is
+ * away from the creature's home plane. */
+const standingStates=new Set(['planar-fast-healing']);
 /** Truth of one roll option at this check; undefined when nobody states it. */
 function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth{
- if(check.active?.has(option))return true;
+ if(check.active?.has(option)||owner.side==='enemy'&&standingStates.has(option))return true;
  if(option==='target:negative-healing')return check.targetVoidHealing;
  const chosen=check.choices?.states(option);
  if(chosen!==undefined)return chosen;
