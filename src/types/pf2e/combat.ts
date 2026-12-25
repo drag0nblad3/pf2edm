@@ -73,6 +73,7 @@ export type ConditionName =
   | 'Raise Symbol'
   | 'Sympathetic Strike'
   | 'Bespelled Strikes'
+  | 'Sanctify Armament'
   | 'Divine Infusion'
   | 'Restorative Strike'
   | 'Extravagant Parry'

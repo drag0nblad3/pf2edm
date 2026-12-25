@@ -1,7 +1,7 @@
 import { HAFT_STRIKER_STANCE, hasStrikingHaft } from './haftStriker';
 import { BORN_TO_THE_TREES } from './treeAdaptation';
 import { RAVEL_OF_THORNS, growStanceTerrain } from './auraStanceTerrain';
-import { designateSafeElements, safeElementsLimit } from './safeElements';
+import { designateSafeElements, safeElementsLimit, safeFromAura } from './safeElements';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, Json, RuleEvent, RuleIssue, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
@@ -1053,6 +1053,140 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is not thrown`, degree, targetId: target.id });
       }
       return next;
+    },
+  },
+  // Submission Hold (L8 Wrestler, 1 action): Athletics vs Fort DC on Grabbed/Restrained foe to Grapple + Enfeebled.
+  'feats:ZXaDS4OJvsQYvhBZ': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const held = (k: { name: string; sourceId?: string }) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id;
+      need(target.side !== r.actor.side && target.conditions.some(held), `${target.name} must be Grabbed or Restrained by you`);
+      const map = -5 * Math.min(2, r.actor.attacksThisTurn ?? 0);
+      const extraMods = map ? [{ source: 'map', type: 'untyped' as const, value: map }] : [];
+      const natural = r.roll(20);
+      const total = natural + resolveTargetedCombatSkillCheck(r.actor, 'athletics', target, 'submission-hold', extraMods).total;
+      const dc = 10 + getEffectiveSave(target, 'fortitude');
+      const degree = evaluateCheckDegree(natural, total, dc);
+      let next = patch(r.state, r.actor.id, (c) => ({ ...c, attacksThisTurn: (c.attacksThisTurn ?? 0) + 1 }));
+      const stripHold = (c: Combatant) => settleCombatConditionList(c, c.conditions.filter((k) => !held(k)));
+      if (degree === 'criticalSuccess') {
+        next = patch(next, target.id, stripHold);
+        next = settleCombatConditionGrants(next, target.id, [
+          { name: 'Restrained', sourceId: r.actor.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id },
+          { name: 'Enfeebled', value: 2, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: target.id },
+          { name: 'Enfeebled', value: 1, sourceId: r.actor.id, applicationId: r.spec.id + ':min', durationRounds: 10, expiresAt: 'end', expiresOnId: target.id },
+        ]);
+        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is Restrained and Enfeebled 2 (Enfeebled 1 for 1 minute)`, degree, targetId: target.id });
+      } else if (degree === 'success') {
+        next = patch(next, target.id, stripHold);
+        next = settleCombatConditionGrants(next, target.id, [
+          { name: 'Grabbed', sourceId: r.actor.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id },
+          { name: 'Enfeebled', value: 1, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: target.id },
+        ]);
+        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is Grabbed and Enfeebled 1`, degree, targetId: target.id });
+      } else {
+        next = patch(next, target.id, stripHold);
+        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: hold on ${target.name} ends`, degree, targetId: target.id });
+      }
+      return next;
+    },
+  },
+  // Drifting Pollen (L8 Wood Kineticist stance, 1 action): creatures in 10-ft kinetic aura roll Fort save vs Class DC or become Sickened + Dazzled.
+  'feats:7W5oubPLcxHJdcHX': {
+    run(r) {
+      owned(r);
+      need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
+      need(freeForImpulses(r.actor), 'You need a free hand for impulses');
+      const dc = r.actor.classDC ?? 0;
+      need(dc > 0, 'No class DC');
+      let next = designateSafe(r, enterFeatStance(r));
+      const owner = next.find((c) => c.id === r.actor.id)!;
+      const inAura = next.filter((c) => c.id !== owner.id && !c.defeated && !c.mergedFamiliar && creatureDistanceFt(owner, c) <= 10 && !checkCreatureLine(owner, c, r.g.tileMap).blocked && !safeFromAura(owner, c.id));
+      for (const creature of inAura) {
+        if (creature.conditions.some((k) => k.name === 'Sickened' && k.applicationId === r.spec.id)) continue;
+        if (explicitEffectTraitImmunities(creature, r.spec.traits, 'area', owner).length > 0) continue;
+        const save = resolveRolledEffectSave(creature, 'fortitude', r.roll(20), dc, r.spec.traits, [], owner.traits, { allCombatants: next });
+        const sick = save.degree === 'criticalFailure' ? 2 : save.degree === 'failure' ? 1 : 0;
+        r.note({ detail: `${creature.name}: Fortitude ${save.rollTotal} vs DC ${dc}${sick ? ` (Sickened ${sick}, Dazzled)` : ''}`, degree: save.degree, targetId: creature.id });
+        if (sick > 0) {
+          next = settleCombatConditionGrants(next, creature.id, [
+            { name: 'Sickened', value: sick, spellDC: dc, sourceId: owner.id, applicationId: r.spec.id },
+            { name: 'Dazzled', sourceId: owner.id, applicationId: r.spec.id },
+          ]);
+        }
+      }
+      return next;
+    },
+  },
+  // Sanguivolent Roots (L8 Wood Kineticist overflow, 3 actions): 15-ft burst within 120 ft; basic Fort vs piercing; living non-enemies heal half highest damage; void-healing enemies take that vitality damage; ends aura.
+  'feats:pHBHQaqI77pYtaCU': {
+    freeMode: true,
+    run(r) {
+      owned(r);
+      need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
+      need(freeForImpulses(r.actor), 'You need a free hand for impulses');
+      const dc = r.actor.classDC ?? 0;
+      need(dc > 0, 'No class DC');
+      const at = /^(\d+),(\d+)$/.exec(r.mode ?? '');
+      need(at, 'Choose the center of the 15-foot burst');
+      const [x, y] = [Number(at![1]), Number(at![2])];
+      const spot = { x, y, zFt: getTileElevationFt(x, y, r.g.tileMap) };
+      need(validateSpellPoint(r.actor, spot, 120, r.g.encounter, r.g.tileMap).ok, 'Burst center must be within 120 feet with line of effect');
+      const origin = { ...r.actor, x, y, zFt: spot.zFt, size: 'Medium' as const, spaceSquares: 1 };
+      const inBurst = (c: Combatant) => !c.defeated && !c.mergedFamiliar && creatureDistanceFt(origin, c) <= 15 && !checkCreatureLine(origin, c, r.g.tileMap).blocked;
+      const dice = Math.floor((Math.max(8, r.actor.level) - 8) / 2) + 3;
+      let rolled = 0;
+      for (let i = 0; i < dice; i++) rolled += r.roll(6);
+      let next = [...r.state];
+      let highest = 0;
+      for (const foe of r.state.filter((c) => c.side !== r.actor.side && isLiving(c) && inBurst(c))) {
+        const live = next.find((c) => c.id === foe.id)!;
+        const save = resolveRolledEffectSave(live, 'fortitude', r.roll(20), dc, r.spec.traits, [], r.actor.traits, { damaging: true, allCombatants: next });
+        const raw = scaleDamage(rolled, basicSaveMultiplier(save.degree));
+        const beforeHp = live.currentHp;
+        if (raw > 0) next = applyCombatDamage(next, { targetId: foe.id, rawDamage: raw, damageType: 'piercing', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+        const dealt = Math.max(0, beforeHp - next.find((c) => c.id === foe.id)!.currentHp);
+        if (dealt > highest) highest = dealt;
+        r.note({ detail: `${foe.name}: Fortitude ${save.rollTotal} vs DC ${dc} (${dealt} piercing)`, degree: save.degree, targetId: foe.id });
+      }
+      const share = Math.floor(highest / 2);
+      if (share > 0) {
+        for (const c of r.state.filter((x) => inBurst(x))) {
+          if (c.side === r.actor.side && isLiving(c)) {
+            const healed = applyCombatHealing(next, c.id, share, { nowSeconds: r.g.nowSeconds });
+            next = healed.state;
+            r.note({ detail: `${c.name} regains ${healed.restored} HP (vitality)`, targetId: c.id });
+          } else if (c.side !== r.actor.side && (c.voidHealing || c.traits?.some((t) => t.trim().toLowerCase() === 'undead'))) {
+            next = applyCombatDamage(next, { targetId: c.id, rawDamage: share, damageType: 'vitality', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+            r.note({ detail: `${c.name} takes ${share} vitality damage`, targetId: c.id });
+          }
+        }
+      }
+      // Overflow ends the kineticist's kinetic aura.
+      return patch(next, r.actor.id, (c) => ({ ...c, kineticAuraActive: false }));
+    },
+  },
+  // Sanctify Armament (L8 Cleric, 1 action): touch weapon for 1 round to grant holy/unholy + 2d6 spirit vs opposed sanctification.
+  'feats:xtXWw3cUnVB25XSV': {
+    modes: (r) => (r.target ? r.target.weapons.filter((w) => w.weaponCategory !== 'unarmed' && weaponReady(r.target!, w)).map((w) => ({ key: w.id, label: w.name })) : []),
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const sanct = r.actor.traits?.find((t) => /^(holy|unholy)$/i.test(t.trim()))?.trim().toLowerCase();
+      need(sanct === 'holy' || sanct === 'unholy', 'Sanctify Armament requires the holy or unholy trait');
+      need(target.id === r.actor.id || (creatureDistanceFt(r.actor, target) <= 5 && !lineBlocked(r)), 'Choose yourself or an adjacent ally');
+      const weapon = target.weapons.find((w) => w.id === r.mode && w.weaponCategory !== 'unarmed' && weaponReady(target, w));
+      need(weapon, 'Choose a held weapon');
+      // Any previous use of Sanctify Armament by this cleric expires.
+      const cleared = r.state.map((c) => {
+        const had = c.conditions.some((k) => k.name === 'Sanctify Armament' && k.sourceId === r.actor.id);
+        return had ? settleCombatConditionList(c, c.conditions.filter((k) => !(k.name === 'Sanctify Armament' && k.sourceId === r.actor.id))) : c;
+      });
+      r.note({ detail: `${target.name}'s ${weapon!.name} gains ${sanct} and +2d6 spirit damage vs ${sanct === 'holy' ? 'unholy' : 'holy'} creatures for 1 round`, targetId: target.id });
+      return settleCombatConditionGrants(cleared, target.id, [
+        { name: 'Sanctify Armament', weaponId: weapon!.id, damageType: 'spirit', sourceId: r.actor.id, applicationId: sanct, durationRounds: 1, expiresAt: 'start', expiresOnId: r.actor.id },
+      ]);
     },
   },
 });
