@@ -1,3 +1,4 @@
+import {freeArchetypeRule,freeArchetypeRestriction,type FreeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
 import type {AttributeKey,CampaignState,CharacterSheet,DowntimeActivityRecord} from '../../types/pf2e';
 import {campaignLevelReady,usesMilestoneAdvancement,advanceToCampaignMilestone} from './milestoneAdvancement';
 import {getIconicPlan} from '../iconicLevelPlans';
@@ -20,7 +21,7 @@ export function hasSavedLevelPlan(pc:CharacterSheet):boolean{
 }
 /** Validate the variant entitlement independently of a saved plan. An import
  * may record an explicit bonus slot, but cannot authorize one itself. */
-export function savedPlanVariantIssue(before:CharacterSheet,after:CharacterSheet,freeArchetype:boolean):string|undefined{
+export function savedPlanVariantIssue(before:CharacterSheet,after:CharacterSheet,freeArchetype:FreeArchetypeRule):string|undefined{
  const required=freeArchetype&&after.level%2===0;
  const old=new Set(before.feats.filter(f=>f.isFreeArchetype).map(f=>f.id));
  const added=after.feats.filter(f=>f.isFreeArchetype&&!old.has(f.id));
@@ -34,24 +35,27 @@ export function savedPlanVariantIssue(before:CharacterSheet,after:CharacterSheet
   source.l>after.level||featKind(source)!=='archetype'||source.t.includes('skill')||source.c==='skill'||
   before.feats.some(f=>f.publishedFeatSourceId===record.publishedFeatSourceId))
   return 'Saved plan Free Archetype slot has an invalid source, level or duplicate acquisition';
+ return freeArchetypeRestriction(source.n,freeArchetype);
 }
 /** Shared saved-plan settlement for Lodge and custom scenario alignment.
  * Existing ordinary saved-plan mechanics retain their compatibility scope. */
-export function settleSavedPlanLevel(pc:CharacterSheet,freeArchetype:boolean,boosts?:readonly AttributeKey[]):
+export function settleSavedPlanLevel(pc:CharacterSheet,freeArchetype:FreeArchetypeRule,boosts?:readonly AttributeKey[]):
  {ok:true;character:CharacterSheet;preview:LevelUpPreview}|Failure{
  const preview=previewPf2eLevelUp(pc,boosts);
  if(preview.toLevel!==pc.level+1)return {ok:false,reason:preview.proficiencyNote};
  let character=applyPf2eLevelUp(pc,boosts);
  if(character.level!==preview.toLevel)return {ok:false,reason:'Saved plan advancement failed'};
+ let openSlot=false;
  if(freeArchetype&&character.level%2===0&&getIconicPlan(pc)){
-  const bonus=acquireSavedPlanFreeArchetype(character);
+  const bonus=acquireSavedPlanFreeArchetype(character,freeArchetype);
   if(!bonus.ok)return bonus;
+  openSlot=!bonus.acquired.length;
   character=withLevelUpRecord(pc,bonus.character,'iconic-plan',[...preview.highlights,...bonus.highlights],bonus.character.maxHp-pc.maxHp);
   preview.highlights=[...preview.highlights,...bonus.highlights];
   preview.proficiencyNote=preview.highlights.join(' · ');
   preview.hpGain=character.maxHp-pc.maxHp;preview.newMaxHp=character.maxHp;
  }
- const issue=savedPlanVariantIssue(pc,character,freeArchetype);
+ const issue=savedPlanVariantIssue(pc,character,!openSlot&&freeArchetype);
  return issue?{ok:false,reason:issue}:{ok:true,character,preview};
 }
 /** A restricted caster may advance only against the separately retained
@@ -71,7 +75,7 @@ function campaignIssue(campaign:CampaignState,pc:CharacterSheet):string|undefine
  if(!campaignLevelReady(campaign,pc))return 'This character has not earned another level.';
  return restrictedAdvancementIssue(campaign,pc);
 }
-function validatedPreview(pc:CharacterSheet,draft:LevelAdvancementDraft,mode:'manual'|'automatic',freeArchetype:boolean):CampaignLevelReview{
+function validatedPreview(pc:CharacterSheet,draft:LevelAdvancementDraft,mode:'manual'|'automatic',freeArchetype:FreeArchetypeRule):CampaignLevelReview{
  if(!levelDraftMatchesActor(pc,draft))return {ok:false,reason:'Stale advancement draft; review this level again.'};
  const preview=previewPf2eLevelUpDraft(pc,draft,freeArchetype);
  return preview.toLevel===pc.level+1?{ok:true,mode,preview,draft}:{ok:false,reason:preview.proficiencyNote};
@@ -82,7 +86,7 @@ function validatedPreview(pc:CharacterSheet,draft:LevelAdvancementDraft,mode:'ma
 export function reviewCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,boosts?:readonly AttributeKey[],draft?:LevelAdvancementDraft):CampaignLevelReview{
  const issue=campaignIssue(campaign,pc);
  if(issue)return {ok:false,reason:issue};
- const freeArchetype=!!campaign.variantRules?.freeArchetype;
+ const freeArchetype=freeArchetypeRule(campaign.variantRules);
  if(draft)return validatedPreview(pc,draft,'manual',freeArchetype);
  if(pc.levelAdvancementDraft)return validatedPreview(pc,pc.levelAdvancementDraft,'manual',freeArchetype);
  if(hasSavedLevelPlan(pc)){
@@ -102,11 +106,11 @@ export function settleCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,b
  let failure:string|undefined;
  const advance=(current:CharacterSheet)=>{
   if(!review.draft){
-   const result=settleSavedPlanLevel(current,!!campaign.variantRules?.freeArchetype,boosts);
+   const result=settleSavedPlanLevel(current,freeArchetypeRule(campaign.variantRules),boosts);
    if(!result.ok){failure=result.reason;return current;}
    return result.character;
   }
-  const settled=applyPf2eLevelUpDraft(current,review.draft,!!campaign.variantRules?.freeArchetype);
+  const settled=applyPf2eLevelUpDraft(current,review.draft,freeArchetypeRule(campaign.variantRules));
   if(!settled.ok){failure=settled.reason;return current;}
   return settled.character;
  };

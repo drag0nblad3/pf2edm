@@ -1,3 +1,4 @@
+import { waivesDedicationAttributes, type FreeArchetypeRule } from '../rules/core/campaignArchetypePolicy';
 import {permanentPcSwimSpeed} from '../rules/combat/waterMovement';
 import {adoptedFeatAccess} from '../generalAncestryAccess';
 import type {ImportedFeat} from '../../types/pf2e';
@@ -417,10 +418,11 @@ function allArchetypeFeats() {
   return ARCHETYPE_FEATS_CACHE;
 }
 
+const ATTRIBUTE_MINIMUM = /^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+\d$/i;
 export function checkFeatEligibility(
   f: CompendiumFeat,
   ctx: CharacterFilterContext,
-  opts: { slotLevel?: number; ignoreDedicationLock?: boolean } = {}
+  opts: { slotLevel?: number; ignoreDedicationLock?: boolean; freeArchetype?: FreeArchetypeRule } = {}
 ): FeatEligibility {
   const reasons: string[] = [];
   const unknown: string[] = [];
@@ -438,6 +440,7 @@ export function checkFeatEligibility(
       reasons.push(`${titleCase(classTraits.join('/'))} feat`);
     }
   }
+  const waivesAttributes = waivesDedicationAttributes(f.n, opts.freeArchetype ?? false);
   let special: string | null = null;
   if (kind === 'class' && !f.t.some((t) => CLASS_SET.has(t))) {
     special = `Special feat (${f.t.filter((t) => !['magical', 'attack'].includes(t)).join(', ') || 'no class'}) — GM approval`;
@@ -460,6 +463,10 @@ export function checkFeatEligibility(
       if(lock&&exception)lock=dedicationLock(ctx,allArchetypeFeats(),exception);
       if (lock) reasons.push(lock);
     }
+  } else if (kind === 'archetype' && !f.pre) {
+    // Treasure Vault's artifact archetypes publish no prerequisite: the artifact
+    // itself grants access, so an ordinary feat slot can't verify them.
+    unknown.push('the artifact that grants this archetype');
   }
 
   let prerequisiteContext=kind==='skill'&&ctx.owned.has('versatile performance')?{...ctx,skills:{...ctx.skills,...Object.fromEntries((['deception','diplomacy','intimidation'] as const).map(sk=>[sk,Math.max(ctx.skills[sk]??0,ctx.skills.performance??0)]))} as CharacterFilterContext['skills']}:ctx;
@@ -475,6 +482,7 @@ export function checkFeatEligibility(
   }else if (f.pre) {
     for (const clause of f.pre.split(/;\s*/)) {
       if (!clause.trim()) continue;
+      if (waivesAttributes && ATTRIBUTE_MINIMUM.test(clause.trim())) continue;
       const res = prereqClauseStatus(clause, prerequisiteContext);
       if (res.met === false) reasons.push(`Needs ${res.label}`);
       else if (res.met === null) unknown.push(res.label);
@@ -539,7 +547,7 @@ export interface FeatResult {
 export function filterFeats(
   query: FeatQuery,
   ctx: CharacterFilterContext | null,
-  opts: { pool?: CompendiumFeat[]; slotLevel?: number; ignoreDedicationLock?: boolean } = {}
+  opts: { pool?: CompendiumFeat[]; slotLevel?: number; ignoreDedicationLock?: boolean; freeArchetype?: FreeArchetypeRule } = {}
 ): FeatResult[] {
   const tokens = tokenizeSearch(query.text);
   const pool = opts.pool ?? listCompendiumFeats();

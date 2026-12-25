@@ -1,9 +1,12 @@
 import { auditClassFeatSlots, type ClassFeatSelection } from './classFeatSlots';
+import { freeArchetypeRestriction, type FreeArchetypeRule } from './rules/core/campaignArchetypePolicy';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { additionalArchetypeFeat, canonicalFeatName, checkFeatEligibility, featKind, type CharacterFilterContext } from './rulesFilter';
 
 export interface ArchetypeDraft extends ClassFeatSelection {
   freeArchetypeFeats?: readonly string[];
+  /** The campaign's Free Archetype entitlement; absent means unrestricted. */
+  freeArchetypeRule?: FreeArchetypeRule;
 }
 export interface ArchetypePick {
   name: string;
@@ -19,6 +22,7 @@ export interface ArchetypeIssue { name: string; route: 'class' | 'free'; index: 
  * Check picks in slot-level order; at equal levels normal class picks precede
  * free picks unless the latter is the dedication enabling the former. */
 export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: number, accepted: readonly ArchetypePick[]) => CharacterFilterContext) {
+  const freeArchetype = draft.freeArchetypeRule ?? true;
   const allocation = auditClassFeatSlots(draft);
   const picks: ArchetypePick[] = [], blocked: ArchetypeIssue[] = [], review: ArchetypeIssue[] = [];
   const accepted: ArchetypePick[] = [];
@@ -38,6 +42,8 @@ export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: nu
     const level = (index+1)*2, raw=lookupCompendiumFeat(name),feat=raw&&additionalArchetypeFeat(raw);
     if (level > Math.min(20,draft.level)) { reject(name,'free',index,'No free archetype slot at this level.'); continue; }
     if (!feat || featKind(feat) !== 'archetype') { reject(name,'free',index,'Choose a known archetype feat.'); continue; }
+    const restriction = freeArchetypeRestriction(feat.n, freeArchetype);
+    if (restriction) { reject(name,'free',index,restriction); continue; }
     picks.push({name,index,route:'free',level,label:'Free Archetype '+level});
   }
   const isDedication = (p: ArchetypePick) => / dedication$/i.test(lookupCompendiumFeat(p.name)?.n ?? '');
@@ -47,7 +53,7 @@ export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: nu
     const feat=additionalArchetypeFeat(lookupCompendiumFeat(pick.name)!);
     const context = contextAt(pick.level, accepted);
     const owned = new Set([...context.owned, ...accepted.map(p=>canonicalFeatName(p.name))]);
-    const result = checkFeatEligibility(feat,{...context,owned},{slotLevel:pick.level});
+    const result = checkFeatEligibility(feat,{...context,owned},{slotLevel:pick.level,...(pick.route==='free'?{freeArchetype}:{})});
     // Repeatable choices need a distinct selection payload; the current draft is name-only.
     if (accepted.some(p=>canonicalFeatName(p.name)===canonicalFeatName(pick.name))) {
       reject(pick.name,pick.route,pick.index,'Duplicate archetype selection.'); continue;

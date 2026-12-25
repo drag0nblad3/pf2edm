@@ -7,6 +7,7 @@ import type {
 import { createStarterRoster } from '../../pathbuilderParser';
 import { instantiateCreature, lookupCreature } from '../../bestiary';
 import { creatureXp } from '../../pf2eRules';
+import { applySubsystemRewards } from './outcome';
 import type {
   AdventurePathEncounterSpec,
   AdventurePathModule,
@@ -229,6 +230,18 @@ export function readApModuleState<TState extends Record<string, unknown>>(
   return null;
 }
 
+/** The fight as this campaign's Adventure Path wants it played now, given the
+ * flags earned so far. Campaigns without a module play it as authored. */
+export function adjustApEncounter<TState extends Record<string, unknown>>(
+  module: AdventurePathModule<TState> | undefined | null,
+  campaign: CampaignState,
+  encounter: CombatEncounterData,
+  sessionFlags: readonly string[],
+): CombatEncounterData {
+  if (!module?.adjustEncounter || campaign.campaignDefinitionId !== module.id) return encounter;
+  return module.adjustEncounter(campaign, readApModuleState(module, campaign), encounter, new Set([...campaign.worldFlags, ...sessionFlags]));
+}
+
 /**
  * Pure, atomic dispatcher for AP-specific subsystem actions.
  * Validates module ownership, subsystem existence, state schema, and action legality
@@ -304,5 +317,7 @@ export function dispatchApSubsystemAction<
     treasuryGp: nextTreasury,
     apModuleState: structuredClone(outcome.state),
   };
-  return { ok: true, campaign: updatedCampaign, result: outcome };
+  const rewarded = applySubsystemRewards(module, updatedCampaign, subsystemId, outcome);
+  const logEntry = [outcome.logEntry, ...rewarded.notes].filter(Boolean).join(' ');
+  return { ok: true, campaign: rewarded.campaign, result: { ...outcome, ...(logEntry ? { logEntry } : {}) } };
 }

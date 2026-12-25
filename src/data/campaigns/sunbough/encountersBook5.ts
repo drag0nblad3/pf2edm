@@ -1,3 +1,4 @@
+import { acceptSurrender, calmFoes } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK5_MAPS } from './maps';
 
@@ -33,6 +34,16 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
       { x: 12, y: 25 },
       { x: 14, y: 24 },
       { x: 12, y: 23 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'raido-kaan-parley',
+        title: 'Reopen the Parley',
+        level: 16,
+        skills: ['diplomacy', 'society'],
+        description: 'Having tested your strength, the dragon may hear you out.',
+        completionText: 'Raido-Kaan folds his wings. "Enough. You have earned a hearing."',
+      }),
     ],
     creatures: [
       {
@@ -237,6 +248,16 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
       { x: 14, y: 33 },
       { x: 16, y: 33 },
       { x: 18, y: 32 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'iobani-ceasefire',
+        title: 'Call for a Ceasefire',
+        level: 15,
+        skills: ['diplomacy', 'intimidation'],
+        description: 'The wardens want you gone, not dead. Offer terms once their line breaks.',
+        completionText: 'Mponda signals, and the wardens sheathe their blades to talk.',
+      }),
     ],
     creatures: [
       {
@@ -515,6 +536,16 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
       { x: 5, y: 10 },
       { x: 7, y: 10 },
       { x: 8, y: 11 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'taonor-bargain',
+        title: 'Hear Taonor’s Bargain',
+        level: 15,
+        skills: ['diplomacy', 'intimidation'],
+        description: 'Pressed to the brink, the undead marshal will bargain.',
+        completionText: 'Taonor lowers Spell-Cleaver and steps aside from the Arcanum door.',
+      }, 30),
     ],
     creatures: [
       {
@@ -1159,6 +1190,16 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
       { x: 8, y: 19 },
       { x: 9, y: 18 },
       { x: 9, y: 20 },
+    ],
+    objectives: [
+      calmFoes({
+        id: 'dispel-collar',
+        title: 'Break the Domination Collar',
+        level: 17,
+        skills: ['arcana', 'occultism'],
+        description: 'Unravel the magic of the collar and the whole hive turns on its master.',
+        completionText: 'The collar shatters! The Chitin Queen screams, and her brood turns on the overseer.',
+      }),
     ],
     creatures: [
       {

@@ -1,3 +1,4 @@
+import {freeArchetypeRule,type FreeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord,ImportedFeat,SkillKey,ProficiencyRank} from '../../types/pf2e';
 import {advancementFeatSlots,advancementSlotLabel,advancementFeatCandidates,validateAdvancementFeat,featNeedsSelection} from '../advancementFeatChoices';
 import {lookupCompendiumFeat,lookupArchivedFeatMechanics,normalizeRulesName,type CompendiumFeat} from '../pf2eRulesCompendium';
@@ -62,7 +63,7 @@ export function historicalSkillFeatProjection(pc:CharacterSheet,level:number):Ch
  if(Object.values(skills).some(s=>s.profRank>cap))return;
  return {...pc,level,skills,feats:pc.feats.filter(f=>f.level<=level)};
 }
-function removal(pc:CharacterSheet,oldId:string,freeArchetype:boolean){
+function removal(pc:CharacterSheet,oldId:string,freeArchetype:FreeArchetypeRule){
  if(pc.levelAdvancementDraft)return;
  const matches=pc.feats.filter(f=>f.id===oldId);
  const old=matches.length===1?matches[0]:undefined;
@@ -79,7 +80,7 @@ function removal(pc:CharacterSheet,oldId:string,freeArchetype:boolean){
  return {old,slotIndex,stripped,historical};
 }
 export interface RetrainingChoice{oldId:string;oldName:string;replacements:{sourceId:string;name:string}[]}
-export function skillRetrainingChoices(pc:CharacterSheet,freeArchetype=false):RetrainingChoice[]{
+export function skillRetrainingChoices(pc:CharacterSheet,freeArchetype:FreeArchetypeRule=false):RetrainingChoice[]{
  return pc.feats.flatMap(old=>{
   const r=removal(pc,old.id,freeArchetype);if(!r)return [];
   const replacements=advancementFeatCandidates(r.historical,r.slotIndex,undefined,freeArchetype)
@@ -92,7 +93,7 @@ export function skillRetrainingChoices(pc:CharacterSheet,freeArchetype=false):Re
 }
 export interface SkillRetrainingPlan{campaignId:string;actorId:string;sessionNumber:number;expectedUsed:number;oldId:string;sourceId:string;timestamp:string}
 function context(c:CampaignState,actorId:string,oldId:string,sourceId:string){
- const pc=c.roster.find(p=>p.id===actorId),free=c.variantRules?.freeArchetype===true;
+ const pc=c.roster.find(p=>p.id===actorId),free=freeArchetypeRule(c.variantRules);
  if(c.activeSessionId||!pc||!c.activePartyIds.includes(actorId)||!canParticipate(pc))return;
  const budget=getDowntimeBudget(c,pc);if(!budget.sessionNumber||budget.remaining<RETRAIN_SKILL_FEAT_DAYS)return;
  const r=removal(pc,oldId,free);if(!r||sourceId===r.old.publishedFeatSourceId)return;

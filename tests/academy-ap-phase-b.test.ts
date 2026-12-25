@@ -3,10 +3,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { auditAdventurePathModule } from '../src/lib/campaigns/apFramework/audit';
 import {
+  adjustApEncounter,
   compileAdventurePathCampaignState,
   compileEncounterSpec,
   computeEncounterSpecXp,
+  dispatchApSubsystemAction,
+  readApModuleState,
 } from '../src/lib/campaigns/apFramework/compiler';
+import { applySubsystemRewards } from '../src/lib/campaigns/apFramework/outcome';
+import { claimCampaignVaultItem } from '../src/lib/campaignMerchantTransactions';
+import { objectiveAttemptIssue, rollObjective } from '../src/lib/combatObjectives';
+import { getEffectiveAC, initializeCombatants } from '../src/lib/combatEngine';
+import { encounterOutcome } from '../src/lib/rules/combat/encounterOutcome';
+import { ensureBook5State } from '../src/data/campaigns/sunbough/book5RedHorizon';
+import { QUARTERMASTER_OFFERS } from '../src/data/campaigns/sunbough/quartermaster';
+import type { CampaignState, CombatEncounterData } from '../src/types/pf2e';
 import { validateSessionModule } from '../src/lib/campaigns/sessionValidation';
 import { buildCompletedSessionRecord, type SessionDebriefContext } from '../src/lib/campaigns/sessionDebrief';
 import { requiresExplorationCheck, resolveDialogueCheck, resolveExplorationCheck } from '../src/lib/campaignExploration';
@@ -256,5 +267,105 @@ function runPlayabilityTests() {
   console.log('[academy-ap-phase-b] PASS: all 23 chapters are playable in order from level 1 to 20.');
 }
 
+/** What the party does on campus reaches its characters, its vault and its fights. */
+function runConsequenceTests() {
+  const start = compileAdventurePathCampaignState(SUNBOUGH_AP_MODULE);
+  const sessions = SUNBOUGH_AP_MODULE.sessions!;
+
+  // Quartermaster goods land in the vault, and published ones can be claimed.
+  const buy = (campaign: CampaignState, offerId: string) =>
+    dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, campaign, 'campus-life', { type: 'SPEND_QUARTERMASTER_CREDIT', offerId });
+  let shopper = start;
+  for (const offer of QUARTERMASTER_OFFERS) {
+    assert.equal(offer.items.reduce((sum, i) => sum + Math.round(i.gpValue * 100), 0), offer.costGp * 100, `${offer.name} is worth its price`);
+    const bought = buy(shopper, offer.id);
+    assert.ok(bought.ok, bought.reason);
+    assert.match(bought.result!.logEntry!, /Added to the party vault/);
+    shopper = bought.campaign;
+  }
+  assert.equal(shopper.vaultItems!.length, QUARTERMASTER_OFFERS.reduce((n, o) => n + o.items.length, 0));
+  assert.equal(new Set(shopper.vaultItems!.map((i) => i.id)).size, shopper.vaultItems!.length);
+  assert.equal(buy(shopper, 'no-such-offer').ok, false);
+  for (const item of shopper.vaultItems!.filter((i) => i.equipmentSourceId)) {
+    const claimed = claimCampaignVaultItem(shopper, item.id, shopper.activePartyIds[0]);
+    assert.ok(claimed.ok, `${item.name}: ${claimed.ok ? '' : claimed.reason}`);
+  }
+
+  // Campus XP is real, and however much is earned nobody outgrows a later chapter.
+  const reward = (campaign: CampaignState, xpAwarded: number) =>
+    applySubsystemRewards(SUNBOUGH_AP_MODULE, campaign, 'academia', { ok: true, state: {} as never, xpAwarded }).campaign;
+  const once = reward(start, 30);
+  for (const pc of once.roster) assert.equal(pc.xp, start.activePartyIds.includes(pc.id) ? 30 : 0);
+  let hero = { ...start.roster[0] };
+  const completedSessions: CampaignState['completedSessions'] = [];
+  for (const session of sessions) {
+    const gained = reward({ ...start, roster: [hero], activePartyIds: [hero.id], completedSessions }, 1_000_000);
+    hero = gained.roster[0];
+    const progress = hero.level * 1000 + hero.xp;
+    hero = { ...hero, level: Math.min(20, Math.floor(progress / 1000)), xp: progress % 1000 };
+    assert.ok(hero.level >= session.levelRange.min && hero.level <= session.levelRange.max, `Session ${session.sessionNumber} refuses level ${hero.level}`);
+    hero = { ...hero, xp: hero.xp + session.advancementXp! };
+    completedSessions.push({ sessionId: session.id, sessionNumber: session.sessionNumber } as (typeof completedSessions)[number]);
+  }
+
+  // Allies, wasted hours and planted ruses change the fights that promise it.
+  const authored = (id: string) => {
+    for (const session of sessions)
+      for (const node of Object.values(session.nodes)) if (node.type === 'combat' && node.encounter.id === id) return node.encounter;
+    throw new Error(`No playable encounter ${id}`);
+  };
+  const adjusted = (id: string, campaign: CampaignState, flags: string[] = []) => adjustApEncounter(SUNBOUGH_AP_MODULE, campaign, authored(id), flags);
+  const act = (campaign: CampaignState, subsystem: string, action: { type: string; [key: string]: unknown }) => {
+    const next = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, campaign, subsystem, action);
+    assert.ok(next.ok, next.reason);
+    return next.campaign;
+  };
+  const alehouse = 'sunbough-b3-julara-alehouse';
+  const played = ['s11_ally_iron_tail_smiths', 's11_ally_third_current_guild', 's11_ally_captain_briar_rains'];
+  assert.equal(adjusted(alehouse, start).enemies.length, 4);
+  assert.equal(adjusted(alehouse, start, played).enemies.length, 3, 'allies won in play count');
+  const planned = act(start, 'book3-expedition', { type: 'RECRUIT_JULARA_FACTION', factionId: 'imara-hearthstone' });
+  assert.equal(adjusted(alehouse, planned, played).enemies.length, 2, 'campus and in-play allies add up');
+
+  const spawn = (encounter: CombatEncounterData) => initializeCombatants(start.roster.slice(0, 4), encounter, [], 'none');
+  const late = act(start, 'book3-expedition', { type: 'ADVANCE_SACRIFICE_CLOCK', hoursDelta: 72 });
+  const ajban = (campaign: CampaignState) => spawn(adjusted('sunbough-b3-ajban-climax', campaign)).find((c) => c.sourceEnemyId === 'b3-ajban-kimora')!;
+  const tiles = new Map();
+  assert.equal(getEffectiveAC(ajban(late), null, [ajban(late)], tiles).ac - getEffectiveAC(ajban(start), null, [ajban(start)], tiles).ac, 2);
+
+  const ruse = act(start, 'book4-temple-city', { type: 'RECORD_COMBAT_RUSE', pointsDelta: 12 });
+  const workana = (campaign: CampaignState, flags: string[] = []) =>
+    spawn(adjusted('sunbough-b4-siege-wave4', campaign, flags)).find((c) => c.sourceEnemyId === 'b4-workana-siege')!.conditions.map((c) => `${c.name} ${c.value}`);
+  assert.deepEqual(workana(start), []);
+  assert.deepEqual(workana(ruse), ['Clumsy 3', 'Enfeebled 3']);
+  assert.deepEqual(workana(start, ['s12_workana_ruse_set']), ['Clumsy 1', 'Enfeebled 1']);
+
+  // Fights that promise another ending have one the board can finish.
+  const barn = (campaign: CampaignState) => adjusted('sunbough-b1-storage-barn', campaign);
+  const rattle = barn(start).objectives![0];
+  assert.equal(barn(shopper).objectives![0].dc, rattle.dc! - 2, 'the silver bell helps');
+  const hero1 = { ...spawn(barn(start)).find((c) => c.side === 'pc')!, actionsRemaining: 3 };
+  let progress = 0;
+  for (let i = 0; i < 2; i += 1) progress = rollObjective(rattle, hero1, progress, 20).progress;
+  assert.ok(progress >= rattle.requiredSuccesses!);
+  assert.equal(encounterOutcome(spawn(barn(start)), barn(start), [rattle.id]), 'victory');
+  const surrender = authored('sunbough-b3-raider-stragglers').objectives![0];
+  assert.equal(objectiveAttemptIssue(surrender, hero1, spawn(authored('sunbough-b3-raider-stragglers')), 1, []), 'Enemies not yet broken');
+  for (const spec of SUNBOUGH_AP_MODULE.encounters!) for (const o of spec.objectives ?? []) {
+    assert.ok(authored(spec.id).objectives?.some((p) => p.id === o.id), `${spec.id} ${o.id} is not in play`);
+    assert.ok(o.skills?.length && o.dc, `${spec.id} ${o.id} has no check`);
+  }
+
+  // Secondary casters help or hinder the Prism-Divination.
+  const prism = (secondaryCasters: unknown[]) => {
+    const next = act(start, 'book5-red-horizon', { type: 'RUN_PRISM_RITUAL', characterName: 'Zuri', d20: 10, modifier: 24, secondaryCasters });
+    return ensureBook5State(readApModuleState(SUNBOUGH_AP_MODULE, next)!).prismRitualPoints;
+  };
+  const helper = (d20: number) => ({ casterId: 'a', casterName: 'Ife', skill: 'nature', d20, modifier: 20 });
+  assert.deepEqual([prism([]), prism([helper(5)])], [1, 0]);
+  console.log('[academy-ap-phase-b] PASS: campus choices reach characters, vault, fights and rituals.');
+}
+
 runBook1Tests();
 runPlayabilityTests();
+runConsequenceTests();

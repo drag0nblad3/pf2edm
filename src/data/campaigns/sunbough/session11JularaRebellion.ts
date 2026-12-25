@@ -202,7 +202,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK3_MAPS.jularaTownOverview.url,
       restAvailability: 'full',
       narration:
-        'Inside the candlelit timber sanctuary of the **Hall of the Watchful Ibex**, silver-haired fallen paladin **Father Heverin Dagamba** tends a silent unstrung hunting bow—broken in spirit since the **Knights of the Squall** crushed Julara’s watch. Every faction you recruit before dawn weakens the **Julara Alehouse garrison** (from **12 foes** down to **6 → 4 → just 2**!), and uniting **3+ factions** awakens Father Heverin’s faith! *(Tip: You can also track faction status and the 12-Hour Sacrifice Clock on the **Expedition & Julara** Campus Hub tab!)*',
+        'Inside the candlelit timber sanctuary of the **Hall of the Watchful Ibex**, silver-haired fallen paladin **Father Heverin Dagamba** tends a silent unstrung hunting bow—broken in spirit since the **Knights of the Squall** crushed Julara’s watch. Every faction you recruit before dawn weakens the **Julara Alehouse garrison** (from **4 knights** down to **3 → just 2**!), and uniting **3+ factions** awakens Father Heverin’s faith! *(Tip: You can also track faction status and the 12-Hour Sacrifice Clock on the **Expedition & Julara** Campus Hub tab!)*',
       maxTimeSegments: 4,
       minTimeSegmentsRequired: 2,
       segmentMinutes: 60,

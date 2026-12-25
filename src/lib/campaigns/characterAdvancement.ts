@@ -1,3 +1,4 @@
+import {type FreeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
 import {reconcileArcaneSense} from '../rules/spellcasting/arcaneSense';
 import {classAdvancementPools} from '../rules/spellcasting/advancementPools';
 import {cannyRankDelta,type CannyStatistic} from '../generalProficiencyFeats';
@@ -68,7 +69,7 @@ function normalizeAttrMod(raw: number | undefined): number {
 }
 
 
-function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false,inspectFeatStage=false,freeArchetype=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft; featStage?:CharacterSheet } {
+function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false,inspectFeatStage=false,freeArchetype:FreeArchetypeRule=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft; featStage?:CharacterSheet } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
   const blocked=(reason:string)=>({updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}});
@@ -448,10 +449,10 @@ export function applyPf2eLevelUp(pc: CharacterSheet, selectedBoosts?: readonly A
 
 /** Explicit draft preview and commit use the same shared progression path.
  * Campaign authorization (milestone/XP) belongs to the caller. */
-export function previewPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false):LevelUpPreview {
+export function previewPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype:FreeArchetypeRule=false):LevelUpPreview {
   return computeLevelUpDelta(pc,undefined,draft,false,false,freeArchetype).preview;
 }
-export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false):
+export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype:FreeArchetypeRule=false):
  {ok:true;character:CharacterSheet;preview:LevelUpPreview}|{ok:false;character:CharacterSheet;reason:string} {
   const {updated,preview}=computeLevelUpDelta(pc,undefined,draft,false,false,freeArchetype);
   if(updated.level!==pc.level+1)return {ok:false,character:pc,reason:preview.proficiencyNote};
@@ -460,7 +461,7 @@ export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDr
 
 /** Automatic selection is a producer of the very same serializable draft
  * consumed by manual settlement. It never publishes an incomplete actor. */
-export function planAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[],freeArchetype=false):
+export function planAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[],freeArchetype:FreeArchetypeRule=false):
  {ok:true;draft:LevelAdvancementDraft;preview:LevelUpPreview}|{ok:false;reason:string}{
  const draft=seedAutomaticLevelDraft(pc,selectedBoosts);
  if(!draft)return {ok:false,reason:'No automatic advancement draft available; finish or discard any saved draft'};
@@ -477,7 +478,7 @@ export function applyAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:read
 
 /** Read-only target-level projection for the feat picker, after validated
  * ability, skill, class and spell obligations. Never commits an incomplete actor. */
-export function projectLevelFeatStage(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false):
+export function projectLevelFeatStage(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype:FreeArchetypeRule=false):
  {ok:true;character:CharacterSheet}|{ok:false;reason:string}{
  const result=computeLevelUpDelta(pc,undefined,draft,false,true,freeArchetype);
  return result.featStage?{ok:true,character:result.featStage}:{ok:false,reason:result.preview.proficiencyNote};

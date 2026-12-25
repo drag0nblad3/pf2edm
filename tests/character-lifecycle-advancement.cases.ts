@@ -370,9 +370,15 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
   selectedFeats:['Orc Ferocity','Untrained Improvisation','Twin Takedown','Initiate Warden','Disrupt Prey'],freeArchetypeFeats:['Wrestler Dedication','Combat Grab']});
  const numbers=(pc:CharacterSheet)=>[pc.maxHp,pc.ac,pc.saves,pc.weapons.map(w=>[w.name,w.attackBonus]),pc.spellcasters.map(s=>[s.attackBonus,s.spellDC]),pc.focusSpells.map(s=>[s.name,s.rank])];
  assert.deepEqual(numbers(ranger),numbers(built),'levelled and built characters agree');
- const cleric=climb('Cleric',{name:'Ael',ancestryName:'Human',heritageName:'Aiuvarin',subclassName:'Cloistered Cleric',freeArchetypeFeats:['Druid Dedication']},{4:['Basic Druid Spellcasting']},8).pc;
+ const cleric=climb('Cleric',{name:'Ael',ancestryName:'Human',heritageName:'Aiuvarin',subclassName:'Cloistered Cleric',freeArchetypeFeats:['Druid Dedication']},{4:['Basic Druid Spellcasting'],8:['Primal Breadth']},8).pc;
  const druid=cleric.spellcasters.find(s=>s.castingSource==='archetype')!;
- assert.deepEqual(druid.slotsMax,{1:1,2:1,3:1});assert.equal(druid.spellDC,cleric.spellcasters[0].spellDC);
+ // Primal Breadth adds a slot below the two highest ranks at once, and level 9 still recognises the pool.
+ assert.deepEqual(druid.slotsMax,{1:2,2:1,3:1});assert.equal(druid.spellDC,cleric.spellcasters[0].spellDC);
+ // A dedication with a spellbook reaches new ranks too, and leaves the spells for its player to learn.
+ const {archetypeSpellChoices}=await import('../src/lib/rules/spellcasting/archetypeSlots');
+ const scholar=climb('Cleric',{name:'Ael',ancestryName:'Human',heritageName:'Aiuvarin',subclassName:'Cloistered Cleric',keyAbility:'wis',freeBoostsLvl1:['wis','int','con','dex'],ancestryFreeBoosts:['wis','int'],backgroundFixedBoost:'int',backgroundFreeBoost:'wis',freeArchetypeFeats:['Wizard Dedication']},{4:['Basic Wizard Spellcasting']},8).pc;
+ const book=scholar.spellcasters.find(s=>s.castingSource==='archetype')!;
+ assert.equal(book.slotsMax[3],1);assert.deepEqual(archetypeSpellChoices(book,scholar.feats,8,{}).filter(c=>c.rank===3),[{rank:3,remaining:2}]);
  climb('Kineticist',{name:'Moss',ancestryName:'Leshy',ancestryFreeBoosts:['str'],backgroundFixedBoost:'str',backgroundFreeBoost:'cha',freeBoostsLvl1:['con','str','cha','dex'],freeArchetypeFeats:['Champion Dedication']},{});
  // Level 5-6 progression for all four party builds, including L6 feats and Champion's Reaction via Champion Dedication.
  const gnome6=climb('Thaumaturge',{name:'Fizz',ancestryName:'Gnome',heritageName:'Wellspring Gnome',heritageMagic:{tradition:'occult',cantrip:'Daze'},backgroundFixedBoost:'cha',backgroundFreeBoost:'str',freeBoostsLvl1:['cha','dex','str','wis'],

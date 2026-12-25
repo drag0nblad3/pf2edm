@@ -1,3 +1,4 @@
+import { acceptSurrender, calmFoes } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK3_MAPS } from './maps';
 
@@ -88,6 +89,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       { x: 5, y: 6 },
       { x: 4, y: 5 },
       { x: 4, y: 6 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'onyija-yields',
+        title: 'Offer Onyija a Draw',
+        level: 9,
+        skills: ['diplomacy', 'arcana', 'athletics'],
+        description: 'Once she has shown her best, a fair appraisal earns her respect.',
+        completionText: 'Onyija grounds her staff, breathing hard, and bows. She yields.',
+      }),
     ],
     creatures: [
       {
@@ -498,6 +509,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       { x: 8, y: 15 },
       { x: 9, y: 15 },
     ],
+    objectives: [
+      calmFoes({
+        id: 'feed-wing-matriarch',
+        title: 'Offer Fresh Rations',
+        level: 9,
+        skills: ['nature', 'survival'],
+        description: 'Food or calm handling can send the hunters away.',
+        completionText: 'The matriarch snatches up the offering, and her young wheel after her into the clouds.',
+      }),
+    ],
     creatures: [
       {
         id: 'b3-kongamato-alpha',
@@ -781,6 +802,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       { x: 12, y: 13 },
       { x: 11, y: 14 },
     ],
+    objectives: [
+      calmFoes({
+        id: 'treat-hippo',
+        title: 'Tend Its Wounds',
+        level: 10,
+        skills: ['nature', 'medicine'],
+        description: 'The beast is hurt and frightened. Pull the spears and calm it.',
+        completionText: 'The last spear comes free. The behemoth snorts and wades off, leaving the ford open.',
+      }),
+    ],
     creatures: [
       {
         id: 'b3-bloodied-hippo',
@@ -832,6 +863,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       { x: 8, y: 9 },
       { x: 9, y: 9 },
       { x: 10, y: 9 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'capture-knight',
+        title: 'Demand Their Surrender',
+        level: 8,
+        skills: ['intimidation', 'diplomacy'],
+        description: 'A living prisoner can tell you the trail to the Vacant Eye.',
+        completionText: 'The last brutes throw down their arms. They will show you the trail to the Vacant Eye.',
+      }),
     ],
     creatures: [
       {
@@ -957,6 +998,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       { x: 20, y: 8 },
       { x: 21, y: 8 },
     ],
+    objectives: [
+      acceptSurrender({
+        id: 'yonsa-surrender',
+        title: 'Accept Yonsa’s Surrender',
+        level: 12,
+        skills: ['intimidation', 'diplomacy'],
+        description: 'Badly wounded, Yonsa offers to yield. Take her at her word and the fight ends.',
+        completionText: 'Yonsa yields her keys, and slips away toward Julara the moment eyes are off her.',
+      }),
+    ],
     creatures: [
       {
         id: 'b3-warden-yonsa',
@@ -1063,6 +1114,16 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       { x: 16, y: 15 },
       { x: 15, y: 16 },
       { x: 16, y: 16 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'bargain-halbrix',
+        title: 'Bargain as Fellow Scholars',
+        level: 11,
+        skills: ['diplomacy', 'society', 'occultism'],
+        description: 'Pressed hard, Halbrix will trade her captives for peaceful study.',
+        completionText: 'Halbrix raises a hand and her guards halt. The captives go free, and she returns to her stars.',
+      }),
     ],
     creatures: [
       {
@@ -1290,21 +1351,17 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       },
       {
         id: 'b3-alehouse-knight-3',
-        name: 'Knight of the Squall Reinforcer (Diverted by 3+ Allies)',
+        name: 'Knight of the Squall Reinforcer (Taproom)',
         compendiumId: 'pathfinder-npc-core:A4XWtiK4iStEDAUu',
         spawnX: 10,
         spawnY: 6,
-        conditionalFlag: 's11_rebellion_strong',
-        spawnOnlyIfFlag: false,
       },
       {
         id: 'b3-alehouse-knight-4',
-        name: 'Knight of the Squall Reinforcer (Diverted by 4 Allies)',
+        name: 'Knight of the Squall Reinforcer (Stairs)',
         compendiumId: 'pathfinder-npc-core:A4XWtiK4iStEDAUu',
         spawnX: 16,
         spawnY: 6,
-        conditionalFlag: 's11_rebellion_full',
-        spawnOnlyIfFlag: false,
       },
     ],
     lootDrops: [
@@ -1499,6 +1556,20 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       { x: 12, y: 18 },
       { x: 11, y: 19 },
       { x: 12, y: 19 },
+    ],
+    objectives: [
+      {
+        id: 'read-ajban-bluff',
+        title: 'Call Ajban’s Bluff',
+        description: 'Below half strength, Ajban threatens the captives. Read his nerve and answer him before he recovers.',
+        kind: 'morale_surrender',
+        skills: ['intimidation', 'deception', 'diplomacy'],
+        dc: 31,
+        actions: 1,
+        unlockWhenEnemyHpPctBelow: 50,
+        tacticalReward: 'enemy_boss_off_guard',
+        completionText: 'You see the lie in his eyes and say so. Ajban flinches, and his guard drops!',
+      },
     ],
     creatures: [
       {

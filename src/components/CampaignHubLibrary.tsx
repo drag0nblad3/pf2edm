@@ -9,6 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import { validatePartyForSession } from '../lib/pf2eRules';
+import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 import {
   formatGpAmount,
 } from '../lib/campaignEngine';
@@ -277,6 +278,7 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
             const slotParty = slot.roster.filter((c) => slot.activePartyIds.includes(c.id));
             const slotActiveSession =
               slot.sessions.find((s) => s.id === slot.activeSessionId) ??
+              findNextRoadmapSessionInfo(slot)?.existingSession ??
               slot.sessions[slot.sessions.length - 1];
             const slotGate = slotActiveSession
               ? validatePartyForSession(slotParty, slotActiveSession.levelRange)

@@ -56,7 +56,7 @@ export function spawnEncounterEnemies(
     const enemy = applySubtierTemplate(rawEnemy, templateForCreature(rawEnemy, encounter.creatureTemplates, subtierTemplate));
     const abilities=enemy.abilities?.filter(a=>!isDniMonsterAbility(rawEnemy.compendiumId,a));
     const features=publishedMonsterFeatures(abilities??[]);
-    const conditions: ConditionInstance[] = features.innateSlow?[{name:'Slowed',value:1}]:[];
+    const conditions: ConditionInstance[] = [...(features.innateSlow?[{name:'Slowed' as const,value:1}]:[]),...(rawEnemy.startingConditions??[]).map(c=>({...c}))];
     if (enemiesOffGuard) {
       conditions.push({ name: 'Off-Guard', durationRounds: 1 });
     }

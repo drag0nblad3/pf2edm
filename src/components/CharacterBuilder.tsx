@@ -1,3 +1,4 @@
+import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
 import {selectedChampionDeity,championDevotionSpell,championDomainOptions} from '../lib/rules/progression/championDeity';
 import {SupportLegend} from './SupportMark';
 import {pirateTrainingGrant,projectPirateTrainingChoice} from '../lib/pirateTraining';
@@ -69,7 +70,7 @@ interface CharacterBuilderProps {
   restrictedCreationPending?:boolean;
   onCancel: () => void;
   /** Campaign uses the Free Archetype variant rule. */
-  freeArchetype?: boolean;
+  freeArchetype?: FreeArchetypeRule;
 }
 
 const FACTIONS: PfsFaction[] = [
@@ -102,7 +103,9 @@ const STEPS: Array<{ id: BuilderStep; label: string }> = [
 
 function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }: CharacterBuilderProps) {
   const [step, setStep] = useState<BuilderStep>(1);
-  const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', startingLevel));
+  const [choices, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', startingLevel));
+  // The campaign's rule travels with the draft, so every audit and build sees it.
+  const draft = useMemo<CharacterBuilderDraft>(() => ({ ...choices, freeArchetypeRule: freeArchetype }), [choices, freeArchetype]);
   const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken>();
   const restrictedScope=restrictedSpellSelectionScope(draft);
   useEffect(()=>{setRestrictedSelection(undefined);setDraft(d=>d.clericDomain||d.clericSanctification?{...d,clericDomain:undefined,clericSanctification:undefined}:d);},[restrictedScope]);
