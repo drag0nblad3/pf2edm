@@ -4884,5 +4884,29 @@
     "integrationEvidence": [
       "Daily preparations change apparitions, Lores, spells and the vessel spell together"
     ]
+  },
+  {
+    "id": "poison.dose-save-modifier",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/playerInjuryPoisons.ts",
+      "symbol": "doseSaveModifiers"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "A marked dose of poison changes the first save and every later one, depending on the creature"
+    ]
+  },
+  {
+    "id": "exploration.lock-shot",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/lockShots.ts",
+      "symbol": "lockShots"
+    },
+    "testCandidate": "tests/campaign-exploration.test.ts",
+    "integrationEvidence": [
+      "A weapon attack roll settles an authored check on a map, with conditions and ammunition"
+    ]
   }
 ]
