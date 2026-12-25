@@ -386,7 +386,7 @@ export function readSaveActivity(item,root,flavor=[]){
   body.push(...sentences(line));
  }
  if(byActions.length!==(most>1?most:0))return {reason:'unread-cost'};
- let exposure,leaves,check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
+ let exposure,onlyAgainst,leaves,check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
  // A swarm's venom beside the damage it deals.
  const beside=[];
  for(const s of body){
@@ -462,6 +462,13 @@ export function readSaveActivity(item,root,flavor=[]){
   s=s.replace(/^On a (critical )?failure, (?:a|the) (?:creature|target) (?=is |becomes |falls )/,(_,critical)=>'A creature that '+(critical?'critically ':'')+'fails ').replace(/^On a (critical )?success, (?:a|the) (?:creature|target) (?=is )/,(_,critical)=>'A creature that '+(critical?'critically ':'')+'succeeds ');
   const spared=immuneClause(s,item.name);
   if(spared){if(!grant(spared))return {reason:'unread-immunity'};continue;}
+  // An added condition for one kind of creature, with traits of its own.
+  const only=/^(Holy|Unholy) creatures that fail this save are also (⟦U\d+⟧); this added effect has the ([a-z]+(?:, [a-z]+)*,? and [a-z]+) traits\.$/.exec(s);
+  if(only){
+   const added=failClause('Creatures that fail this save are '+only[2]+'.',table),also=only[3].split(/,? and |, /);
+   if(onlyAgainst||!added||!check?.basic||added.failureMove||added.failurePersistent||JSON.stringify(added.failure)!==JSON.stringify(added.criticalFailure)||!also.every(t=>SAVE_TRAITS.has(t)))return {reason:'unread-fail-clause'};
+   onlyAgainst={trait:only[1].toLowerCase(),conditions:added.failure,traits:also};continue;
+  }
   if(/^(?:A creature|Creatures|Each creature|Any creature|Those|A target|The target) (?:that|who) (?:critically )?fails?/.test(s)){
    if(fail)return {reason:'unread-sentence'};
    fail=failClause(s,table);if(!fail)return {reason:'unread-fail-clause'};continue;
@@ -546,5 +553,5 @@ export function readSaveActivity(item,root,flavor=[]){
   }
   if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
  }
- return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{}),...(toKin?{toKin:true}:{})}};
+ return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{}),...(toKin?{toKin:true}:{}),...(onlyAgainst?{onlyAgainst}:{})}};
 }

@@ -3,7 +3,7 @@ import {EXTRACT_ELEMENT} from './kineticistExtractElement';
 import type {Combatant,EnemyAbility,SaveKey,SpellSaveOutcomes,SpellEntry} from '../../../types/pf2e';
 import type {Json,RuleSource} from '../core/contracts';
 import {equalJson} from '../core/predicates';
-import {validateExplicitSaveOutcomes,settleOutcomeDurations} from './spellSaveOutcomes';
+import {validateExplicitSaveOutcomes,settleOutcomeDurations,validSpellOutcomeCondition} from './spellSaveOutcomes';
 import {ITEM_ACTIVITY,thrownEmanation} from '../effects/compiledItemActivities';
 import {validAbilityFrequency,type AbilityFrequency} from './abilityResources';
 import {isCompiledSpeedPenaltyMember,type CompiledEffectDefinition} from '../effects/compiledEffects';
@@ -47,6 +47,9 @@ export interface ReviewedSaveAbility {
  excludeSourceRoot?:string;
  /** The line ends at another creature of the same kind, aimed by its square. */
  toKin?:true;
+ /** Added on a failure to creatures with this trait. It has traits of its
+  * own, so immunity to those stops only this part. */
+ onlyAgainst?:{trait:'holy'|'unholy';conditions:SpellSaveOutcomes['failure']['conditions'];traits:readonly string[]};
  /** Only recipients who can visually perceive the originating creature. */
  requiresVisualOrigin?:true;
  /** A published creature-family trait excluded from the area. */
@@ -101,7 +104,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'exposure')?['exposure']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','leaves','costOf','toKin'].filter(k=>Object.hasOwn(raw,k))];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'exposure')?['exposure']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','leaves','costOf','toKin','onlyAgainst'].filter(k=>Object.hasOwn(raw,k))];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...['consumeDose','consumeItem','countsAsSilver'].filter(k=>Object.hasOwn(raw,k)),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[]),...(Object.hasOwn(raw,'clearsArea')?['clearsArea']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose||d.consumeItem||d.id.startsWith(LENT_ACTIVITY)?d.source.kind!=='item'||d.id.startsWith(LENT_ACTIVITY)&&d.id!==LENT_ACTIVITY+d.source.origin:d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -146,6 +149,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
   const p=d.exposure,b=p&&publishedAfflictionByItem(p.sourceItemId);
   if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['sourceItemId',...(Object.hasOwn(p,'anyResult')?['anyResult']:[])])||p.anyResult!==undefined&&p.anyResult!==true||!b||!('abilityItemId' in b.source)||b.source.rootId!==d.source.origin)return 'Unbound affliction exposure';
  }
+ if(Object.hasOwn(raw,'onlyAgainst')&&(isOwnedSaveAbility(d)||!['holy','unholy'].includes(d.onlyAgainst?.trait??'')||!d.onlyAgainst!.conditions.length||!d.onlyAgainst!.conditions.every(validSpellOutcomeCondition)||!d.onlyAgainst!.traits.length||!d.onlyAgainst!.traits.every(str)))return 'Invalid added condition';
  if(Object.hasOwn(raw,'toKin')&&(isOwnedSaveAbility(d)||d.toKin!==true||d.target.kind!=='area'||d.target.shape!=='line'||!str(d.source.origin)))return 'Unbound line to its kin';
  if(Object.hasOwn(raw,'excludeSourceRoot')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeSourceRoot)||d.excludeSourceRoot!==d.source.origin))return 'Unbound species exclusion';
  if(Object.hasOwn(raw,'requiresVisualOrigin')&&(isOwnedSaveAbility(d)||d.requiresVisualOrigin!==true||d.target.kind!=='area'||!d.traits.includes('visual')))return 'Invalid visual recipient requirement';

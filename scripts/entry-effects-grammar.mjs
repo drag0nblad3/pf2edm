@@ -138,8 +138,14 @@ export const onlyFlavor=(text,flavor=[])=>sentences(text).every(s=>flavor.includ
  * @param {string} text @param {readonly string[]} [flavor] */
 export function parseAfflictionEffects(text,flavor=[]){
  const found=parseAffliction(text),all=found?sentences(found.before):[],before=all.filter(s=>!ignoresRepeatDose(s));
- if(!found||before.length!==flavor.length||!before.every(s=>flavor.includes(s)))return;
+ if(!found||found.unplayed.length||found.effect.data.maximumSeconds===undefined||found.effect.data.onsetSeconds!==undefined||before.length!==flavor.length||!before.every(s=>flavor.includes(s)))return;
  return [before.length===all.length?found.effect:{...found.effect,data:{...found.effect.data,repeatExposure:'ignored'}}];
+}
+/** A creature's disease, which has no maximum duration, with the sentences no
+ * live owner plays yet. @param {string} text */
+export function parseDiseaseEffects(text){
+ const found=parseAffliction(text);
+ return found&&!found.before&&found.effect.data.maximumSeconds===undefined?{effects:[{...found.effect,data:{...found.effect.data,kind:'disease'}}],unplayed:found.unplayed}:undefined;
 }
 /** Foundry's manual form of a triggered bonus: a toggle and one modifier that
  * reads only that toggle. Returns the bonus so it can be matched to the text. */

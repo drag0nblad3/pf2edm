@@ -143,6 +143,15 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - **Left out:** Tumbling Lumber does not flatten difficult terrain yet.
 - **Wood kineticist next:** Command Elemental, Extended Kinesis.
 
+**Session enemies, Session 8 (user, 2026-12-24).** Placed creatures only, on top of the Sessions 6–7 branches.
+- **Diseases from a Strike.** `affliction.expose` also reads a creature's disease: an onset, day-long stages, no maximum duration, and a higher DC to end persistent bleed damage (condition `Recovery Penalty`). Bogwid Fever and Nervous Consumption had no owner, so the bogwid's and the nucol's only Strike was refused.
+- **Bastion Phalanx.** Its placement was a hand-written copy whose abilities had no route. It now comes from the bestiary; its numbers are the same. `creature.guard` (in `enemyModifierActivity.ts`) plays "+2 circumstance to AC, and Reflex, until its next turn" with a leftover action: Shields Up! twice and Form a Phalanx.
+- **Enemies that set up and never attacked.** Commodore Kest could spend whole turns on Demoralize and Recall Knowledge. The planner forgot a setup it had already made that turn. A sapient enemy now sets up with its first action at most, and then attacks if somebody is in reach or one Stride away. This changes every sapient enemy in the campaign.
+- `strike.stride-strike` may cost one action once per turn (Clicking Scurry). A save activity may add a condition for holy or unholy creatures that fail (`onlyAgainst`, Despairing Shriek). A once-per-turn Strike series is no longer offered again (Wing Snap).
+- **Simulated party, Session 8** (5 fights, seeds 42–44): 9 victories, 6 defeats, none blocked; before this 1, 2 and 12 blocked. The party loses the sea cistern and the sea cave every time. The simulated party no longer tries to stand up while held.
+- **Left out:** the bogwid's returning bleed at stage 4, Ravenous Young and Larval Spit; +3 against ranged attacks from Shields Up!; climbing in Clicking Scurry; Flash Web, Blood Contract, Trident of Dis, Burning Hoofprints, Biomineralize, Mirage Spores, Heavy Aura, Drown, Stygian Guardian, Spray Pus, Revert Form; Call to Action and Sworn Duty (the text needs guild members and guild business, which nothing records); the sargassum's precise wavesense.
+- **Next:** Session 9 in order. Known there: the Denizen of Leng's Jaws are refused.
+
 **Session enemies, Sessions 6–7 (user, 2026-12-24).** Placed creatures only; see [Campaign enemy completion](SESSION_ENEMY_COMPLETION.md).
 - **Checkpoint 1.** Both solo bosses were broken. The golem's Fist was refused (`consecrated-fists` had no owner), and the elite krooth's Jaws were refused (`poison-tooth`), so it only used its Tail. `integration/afterHolyCast.ts` plays "after it casts a holy spell, its Strikes deal …" from a compiled entry (`strike.after-holy-cast`).
 - "Strides and makes a … Strike", with a damage bonus and a push on a hit, compiles to `strike.stride-strike` (Shield Push, Massive Rush) and runs in the authored charge.
