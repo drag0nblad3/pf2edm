@@ -15,6 +15,8 @@ import {reviewedRadialFollowupWeapon} from './radialStrikeFollowup';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {reviewedWolfJaws} from './packAnimals';
+import {poisonToothStrike} from './poisonTooth';
+import {empoweredStrikeAttachment} from './afterHolyCast';
 import {reviewedGrabWeapon} from './monsterGrab';
 import {publishedMixedManeuver,publishedManeuverStrike} from './publishedManeuverSources';
 import {reviewedSedacthyTrident} from './sedacthy';
@@ -46,7 +48,7 @@ import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
  if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
  if(w.appliedPoison&&a.side==='pc'&&!riderCovered)return 'Applied poison delivery not available for this Strike';
- return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!constantStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
+ return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!constantStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!empoweredStrikeAttachment(a,w)&&!poisonToothStrike(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 /** A published injury poison on a physical Strike is settled by the separate
  * reviewed affliction rider, not by the piercing damage packet. Admit the
@@ -118,7 +120,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
   admitted=admitted.filter(t=>t!=='acid');
  if(foxfire||magicalRanged||naturalMagic)admitted=admitted.filter(t=>t.toLowerCase()!=='magical');
  if(reviewedWaterStanceWeapon(a,w)||ownedFormStrike(a,w))admitted=admitted.filter(t=>t.trim().toLowerCase()!=='water');
- if(publishedInjuryPoisonTrait(a,w,encounter))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
+ if(publishedInjuryPoisonTrait(a,w,encounter)||poisonToothStrike(a,w))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);
   if(stock==='finite'&&!finiteRuntime)return 'Explicit NPC attack stock requires finite settlement';

@@ -175,7 +175,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    const item=g.sizeGeometry&&heldItemVulnerability(current,working,{kind:'turn-end',tiles:g.sizeGeometry.tileMap});
    if(item)damage(current.id,{targetId:current.id,rawDamage:roll(item.profile.die),damageType:item.profile.damageType},item.profile.source.name);
    const interior=containmentDamage(current,roll);
-   if(interior)damage(current.id,{targetId:current.id,rawDamage:interior.amount,damageType:interior.type},'Internal containment');
+   if(interior)damage(current.id,{targetId:current.id,rawDamage:interior.amount,damageType:interior.type,...(interior.packets?{extra:{packets:interior.packets}}:{})},'Internal containment');
    for(const tick of planEnvironmentalRestraintDamage(current,roll))damage(current.id,{targetId:current.id,rawDamage:tick.amount,damageType:tick.type},'Environmental restraint');
  }
  for(const unit of units){

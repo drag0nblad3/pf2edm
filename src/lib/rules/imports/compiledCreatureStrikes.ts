@@ -15,8 +15,30 @@ export interface StrikeSeries {
  /** Only while it is not flying. */
  grounded?:true;
 }
+/** A Stride that ends in one of the creature's own melee Strikes. */
+export interface StrideStrike {
+ sourceId:string;name:string;weapon:string;
+ /** Circumstance bonus to that Strike's damage. */
+ damageBonus?:number;
+ /** A hit pushes the target straight away, without a check. */
+ pushFt?:number;
+ /** One action, once per turn; otherwise two actions. */
+ cost?:1;oncePerTurn?:true;
+}
 /** Extra damage on a Strike made right after casting a spell, once per turn. */
 export interface AfterCast {sourceId:string;name:string;formula:string;type:string}
+/** Every limb at one target: one attack roll, more damage on a hit, and one
+ * Strike's damage on a failure. It counts as an attack for each limb. */
+export interface FocusedStrike {sourceId:string;name:string;weapon:string;limbs:number;formula:string;/** Otherwise the Strike's own. */type?:string}
+/** A reaction Strike at whoever hits the creature; a hit can leave them Grabbed. */
+export interface HitRetaliation {sourceId:string;name:string;weapon:string;grabs?:true}
+/** An ooze that these damage types cut in two while it has the Hit Points for it. */
+export interface Split {sourceId:string;name:string;types:readonly string[];minHp:number}
+/** One action for a circumstance bonus to AC, and perhaps Reflex saves, until
+ * the start of its next turn. */
+export interface Guard {sourceId:string;name:string;ac:number;reflex?:true}
+/** Extra damage on every Strike from a holy spell until the end of its next turn. */
+export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string}
 /** What the creature's critical hits with a Strike make ready again. */
 export interface CriticalRecharge {sourceId:string;name:string;ability:string;
  /** What it may regain a slot of instead. */
@@ -33,5 +55,11 @@ const read=<T>(type:string)=>new Map([...embeddedEntries].flatMap(([root,entries
  return rows.length?[[root,rows[0]] as const]:[];
 })) as ReadonlyMap<string,T>;
 export const compiledStrikeSeries=read<StrikeSeries>('strike.series');
+export const compiledStrideStrikes=read<StrideStrike>('strike.stride-strike');
 export const compiledAfterCast=read<AfterCast>('strike.after-cast');
+export const compiledFocusedStrikes=read<FocusedStrike>('strike.focused');
+export const compiledHitRetaliations=read<HitRetaliation>('strike.hit-retaliation');
+export const compiledSplits=read<Split>('creature.split');
+export const compiledGuards=read<Guard>('creature.guard');
+export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
 export const compiledCriticalRecharges=read<CriticalRecharge>('strike.critical-recharge');

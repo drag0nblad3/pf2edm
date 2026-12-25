@@ -1,4 +1,4 @@
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
@@ -21,6 +21,9 @@ function owns(a:Combatant){
  const owned=a.abilities?.filter(v=>v.name===source.name)??[];
  return rows.length===1&&owned.length===1&&owned[0].actions===1&&owned[0].type==='manual'&&owned[0].traits?.length===1&&owned[0].traits[0]==='poison'&&owned[0].description==='Published rule (manual unless separately automated): '+text&&a.weapons.some(w=>w.id===jaw&&w.name==='Jaws'&&!w.isRanged&&w.attackEffects?.includes('poison-tooth'));
 }
+/** The Jaws list the tooth, which is a separate action, and take the poison
+ * trait from it: the Strike itself is complete without either. */
+export const poisonToothStrike=(a:Combatant,w:WeaponAttack)=>w.id===jaw&&w.attackEffects?.length===1&&owns(a);
 export function poisonToothCandidate(a:Combatant,t:Combatant):boolean{
  return owns(a)&&!a.defeated&&a.currentHp>0&&!t.defeated&&t.currentHp>0&&a.side!==t.side&&a.lastStrikeHit?.targetId===t.id&&a.lastStrikeHit.weaponId===jaw&&!t.conditions.some(embeddedTooth)&&!combatActionRestrictions(a,{id:POISON_TOOTH,traits:['poison']}).length&&!a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name));
 }

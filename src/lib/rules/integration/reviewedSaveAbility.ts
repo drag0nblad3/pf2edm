@@ -1,3 +1,4 @@
+import {empowerAfterHolyCast} from './afterHolyCast';
 import {thrownEmanation} from '../effects/compiledItemActivities';
 import {spendItemUse} from '../resolution/itemUses';
 import {heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
@@ -34,7 +35,7 @@ import {equalJson} from '../core/predicates';
 
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleReviewedSaveAbilityOutcome as settle,resolveAbilitySave} from './reviewedSaveAbilitySettlement';
-import {footprintsOverlap} from '../combat/gridGeometry';
+import {creatureDistanceFt,footprintsOverlap} from '../combat/gridGeometry';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {persistentAfflictionIssue} from './afflictionConditions';
 import {composeSaveBatch,replaySaveBatchRecipient,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
@@ -105,6 +106,9 @@ function lingeringTerrainGrant(state:readonly Combatant[],d:SaveAbility,r:Action
  return bindTemporaryTerrain({anchor:'cast-area',difficult,...(difficult?{}:{concealment:true as const}),duration:{value:rounds,unit:'round'}},{id:JSON.stringify([r.id,LINGERING_AREA]),sourceId:d.id},g.encounter,g.tileMap,cells,
   {originId:actor.id,recipientId:actor.id,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
 }
+/** Others of its kind it can draw the line to. */
+export const kinWithin=(state:readonly Combatant[],actor:Combatant,d:SaveAbility,g:SaveAbilityGeometry)=>d.target.kind!=='area'?[]:
+ state.filter(t=>t.id!==actor.id&&t.side===actor.side&&!t.defeated&&t.currentHp>0&&ownedEnemyPlacement(t,g.encounter)?.compendiumId===d.source.origin&&creatureDistanceFt(actor,t)<=d.target.rangeFt);
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  // Imported save spells use the same target planner as player save spells.
  if(isEnemySaveSpell(d)){
@@ -160,6 +164,12 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  if(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==(split?4:2)||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
  const area=saveAbilityArea(d.target,actor,emanation?undefined:{x:x as number,y:y as number},g);
  if(!area||isOwnedSaveAbility(d)&&!area.cells.size)return;
+ if(!isOwnedSaveAbility(d)&&d.toKin){
+  // Stop at the other one: whatever stands behind it is not in the line.
+  const end=kinWithin(state,actor,d,g).find(t=>occupiedSquareKeys(t).includes(x+','+y)),far=new Set(end?occupiedSquareKeys(end):[]),cells=[...area.cells],stop=cells.findIndex(k=>far.has(k));
+  if(stop<0)return;
+  area.cells.clear();for(const k of cells.slice(0,stop))area.cells.add(k);
+ }
  let other:typeof area|undefined;
  if(split){const x2=r.choices?.aim2X,y2=r.choices?.aim2Y;if(typeof x2!=='number'||typeof y2!=='number'||!Number.isSafeInteger(x2)||!Number.isSafeInteger(y2))return;const second=resolveSpellArea({targetType:'aoeCone',rangeFt:15,areaRadiusFt:15},actor,{x:x2,y:y2},15,g.encounter,g.tileMap);if(!second?.cells.size||[...second.cells].some(k=>area.cells.has(k)))return;other=second;}
  const column=isOwnedSaveAbility(d)&&d.id==='kineticist:scorching-column';
@@ -389,7 +399,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       if(!debit)throw Error('Ability debit unavailable');
       const paid=applyCombatActionDebit(state,debit);
       // A creature's spell is its most recent action too, for what follows a cast.
-      return isEnemySaveSpell(d)&&!requestedWeaponDelivery(r)?paid.map(c=>c.id===r.actorId?{...c,mostRecentAction:{kind:'spell-cast' as const,spellRank:d.nativeAbility.spell.rank,casterIndex:-1,cantrip:!!d.nativeAbility.spell.isCantrip,grantedSelfBloodMagic:false}}:c):paid;
+      return isEnemySaveSpell(d)&&!requestedWeaponDelivery(r)?paid.map(c=>c.id===r.actorId?empowerAfterHolyCast({...c,mostRecentAction:{kind:'spell-cast' as const,spellRank:d.nativeAbility.spell.rank,casterIndex:-1,cantrip:!!d.nativeAbility.spell.isCantrip,grantedSelfBloodMagic:false}},d.nativeAbility.spell):c):paid;
     }
     if(change.type==='ability.overflow-use'){
       if(!isOwnedSaveAbility(d)||!d.traits.includes('overflow')||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({key:OVERFLOW_USE})))throw Error('Unbound overflow use');

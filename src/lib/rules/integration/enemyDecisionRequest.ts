@@ -1,3 +1,4 @@
+import {FOCUSED_STRIKE,strikeVariantRequest} from './strikeVariants';
 import {terrainConsumableRequest} from './terrainConsumables';
 import {creatureFormRequest} from './creatureForms';
 import {diversionThenSneakRequest} from './diversionThenSneak';
@@ -141,6 +142,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'swig':return dockhandSwigRequest(id,actor.id,d.groundItemId);
   case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
   case 'diversion-sneak':return d.diversionSneak?diversionThenSneakRequest(id,actor.id,d.diversionSneak):undefined;
+  case 'focused-strike':return d.targetId&&d.weapon?strikeVariantRequest(id,actor.id,FOCUSED_STRIKE,d.targetId,d.weapon.id):undefined;
   case 'strike-series':return d.strikeSeries?publishedStrikeSeriesRequest(id,actor.id,d.strikeSeries):undefined;
   case 'radial-followup':return t&&d.radialDirection?radialFollowupRequest(id,actor.id,t,d.radialDirection):undefined;
   case 'steal-shadow':return t?stealShadowRequest(id,actor.id,t):undefined;

@@ -11,7 +11,7 @@ import {SAVE_REROLLS} from './nativeSaveResponses';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',
- 'reaction:avenging-bite':'Avenging Bite — jaws Strike',
+ 'reaction:avenging-bite':'Retaliate — Strike the attacker',
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:defend-mount':'Defend Mount — take the attack instead',

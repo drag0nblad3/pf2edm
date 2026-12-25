@@ -1,5 +1,8 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
-import type {RuleEvent} from '../core/contracts';
+import type {ActionInstance,RuleEvent} from '../core/contracts';
+import {compiledHitRetaliations} from '../imports/compiledCreatureStrikes';
+import {canAllocateReviewedHold,monsterHold} from './monsterGrab';
+import {explicitConditionImmunity} from './creatureImmunity';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {combatReactionEligible} from './combatReactionDebit';
@@ -41,11 +44,26 @@ export function retaliationAction(trigger:RuleEvent):string|undefined{
 export function retaliationStrikeAction(source:string):string{
  return source===DUTIFUL_RETALIATION?DUTIFUL_RETALIATION:'basic:strike';
 }
+/** "Trigger A creature hits or touches the flytrap": it strikes back at whoever
+ * just hit it. Spell attacks and touches that are not attacks are not read. */
+const hitRetaliation=(a:Combatant)=>a.side==='enemy'?compiledHitRetaliations.get(a.monsterSaveRoot?.parentId??''):undefined;
+function hitRetaliationWeapon(reactor:Combatant,attacker:Combatant,trigger:RuleEvent):WeaponAttack|undefined{
+ const rule=hitRetaliation(reactor),last=attacker.lastActionStrike;
+ if(!rule||trigger.data.kind==='spell-attack'||last?.hit!==true||last.targetId!==reactor.id||reactor.abilities?.filter(a=>a.name===rule.name&&a.actions==='reaction').length!==1)return;
+ const own=reactor.weapons.filter(w=>w.name===rule.weapon&&!w.isRanged);
+ return own.length===1?own[0]:undefined;
+}
+/** "If it hits, the creature is Grabbed in that leaf", unless that limb is full. */
+export function retaliationGrip(state:readonly Combatant[],instance:ActionInstance,a:Combatant,t:Combatant,w:WeaponAttack){
+ const rule=instance.mode==='reaction'&&instance.id.endsWith(':retaliation')?hitRetaliation(a):undefined,condition=monsterHold(a,w,'Grabbed',1);
+ if(!rule?.grabs||w.name!==rule.weapon||t.conditions.some(c=>c.name==='Grabbed'||c.name==='Restrained')||explicitConditionImmunity(t,{name:'Grabbed'})||!canAllocateReviewedHold(state,a,t,w))return;
+ return {source:{id:rule.sourceId,kind:'creature' as const,name:rule.name},condition};
+}
 /** Trigger and acquisition checks shared by offer and receipt settlement. */
 export function retaliationEligible(state:readonly Combatant[],reactor:Combatant,attacker:Combatant,ally:Combatant,weapon:WeaponAttack,trigger:RuleEvent,paid=false):boolean{
  const action=retaliationAction(trigger);
  if(action===DUTIFUL_RETALIATION)return reactor.masterCombatantId===ally.id&&dutifulRetaliationEligible(state,reactor,attacker,weapon,paid);
- if(action!==AVENGING_BITE||reactor.id===ally.id||reactor.side!==ally.side||reactor.side===attacker.side||reactor.defeated||reactor.currentHp<=0||attacker.defeated||attacker.currentHp<=0)return false;
- const jaws=avengingBiteWeapon(reactor);
+ if(action!==AVENGING_BITE||reactor.side!==ally.side||reactor.side===attacker.side||reactor.defeated||reactor.currentHp<=0||attacker.defeated||attacker.currentHp<=0)return false;
+ const jaws=reactor.id===ally.id?hitRetaliationWeapon(reactor,attacker,trigger):avengingBiteWeapon(reactor);
  return jaws?.id===weapon.id&&withinCreatureReach(reactor,attacker,meleeReachFt(reactor,weapon))&&combatReactionEligible(reactor,{id:'strike',traits:['attack']},paid);
 }
