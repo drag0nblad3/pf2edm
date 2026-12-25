@@ -345,18 +345,19 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    return {status:'continue',changes:change?[change]:[],events:[],trace:[]};
   }
  });
- const attackTail:EffectDefinition|undefined=g.defensiveWindows&&profile.maxTargets===1&&attackProducers.length===1?
-  {id:'attack-response',type:'reaction.after-attack',scope:'target',data:{},when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:undefined;
- if(attackTail){
+ // One tail for a miss and one for a hit, which some creatures answer.
+ const attackTails:EffectDefinition[]=g.defensiveWindows&&profile.maxTargets===1&&attackProducers.length===1?
+  ([['attack-response',['criticalFailure','failure']],['attack-response-hit',['success','criticalSuccess']]] as const).map(([id,outcomes])=>({id,type:'reaction.after-attack',scope:'target' as const,data:{},when:{effectId:attackProducers[0].id,outcomes:[...outcomes]}})):[];
+ if(attackTails.length){
   const windows=createStrikeWindows(g);
-  native.effects.register({type:attackTail.type,targetScoped:true,
-   validate(_state,v){return v.action.definition.source.kind==='spell'&&v.targetId&&v.effect.id===attackTail.id&&v.effect.when?.effectId===attackProducers[0].id?[]:[{code:'attack-response-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
-   begin(state,v,random){return windows.afterSpellAttack(state,v.action,v.targetId!,v.occurrenceId,random);},
+  native.effects.register({type:attackTails[0].type,targetScoped:true,
+   validate(_state,v){return v.action.definition.source.kind==='spell'&&v.targetId&&attackTails.some(t=>t.id===v.effect.id)&&v.effect.when?.effectId===attackProducers[0].id?[]:[{code:'attack-response-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
+   begin(state,v,random){return windows.afterSpellAttack(state,v.action,v.targetId!,v.occurrenceId,random,v.effect.id==='attack-response-hit');},
    resume(state,v,continuation,decision,random){return windows.resume(state,v.action,continuation,decision,random);}
   });
  }
  const added=(gustingTail?1:0)+extraActions;
- const definition:ActionDefinition={...result.definition,...(added?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+added}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(heldItemTail?[heldItemTail]:[]),...(spiritTail?[spiritTail]:[]),...(repeatTail?[repeatTail]:[]),...(attackTail?[attackTail]:[]),...(gustingTail?[gustingTail]:[])]};
+ const definition:ActionDefinition={...result.definition,...(added?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+added}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(heldItemTail?[heldItemTail]:[]),...(spiritTail?[spiritTail]:[]),...(repeatTail?[repeatTail]:[]),...attackTails,...(gustingTail?[gustingTail]:[])]};
  rules.registerAction(definition);
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){

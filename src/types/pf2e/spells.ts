@@ -8,7 +8,12 @@ import type { ConditionName } from './combat';
 export interface SpellSaveOutcomeCondition {
   name: ConditionName;
   /** Source-directed approach, using the granting effect as the origin. */
-  compelledApproach?: {avoidWater:boolean};
+  compelledApproach?: {avoidWater:boolean;endsWhenAttacked?:true};
+  /** Only while the creature is inside the aura; `lingersRounds` longer after it leaves. */
+  whileInAura?: true;
+  lingersRounds?: number;
+  /** What it is instead for a creature that already has the condition. */
+  ifAlready?: 'Immobilized';
   magicalSleep?:true;
   value?: number;
   /** Optional rank-scaled value; mutually exclusive with a fixed value. */

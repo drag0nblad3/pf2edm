@@ -9,7 +9,7 @@ import {ActionResolver} from '../core/actionResolver';
 import {equalJson} from '../core/predicates';
 import type {RuleSnapshot} from '../core/transactions';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
-import {compiledGuards} from '../imports/compiledCreatureStrikes';
+import {compiledGuards,compiledRallies} from '../imports/compiledCreatureStrikes';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -30,7 +30,8 @@ const idFor=(root:string,key:string)=>ENEMY_MODIFIER_PREFIX+JSON.stringify([root
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
 const find=(s:readonly Combatant[],id:string)=>s.find(a=>a.id===id);
 const traits=['auditory','concentrate','emotion','linguistic','mental'];
-type Binding={source:RuleSource;ability:EnemyAbility;definition:CompiledEffectDefinition;rangeFt:number;/** Its own guard rather than an order to allies. */self?:true};
+type Binding={source:RuleSource;ability:EnemyAbility;definition:CompiledEffectDefinition;rangeFt:number;/** Its own guard rather than an order to allies. */self?:true;
+ /** Itself and these allies, until its next turn starts. */members?:string;traits?:readonly string[]};
 const effectId='bestiary-effects:TjRZbd52qWPjTbNT';
 /** Lower the complete pinned action + linked effect occurrence. The action
  * text governs recipient, range and duration (the linked effect supplies
@@ -41,8 +42,15 @@ export function bindEnemyModifier(a:Combatant,id:string,g:StrikeGeometry):Bindin
  if(!placed||!root)return;
  const projection=projectEnemyTemplate(a,g.encounter,root.level);
  if(!projection)return;
- const guard=compiledGuards.get(root.id);
+ const guard=compiledGuards.get(root.id),rally=compiledRallies.get(root.id);
  for(const row of root.abilities){
+  if(rally?.name===row.name){
+   const slug=row.slug??row.name.toLowerCase().replace(/\s+/g,'-'),rows=(list:Combatant['abilities'])=>list?.filter(x=>x.name===row.name&&x.ruleSlug===slug&&x.type==='manual'&&x.actions===1)??[];
+   if(id!==idFor(root.id,slug))continue;
+   if(row.action!=='action'||row.actions!==1||rows(a.abilities).length!==1||rows(projection.effective.abilities).length!==1)return;
+   return {source:{id,kind:'creature',name:row.name,origin:root.id},ability:rows(a.abilities)[0],rangeFt:rally.rangeFt,members:rally.members,traits:row.traits,definition:{source:{id:rally.sourceId,kind:'creature',name:row.name,origin:root.id},duration:{kind:'origin-start-or-elapsed',rounds:1,seconds:6},
+    members:[{id:rally.sourceId+'/rule:0',kind:'modifier',selectors:['attack','damage'],type:'status',value:rally.value,predicate:{all:[]},requiresEffectTraits:false}]}};
+  }
   if(guard?.name===row.name){
    const slug=row.slug??row.name.toLowerCase().replace(/\s+/g,'-'),rows=(list:Combatant['abilities'])=>list?.filter(x=>x.name===row.name&&x.ruleSlug===slug&&x.type==='manual'&&x.actions===1)??[];
    if(id!==idFor(root.id,slug))continue;
@@ -64,6 +72,12 @@ export function bindEnemyModifier(a:Combatant,id:string,g:StrikeGeometry):Bindin
 }
 function recipient(a:Combatant,t:Combatant,b:Binding,g:StrikeGeometry){
  if(b.self)return a.id===t.id&&!t.defeated&&t.currentHp>0&&!t.compiledEffects?.groups.some(group=>group.sourceId===b.definition.source.id);
+ if(b.members!==undefined){
+  const guild=ownedEnemyPlacement(a,g.encounter)?.guild,traits=b.traits??[];
+  return a.side===t.side&&!t.defeated&&t.currentHp>0&&!t.compiledEffects?.groups.some(group=>group.sourceId===b.definition.source.id)&&(a.id===t.id||
+   (b.members==='guild'?!!guild&&ownedEnemyPlacement(t,g.encounter)?.guild===guild:!!t.traits?.some(x=>x.toLowerCase()===b.members))&&creatureDistanceFt(a,t)<=b.rangeFt&&
+   !(traits.includes('auditory')&&sensoryConsequences(projectCombatConditions(t),{visionOnlyPrecise:false,incomingTraits:traits}).auditoryImmune)&&!explicitEffectTraitImmunities(t,traits).length);
+ }
  return a.id!==t.id&&a.side===t.side&&!t.defeated&&t.currentHp>0&&t.level<=a.level&&!t.masterCombatantId&&!t.mountedOnId&&!t.mountedRiderId&&
   a.languages?.some(l=>t.languages?.includes(l))===true&&creatureDistanceFt(a,t)<=b.rangeFt&&!checkCreatureLine(a,t,g.tileMap).blocked&&
   !sensoryConsequences(projectCombatConditions(t),{visionOnlyPrecise:false,incomingTraits:traits}).auditoryImmune&&!explicitEffectTraitImmunities(t,traits).length&&
@@ -73,7 +87,7 @@ const targets=(s:readonly Combatant[],a:Combatant,b:Binding,g:StrikeGeometry)=>s
 function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
  const b=bindEnemyModifier(actor,request.actionId,g);
  if(!b)return;
- const acts=b.self?[]:traits;
+ const acts=b.self?[]:b.traits??traits;
  const rules=new RuleRegistry(),effects=new EffectRegistry<Combatant[]>();
  const eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>{
   const a=find(state,originId),t=find(state,recipientId);
@@ -83,7 +97,7 @@ function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
   action.id===b.source.id&&effect.id===b.source.id+':apply'?{source:b.definition.source,memberId:b.definition.members[0].id}:undefined);
  const member=b.definition.members[0];
  if(member.kind!=='modifier')return;
- const def:ActionDefinition={id:b.source.id,source:b.source,automation:'automated',traits:{action:acts.map(id=>({id}))},costs:[{id:b.source.id+':actions',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:Math.max(1,request.targetIds.length)},effects:[{id:b.source.id+':apply',type:modifier.contract.handler.type,scope:'target',data:{recipient:'recipient',selectors:member.selectors,value:member.value,type:member.type,...(b.self?{rounds:1}:{nextOriginEnd:true}),effectTrait:null}}]};
+ const def:ActionDefinition={id:b.source.id,source:b.source,automation:'automated',traits:{action:acts.map(id=>({id}))},costs:[{id:b.source.id+':actions',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:Math.max(1,request.targetIds.length)},effects:[{id:b.source.id+':apply',type:modifier.contract.handler.type,scope:'target',data:{recipient:'recipient',selectors:member.selectors,value:member.value,type:member.type,...(b.self||b.members!==undefined?{rounds:1}:{nextOriginEnd:true}),effectTrait:null}}]};
  rules.registerAction(def);effects.register(modifier.contract.handler);
  const issue=(state:readonly Combatant[],cost:boolean)=>{
   const a=find(state,actor.id);
@@ -118,6 +132,8 @@ export function chooseEnemyModifier(snapshot:RuleSnapshot<Combatant[]>,actorId:s
   const actionId=idFor(placed.compendiumId,ab.ruleSlug??ab.name.toLowerCase().replace(/\s+/g,'-')),b=bindEnemyModifier(a,actionId,g);
   if(!b||!!b.self!==guard)continue;
   const request={id,actorId,actionId,targetIds:targets(snapshot.state,a,b,g)};
+  // A call that reaches nobody else is worth less than what else it could do.
+  if(b.members!==undefined&&request.targetIds.every(t=>t===a.id))continue;
   if(request.targetIds.length&&resolverFor(a,request,g)?.availability(snapshot,request).allowed)return request;
  }
 }
@@ -135,6 +151,11 @@ export function enemyModifierGreenlightIssues(actor:Combatant,ability:EnemyAbili
  const actionId=idFor(placed.compendiumId,ability.ruleSlug??ability.name.toLowerCase().replace(/\s+/g,'-'));
  const tileMap=new Map(),g={encounter:{...encounter,gridWidth:Math.max(16,encounter.gridWidth??0),gridHeight:Math.max(16,encounter.gridHeight??0)},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
  const b=bindEnemyModifier(actor,actionId,g);if(!b)return;
+ if(b.members!==undefined){
+  const origin={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0},clock={...g,nowSeconds:0},snapshot=initialCombatantSnapshot([origin]),request={id:'rally-greenlight',actorId:origin.id,actionId,targetIds:[origin.id]};
+  const run=routeEnemyModifier(snapshot,request,clock,{next:()=>0.5}),after=run.kind==='native'&&run.result.status==='completed'?run.result.snapshot.state[0]:undefined;
+  return after&&['attack','damage'].every(s=>liveCompiledModifiers(after,s,undefined,{nowSeconds:0}).length===1)&&!liveCompiledModifiers(tickLiveCompiledEffects(after,[origin.id],'start'),'attack',undefined,{nowSeconds:6}).length?[]:['Native call did not complete or did not expire'];
+ }
  if(b.self){
   const origin={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:1,attacksThisTurn:1},clock={...g,nowSeconds:0},snapshot=initialCombatantSnapshot([origin]),request=chooseEnemyModifier(snapshot,origin.id,'guard-greenlight',clock,true);
   const run=request?.actionId===actionId?routeEnemyModifier(snapshot,request,clock,{next:()=>0.5}):undefined,after=run?.kind==='native'&&run.result.status==='completed'?run.result.snapshot.state[0]:undefined;
