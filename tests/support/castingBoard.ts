@@ -16,14 +16,20 @@ export const encounter: CombatEncounterData = {
   id: 'casting-board', title: '', subtitle: '', description: '', severity: 'Low', xpReward: 0, gridWidth: 24, gridHeight: 24,
   terrainTiles: [], pcSpawns: [{ x: 5, y: 5 }], ambientLight: 'bright', enemies: [],
 };
-export const geometry = (turnOwnerId: string, round = 1): GroundGeometry => ({
-  encounter, tileMap, strike: { encounter, tileMap, lightSources: [], darknessZones: [], turnOwnerId, round, nowSeconds: 1000 + round * 6 },
+export const geometry = (turnOwnerId: string, round = 1, defensiveWindows = false): GroundGeometry => ({
+  encounter, tileMap, strike: { encounter, tileMap, lightSources: [], darknessZones: [], turnOwnerId, round, nowSeconds: 1000 + round * 6, ...(defensiveWindows ? { defensiveWindows } : {}) },
 });
 /** A builder-made character standing at 5,5 with a full turn and no Hero Points to spend. */
 export function hero(className: string, level: number, draft: Record<string, unknown> = {}, over: Partial<Combatant> = {}): Combatant {
   const sheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft(className, level), selectedFeats: [], ...draft } as never);
   const c = initializeCombatants([{ ...sheet, id: 'hero' }], encounter, []).find((x) => x.side === 'pc')!;
   return { ...c, id: 'hero', x: 5, y: 5, zFt: 0, actionsRemaining: 3, reactionAvailable: true, heroPoints: 0, ...over };
+}
+/** A summoner at 5,5 and their eidolon at 7,5. */
+export function bonded(level: number, subclassName: string, draft: Record<string, unknown> = {}, eidolon: Partial<Combatant> = {}, summoner: Partial<Combatant> = {}): [Combatant, Combatant] {
+  const sheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Summoner', level), selectedFeats: [], attachCompanion: true, companionKind: 'eidolon', subclassName, ...draft } as never);
+  const all = initializeCombatants([sheet], encounter, []), eid = all.find((x) => x.companionKind === 'eidolon')!, own = all.find((x) => x.id === eid.masterCombatantId)!;
+  return [{ ...own, x: 5, y: 5, zFt: 0, actionsRemaining: 3, reactionAvailable: true, heroPoints: 0, ...summoner }, { ...eid, x: 7, y: 5, zFt: 0, reactionAvailable: true, ...eidolon }];
 }
 export const creature = (over: Partial<Combatant> = {}): Combatant => ({
   id: 'foe', name: 'Goblin', side: 'enemy', level: 2, currentHp: 200, maxHp: 200, tempHp: 0, ac: 16, speed: 25, x: 9, y: 5, zFt: 0, actionsRemaining: 3,
@@ -49,8 +55,8 @@ export function cast(state: Combatant[], spellName: string, targetIds: string[],
 }
 
 /** Take any other action to its end. `answer` picks a prompt's choice; otherwise each one is declined. */
-export function act(state: Combatant[], request: ActionRequest, o: { d20?: number | number[]; round?: number; answer?: (choices: readonly { id: string }[]) => string | null } = {}) {
-  const g = geometry(state.find((c) => c.id === request.actorId)!.id, o.round), dice = [o.d20 ?? 12].flat();
+export function act(state: Combatant[], request: ActionRequest, o: { d20?: number | number[]; round?: number; turnOwnerId?: string; windows?: boolean; answer?: (choices: readonly { id: string }[]) => string | null } = {}) {
+  const actor = state.find((c) => c.id === request.actorId)!, g = geometry(o.turnOwnerId ?? actor.masterCombatantId ?? actor.id, o.round, !!o.windows), dice = [o.d20 ?? 12].flat();
   let done = dispatchCombatAction(initialCombatantSnapshot(state), request, 0, g, rolls(...dice));
   for (let i = 0; done.snapshot.pending && i < 20; i++) {
     const pending = done.snapshot.pending, choiceId = o.answer?.(pending.choices) ?? null;

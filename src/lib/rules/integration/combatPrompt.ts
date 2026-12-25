@@ -7,6 +7,7 @@ import {publishedReactionLabel} from './publishedReactions';
 import {SAVE_REROLLS} from './nativeSaveResponses';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
+ 'actions:iwB73FV58uphEdtt':'Surprising Anatomy',
  'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',
  'reaction:avenging-bite':'Avenging Bite — jaws Strike',
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',

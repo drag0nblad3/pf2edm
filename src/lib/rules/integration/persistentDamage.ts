@@ -3,7 +3,7 @@ import {wornPersistentRecoveryDC} from './wornResistanceEquipment';
 import {armorPropertyPersistentRecovery} from './propertyRuneCatalog';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import type {GridTile} from '../../../types/pf2e';
-import {constructHeartRecoveryDC} from './eidolonFeatures';
+import {eidolonBleedRecoveryDC} from './eidolonFeatures';
 import type {ConditionInstance,Combatant} from '../../../types/pf2e';
 import {reconcileConditionDependencies} from './conditionDependencies';
 import {classFeatPersistentRecoveryBonus} from '../combat/classFeatPassives';
@@ -79,12 +79,12 @@ function unweakenedRecoveryDC(actor:Combatant|undefined,type:string,assisted:boo
  const baseMin=Math.min(removed,
   worn??15,
   quenching?quenching.dc:15,
-  constructHeartRecoveryDC(actor,type,assisted),
+  eidolonBleedRecoveryDC(actor,type,assisted),
   stifle?(assisted?5:10):15
  );
  if(worn!==undefined||quenching!==undefined)return baseMin;
- const ordinary=Math.max(1,Math.min(removed,constructHeartRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
- return assisted?Math.min(stifle?5:10,ordinary,constructHeartRecoveryDC(actor,type,true)):ordinary;
+ const ordinary=Math.max(1,Math.min(removed,eidolonBleedRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
+ return assisted?Math.min(stifle?5:10,ordinary,eidolonBleedRecoveryDC(actor,type,true)):ordinary;
 }
 /** True when worn Quenching (True) armor automatically ends assisted persistent acid/fire damage. */
 export function quenchingAutomaticAssistedRecovery(actor:Pick<Combatant,'wornArmorPropertyRunes'>|undefined,type:string):boolean{

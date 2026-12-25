@@ -22,7 +22,7 @@ import {aquaticAttackModifiers,aquaticRangeIncrement} from './waterMovement';
 import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
 import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
-import {constructHeartSaveModifiers} from '../integration/eidolonFeatures';
+import {eidolonNatureSaveModifiers} from '../integration/eidolonFeatures';
 import {TUNNEL_WALL,tenaciousActive} from '../integration/fighterStances';
 import {inSpiritTrance} from '../integration/spiritTrance';
 import {cooperationModifiers,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -439,7 +439,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...(save==='reflex'&&c.mountedOnId?[{source:'Mounted',type:'circumstance' as const,value:ridingFeat(c,'Born in the Saddle')?-1:-2}]:[]),
    ...owned.candidates,
-   ...classFeatSaveModifiers(c,effectTraits,originTraits),...constructHeartSaveModifiers(c,effectTraits,wornContext),
+   ...classFeatSaveModifiers(c,effectTraits,originTraits),...eidolonNatureSaveModifiers(c,effectTraits,wornContext),
    ...sparklingTargeSaveModifiers(c,wornContext?.magical),
    ...worn.candidates,
    ...wornContextualSaveModifiers(c,save,effectTraits,wornContext?.spellOrigin),

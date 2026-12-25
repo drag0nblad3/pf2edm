@@ -50,7 +50,7 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
  if(next)return {status:'window',event:next,continuation:json({kind:'youre-next',input}),changes,events,trace:[]};
  if(geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&input.targetId===plan.targetId&&!plan.lifelinkOwnerId){
   const receipt=done.events.find(e=>e.type==='damage.after'&&e.actionId===STRIKE&&e.actorId===input.instance.actorId&&e.targetIds[0]===plan.targetId&&Number(e.data.amount)>0);
-  if(receipt){const trigger=event(input,'damage.after',{window:'dutiful-retaliation',responsePolicy:'first-accepted',amount:receipt.data.amount});
+  if(receipt){const trigger=event(input,'damage.after',{window:target(done.state,plan.targetId)?.companionKind==='eidolon'?'surprising-anatomy':'dutiful-retaliation',responsePolicy:'first-accepted',amount:receipt.data.amount});
    if(defensiveCandidates(done.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[]};
   }
  }

@@ -1,3 +1,4 @@
+import {eidolonCriticalResistance} from './eidolonFeatures';
 import {ownedOriginResistances} from '../imports/ownedDefenseRules';
 import {timberInterception} from './timberSentinelStock';
 import {produceResistance} from './freshProduceStock';
@@ -95,6 +96,9 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const ignoring=(extra?.persistentRecovery??[]).filter(c=>c.ignoresResistance).map(c=>({sourceId:'persistent-damage',defenseType:canonicalDamageType(c.damageType??'bleed')}));
   const damageSource=ignoring.length?{...extra?.damageSource,resistanceIgnores:[...extra?.damageSource?.resistanceIgnores??[],...ignoring]}:extra?.damageSource;
   const result = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
+  // Ooze Physiology
+  const oozeCut=criticalHit?Math.min(eidolonCriticalResistance(target),Math.floor(result.total/2)):0;
+  if(oozeCut)return {...result,mitigatedPackets:reduceDamagePackets(result.mitigatedPackets,oozeCut),total:result.total-oozeCut,resistances:[...result.resistances,{type:'critical-hits',value:oozeCut}]};
   // Construct armor: Hardness takes from what is left after the other defenses.
   const hardness=Math.max(0,constructArmorHardness(target)-(bypass?.value??0));
   if(hardness&&result.total>0){

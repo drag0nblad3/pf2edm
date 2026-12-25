@@ -1,3 +1,4 @@
+import {hasElementalCore} from './eidolonFeatures';
 import {ownedModularWeapon} from '../../weaponEquipmentFacts';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
@@ -115,6 +116,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
   admitted=admitted.filter(t=>t!=='acid');
  if(foxfire||magicalRanged||naturalMagic)admitted=admitted.filter(t=>t.toLowerCase()!=='magical');
  if(reviewedWaterStanceWeapon(a,w)||ownedFormStrike(a,w))admitted=admitted.filter(t=>t.trim().toLowerCase()!=='water');
+ if(a.companionKind==='eidolon'&&w.id.startsWith('eid-'))admitted=admitted.filter(t=>!hasElementalCore(a,t.trim().toLowerCase()));
  if(publishedInjuryPoisonTrait(a,w,encounter))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);

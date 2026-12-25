@@ -3,7 +3,7 @@ import type {RuleEvent} from '../core/contracts';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {combatReactionEligible} from './combatReactionDebit';
-import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
+import {DUTIFUL_RETALIATION,SURPRISING_ANATOMY,dutifulRetaliationEligible,surprisingAnatomyEligible} from './dutifulRetaliation';
 import {ownedSenseSource} from './publishedSenseSource';
 import dni from '../../../data/compendium/content-dni.json';
 
@@ -28,7 +28,7 @@ export function avengingBiteWeapon(actor:Combatant):WeaponAttack|undefined{
 export function retaliationAction(trigger:RuleEvent):string|undefined{
  const instance=trigger.instance;
  if(!instance||instance.actorId!==trigger.actorId)return;
- if(trigger.actionId==='basic:strike'&&instance.mode==='ordinary'&&instance.actionId==='basic:strike'&&trigger.type==='damage.after'&&trigger.data.window==='dutiful-retaliation'&&Number(trigger.data.amount)>0)return DUTIFUL_RETALIATION;
+ if(trigger.actionId==='basic:strike'&&instance.mode==='ordinary'&&instance.actionId==='basic:strike'&&trigger.type==='damage.after'&&(trigger.data.window==='dutiful-retaliation'||trigger.data.window==='surprising-anatomy')&&Number(trigger.data.amount)>0)return trigger.data.window==='surprising-anatomy'?SURPRISING_ANATOMY:DUTIFUL_RETALIATION;
  // The native Strike window certifies an actual attack, including a child
  // of an activity or a modified root Strike. Do not treat arbitrary damage
  // or a combined-damage receipt as another attack.
@@ -45,6 +45,7 @@ export function retaliationStrikeAction(source:string):string{
 export function retaliationEligible(state:readonly Combatant[],reactor:Combatant,attacker:Combatant,ally:Combatant,weapon:WeaponAttack,trigger:RuleEvent,paid=false):boolean{
  const action=retaliationAction(trigger);
  if(action===DUTIFUL_RETALIATION)return reactor.masterCombatantId===ally.id&&dutifulRetaliationEligible(state,reactor,attacker,weapon,paid);
+ if(action===SURPRISING_ANATOMY)return surprisingAnatomyEligible(reactor,ally,attacker,weapon,paid);
  if(action!==AVENGING_BITE||reactor.id===ally.id||reactor.side!==ally.side||reactor.side===attacker.side||reactor.defeated||reactor.currentHp<=0||attacker.defeated||attacker.currentHp<=0)return false;
  const jaws=avengingBiteWeapon(reactor);
  return jaws?.id===weapon.id&&withinCreatureReach(reactor,attacker,meleeReachFt(reactor,weapon))&&combatReactionEligible(reactor,{id:'strike',traits:['attack']},paid);

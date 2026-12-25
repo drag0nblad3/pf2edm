@@ -1,7 +1,7 @@
 import {ownedStrikeFacts} from '../imports/ownedStrikeRules';
 import {ammunitionIsMagical} from '../effects/compiledAmmunition';
 import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
-import {hallowedStrike} from './eidolonFeatures';
+import {demonicStrike,hallowedStrike,spiritTouch} from './eidolonFeatures';
 import {innovationWeaponMaterialGrants} from './inventorInnovation';
 import {reviewedFoxfire} from '../../ancestryRangedStrikes';
 import {constructStrikeIsMagical} from './constructCompanion';
@@ -103,11 +103,11 @@ function weaponDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<C
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  const traitSet=weapon.traits.map(runeKey);
- const sanctification=meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')?'unholy' as const:undefined:undefined;
+ const sanctification=meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')||demonicStrike(attacker,weapon)?'unholy' as const:undefined:undefined;
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const hasMagicPropertyRune=weapon.propertyRunes.some(r=>!!lookupWeaponPropertyRune(r.name));
- const ghostTouch=lentGhostTouch||weaponRuneGrants(weapon,'ghostTouch')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&constantGhostTouch(attacker as Combatant)?true:inventory?.propertyRunesKnown===true?false:undefined;
+ const ghostTouch=lentGhostTouch||spiritTouch(attacker,weapon)||weaponRuneGrants(weapon,'ghostTouch')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&constantGhostTouch(attacker as Combatant)?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
  // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
  const cascade=attacker.side==='pc'&&activeClassStance(attacker)==='Arcane Cascade';

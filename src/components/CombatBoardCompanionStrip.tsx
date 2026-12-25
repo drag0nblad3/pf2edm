@@ -1,4 +1,5 @@
 import {MountOrders} from './MountOrders';
+import {EidolonStrikeControls} from './EidolonStrikeControls';
 import {FamiliarUtilityControls} from './FamiliarUtilityControls';
 import {rideable} from '../lib/rules/combat/mountedPair';
 import {mountRequest,quickMount} from '../lib/rules/integration/mountAction';
@@ -116,6 +117,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                     );
                   })}
                   {activeCombatant.eidolonFeatureSourceId===DRAGON_EIDOLON&&<button type="button" disabled={!canEidolonDragonBreath(combatants,activeCombatant,turnOwner.id,round,encounter.id)} onClick={handleDragonbloodBreath} className="px-2 py-1 rounded border border-orange-400/40 text-orange-300 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Dragon Breath (2◆)</button>}
+                  <EidolonStrikeControls context={context}/>
                   {linkedCompanions.some((c) => c.companionKind === 'eidolon') && !turnOwner.actTogetherUsedThisTurn && (
                     <button
                       type="button"

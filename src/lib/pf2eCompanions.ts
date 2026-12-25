@@ -17,17 +17,14 @@ import {
 import { isCompanionSpriteUri, resolveCompanionSpriteUri } from '../data/companionSpriteMetadata';
 
 import {ANIMAL_COMPANION_PRESETS,EIDOLON_PRESETS,nativeEidolonPreset} from './companionPresets';
+import {ALL_SKILLS} from './pf2eRules';
+import {dragonEidolonTradition} from './rules/integration/eidolonBreathChoice';
+import {eidolonAttackBonus,eidolonAttacks,eidolonBaseStatistics,validEidolonBuild,type EidolonBuild} from './eidolonPresets';
 export {ANIMAL_COMPANION_PRESETS,EIDOLON_PRESETS,type AnimalPresetDef,type EidolonPresetDef} from './companionPresets';
 
 /** Exact native preset-to-source mapping. These five choices are supported
  * by the existing native factory; other archive eidolons are not equivalent. */
-export const NATIVE_EIDOLON_SOURCE_IDS: Readonly<Record<string,string>> = {
-  'Dragon Eidolon':'class-features:JttI3raKFGG4C8up',
-  'Beast Eidolon':'class-features:xeD5nNnQAlaowGwR',
-  'Angel Eidolon':'class-features:hippAZGFRtFd26dd',
-  'Devotion Phantom':'class-features:XEaO0VrYNaQepXow',
-  'Construct Eidolon':'class-features:rwPx9D4PjZhinmmH',
-};
+export const NATIVE_EIDOLON_SOURCE_IDS: Readonly<Record<string,string>> = Object.fromEntries(EIDOLON_PRESETS.map(p=>[p.subtype,p.sourceId]));
 export function resolveNativeEidolonSubtype(value:string):string|undefined {
   return nativeEidolonPreset(value)?.subtype;
 }
@@ -37,10 +34,10 @@ export function canAcquireNativeEidolon(className:string, companions:readonly Pi
   return className.trim().toLowerCase()==='summoner' && !companions.some(c=>c.kind==='eidolon');
 }
 export function acquireNativeEidolon(className:string,subtype:string,level:number,maxHp:number,
-  companions:readonly Pick<CompanionProfile,'kind'>[] = [],name?:string):CompanionProfile|undefined {
+  companions:readonly Pick<CompanionProfile,'kind'>[] = [],name?:string,build?:EidolonBuild):CompanionProfile|undefined {
   const resolved=resolveNativeEidolonSubtype(subtype);
   if(!resolved || !canAcquireNativeEidolon(className,companions) || !Number.isSafeInteger(level) || level<1 || level>20) return undefined;
-  const eidolon=createEidolon(resolved,level,maxHp,name);
+  const eidolon=createEidolon(resolved,level,maxHp,name,build);
   return {...eidolon,eidolonArmorBase:{version:'native-eidolon-ac-v1',includedPotency:level>=10?2:level>=2?1:0}};
 }
 
@@ -160,73 +157,58 @@ export function createEidolon(
   subtype: string,
   summonerLevel: number,
   summonerMaxHp: number,
-  name?: string
+  name?: string,
+  build?: EidolonBuild
 ): CompanionProfile {
-  const preset =
-    EIDOLON_PRESETS.find((p) => p.subtype.toLowerCase() === subtype.toLowerCase()) ??
-    EIDOLON_PRESETS[0];
-  const lvl = Math.max(1, Math.min(20, summonerLevel));
-  const atkProf = lvl + (lvl >= 13 ? 6 : lvl >= 5 ? 4 : 2);
-  const defProf = lvl + (lvl >= 11 ? 4 : 2);
-  // Shared Vigilance (Summoner progression 4mev6, level 3) raises
-  // eidolon Perception, not defenses, saves or skill ranks.
-  const perceptionProf = lvl + (lvl >= 3 ? 4 : 2);
-  const potency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
+  const preset = nativeEidolonPreset(subtype) ?? EIDOLON_PRESETS[0];
+  const chosen = validEidolonBuild(preset, build), lvl = Math.max(1, Math.min(20, summonerLevel));
+  const stats = eidolonBaseStatistics({ subtype: preset.subtype, eidolonBuild: chosen }, lvl)!, { mods, rank, potency } = stats;
   const striking = lvl >= 12 ? 3 : lvl >= 4 ? 2 : 1;
-
-  const ac = preset.acBase + defProf + potency;
-  const makeStrike = (
-    id: string,
-    w: { name: string; die: number; damageType: string; traits: string[] }
-  ): WeaponAttack => ({
-    id,
+  const size = chosen.size ?? preset.size;
+  const weapons = eidolonAttacks(preset, chosen).map((w, i): WeaponAttack => ({
+    id: `eid-${preset.subtype.toLowerCase()}-${i + 1}`,
     name: w.name,
     group: 'brawling',
-    attackBonus: preset.strMod + atkProf + potency,
+    attackBonus: eidolonAttackBonus(stats, w.traits) + potency,
     damageDice: striking,
     damageDie: w.die,
-    damageBonus: preset.strMod + (lvl >= 7 ? 2 : 0),
+    damageBonus: mods.str + (lvl >= 7 ? 2 : 0),
     damageType: w.damageType,
     propertyRunes: [],
     isRanged: false,
-    reachFt: w.traits.some((t) => t.toLowerCase().includes('reach')) ? 10 : 5,
+    reachFt: 5,
     reload: 0,
     loaded: true,
     traits: w.traits,
-  });
+  }));
+  const water = preset.subtype === 'Elemental Eidolon' && chosen.core === 'water';
 
   return {
     id: `comp-eid-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
     name: name?.trim() || preset.defaultName,
     kind: 'eidolon',
     subtype: preset.subtype,
-    size: preset.size,
+    size,
     maxHp: summonerMaxHp,
-    ac,
-    speedFt: preset.speedFt,
-    perception: preset.wisMod + perceptionProf,
+    ac: stats.ac,
+    speedFt: water ? 15 : preset.speedFt,
+    perception: stats.perception,
     vision: preset.vision,
-    saves: {
-      fortitude: preset.conMod + defProf,
-      reflex: preset.dexMod + defProf,
-      will: preset.wisMod + defProf,
-    },
+    saves: stats.saves,
     skills: {
-      athletics: preset.strMod + defProf,
-      acrobatics: preset.dexMod + defProf,
-      intimidation: 2 + defProf,
+      athletics: mods.str + lvl + 2,
+      acrobatics: mods.dex + lvl + 2,
+      intimidation: mods.cha + lvl + 2,
     },
-    weapons: [
-      makeStrike(`eid-${preset.subtype.toLowerCase()}-1`, preset.primaryWeapon),
-      makeStrike(`eid-${preset.subtype.toLowerCase()}-2`, preset.secondaryWeapon),
-    ],
+    weapons,
+    ...(Object.keys(chosen).length ? { eidolonBuild: chosen } : {}),
     specialAbilities: preset.specialAbilities,
     portraitColor: preset.color,
     portraitUrl: resolveCompanionSpriteUri({
       kind: 'eidolon',
       subtype: preset.subtype,
       name: name?.trim() || preset.defaultName,
-      size: preset.size,
+      size,
     }),
   };
 }
@@ -295,7 +277,7 @@ export function rescaleCompanionToLevel(
     comp.kind==='minion'&&validConstructChoice(comp.constructPrototype)
       ? createPrototypeConstruct(comp.id,comp.name,newMasterLevel,comp.constructPrototype,advancedConstruct,breakthrough,revolutionary,revolution)
       : comp.kind === 'eidolon'
-      ? createEidolon(comp.subtype, newMasterLevel, newMasterMaxHp, comp.name)
+      ? createEidolon(comp.subtype, newMasterLevel, newMasterMaxHp, comp.name, comp.eidolonBuild)
       : comp.kind === 'familiar'
       ? createFamiliar(newMasterLevel, newMasterAc, comp.name)
       : createAnimalCompanion(comp.subtype, newMasterLevel, {
@@ -538,7 +520,7 @@ export const RANGED_COMBATANT_TYPES=['Acid','Bludgeoning','Cold','Electricity','
 /** Energy Heart, Dual Energy Heart, Ranged Combatant and Bloodletting Claws. */
 function evolvedEidolonAttacks(level:number,comp:CompanionProfile,heart:string|undefined,second:string|undefined,ranged:string|undefined,claws:boolean):{weapons?:WeaponAttack[];resistances?:Combatant['resistances']}{
  const [slot,type]=ENERGY_HEART_OPTIONS.some(o=>o===heart)?heart!.toLowerCase().split(' attack: '):[],other=type&&ENERGY_HEART_TYPES.some(t=>t===second&&t.toLowerCase()!==type)?second!.toLowerCase():undefined;
- const shot=RANGED_COMBATANT_TYPES.some(t=>t===ranged)?ranged!.toLowerCase():undefined,preset=EIDOLON_PRESETS.find(p=>p.subtype.toLowerCase()===comp.subtype.toLowerCase());
+ const shot=RANGED_COMBATANT_TYPES.some(t=>t===ranged)?ranged!.toLowerCase():undefined,stats=eidolonBaseStatistics(comp,level);
  if(!type&&!shot&&!claws)return {};
  const weapons=comp.weapons.map((w,i)=>type&&i===(slot==='primary'?0:1)?{...w,damageType:type,traits:[...w.traits,...(other?['Versatile '+other]:[])]}:w).map(w=>{
   if(!claws||w.isRanged||!['slashing','piercing'].includes(w.damageType))return w;
@@ -546,24 +528,33 @@ function evolvedEidolonAttacks(level:number,comp:CompanionProfile,heart:string|u
   return {...w,critPersistentDamage:{formula:'1d6'+(item?'+'+item:''),type:'bleed'}};
  });
  const primary=comp.weapons[0];
- if(shot&&preset&&primary)weapons.push({...primary,id:primary.id.replace(/-1$/,'-ranged'),name:'Ranged '+shot+' attack',attackBonus:primary.attackBonus-preset.strMod+preset.dexMod,damageDie:4,damageType:shot,
-  damageBonus:primary.damageBonus-preset.strMod+(preset.strMod>0?Math.floor(preset.strMod/2):preset.strMod),isRanged:true,rangeIncrementFt:30,traits:['Magical','Propulsive','Unarmed']});
+ if(shot&&stats&&primary)weapons.push({...primary,id:primary.id.replace(/-1$/,'-ranged'),name:'Ranged '+shot+' attack',attackBonus:primary.attackBonus-eidolonAttackBonus(stats,primary.traits)+stats.mods.dex+level+stats.rank.attack,damageDie:4,damageType:shot,
+  damageBonus:primary.damageBonus-stats.mods.str+Math.floor(stats.mods.str/2),isRanged:true,rangeIncrementFt:30,traits:['Magical','Propulsive','Unarmed']});
  const half=Math.max(1,Math.floor(level/2));
  return {weapons,...(type?{resistances:[type,...(other?[other]:[])].map(t=>({type:t,value:half}))}:{})};
 }
-export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'|'resistances'>&{weapons?:WeaponAttack[]}{
+export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'|'resistances'|'weaknesses'|'immunities'|'voidHealing'>&Partial<Pick<Combatant,'skills'>>&{weapons?:WeaponAttack[]}{
  const base={speedFt:comp.speedFt,vision:comp.vision};
  if(pc.source!=='builder'||pc.className!=='Summoner'||comp.kind!=='eidolon'||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1'||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return base;
  const owned=(row:typeof eidolonEvolutionRows[number])=>pc.level>=row.level&&!isDniFeat(row.name,row.id)?pc.feats.find(f=>f.category==='Class'&&!!f.slot&&f.level>=row.level&&f.level<=pc.level&&
  f.name.trim().toLowerCase()===row.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===row.id)&&(!f.sourceLink||f.sourceLink.documentId===row.id)):undefined;
  const has=(row:typeof eidolonEvolutionRows[number])=>!!owned(row);
  const attacks=evolvedEidolonAttacks(pc.level,comp,owned(eidolonEvolutionRows[4])?.extra,owned(eidolonEvolutionRows[5])?.extra,owned(eidolonEvolutionRows[6])?.extra,has(eidolonEvolutionRows[7]));
- const speedFt=base.speedFt+(has(eidolonEvolutionRows[0])?10:0),expanded=has(eidolonEvolutionRows[1]),amphibious=has(eidolonEvolutionRows[2]),vibration=has(eidolonEvolutionRows[3]);
- // The native land-based presets have no independent aquatic base form.
- return {speedFt,vision:expanded?'darkvision':base.vision,
+ const stats=eidolonBaseStatistics(comp,pc.level)!,{preset,mods}=stats,core=preset.subtype==='Elemental Eidolon'?comp.eidolonBuild?.core??'fire':undefined,water=core==='water';
+ const expanded=has(eidolonEvolutionRows[1]),amphibious=water||has(eidolonEvolutionRows[2]),vibration=has(eidolonEvolutionRows[3]),half=Math.max(1,Math.floor(pc.level/2));
+ // A water eidolon starts amphibious but slow on land; Amphibious Form gives that Speed back.
+ const speedFt=(water&&has(eidolonEvolutionRows[2])?25:base.speedFt)+(has(eidolonEvolutionRows[0])?10:0);
+ const resistances=[...attacks.resistances??[],...(core==='fire'?[{type:'fire',value:half}]:[]),...(preset.subtype==='Ooze Eidolon'?['acid','precision'].map(type=>({type,value:half})):[])];
+ const traits=[...preset.traits,...(preset.subtype==='Dragon Eidolon'?[dragonEidolonTradition(comp.dragonBreathChoice)]:[]),...(core?[core]:[]),...(amphibious?['amphibious']:[])];
+ // An eidolon shares its summoner's skill proficiencies and uses its own attributes.
+ const skills=Object.fromEntries(ALL_SKILLS.map(({key,ability})=>{const rank=pc.skills[key]?.profRank??0;return [key,mods[ability]+(rank?pc.level+rank:0)];})) as Combatant['skills'];
+ return {speedFt,vision:expanded?'darkvision':base.vision,traits,skills,
   ...attacks,
+  ...(resistances.length?{resistances}:{}),...(core==='fire'?{weaknesses:[{type:'cold',value:half},{type:'water',value:half}]}:{}),
+  ...(preset.subtype==='Undead Eidolon'?{voidHealing:true}:{}),
+  ...(core==='air'?{immunities:['fall-damage']}:{}),
   ...(expanded||vibration?{senseRanges:{...(expanded?{scent:30}:{}),...(vibration?{tremorsense:30,...(amphibious?{wavesense:30}:{})}:{})}}:{}),
-  ...(amphibious?{alternateSpeeds:{swim:Math.min(speedFt,25)},aquaticBreathing:'amphibious' as const,traits:['amphibious']}: {})};
+  ...(amphibious?{alternateSpeeds:{swim:water?25:Math.min(speedFt,25)},aquaticBreathing:'amphibious' as const}:{})};
 }
 
 export {sharedFamiliarSource};
