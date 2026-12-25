@@ -96,3 +96,46 @@ import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeR
  assert.equal(breath([scamp,fighter,{...far,focusPointsCurrent:0}],true).offers,0);
  console.log('A cleric with the named choices plays each of them.');
 }
+
+// The sacrifice comes after a Shield Block of the same hit, before the target's own last defence, inside an activity, and while something else regenerates.
+{
+ const {blocker}=await import('./rules-atomic-strike.core-reactions-checkpoints.cases');
+ const saver:Combatant={...hero,id:'saver',sourceCharacterId:'saver',name:'Saver',x:2,y:1,level:4,currentHp:100,maxHp:100,focusPointsMax:1,focusPointsCurrent:1,feats:[],focusSpells:[resolveSpellEntry("Protector's Sacrifice",1,'divine',4,true)]};
+ const foe={...attackerFixture,x:1,y:0,weapons:[{...bladeFixture,attackBonus:15}]} as Combatant;
+ const play=(state:Combatant[],request:ReturnType<typeof strikeRequest>,take:readonly string[],regeneration?:object,encounter=defensiveGeometry.strike.encounter)=>{
+  const strike={...defensiveGeometry.strike,encounter,outcomeWindows:true,turnOwnerId:request.actorId,...(regeneration?{regeneration}:{})} as typeof defensiveGeometry.strike,geom={...defensiveGeometry,encounter,strike},seen:string[]=[];
+  let s=dispatchCombatAction(initialCombatantSnapshot(state),request,0,geom,{next:()=>.6});
+  for(let n=0;s.snapshot.pending&&n<9;n++){const p=pendingCombatPrompt(s.snapshot)!;seen.push(...p.choices.map(c=>c.actionId));const c=p.choices.find(c=>take.some(t=>c.actionId.includes(t)));s=resumeCombatAction(JSON.parse(JSON.stringify(s.snapshot)),combatPromptDecision(p,c?.id??null),s.snapshot.revision,geom,{next:()=>.6});}
+  assert.ok(s.route.route==='resolver'&&s.route.result.status==='completed',JSON.stringify([request.actionId,seen,s.route.route==='resolver'&&'issues' in s.route.result?s.route.result.issues:s.route.route]));
+  return {seen,hp:(id:string)=>s.snapshot.state.find(c=>c.id===id)!.currentHp,state:s.snapshot.state};
+ };
+ const SACRIFICE='rQYob0QMJ0I1U2sU',count=(seen:readonly string[])=>seen.filter(a=>a.includes(SACRIFICE)).length;
+ // Shield Block, then the sacrifice takes from what is left.
+ const guarded:Combatant={...blocker,x:1,y:1,conditions:[{name:'Shield Raised'}],reactionAvailable:true},sword=strikeRequest('blocked',foe.id,guarded.id,bladeFixture.id);
+ const heavy={...foe,weapons:[{...bladeFixture,attackBonus:25,damageBonus:10}]} as Combatant;
+ const block=play([heavy,guarded,saver],sword,['block','shield']),both=play([heavy,guarded,saver],sword,['block','shield',SACRIFICE]);
+ assert.equal(count(both.seen),1,JSON.stringify(both.seen));
+ assert.equal(both.hp(guarded.id)-block.hp(guarded.id),saver.currentHp-both.hp(saver.id));assert.equal(both.hp(guarded.id)-block.hp(guarded.id),6);
+ // A blow that would drop an orc: with the sacrifice there is nothing left to be ferocious about.
+ const orc:Combatant={...hero,id:'comb-pc-orc',sourceCharacterId:'orc',x:1,y:1,currentHp:0,maxHp:60,playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',feats:[{...classifyImportedFeat('Orc Ferocity','Ancestry',1),slot:'Ancestry Feat 1'}]};
+ const taken=100-play([foe,{...orc,currentHp:100,maxHp:100},saver],strikeRequest('orc',foe.id,orc.id,bladeFixture.id),[]).hp(orc.id);
+ const kept=play([foe,{...orc,currentHp:taken},saver],strikeRequest('orc',foe.id,orc.id,bladeFixture.id),[SACRIFICE]);
+ assert.equal(kept.seen.some(a=>a.includes('ferocity')),false);assert.equal(kept.hp(orc.id),Math.min(6,taken));
+ const last=play([foe,{...orc,currentHp:taken},saver],strikeRequest('orc',foe.id,orc.id,bladeFixture.id),['ferocity']);
+ assert.equal(count(last.seen),1);assert.equal(last.hp(orc.id),1,JSON.stringify(last.seen));
+ // A series of enemy Strikes: each hit is its own offer, and the cleric has one reaction.
+ const {instantiateCreature}=await import('../src/lib/bestiary');
+ const {initializeCombatants}=await import('../src/lib/combatEngine');
+ const {publishedStrikeSeriesRequest}=await import('../src/lib/rules/integration/publishedStrikeSeries');
+ const {choosePublishedStrikeSeries}=await import('../src/lib/rules/integration/publishedStrikeSeries');
+ const plainAlly:Combatant={...hero,x:1,y:1,currentHp:100,maxHp:100,heroPoints:0};
+ const beast=instantiateCreature({compendiumId:'pathfinder-monster-core:vRAdYovWcy2euwuL',id:'series-beast',spawnX:2,spawnY:2}),den={...defensiveGeometry.strike.encounter,gridWidth:12,gridHeight:12,enemies:[beast],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const brute={...initializeCombatants([],den,[]).find(c=>c.side==='enemy')!,reactionAvailable:false} as Combatant,pack=[0,1].map(i=>({...plainAlly,id:'pack-'+i,x:brute.x-1+i,y:brute.y-1,ac:8,currentHp:300,maxHp:300})) as Combatant[],near={...saver,x:brute.x+4,y:brute.y};
+ const pick=choosePublishedStrikeSeries(brute,[brute,...pack,near],{...defensiveGeometry.strike,encounter:den,turnOwnerId:brute.id,outcomeWindows:true})!;assert.ok(pick);
+ const series=play([brute,...pack,near],publishedStrikeSeriesRequest('series',brute.id,pick),[SACRIFICE],undefined,den);
+ assert.equal(count(series.seen),1,'one reaction');assert.equal(series.hp(saver.id),94);
+ // A regenerating creature on the board does not take the choice away.
+ const troll={...foe,id:'troll',x:5,y:5} as Combatant,grant={recipientId:troll.id,sourceId:'fixture:troll',amount:5,deactivationTypes:['fire'],activation:'active' as const};
+ const beside=play([foe,plainAlly,saver,troll],strikeRequest('beside',foe.id,plainAlly.id,bladeFixture.id),[SACRIFICE],{encounterId:'troll-field',grants:[grant],recipientTurnIndices:new Map([[troll.id,0]])},{...defensiveGeometry.strike.encounter,id:'troll-field'});
+ assert.equal(count(beside.seen),1);assert.equal(beside.hp(saver.id),94);
+}

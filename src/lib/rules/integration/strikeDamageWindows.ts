@@ -16,20 +16,24 @@ import {settleSplashQueue} from './strikeSplashWindows';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {shieldBlockHardness} from '../../playerRules';
-import {resolveCombatDamageMitigation} from './combatDamage';
+import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
+import {mayRedirectDamage} from './protectorsSacrifice';
 import {target,json,event} from './strikeWindowEvents';
 import {finisherIds,planFinisherAftermath} from './swashbucklerFinishers';
 import {applyStrikeChange} from './strikeChanges';
 
-export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[],skipSacrifice=false):PhaseResult{
- if(!skipSacrifice&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&input.targetId===plan.targetId&&!plan.splashFollowup&&!plan.boneArmor&&!plan.orcFerocity&&!plan.nonlethal&&!plan.blockHardness&&!plan.magicShieldHardness&&!plan.phaseFamiliarResistance&&!plan.damageSource?.physicalDefenseAlternative){
-   const defender=target(state,plan.targetId);
-   if(defender){
-     const mitigated=resolveCombatDamageMitigation(state,defender,strikeDamageInput(plan,geometry.nowSeconds));
-     const trigger=event(input,'damage.before',{window:'protectors-sacrifice',responsePolicy:'first-accepted',amount:mitigated.total});
-     if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'protectors-sacrifice',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
-   }
- }
+/** What is left of this Strike's damage after every defence chosen so far. */
+export const strikeDamageLeft=(state:readonly Combatant[],plan:PendingStrikeDamage,geometry:StrikeGeometry)=>
+ applyCombatDamage([...state],strikeDamageInput(plan,geometry.nowSeconds,geometry.tileMap),plan.turnOwnerId,()=>1).damage;
+/** Protector's Sacrifice comes after the target's own defences and before it would drop. It is offered once for each hit. */
+export function sacrificeWindow(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,changes:readonly StateChange[]=[],events:readonly RuleEvent[]=[]):PhaseResult|undefined{
+ if(!geometry.defensiveWindows||plan.sacrificeOffered||plan.lifelinkOwnerId||plan.orcFerocity||plan.splashFollowup||input.targetId!==plan.targetId||!mayRedirectDamage(state,plan.targetId))return;
+ const trigger=event(input,'damage.before',{window:'protectors-sacrifice',responsePolicy:'first-accepted',amount:strikeDamageLeft(state,plan,geometry)});
+ return defensiveCandidates(state,trigger,geometry).length?{status:'window',event:trigger,continuation:json({kind:'protectors-sacrifice',input,plan:{...plan,sacrificeOffered:true}}),changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]}:undefined;
+}
+export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[]):PhaseResult{
+ const redirect=sacrificeWindow(state,input,plan,geometry,priorChanges,priorEvents);
+ if(redirect)return redirect;
  const settled=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration,geometry);
  // Finisher riders that depend on the settled damage (off-guard, Finishing Follow-Through).
  const aftermath=plan.targetId===input.targetId?planFinisherAftermath(input.instance.id+':finisher-aftermath',input.instance.actionId,target(state,plan.targetId),target(settled.state,plan.targetId),target(settled.state,input.instance.actorId),geometry.turnOwnerId):undefined;
@@ -123,6 +127,8 @@ export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput
  const attack={damageType:plan.damageType,rangedWeapon:attackingWeapon?.isRanged===true};
  const trigger=event(input,'damage.before',{window:'damage',...(attackingWeapon?{weaponId:attackingWeapon.id}:{}),...attack,packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total,...(plan.damageSource?.magical===true?{magical:true}:{})});
  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:shieldBlockHardness(defender,attack),magicShieldHardness:magicShieldHardnessFor(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ const redirected=sacrificeWindow(state,input,plan,geometry,priorChanges,priorEvents);
+ if(redirected)return redirected;
  const ferocityTrigger=event(input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
  if(defensiveCandidates(state,ferocityTrigger,geometry).length)return {status:'window',event:ferocityTrigger,continuation:json({kind:'damage',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  return finishDamageAndSplash(state,input,plan,geometry,random,priorChanges,priorEvents);

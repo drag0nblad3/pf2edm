@@ -109,16 +109,16 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
     if(offer('damage',targetId,UNEXPECTED_SHIFT,targetId,'damage.before',{window:'unexpected-shift',amount,label})){
      const change=unexpectedShiftPayment(windowId+':shift',shifter,windowId,amount,roll(20));
      working=applyUnexpectedShiftPayment(working,change);
-     if(Number(change.data.resistance)>0)return {state:working,packets,phaseFamiliarResistance:Number(change.data.resistance)};
+     if(Number(change.data.resistance)>0)phaseFamiliarResistance=Number(change.data.resistance);
     }
    }
    // Survival reactions (Orc Ferocity, Ferocity Mimicry) and survival talismans: offered after any declined protection, on the actual post-IWR amount (as in Strikes).
    // Only owners that pass lethality also apply the accepted reaction to the damage.
    const after=working.find(c=>c.id===targetId);
    // After a magical Shield Block only what still gets through counts.
-   let left=Math.max(0,amount-(magicShieldHardness??0)),sacrifice:{casterId:string;amount:number}|undefined;
+   let left=Math.max(0,amount-(magicShieldHardness??phaseFamiliarResistance??0)),sacrifice:{casterId:string;amount:number}|undefined;
    // Protector's Sacrifice: another creature takes part of what is left on itself.
-   if(lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined)for(const casterId of sacrificeCasters(working,targetId,left)){
+   if(lethality&&mitigatedAmount!==undefined)for(const casterId of sacrificeCasters(working,targetId,left)){
     if(!offer('damage',casterId,PROTECTORS_SACRIFICE,targetId,'damage.before',{window:'protectors-sacrifice',amount:left,label}))continue;
     const eventId=prefix+':damage-window:'+(offset+index-1),choice={id:JSON.stringify([eventId,casterId,PROTECTORS_SACRIFICE]),eventId,reactorId:casterId,actionId:PROTECTORS_SACRIFICE};
     const paid=sacrificePayment(working,choice,{id:eventId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'damage.before',data:{window:'protectors-sacrifice',amount:left}},roll(20));
@@ -129,7 +129,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    const survival=lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined&&after?survivalChoices(after,left,lethality.critical===true,lethality.nonlethal===true):[];
    if(survival.length){
     const chosen=offerMany('damage',after!.id,survival.map(survivalActionId),targetId,'damage.before',{window:'ferocity',amount:left,critical:lethality!.critical===true,nonlethal:lethality!.nonlethal===true,label});
-    if(chosen)return {state:working,packets,magicShieldHardness,...(sacrifice?{sacrifice}:{}),orcFerocity:survival.find(c=>survivalActionId(c)===chosen)!};
+    if(chosen)return {state:working,packets,phaseFamiliarResistance,magicShieldHardness,...(sacrifice?{sacrifice}:{}),orcFerocity:survival.find(c=>survivalActionId(c)===chosen)!};
    }
    return {state:working,packets,phaseFamiliarResistance,magicShieldHardness,...(sacrifice?{sacrifice}:{})};
   },
