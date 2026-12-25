@@ -73,6 +73,7 @@ export type ConditionName =
   | 'Raise Symbol'
   | 'Sympathetic Strike'
   | 'Bespelled Strikes'
+  | 'Sanctify Armament'
   | 'Divine Infusion'
   | 'Restorative Strike'
   | 'Extravagant Parry'
@@ -298,6 +299,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** Cannot be reduced while the escape-bound condition of the same application holds. */
+  lockedByHold?: true;
   /** Ends as soon as the creature regains a Hit Point. */
   endsWhenHealed?: true;
   /** Extra persistent bleed damage each time, and a harder flat check to end it. */
@@ -311,7 +314,7 @@ export interface ConditionInstance {
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** Source-directed voluntary movement; the granting effect owns expiry and action permissions. */
-  compelledApproach?: { avoidWater: boolean; retryPending?:true };
+  compelledApproach?: { avoidWater: boolean; retryPending?:true; /** Ends for a creature its source attacks, without another save, and leaves other actions free. */endsWhenAttacked?:true };
   /** An effect due on the recipient's next turn, lasting only its first paid action. */
   firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
   /** Reviewed effects whose duration continues after encounter exit. */
@@ -366,6 +369,9 @@ export interface ConditionInstance {
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
   endsOutsideSourceHandReach?: boolean;
+  /** Ends farther than this from its source; `lingersRounds` later when set. */
+  endsBeyondFt?: number;
+  lingersRounds?: number;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
   /** Source-owned internal hold (e.g. Swallow Whole); not a jaw or hand grip. */
@@ -544,6 +550,10 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** The organization this creature fights for here; its members share the word. */
+  guild?: string;
+  /** This fight is its guild's business, or happens within the guild. */
+  guildBusiness?: true;
   /** This placement begins with Stealth initiative and opposed detection, without making the entire encounter an ambush. */
   startsAmbush?:boolean;
   /** Encounter placement ID of an explicitly assigned enemy mount. */

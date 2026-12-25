@@ -395,6 +395,29 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
  const foeComb={...allyComb,id:'foe-1',name:'Orc',side:'enemy' as const,x:2,y:2};
  const choices=championStrikeCandidates([k6Comb,allyComb,foeComb],{id:'ev:hit',type:'damage.before',transactionId:'tx',actorId:'foe-1',actionId:'basic:strike',targetIds:[allyComb.id],data:{amount:8}},{encounter:enc,tileMap:new Map(),lightSources:[],darknessZones:[],turnOwnerId:'foe-1',round:1,nowSeconds:0});
  assert.ok(choices.some(c=>c.reactorId===k6Comb.id&&c.actionId==='reaction:champions-reaction'),'Leshy Wood Kineticist with Champion Dedication + L6 Champion Reaction is offered Retributive Strike');
+ // Level 7-8 progression for all four party builds, plus Mirror Implement Adept (L7) shatter check.
+ const gnome8=climb('Thaumaturge',{name:'Fizz',ancestryName:'Gnome',heritageName:'Wellspring Gnome',heritageMagic:{tradition:'occult',cantrip:'Daze'},backgroundFixedBoost:'cha',backgroundFreeBoost:'str',freeBoostsLvl1:['cha','dex','str','wis'],
+  subclassName:'Mirror Implement',trainedSkills:['intimidation','diplomacy','athletics','stealth'],selectedFeats:['Unexpected Shift','Divine Disharmony','Esoteric Warden'],freeArchetypeFeats:['Marshal Dedication']},{3:['Toughness'],4:['Instructive Strike','Dread Marshal Stance'],6:['Rallying Charge (Marshal)'],8:['Back to Back']},8).pc;
+ assert.equal(gnome8.level,8);
+ const {ownsMirrorAdept,planMirrorShatter,reflectInto,mirrorSpace}=await import('../src/lib/rules/effects/mirrorSelf');
+ const g8Comb=initializeCombatants([gnome8],enc,[]).find(c=>c.side==='pc')!;
+ assert.equal(ownsMirrorAdept(g8Comb),true,'Mirror Thaumaturge gets Adept Benefit (Mirror) at level 7');
+ const reflected=reflectInto({...g8Comb,x:1,y:1,zFt:0},{x:4,y:1,zFt:0});
+ const nearFoe={...foeComb,id:'f-near',x:5,y:1,zFt:0},farFoe={...foeComb,id:'f-far',x:7,y:7,zFt:0};
+ const shatter=planMirrorShatter([reflected,nearFoe,farFoe],reflected.id,'reflection',12);
+ assert.ok(shatter.ok,'Mirror Adept shatters active reflection');
+ if(shatter.ok){
+  assert.equal(shatter.damage,6,'2 + floor(8/2) = 6 slashing');
+  assert.deepEqual(shatter.targetIds,['f-near'],'5-foot emanation around shattered reflection');
+  assert.equal(mirrorSpace(shatter.updatedActor),undefined,'Mirror Reflection ends');
+  assert.deepEqual([shatter.updatedActor.x,shatter.updatedActor.y],[1,1],'surviving space becomes real position');
+ }
+ const capped=planMirrorShatter([reflected,nearFoe],reflected.id,'self',3);
+ assert.ok(capped.ok&&capped.damage===3&&capped.updatedActor.x===4,'shatter damage capped at incoming damage and surviving reflection becomes real position');
+ const ranger8=climb('Ranger',{...wrestler,selectedFeats:['Orc Ferocity','Twin Takedown','Initiate Warden'],freeArchetypeFeats:['Wrestler Dedication']},{3:['Untrained Improvisation'],4:['Disrupt Prey','Combat Grab'],6:['Skirmish Strike','Whirling Throw'],8:['Blind-Fight','Running Tackle']},8).pc;
+ assert.equal(ranger8.level,8);
+ const kineticist8=climb('Kineticist',{name:'Moss',ancestryName:'Leshy',ancestryFreeBoosts:['str'],backgroundFixedBoost:'str',backgroundFreeBoost:'cha',freeBoostsLvl1:['con','str','cha','dex'],freeArchetypeFeats:['Champion Dedication'],dedicationChoices:{'Champion Dedication':{option:'Justice',skills:['diplomacy']}}},{6:["Champion's Reaction"]},8).pc;
+ assert.equal(kineticist8.level,8);
  // A pool that does need a choice still waits for one.
  const opaque={...gnome.pc,spellcasters:[{...innate(gnome.pc),slotsMax:{1:1}}]};
  assert.equal(planAutomaticPf2eLevelUp(opaque,undefined,true).ok,false);

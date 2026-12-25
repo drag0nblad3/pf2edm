@@ -549,5 +549,121 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   denied([called.me, nearAlly, foe], 'Cadence Call');
   denied([{ ...marshal, flourishUsed: true }, nearAlly, foe], 'Cadence Call');
   denied([marshal, farAlly, foe], 'Cadence Call');
+
+  // Dash of Herbs (L6 Wood Kineticist): injuries mode heals d10s+4, sickened mode grants Fort save, 10-min immunity.
+  const kin = actor({ className: 'Kineticist', level: 6, kineticAuraActive: true, freeHands: 1, feats: [feat('Dash of Herbs', 6, 'Class')] });
+  const hurtAlly = { ...ally, id: 'hurt', x: 6, y: 5, currentHp: 10, maxHp: 60 };
+  const healed = run([kin, hurtAlly, foe], 'Dash of Herbs', ['hurt'], { mode: 'injuries', d20: 10 });
+  assert.ok(healed.other('hurt').currentHp > 10, 'Dash of Herbs heals hurt ally');
+  assert.equal(healed.me.actionsRemaining, 1, 'costs 2 actions');
+  denied([healed.me, healed.other('hurt'), foe], 'Dash of Herbs', ['hurt'], 'injuries');
+  denied([{ ...kin, kineticAuraActive: false }, hurtAlly, foe], 'Dash of Herbs', ['hurt'], 'injuries');
+  const sickAlly = { ...hurtAlly, id: 'sick', conditions: [{ name: 'Sickened' as const, value: 2, spellDC: 15 }] };
+  const cured = run([kin, sickAlly, foe], 'Dash of Herbs', ['sick'], { mode: 'sickened', d20: 18 });
+  assert.ok(getConditionValue(cured.other('sick'), 'Sickened') < 2, 'sickened mode grants a new Fortitude save');
+
+  // Whirling Throw (L6 Wrestler / Monk): throws Grabbed foe, deals bludgeoning damage, Prone on crit, releases on crit fail.
+  const wrestler = actor({ level: 6, size: 'Large', playerAttributes: { str: 4, dex: 2, con: 3, int: 0, wis: 1, cha: 1 }, skills: { athletics: 14 }, feats: [feat('Whirling Throw', 6, 'Archetype')] });
+  const grabbedFoe = { ...foe, x: 6, y: 5, currentHp: 40, maxHp: 40, saves: { fortitude: 8, reflex: 6, will: 6 }, conditions: [{ name: 'Grabbed' as const, sourceId: 'actor' }] };
+  const thrown = run([wrestler, grabbedFoe], 'Whirling Throw', ['foe'], { mode: '10,5', d20: 10 });
+  assert.deepEqual([thrown.other('foe').x, thrown.other('foe').y, thrown.me.attacksThisTurn], [10, 5, 1]);
+  assert.ok(thrown.other('foe').currentHp < 40, 'thrown foe takes bludgeoning damage');
+  assert.ok(!hasCondition(thrown.other('foe'), 'Grabbed'), 'throw releases Grabbed');
+  assert.ok(!hasCondition(thrown.other('foe'), 'Prone'), 'ordinary success does not knock Prone');
+  const critThrown = run([wrestler, grabbedFoe], 'Whirling Throw', ['foe'], { mode: '10,5', d20: 20 });
+  assert.ok(hasCondition(critThrown.other('foe'), 'Prone'), 'critical success knocks Prone');
+  const critFail = run([wrestler, { ...grabbedFoe, saves: { fortitude: 20, reflex: 6, will: 6 } }], 'Whirling Throw', ['foe'], { mode: '10,5', d20: 1 });
+  assert.deepEqual([critFail.other('foe').x, hasCondition(critFail.other('foe'), 'Grabbed')], [6, false], 'crit fail releases without throwing');
+  denied([wrestler, { ...grabbedFoe, conditions: [] }], 'Whirling Throw', ['foe'], '10,5');
+}
+// L7-L8 party choices: Submission Hold (Wrestler), Drifting Pollen & Sanguivolent Roots (Wood Kineticist), Sanctify Armament (Cleric).
+{
+  const { bespellStrikeDamage } = await import('../src/lib/rules/integration/bespellStrikes');
+  // Submission Hold: Athletics vs Fort DC on Grabbed foe -> Enfeebled 1 on success, Restrained + Enfeebled 2 on crit, releases on fail.
+  const wrestler = actor({ level: 8, skills: { athletics: 17 }, feats: [feat('Submission Hold', 8, 'Archetype')] });
+  const grabbed = { ...foe, x: 6, y: 5, saves: { fortitude: 12, reflex: 8, will: 8 }, conditions: [{ name: 'Grabbed' as const, sourceId: 'actor' }] };
+  const heldHit = run([wrestler, grabbed], 'Submission Hold', ['foe'], { d20: 10 });
+  assert.deepEqual([hasCondition(heldHit.other('foe'), 'Grabbed'), getConditionValue(heldHit.other('foe'), 'Enfeebled'), heldHit.me.attacksThisTurn], [true, 1, 1]);
+  const heldCrit = run([wrestler, grabbed], 'Submission Hold', ['foe'], { d20: 20 });
+  assert.deepEqual([hasCondition(heldCrit.other('foe'), 'Restrained'), getConditionValue(heldCrit.other('foe'), 'Enfeebled')], [true, 2]);
+  const heldFail = run([wrestler, { ...grabbed, saves: { fortitude: 25, reflex: 8, will: 8 } }], 'Submission Hold', ['foe'], { d20: 1 });
+  assert.equal(hasCondition(heldFail.other('foe'), 'Grabbed'), false, 'failure ends the grab');
+  denied([wrestler, { ...grabbed, conditions: [] }], 'Submission Hold', ['foe']);
+
+  // Drifting Pollen: enters stance, creatures in 10-ft aura roll Fort save vs Class DC -> Sickened + Dazzled on failure.
+  const pollenKin = actor({ className: 'Kineticist', level: 8, classDC: 26, kineticAuraActive: true, freeHands: 1, feats: [feat('Drifting Pollen', 8, 'Class')] });
+  const nearFoe = { ...foe, id: 'near-foe', x: 6, y: 5, saves: { fortitude: 8, reflex: 8, will: 8 } };
+  const farFoe = { ...foe, id: 'far-foe', x: 10, y: 5, saves: { fortitude: 8, reflex: 8, will: 8 } };
+  const pollinated = run([pollenKin, nearFoe, farFoe], 'Drifting Pollen', [], { d20: 5 });
+  assert.equal(pollinated.me.stanceState?.active?.id, 'feats:7W5oubPLcxHJdcHX');
+  assert.deepEqual([getConditionValue(pollinated.other('near-foe'), 'Sickened'), hasCondition(pollinated.other('near-foe'), 'Dazzled')], [2, true], 'crit fail -> Sickened 2 + Dazzled');
+  assert.equal(hasCondition(pollinated.other('far-foe'), 'Sickened'), false, 'foe outside 10-ft aura unaffected');
+  denied([{ ...pollenKin, kineticAuraActive: false }, nearFoe], 'Drifting Pollen');
+
+  // Sanguivolent Roots: 3-action overflow 15-ft burst; damages living foes, heals living allies for half highest, harms void-healing foes, ends aura.
+  const rootsKin = actor({ className: 'Kineticist', level: 8, classDC: 26, kineticAuraActive: true, freeHands: 1, actionsRemaining: 3, feats: [feat('Sanguivolent Roots', 8, 'Class')] });
+  const livingFoe = { ...foe, id: 'liv', x: 8, y: 5, currentHp: 50, maxHp: 50, saves: { fortitude: 8, reflex: 8, will: 8 } };
+  const undeadFoe = { ...foe, id: 'und', x: 9, y: 5, currentHp: 40, maxHp: 40, voidHealing: true, traits: ['undead'] };
+  const hurtAlly = { ...ally, id: 'hurt', x: 8, y: 6, currentHp: 10, maxHp: 60 };
+  const rooted = run([rootsKin, livingFoe, undeadFoe, hurtAlly], 'Sanguivolent Roots', [], { mode: '8,5', d20: 5 });
+  assert.equal(rooted.me.actionsRemaining, 0, 'costs 3 actions');
+  assert.equal(rooted.me.kineticAuraActive, false, 'overflow ends kinetic aura');
+  const dealt = 50 - rooted.other('liv').currentHp;
+  assert.ok(dealt > 0, 'living enemy takes piercing damage');
+  assert.equal(rooted.other('hurt').currentHp, 10 + Math.floor(dealt / 2), 'living ally heals half highest damage');
+  assert.equal(rooted.other('und').currentHp, 40 - Math.floor(dealt / 2), 'void-healing enemy takes vitality damage');
+  denied([{ ...rootsKin, kineticAuraActive: false }, livingFoe], 'Sanguivolent Roots', [], '8,5');
+
+  // Sanctify Armament: 1-action touch weapon for 1 round -> 2d6 spirit vs opposing sanctification; reusing replaces previous.
+  const mace = { id: 'mace', name: 'Mace', weaponCategory: 'simple', attackBonus: 14, damageDice: 2, damageDie: 6, damageBonus: 3, damageType: 'bludgeoning', isRanged: false, handsRequired: 1, reachFt: 5, traits: [], propertyRunes: [] } as unknown as Combatant['weapons'][number];
+  const cleric = actor({ className: 'Cleric', level: 8, traits: ['humanoid', 'holy'], weapons: [mace], heldWeaponHands: { mace: 1 }, feats: [feat('Sanctify Armament', 8, 'Class')] });
+  const pal = { ...ally, id: 'pal', x: 6, y: 5, weapons: [mace], heldWeaponHands: { mace: 1 } };
+  const unholyFoe = { ...foe, id: 'demon', traits: ['fiend', 'unholy'] };
+  const neutralFoe = { ...foe, id: 'bandit', traits: ['humanoid'] };
+  const blessed = run([cleric, pal, unholyFoe], 'Sanctify Armament', ['pal'], { mode: 'mace' });
+  assert.deepEqual(bespellStrikeDamage(blessed.other('pal'), mace, unholyFoe)?.activatedDamage, [{ category: 'ordinary', damageType: 'spirit', formula: '2d6' }]);
+  assert.equal(bespellStrikeDamage(blessed.other('pal'), mace, neutralFoe), undefined, 'no extra spirit damage vs non-opposed target');
+  const reblessed = run([blessed.me, blessed.other('pal'), unholyFoe], 'Sanctify Armament', ['actor'], { mode: 'mace' });
+  assert.equal(hasCondition(reblessed.other('pal'), 'Sanctify Armament'), false, 'reusing expires previous Sanctify Armament');
+  assert.equal(hasCondition(reblessed.me, 'Sanctify Armament'), true);
+  denied([{ ...cleric, traits: ['humanoid'] }, pal], 'Sanctify Armament', ['pal'], 'mace');
+
+  // Spinebreaker (L10 Wrestler): Athletics vs Fort DC on Grabbed foe -> Clumsy 1 on success, Restrained + Clumsy 2 on crit.
+  const breaker = actor({ level: 10, skills: { athletics: 20 }, feats: [feat('Spinebreaker', 10, 'Archetype')] });
+  const spineHit = run([breaker, grabbed], 'Spinebreaker', ['foe'], { d20: 10 });
+  assert.deepEqual([hasCondition(spineHit.other('foe'), 'Grabbed'), getConditionValue(spineHit.other('foe'), 'Clumsy')], [true, 1]);
+  const spineCrit = run([breaker, grabbed], 'Spinebreaker', ['foe'], { d20: 20 });
+  assert.deepEqual([hasCondition(spineCrit.other('foe'), 'Restrained'), getConditionValue(spineCrit.other('foe'), 'Clumsy')], [true, 2]);
+  denied([breaker, { ...grabbed, conditions: [] }], 'Spinebreaker', ['foe']);
+
+  // Warden's Boon (L8 Ranger): grants Hunt Prey + Hunter's Edge to an ally.
+  const ranger = actor({ className: 'Ranger', level: 8, huntedPreyId: 'foe', rangerEdge: 'flurry', feats: [feat("Warden's Boon", 8, 'Class')] });
+  const booned = run([ranger, pal, foe], "Warden's Boon", ['pal']);
+  assert.deepEqual([booned.other('pal').huntedPreyId, booned.other('pal').rangerEdge], ['foe', 'flurry']);
+  denied([{ ...ranger, huntedPreyId: undefined }, pal, foe], "Warden's Boon", ['pal']);
+
+  // Cursed Effigy (L8 Thaumaturge): after physical Strike hits exploited target -> -2 status to saves.
+  const thaum = actor({
+    className: 'Thaumaturge', level: 10,
+    weapons: [mace], heldWeaponHands: { mace: 1 },
+    exploitedVulnerability: { targetId: 'foe', amount: 5, type: 'cold', mode: 'mortal' },
+    lastActionStrike: { targetId: 'foe', weaponId: 'mace', hit: true },
+    strikeBeforeThisAction: { targetId: 'foe', weaponId: 'mace', hit: true },
+    feats: [feat('Cursed Effigy', 8, 'Class'), feat('Share Weakness', 10, 'Class')],
+  });
+  const { resolveEffectSave } = await import('../src/lib/rules/combat/statistics');
+  const baseFort = resolveEffectSave(foe, 'fortitude', []).total;
+  const cursed = run([thaum, foe], 'Cursed Effigy', ['foe']);
+  assert.equal(resolveEffectSave(cursed.other('foe'), 'fortitude', []).total, baseFort - 2, 'Cursed Effigy applies -2 status penalty to saves');
+  denied([{ ...thaum, lastActionStrike: undefined, strikeBeforeThisAction: undefined }, foe], 'Cursed Effigy', ['foe']);
+
+  // Share Weakness (L10 Thaumaturge): shares mortal weakness with adjacent ally; reusing replaces previous recipient.
+  const pal2 = { ...ally, id: 'pal2', x: 5, y: 6 };
+  const shared1 = run([thaum, pal, pal2, foe], 'Share Weakness', ['pal']);
+  assert.deepEqual(shared1.other('pal').exploitedVulnerability, thaum.exploitedVulnerability);
+  const shared2 = run([shared1.me, shared1.other('pal'), pal2, foe], 'Share Weakness', ['pal2']);
+  assert.equal(shared2.other('pal').exploitedVulnerability, undefined, 'reusing Share Weakness ends previous link');
+  assert.deepEqual(shared2.other('pal2').exploitedVulnerability, thaum.exploitedVulnerability);
+  denied([{ ...thaum, exploitedVulnerability: { targetId: 'foe', amount: 5, type: 'personal', mode: 'personal' } }, pal, foe], 'Share Weakness', ['pal']);
 }
 console.log(`Class feat actions passed (${L4_CLASS_FEAT_ACTION_SPECS.length} actions).`);
