@@ -132,8 +132,9 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   // A warding salve prevents part of the first physical attack or Force Barrage.
   const ward=!transferred&&!unmitigatedTransfer&&((extra?.strike||extra?.physicalAttack)&&result.mitigatedPackets.some(p=>physicalDamage(p.type)&&p.amount>0)||extra?.spellSourceId===FORCE_BARRAGE)?coatingWard(target.conditions):undefined;
   const beforeTransfer=Math.max(0,(blocked?.creatureDamage??result.total)-(ward?.prevents??0));
-  const sacrifice=extra?.sacrifice;
-  if(sacrifice&&(!Number.isSafeInteger(sacrifice.amount)||sacrifice.amount<1||sacrifice.amount>beforeTransfer||sacrifice.casterId===targetId||!prev.some(c=>c.id===sacrifice.casterId&&c.side===target.side&&!c.defeated&&c.currentHp>0)||regeneration||unmitigatedTransfer))throw Error('Invalid damage transfer');
+  // Never more than what is left once this creature's own defences are settled.
+  const sacrifice=extra?.sacrifice&&beforeTransfer>0?{...extra.sacrifice,amount:Math.min(extra.sacrifice.amount,beforeTransfer)}:undefined;
+  if(sacrifice&&(!Number.isSafeInteger(sacrifice.amount)||sacrifice.amount<1||sacrifice.casterId===targetId||!prev.some(c=>c.id===sacrifice.casterId&&c.side===target.side&&!c.defeated&&c.currentHp>0)||hasRegeneration||unmitigatedTransfer))throw Error('Invalid damage transfer');
   const settledDamage=beforeTransfer-(sacrifice?.amount??0);
   // Destructive Vengeance increases this hit, not a separate hit.
   const increase=extra?.reactionDamageIncrease;

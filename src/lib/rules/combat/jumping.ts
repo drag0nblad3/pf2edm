@@ -1,3 +1,4 @@
+import {treeLeapBonus} from '../integration/treeAdaptation';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {activeClassStance} from '../../earlyClassFeatures';
@@ -46,7 +47,7 @@ export function horizontalLeapDistance(actor:Combatant,nowSeconds?:number):numbe
  const speed=jumpLandSpeed(actor,nowSeconds);
  const magical=timedConsumableLeapDistance(actor.conditions);
  if(speed<15)return magical;
- const distance=(speed>=30?15:10)+fantasticLeapBonus(actor)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+Math.max(powerfulLeapBonus(actor),winglets(actor)?5:0)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(activeClassStance(actor)==='Crane Stance'?5:0);
+ const distance=(speed>=30?15:10)+fantasticLeapBonus(actor)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+Math.max(powerfulLeapBonus(actor),winglets(actor)?5:0)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+treeLeapBonus(actor)+(activeClassStance(actor)==='Crane Stance'?5:0);
  return Math.max(magical,ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance);
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess,nowSeconds?:number):number{

@@ -1,5 +1,6 @@
 import {freeForImpulses} from '../effects/createdArmor';
 import {creatureDistanceFt} from '../combat/gridGeometry';
+import {blastReachFt,infusionFor} from './weaponInfusion';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction,criticalBlastPersistent,ownsCriticalBlastJunction,type MetalJunctionType} from './kineticistJunctions';
@@ -21,17 +22,19 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
     if(!target||!blastDamageTypes(a,element).includes(type)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(element)||blastChoice.channel&&cost!==1||!blastChoice.channel&&!a.kineticAuraActive)return;
     if(criticalJunction!==undefined&&(!ownsCriticalBlastJunction(a,element)||!validCriticalBlastChoice(element,criticalJunction)))return;
+    const infusion=infusionFor(blastChoice.infusion,mode);
     if(movementJunction){
-      if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,movementJunction,...(criticalJunction?{criticalJunction}:{})},target.id)){setBlastChoice(null);return;}
+      if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,...(infusion?{infusion}:{}),movementJunction,...(criticalJunction?{criticalJunction}:{})},target.id)){setBlastChoice(null);return;}
       setAdjNote('This movement junction needs a supported native movement path and legal Blast target. Choose another destination or use the ordinary Blast.');setShowAdjudicate(true);return;
     }
-    const range=mode==='melee'?5:profile.range;
+    const range=blastReachFt(mode,profile.range,infusion);
     if(creatureDistanceFt(a,target)>range||checkLineAndCover(a.x,a.y,target.x,target.y,tileMap).blocked)return;
     const impulseMod=impulseAttackModifier(a);
     if(impulseMod===undefined){setAdjNote('Kineticist class DC is missing. Check the imported build.');setShowAdjudicate(true);return;}
     const clock={encounterId:encounter.id,round},junction=availableBlastJunction(a,element,type,cost,clock,metalType);
     if(metalType!==undefined&&junction!=='metal')return;
-    if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,...(metalType?{metalType}:{}),...(criticalJunction?{criticalJunction}:{})},target.id)){setBlastChoice(null);return;}
+    if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,...(infusion?{infusion}:{}),...(metalType?{metalType}:{}),...(criticalJunction?{criticalJunction}:{})},target.id)){setBlastChoice(null);return;}
+    if(infusion){setAdjNote('This infused blast needs the native path. Choose another target or the ordinary Blast.');setShowAdjudicate(true);return;}
     if(criticalJunction!=='skip'&&['air','earth','water','wood'].includes(element)&&ownsCriticalBlastJunction(a,element)){setAdjNote('This critical blast junction needs native movement, splash or condition settlement.');setShowAdjudicate(true);return;}
     spendActions(a.id,cost,1);
     setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...reconcileExtractElement(c),kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,metalType):c));setBlastChoice(null);

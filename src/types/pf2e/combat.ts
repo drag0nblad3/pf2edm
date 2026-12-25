@@ -132,6 +132,7 @@ export type ConditionName =
   | 'Inspiring Marshal Aura'
   | 'Dread Marshal Aura'
   | 'Strategist Marshal Aura'
+  | 'Strategist Stance'
   | 'Marshal Stance Lockout'
   | 'Steel Yourself!'
   | 'Snap Out of It Immunity'
@@ -393,7 +394,7 @@ export interface ConditionInstance {
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Helps the next attack against this creature by someone other than `sourceId`, which spends it. */
-  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;alliesOf?:import('./combatant').Combatant['side']};
+  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;alliesOf?:import('./combatant').Combatant['side'];/** Helps only `sourceId` and whoever is this close to it. */withinFt?:number};
   /** Circumstance penalties to this creature's DCs against single Athletics maneuvers. */
   maneuverPenalties?: Readonly<Partial<Record<'disarm'|'grapple'|'reposition'|'shove'|'trip',number>>>;
   /** Removed after `vsId` makes its next melee attack (Feint). */

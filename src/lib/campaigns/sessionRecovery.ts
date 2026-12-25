@@ -26,7 +26,7 @@ import { refocusCursebound } from '../oracleClass';
 import { restorativeFamiliarDice, hasFamiliarAbility, familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials, sacredGroundHealing } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
-import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree,canUseVasodilation,unusualTreatmentChoices,settleUnusualTreatment,performerTreatmentDegree,type UnusualTreatmentCondition,type TreatWoundsMode } from '../rules/exploration/medicineFeats';
+import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, treatWoundsHealDice, canUseVasodilation,unusualTreatmentChoices,settleUnusualTreatment,performerTreatmentDegree,type UnusualTreatmentCondition,type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
 import {ordinaryCombatItems} from '../combatCarriedItems';
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
@@ -213,9 +213,10 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       const deg=skill==='medicine'&&livePatient?performerTreatmentDegree(practitioner,raw.degree,rank,effectiveExplorationSkillRank(practitioner,'performance')??0,()=>({modifier:challengeModifier(practitioner,'performance'),dc:challengePerceptionDC(livePatient,practitioner.id)}),()=>rollD20()):raw.degree;
       const patientCheck={...raw,degree:deg};
       let heal=0;
-      if(deg==='criticalSuccess')heal=rollFormula('4d8').total+tier.bonus;
-      else if(deg==='success')heal=rollFormula('2d8').total+tier.bonus;
-      else if(deg==='criticalFailure')heal=-rollFormula('1d8').total;
+      if(deg==='criticalSuccess'||deg==='success'){
+        const tw=treatWoundsHealDice(practitioner,deg,skill);
+        heal=rollFormula(tw.formula).total+tier.bonus+tw.statusBonus;
+      }else if(deg==='criticalFailure')heal=-rollFormula('1d8').total;
       // Resolve both circumstance bonuses together; Godless Healing is independent.
       heal+=medicineHealingBonus(patient,deg,medicHealingBonus(practitioner,tier.dc));
       const snackBonus=hillockTreatWoundsBonus(patient,deg,snack);
