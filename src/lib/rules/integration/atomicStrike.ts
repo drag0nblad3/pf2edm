@@ -19,6 +19,7 @@ import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,va
 import {bespellStrikeDamage} from './bespellStrikes';
 import {afterCastStrike} from './publishedStrikeSeries';
 import {empoweredStrikeDamage} from './afterHolyCast';
+import {retaliationGrip} from './retaliatoryStrike';
 import {MORTAL_VOW_SOURCE,mortalVowDamage,duelistDamage,slayerFollowUp} from './bespellStrikes';
 import {divineInfusionDamage} from './spellshapeRiders';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
@@ -624,7 +625,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
     }
   }
-  if(hit){
+  if(hit||check.degree==='failure'&&strikeVariant(instance.actionId)?.damagesOnFailure){
    const critical=check.degree==='criticalSuccess';
    let sharedIndex=0;
    const damageRoll=plan.sharedDamageRolls?(sides:number)=>{
@@ -645,7 +646,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      plan.offGuard,
      useInt,
      {
-       ...plan.damageContributions,
+       ...withActivatedDamage(plan.damageContributions,hit?strikeVariant(instance.actionId)?.hitDamage?.(attacker,weapon)??[]:[]),
        damageRollOwner,
        previousMovementEvidence:plan.previousMovementEvidence,
        combination:plan.combination,
@@ -725,6 +726,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}),id:rider.id,actionId:instance.actionId});
    }
+   {const grip=hit?retaliationGrip(working,instance,attacker,target,weapon):undefined;if(grip){
+     const rider:StateChange={id:instance.id+':retaliation-grip',type:'strike.condition',entityId:targetId,source:grip.source,data:{condition:json(grip.condition)}};
+     working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+     events.push({...event(instance,'condition.apply',targetId,{condition:'Grabbed'}),id:rider.id,actionId:grip.source.id});
+   }}
    {const variant=strikeVariant(instance.actionId);if(variant?.lowersOwn){
      const rider:StateChange={id:instance.id+':variant:lowers-own',type:'strike.lower-own-condition',entityId:attacker.id,source:variant.source,data:{name:variant.lowersOwn}};
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);

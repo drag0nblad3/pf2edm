@@ -1,3 +1,4 @@
+import {markSplit} from './creatureSplit';
 import {rollFormula} from '../../pf2eRules';
 import {wakeFromAffliction} from './afflictionSleep';
 import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
@@ -95,7 +96,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
 }
 /** Every damaged creature, transfers included, starts an oil that was waiting. */
 function settleDamage(...args:Parameters<typeof settleDamagePacket>):DamageTransition{
- const settled=settleDamagePacket(...args),id=args[1].targetId;
+ const settled=markSplit(args[0],args[1],settleDamagePacket(...args)),id=args[1].targetId;
  const spent=settled.wardSpent,result=spent?{...settled,state:settled.state.map(c=>c.id===id?{...c,conditions:endCoatingWard(c.conditions)}:c)}:settled;
  return result.damage>0?{...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(c,args[2]):c)}:result;
 }

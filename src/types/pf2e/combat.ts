@@ -157,6 +157,7 @@ export type ConditionName =
   | 'Bosun Command Speed'
   | 'Krooth Pain Frenzy'
   | 'Empowered Strikes'
+  | 'Splitting'
   | 'Clockwork Defenses'
   | 'Animal Shield'
   | 'Dockhand Swig'

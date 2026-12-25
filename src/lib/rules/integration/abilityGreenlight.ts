@@ -172,11 +172,21 @@ function riderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncoun
 const DEGREE_SHIFT:Record<DegreeOfSuccess,number>={criticalFailure:-21,failure:-12,success:-11,criticalSuccess:-1};
 const footprint=(a:Combatant)=>({large:2,huge:3,gargantuan:4} as Record<string,number>)[String(a.size).toLowerCase()]??1;
 const midRandom:RandomSource={next:()=>0.5};
+/** Another of the same creature a few squares off, with a placement of its own. */
+function kinAcross(origin:Combatant,g:{encounter:CombatEncounterData}):Combatant|undefined{
+ const placed=g.encounter.enemies.find(e=>e.id===origin.sourceEnemyId),root=origin.monsterSaveRoot;
+ if(!placed||!root)return;
+ const id='greenlight-kin',actorId='comb-en-'+id+'-'+g.encounter.enemies.length;
+ g.encounter={...g.encounter,enemies:[...g.encounter.enemies,{...placed,id}]};
+ return {...origin,id:actorId,sourceEnemyId:id,monsterSaveRoot:{...root,actorId,placementId:id},x:origin.x+footprint(origin)+3};
+}
 function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData,id:string):string[]{
  const g=arena({...encounter,gridWidth:Math.max(encounter.gridWidth??0,16),gridHeight:Math.max(encounter.gridHeight??0,16)}).strike;g.turnOwnerId=actor.id;
  const origin={...actor,x:1,y:6,actionsRemaining:3,attacksThisTurn:0,conditions:[],reactionAvailable:false,abilityResources:undefined} as Combatant;
  const d=bindPublishedMonsterSave(origin,id,g);
  if(!d)return ['Save ability not bound to the spawned actor'];
+ // A line to its own kind needs a second one at the other end.
+ const kin=d.toKin?kinAcross(origin,g):undefined;
  const issues:string[]=[];
  if(d.randomOutcomes)return ['Native shared rolled outcome and recharge bound; Charm attitude and Sleep perception/noise recovery remain partial'];
  if(Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.compelledApproach)))issues.push('Native initial save, approach grant, compulsory Mount and ordinary movement bound; multi-action detours and shoreline transitions remain partial');
@@ -200,7 +210,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   let target:Combatant|undefined,snapshot,request;
   for(const [x,y] of spots){
    target={...probeTarget(origin,x,false),y,saves:{fortitude:save,reflex:save,will:save,...(exposure?{[exposure.save]:exposure.dc+DEGREE_SHIFT.failure}:{})},immunities:[],resistances:[],weaknesses:[],...(d.held?{conditions:grip}:{})} as unknown as Combatant;
-   snapshot=initialCombatantSnapshot([origin,target]);
+   snapshot=initialCombatantSnapshot([origin,target,...(kin?[kin]:[])]);
    request=[...publishedMonsterSaveCandidates(snapshot,origin.id,'ability-greenlight:'+degree,g)].find(candidate=>candidate.actionId===id&&!candidate.choices?.deliveryWeaponId);
    if(request?.actionId===id)break;
   }

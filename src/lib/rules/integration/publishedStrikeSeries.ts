@@ -1,7 +1,8 @@
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
-import {compiledAfterCast,compiledStrideStrikes,compiledStrikeSeries,type StrikeSeries} from '../imports/compiledCreatureStrikes';
+import {FOCUSED_STRIKE} from './strikeVariants';
+import {compiledAfterCast,compiledFocusedStrikes,compiledStrideStrikes,compiledStrikeSeries,type StrikeSeries} from '../imports/compiledCreatureStrikes';
 import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
@@ -27,7 +28,7 @@ const prefix='Published rule (manual unless separately automated): ';
 const normalize=(s:string)=>s.trim().replace(/\s+/g,' ');
 /** Activities made of a creature's own Strikes; the last hit can carry a free maneuver. */
 const creatureStrikeActivities=new Set(['activity:published-strike-series','activity:published-flurry','activity:authored-stride-strike']);
-export const isCreatureStrikeActivity=(actionId:string)=>creatureStrikeActivities.has(actionId);
+export const isCreatureStrikeActivity=(actionId:string)=>creatureStrikeActivities.has(actionId)||actionId===FOCUSED_STRIKE;
 type OwnStrikes={name:string;weapons:readonly string[];sharedShot?:true;cost?:1};
 /** The placed creature's published activity and the Strikes it names, while
  * both are exactly as printed. */
@@ -64,6 +65,19 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
 export function bindPublishedStrideStrike(actor:Combatant,g:StrikeGeometry){
  const bound=bindOwnStrikes(actor,g,root=>{const c=compiledStrideStrikes.get(root);return c&&{...c,weapons:[c.weapon]};});
  return bound&&{name:bound.p.name,weaponId:bound.weaponIds[0],damageAdjustment:bound.p.damageBonus??0,...(bound.p.pushFt?{pushFt:bound.p.pushFt}:{})};
+}
+/** The weapon of "attacks a single target with both its two leaves". */
+export function focusedStrikeOf(a:Combatant){
+ const rule=a.side==='enemy'?compiledFocusedStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
+ const weapons=rule?a.weapons.filter(w=>w.name===rule.weapon&&!w.isRanged):[];
+ return rule&&weapons.length===1&&a.abilities?.filter(x=>x.name===rule.name&&x.type==='manual'&&x.actions===2).length===1?{rule,weapon:weapons[0]}:undefined;
+}
+/** Worth it only with nobody else in reach; Hungry Flurry covers the rest. */
+export function chooseFocusedStrike(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):{targetId:string;weaponId:string}|undefined{
+ const own=focusedStrikeOf(actor);
+ if(!own||actor.actionsRemaining<2||actor.attacksThisTurn!==0)return;
+ const target=state.find(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected'&&!strikePilotIssues(state,actor.id,t.id,own.weapon.id,g,'ordinary',2,false,FOCUSED_STRIKE).length);
+ return target&&{targetId:target.id,weaponId:own.weapon.id};
 }
 type SeriesBinding=NonNullable<ReturnType<typeof bindPublishedStrikeSeries>>;
 export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[],stepTargetIds?:unknown):string[]|undefined{
