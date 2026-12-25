@@ -161,6 +161,17 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - **Left out:** Tumbling Lumber does not flatten difficult terrain yet.
 - **Wood kineticist next:** Command Elemental, Extended Kinesis.
 
+**Session enemies, Session 9 (user, 2026-12-25).** Placed creatures only.
+- **Printed defenses the bestiary left out.** `imports/archivedResistances.ts` reads physical and all-damage resistances whose exceptions are materials or physical types ("except adamantine"), and resistance to critical hits. This reaches every creature with such a row, not only Session 9's. Planar fast healing is on: every fight is away from the creature's home plane.
+- **Deaths that do something.** `save.death` (`deathBlast.ts`): a death can come from anything, so the blast is its own transaction right after it, chosen by the board and the simulator. A fight is not over before it (`useTacticalObjectives`, `unsettled`). A burst is measured from the whole space of the body. A creature that was only knocked out does not explode. Final Blasphemy is a three-action harm at the rank the creature has prepared.
+- **Chimera.** Foundry's default settles the tradition its text leaves open (arcane): `entry-tradition-breath.ts`, `gains` on a save activity. `creature.extra-reactions` (`extraReactions.ts`) keeps a mark for each head, so no two reactions of a round share one.
+- Also `creature.engulf` (`engulf.ts`, on the containment that Swallow Whole uses), `strike.critical-ward` (Resilient Form), Pounce as `strike.stride-strike` with the strongest melee Strike, `strike.critical-recoil` with `always` (Boiling Blood), and a value that grows with each failed save (Debilitating Bite).
+- **Two general faults.** A creature inside another had no square, so the water check called it submerged and gave it resistance 5 to acid and fire. A line from a space larger than one square always started in the same row, so foes level with the other rows could not be hit.
+- **Simulated party, Session 9** (5 fights, seeds 42–44): 10 victories, 5 defeats, none blocked; the same totals as before. The party loses the crucible overlook every time.
+- **Ruling (user, 2026-12-25):** the striding fire's Burning Rush deals no damage. Neither the book's listing nor Foundry gives any. What is left to play: a straight Stride up to double its Speed without reactions, a DC 24 Reflex save for each creature it was adjacent to, Prone on a critical failure, recharge 1d4 rounds.
+- **Unfinished, noted for later (user, 2026-12-25):** Burning Rush as ruled above (striding fire); Fume and Extinguishing Aversion (brimorak); Alter Dweomer and Dweomer Leap (dweomercat); Adhesive Mass, and more than one creature inside Engulf (living tar); Clawed Feet and Statue (gargoyle); Crystalline Dust Form (axiomite); Burrowing Pounce (adamantine dragon, only while it is burrowed).
+- **Next:** Session 10, or the unfinished list, as the user chooses.
+
 **Session enemies, Session 8 (user, 2026-12-24).** Placed creatures only, on top of the Sessions 6–7 branches.
 - **Diseases from a Strike.** `affliction.expose` also reads a creature's disease: an onset, day-long stages, no maximum duration, and a higher DC to end persistent bleed damage (condition `Recovery Penalty`). Bogwid Fever and Nervous Consumption had no owner, so the bogwid's and the nucol's only Strike was refused.
 - **Bastion Phalanx.** Its placement was a hand-written copy whose abilities had no route. It now comes from the bestiary; its numbers are the same. `creature.guard` (in `enemyModifierActivity.ts`) plays "+2 circumstance to AC, and Reflex, until its next turn" with a leftover action: Shields Up! twice and Form a Phalanx.
@@ -176,7 +187,7 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
   - Larval Spit and Ravenous Young: `strike.attached-young` brings the Strike the bestiary import dropped (no immediate damage, only persistent) and leaves an `Attached Larva` per hit: an Escape of its own, bleeding that cannot end, gone after damage from an area. `settleSaveOutcome` now knows whether its damage fills an area.
   - Blade Brake is offered against a push that a hit brings. That push, and other effects of such a hit, now also happen when a reaction interrupted the Strike.
 - **Not built, because nothing placed can use it:** climbing in Clicking Scurry (the only map with a shriezyx has 2.5-foot steps), making room for a split slime (the string slime's text lets the split fail instead; the verdurous ooze, whose text does not, is not in this campaign), Revert Form, Aquatic Ambush, Rampage. No effect within a fight: Spray Pus, the bogwid's returning bleed. Not for combat: Craft Specialist.
-- **Next:** Session 9 in order. Known there: the Denizen of Leng's Jaws are refused.
+- **Next:** Session 9, above.
 
 **Session enemies, Sessions 6–7 (user, 2026-12-24).** Placed creatures only; see [Campaign enemy completion](SESSION_ENEMY_COMPLETION.md).
 - **Checkpoint 1.** Both solo bosses were broken. The golem's Fist was refused (`consecrated-fists` had no owner), and the elite krooth's Jaws were refused (`poison-tooth`), so it only used its Tail. `integration/afterHolyCast.ts` plays "after it casts a holy spell, its Strikes deal …" from a compiled entry (`strike.after-holy-cast`).

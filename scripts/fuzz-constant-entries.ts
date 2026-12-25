@@ -41,12 +41,14 @@ export function checkConstantEntry(entry:CompiledEntry,doc:SourceDoc,live:(actor
  for(const w of dice.length?owner.weapons:[])for(const [traits,mode] of kinds)for(const c of [undefined,...conditions])for(const critical of [false,true]){
   const target=person({id:'target',side:'pc',x:2,y:1,ac:10,traits,conditions:c?[{name:c,value:1}]:[]}) as Combatant;
   const states=c?[c.toLowerCase(),...(implied[c]??[])]:[],off=states.includes('off-guard');
-  const on=new Set([...states.map(s=>'target:condition:'+s),...traits.map(t=>'target:trait:'+t),...(mode?['target:mode:'+mode]:[]),w.isRanged?'item:ranged':'item:melee']);
+  const on=new Set([...states.map(s=>'target:condition:'+s),...traits.map(t=>'target:trait:'+t),...(mode?['target:mode:'+mode]:[]),w.isRanged?'item:ranged':'item:melee',
+   // The head whose breath it is played with.
+   'dragon-head:arcane']);
   const plan=(a:Combatant)=>planStrikeDamage(a,target,w,[a,target],1,critical,off,false,{tileMap:tiles},()=>face);
   try{
    const mine=plan(owner),without=plan(bare),expected=new Map<string,number>(),add=(kind:string,n:number)=>expected.set(kind,(expected.get(kind)??0)+n);
    cases++;
-   if(limits(text,w))for(const r of dice)if(sourcePredicate(r.predicate,on)){
+   if(limits(text,w))for(const r of dice)if(sourcePredicate(r.predicate,on)&&(String(r.selector)!=='dragon-jaws-damage'||w.name==='Dragon Jaws')){
     const count=Number(r.diceNumber),persistent=r.damageType==='bleed',own=!persistent&&(r.category==='precision'||r.damageType===undefined);
     // Persistent dice are doubled when they take hold, not here.
     if(persistent)add('persistent bleed '+count+r.dieSize,1);else add(own?'strike':String(r.damageType),count*face*(critical?2:1));

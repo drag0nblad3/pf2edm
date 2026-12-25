@@ -14,7 +14,7 @@ export const DAY_SECONDS=86400;
 /** The expiry is the final point's deadline. Each additional failure adds
  * one day without delaying recovery of the first point. */
 export function recoverDailyPenalty(c:ConditionInstance,now:number):ConditionInstance|undefined{
- if(c.name!=='Loathsome Bite'||!Number.isSafeInteger(c.expiresAtSeconds)||!Number.isSafeInteger(now)||now<0)return c;
+ if(c.name!=='Loathsome Bite'&&!(c.persistsAcrossEncounters&&c.sourceId?.includes('/rider:'))||!Number.isSafeInteger(c.expiresAtSeconds)||!Number.isSafeInteger(now)||now<0)return c;
  const remaining=Math.ceil((c.expiresAtSeconds!-now)/DAY_SECONDS);
  if(remaining<=0)return;
  return remaining<(c.value??1)?{...c,value:remaining}:c;

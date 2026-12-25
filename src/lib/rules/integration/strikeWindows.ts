@@ -26,7 +26,7 @@ import {meleeReachFt} from '../combat/sizeEffects';
 import {FAN_BLOCK_PAYMENT,sweepingFanBlockEligible} from './sweepingFanBlock';
 import {retaliationAction,retaliationEligible,retaliationStrikeAction} from './retaliatoryStrike';
 import {WORN_REACTION_SPEND} from './wornUses';
-import {grindylowReactionDebit} from './grindylowReaction';
+import {strikeReactionDebit} from './extraReactions';
 import {AFFIXED_WEAPON_WINDOW,AFFIXED_HIT_WINDOW,AFFIXED_WEAPON_ACTIVATION} from './affixedWeaponActivation';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {blessedSwiftnessReactionDefense} from '../progression/champion';
@@ -218,7 +218,7 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
    working=applyAttackWardSave(working,ward.change);
    const wardEvent=event(input,'check.after',{kind:'save',save:'will',natural:ward.natural,total:ward.total,dc:ward.dc,degree:ward.degree,window:'attack-ward'});
    if(!ward.proceeds){
-     const reactionDebit=reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,grindylowReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[];
+     const reactionDebit=reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,strikeReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[];
      return {status:'finished',changes:[...expiry,ward.change,...reactionDebit,...planHostileConditionExpiry(working,input.instance.id,input.instance.actorId,[input.targetId],strikeSource,true)],events:[wardEvent],trace:[]};
    }
    expiry.push(ward.change);
@@ -233,7 +233,7 @@ function targetingPhase(working:readonly Combatant[],input:StrikeInput,geometry:
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  const options=defensiveCandidates(working,trigger,geometry);
  if(options.length){
-   const changes=[...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,grindylowReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[])];
+   const changes=[...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,strikeReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[])];
    return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction,...(options[0].actionId==='reaction:defend-mount'?{defender:options[0].reactorId}:{})}),changes,events:[],trace:[]};
  }
  return rollPhase(working,input,geometry,random,false,alreadyPaidReaction);

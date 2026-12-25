@@ -1,3 +1,4 @@
+import {criticalHitResistance} from '../imports/archivedResistances';
 import {eidolonCriticalResistance} from './eidolonFeatures';
 import {ownedOriginResistances} from '../imports/ownedDefenseRules';
 import {timberInterception} from './timberSentinelStock';
@@ -95,7 +96,11 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // Persistent damage from a rune that ignores resistance keeps ignoring it.
   const ignoring=(extra?.persistentRecovery??[]).filter(c=>c.ignoresResistance).map(c=>({sourceId:'persistent-damage',defenseType:canonicalDamageType(c.damageType??'bleed')}));
   const damageSource=ignoring.length?{...extra?.damageSource,resistanceIgnores:[...extra?.damageSource?.resistanceIgnores??[],...ignoring]}:extra?.damageSource;
-  const result = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
+  const ordinary = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
+  // Resistance to critical hits covers the hit as a whole; whatever already
+  // resisted part of the same damage counts toward it, not on top of it.
+  const against=criticalHit&&target.side==='enemy'?Math.min(ordinary.total,Math.max(0,criticalHitResistance(target.monsterSaveRoot?.parentId)-Math.max(0,...ordinary.resistances.map(r=>r.value)))):0;
+  const result=against?{...ordinary,mitigatedPackets:reduceDamagePackets(ordinary.mitigatedPackets,against),total:ordinary.total-against,resistances:[...ordinary.resistances,{type:'critical-hits',value:against}]}:ordinary;
   // Ooze Physiology
   const oozeCut=criticalHit?Math.min(eidolonCriticalResistance(target),Math.floor(result.total/2)):0;
   if(oozeCut)return {...result,mitigatedPackets:reduceDamagePackets(result.mitigatedPackets,oozeCut),total:result.total-oozeCut,resistances:[...result.resistances,{type:'critical-hits',value:oozeCut}]};

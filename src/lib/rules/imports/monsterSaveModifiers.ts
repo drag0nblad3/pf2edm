@@ -1,4 +1,5 @@
 import {publishedKickbackAttributeIssue} from './publishedKickback';
+import {archivedResistances} from './archivedResistances';
 import {hasReviewedMonsterDamageDefense} from './monsterDamageDefenses';
 import {publishedFerocity} from '../integration/publishedDamagePassives';
 import type {Combatant,CombatEncounterData,EnemyStatblock,MonsterSaveRoot} from '../../../types/pf2e';
@@ -25,7 +26,7 @@ export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],world
   if(enemy.conditionalFlag&&Boolean(enemy.spawnOnlyIfFlag)!==flags.has(enemy.conditionalFlag))return;
   if(!enemy.compendiumId||!known.has(enemy.compendiumId)||!enemy.id)return;
   const actorId=`comb-en-${enemy.id}-${index}`;
-  const suppressed=hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.traits.some(t=>t.toLowerCase()==='construct')&&flagEffects?.some(f=>f.effectType==='remove_construct_resistance'&&flags.has(f.flag));
+  const suppressed=(hasReviewedMonsterDamageDefense(enemy.compendiumId)||archivedResistances(enemy.compendiumId).length>0)&&enemy.traits.some(t=>t.toLowerCase()==='construct')&&flagEffects?.some(f=>f.effectType==='remove_construct_resistance'&&flags.has(f.flag));
   roots.set(actorId,{parentId:enemy.compendiumId,revision:creatureRevision,placementId:enemy.id,actorId,...(suppressed?{resistanceSuppressed:true as const}:{})});
  });
  return roots;
@@ -34,7 +35,7 @@ type MonsterOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'
 function currentRoot(actor:MonsterOwner):MonsterSaveRoot|undefined{
  const root=actor.monsterSaveRoot,parent=publishedRoot(actor);
  if(!root||!parent||!known.has(parent)||
-   (root.resistanceSuppressed!==undefined&&(root.resistanceSuppressed!==true||!hasReviewedMonsterDamageDefense(root.parentId))))return;
+   (root.resistanceSuppressed!==undefined&&(root.resistanceSuppressed!==true||!hasReviewedMonsterDamageDefense(root.parentId)&&!archivedResistances(root.parentId).length)))return;
  return root;
 }
 /** Saved provenance is a claim, not authority. Independently compare against
