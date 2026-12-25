@@ -132131,6 +132131,1153 @@
    ]
   },
   {
+   "sourceId": "spells:3qx1axryNbl97ker",
+   "sourceFingerprint": "efe1c0a277042689c7f9c70174ceb033d583473518fb5a132050845a1fb276d3",
+   "name": "Blister Bomb",
+   "publication": "Pathfinder Battlecry!",
+   "baseRank": 3,
+   "cost": 2,
+   "rangeFt": 100,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "disease",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalSuccess"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalSuccess"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalSuccess"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalSuccess"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalSuccess"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalSuccess"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalSuccess"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalSuccess"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalSuccess"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalSuccess"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalSuccess"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalSuccess"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalSuccess"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalSuccess"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalSuccess"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:3qx1axryNbl97ker",
+          "degree": "criticalSuccess"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "areaConditionOnly": true
+  },
+  {
+   "sourceId": "spells:3ygqSJYWZM1UV76Z",
+   "sourceFingerprint": "3f402973ebb0ea4bf998a1e2e31100523f3b58b455fe2f3606e87d1bfe941b92",
+   "name": "Blinding Bottle",
+   "publication": "Pathfinder Battlecry!",
+   "baseRank": 5,
+   "cost": 2,
+   "rangeFt": 100,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "poison"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "3d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "poison",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "3d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "poison",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "3d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "poison",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "3d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "poison",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "3d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "poison",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "3d6",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:3ygqSJYWZM1UV76Z",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "poison",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 30
+   }
+  },
+  {
    "sourceId": "spells:4koZzrnMXhhosn0D",
    "sourceFingerprint": "f04d64e715e0fa96b04d4e6ef5514f268f959d817972c32f4080382424915cfa",
    "name": "Fear",
@@ -138512,6 +139659,1071 @@
    },
    "areaTerrain": true,
    "delayedAreaSaves": true
+  },
+  {
+   "sourceId": "spells:DYdvMZ8G2LiSLVWw",
+   "sourceFingerprint": "babcd09e11eac6acfa22ad78260c1dd46ae2d5cd2fce081f5d5b4560b40950e4",
+   "name": "Spider Sting",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "poison"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "criticalFailure"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "affliction.expose",
+          "input": {
+           "recipient": "recipient",
+           "affliction": "spells:DYdvMZ8G2LiSLVWw",
+           "degree": "failure"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            },
+            {
+             "formula": "1d4",
+             "type": "poison"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d4",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "touch"
   },
   {
    "sourceId": "spells:DnVTBGCsai6zqMwL",
@@ -172857,6 +175069,731 @@
      }
     ]
    }
+  },
+  {
+   "sourceId": "spells:zJQnkKEKbJqGB3iB",
+   "sourceFingerprint": "20e108bb74f80be1033508faca07e780d4d9be483824f546d7da7a5f122410ed",
+   "name": "Goblin Pox",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "disease",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "criticalFailure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "affliction.expose",
+         "input": {
+          "recipient": "recipient",
+          "affliction": "spells:zJQnkKEKbJqGB3iB",
+          "degree": "failure"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:fesd1n5eVhpCSS18",
+          "name": "Sickened",
+          "value": 1
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "rangeText": "touch"
   },
   {
    "sourceId": "spells:9XHmC2JgTUIQ1CCm",

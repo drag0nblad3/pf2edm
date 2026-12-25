@@ -64,17 +64,20 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
  // Each action of the entry is the spell cast with that many actions.
  const cast=(entry,action)=>{
   const effect=action.effects[0],stays=effect.type==='spell.area';
-  const {save,basic,target,hostileOnly,groundedOnly,livingOnly,ranks,initial,rounds,sustained,difficult,concealment}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
+  const {save,basic,target,hostileOnly,groundedOnly,livingOnly,ranks,initial,rounds,sustained,difficult,concealment,affliction,first}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
+  // A failed save starts the spell's affliction; its result is the first stage.
+  const catches=!affliction?[]:['failure','criticalFailure',...(affliction.immuneSeconds?['criticalSuccess']:[])],expose=d=>catches.includes(d)?[{primitive:'affliction.expose',input:{recipient:'recipient',affliction:entry.sourceId,degree:d}}]:[];
   const hurts=ranks.some(r=>r.damage.length),lasting=ranks.some(r=>degrees.some(d=>r.outcomes[d].persistent)),check={primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save,actor:'recipient',basic}};
   // One basic packet, or none, leaves only conditions to tell apart by degree.
   const conditionsOnly=!hurts&&!lasting,plain=!inArea&&basic&&!lasting&&ranks.every(r=>r.damage.length===1);
   for(const {rank,damage,outcomes,penalties,escapes} of ranks){
-   const after=Object.fromEntries(degrees.map(d=>[d,riders(outcomes[d],conditionIds,stays&&!initial?undefined:penalties?.[d],escapes?.[d])])),steps=[];
+   const after=Object.fromEntries(degrees.map(d=>[d,riders(outcomes[d],conditionIds,stays&&!initial?undefined:penalties?.[d],escapes?.[d]).concat(expose(d))])),steps=[];
+   if(first&&(inArea||degrees.some(d=>outcomes[d].damageMultiplier>1||outcomes[d].damageMultiplier===.5||outcomes[d].persistent)))throw Error('No program for damage before the save');
    if(conditionsOnly||plain){
     steps.push(check,...degrees.filter(d=>after[d].length).map(d=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree:d},then:after[d]}})));
     if(plain)steps.push({primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',...damage[0],multiplierBinding:'basic-save-degree'}});
    }else{
-    const shared=inArea&&hurts,hit=({damageMultiplier:multiplier,persistent})=>!multiplier&&!persistent?[]:[shared
+    const shared=inArea&&hurts,hit=({damageMultiplier:multiplier,persistent})=>first?[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[first,...(multiplier?damage:[])],multiplier:1,rounding:'whole-roll'}}]:!multiplier&&!persistent?[]:[shared
      ?{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',...(damage.length>1?{types:damage.map(p=>p.type)}:{type:damage[0].type}),multiplier,valueBinding:'prior-shared-roll',...lingering(persistent)}}
      :{primitive:'damage.combat-application',input:{recipient:'recipient',packets:multiplier?damage:[],multiplier:multiplier||1,rounding:'whole-roll',...lingering(persistent)}}];
     if(shared)steps.push({primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',...(damage.length>1?{formulas:damage.map(p=>p.formula)}:{formula:damage[0].formula}),rollPolicy:'shared-action'}});

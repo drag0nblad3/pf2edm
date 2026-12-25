@@ -1,3 +1,4 @@
+import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
 import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
 import {VITALITY_RIDER,VITALITY_RIDER_NAMES} from '../lib/rules/integration/vitalityRiders';
@@ -93,6 +94,10 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(event.actionId==='basic:take-cover'&&event.data.kind==='take-cover'&&a){
           spawnFloat(a.x,a.y,'COVER','condition');
           pushLog({actorName:a.name,side:a.side,action:'Take Cover',detail:'Takes cover for heightened AC and Reflex protection.'});
+        }
+        if(event.actionId===ENEMY_RETCH&&event.type==='check.degree'&&a){
+          const degree=event.data.degree as DegreeOfSuccess,left=Number(event.data.remaining);
+          pushLog({actorName:a.name,side:a.side,action:'Retch',degree,detail:'Fortitude save vs DC '+String(event.data.dc)+'; '+(left?'Sickened '+left+' remains.':'Sickened removed.')});
         }
         if(event.actionId==='basic:hide'&&event.data.kind==='hide'&&a){
           pushLog({actorName:a.name,side:a.side,action:'Hide (Secret)',detail:'Attempts to conceal position from observers.',isSecret:true});
