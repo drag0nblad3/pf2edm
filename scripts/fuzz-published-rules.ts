@@ -108,7 +108,7 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
  const rows:Rows={},put=(k:string,v:number)=>{if(v)rows['published '+k]=Math.max(rows['published '+k]??0,v);},add=(k:string,v:number)=>{rows['published '+k]=(rows['published '+k]??0)+v;},base=fist(level);
  const alter=rules.filter(r=>r.key==='ItemAlteration'),amount=(property:string)=>Math.max(0,...alter.filter(r=>r.property===property).map(r=>number(r.value,rank,level,land)));
  const own=rules.filter(r=>r.key==='Strike'),everyUnarmed=alter.some(r=>r.predicate&&JSON.stringify(r.predicate)==='["item:category:unarmed"]'),potency=amount('runes-potency'),striking=amount('runes-striking');
- if(everyUnarmed){add(strikeRow(base),-1);add(strikeRow({...base,damageDice:1+striking,attackBonus:base.attackBonus+potency}),1);}
+ if(everyUnarmed){add(strikeRow(base),-1);add(strikeRow({...base,damageDice:1+striking,attackBonus:base.attackBonus+potency}),1);add('to hit with fist',potency);}
  for(const s of own){
   if(s.fist){
    const traits=alter.filter(r=>r.property==='traits').reduce((t:string[],r)=>r.mode==='remove'?t.filter(x=>x!==r.value):[...t,r.value],base.traits);
