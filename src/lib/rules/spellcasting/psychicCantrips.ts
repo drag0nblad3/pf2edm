@@ -25,7 +25,6 @@ const amps:Record<string,string>={
  message:'The recipient can use their reaction for the amped movement.',
  'forbidden thought':'Apply stunned on a failed save in addition to the chosen forbidden action effect.',
  figment:'Apply the illusion’s amped flanking effect.',
- shield:'Use the three-layer shield and its block/sustain rules.',
  'imaginary weapon':'Make the two eligible attacks at the same MAP, using the amp damage.',
  'phase bolt':'Apply off-guard and the specified resistance and Hardness reduction.',
  'warp step':'Resolve the enhanced movement as a single action.',
@@ -39,16 +38,20 @@ function psiFormSpell(spell:SpellEntry,form:'Psi'|'Amp',rank:number):SpellEntry|
  return projectOwnedPsiCantrip({...base,publishedSpellSourceId:hit.sourceId},hit,rank);
 }
 const psiRank=(level:number)=>Math.max(1,Math.ceil(level/2));
+const lentShield=(spell:SpellEntry):SpellEntry=>({...spell,targetType:'singleAlly',rangeFt:30,manualOnly:false});
 export function psiBaseSpell(spell:SpellEntry,level=1):SpellEntry{
  const hit=lookupCompendiumSpell(spell.name),rank=psiRank(level);
  const native=psiFormSpell(spell,'Psi',rank)??(hit&&projectOwnedPsiCantrip(spell,hit,rank));
  if(native)return native;
+ // The self-condition owner raises the shield, on the psychic or an ally within 30 feet.
+ if(norm(spell.name)==='shield')return lentShield(spell);
  return {...spell,manualOnly:true};
 }
 export function psiAmpSpell(spell:SpellEntry,level=1):SpellEntry{
  const name=norm(spell.name),rank=psiRank(level);
  const native=psiFormSpell(spell,'Amp',rank);
  if(native)return native;
+ if(name==='shield')return {...lentShield(spell),id:spell.id+'-amp',name:'Shield (Amp)'};
  if(name==='daze'){
   const steps=Math.floor((rank-1)/2),weakness=(value:number)=>({name:'Daze Weakness' as const,value,durationRounds:1,expiresOn:'target' as const,expiresAt:'end' as const});
   return {...spell,id:spell.id+'-amp',name:'Daze (Amp)',actions:2,targetType:'singleEnemy',rangeFt:120,saveType:'will',traits:['cantrip','concentrate','manipulate','mental','nonlethal'],damageFormula:1+2*steps+'d10',damageComponents:undefined,damageType:'mental',isSpellAttack:undefined,conditionApplied:undefined,compiledEffect:undefined,castVariants:undefined,rankProfiles:undefined,saveImmunity:undefined,manualOnly:false,ruleStatus:'automated',saveOutcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[weakness(1+steps)]},criticalFailure:{damageMultiplier:2,conditions:[weakness(3+steps),{name:'Stunned',value:1}]}},description:`Basic Will against ${1+2*steps}d10 mental. Failure: weakness ${1+steps} to mental and −1 status to Will until end of next turn; critical failure: weakness ${3+steps} and Stunned 1. Weakness applies before damage.`};

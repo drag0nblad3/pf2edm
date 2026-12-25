@@ -40,6 +40,8 @@ const labels:Record<string,string>={
  'reaction:sweeping-fan-block':'Sweeping Fan Block (+2 circumstance AC)',
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',
+ 'reaction:magic-shield-block:2':'Shield spell — Block, breaking two layers',
+ 'reaction:magic-shield-block:3':'Shield spell — Block, breaking three layers',
  'reaction:lifelink':'Lifelink (take all damage)',
  'reaction:phase-familiar':'Phase Familiar',
  'reaction:unexpected-shift':'Unexpected Shift — DC 16 flat check to resist this damage',

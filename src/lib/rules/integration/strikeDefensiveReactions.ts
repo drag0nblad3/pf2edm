@@ -26,7 +26,7 @@ import {guardianRestrictedReactionEligible} from './guardianReactionTime';
 import {guardianRedirectCandidates,guardianRedirectChange,INTERCEPT_ATTACK} from './guardianActions';
 import {phaseFamiliarCandidate,phaseFamiliarReactionChange} from './witchHexEffects';
 import {ridingFeat} from './mountedCombat';
-import {magicShieldHardnessFor} from './magicShieldBlock';
+import {magicShieldBlocks} from './magicShieldBlock';
 import {unseenStateFor} from '../combat/conditionState';
 import {combatLightsForState} from './wispAbilities';
 import {hasActionGrant} from '../imports/actionGrants';
@@ -109,12 +109,17 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  // Guardian's Deflection: an ally of the target deflects a hit the +2 would turn.
  const allyDeflections:ReactionChoice[]=trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&trigger.data.plusTwoCircumstanceChanges===true?state.filter(r=>r.id!==t.id&&hasActionGrant(r,GUARDIANS_DEFLECTION)&&!cannotAct(r)).filter(r=>guardiansDeflectionEligible(r,t,a,getTargetVisibilityState(r,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones).state!=='hidden',true))
   .map(r=>({id:JSON.stringify([trigger.id,r.id,'guardians-deflection']),eventId:trigger.id,reactorId:r.id,actionId:GUARDIANS_DEFLECTION})):[];
+ // A Shield spell answers by its caster's reaction, whoever holds the shield.
+ const spellBlocks:ReactionChoice[]=trigger.data.window==='damage'&&t.side==='pc'&&Array.isArray(trigger.data.packets)&&
+   (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&(physicalDamage(p.type)||trigger.data.magical===true))?
+  magicShieldBlocks(state,t).filter(b=>{const caster=state.find(c=>c.id===b.reactorId)!;return canOfferReaction(caster)&&!cannotAct(caster)&&!hasCondition(caster,'Confused');})
+   .map(b=>({id:JSON.stringify([trigger.id,b.reactorId,b.actionId.slice(9)]),eventId:trigger.id,reactorId:b.reactorId,actionId:b.actionId})):[];
  const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
  const survival=trigger.data.window==='ferocity'?survivalChoices(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true):[];
  const survivalOffer=(c:typeof survival[number]):ReactionChoice=>({id:JSON.stringify([trigger.id,t.id,c===true?'orc-ferocity':c]),eventId:trigger.id,reactorId:t.id,actionId:survivalActionId(c)});
  // A talisman is a free activation, so it needs no reaction.
  const talismans=survival.filter(c=>c!==true).map(survivalOffer);
- if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused'))return [...allyDeflections,...talismans];
+ if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused'))return [...allyDeflections,...talismans,...spellBlocks];
  if(t.side!=='pc')return [...allyDeflections,...(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&Array.isArray(trigger.data.turningDefenses)?entryDefenseChoices(t,trigger,trigger.data.turningDefenses as number[],trigger.data.sawAttacker===true):[]),
   ...(trigger.data.window==='damage'&&t.shield&&ownsEntryShieldBlock(t,trigger,[o.targetsSelf,...(shieldReady(t)?[o.shieldRaised]:[]),...(physicalHit(trigger)?[o.physicalAttack]:[])])&&
    enemyWantsShieldBlock(t,{physical:physicalAmount(trigger),total:Number(trigger.data.amount),hardness:shieldBlockHardness(t,{damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon})})?
@@ -173,10 +178,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
      choices.push({id:JSON.stringify([trigger.id,t.id,'cringe']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:cringe'});
  }
  if(survival.includes(true))choices.push(survivalOffer(true));
- if(regular&&trigger.data.window==='damage'&&magicShieldHardnessFor(t)!==undefined&&Array.isArray(trigger.data.packets)&&
-    (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&(physicalDamage(p.type)||trigger.data.magical===true))){
-   choices.push({id:JSON.stringify([trigger.id,t.id,'magic-shield-block']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:magic-shield-block'});
- }
+ choices.push(...spellBlocks);
  if(regular&&trigger.data.window==='damage'&&Array.isArray(trigger.data.packets)&&scarsOfSteelEligible(t,a,trigger.data.critical===true,trigger.data.packets as unknown as PendingStrikeDamage['packets']))
    choices.push({id:JSON.stringify([trigger.id,t.id,'scars-of-steel']),eventId:trigger.id,reactorId:t.id,actionId:SCARS_OF_STEEL});
  if(regular&&trigger.data.window==='damage'&&Array.isArray(trigger.data.packets)){
@@ -263,7 +265,8 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  }
  if(choice.actionId===DEFLECT_PROJECTILE)return {status:'finished',changes:[deflectProjectilePayment(choice.id+':spend',t.id,trigger.actorId,trigger.id)],events:[],trace:[]};
  if(choice.actionId===SWEEPING_FAN_BLOCK)return {status:'finished',changes:[sweepingFanBlockPayment(choice.id+':spend',t.id,trigger.actorId,String(trigger.data.weaponId),trigger.id)],events:[],trace:[]};
- if(choice.actionId==='reaction:magic-shield-block')return {status:'finished',changes:[change(choice.id+':block','strike.magic-shield',t.id,{hardness:magicShieldHardnessFor(t)!,...(geometry.nowSeconds===undefined?{}:{nowSeconds:geometry.nowSeconds})})],events:[],trace:[]};
+ const holder=state.find(c=>c.id===trigger.targetIds[0]),spellBlock=holder&&magicShieldBlocks(state,holder).find(b=>b.actionId===choice.actionId&&b.reactorId===choice.reactorId);
+ if(spellBlock)return {status:'finished',changes:[change(choice.id+':block','strike.magic-shield',holder.id,{hardness:spellBlock.hardness,...(geometry.nowSeconds===undefined?{}:{nowSeconds:geometry.nowSeconds})})],events:[],trace:[]};
  const restricted=choice.actionId==='reaction:shield-block'&&guardianRestrictedReactionEligible(t,{id:choice.actionId,traits:[]},geometry.encounter.id);
  const changes=[restricted?change(choice.id+':spend','strike.restricted-reaction',t.id,{actionId:choice.actionId,encounterId:geometry.encounter.id}):change(choice.id+':spend','strike.reaction',t.id,{})];
  if(choice.actionId==='reaction:cringe'){

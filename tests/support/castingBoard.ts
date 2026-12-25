@@ -8,6 +8,7 @@ import { dispatchCombatAction, initialCombatantSnapshot, resumeCombatAction, str
 import type { GroundGeometry } from '../../src/lib/rules/integration/groundMovement';
 import { compiledAreaSpellRequest, compiledEffectSpellRequest, compiledMultiAreaSpellRequest } from '../../src/lib/rules/integration/compiledSpellRequests';
 import { executeCompiledEffectSpell } from '../../src/lib/rules/integration/atomicSpellEffect';
+import { settleTurnBoundary } from '../../src/lib/rules/integration/turnBoundary';
 import { resolveCastVariant } from '../../src/lib/rules/integration/spellCastVariants';
 
 /** A flat, bright 24 by 24 board on which built characters cast through the engine. */
@@ -71,4 +72,6 @@ export function act(state: Combatant[], request: ActionRequest, o: { d20?: numbe
   const next = done.snapshot.state, at = (id: string) => next.find((c) => c.id === id)!;
   return { snapshot: done.snapshot, state: next, me: at(request.actorId), at, lost: (id: string) => state.find((c) => c.id === id)!.currentHp - at(id).currentHp };
 }
+/** End one creature's turn; the next in the list starts theirs. */
+export const endTurn = (state: Combatant[], ownerId: string, round = 1) => settleTurnBoundary(state, ownerId, round, new Set([ownerId]), { sizeGeometry: { encounter, tileMap }, encounterId: encounter.id }).state;
 export const strike = (state: Combatant[], actorId: string, weaponId: string, targetId: string, d20 = 12) => act(state, strikeRequest('strike:' + actorId, actorId, targetId, weaponId), { d20 });

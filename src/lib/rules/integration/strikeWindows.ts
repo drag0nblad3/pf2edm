@@ -42,7 +42,7 @@ export {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReact
 import {settleSplashQueue} from './strikeSplashWindows';
 import {nativeRegenerationIssue,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 import {phaseFamiliarCandidate} from './witchHexEffects';
-import {magicShieldHardnessFor} from './magicShieldBlock';
+import {isMagicShieldHardness} from './magicShieldBlock';
 import {affixedActivation} from '../effects/compiledTalismans';
 import {nimbleDodgeBonus} from '../effects/compiledDefenses';
 import type { Combatant } from '../../../types/pf2e';
@@ -422,10 +422,10 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};
  }
  const magicPaid=reactionChanges.find(c=>c.type==='strike.magic-shield'&&c.entityId===t.id);
- const magicBlocked=damageAccepted&&phase.magicShieldHardness!==undefined&&magicPaid?.data.hardness===phase.magicShieldHardness&&!hasCondition(t,'Magic Shield');
+ const magicBlocked=damageAccepted&&phase.magicShieldHardness!==undefined&&isMagicShieldHardness(phase.magicShieldHardness,magicPaid?.data.hardness)&&!hasCondition(t,'Magic Shield');
  if(magicPaid&&!magicBlocked)throw Error('Invalid magical Shield Block response');
  const attack={damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon};
- const hardness=protectedMount?shieldBlockHardness(protector!,attack):damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
+ const hardness=protectedMount?shieldBlockHardness(protector!,attack):damageAccepted?(magicBlocked?Number(magicPaid!.data.hardness):phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
  const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
  const blocked={...plan,...block};
  const redirect=sacrificeWindow(state,phase.input,blocked,geometry);if(redirect)return redirect;

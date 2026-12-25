@@ -68,7 +68,7 @@ import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {SACRIFICE_PAYMENT,applySacrificePayment} from './protectorsSacrifice';
-import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
+import {consumeMagicShieldBlock} from './magicShieldBlock';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
@@ -363,10 +363,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.phase-familiar')return applyPhaseFamiliarReactionChange(state,change);
  if(change.type==='strike.magic-shield'){
    if(d.nowSeconds!==undefined&&typeof d.nowSeconds!=='number')throw Error('Invalid Shield cooldown receipt');
-   const actor=state.find(c=>c.id===change.entityId);
-   const next=actor&&magicShieldHardnessFor(actor)===d.hardness&&consumeMagicShieldBlock(actor,typeof d.nowSeconds==='number'?d.nowSeconds:undefined);
+   const next=typeof d.hardness==='number'&&consumeMagicShieldBlock(state,change.entityId,d.hardness,typeof d.nowSeconds==='number'?d.nowSeconds:undefined);
    if(!next)throw Error('Magic Shield block unavailable');
-   return state.map(c=>c.id===next.id?next:c);
+   return next;
  }
  if(change.type==='strike.shield'){
    const t=state.find(c=>c.id===change.entityId),hp=Number(d.hp);

@@ -143,6 +143,7 @@ export type ConditionName =
   | 'Guidance Armed'
   | 'Runic Weapon'
   | 'Magic Shield'
+  | 'Layered Shield'
   | 'Shields of the Spirit'
   | 'Spirit Shield'
   | 'Illumination'
@@ -421,7 +422,7 @@ export interface ConditionInstance {
   /** Source declaration: successful renewal triggers the witch hex patron benefit. */
   sustainPatronTrigger?: true;
   /** Optional additional effect resolved by a source adapter, not a plain renewal. */
-  sustainBenefit?: 'refresh-temporary-hp';
+  sustainBenefit?: 'refresh-temporary-hp'|'raise-shield';
   /** Existing source-specific projection for witch hexes. */
   hexSustainRemaining?: number;
   hexSustainedThisTurn?: boolean;

@@ -1,6 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import {hasCondition} from '../combat/conditionState';
-import {magicShieldHardnessFor} from './magicShieldBlock';
+import {magicShieldBlocks,type MagicShieldBlock} from './magicShieldBlock';
 import {isMassiveDamage} from '../effects/vitality';
 import {sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
@@ -25,7 +25,7 @@ export function payLifelink(state:readonly Combatant[],targetId:string,amount:nu
 
 export type DamageReactionCandidate =
  | {kind:'phase-familiar';reactorId:string}
- | {kind:'magic-shield-block';reactorId:string};
+ | {kind:'magic-shield-block';reactorId:string;blocks:readonly MagicShieldBlock[]};
 
 /** Common eligibility for non-Strike damage events, also used by native
  * preflight. Phase Familiar precedes Magic Shield as in the compatibility
@@ -39,8 +39,8 @@ export function damageReactionCandidate(
  if(!target||target.defeated)return;
  const phase=phaseFamiliarCandidate(state,targetId);
  if(phase)return {kind:'phase-familiar',reactorId:phase.caster.id};
- if(magical&&target.side==='pc'&&combatReactionEligible(target)&&magicShieldHardnessFor(target)!==undefined)
-  return {kind:'magic-shield-block',reactorId:target.id};
+ const blocks=magical&&target.side==='pc'?magicShieldBlocks(state,target):[];
+ if(blocks.length)return {kind:'magic-shield-block',reactorId:blocks[0].reactorId,blocks};
 }
 
 /** A hostile spell barrier can enter through imported/manual encounter state.

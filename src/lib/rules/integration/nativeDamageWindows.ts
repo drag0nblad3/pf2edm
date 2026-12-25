@@ -6,7 +6,7 @@ import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactio
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,applyUnexpectedShiftPayment,resilientChassisEligible,payResilientChassis,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {PROTECTORS_SACRIFICE,applySacrificePayment,sacrificeCasters,sacrificePayment} from './protectorsSacrifice';
-import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
+import {consumeMagicShieldBlock} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
 import {survivalActionId,survivalChoices} from '../effects/survivalReaction';
 import {RAPID_RESPONSE_WINDOW,reducedAllyToZero,rapidResponsePlans,rapidResponseActionId,rapidResponseSquare,applyRapidResponse} from './rapidResponse';
@@ -86,16 +86,17 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
     phaseFamiliarResistance=Number(change.data.resistance);
    }else if(candidate){
     const windowId=prefix+':damage-window:'+(offset+index);
-    if(offer('damage',candidate.reactorId,'reaction:'+candidate.kind,targetId,'damage.before',{window:candidate.kind,amount,label})){
+    const answers=candidate.kind==='magic-shield-block'?candidate.blocks.map(b=>b.actionId):['reaction:'+candidate.kind];
+    const answer=offerMany('damage',candidate.reactorId,answers,targetId,'damage.before',{window:candidate.kind,amount,label});
+    if(answer){
      if(candidate.kind==='phase-familiar'){
       const change=phaseFamiliarReactionChange(working,targetId,candidate.reactorId,roll(20),windowId+':protect');
       working=applyPhaseFamiliarReactionChange(working,change);
       phaseFamiliarResistance=Number(change.data.resistance);
      }else{
-      const reactor=working.find(c=>c.id===candidate.reactorId)!;
-      const hardness=magicShieldHardnessFor(reactor),paid=consumeMagicShieldBlock(reactor,nowSeconds);
-      if(!paid||hardness===undefined)throw Error('Magic Shield reaction no longer available');
-      working=working.map(c=>c.id===reactor.id?paid:c);
+      const hardness=candidate.blocks.find(b=>b.actionId===answer)!.hardness,paid=consumeMagicShieldBlock(working,targetId,hardness,nowSeconds);
+      if(!paid)throw Error('Magic Shield reaction no longer available');
+      working=paid;
       // Opt-in owners settle Hardness after IWR; unmigrated callers retain
       // their existing packet reduction until their settlement is migrated.
       if(mitigatedAmount!==undefined)magicShieldHardness=hardness;

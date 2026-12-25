@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
-import { cast, creature, encounter, hero, strike, tileMap } from './support/castingBoard';
+import { planSustainCondition } from '../src/lib/rules/integration/combatSustain';
+import { strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { act, cast, creature, encounter, endTurn, hero, strike, tileMap } from './support/castingBoard';
 import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
 import { primitiveSpellRow } from '../src/lib/rules/integration/primitiveSpellProfile';
 import { buildCastOptions } from '../src/lib/spellcasting';
@@ -134,6 +136,35 @@ const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
   const wizard = hero('Wizard', 4, { selectedRank1Spells: ['Breathe Fire'], selectedRank2Spells: ['Blazing Bolt'] });
   assert.deepEqual([shifts(wizard, 'Breathe Fire')[0], shifts(wizard, 'Blazing Bolt')[0]], [undefined, undefined]);
   assert.ok(cast([wizard, foe, other], 'Blazing Bolt', ['foe', 'other'], { cost: 2, d20: 15 }).lost('other') > 0);
+}
+// The Tangible Dream lends its shield to an ally, and blocks with its own reaction.
+{
+  const me = psychic('The Tangible Dream'), ally = hero('Fighter', 4, {}, { id: 'ally', x: 8, y: 5, reactionAvailable: false }), foe = creature({ x: 9, weapons: [{ ...ally.weapons.find((w) => !w.isRanged)!, id: 'claw' }] });
+  const ac = (c: Combatant) => getEffectiveAC(c, foe, [me, ally, foe], tileMap).ac, party = [me, ally, foe];
+  const hit = (state: Combatant[], block: string | null) => act(state, strikeRequest('hit', 'foe', 'ally', 'claw'), { d20: 18, turnOwnerId: 'foe', windows: true, answer: (c) => (block ? c.find((x) => x.id.endsWith(block + '"]'))?.id ?? null : null) });
+  const lent = cast(party, 'Shield', ['ally']);
+  assert.equal(ac(lent.at('ally')) - ac(ally), 1);
+  assert.equal(fp(lent.me), 2);
+  const bare = hit(lent.state, null).lost('ally'), blocked = hit(lent.state, 'magic-shield-block');
+  assert.equal(bare - blocked.lost('ally'), 5);
+  assert.deepEqual([blocked.at('hero').reactionAvailable, blocked.at('hero').conditions.some((c) => c.name === 'Shield Spell Immunity'), blocked.at('ally').conditions.some((c) => c.name === 'Magic Shield')], [false, true, false]);
+  assert.throws(() => cast([{ ...blocked.at('hero'), actionsRemaining: 3 }, blocked.at('ally'), foe], 'Shield', ['ally']), /Self condition cast unavailable/);
+  assert.equal(cast(party, 'Shield', ['hero']).me.conditions.filter((c) => c.name === 'Magic Shield').length, 1, 'or keeps it');
+  // Amped: three layers, broken one or more at a time, and raised again by Sustaining.
+  const amped = cast(party, 'Shield (Amp)', ['ally']), layers = (c: Combatant) => c.conditions.find((k) => k.name === 'Layered Shield')?.value;
+  assert.deepEqual([fp(amped.me), layers(amped.at('ally'))], [1, 3]);
+  const one = hit(amped.state, 'magic-shield-block'), two = hit(amped.state, 'magic-shield-block:2'), all = hit(amped.state, 'magic-shield-block:3');
+  assert.deepEqual([one, two, all].map((r) => bare - r.lost('ally')), [5, 7, 10]);
+  assert.deepEqual([one, two, all].map((r) => layers(r.at('ally'))), [2, 1, undefined]);
+  assert.deepEqual([one, two, all].map((r) => r.at('hero').conditions.some((c) => c.name === 'Shield Spell Immunity')), [false, false, true]);
+  let state = one.state;
+  for (const id of ['hero', 'ally', 'foe']) state = endTurn(state, id);
+  assert.equal(ac(state[1]), ac(ally), 'the shield is down at the start of the turn');
+  const raised = planSustainCondition(state, 'hero', 'hero', 'ally', 'Layered Shield')!;
+  assert.equal(ac(raised[1]) - ac(ally), 1);
+  assert.equal(raised[0].actionsRemaining, 2);
+  assert.equal(layers(raised[1]), 2);
+  assert.equal(layers(endTurn(state, 'hero')[1]), undefined, 'it ends when not Sustained');
 }
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');

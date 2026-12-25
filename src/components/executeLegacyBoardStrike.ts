@@ -1,3 +1,4 @@
+import {magicShieldBlocks} from '../lib/rules/integration/magicShieldBlock';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {propertyRuneCriticalConditions,propertyRuneDamageSource} from '../lib/rules/integration/propertyRuneRiders';
 import {certainStratagemDice} from '../lib/rules/combat/classFeatPassives';
@@ -525,8 +526,9 @@ export function executeLegacyBoardStrike(ports:Ports,
     if (attacker.side === 'enemy' && target.side === 'pc') {
       const attackSummary = `${attacker.name}’s ${weapon.name} rolled ${total} vs AC ${ac}${isOffGuard ? ' (Off-Guard)' : ''} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}!`;
       const choices:DefensiveReactionChoice[]=[];
+      const spellBlock=!nimbleDodgeUsed&&damagePackets.some(p=>physicalDamage(p.type))?magicShieldBlocks(combatants,target)[0]:undefined;
+      if(spellBlock)choices.push({type:'magic_shield_block',reactorId:spellBlock.reactorId,label:target.name+' — magic Shield ('+spellBlock.hardness+' Hardness)'});
       if(!nimbleDodgeUsed&&canOfferReaction(target)&&!cannotAct(target)&&damagePackets.some(p=>physicalDamage(p.type))){
-        if(hasCondition(target,'Magic Shield'))choices.push({type:'magic_shield_block',reactorId:target.id,label:target.name+' — magic Shield ('+getConditionValue(target,'Magic Shield')+' Hardness)'});
         if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+effectiveShieldHardness(target)+' Hardness)'});
       }
       choices.push(...championDamageChoices(combatants,target,attacker,damagePackets,tileMap,{nowSeconds:boardStrikeGeometry().strike?.nowSeconds,physicalAttack:true,strike:true,criticalAttack:isCrit,damageSource},isCrit));
