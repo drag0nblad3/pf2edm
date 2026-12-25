@@ -14,20 +14,22 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
-import {checkEach,degreeOf,isKind,penaltiesOf,published} from './fuzz-spell-saves';
+import {checkEach,degreeOf,drawnAlong,isKind,penaltiesOf,published,tallOf} from './fuzz-spell-saves';
 
 const words=(html:string)=>html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
 /** "When you Cast the Spell and the first time you Sustain it each turn (on subsequent rounds), each creature in the area…" */
 const AGAIN=/When you Cast the Spell and the first time you Sustain it each turn( on subsequent rounds)?, each creature in the area /;
-export const repeatsArea=(doc:SourceDoc):boolean=>AGAIN.test(words(doc.system.description.value));
+/** "On subsequent rounds, the first time you Sustain the spell each round, the waves crash again with the same effect." */
+const CRASHES=/On subsequent rounds, the first time you Sustain the spell each round, the \w+ \w+ again with the same effect\./;
+export const repeatsArea=(doc:SourceDoc):boolean=>AGAIN.test(words(doc.system.description.value))||CRASHES.test(words(doc.system.description.value));
 const show=(v:unknown)=>JSON.stringify(v),labels=['criticalFailure','failure','success','criticalSuccess'],health=5000,meId='comb-pc-caster';
 
 /** The harness's own tests change the document, never the entry. */
-export const checkRepeatedAreaEntry=(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48):ReactionResult=>checkEach(entry,doc,(d,choice)=>checkRepeated(entry,d,random,trials,!AGAIN.exec(words(doc.system.description.value))?.[1],choice));
+export const checkRepeatedAreaEntry=(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48):ReactionResult=>checkEach(entry,doc,(d,choice)=>checkRepeated(entry,d,random,trials,!CRASHES.test(words(doc.system.description.value))&&!AGAIN.exec(words(doc.system.description.value))?.[1],choice));
 function checkRepeated(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials:number,atOnce:boolean,choice?:string):ReactionResult{
  const {system}=doc,base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),tradition=(focus?'focus':system.traits.traditions[0]) as 'occult',cost=Number(system.time.value) as 1|2|3,save=system.defense.save.statistic as 'fortitude'|'reflex'|'will';
- const range=parseInt(system.range.value,10)/5,size=Number(system.area.value)/5,rounds=Number(/^(\d+) minute/.exec(system.duration.value)![1])*10,dc=30,kind=published(doc,base).more?.who;
- const encounter={id:'fuzz',name:'Fuzz',gridWidth:60,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map();
+ const range=parseInt(system.range.value,10)/5,size=Number(system.area.value)/5,rounds=Number(/^(\d+) minute/.exec(system.duration.value)![1])*10,dc=30,kind=published(doc,base).more?.who,draws=published(doc,base).degrees.some(d=>d.drawn),rough=/All squares in the \w+ are difficult terrain/.test(words(system.description.value)),tall=tallOf(doc);
+ const encounter={id:'fuzz',name:'Fuzz',gridWidth:range+Number(system.area.value)/5+20,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map();
  const failures:string[]=[],seen=new Set<string>();
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
@@ -62,9 +64,13 @@ function checkRepeated(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tri
    const paid=state.find(c=>c.id===meId)!;
    if(paid.actionsRemaining!==3-cost||(focus?paid.focusPointsCurrent!==1:paid.spellcasters![0].slotsUsed[rank]!==1))throw Error('the spell was not paid for');
    const who=(id:string)=>state.find(c=>c.id===id)!,healed=(all:boolean)=>{state=state.map(c=>({...c,currentHp:health,actionsRemaining:3,...(all?{conditions:[],compiledEffects:undefined}:{})}));};
+   let at=new Map(people.map(c=>[c.id,c.x]));
    const verify=(asked:boolean,when:string)=>{
+    const from=at;
+    if(asked&&draws){at=drawnAlong(at,aim,id=>inside({x:from.get(id)!})?outcome.drawn:0);if([...at].some(([id,x])=>x!==from.get(id)))seen.add('drawn');}
     for(const c of state){
-     const met=asked&&inside(c),lost=met?costs(c):0;
+     if(c.x!==at.get(c.id)||c.y!==20)throw Error(when+': '+labels[degree]+' left '+c.id+' at '+c.x+','+c.y+', published '+at.get(c.id));
+     const met=asked&&inside({x:from.get(c.id)!}),lost=met?costs(c):0;
      if(health-c.currentHp!==lost)throw Error(when+': '+labels[degree]+' cost '+c.id+' '+(health-c.currentHp)+' HP, published '+lost);
      const has=c.conditions.map(x=>x.name+(x.value??'')+'/'+x.durationRounds+(x.escapeBound?' or an Escape at '+x.spellDC:'')).sort(),want=met?Object.entries(outcome.conditions).map(([n,v])=>n+v+(outcome.held?.includes(n)?' or an Escape at '+dc:'')).sort():[];
      if(show(has)!==show(want))throw Error(when+': '+labels[degree]+' gave '+c.id+' '+show(has)+', published '+show(want));
@@ -75,15 +81,18 @@ function checkRepeated(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tri
     }
    };
    verify(true,'the cast');
+   if(!!who(meId).temporaryTerrain![0].difficult!==rough)throw Error(rough?'the ground is not difficult':'the ground is difficult');
    for(;round<5;round++){
     // What the cast did still stands under a Sustain in the same round: it doubles nothing.
     healed(round>1);
     const skips=round>1&&!roll(6);
     for(let tries=0;tries<2&&!skips;tries++){
-     const before=show(state),zone=who(meId).temporaryTerrain![0],r=dispatchCombatAction(initialCombatantSnapshot(state),sustainTerrainRequest('sustain-'+trial+'-'+round+'-'+tries,meId,zone.id),0,{encounter,tileMap,nowSeconds:600+6*(round-1),strike:strike(meId,round)} as unknown as GroundGeometry,fixed),done=r.route.route==='resolver'&&r.route.result.status==='completed',what='round '+round+', Sustain '+(tries+1);
+     // One just over the top of a cylinder comes and goes with the Sustain.
+     const over=tall?[body('over',aim,{side:'enemy',y:18,zFt:tall})]:[],all=[...state,...over],before=show(all),zone=who(meId).temporaryTerrain![0],r=dispatchCombatAction(initialCombatantSnapshot(all),sustainTerrainRequest('sustain-'+trial+'-'+round+'-'+tries,meId,zone.id),0,{encounter,tileMap,nowSeconds:600+6*(round-1),strike:strike(meId,round)} as unknown as GroundGeometry,fixed),done=r.route.route==='resolver'&&r.route.result.status==='completed',what='round '+round+', Sustain '+(tries+1);
      if(done===used)throw Error(what+': '+(used?'it asked again in one round':'a legal Sustain was refused '+show(r.route.route==='resolver'&&'issues' in r.route.result?r.route.result.issues:'')));
      if(!done){if(show(r.snapshot.state)!==before)throw Error(what+': a refused Sustain changed something');seen.add(tries?'once a round':'not in the round it is cast');continue;}
-     state=r.snapshot.state as Combatant[];used=true;
+     state=(r.snapshot.state as Combatant[]).filter(c=>c.id!=='over');used=true;
+     if(over.length){if((r.snapshot.state as Combatant[]).find(c=>c.id==='over')!.currentHp!==health)throw Error(what+': it reached a creature above it');seen.add('over its top');}
      // One Escape frees whom the save caught, and it is the spell's DC they roll against.
      if(outcome.held?.length){
       const foe=who('foe'),options=escapeChoices(foe,state,()=>0);
@@ -111,6 +120,6 @@ function checkRepeated(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tri
    if(who(meId).temporaryTerrain?.some(z=>z.duration.remaining>rounds))throw Error('it lasts too long');
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...labels,'its own caster','asked again','once a round','lapsed',...(published(doc,base).degrees.some(d=>d.held?.length)?['an Escape']:[]),atOnce?'asked again at once':'not in the round it is cast'];
+ const must=[...labels,...(draws?['drawn']:[]),...(tall?['over its top']:[]),'its own caster','asked again','once a round','lapsed',...(published(doc,base).degrees.some(d=>d.held?.length)?['an Escape']:[]),atOnce?'asked again at once':'not in the round it is cast'];
  return {trials:ran,accepted,disrupted:0,gaps:failures.length?[]:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures:failures.slice(0,4)};
 }

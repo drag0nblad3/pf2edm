@@ -11,7 +11,7 @@ import {creatureRevision,publishedRoot,PUBLISHED_PREFIX} from '../imports/creatu
 import {ofKind} from '../../spellEffects';
 import {projectEnemyTemplate,rollFormula} from '../../pf2eRules';
 import {checkedDie} from '../resolution/checks';
-import {creatureDistanceFt,type Footprint} from '../combat/gridGeometry';
+import {creatureDistanceFt,nearestFirst,type Footprint} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {getAreaCoverBonus} from '../combat/armorClass';
 import {hasCondition} from '../combat/conditionState';
@@ -21,7 +21,7 @@ import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {visualOriginVisible} from './visualAreaRecipients';
 import {applyNativeSaveResponses,resolveNativeSaveResponses,saveResponseData} from './nativeSaveResponses';
 import {combatTerrainRoster,followsCaster,insideTerrain} from './temporaryBattlefieldTerrain';
-import {boundSpellArea,type SavePenalty} from '../imports/compiledSpellAreas';
+import {boundSpellArea,spellAreaHeight,type SavePenalty} from '../imports/compiledSpellAreas';
 import {isAirborne} from '../combat/groundContact';
 import {damageTypeImmunity} from '../../packetDefenseProjection';
 import {projectCombatConditionGrants} from './combatConditionGrants';
@@ -75,7 +75,7 @@ function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMo
   if(owner.id===recipient.id&&m.excludeCaster||m.hostileOnly&&owner.side===recipient.side||m.livingOnly&&recipient.traits?.some(t=>t==='undead'||t==='construct')||m.groundedOnly&&isAirborne(recipient)&&!(moment==='sustain'&&m.moves?.everyone)||m.unlessImmune&&damageTypeImmunity(recipient,m.unlessImmune,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==undefined)return [];
   // One that moves with its caster is entered only by going there.
   if(follows&&(owner.defeated||owner.id===recipient.id&&moment==='enter'))return [];
-  const inside=(at:Footprint)=>follows?creatureDistanceFt(owner,at)<=rank.sizeFt&&!checkCreatureLine(owner,at,g.tileMap).blocked:insideTerrain(zone,at,g.tileMap,rank.sizeFt);
+  const inside=(at:Footprint)=>follows?creatureDistanceFt(owner,at)<=rank.sizeFt&&!checkCreatureLine(owner,at,g.tileMap).blocked:insideTerrain(zone,at,g.tileMap,spellAreaHeight(area));
   if(!inside(recipient)||moment==='enter'&&(!from||inside({...recipient,...from})))return [];
   const id=zone.sourceId,effects=recipient.sourceScopedEffects??[],clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
   // Everyone has one turn in the six seconds of a round, so a turn is known by its owner.
@@ -86,16 +86,18 @@ function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMo
   const told=moment==='sustain'&&rank.again||rank.outcomes,outcomes=rank.escapes?escapable(told,rank.escapes):told,damage=rank.damage.map(p=>({...p})),spell:SpellEntry={id,publishedSpellSourceId:id,name,rank:rank.rank,actions:1,tradition:'arcane',targetType:'emanation',rangeFt:rank.sizeFt,ruleStatus:'resolved',saveType:m.save,saveOutcomes:outcomes,description:'',...(damage[0]?{damageType:damage[0].type}:{}),traits};
   const aura:Definition={aura:{id},...(mark?{mark}:{}),...(rank.penalties?{penalties:rank.penalties}:{}),...(m.entangles?{entangles:m.entangles}:{}),id,source:{id,kind:'spell',name,origin:'archive@'+creatureRevision,edition:'remaster'},revision:id,fingerprint:zone.id,creatureId:owner.id,nativeAbility:{name,type:'spell',actions:1,description:'',traits,spell},review:'complete',frequency:'unlimited',actions:1,traits,
    save:m.save,dc:zone.saveDC!,magical:true,damage,outcomes,...(m.immunity?{immunity:{...m.immunity}}:{}),target:{kind:'area',shape:m.target.shape,rangeFt:rank.sizeFt,sizeFt:rank.sizeFt,includeOrigin:!m.excludeCaster}};
-  return [{ownerId:owner.id,recipientId:recipient.id,aura}];
+  return [{ownerId:owner.id,recipientId:recipient.id,aura,...(m.draws&&zone.place?{center:{x:zone.place.x,y:zone.place.y}}:{})}];
  });
 }
 type AreaDamage=Definition['damage'][number]&{recipientTrait?:string};
 /** The results with what an Escape against the spell's DC ends marked so. */
 const escapable=(outcomes:SpellSaveOutcomes,escapes:Readonly<Partial<Record<DegreeOfSuccess,readonly string[]>>>):SpellSaveOutcomes=>
  Object.fromEntries(Object.entries(outcomes).map(([degree,o])=>[degree,{...o,conditions:o.conditions.map(c=>escapes[degree as DegreeOfSuccess]?.includes(c.name)?{...c,untilEscape:true as const}:c)}])) as unknown as SpellSaveOutcomes;
-/** Everyone in one spell's area, asked again because its caster Sustained it so. */
+/** Everyone in one spell's area, asked again because its caster Sustained it so. Those nearer to the center are drawn there first. */
 export function sustainedAreaContacts(state:readonly Combatant[],zoneId:string,g:Geometry):AuraContact[]{
- return state.filter(c=>!c.defeated&&!c.mergedFamiliar&&(c.currentHp>0||c.side==='pc')).flatMap(c=>spellAreas(state,c,'sustain',g).filter(x=>x.aura.fingerprint===zoneId));
+ const met=state.filter(c=>!c.defeated&&!c.mergedFamiliar&&(c.currentHp>0||c.side==='pc')).flatMap(c=>spellAreas(state,c,'sustain',g).filter(x=>x.aura.fingerprint===zoneId));
+ const center=met[0]?.center;
+ return center?nearestFirst(met,center,c=>state.find(a=>a.id===c.recipientId)!):met;
 }
 /** Slower while it stays in the area (areaHolds.ts). One Escape against the
  * spell DC ends that and Immobilized, so both belong to the area's own hold. */
@@ -108,7 +110,7 @@ function entangle(state:Combatant[],recipientId:string,ownerId:string,id:string,
   return {...grown.actor,conditions:grown.conditions};
  });
 }
-export interface AuraContact {readonly ownerId:string;readonly recipientId:string;readonly aura:Definition}
+export interface AuraContact {readonly ownerId:string;readonly recipientId:string;readonly aura:Definition;/** The center of the area, where a result moves creatures there. */readonly center?:{readonly x:number;readonly y:number}}
 /** Whose auras this creature meets now. `from` is the square a mover left. */
 export function auraContacts(state:readonly Combatant[],recipient:Combatant,moment:AuraMoment,g:Geometry,from?:Footprint):AuraContact[]{
  if(recipient.defeated||recipient.mergedFamiliar||recipient.currentHp<=0&&recipient.side!=='pc')return [];
@@ -140,7 +142,7 @@ export function settleAuraContact(state:readonly Combatant[],contact:AuraContact
  const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveAbilitySave(state,d,origin,subject,natural,cover,extra,g,clock),natural,dc:d.dc}),roll,windows,!!windows,state);
  const paid=applyNativeSaveResponses(state,recipientId,context,saveResponseData(check),!!windows);
  const base=(shared?shared.map(p=>({...p})):d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}))).filter((_,i)=>ofKind(target,(d.damage[i] as AreaDamage).recipientTrait));
- const result=settleReviewedSaveAbilityOutcome(paid,d,{id,actorId:ownerId,actionId:d.id,targetIds:[]},recipientId,check.degree,base,g,roll,windows);
+ const result=settleReviewedSaveAbilityOutcome(paid,d,{id,actorId:ownerId,actionId:d.id,targetIds:[],...(contact.center?{choices:{aimX:contact.center.x,aimY:contact.center.y}}:{})},recipientId,check.degree,base,g,roll,windows);
  const left=d.penalties?.[check.degree]?applySavePenalties(result.state,d.penalties[check.degree]!,d.source,{id,originId:ownerId,recipientId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}):result.state;
  const caught=d.entangles&&(check.degree==='failure'||check.degree==='criticalFailure')?entangle(left,recipientId,ownerId,id,d.fingerprint,d.entangles,d.dc,g.nowSeconds):left;
  const next=caught.map(c=>c.id===recipientId?onceHeld(c):c).map(c=>d.mark&&c.id===recipientId&&!c.defeated?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],d.mark,recipientId,ownerId,d.mark.seconds&&g.nowSeconds!==undefined?{kind:'elapsed',expiresAtSeconds:g.nowSeconds+d.mark.seconds}:{kind:'encounter',encounterId:g.encounter.id},{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})}:c);

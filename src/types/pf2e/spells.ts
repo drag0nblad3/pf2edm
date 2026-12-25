@@ -40,7 +40,7 @@ export interface SpellSaveOutcomeCondition {
   expiresAt?: 'start' | 'end';
 }
 /** Fixed radial displacement; arbitrary destination choice is a separate activity. */
-export interface SpellForcedMovement { direction:'away'|'toward'; feet:number; /** A caster-chosen grid direction (away only). */ vector?:readonly [number,number] }
+export interface SpellForcedMovement { direction:'away'|'toward'; feet:number; /** A caster-chosen grid direction (away only). */ vector?:readonly [number,number]; /** Toward the center of the area instead of the caster. */ center?:true }
 export interface SpellSaveOutcome {
   damageMultiplier: 0 | 0.5 | 1 | 2;
   conditions: SpellSaveOutcomeCondition[];

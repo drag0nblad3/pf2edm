@@ -20,7 +20,8 @@ export interface SpellDamage {readonly formula:string;readonly type:string;reado
 export interface SpellSaveRank {readonly penalties?:Readonly<Record<string,readonly SavePenalty[]>>;/** Conditions of a degree that an Escape against the spell DC ends. */readonly escapes?:Readonly<Record<string,readonly string[]>>;readonly rank:number;readonly damage:readonly SpellDamage[];readonly sizeFt?:number;readonly targets?:number;readonly outcomes:Json}
 export interface SpellSave {
  readonly save:'fortitude'|'reflex'|'will';readonly basic:boolean;
- readonly target:{readonly kind:'creature';readonly rangeFt:number}|{readonly kind:'area';readonly shape:'burst'|'cone'|'line'|'emanation';readonly rangeFt:number};
+ readonly target:{readonly kind:'creature';readonly rangeFt:number}|{readonly kind:'area';readonly shape:'burst'|'cone'|'line'|'emanation';readonly rangeFt:number;/** A cylinder: how tall it stands. */readonly heightFt?:number};
+ /** Some result moves creatures toward the center of the area. */readonly draws?:true;
  readonly hostileOnly?:true;readonly livingOnly?:true;readonly groundedOnly?:true;readonly immunity?:Json;readonly ranks:readonly SpellSaveRank[];
 }
 /** Traits that need nothing beyond what the shared spell save already does. */
@@ -248,9 +249,17 @@ function readSustained(lines:readonly string[],reviewed:readonly string[],sustai
  });
  return {told,conditions};
 }
+/** A cylinder is a burst that says how tall it is, in a line of its own or behind its range. */
+export function asBurst(spell:LinkedSource):LinkedSource{
+ const {system}=spell,area=system.area as {type:string;value:number}|null;
+ if(area?.type!=='cylinder')return spell;
+ const size=area.value+'-foot radius, (\\d+)-foot[- ]tall cylinder',html=String(system.description?.value??''),range=String(system.range?.value??'');
+ const own=new RegExp('<p><strong>Area</strong> '+size+'</p>').exec(html),behind=new RegExp('^(\\d+ feet); '+size+'$').exec(range),heightFt=Number(own?.[1]??behind?.[2]);
+ return !heightFt||own&&behind?spell:{...spell,system:{...system,area:{type:'burst',value:area.value,heightFt},...(behind?{range:{...system.range,value:behind[1]}}:{}),...(own?{description:{...system.description,value:html.replace(own[0],'')}}:{})}};
+}
 /** The spell as one save at every rank the text settles, or why not. */
-export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[],met=false):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
- const {system}=spell,save=system.defense?.save,traits:readonly string[]=system.traits?.value??[],height=(system.heightening&&{...system.heightening}) as {-readonly [K in keyof Heightening]:Heightening[K]}|undefined;
+export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[],met=false):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
+ const spell=asBurst(printed),{system}=spell,save=system.defense?.save,traits:readonly string[]=system.traits?.value??[],height=(system.heightening&&{...system.heightening}) as {-readonly [K in keyof Heightening]:Heightening[K]}|undefined;
  if(!save)return {refused:'no save'};
  if(![1,2,3].includes(Number(system.time?.value)))return {refused:'cost'};
  if(system.publication?.remaster!==true)return {refused:'not a Remaster spell'};
@@ -261,11 +270,11 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
  if(odd)return {refused:'trait '+odd};
  const lasts=/^(1 round|\d+ rounds|1 minute)$/.exec(String(sustained?'':system.duration?.value??''))?.[1],length:PenaltyEnd|undefined=sustained?{sustained}:lasts?{rounds:Number(/\d+/.exec(lasts)![0])*(lasts.endsWith('minute')?10:1)}:undefined;
  if(system.duration?.value&&!lasts&&!sustained&&system.duration.value!=='varies')return {refused:'duration '+system.duration.value};
- const range=String(system.range?.value??'').trim(),feet=range==='touch'?5:Number(/^(\d+) feet$/.exec(range)?.[1]),aim=String(system.target?.value??'').trim(),area=system.area as {type:string;value:number;details?:string}|null;
+ const range=String(system.range?.value??'').trim(),feet=range==='touch'?5:Number(/^(\d+) feet$/.exec(range)?.[1]),aim=String(system.target?.value??'').trim(),area=system.area as {type:string;value:number;details?:string;heightFt?:number}|null;
  let target:SpellSave['target'],living=false,most=1;
  if(area){
-  if(area.details||aim||!['burst','cone','line','emanation'].includes(area.type)||area.type==='burst'!==!!feet||range&&area.type!=='burst')return {refused:'area'};
-  target={kind:'area',shape:area.type as 'burst',rangeFt:area.type==='burst'?feet:area.value};
+  if(area.details&&area.details!==area.value+'-foot-radius '+area.type||aim||!['burst','cone','line','emanation'].includes(area.type)||area.type==='burst'!==!!feet||range&&area.type!=='burst')return {refused:'area'};
+  target={kind:'area',shape:area.type as 'burst',rangeFt:area.type==='burst'?feet:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})};
  }else{
   const who=/^(?:1|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))(?: with a land Speed greater than yours)?$/.exec(aim);
   if(!who||!feet)return {refused:'target '+aim+' / '+range};
@@ -276,7 +285,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
  const lingering=saidPersistent(told,rises,system.damage);
  if(lingering&&height)height.damage={...height.damage,said:lingering.more};
  let last=10;
- const unplayed:string[]=traits.includes('morph')?['Conflicts with other morph effects are not checked.']:[],targetSteps:(readonly [number,number])[]=[];
+ const unplayed:string[]=[...(traits.includes('morph')?['Conflicts with other morph effects are not checked.']:[]),...(told.some(l=>l.includes(' and unsecured objects in the area move'))?['Unsecured objects are not moved.']:[])],targetSteps:(readonly [number,number])[]=[];
  let weaker:{readonly every:number;readonly by:number;readonly multiplied?:true}|undefined,wider:{readonly every:number;readonly by:number}|undefined;
  for(const printed of rises){
   const {line,every,by,multiplied}=weaknessStep(printed);
@@ -304,6 +313,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   const now=parts.map(([id,p])=>{const formula=raised(p.formula.replace(/\s/g,''),height?.damage?.[id],times);if(!formula)lost=true;return {...p,formula:formula??'',was:p.formula.replace(/\s/g,'')};});
   if(lost)return {refused:'damage heightening'};
   const spoken:{damage?:string;save?:string;who?:string}={};
+  const sizeFt=area&&area.value+(wider?Math.floor((rank-base)/wider.every)*wider.by:0);
   let unclear=false,lostPenalty=false;
   const added:SpellDamage[]=[],lasting:(readonly [string,string])[]=[];
   const penalties:Record<string,readonly SavePenalty[]>={},saidAt=new Map<string,string>(),escapes:Record<string,readonly string[]>={};
@@ -326,6 +336,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
    for(let n=1;n<now.length+1;n++)s=s.replace(/(@Damage\[(?:[^[\]]|\[[^\]]*\])*)\](?: damage)? (?:plus|and) @Damage\[((?:[^[\]]|\[[^\]]*\])*)\]/,'$1,$2]');
    s=s.replace(extra,(_,holder,body,wearer)=>{added.push(...body.split(/,(?=[^\]]*\[)/).map((part:string)=>{const [,formula,type]=/^([^[]+)\[(\w+)\]$/.exec(part)??[];return {formula,type,recipientTrait:holder??wearer};}));return '';});
    s=s.replace(/^An affected creature attempts /,'Each creature in the area attempts ').replace(/\b(Each creature) and object(?= in the area\b)/,'$1')
+    .replace(/\bAll creatures(?: and unsecured objects)? in the area move towards? the center, depending on their (\w+) saving throws\./,'All creatures in the area must attempt a $1 save.')
     .replace(/\b(half|full|double) the (?:[a-z]+ )?damage/g,'$1 damage').replace(/\byour next turn\b/g,'the caster’s next turn')
     .replace(/ (?:and|, and is|and is) immune to (?:this spell|the spell|[\w' ]+) for /,' and temporarily immune for ');
    if(/^@UUID\[Compendium\.pf2e\.spell-effects\.Item\.[^\]]*\]$/.test(s))return [];
@@ -334,6 +345,8 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
    const reviewed=[...flavor,...left];
    s=s.split(sentenceEnd).filter(sentence=>!reviewed.includes(labelled(sentence.replace(degree,'')))).join(' ');
    if(!s)return [];
+   // "Moves 5 feet toward the center"; "is drawn to the center of the whirlpool", from anywhere in it.
+   if(area?.type==='burst'&&degree.test(s))s=s.replace(/ (?:moves|is drawn) (\d+) feet toward the center(?: of the \w+)?(?=\.)/,' is drawn $1 feet toward the center').replace(/ is drawn to the center(?: of the \w+)?(?=\.)/,' is drawn '+sizeFt+' feet toward the center');
    if(degree.test(s)){
     const label=degree.exec(s)![0].trim(),full=repeated(s,saidAt);
     saidAt.set(label.toLowerCase(),full.slice(label.length+1));
@@ -370,7 +383,6 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   const own=save.statistic+(save.basic?' basic':'');
   // The save is part of the spell's data; the text need not repeat it.
   if(spoken.save!==undefined&&spoken.save!==own&&spoken.save+' basic'!==own)return {refused:'another save'};
-  const sizeFt=area&&area.value+(wider?Math.floor((rank-base)/wider.every)*wider.by:0);
   const each=target.kind==='area'?(spoken.who??'each creature')+' in a @Template['+target.shape+'|distance:'+sizeFt+']'+(target.shape==='burst'?' within '+target.rangeFt+' feet':''):'a creature within '+target.rangeFt+' feet';
   const check='@Check['+save.statistic+'|dc:20'+(save.basic?'|basic':'')+']';
   // A burst's own distance is not one of its recipients.
@@ -388,7 +400,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   if(kind!==save.statistic)return {refused:'another save'};
   if(new Set(stated).size!==new Set(parts.map(([,p])=>(p.category?'persistent,':'')+p.type)).size)return {refused:'damage the text does not state'};
   void at;
-  shared={save:kind,basic:!!save.basic,target,...(hostileOnly?{hostileOnly}:{}),...(living||livingOnly?{livingOnly:true}:{}),...(groundedOnly?{groundedOnly:true}:{}),...(immunity?{immunity}:{})};
+  shared={save:kind,basic:!!save.basic,target,...(hostileOnly?{hostileOnly}:{}),...(living||livingOnly?{livingOnly:true}:{}),...(groundedOnly?{groundedOnly:true}:{}),...(immunity?{immunity}:{}),...(shared?.draws||Object.values(outcomes as Record<string,{forcedMovement?:{center?:true}}>).some(o=>o.forcedMovement?.center)?{draws:true as const}:{})};
   const targets=targetSteps.filter(([r])=>rank>=r).at(-1)?.[1]??most;
   ranks.push({rank,damage:[...damage.map((p:SpellDamage)=>p.type===silver[0]?.[1].type?{...p,material:'silver' as const}:p),...added],...(sizeFt?{sizeFt}:{}),...(targets>1?{targets}:{}),outcomes,...(every.length?{penalties}:{}),...(Object.keys(escapes).length?{escapes}:{})});
  }

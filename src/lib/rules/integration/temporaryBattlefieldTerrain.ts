@@ -6,7 +6,7 @@ import {bindDurationTemplate,type DurationBindingContext} from '../effects/durat
 import {advanceDuration,isValidDurationEvent,isValidEffectDuration,type DurationEvent,type EffectDuration} from '../effects/durations';
 import {lowerReviewedDuration} from '../effects/reviewedDurationTranslation';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
-import {boundSpellArea,type SpellAreaBinding} from '../imports/compiledSpellAreas';
+import {boundSpellArea,spellAreaHeight,type SpellAreaBinding} from '../imports/compiledSpellAreas';
 import {compiledAmmunition} from '../effects/compiledAmmunition';
 import {compiledTrails,trailFormulas} from '../imports/compiledCreatureStrikes';
 import {compiledSnare} from '../effects/compiledSnares';
@@ -93,10 +93,12 @@ const validSustain=(g:{damage?:TerrainDamagePolicy;contact?:SpellAreaBinding;sus
  (g.damage?.trigger==='sustain'&&!!g.damage.save||g.damage?.trigger==='enter-square'&&!g.damage.save)&&!g.difficult&&!g.balance&&validWindow(g.sustain);
 /** How its spell lets the caster move this area. */
 export const areaMoves=(g:Pick<TemporaryTerrainGrant,'contact'>)=>g.contact&&boundSpellArea(g.contact)?.data.moves;
+/** Whether the point an area was aimed at matters later: it moves from there, or draws creatures there. */
+const keepsPlace=(g:Pick<TemporaryTerrainGrant,'contact'>)=>{const d=g.contact&&boundSpellArea(g.contact)?.data;return !!d?.moves||!!d?.draws;};
 /** A burst lies around the grid corner it was aimed at. */
 const validPlace=(g:Pick<TemporaryTerrainGrant,'contact'|'place'|'cells'|'sustain'>)=>{
  const p=g.place,n=g.contact?boundSpellArea(g.contact)!.rank.sizeFt/5:0;
- return !!p===!!areaMoves(g)&&(!p||exactKeys(p,['x','y',...(p.used!==undefined?['used']:[])])&&int(p.x)&&int(p.y)&&(p.used===undefined||p.used===true&&!g.sustain)&&g.cells.every(c=>c.x>=p.x-n&&c.x<p.x+n&&c.y>=p.y-n&&c.y<p.y+n));
+ return !!p===keepsPlace(g)&&(!p||exactKeys(p,['x','y',...(p.used!==undefined?['used']:[])])&&int(p.x)&&int(p.y)&&(p.used===undefined||p.used===true&&!g.sustain)&&g.cells.every(c=>c.x>=p.x-n&&c.x<p.x+n&&c.y>=p.y-n&&c.y<p.y+n));
 };
 const needsDC=(p:{damage?:TerrainDamagePolicy;balance?:TerrainBalancePolicy;contact?:SpellAreaBinding})=>!!p.damage?.save||!!p.balance||!!p.contact;
 const inside=(c:{x:number;y:number},b:Board)=>int(c.x)&&int(c.y)&&c.x>=0&&c.y>=0&&c.x<b.gridWidth&&c.y<b.gridHeight;
@@ -129,8 +131,8 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  if(!lowered.ok)throw Error(lowered.reason);
  const duration=bindDurationTemplate(lowered.template,context);
  if(duration.kind!=='turns'||duration.remaining>600)throw Error('Temporary terrain requires finite combat turns');
- const ground=terrainGround(cells,tiles),place=areaMoves(policy)&&owner.place?{place:{x:owner.place.x,y:owner.place.y}}:{};
- if(!validPlace({...policy,...place,cells:ground}))throw Error('An area that moves needs the point it was aimed at');
+ const ground=terrainGround(cells,tiles),place=keepsPlace(policy)&&owner.place?{place:{x:owner.place.x,y:owner.place.y}}:{};
+ if(!validPlace({...policy,...place,cells:ground}))throw Error('The area needs the point it was aimed at');
  return {id:owner.id,sourceId:owner.sourceId,originId:context.originId,encounterId:board.id,cells:ground,difficult:policy.difficult,
   ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.darkness?{darkness:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(policy.ignites?{ignites:{by:policy.ignites.by,persistent:{...policy.ignites.persistent}}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{}),...place};
 }
@@ -149,15 +151,15 @@ function validateRoster(grants:readonly TemporaryTerrainGrant[],board:Board){
 }
 /** An emanation around its caster moves along; its cells are only where it began. */
 export const followsCaster=(grant:Pick<TemporaryTerrainGrant,'contact'>):boolean=>!!grant.contact&&boundSpellArea(grant.contact)?.data.target.shape==='emanation';
-/** Whether a footprint is in a spell's area. A cloud is as high as it is wide. */
+/** Whether a footprint is in a spell's area. A cloud is as high as it is wide, and a cylinder says how tall it is. */
 export function insideTerrain(grant:TemporaryTerrainGrant,actor:Footprint,tiles:Map<string,GridTile>,heightFt:number):boolean{
  const occupied=new Set(footprintCells(actor).map(c=>tileKey(c.x,c.y))),elevation=actor.zFt??getTileElevationFt(actor.x,actor.y,tiles);
  return grant.cells.some(c=>occupied.has(tileKey(c.x,c.y))&&elevation>=c.elevationFt&&elevation<c.elevationFt+heightFt);
 }
 function contacts(grant:TemporaryTerrainGrant,actor:Footprint,tiles:Map<string,GridTile>):TemporaryTerrainCell[]{
- // A spell's own area is as high as it is wide, for those who fly in it too.
+ // A spell's own area has a height, for those who fly in it too.
  const area=grant.contact&&boundSpellArea(grant.contact);
- if(area&&!insideTerrain(grant,actor,tiles,area.rank.sizeFt))return [];
+ if(area&&!insideTerrain(grant,actor,tiles,spellAreaHeight(area)))return [];
  const occupied=new Set(footprintCells(actor).map(c=>tileKey(c.x,c.y)));
  const elevation=actor.zFt??getTileElevationFt(actor.x,actor.y,tiles);
  return grant.cells.filter(c=>occupied.has(tileKey(c.x,c.y))&&(!!area||(grant.heightFt?elevation>=c.elevationFt&&elevation<c.elevationFt+grant.heightFt:c.elevationFt===elevation))&&getTileElevationFt(c.x,c.y,tiles)===c.elevationFt&&tiles.get(tileKey(c.x,c.y))?.terrain!=='wall');

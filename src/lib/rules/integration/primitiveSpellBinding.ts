@@ -227,7 +227,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const undead=mode?mode==='heal'?(profile.vitality!.energy==='void'):(profile.vitality!.energy==='vitality'):castigated?profile.vitality!.energy==='vitality':receivesVoidHealing(actor);
    return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':living,...(profile.row.areaBreathingOnly===true&&recipientBreathing(actor)!==undefined?{'composition:recipient-breathes':recipientBreathing(actor)!}:{}),'composition:recipient-undead':undead,...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side,'composition:recipient-self':recipient===origin}},selectors:[],knownOptions:[],completeTraits:[]};
  });
- const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area);
+ const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area,undefined,profile.area?.type==='burst'?chosen.aim:undefined);
  const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible);
  const stabilize=nativePrimitiveStabilize(lookup,eligible);
  const illumination=nativePrimitiveIllumination(lookup,eligible);

@@ -147,10 +147,11 @@ function timedConditions(text,table){
 /** Take "pushed 10 feet (or 20 feet on a critical failure)" out of a list of
  * results. The rest is an ordinary list of conditions, possibly empty. */
 function takeMovement(text){
- const found=[...text.matchAll(/(?:^|(?: and|,) )(pushed|pulled)(?: back)? (\d+) feet(?: (?:directly )?(?:away from|toward) (?:it|them|you|the [\w '’-]+?))?(?: \((?:or )?(\d+) feet on a critical(?:ly)? fail(?:ure|ed save)\))?(?=$| and |,)/g)];
+ const found=[...text.matchAll(/(?:^|(?: and|,) )(pushed|pulled|drawn)(?: back)? (\d+) feet(?: (?:directly )?(?:away from|toward) (?:it|them|you|the [\w '’-]+?))?(?: \((?:or )?(\d+) feet on a critical(?:ly)? fail(?:ure|ed save)\))?(?=$| and |,)/g)];
  if(!found.length)return {text};
  if(found.length>1)return;
- const [all,verb,feet,more]=found[0],move=n=>({direction:verb==='pushed'?'away':'toward',feet:Number(n)});
+ const [all,verb,feet,more]=found[0],move=n=>({direction:verb==='pushed'?'away':'toward',feet:Number(n),...(verb==='drawn'?{center:true}:{})});
+ if((verb==='drawn')!==/ toward the center(?= and |,|$)/.test(all))return;
  if([feet,more??feet].some(n=>Number(n)<5||Number(n)>60||Number(n)%5))return;
  return {text:text.replace(all,'').replace(/^ and (?:knocked )?/,''),failure:move(feet),criticalFailure:move(more??feet)};
 }

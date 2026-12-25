@@ -47,7 +47,7 @@ const share=(m:number)=>m===0.5?'half damage':m===1?'full damage':m===2?'double 
 function outcome(o:Data,harms:boolean):string{
  const push=o.forcedMovement;
  return [harms&&share(o.damageMultiplier),...(o.persistent??[]).map((p:Data)=>(p.persistentMultiplier===0.5?'half of ':p.persistentMultiplier===2?'double ':'')+p.formula+' persistent '+p.type),
-  ...(o.conditions??[]).map(condition),push&&(push.direction==='away'?'pushed ':'pulled ')+push.feet+' ft'].filter(Boolean).join(', ');
+  ...(o.conditions??[]).map(condition),push&&(push.direction==='away'?'pushed ':'pulled ')+push.feet+' ft'+(push.center?' toward the center':'')].filter(Boolean).join(', ');
 }
 const isBasic=(table:Data)=>!table.criticalSuccess?.damageMultiplier&&table.success?.damageMultiplier===0.5&&table.failure?.damageMultiplier===1&&table.criticalFailure?.damageMultiplier===2;
 /** What each result brings; a basic save's own damage steps go without saying. */
@@ -57,7 +57,7 @@ function outcomes(table:Data,ds:readonly unknown[]):string[]{
 function area(t:Data):string{
  if(t.kind!=='area')return (t.upTo?'Up to '+t.upTo+' creatures':'1 creature')+' within '+t.rangeFt+' ft';
  const away=t.shape==='burst'||t.rangeFt>t.sizeFt;
- return (t.secondRow?'10-foot-wide, ':'')+t.sizeFt+'-foot '+t.shape+(away?' within '+t.rangeFt+' ft':'')+(t.includeOrigin&&t.shape!=='burst'?', including its own space':'');
+ return (t.secondRow?'10-foot-wide, ':'')+t.sizeFt+'-foot '+t.shape+(t.heightFt?', '+t.heightFt+' ft tall,':'')+(away?' within '+t.rangeFt+' ft':'')+(t.includeOrigin&&t.shape!=='burst'?', including its own space':'');
 }
 function limits(m:Data):string{
  return [m.livingOnly&&'living creatures only',m.hostileOnly&&'enemies only',m.groundedOnly&&'creatures on the ground only',m.sharesSpace&&'creatures in its own space only',

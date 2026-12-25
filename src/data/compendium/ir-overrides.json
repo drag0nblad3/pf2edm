@@ -3471,6 +3471,22 @@
     "The applause is so involved that it has the manipulate trait.",
     "This triggers reactions based on the manipulate trait at the start of the target's turn."
    ]
+  },
+  "spells:06pzGkKTyPE3tHR8": {
+   "flavor": [
+    "You create a sphere of altered gravity.",
+    "This follows the rules for forced movement.",
+    "If there's not enough space near the center of the sphere, creatures and objects nearer to the center move first, and others move as far as they can without being blocked, up to the amount set by their saving throw outcomes."
+   ]
+  },
+  "spells:0fjz8qc9NfkmWmJZ": {
+   "flavor": [
+    "With a spin of your hand, you create a large swirling vortex of storming waves."
+   ],
+   "unplayed": [
+    "The constant churning of the fierce waves means that creatures are constantly tossed between areas of air and water, allowing both air- and water-breathing creatures to breathe within the vortex.",
+    "Any creature with a swim Speed can Swim instead of Stride to move within the whirlpool; the DC to Swim within it is equal to your spell DC."
+   ]
   }
  }
 }
