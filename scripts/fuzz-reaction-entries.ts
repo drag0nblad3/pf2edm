@@ -110,7 +110,7 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
   const far=(d:number)=>d>0?footprint(owner.actor.size)-1+distance:d*distance,at={x:30+far(dx),y:30+far(dy)},to={x:at.x+dx,y:at.y+dy};
   // The reactor uses its best attack among the weapons that reach.
   const reaching=melee.filter(w=>!near||(w.reachFt??5)/5>=distance),best=Math.max(...reaching.map(w=>w.attackBonus));
-  const reactor={...owner.actor,x:30,y:30,zFt:0,currentHp:999,maxHp:999,reactionAvailable:available,actionsRemaining:0,attacksThisTurn:attacks,...(prey?{huntedPreyId:'mover'}:{})} as Combatant;
+  const reactor={...owner.actor,x:30,y:30,zFt:0,currentHp:999,maxHp:999,reactionAvailable:available,/* Extra reactions have their own check. */...(available?{}:{sourceScopedEffects:[]}),actionsRemaining:0,attacksThisTurn:attacks,...(prey?{huntedPreyId:'mover'}:{})} as Combatant;
   const held=weapon({id:'gear',name:'Dagger',group:'knife',damageType:'piercing'}),bow=weapon({id:'gear',name:'Shortbow',group:'bow',attackAttribute:'dex',damageType:'piercing',isRanged:true,rangeIncrementFt:60,reload:1,loaded:true,handsRequired:2,attackHands:2});
   const mover=person({id:'mover',side:reactor.side==='enemy'?'pc':'enemy',...at,ac:best+(clear||random.next()<0.5?0:10),
    ...(name==='manipulate'?{weapons:[held],heldWeaponHands:{},shieldHeld:false,freeHands:2}:name==='ranged'?{weapons:[bow]}:name==='stationary'?{conditions:[{name:'Prone'}]}:{})});
