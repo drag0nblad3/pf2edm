@@ -393,11 +393,14 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(devoted&&!snowed)return;
       const request=snowed&&geometry?typedBonus(snowed,geometry):snowed;
       if(snowed&&!request)return;
-      if(request&&geometry&&previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell).allowed){
+      const preview=request&&geometry?previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell):undefined;
+      if(request&&geometry&&preview?.allowed){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
         publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
       }
+      // Something stands where the spell would put its own object.
+      if(primitiveProfile.row.areaSquare&&preview?.issues[0]){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:preview.issues[0].message});return;}
     }
     // A grouped source cannot fall back to legacy single-packet attack behavior.
     if(requiresPrimitiveCastChoice(spell)||requiresPrimitiveSecondaryRecipient(spell)||requiresPrimitiveActionTargets(spell)||weaponPick||primitiveProfile?.nativeOnly){

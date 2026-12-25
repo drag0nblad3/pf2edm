@@ -1,3 +1,4 @@
+import {timberTrees} from './timberSentinelStock';
 import {combatTerrainRoster} from './temporaryBattlefieldTerrain';
 import {DEFAULT_FORCED_DIRECTION} from '../../compendium/primitiveDirectionChoice';
 import {namesPrimitiveFoe,requiresPrimitiveDirectionChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice,publishedCastChoices} from '../../compendium/primitiveSpellDisplay';
@@ -150,7 +151,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
        }
        const primitiveProfile=primitiveSpellRow(resolved,caster,cost,selection.programChoice);
        const multi=primitiveProfile&&primitiveProfile.maxTargets>1;
-       const second={...foe,id:'greenlight-foe-2',x:3};
+       const second={...foe,id:'greenlight-foe-2',x:3},volley=[foe,second,{...foe,id:'greenlight-foe-3',x:3,y:1}].slice(0,primitiveProfile?.row.exactTargets??2);
        const actionTargets=requiresPrimitiveActionTargets(resolved);
        const injuredAllies=[{...ally,currentHp:0,conditions:[{name:'Dying' as const,value:1},{name:'Wounded' as const,value:2},{name:'Unconscious' as const}]},{...ally,id:'greenlight-ally-2',x:0,y:1,currentHp:1},{...ally,id:'greenlight-ally-3',x:1,y:1,currentHp:1}];
        const selectedAllies=injuredAllies.slice(0,cost);
@@ -168,9 +169,9 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
        const afflicted={...ally,conditions:[{name:cleared,value:1,sourceId:foe.id}]} as Combatant;
        const echoes=primitiveProfile&&'weaponEcho' in primitiveProfile.row&&primitiveProfile.row.weaponEcho===true,echoed=selection.programChoice;
        const armed={...caster,weapons:[...caster.weapons,{...PROBE_WEAPON,...(echoed&&echoed!=='spirit'?{damageType:echoed}:{})}]};
-       const primitiveSnapshot=cleared?initialCombatantSnapshot([caster,afflicted,foe]):echoes?initialCombatantSnapshot([armed,ally,foe]):stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       const primitiveSnapshot=cleared?initialCombatantSnapshot([caster,afflicted,foe]):echoes?initialCombatantSnapshot([armed,ally,foe]):stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,...volley]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
-       const plainRequest=primitiveProfile?.multiArea?compiledMultiAreaSpellRequest('greenlight:primitive:'+seed,selection,[{x:foe.x,y:foe.y}],primitiveSnapshot.state,resolved,geometry):primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
+       const plainRequest=primitiveProfile?.multiArea?compiledMultiAreaSpellRequest('greenlight:primitive:'+seed,selection,[{x:foe.x,y:foe.y}],primitiveSnapshot.state,resolved,geometry):primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:primitiveProfile.row.areaSquare?{x:foe.x,y:foe.y+1}:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?volley.map(f=>f.id):vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
        const primitiveRequest=plainRequest&&anyBonusType(primitiveSnapshot.state,plainRequest,geometry,resolved);
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
@@ -228,7 +229,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
          else if(!harm.receipt.events.some(e=>e.type==='check.degree'&&(e.data as {subjectId?:unknown;statistic?:unknown}).subjectId===opposite.id&&(e.data as {statistic?:unknown}).statistic==='fortitude'))modeIssues.add('probe:vitality-opposite-physiology-no-save');
         }
         const zones=primitiveProfile?.areaTerrain&&result.status==='completed'?combatTerrainRoster(result.snapshot.state,geometry.encounter):[];
-        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!zones.some(z=>z.difficult||!!z.balance||!!z.sustain||!!z.contact||!!z.damage||z.concealment===true))modeIssues.add('probe:terrain-not-settled');
+        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!timberTrees(result.snapshot.state).length&&!zones.some(z=>z.difficult||!!z.balance||!!z.sustain||!!z.contact||!!z.damage||z.concealment===true))modeIssues.add('probe:terrain-not-settled');
         // A sustained zone must also be Sustainable through the native action: a
         // spell's own area on the next turn, since the cast has sustained it for this one. What the
         // area did to its own caster (Fleeing, say) is not what is asked here.
@@ -250,7 +251,9 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
          for(const accept of [false,true]){
           const choice=pending.pending.choices[0];
           const rerollRandom=new SeededRandom(seed+1);
-          const resumed=settleRequiredChoices(resumeCompiledEffectSpell(pending.snapshot,{id:'greenlight:hero-decision:'+seed+':'+accept,transactionId:heroRequest.id,windowId:pending.pending.windowId,choiceId:accept?choice.id:null},pending.snapshot.revision,geometry,rerollRandom),geometry,rerollRandom);
+          let resumed=settleRequiredChoices(resumeCompiledEffectSpell(pending.snapshot,{id:'greenlight:hero-decision:'+seed+':'+accept,transactionId:heroRequest.id,windowId:pending.pending.windowId,choiceId:accept?choice.id:null},pending.snapshot.revision,geometry,rerollRandom),geometry,rerollRandom);
+          // Each later attack of a volley offers it again while one is left.
+          for(let n=1;resumed.status==='pending'&&n<3;n++)resumed=settleRequiredChoices(resumeCompiledEffectSpell(resumed.snapshot,{id:'greenlight:hero-decision:'+seed+':'+accept+':'+n,transactionId:heroRequest.id,windowId:resumed.pending.windowId,choiceId:null},resumed.snapshot.revision,geometry,rerollRandom),geometry,rerollRandom);
           const after=resumed.status==='completed'?resumed.snapshot.state.find(c=>c.id===caster.id):undefined;
           if(!after||after.heroPoints!==(accept?0:1)||after.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:spell-attack-hero-point-'+(accept?'reroll':'decline')+'-settlement');
          }

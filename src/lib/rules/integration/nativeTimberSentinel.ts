@@ -9,14 +9,14 @@ import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import {isDniFeat} from '../../compendium/contentDni';
 import {knownKineticElements} from '../../playerRules';
 import {availableHands} from '../../playerEquipmentRules';
-import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
+import {occupiedSquareKeys} from '../combat/gridGeometry';
 import {validateSpellPoint} from './spellTargeting';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {actionDisruption} from '../effects/conditionChecks';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {availableBlastJunction,settleBlastJunction} from './kineticistJunctions';
-import {TIMBER_SENTINEL,placeTimberTree,timberTrees} from './timberSentinelStock';
+import {TIMBER_SENTINEL,groundTree,placeTimberTree,timberTrees} from './timberSentinelStock';
 import {nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import type {StrikeGeometry} from './atomicStrike';
@@ -43,8 +43,7 @@ export function routeTimberSentinel(snapshot:RuleSnapshot<Combatant[]>,id:string
   return nativeRegenerationIssue(state,g.encounter.id,g.regeneration);
  };
  const treeFor=(a:Combatant)=>{
-  const tile=g.tileMap.get(key),maxHp=10*Math.ceil(a.level/2);
-  return {id:'timber:'+id,x:aim.x,y:aim.y,zFt:getTileElevationFt(aim.x,aim.y,g.tileMap),hp:maxHp,maxHp,soil:tile?.floorMaterial==='earth'||tile?.floorMaterial===undefined&&(!tile||tile.terrain==='open'),encounterId:g.encounter.id};
+  return groundTree(id,aim,10*Math.ceil(a.level/2),g);
  };
  const registry=new RuleRegistry();registry.registerAction(definition);
  const issues=(s:readonly Combatant[])=>{const why=issue(s);return why?[{code:'timber-unavailable',ruleId:TIMBER_SENTINEL,message:why,source}]:[];};
