@@ -11,6 +11,8 @@ import { executeCompiledEffectSpell } from '../src/lib/rules/integration/atomicS
 import { attemptedAction, forbiddenThoughts, lockBefore } from '../src/lib/rules/spellcasting/forbiddenThought';
 import { getTargetVisibilityState } from '../src/lib/combatEngine';
 import { getEffectiveAttackBonus, getEffectiveSkill, resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
+import { bespellIssue, bespellRow, bespellStrikeDamage, bespellStrikesRequest } from '../src/lib/rules/integration/bespellStrikes';
+import { unleashPsyche } from '../src/lib/rules/integration/psychicPsyche';
 import { withAncestralMind } from '../src/lib/rules/spellcasting/psychicCantrips';
 import { buildCastOptions } from '../src/lib/spellcasting';
 import { sustainableTerrain, sustainTerrainRequest } from '../src/lib/rules/integration/terrainSustain';
@@ -390,3 +392,20 @@ const withFeat = (c: Combatant, name: string): Combatant => ({ ...c, feats: [...
 }
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');
+{
+  // Psi Strikes: after any spell, or after unleashing the psyche, one weapon deals 1d6 more force damage.
+  const row = bespellRow('Psi Strikes')!, me = withFeat(psychic('The Tangible Dream'), 'Psi Strikes'), w = me.weapons[0], foe = creature({ x: 6 });
+  const siphon = (state: Combatant[]) => act(state, bespellStrikesRequest('psi', 'hero', w.id, 'force', row));
+  assert.match(bespellIssue(me, w.id, 'force', 'hero', row) ?? '', /most recent action/);
+  const afterCast = cast([me, foe], 'Imaginary Weapon', ['foe'], { choice: 'no-push' }).at('hero');
+  const mark = siphon([afterCast, foe]).at('hero').conditions.find((c) => c.name === 'Bespelled Strikes');
+  assert.deepEqual([mark?.weaponId, mark?.damageType, mark?.expiresAt], [w.id, 'force', 'end']);
+  assert.equal(bespellStrikeDamage(siphon([afterCast, foe]).at('hero'), w)?.extraSpellDamage?.formula, '1d6');
+  const loose = unleashPsyche({ ...me, psychicPsyche: { castThisTurn: false, window: true, activeTurns: 0, recoveryTurns: 0 } });
+  let state = [...siphon([loose, foe]).state];
+  const has = () => state.find((c) => c.id === 'hero')!.conditions.some((c) => c.name === 'Bespelled Strikes');
+  assert.equal(has(), true);
+  const round = () => { for (const id of ['hero', 'foe']) state = [...endTurn(state, id)]; };
+  round(); assert.equal(has(), true, 'the psyche is still unleashed on the next turn');
+  round(); assert.equal(has(), false, 'and has subsided on the one after');
+}

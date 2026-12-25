@@ -51,7 +51,6 @@ export const CORE_FINISH_FEAT_SPECS = {
   // Psychic (5)
   astralTether: { id: 'feats:sM3nmDi3PHWI64SH', name: 'Astral Tether', level: 4, classes: ['psychic'] },
   homingBeacon: { id: 'feats:MU9qS0QuBdcyLkza', name: 'Homing Beacon', level: 4, classes: ['psychic'] },
-  psiStrikes: { id: 'feats:uisI6b7Ua5zSHDwj', name: 'Psi Strikes', level: 4, classes: ['psychic'] },
   thoughtformSummoning: { id: 'feats:pqVG9mRKcXg5Rsjc', name: 'Thoughtform Summoning', level: 4, classes: ['psychic'] },
   violentUnleash: { id: 'feats:N8mhYbr5xBI8jydb', name: 'Violent Unleash', level: 4, classes: ['psychic'] },
   // Witch (5)
@@ -142,12 +141,6 @@ export function peafowlStanceFreeStepEligible(actor: Combatant, hitWithMonkSword
 export function tranceOfCeleritySpeedBonusFt(actor: Combatant, curseboundValue: number): number {
   if (!ownsCoreFinishFeat(actor, 'tranceOfCelerity')) return 0;
   return curseboundValue >= 4 ? 20 : curseboundValue === 3 ? 15 : curseboundValue === 2 ? 10 : 5;
-}
-
-// --- Psychic ---
-export function psiStrikesExtraDamage(actor: Combatant, castOrUnleashedLastAction: boolean): { dice: '1d6'; type: 'force' } | undefined {
-  if (!castOrUnleashedLastAction || !ownsCoreFinishFeat(actor, 'psiStrikes')) return undefined;
-  return { dice: '1d6', type: 'force' };
 }
 
 // --- Wizard ---

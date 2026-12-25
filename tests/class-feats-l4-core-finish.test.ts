@@ -22,7 +22,6 @@ import {
   inspiringResilienceBonus,
   peafowlStanceFreeStepEligible,
   tranceOfCeleritySpeedBonusFt,
-  psiStrikesExtraDamage,
 } from '../src/lib/rules/integration/classFeatsL4CoreFinish';
 import {
   CORE_REST_FEAT_SPECS,
@@ -117,8 +116,7 @@ const monk = actor({ className: 'Monk', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.
 assert.equal(peafowlStanceFreeStepEligible(monk, true), true);
 
 // Psychic
-const psychic = actor({ className: 'Psychic', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.psiStrikes), makeFeat(CORE_FINISH_FEAT_SPECS.violentUnleash)] });
-assert.deepEqual(psiStrikesExtraDamage(psychic, true), { dice: '1d6', type: 'force' });
+const psychic = actor({ className: 'Psychic', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.violentUnleash)] });
 
 // Wizard
 const wizard = actor({ className: 'Wizard', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.elementalDefense), makeFeat(CORE_FINISH_FEAT_SPECS.spellProtectionArray)] });

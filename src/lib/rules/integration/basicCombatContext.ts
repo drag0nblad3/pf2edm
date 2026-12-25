@@ -1,3 +1,4 @@
+import {justUnleashed} from './psychicPsyche';
 import {MANEUVER_FLURRY} from './maneuverFlurry';
 import {strikeIntoManeuver} from './strikeIntoManeuver';
 import {wornUseActionIds} from './wornUses';
@@ -164,7 +165,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(d.traits.action?.some(t=>t.id==='flourish'))facts['trait.flourishAvailable']=!!a&&!a.flourishUsed;
       if(a&&d.traits.action?.some(t=>t.id==='rage'))facts['trait.raging']=hasCondition(a,'Raging');
       if(typeof r.choices?.mode==='string')facts['l4.mode']=r.choices.mode;
-      if(a?.psychicPsyche?.activeTurns===2&&a.psychicPsyche.unleashedAtActions===a.actionsRemaining)facts['l4.afterUnleash']=true;
+      if(a&&justUnleashed(a))facts['l4.afterUnleash']=true;
     }
     if(wornUseActionIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='auditory')){const user=actorFor(state,r.actorId);facts['trait.canProduceRequiredSound']=!!user&&!cannotAct(user);}
     if(d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM||d.id===CRASH_AGAINST_ME){

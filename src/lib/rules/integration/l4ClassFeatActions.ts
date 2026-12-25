@@ -1,3 +1,4 @@
+import { justUnleashed } from './psychicPsyche';
 import { CREATURE_COMFORTS, answerConditionResponse } from './conditionResponses';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
 import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
@@ -1472,14 +1473,13 @@ export function l4ActionModes(state: readonly Combatant[], actorId: string, acti
 }
 /** True when the player picks a map square for the action. */
 export const l4ActionNeedsSquare = (actionId: string) => behaviourOf(actionId)?.freeMode === true;
-export const unleashedLastAction = (actor: Combatant) => actor.psychicPsyche?.activeTurns === 2 && actor.psychicPsyche.unleashedAtActions === actor.actionsRemaining;
 export const slotRankLastAction = (actor: Combatant) => (actor.mostRecentAction?.fromSlot ? actor.mostRecentAction.spellRank : undefined);
 /** Why the action cannot be used now, or undefined. Costs are checked by the resolver. */
 export function l4ActionIssue(state: readonly Combatant[], actorId: string, actionId: string, targetId: string | undefined, mode: string | undefined, g: StrikeGeometry | undefined): string | undefined {
   const actor = state.find((c) => c.id === actorId), spec = SPEC_BY_ID.get(actionId);
   if (!actor || !spec) return 'Action unavailable';
   if (combatActionRestrictions(actor, { id: spec.id, traits: [...spec.traits] }).length) return `You can't use ${spec.name} now`;
-  return probe(state, actorId, actionId, { targetId, mode, afterUnleash: unleashedLastAction(actor), afterSlotRank: slotRankLastAction(actor), answers: [] }, g);
+  return probe(state, actorId, actionId, { targetId, mode, afterUnleash: justUnleashed(actor), afterSlotRank: slotRankLastAction(actor), answers: [] }, g);
 }
 /** Creatures the action could target now, before any mode is chosen. */
 export function l4ActionTargets(state: readonly Combatant[], actorId: string, actionId: string, g: StrikeGeometry | undefined): Combatant[] {

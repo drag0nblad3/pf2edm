@@ -30,11 +30,13 @@ export function withPsychicRapport<T extends Combatant>(a:T,traits:readonly stri
 export function closePsychicWindow(a:Combatant):Combatant{
  return psychic(a)&&a.psychicPsyche?.window?{...a,psychicPsyche:{...a.psychicPsyche,window:false}}:a;
 }
+/** Its benefit lasts as long as the psyche stays unleashed. */
+export const PSI_STRIKES='feats:uisI6b7Ua5zSHDwj';
 const backlashSource='psychic:unleash-psyche';
 function backlash(a:Combatant):Combatant{
  const p=psyche(a);
  return {...a,psychicPsyche:{...p,activeTurns:0,window:false,recoveryTurns:2},
-  conditions:[...a.conditions.filter(c=>c.sourceId!==backlashSource),{name:'Stupefied',value:1,sourceId:backlashSource,durationRounds:2,expiresOnId:a.id,expiresAt:'start'}]};
+  conditions:[...a.conditions.filter(c=>c.sourceId!==backlashSource&&c.applicationId!==PSI_STRIKES),{name:'Stupefied',value:1,sourceId:backlashSource,durationRounds:2,expiresOnId:a.id,expiresAt:'start'}]};
 }
 export function reconcilePsychicUnconscious(a:Combatant):Combatant{
  return psychic(a)&&psyche(a).activeTurns>0&&(hasCondition(a,'Unconscious')||a.defeated)?backlash(a):a;
@@ -52,6 +54,8 @@ export function canUnleashPsyche(a:Combatant):boolean{
  const p=psyche(a);
  return psychic(a)&&p.window&&!p.activeTurns&&!p.recoveryTurns&&!cannotAct(a)&&!hasCondition(a,'Stupefied')&&!hasCondition(a,'Confused')&&!hasCondition(a,'Fleeing');
 }
+/** Whether unleashing the psyche was the last thing they did. */
+export const justUnleashed=(a:Pick<Combatant,'psychicPsyche'|'actionsRemaining'>):boolean=>a.psychicPsyche?.activeTurns===2&&a.psychicPsyche.unleashedAtActions===a.actionsRemaining;
 export function unleashPsyche(a:Combatant):Combatant{
  return canUnleashPsyche(a)?{...a,psychicPsyche:{...psyche(a),activeTurns:2,window:false,unleashedAtActions:a.actionsRemaining}}:a;
 }
