@@ -7,8 +7,8 @@ import {hasScopedEffect,refreshScopedEffect,removeScopedSource} from '../effects
  * pays for it where every action is paid (combatActionDebit.ts). */
 export const SUSTAINED_GIFT='Sustained Gift' as const;
 export const RIVER='spells:ew4ToaTU3o8ahKio',ANEMOS='spells:x2Gf3lt64eoMocMd',DARK_FORM='spells:wTldMJx0vyBAehrI',PROPHETS='spells:h2DLv8TQV0Z83tQp',
- GARDEN='spells:w4M6Vqvq8k6MOFvj',EARTHS_BILE='spells:PrlR2sLWeiuTcPF2',STORE_TIME='spells:FZMVLL7HvasjiM6D',MIRRORS='spells:cuKVbWWNzJj1GDpZ',EMBODIMENT='spells:X4On99Nti8gjWywG',WORKSHOP='spells:rzcXUF5YmJYxgxEa',WHISPERS='spells:t1e3U2eluRsp2izf';
-export const GARDEN_PULSE=GARDEN+':pulse',TOXIC_PROPHECY=PROPHETS+':toxic-prophecy',BILE_BURST=EARTHS_BILE+':burst';
+ GARDEN='spells:w4M6Vqvq8k6MOFvj',EARTHS_BILE='spells:PrlR2sLWeiuTcPF2',STORE_TIME='spells:FZMVLL7HvasjiM6D',MIRRORS='spells:cuKVbWWNzJj1GDpZ',EMBODIMENT='spells:X4On99Nti8gjWywG',WORKSHOP='spells:rzcXUF5YmJYxgxEa',WHISPERS='spells:t1e3U2eluRsp2izf',FOREST_FORM='spells:BhJtCTLbngvZm8EA';
+export const GARDEN_PULSE=GARDEN+':pulse',TOXIC_PROPHECY=PROPHETS+':toxic-prophecy',BILE_BURST=EARTHS_BILE+':burst',CHANGE_SHAPE=FOREST_FORM+':change-shape';
 interface GiftProfile {readonly name:string;/** Casting the spell gives it too. */readonly cast:boolean;/** Every Sustain, not only the first each round. */readonly each?:true;
  /** The actions it pays for; one of them. */readonly actions:readonly string[];/** What the caster is told they can do now. */readonly offer:string}
 const profiles:Readonly<Record<string,GiftProfile>>={
@@ -18,6 +18,7 @@ const profiles:Readonly<Record<string,GiftProfile>>={
  [PROPHETS]:{name:'Crown of Prophets',cast:true,actions:['recall-knowledge',TOXIC_PROPHECY],offer:'Recall Knowledge with Dubious Knowledge, or use Toxic Prophecy, for free now.'},
  [GARDEN]:{name:'Garden of Healing',cast:true,actions:[GARDEN_PULSE],offer:'The garden heals each creature in it.'},
  [EARTHS_BILE]:{name:'Earth’s Bile',cast:true,actions:[BILE_BURST],offer:'Choose a 10-foot burst within 30 feet.'},
+ [FOREST_FORM]:{name:'Darkened Forest Form',cast:false,each:true,actions:[CHANGE_SHAPE],offer:'You can change to another of its shapes now.'},
  [STORE_TIME]:{name:'Store Time',cast:true,actions:[],offer:'You have a bonus reaction for an animist or apparition reaction.'},
  [MIRRORS]:{name:'Trickster’s Mirrors',cast:true,each:true,actions:[],offer:''},
 };

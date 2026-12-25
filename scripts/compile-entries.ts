@@ -184,7 +184,7 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
 
 /** All of them, or nothing. */
 const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,spellEffects:readonly SourceDoc[]=[],effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined,areaOf:(link:string)=>string|undefined=()=>undefined):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,spellEffects:readonly SourceDoc[]=[],effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined,areaOf:(link:string)=>string|undefined=()=>undefined,spellNamed:(name:string)=>SourceDoc|undefined=()=>undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
@@ -196,7 +196,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const source={id:d.id,kind,name:d.name,...(d.publication?.remaster===undefined?{}:{edition:d.publication.remaster?'remaster' as const:'legacy' as const})};
  const cut=(match:RegExpExecArray)=>{html=html.replace(match[0],()=>'');};
 
- const benefit=d.type==='spell'?override?.native?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):formSpell(d,spellEffects.filter(e=>e.system.rules?.some((r:{key?:unknown})=>r.key==='BattleForm')),source,override,clauses.get(d.id)??[])??auraSpell(d,source,override,clauses.get(d.id)??[],spellEffects)??(linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[],spellEffects):undefined;
+ const benefit=d.type==='spell'?borrowedForms(d,source,override,clauses.get(d.id)??[],spellNamed)??(override?.native?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):formSpell(d,spellEffects.filter(e=>e.system.rules?.some((r:{key?:unknown})=>r.key==='BattleForm')),source,override,clauses.get(d.id)??[])??auraSpell(d,source,override,clauses.get(d.id)??[],spellEffects)??(linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[],spellEffects)):undefined;
  if(benefit)return {...base,...benefit};
  // A wand or scroll: its owner casts the spell in it, which owns every cost but the item's own use.
  const held=!root&&!override&&!clauses.has(d.id)?readInscription(d):undefined;
@@ -547,6 +547,24 @@ function formSpell(d:SourceDoc,effects:readonly SourceDoc[],source:RuleSource,ov
     // Only the ranks at which something changes; a cast uses the last one it reaches.
     forms:read.forms.map(f=>({...f,ranks:f.ranks.filter((r,i,all)=>!i||JSON.stringify({...r,rank:0})!==JSON.stringify({...all[i-1],rank:0}))}))} as unknown as EffectDefinition['data']}]}]};
 }
+/** A spell that takes the forms other battle form spells list, each from a rank of its own on. */
+function borrowedForms(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],spellNamed:(name:string)=>SourceDoc|undefined):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+ const {system}=d,cost=Number(system.time?.value),lasts=/^(\d+) minutes?$/.exec(String(system.duration?.value));
+ let text=String(system.description?.value).replace(/@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\](?:\{[^}]*\})?/g,'<<$1>>');
+ if(!/You can polymorph into any form listed in <<[^>]+>>\./.test(text)||![1,2,3].includes(cost)||!lasts||system.target?.value||system.range?.value||!system.traits?.value?.includes('polymorph')||override?.unplayed||override?.printed||override?.native)return;
+ const borrows:{from:string;rank:number}[]=[],lend=(name:string,rank:number)=>{const lender=spellNamed(name);if(!lender)throw Error('No spell lends its forms: '+name);borrows.push({from:lender.id,rank});return ' ';};
+ text=plain(text.replace(/<<([^>]+)>>/g,'[$1]'));
+ for(const s of override?.flavor??[]){if(!text.includes(s))throw Error('Stale correction: '+d.id);text=text.replace(s,' ');}
+ text=text.replace(/You can polymorph into any form listed in \[([^\]]+)\]\./,(_,name:string)=>lend(name,Number(system.level.value)))
+  .replace(/Heightened \((\d+)\w\w\) You can also transform into the forms listed in \[([^\]]+)\]\./g,(_,rank:string,name:string)=>lend(name,Number(rank)))
+  .replace(new RegExp("When you transform into a form granted by a spell, you gain all the effects of the form you chose from a version of the spell heightened to "+d.name.toLowerCase()+"'s rank\\."),' ');
+ // Each Sustain may bring another shape.
+ if(system.duration.sustained)text=text.replace(/Each time you Sustain this Spell, you can choose to change to a different shape from those available via any of the associated spells\./,' ');
+ if(text.trim())return;
+ return {status:'partial',rules:[],triggers:[],resources:[],unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c)],
+  actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits.value)].sort().map(id=>({id}))},automation:'automated',costs:[{id:d.id+'/cost',resource:'actions',amount:cost}],target:{min:0,max:0,kind:'self'},
+   effects:[{id:d.id+'/form',type:'spell.battle-form',data:{seconds:Number(lasts[1])*60,...(system.duration.sustained?{sustained:true}:{}),forms:[],borrows}}]}]};
+}
 /** Every effect a spell links. */
 function spellEffectLinks(effects:(name:string)=>SourceDoc|undefined):(d:SourceDoc)=>readonly SourceDoc[]{
  // An Aura rule grants a further effect to whoever is inside.
@@ -655,6 +673,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
  const areas=new Map(docs.filter(d=>d.type==='spell'&&d.system.area).map(d=>[d.name,'@Template['+d.system.area.type+'|distance:'+d.system.area.value+']']));
  const areaOf=(link:string)=>areas.get(/\.Item\.([^\]]+)\]/.exec(link)?.[1]??'');
  const effects=linkedItems(docs,'equipment-effects'),spellEffects=linkedItems(docs,'spell-effects'),linkedTo=effectLinks(effects,spellEffects),spellEffectsOf=spellEffectLinks(spellEffects),entries:CompiledEntry[]=[],seen=new Set<string>();
+ const spellNamed=linkedItems(docs,'spells');
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
   const issues=validateCompiledEntry(entry);
@@ -662,7 +681,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   seen.add(entry.sourceId);entries.push(entry);
  };
  for(const d of docs){
-  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),spellEffectsOf(d),effects,areaOf));
+  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),spellEffectsOf(d),effects,areaOf,spellNamed));
   if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read,glossary));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));

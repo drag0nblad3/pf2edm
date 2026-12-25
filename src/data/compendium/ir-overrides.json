@@ -3556,6 +3556,11 @@
     "left out: {\"key\":\"ActiveEffectLike\",\"mode\":\"upgrade\",\"path\":\"system.skills.crafting.rank\",\"value\":\"ternary(gte(@item.level,9),4,ternary(gte(@item.level,5),3,ternary(gte(@item.level,3),2,1)))\"}",
     "left out: {\"key\":\"ActiveEffectLike\",\"mode\":\"upgrade\",\"path\":\"system.skills.thievery.rank\",\"value\":\"ternary(gte(@item.level,9),4,ternary(gte(@item.level,5),3,ternary(gte(@item.level,3),2,1)))\"}"
    ]
+  },
+  "spells:BhJtCTLbngvZm8EA": {
+   "flavor": [
+    "Your apparition casts a feral shadow over your form."
+   ]
   }
  }
 }

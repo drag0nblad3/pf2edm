@@ -89,8 +89,8 @@ import { actorVerifiedArmorClassBasis } from './stagedEquipmentModifiers';
 import { THOUSAND_VISIONS_SOURCE, thousandVisionsActive } from '../combat/classFeatPassives';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
-import { VESSEL_ACTIONS } from './vesselActions';
-import { BILE_BURST } from './sustainedGifts';
+import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
+import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
 
 export { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, type L4ActionSpec };
 
@@ -294,7 +294,7 @@ let table: Readonly<Record<string, Behaviour>> | undefined;
 const behaviourOf = (id: string): Behaviour | undefined => (table ??= behaviours())[id];
 const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   ...Object.fromEntries(Object.entries(VESSEL_ACTIONS).map(([id, action]): [string, Behaviour] => [id, {
-    ...(id === BILE_BURST ? { freeMode: true as const } : {}),
+    ...(id === BILE_BURST ? { freeMode: true as const } : id === CHANGE_SHAPE ? { modes: (r: { actor: Combatant }) => otherShapes(r.actor) } : {}),
     run(r) {
       const settled = action(r);
       if (typeof settled === 'string') throw new Unavailable(settled);

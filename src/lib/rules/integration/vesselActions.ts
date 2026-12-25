@@ -15,7 +15,9 @@ import {applyCombatHealing} from './combatHealing';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {vesselSpellDC} from './vesselDefenses';
-import {BILE_BURST,EARTHS_BILE,GARDEN,GARDEN_PULSE,PROPHETS,TOXIC_PROPHECY,giftOpenFor,spendGift} from './sustainedGifts';
+import {formsOf} from './battleFormState';
+import {changeBattleForm} from './battleForms';
+import {BILE_BURST,CHANGE_SHAPE,EARTHS_BILE,FOREST_FORM,GARDEN,GARDEN_PULSE,PROPHETS,TOXIC_PROPHECY,giftOpenFor,spendGift} from './sustainedGifts';
 
 /** What an action of the shared table hands over to run. */
 interface Run {
@@ -103,4 +105,13 @@ function blast(r:Run,state:Combatant[],caught:readonly Combatant[],b:Blast):Comb
  }
  return state;
 }
-export const VESSEL_ACTIONS:Readonly<Record<string,(r:Run)=>Combatant[]|string>>={[GARDEN_PULSE]:gardenPulse,[TOXIC_PROPHECY]:toxicProphecy,[BILE_BURST]:bileBurst};
+// ---- Darkened Forest Form
+export const otherShapes=(actor:Combatant):{key:string;label:string}[]=>
+ (formsOf(actor.battleForm?.sourceId,actor.battleForm?.rank)?.forms??[]).filter(f=>f.key!==actor.battleForm!.form).map(f=>({key:f.key,label:f.name}));
+function changeShape(r:Run):Combatant[]|string{
+ if(!giftOpenFor(r.actor,FOREST_FORM)||r.actor.battleForm?.sourceId!==FOREST_FORM)return 'You can change shape each time you Sustain the spell';
+ const next=changeBattleForm(patch(r.state,r.actor.id,c=>spendGift(c,FOREST_FORM)),r.actor.id,r.mode??'',{encounter:r.g.encounter,tileMap:r.g.tileMap});
+ if(typeof next!=='string')r.note({detail:'Changes shape: '+next.find(c=>c.id===r.actor.id)!.conditions.find(c=>c.name==='Battle Form')!.note+'.'});
+ return next;
+}
+export const VESSEL_ACTIONS:Readonly<Record<string,(r:Run)=>Combatant[]|string>>={[GARDEN_PULSE]:gardenPulse,[TOXIC_PROPHECY]:toxicProphecy,[BILE_BURST]:bileBurst,[CHANGE_SHAPE]:changeShape};

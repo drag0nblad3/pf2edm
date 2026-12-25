@@ -41,7 +41,7 @@ export function resolveSpellEntry(
   const timedRank=rank===0||isFocus?Math.max(1,rank,Math.ceil(casterLevel/2)):rank;
   const timed=compiledTimedSpell(hit,rank,tradition,isFocus,isInnate,timedRank)??basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate,timedRank);
   if(timed)return timed;
-  const shape=compiledFormSpell(hit,rank,tradition,isFocus,isInnate)??compiledAuraSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
+  const shape=compiledFormSpell(hit,rank,tradition,isFocus,isInnate,timedRank)??compiledAuraSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
   if(shape)return shape;
   const counted=actionCastSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
   if(counted)return counted;

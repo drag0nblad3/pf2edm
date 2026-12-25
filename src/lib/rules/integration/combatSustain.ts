@@ -156,6 +156,11 @@ export function dismissSustainChoices(state:readonly Combatant[],sourceId:string
   return [{targetId:target.id,targetName:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:false,spell:isSustainedSpellCondition(c)}];
  }));
 }
+/** A battle form its caster Sustains may offer another shape. */
+function shapeGift(state:Combatant[]|null,sourceId:string,name:ConditionName):Combatant[]|null{
+ const form=name==='Battle Form'?state?.find(c=>c.id===sourceId)?.battleForm?.sourceId:undefined;
+ return state&&form?giveGift(state,sourceId,form,'sustain'):state;
+}
 /** A completed or disrupted paid action spends exactly one action. A
  * disrupted Sustain ends the application; a disrupted Dismiss leaves it. */
 export function planNativeEffectLifecycle(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss',outcome:'completed'|'disrupted'='completed',selections?:ReadonlyMap<string,TemporaryHpSelection>):Combatant[]|null{
@@ -164,7 +169,7 @@ export function planNativeEffectLifecycle(state:readonly Combatant[],sourceId:st
  const debit=actor&&canSustainCombatEffect(actor,turnOwnerId,kind)?planCombatActionDebit(state,sourceId,1,0,'basic:'+kind):null;
  if(!debit)return null;
  const paid=applyCombatActionDebit(state,debit);
- if(kind==='sustain')return outcome==='completed'?refreshSustainApplication(paid,sourceId,targetId,name,applicationId,defaultPredicate,selections):endSustainApplication(paid,sourceId,targetId,name,applicationId,'sustain');
+ if(kind==='sustain')return outcome==='completed'?shapeGift(refreshSustainApplication(paid,sourceId,targetId,name,applicationId,defaultPredicate,selections),sourceId,name):endSustainApplication(paid,sourceId,targetId,name,applicationId,'sustain');
  if(!endingMembers(state,sourceId,targetId,name,applicationId,'dismiss'))return null;
  return outcome==='disrupted'?paid:endSustainApplication(paid,sourceId,targetId,name,applicationId,'dismiss');
 }
