@@ -17,6 +17,8 @@ import {authoredChargeRequest,chooseAuthoredCharge} from '../src/lib/rules/integ
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
 import {chooseEnemyModifier} from '../src/lib/rules/integration/enemyModifierActivity';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {reconcileConditionDependencies} from '../src/lib/rules/integration/conditionDependencies';
 import {empowerAfterHolyCast} from '../src/lib/rules/integration/afterHolyCast';
 import {STRIKE_CRITICAL_RECHARGE} from '../src/lib/rules/integration/publishedCriticalRecharge';
 import {enemySaveSpellId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
@@ -309,6 +311,56 @@ export function checkGuardEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
   }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
  }
  return {...none(),trials,accepted,gaps:failures.length||seen.size===6?[]:['not every case was exercised'],failures};
+}
+/** Biomineralize: a basic save for whoever lands a critical hit with a short weapon. */
+export const publishedRecoil=(d:SourceDoc)=>{const s=textOf(d),m=/dealing @Damage\[(\d+)d(\d+)\[(\w+)\]\]/.exec(s),c=/@Check\[(\w+)\|dc:(\d+)\|basic/.exec(s),p=/@Damage\[([\dd]+)\[persistent,(\w+)\]\] damage on a critical failure/.exec(s);return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3],save:String(c?.[1]),dc:Number(c?.[2]),bleed:p?p[1]+' '+p[2]:undefined,types:/deals (\w+) or (\w+) damage/.exec(s)?.slice(1)};};
+export function checkRecoilEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48,expect=publishedRecoil(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>();
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['answers','answers','answers','reach weapon','long unarmed','bludgeoning','ordinary hit','no reaction'][trial%8],label=entry.sourceId+' #'+trial+' '+way+': ',degree=Math.floor(trial/8)%4;
+  try{
+   // Every d20 shows 11 and every other die its middle; the bonuses decide the rest.
+   const share=.5,natural=11,traits=way==='reach weapon'?['reach']:way==='long unarmed'?['unarmed','reach']:trial%2?['unarmed']:[],blade={...brute.weapons.find(w=>!w.isRanged)!,id:'blade',name:'Blade',damageType:way==='bludgeoning'?'bludgeoning':expect.types![trial%2],damageComponents:undefined,attackEffects:[],traits,propertyRunes:[],reachFt:traits.includes('reach')?10:5,attackBonus:brute.ac-natural+(way==='ordinary hit'?2:12)};
+   const save=expect.dc-natural+[-12,-3,3,12][degree],slayer={...foe(0,20),weapons:[blade],actionsRemaining:3,immunities:[],saves:{fortitude:0,reflex:0,will:0,[expect.save]:save}} as unknown as Combatant,dragon={...brute,currentHp:4000,maxHp:4000,reactionAvailable:way!=='no reaction',conditions:[]} as Combatant;
+   const run=dispatchCombatAction(initialCombatantSnapshot([dragon,slayer]),strikeRequest('cut-'+trial,slayer.id,dragon.id,'blade'),0,geometry(1,slayer.id),{next:()=>share});
+   if(!settled(run))throw Error('the attack did not settle: '+refusal(run));
+   const after=(id:string)=>run.snapshot.state.find(c=>c.id===id)!,lost=5000-after(slayer.id).currentHp,on=way==='answers'||way==='long unarmed',attack=run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
+   if(attack!==(way==='ordinary hit'?'success':'criticalSuccess'))throw Error('the attack was a '+attack);
+   const total=expect.count*(Math.floor(share*expect.sides)+1),want=on?[total*2,total,Math.floor(total/2),0][degree]:0;
+   if(lost!==want)throw Error('dealt '+lost+', published '+want);
+   if(after(dragon.id).reactionAvailable!==(way!=='no reaction'&&!on))throw Error(on?'cost no reaction':'spent its reaction');
+   const bleeds=after(slayer.id).conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType).join();
+   if(bleeds!==(on&&degree===0?expect.bleed??'':''))throw Error('left '+(bleeds||'no persistent damage'));
+   seen.add(way+(on?degree:''));accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size>=12?[]:['only '+seen.size+' cases were exercised'],failures};
+}
+/** Blood Contract: what damage from its own weakness does to it. */
+export const publishedWeaknessAnswer=(d:SourceDoc)=>{const s=textOf(d);return {weakness:/from their (\w+) weakness/.exec(s)?.[1],bleed:/@Damage\[([\dd]+)\[persistent,bleed/.exec(s)?.[1],ability:/but their ([A-Z][\w ]+?) recharges/.exec(s)?.[1]};};
+export function checkWeaknessAnswerEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedWeaknessAnswer(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute}=board(root),failures:string[]=[],seen=new Set<string>(),key='monster-save:'+root+'/'+expect.ability!.toLowerCase().replace(/ /g,'-');
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['holy','plain','other creature'][trial%3],label=entry.sourceId+' #'+trial+' '+way+': ';
+  try{
+   const cooling=spendAbilityResource(undefined,brute.id,key,{kind:'recharge',clock:'round',delay:{kind:'fixed',rounds:4}},{encounterId:'strikes',round:1});
+   const hurt={...brute,currentHp:400,maxHp:400,conditions:[],abilityResources:cooling,...(way==='other creature'?{monsterSaveRoot:{...brute.monsterSaveRoot!,parentId:'none'}}:{})} as unknown as Combatant,on=way==='holy';
+   const hit=(c:Combatant)=>applyCombatDamage([c],{targetId:c.id,rawDamage:10,damageType:'spirit',extra:{magical:true,damageSource:{magical:true,...(way==='plain'?{}:{sanctification:expect.weakness})}}} as never,undefined,()=>1).state[0],after=hit(hurt),twice=hit(after);
+   const has=(c:Combatant,n:string)=>c.conditions.filter(k=>k.name===n);
+   if(has(after,'Persistent Damage').map(c=>''+c.damageFormula+c.damageType).join()!==(on?expect.bleed+'bleed':'')||has(after,'Dazzled').length!==(on?1:0))throw Error('left '+show(after.conditions.map(c=>c.name)));
+   if(on&&has(twice,'Persistent Damage').length!==1)throw Error('bleeds twice');
+   if(on&&reconcileConditionDependencies(after.conditions.filter(c=>c.name!=='Persistent Damage')).length)throw Error('it stays dazzled once the bleeding stops');
+   if(!after.abilityResources!.entries.some(e=>e.key===key)!==on)throw Error(on?'did not recharge '+expect.ability:'recharged '+expect.ability);
+   seen.add(way);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===3?[]:['not every case was exercised'],failures};
 }
 /** Trident of Dis: one Strike at a longer reach, stronger through an ally with a trait. */
 export const publishedLongStrike=(d:SourceDoc)=>{const s=textOf(d),m=/additional (\d)d(\d+) (\w+) damage/.exec(s);return {strike:/makes an? ([a-z ]+?) Strike/.exec(s)?.[1],reach:Number(/reach to (\d+) feet/.exec(s)?.[1]),trait:/an? (\w+) ally between/.exec(s)?.[1],count:Number(m?.[1]),sides:Number(m?.[2])};};

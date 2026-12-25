@@ -340,6 +340,7 @@ export function readSaveActivity(item,root,flavor=[]){
  const lines=strip(said.replace(/(?<= for )\[\[\/(?:gm)?r (1d(?:4|6|8|10)) #rounds\]\]\{\1 rounds\}/g,'$1 rounds')).map(l=>sentences(l).filter(s=>!flavor.includes(s.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,link,label)=>label??link))).join(' ')).filter(Boolean).map(l=>tokenize(l
   // Two damage enrichers for one packet read as one.
   .replace(/@Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\](?: damage)? (?:plus|and) @Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\]/,'@Damage[$1,$2]')
+  .replace(/ and exposed to ([a-z' -]+)(?=\.)/,(_,named)=>'. Creatures that fail the save are exposed to '+named)
   .replace(/ of venom(?= that deals )/,'').replace(/\bThis [a-z ]+ forces (each [^@.]+ in an? @Template\[[^\]]*\]) to attempt /,(_,who)=>who[0].toUpperCase()+who.slice(1)+' must attempt ')
   .replace(/^They are then (?=temporarily immune)/,'Creatures are then ').replace(/\. They are then (?=temporarily immune)/,'. Creatures are then ')
   .replace(/\bThe [a-z]+ can be heard for miles, but (each creature in an? @Template\[[^\]]*\] must) also /,(_,who)=>'E'+who.slice(1)+' ').replace(/ by fear(?=\.$)/,'')
@@ -386,7 +387,7 @@ export function readSaveActivity(item,root,flavor=[]){
   body.push(...sentences(line));
  }
  if(byActions.length!==(most>1?most:0))return {reason:'unread-cost'};
- let exposure,onlyAgainst,leaves,check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
+ let exposure,onlyAgainst,escapeDC,leaves,check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
  // A swarm's venom beside the damage it deals.
  const beside=[];
  for(const s of body){
@@ -428,11 +429,21 @@ export function readSaveActivity(item,root,flavor=[]){
   const after=new RegExp('^(.+?), after which (?:they are|it is) (temporarily immune.+)$').exec(s);
   const immune=immuneClause(after?'The creature is '+after[2]:s,item.name);
   if(immune){if(!grant(immune))return {reason:'unread-immunity'};if(!after)continue;s=after[1]+'.';}
-  const clause=saveOrCondition(s,table);
+  // Read a condition that lasts until an Escape as a timed one, then drop the time: `bound` below states its end.
+  const web=!escapeDC&&lines.some(l=>/ until it Escapes \(DC \d+\)\.$/.test(l)),timed=web?saveOrCondition(s.replace(/\.$/,' for 1 round.'),table):undefined;
+  const endless=l=>l.map(({durationRounds:_,expiresOn:_on,expiresAt:_at,...c})=>c);
+  const clause=timed?{...timed,failure:endless(timed.failure),criticalFailure:endless(timed.criticalFailure)}:saveOrCondition(s,table);
   if(clause){if(check||conditional||fail||Object.keys(outcomes).length)return {reason:'multiple-save-clauses'};check=clause.check;conditional=clause;enemies||=clause.enemies;
    const area=tokens(s,'T');
    if(area.length&&(template||!(template=parseTemplate(table[area[0]].body))))return {reason:'unread-template'};
    continue;}
+  // A web: the failed save's condition lasts until an Escape, and so does what comes with it.
+  const bound=/^Due to the [\w ]+, the target becomes (⟦U\d+⟧) and can['’]t reduce its (\w+) condition until it Escapes \(DC (\d+)\)\.$/.exec(s);
+  if(bound){
+   const more=failClause('Creatures that fail this save are '+bound[1]+'.',table)?.failure;
+   if(escapeDC||!conditional||conditional.failure.length!==1||conditional.failure[0].name!=='Immobilized'||conditional.failure[0].durationRounds||JSON.stringify(conditional.failure)!==JSON.stringify(conditional.criticalFailure)||more?.length!==1||more[0].name.toLowerCase()!==bound[2])return {reason:'unread-fail-clause'};
+   escapeDC=Number(bound[3]);conditional={...conditional,failure:[...conditional.failure,...more],criticalFailure:[...conditional.criticalFailure,...more]};continue;
+  }
   // A swarm's venom or disease, printed beside it as its own passive.
   const met=/^(?:(Everyone) is exposed|(?:A creature (?:that|who)|Creatures (?:that|who)) fails? (?:its|their|the|this) (?:save|saving throw) (?:is|are) (?:also )?exposed) to ([\w' -]+)\.$/.exec(s);
   if(met){
@@ -498,6 +509,7 @@ export function readSaveActivity(item,root,flavor=[]){
   if(BLOCKED.test(rest))return {reason:'unread-sentence',said:s};
  }
  if(!check)return {reason:'no-save'};
+ if(!escapeDC&&lines.some(l=>/ until it Escapes \(DC/.test(l)))return {reason:'unread-sentence'};
  if(most>1){if(damage||conditional||!check.basic)return {reason:'unread-cost'};damage=byActions[0];}
  // Its own space and nothing around it.
  if(limits.sharesSpace){if(template||single||range)return {reason:'ambiguous-target'};template={shape:'emanation',distance:5};}
@@ -553,5 +565,5 @@ export function readSaveActivity(item,root,flavor=[]){
   }
   if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
  }
- return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{}),...(toKin?{toKin:true}:{}),...(onlyAgainst?{onlyAgainst}:{})}};
+ return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{}),...(toKin?{toKin:true}:{}),...(onlyAgainst?{onlyAgainst}:{}),...(escapeDC?{escapeDC}:{})}};
 }
