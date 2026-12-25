@@ -1,3 +1,5 @@
+import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
+import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
 import {magicShieldBlocks} from '../lib/rules/integration/magicShieldBlock';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {propertyRuneCriticalConditions,propertyRuneDamageSource} from '../lib/rules/integration/propertyRuneRiders';
@@ -295,8 +297,14 @@ export function executeLegacyBoardStrike(ports:Ports,
     const isOffGuard = baseAcRes.isOffGuard;
     const ac = baseAcRes.ac;
     const devised=devisedForStrike(attacker,target.id,weapon);
-    const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,weapon,bonus,ac,rollDie);
+    const {nat,rollNote,total,degree,mode}=rollStrikeCheck(attacker,target.id,weapon,bonus,ac,rollDie);
     recordAttempt(degree);
+    const jinxed=attackMisfortune(attacker);
+    if(jinxed){
+      const harm=mode==='lower'?jinxedAttackChange(attemptId+':jinxed',attacker,degree,rollDie):undefined;
+      setCombatants(prev=>{const spent=prev.map(c=>c.id===attacker.id?spendAttackMisfortune(c):c);return harm?applyJinxedAttack(spent,harm,turnOwner?.id):spent;});
+      if(harm)pushLog({actorName:attacker.name,side:attacker.side,action:harm.source.name,detail:jinxedAttackLine(attacker,harm)});
+    }
     if(shootingStar&&(degree==='success'||degree==='criticalSuccess'))setCombatants(prev=>grantShootingStarTrail(prev,attacker.id,target.id));
     options?.onAttackRoll?.();
     setCombatants((prev) =>

@@ -198597,6 +198597,215 @@
    }
   },
   {
+   "sourceId": "spells:t1e3U2eluRsp2izf",
+   "sourceFingerprint": "9e79cb569aa9210a26e041391bd073a3a48be73171f01faaf035eb19bd5e0ef4",
+   "name": "Discomfiting Whispers",
+   "publication": "Pathfinder War of Immortals",
+   "baseRank": 1,
+   "cost": 1,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "animist",
+    "aura",
+    "focus",
+    "misfortune",
+    "void"
+   ],
+   "traditions": [],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 1
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 2
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 3
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 4
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 5
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:t1e3U2eluRsp2izf",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "emanation",
+    "value": 5
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true
+  },
+  {
    "sourceId": "spells:tlSE7Ly8vi1Dgddv",
    "sourceFingerprint": "0351c004dc653d87953fd95e0638d1b39a9b748e66e2c4614570f5c8d521c181",
    "name": "Laughing Fit",

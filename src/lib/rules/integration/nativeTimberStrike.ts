@@ -1,3 +1,4 @@
+import {settleJinxedAttack} from './jinxedAttack';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,ReactionDecision,StateChange,RuleEvent} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -64,12 +65,13 @@ export function routeTimberStrike(snapshot:RuleSnapshot<Combatant[]>,id:string,a
    const immune=new Set(target.immunities);
    amount=(immune.has(weapon.damageType)?0:Math.max(1,damage.baseDmg+damage.runeBonus)-Math.min(Math.max(1,damage.baseDmg+damage.runeBonus),damage.precisionDmg))+damage.extraPackets.reduce((sum,p)=>sum+(immune.has(p.type)?0:Math.max(0,p.amount-(p.precision??0))),0);
   }
-  if(cursor!==dice.length)throw Error('Unused tree Strike dice');
   const next=state.map(c=>c.id===actorId?{...c,conditions:consumeGuidance(removeCondition(removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided'),'Taking Cover').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),aidBonus:undefined,
    lastWeaponStrikeRound:countsAsWeaponStrike(weapon)?g.round:c.lastWeaponStrikeRound,
    ...(turnId?{weaponAttemptsThisTurn:recordWeaponAttempt(c,{id:id+':attempt',turnId,weaponId:weapon.id,targetId:target.id,outcome:check.degree})}:{}),
    targetsAttackedThisTurn:[...new Set([...(c.targetsAttackedThisTurn??[]),target.id])]}:c);
-  return {state:amount>0?damageTimberTree(next,target.id,amount):next,amount,degree:check.degree,natural:check.natural,total:check.total,ac};
+  const settled=settleJinxedAttack(next,actor,check.degree,check.mode==='lower',id,die,g.turnOwnerId).state;
+  if(cursor!==dice.length)throw Error('Unused tree Strike dice');
+  return {state:amount>0?damageTimberTree(settled,target.id,amount):settled,amount,degree:check.degree,natural:check.natural,total:check.total,ac};
  };
  const registry=new RuleRegistry();registry.registerAction(definition);
  const issues=(s:readonly Combatant[])=>{const why=issue(s);return why?[{code:'tree-strike-unavailable',ruleId:source.id,message:why,source}]:[];};
@@ -97,6 +99,7 @@ export function routeTimberStrike(snapshot:RuleSnapshot<Combatant[]>,id:string,a
    const ac=getEffectiveAC(b.target,b.actor,[...state],g.tileMap,{ranged:false}).ac;
    const check=rollStrikeCheck(b.actor,b.target.id,b.weapon,bonus,ac,die);
    if(check.degree==='success'||check.degree==='criticalSuccess')planStrikeDamage(b.actor,b.target,b.weapon,state,g.round,check.degree==='criticalSuccess',false,false,{mapOverride:map,weaponHistoryTurnId:turnId,tileMap:g.tileMap},die);
+   else settleJinxedAttack(state,b.actor,check.degree,check.mode==='lower',id,die,g.turnOwnerId);
    const result=settle(state,dice);
    const change:StateChange={id:id+':strike',entityId:actorId,type:'tree.strike',source,data:{dice,amount:result.amount,degree:result.degree}};
    const event:RuleEvent={id:id+':tree-damage',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[],data:{kind:'object-strike',treeId:choice.treeId,amount:result.amount,degree:result.degree}};

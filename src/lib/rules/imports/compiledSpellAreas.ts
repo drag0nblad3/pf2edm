@@ -1,5 +1,6 @@
 import type {Json} from '../core/contracts';
 import type {SaveKey,SpellSaveOutcomes} from '../../../types/pf2e';
+import type {AttackMisfortune} from '../combat/attackMisfortune';
 import {findCompiledEntry} from './compiledEntries';
 
 /** A penalty or weakness one result of the save leaves behind (scripts/entry-spell-save.ts). */
@@ -23,7 +24,7 @@ export interface SpellArea {
  /** Whom its save grabs or restrains, it holds until it ends or they Escape. */readonly grips?:true;
  /** Some result moves creatures toward the center. */readonly draws?:true;
  /** What its caster chose, where the entry has an action for each choice. */readonly choice?:{readonly key:string;readonly label:string};
- readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;/** What Sustaining it does to those it holds, the first time each round. */readonly squeezes?:Readonly<Record<'Grabbed'|'Restrained',{readonly formula:string;readonly type:string}>>;readonly damage:readonly {readonly formula:string;readonly type:string;/** Dealt to such creatures only. */readonly recipientTrait?:string}[];/** Conditions of a result that an Escape against the spell's DC ends. */readonly escapes?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly string[]>>>;readonly outcomes:SpellSaveOutcomes;
+ readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;/** Whoever fails rolls the first attack of the round twice for the lower result, and takes this much if it fails. */readonly jinx?:AttackMisfortune;/** What Sustaining it does to those it holds, the first time each round. */readonly squeezes?:Readonly<Record<'Grabbed'|'Restrained',{readonly formula:string;readonly type:string}>>;readonly damage:readonly {readonly formula:string;readonly type:string;/** Dealt to such creatures only. */readonly recipientTrait?:string}[];/** Conditions of a result that an Escape against the spell's DC ends. */readonly escapes?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly string[]>>>;readonly outcomes:SpellSaveOutcomes;
   readonly penalties?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly SavePenalty[]>>>;readonly lingers?:{readonly formula:string;readonly type:string};/** The results of a save asked when it moves, if they differ. */readonly again?:SpellSaveOutcomes}[];
 }
 /** What Sustaining the spell does to its area, the first time each round (scripts/entry-area-moves.ts). */

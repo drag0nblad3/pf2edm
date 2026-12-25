@@ -21,13 +21,13 @@ export interface SpellArea extends SpellSave {
  /** Whoever fails is slowed by this many feet until it leaves the area or Escapes; a critical failure also holds it. */readonly entangles?:number;
  /** What Sustaining it does to the area. */readonly moves?:AreaMoves;
  /** Whom its save grabs or restrains, it holds until it ends or they Escape. */readonly grips?:true;
- readonly ranks:readonly (SpellSaveRank&{/** What Sustaining it does to those it holds, the first time each round. */readonly squeezes?:Readonly<Record<'Grabbed'|'Restrained',{readonly formula:string;readonly type:string}>>;/** At this rank. */readonly lingers?:{readonly formula:string;readonly type:string};/** A save asked when it moves has these results. */readonly again?:SpellSaveRank['outcomes']})[];
+ readonly ranks:readonly (SpellSaveRank&{/** Whoever fails rolls the first attack of the round twice for the lower result, and takes this much if it fails. */readonly jinx?:{readonly formula:string;readonly type:string};/** What Sustaining it does to those it holds, the first time each round. */readonly squeezes?:Readonly<Record<'Grabbed'|'Restrained',{readonly formula:string;readonly type:string}>>;/** At this rank. */readonly lingers?:{readonly formula:string;readonly type:string};/** A save asked when it moves has these results. */readonly again?:SpellSaveRank['outcomes']})[];
 }
 /** "When you Cast the Spell and the first time you Sustain it each turn on subsequent rounds, each creature in the area ..." */
 /** "On subsequent rounds, the first time you Sustain the spell each round, the waves crash again with the same effect." */
 const crashing=/ On subsequent rounds, the first time you Sustain the spell each round, the \w+ \w+ again with the same effect\./;
 const sustaining=/When you Cast the Spell and the first time you Sustain it each turn( on subsequent rounds)?, (?=each creature in the area )/;
-const AREA='(?:the|this)(?: (?:spell|area|cloud|pattern|rainbow|burst)[\'’]s)? (?:area|aura|emanation|burst|storm|cloud|pattern|rainbow|space|mist|fog|zone|field|veil|swarm|current)(?: of the spell)?';
+const AREA='(?:the|this)(?: (?:spell|area|cloud|pattern|rainbow|burst)[\'’]s)? (?:area|aura|emanation|burst|storm|cloud|pattern|rainbow|space|mist|fog|zone|field|veil|swarm|current)(?: of (?:the|this) spell)?';
 const TURN='(?:its|their) turn',IN='(?:in|within|inside|into)';
 const MOMENT='(?:(?:first )?enter(?:s|ing)? '+AREA+'(?: each round)?|enters?(?= or (?:start|begin|end))|(?:start|begin|end)(?:s|ning|ing)? '+TURN+' '+IN+' '+AREA+'|(?:(?:is|are|[\'’]s) )?'+IN+' '+AREA+' when (?:you cast (?:it|the spell|this spell)|it[\'’]s created|the spell is cast))';
 const JOIN='(?:,? (?:and|or)|,)(?: (?:if |when )?(?:it[\'’]s|it|they|that|who|each creature that|any creature that))?(?: |(?<=[\'’]s) )';
@@ -53,6 +53,23 @@ const entangling=/ On a failure, it takes a [–-](\d+)-foot circumstance penalt
 /** "The first time each round you Sustain this spell, each creature still Grabbed by the earth takes 1d6 bludgeoning damage, and each creature Restrained by the earth takes 2d6 ... A creature can attempt to Escape, rolling against your spell DC." */
 const gripping=/ The first time each round you Sustain this spell, each creature still @UUID\[[^\]]*\.Grabbed\] by the (\w+) takes @Damage\[(\d+)d(\d+)\[(\w+)\]\] damage, and each creature @UUID\[[^\]]*\.Restrained\] by the \1 takes @Damage\[(\d+)d\3\[\4\]\] damage\. A creature can attempt to @UUID\[[^\]]*\.Escape\], rolling against your spell DC\./;
 const gripsMore=/<p><strong>Heightened \(\+(\d+)\)<\/strong> The (\w+) damage dealt when you Sustain this spell increases by (\d+)d(\d+) for grabbed creatures and (\d+)d\4 for restrained creatures\.<\/p>/;
+/** "Must succeed at a Will save or roll twice on their first attack roll that round and take the lower result. If an attack
+ * roll modified in this way results in a failure, the creature that rolled the failed attack takes 1d6 void damage." */
+const jinxing=/ must succeed at an? (\w+) save or roll twice on (?:its|their) first attack roll that round and take the lower result\. If an attack roll modified in this way results in a failure, the creature that rolled the failed attack takes (\d+)d(\d+) (\w+) damage\.<\/p>/;
+const jinxMore=/<p><strong>Heightened \(\+(\d+)\)<\/strong> The (\w+) damage dealt on a failure increases by (\d+)d(\d+)\.<\/p>/;
+/** The damage of a failed attack at a rank, by its text, which its data has to match; the rest is a save without damage. */
+function readJinx(html:string,system:LinkedSource['system'],effects:readonly LinkedSource[]):{html:string;at:(rank:number)=>NonNullable<SpellArea['ranks'][number]['jinx']>}|{refused:string}|undefined{
+ const told=jinxing.exec(html),more=told&&jinxMore.exec(html);
+ if(!told)return;
+ const [whole,save,few,die,type]=told,packets=Object.entries(system.damage??{}) as [string,{formula:string;type:string;category?:unknown}][],height=system.heightening as {type?:string;interval?:number;damage?:Record<string,string>}|undefined;
+ if(packets.length!==1||packets[0][1].category||packets[0][1].formula!==few+'d'+die||packets[0][1].type!==type||
+  !!more!==!!height||more&&(more[2]!==type||more[4]!==die||height!.type!=='interval'||height!.interval!==Number(more[1])||height!.damage?.[packets[0][0]]!==more[3]+'d'+die))return {refused:'damage differs from its data'};
+ const link=/<p>@UUID\[Compendium\.pf2e\.spell-effects\.Item\.[^\]]*\]<\/p>/.exec(html),rules=effects.flatMap(e=>(e.system.rules??[]) as {key?:string;keep?:string;removeAfterRoll?:boolean;selector?:unknown}[]);
+ if(link&&!(rules.length===1&&rules[0].key==='RollTwice'&&rules[0].keep==='lower'&&rules[0].removeAfterRoll===true&&rules[0].selector==='attack'))return {refused:'its effect says otherwise'};
+ const base=Number(system.level.value);
+ return {html:html.replace(whole,' must attempt a '+save+' save.</p><p><strong>Success</strong> The creature is unaffected.</p><p><strong>Failure</strong> The creature is unaffected.</p>').replace(link?.[0]??'','').replace(more?.[0]??'',''),
+  at:rank=>({formula:Number(few)+(more?Math.floor((rank-base)/Number(more[1]))*Number(more[3]):0)+'d'+die,type})};
+}
 /** What it does to those it holds at a rank, by its text, which its data has to match; the rest is a save without damage. */
 function readGrip(html:string,system:LinkedSource['system']):{html:string;readonly holds:Readonly<Partial<Record<'failure'|'criticalFailure',readonly ['Grabbed'|'Restrained']>>>;at:(rank:number)=>NonNullable<SpellArea['ranks'][number]['squeezes']>}|{refused:string}|undefined{
  const held=gripping.exec(html),more=held&&gripsMore.exec(html);
@@ -85,6 +102,10 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  const grip=readGrip(html,system);
  if(grip&&'refused' in grip)return grip;
  if(grip)html=grip.html;
+ const jinx=readJinx(html,system,effects);
+ if(jinx&&'refused' in jinx)return jinx;
+ // Whoever makes an emanation chooses whether it reaches them, and nobody asks for bad luck.
+ if(jinx)html=jinx.html;
  const repeated=system.duration.sustained?sustaining.exec(html):null;
  if(repeated)html=html.replace(repeated[0],'').replace(/(^|\. |<p>)each (?=creature in the area )/,'$1Each ');
  const crashes=!repeated&&system.duration.sustained?take(crashing):null;
@@ -144,16 +165,16 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  const heavy=take(/ ?(?:The|This) (?:spell['’]s )?area(?: they fill)? is difficult terrain\./i)??take(/ ?All squares in the \w+ are difficult terrain\./)??take(/ ?[^.<>@\d]*(?:, making| make) the area difficult terrain(?: and (extinguish non-magical fires))?\./),difficult=!!heavy,concealment=!!mist||!!take(concealing);
  if(heavy?.[1])unplayed.push('It can '+heavy[1]+'.');
  for(const said of [take(/ ?You can Dismiss (?:the|this) \w+\./)])if(said)unplayed.push(said[0].trim());
- const read=readSpellSave({...spell,system:{...system,...(grip?{damage:{},heightening:undefined}:{}),...(rider||critical?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura')},duration:{value:'',sustained:false},area:{type:area.type,value:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})},description:{...system.description,value:html}}},flavor,left,effects,grip?'held':true);
+ const read=readSpellSave({...spell,system:{...system,...(grip||jinx?{damage:{},heightening:undefined}:{}),...(rider||critical?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura'&&!(jinx&&t==='misfortune'))},duration:{value:'',sustained:false},area:{type:area.type,value:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})},description:{...system.description,value:html}}},flavor,left,effects,grip||jinx?'held':true);
  if('refused' in read)return read;
  if(!again&&read.data.ranks.some(r=>r.escapes||on.length&&r.damage.length>1||r.penalties&&initial))return {refused:'a result the area cannot give yet'};
  if(grip&&read.data.ranks.some(r=>r.damage.length||Object.values(r.outcomes as unknown as Record<string,{conditions:{name:string}[]}>).some(o=>o.conditions.length)))return {refused:'a hold beside other results'};
  const caught=(r:SpellSaveRank)=>Object.fromEntries(Object.entries(r.outcomes as unknown as Record<string,object>).map(([d,o])=>[d,{...o,conditions:(grip!.holds[d as 'failure']??[]).map(name=>({name}))}])) as unknown as SpellSaveRank['outcomes'];
- const base=read.data.ranks[0].rank,ranks=stay?read.data.ranks.map(r=>({...r,lingers:lingersAt(stay,r.rank)})):grip?read.data.ranks.map(r=>({...r,outcomes:caught(r),escapes:grip.holds,squeezes:grip.at(r.rank)})):read.data.ranks;
+ const base=read.data.ranks[0].rank,ranks=stay?read.data.ranks.map(r=>({...r,lingers:lingersAt(stay,r.rank)})):jinx?read.data.ranks.map(r=>({...r,jinx:jinx.at(r.rank)})):grip?read.data.ranks.map(r=>({...r,outcomes:caught(r),escapes:grip.holds,squeezes:grip.at(r.rank)})):read.data.ranks;
  // What stays grows with the formula its text gives; the Heightened line has to say the same.
  if(ranks.some(r=>'lingers' in r&&!r.lingers)||stay&&read.data.ranks.length>1&&(!raise||'lingers' in ranks[0]&&Number((ranks.find(r=>r.rank===base+Number(raise[1])) as {lingers?:{formula:string}}|undefined)?.lingers?.formula)-Number((ranks[0] as {lingers:{formula:string}}).lingers.formula)!==Number(raise[3])))return {refused:'damage that stays'};
  return {unplayed:[...unplayed,...read.unplayed],data:{...read.data,...(rider||critical?{basic:!!system.defense?.save?.basic}:{}),ranks:(moved?.spares?ranks.map(r=>({...r,again:without(r.outcomes,moved.spares!)})):ranks) as SpellArea['ranks'],...(again?{repeats:later?'later' as const:'soon' as const}:{}),...(moved||free?{moves:moved?.moves??free}:{}),on,initial,rounds:Number(length[1])*(length[2]==='minute'?10:1),...(system.duration.sustained?{sustained:true as const}:{}),
-  ...(once?{once}:{}),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(apart?{excludeCaster:true as const}:{}),...(stay?{lingering:/^ ?\w+ creature that end/.test(stay[0])?'end-turn' as const:'start-turn' as const}:{}),...(unless?{unlessImmune:unless}:{}),...(held?{entangles:Number(held[1])}:{}),...(grip?{grips:true as const}:{})}};
+  ...(once?{once}:{}),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(apart||jinx?{excludeCaster:true as const}:{}),...(stay?{lingering:/^ ?\w+ creature that end/.test(stay[0])?'end-turn' as const:'start-turn' as const}:{}),...(unless?{unlessImmune:unless}:{}),...(held?{entangles:Number(held[1])}:{}),...(grip?{grips:true as const}:{})}};
 }
 
 /** An area that stays and asks for no save: a cloud, difficult ground, or

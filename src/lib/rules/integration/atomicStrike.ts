@@ -4,6 +4,8 @@ import {STRIKE_MARK_SPENT,strikeMarkId,strikeTargetMarks} from './strikeTargetMa
 import {hasStoredReaction} from './sustainedGifts';
 import {bombMixDamage} from '../combat/loadedShot';
 import {misfireChange} from './weaponMisfire';
+import {attackMisfortune} from '../combat/attackMisfortune';
+import {jinxedAttackChange,jinxedAttackEvent} from './jinxedAttack';
 import {fakeOutMark} from './attackAid';
 import {activeClassStance,stanceCriticalConditions} from '../../earlyClassFeatures';
 import {swordAndPistolOpening} from './feintAttackEffects';
@@ -323,6 +325,8 @@ import {finishStrikeDamage,type PendingStrikeDamage} from './strikeDamageComplet
 export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strikeContributions';
 export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
 export interface PendingStrikeCheck {
+ /** A misfortune lowered this roll: a failure hurts the attacker (jinxedAttack.ts). */
+ jinxed?:true;
  /** A failure jams the weapon (Risky Reload, Alchemical Shot). */
  misfires?:true;
  /** The hit's free activation was already offered and answered. */
@@ -506,6 +510,7 @@ export function resolvePilotStrike(
  if(afterCast){const c:StateChange={id:instance.id+':after-cast',type:'strike.turn-source-use',entityId:attacker.id,source:afterCast.source,data:{}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  const plan:PendingStrikeCheck={
    ...(mode==='subordinate'&&options.combination?{combination:true}:{}),
+   ...(check.mode==='lower'&&attackMisfortune(attacker)?{jinxed:true as const}:{}),
    ...(options.misfires?{misfires:true as const}:{}),
    attacker,
    target,
@@ -584,6 +589,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(finisherIds.includes(instance.actionId)){const c=finisherSpentChange(instance.id+':finisher-spent',attacker.id,instance.actionId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Retreating Finisher failure: the chosen free Step.
  {const step=planRetreatStep(working,instance.id+':retreat-step',attacker.id,instance.actionId,check.degree,plan.retreatStep,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});if(step){working=applyStrikeChange(working,step,undefined,undefined,geometry);changes.push(step);}}
+ const jinx=plan.jinxed?jinxedAttackChange(instance.id+':jinxed',attacker,rolled.degree,roll):undefined;
+ if(jinx){working=applyStrikeChange(working,jinx,undefined,undefined,geometry);changes.push(jinx);events.push(jinxedAttackEvent(attacker,jinx,instance.rootId));}
  if(!hit&&plan.misfires){const c=misfireChange(instance.id+':misfire',attacker.id,original,roll);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);
   events.push({...event(instance,'check.after',targetId,{kind:'class-feat',label:c.source.name,detail:original.name+' misfires and is jammed.'+(c.data.damage?' The bomb deals '+c.data.damage+' '+c.data.damageType+' damage to '+attacker.name+'.':'')}),id:c.id});}
  if(hit){const mark=fakeOutMark(attacker,targetId,original);if(mark)append('strike.condition',attacker.id,{condition:json(mark)});}
