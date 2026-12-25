@@ -31,7 +31,7 @@ import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
 import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
-import {readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readHitRetaliation,readInterpose,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
+import {readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -376,6 +376,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const struck=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readHitRetaliation(text,melee):undefined;
  const recoil=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readCriticalRecoil(text):undefined;
  const interposes=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readInterpose(text):undefined;
+ const duty=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='passive'&&!actions.length?readGuildDuty(text,published):undefined;
+ const rally=root?.type==='npc'&&!override&&!published.length&&!resources.length&&!rules.length&&!unresolved.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1&&traitIds.every(t=>['auditory','concentrate','emotion','mental'].includes(t))?readRally(text):undefined;
  const contract=bare&&activation==='passive'&&!actions.length&&!published.length?readWeaknessAnswer(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name)):undefined;
  const splits=bare&&activation==='passive'&&!actions.length&&!published.length?readSplit(text):undefined;
  const holyCast=root?.type==='npc'&&!override&&activation==='passive'&&!actions.length&&!resources.length&&!rules.length?readAfterHolyCast(text,published):undefined;
@@ -409,6 +411,12 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   const {unplayed,...data}=interposes;
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'ally'},effects:[{id:d.id+'/interpose',type:'creature.interpose',data}]};
   unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(duty){
+  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/duty',type:'strike.guild-duty',data:{...duty}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(rally){
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:20,kind:'ally'},effects:[{id:d.id+'/rally',type:'creature.rally',data:{...rally}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(contract){
   actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/answer',type:'creature.weakness-answer',data:{...contract}}]});
   unresolved.splice(0,unresolved.length,awaitingVerification);
@@ -671,7 +679,7 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
-const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','creature.split','creature.guard','creature.weakness-answer','creature.interpose','strike.critical-recoil','strike.focused','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','creature.split','creature.guard','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.focused','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 /** A maneuver plays when one of the creature's melee Strikes lists it. */

@@ -45,11 +45,11 @@ export function retaliationStrikeAction(source:string):string{
  return source===DUTIFUL_RETALIATION?DUTIFUL_RETALIATION:'basic:strike';
 }
 /** "Trigger A creature hits or touches the flytrap": it strikes back at whoever
- * just hit it. Spell attacks and touches that are not attacks are not read. */
+ * just hit it, with a Strike or a spell attack. Touches that are not attacks are not read. */
 const hitRetaliation=(a:Combatant)=>a.side==='enemy'?compiledHitRetaliations.get(a.monsterSaveRoot?.parentId??''):undefined;
 function hitRetaliationWeapon(reactor:Combatant,attacker:Combatant,trigger:RuleEvent):WeaponAttack|undefined{
  const rule=hitRetaliation(reactor),last=attacker.lastActionStrike;
- if(!rule||trigger.data.kind==='spell-attack'||last?.hit!==true||last.targetId!==reactor.id||reactor.abilities?.filter(a=>a.name===rule.name&&a.actions==='reaction').length!==1)return;
+ if(!rule||!(trigger.data.kind==='spell-attack'?trigger.data.hit===true&&trigger.targetIds.includes(reactor.id):last?.hit===true&&last.targetId===reactor.id)||reactor.abilities?.filter(a=>a.name===rule.name&&a.actions==='reaction').length!==1)return;
  const own=reactor.weapons.filter(w=>w.name===rule.weapon&&!w.isRanged);
  return own.length===1?own[0]:undefined;
 }
