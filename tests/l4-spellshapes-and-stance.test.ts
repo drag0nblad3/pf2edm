@@ -349,6 +349,42 @@ function makeEncounter(): CombatEncounterData {
     assert.ok(lost > 1);
     assert.equal(done.snapshot.state[0].tempHp, Math.floor(lost / 2));
   }
+  // Cast Down (L6 Cleric): damaging Harm/Heal knocks target Prone; crit failure also applies -10 ft Speed status penalty for 1 minute.
+  {
+    const base = setup('Cleric', 'Cast Down', 'divine', [{ x: 1, y: 2 }]);
+    const caster: Combatant = { ...base.caster, level: 6, feats: [...(base.caster.feats ?? []).filter((f) => f.name !== 'Cast Down'), { ...featFromCompendium('Cast Down'), level: 6 }] };
+    const state = base.state.map((a) => (a.id === caster.id ? caster : a.id === 'wolf-1' ? { ...a, saves: { ...a.saves, fortitude: 5 } } : a));
+    const cast = (spell: string, target: string, roll: number, from = state) => {
+      const option = buildCastOptions(caster).find((o) => o.spell.name === spell && o.usable)!;
+      const request = withSpellshape(compiledEffectSpellRequest('cast-down:' + spell, { actorId: caster.id, optionKey: option.key, rank: 1, actionCost: 2 }, target), 'cast-down');
+      const start = initialCombatantSnapshot(from);
+      const preview = previewCompiledEffectSpell(start, request, base.g);
+      return preview.allowed ? executeCompiledEffectSpell(start, request, 0, base.g, { next: () => roll }) : preview;
+    };
+    // Failure on Harm save -> takes damage and is knocked Prone, no Speed penalty.
+    const failed = cast('Harm', 'wolf-1', 0.35);
+    assert.ok('status' in failed && failed.status === 'completed', JSON.stringify(failed).slice(0, 400));
+    const wolfFail = failed.snapshot.state.find((a) => a.id === 'wolf-1')!;
+    assert.ok(wolfFail.currentHp < 60 && wolfFail.conditions.some((c) => c.name === 'Prone'), 'damaged foe is knocked Prone');
+    assert.ok(!wolfFail.conditions.some((c) => c.conditionSpeedPenaltyFt === -10), 'no Speed penalty on ordinary failure');
+    assert.equal(failed.snapshot.state[0].actionsRemaining, 0, 'Cast Down (1) + Harm (2) = 3 actions');
+    // Critical failure on Harm save -> knocked Prone AND -10 ft Speed penalty for 1 minute (10 rounds).
+    const critFail = cast('Harm', 'wolf-1', 0.02);
+    assert.ok('status' in critFail && critFail.status === 'completed');
+    const wolfCritFail = critFail.snapshot.state.find((a) => a.id === 'wolf-1')!;
+    assert.ok(wolfCritFail.conditions.some((c) => c.name === 'Prone'), 'crit fail knocks Prone');
+    const speedPen = wolfCritFail.conditions.find((c) => c.conditionSpeedPenaltyFt === -10);
+    assert.ok(speedPen && speedPen.durationRounds === 10 && speedPen.expiresAt === 'start', 'crit fail applies 1-minute -10 ft Speed penalty');
+    // Critical success on Harm save -> 0 damage -> NOT knocked Prone.
+    const critSave = cast('Harm', 'wolf-1', 0.99);
+    assert.ok('status' in critSave && critSave.status === 'completed');
+    const wolfCritSave = critSave.snapshot.state.find((a) => a.id === 'wolf-1')!;
+    assert.equal(wolfCritSave.currentHp, 60);
+    assert.ok(!wolfCritSave.conditions.some((c) => c.name === 'Prone'), 'zero damage does not knock Prone');
+    // Reject Heal on a living ally (healing, not damaging) and reject without feat.
+    assert.ok(!('status' in cast('Heal', base.friends[0].id, 0.4)), 'Cast Down requires damaging Heal or Harm');
+    assert.ok(!('status' in cast('Harm', 'wolf-1', 0.35, state.map((a) => (a.id === caster.id ? { ...a, feats: [] } : a)))), 'the feat is required');
+  }
 }
 
-console.log("L4 spellshapes (Elemental Defense, Vampiric Spell) and Channeler's Stance passed.");
+console.log("L4-L6 spellshapes (Elemental Defense, Vampiric Spell, Cast Down) and Channeler's Stance passed.");

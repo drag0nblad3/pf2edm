@@ -1,3 +1,4 @@
+import type {NumericModifier} from '../resolution/modifiers';
 import {releaseContainment,type ContainmentGeometry} from './internalContainment';
 import {resolveCombatSkillCheck} from '../combat/statistics';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
@@ -96,9 +97,9 @@ function escapeCreature(condition:ConditionInstance,state:readonly Combatant[]){
  if(condition.environmentalRestraint||condition.name==='Impaled'||condition.spellDC&&!condition.combatGrabHold&&!condition.holdingReachFt)return;
  return state.find(c=>c.id===condition.sourceId&&!c.defeated);
 }
-export function escapeRolledStatistic(actor:Combatant,condition:ConditionInstance,state:readonly Combatant[],skill:'athletics'|'acrobatics'){
+export function escapeRolledStatistic(actor:Combatant,condition:ConditionInstance,state:readonly Combatant[],skill:'athletics'|'acrobatics',bonus:readonly NumericModifier[]=[]){
  const target=escapeCreature(condition,state);
- const extra=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},
+ const extra=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...bonus,
   ...(target?[...cooperationModifiers(actor,target.id,'escape',skill),...recallSubjectCheckModifiers(actor,target.id),...targetScopedRollModifiers(actor,'skill',target.id)]:[])];
  const map=escapeMapPenalty(actor,skill,actor.attacksThisTurn,computeMAP(actor.attacksThisTurn,[]));
  return {skill,map,total:resolveCombatSkillCheck(actor,skill,extra,'escape','escape',target?{traits:target.traits}:undefined).total+map};
