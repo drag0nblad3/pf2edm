@@ -1,3 +1,4 @@
+import {crackShotPrecision} from '../combat/loadedShot';
 import {ownedStrikeDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../imports/ownedStrikeRules';
 import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
@@ -219,7 +220,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += options.bonusPrecisionDice;
       precisionDmg += formula(`${options.bonusPrecisionDice}d6`).total;
     }
-    precisionDmg+=backstabberPrecision(attacker,weapon,isOffGuard);
+    const crackShot=crackShotPrecision(attacker,weapon,isOffGuard);
+    precisionDmg+=(crackShot?.amount??0)+(crackShot?.replacesBackstabber?0:backstabberPrecision(attacker,weapon,isOffGuard));
     const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
     if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){

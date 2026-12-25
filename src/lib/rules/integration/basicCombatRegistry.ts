@@ -60,7 +60,7 @@ import { runningReloadDefinition } from './runningReload';
 import { partingShotDefinition } from './partingShot';
 import { maneuverFlurryDefinition } from './maneuverFlurry';
 import { moveActivityDefinitions } from './moveActivities';
-import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
+import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition,riskyReloadDefinition,alchemicalShotDefinition } from './quickDraw';
 import { desperatePrayerDefinition } from './desperatePrayer';
 import { evenTheOddsDefinition } from './evenTheOdds';
 import { bespellStrikesDefinitions } from './bespellStrikes';
@@ -294,6 +294,8 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(flingMagicDefinition);
  registry.registerAction(drinkChaliceDefinition);
  registry.registerAction(quickDrawDefinition);
+ registry.registerAction(riskyReloadDefinition);
+ registry.registerAction(alchemicalShotDefinition);
  registry.registerAction(quickShotDefinition);
  registry.registerAction(brandishingDrawDefinition);
  registry.registerAction(desperatePrayerDefinition);

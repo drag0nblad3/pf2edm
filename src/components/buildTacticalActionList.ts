@@ -1,3 +1,4 @@
+import {ALCHEMICAL_SHOT,RISKY_RELOAD} from '../lib/rules/combat/loadedShot';
 import React from 'react';
 import { Combatant } from '../types/pf2e';
 import { CastOption, buildCastOptions } from '../lib/spellcasting';
@@ -20,6 +21,7 @@ const OWN_CONTROL = new Set<string | undefined>([
   'feats:6CE1nVGxt192AUGk', // Scout's Charge
   'feats:E25gWBCsDm3DbJdO', // Brandishing Draw (Strike tab)
   'feats:meQJfsKVar9tm6c9', // Running Reload (Strike tab)
+  RISKY_RELOAD, ALCHEMICAL_SHOT, // Strike tab
   'feats:nA1yG3NJFK6pFE0a', // Tap into Blood (Tactics tab)
   'feats:bCizH4ByTwbLcYA1', // One for All (Tactics tab)
 ]);

@@ -15,6 +15,8 @@ import {SCARS_OF_STEEL,scarsOfSteelEligible,scarsOfSteelPayment} from './scarsOf
 import {isPublishedReaction,mayHavePublishedReaction,publishedReactionActions,publishedReactionChanges} from './publishedReactions';
 import {L4_DEFENSIVE_REACTION_ACTIONS,l4DamageReactionResistance,l4DefensiveReactionPayment,useEmergencyTarge,useFarabellusFlip,useHitTheDirt} from './l4DefensiveReactions';
 import {DEFLECT_PROJECTILE,deflectProjectileEligible,deflectProjectilePayment} from './deflectProjectile';
+import {INSTANT_BACKUP,MISFIRE_WINDOW,misfireChoices,backupChange} from './weaponMisfire';
+import {ATTACK_AID_WINDOW,FAKE_OUT,attackAidChoices,settleAttackAid} from './attackAid';
 import {EXPLOIT_BLUNDER,EXPLOIT_BLUNDER_WINDOW,exploitBlunderCandidates,exploitBlunderChange} from './exploitBlunder';
 import {YOURE_NEXT,YOURE_NEXT_WINDOW,youreNextCandidates,youreNextChange} from './youreNext';
 import {RAPID_RESPONSE,RAPID_RESPONSE_WINDOW,rapidResponseCandidates,rapidResponseChange} from './rapidResponse';
@@ -69,6 +71,8 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(trigger.data.window===YOURE_NEXT_WINDOW)return youreNextCandidates(state,trigger,geometry.tileMap);
  if(trigger.data.window===RAPID_RESPONSE_WINDOW)return rapidResponseCandidates(state,trigger,geometry);
  if(trigger.data.window===CLEVER_GAMBIT_WINDOW)return cleverGambitCandidates(state,trigger,geometry);
+ if(trigger.data.window===MISFIRE_WINDOW)return misfireChoices(state,trigger,geometry);
+ if(trigger.data.window===ATTACK_AID_WINDOW)return attackAidChoices(state,trigger);
  if(trigger.data.window===EXPLOIT_BLUNDER_WINDOW)return exploitBlunderCandidates(state,trigger,geometry);
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
  if(trigger.data.window==='redirect')return [...guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry),...speakerPrivilegeCandidates(state,trigger)];
@@ -211,6 +215,12 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId===CHAMPION_REACTION){
   if(!random)throw Error('Missing champion reaction RNG');
   return {status:'finished',changes:[championReactionChange(state,choice,trigger,geometry,random)],events:[],trace:[]};
+ }
+ if(choice.actionId===INSTANT_BACKUP)return {status:'finished',changes:[backupChange(choice,trigger)],events:[],trace:[]};
+ if(choice.actionId===FAKE_OUT){
+  if(!random)throw Error('Missing Aid RNG');
+  const aid=settleAttackAid(state,choice,trigger,random);
+  return {status:'finished',changes:[aid.change],events:[aid.event],trace:[]};
  }
  if(choice.actionId===EXPLOIT_BLUNDER)return {status:'finished',changes:[exploitBlunderChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===LEGACY_INTERCEPT_ATTACK)return {status:'finished',changes:[interceptChange(choice,trigger)],events:[],trace:[]};

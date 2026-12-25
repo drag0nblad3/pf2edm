@@ -565,7 +565,7 @@ export function initializeEncounterWithExploration(
 
   combatants=applyAfterYou(combatants,mobileParty.filter(pc=>afterYouIds.includes(pc.id)).map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
-  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs,mobileParty,initiativeActions).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
   combatants=applyHappenedBefore(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applyFavoredPrey(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);

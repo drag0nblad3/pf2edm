@@ -1,6 +1,7 @@
 import {publishedRangedTrip,ownedModularWeapon,modularPhysicalDamageTypes} from '../lib/weaponEquipmentFacts';
 import {ArchetypeStrikeControls} from './ArchetypeStrikeControls';
 import {StrikeEquipmentControls,StrikeShieldControls} from './StrikeEquipmentControls';
+import {GunGambleControls} from './GunGambleControls';
 import {ThoughtfulReloadActions} from './ThoughtfulReloadActions';
 import {innovationWeaponDieStep} from '../lib/rules/integration/inventorInnovation';
 import {resolveWeaponDice} from '../lib/rules/resolution/weaponDamage';
@@ -67,7 +68,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                             {activeCombatant.weapons.filter(w=>!w.requiresBeastkinHybrid||activeCombatant.beastkinForm==='hybrid').filter(w=>!w.onlyForAction).filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).filter(w=>!w.requiresStance||activeClassStance(activeCombatant)===w.requiresStance).map((w) => {
                               const lethality = nonlethalStrikes!==strikeLethality(w,undefined,activeCombatant).nonlethal?{nonlethal:nonlethalStrikes}:undefined;
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round),nonlethal:lethality?.nonlethal});
-                              const needsReload = w.reload > 0 && w.loaded === false;
+                              const needsReload = w.reload > 0 && w.loaded === false && !w.jammed;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const grip=activeCombatant.heldWeaponHands?.[w.id],gripTraits=weaponGripTraits(w);
                               const freeGripPreview=grip===1&&twistingTreeRegripOwner(activeCombatant)&&twistingTreeGrip(activeCombatant,w)===1?previewBasicAction(combatantSnapshot,equipmentRequest('preview:free-grip:'+w.id,activeCombatant.id,TWISTING_TREE_REGRIP,{kind:'weapon',weaponId:w.id}),boardStrikeGeometry()):undefined;
@@ -88,12 +89,12 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                   <button
                                     type="button"
                                     {...wLp}
-                                    disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload||!ready||!!stanceStrikeProblem(activeCombatant,w)}
+                                    disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload||w.jammed||!ready||!!stanceStrikeProblem(activeCombatant,w)}
                                     onClick={() => selectedTarget && executeStrike(activeCombatant, selectedTarget, w, lethality)}
                                     className="flex-1 text-left px-2.5 py-2 min-h-[44px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between gap-2 cursor-pointer"
                                   >
                                     <div className="min-w-0">
-                                      <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆) {!held?' · Stowed':!ready?' · Needs free hand':''}</div>
+                                      <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆) {w.jammed?' · Misfired':!held?' · Stowed':!ready?' · Needs free hand':''}</div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
                                         {displayedDice.count}d{displayedDice.faces}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
@@ -155,6 +156,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                     const preview=request?previewBasicAction(combatantSnapshot,request,g):undefined;
                                     return <button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!request||!canPay(activeCombatant,1)||preview?.route!=='resolver'||!preview.result.allowed} onClick={()=>request&&dispatchBoardTransaction({...request,id:'board:clear-path:'+(++pilotSequence.current)},boardStrikeGeometry())}>Clear a Path (1◆)</button>;
                                   })()}
+                                  <GunGambleControls context={context} weapon={w}/>
                                   {needsReload&&<ThoughtfulReloadActions context={context} weapon={w}/>}
                                   {needsReload && (
                                     <button

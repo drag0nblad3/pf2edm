@@ -541,7 +541,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(ownsNonCoreMartialFeat(r.actor, 'ostentatiousReload'), 'Ostentatious Reload is not acquired');
       const pistols = r.actor.weapons.filter((w) => w.group === 'firearm' && (w.attackHands ?? w.handsRequired ?? 1) === 1 && (r.actor.heldWeaponHands?.[w.id] ?? 0) > 0);
       need(pistols.length === 2, 'Wield two one-handed firearms');
-      const empty = pistols.filter((w) => w.loaded === false && w.reload > 0);
+      const empty = pistols.filter((w) => w.loaded === false && w.reload > 0 && !w.jammed);
       need(empty.length, 'Both firearms are loaded');
       const dc = levelBasedDC(r.actor.level) - 2, natural = r.roll(20), total = natural + getEffectiveSkill(r.actor, 'performance'), degree = evaluateCheckDegree(natural, total, dc);
       r.note({ detail: `Performance ${total} vs DC ${dc}`, degree });

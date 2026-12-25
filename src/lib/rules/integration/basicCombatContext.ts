@@ -62,7 +62,7 @@ import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, DEFENSIVE_ADVANCE } from 
 import {RUNNING_RELOAD} from './runningReload';
 import {PARTING_SHOT} from './partingShot';
 import {moveActivity} from './moveActivities';
-import {QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW} from './quickDraw';
+import {BRANDISHING_DRAW,interactStrikeIds} from './quickDraw';
 import {RELOADING_STRIKE} from './reloadingStrike';
 import {SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, CAPTIVATING_CHARM, CRASH_AGAINST_ME, exemplarSparkIssue} from './exemplarSpark';
 import {LIGHTNING_SWAP, equipmentActionIds} from './equipmentActions';
@@ -319,7 +319,9 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(r.choices?.mode==='step'||r.choices?.mode==='stride')facts['activity.mode']=r.choices.mode;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if((d.id===QUICK_DRAW||d.id===QUICK_SHOT||d.id===BRANDISHING_DRAW||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if((interactStrikeIds.includes(d.id)||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if(interactStrikeIds.includes(d.id)&&typeof r.choices?.bombId==='string')facts['activity.bombId']=r.choices.bombId;
+    if(interactStrikeIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='flourish')){facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;facts['trait.inEncounter']=true;}
     if(d.id===BRANDISHING_DRAW&&typeof r.choices?.finisher==='string')facts['activity.finisher']=r.choices.finisher;
     if(d.id===BRANDISHING_DRAW&&r.choices?.finisher===RETREATING_FINISHER&&retreatStepChoice(r.choices.retreatStep))facts['activity.retreatStep']=r.choices.retreatStep;
     if(d.id===RELOADING_STRIKE&&typeof r.choices?.reloadId==='string')facts['activity.reloadId']=r.choices.reloadId;

@@ -93,6 +93,9 @@ export type ConditionName =
   | 'Assisting Shot'
   | 'Banner Twirl' | 'Channeled Protection'
   | 'Guiding Shot'
+  | 'Cover Fire'
+  | 'Crossbow Crack Shot'
+  | 'Fake Out'
   | 'Set-Up Strike'
   | "Slayer's Strike"
   | 'Distracting Pratfall'

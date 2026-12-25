@@ -1,4 +1,5 @@
-import type {Combatant,CombatEncounterData,GridTile,MapLightSource} from '../../../types/pf2e';
+import {INITIATIVE_DEEDS,initiativeDeedOptions} from './gunslingerInitiativeDeeds';
+import type {WeaponAttack,Combatant,CombatEncounterData,GridTile,MapLightSource} from '../../../types/pf2e';
 import {designateRangerPrey} from '../../playerRules';
 import {FAVORED_PREY_OPTIONS} from '../../favoredPreyOptions';
 import {getTargetVisibilityState} from '../combat/visibility';
@@ -7,7 +8,7 @@ import {getTargetVisibilityState} from '../combat/visibility';
  * player chooses them in the start-of-combat prompt; the choices are recorded
  * in the encounter-start evidence as sorted "key:characterId" entries and
  * replayed with the seed. Add a new initiative trigger as a profile here. */
-type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null}[];daily?:{classFeatureDailyUses?:readonly string[]}};
+type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null}[];weapons?:readonly WeaponAttack[];daily?:{classFeatureDailyUses?:readonly string[]}};
 export interface InitiativeFreeActionProfile {
  key:string;
  label:string;
@@ -19,6 +20,9 @@ export interface InitiativeFreeActionProfile {
  /** Targeted actions designate one enemy the player picks (by authored enemy
   * index); the entry is then "key:characterId@index". */
  target?:(pc:SheetLike,enemyTraits:readonly string[])=>boolean;
+ /** Actions with a choice of their own (which weapon to draw): the entry is
+  * then "key:characterId@optionId". */
+ options?:(pc:SheetLike)=>readonly {id:string;label:string}[];
 }
 const ownsFeat=(pc:SheetLike,name:string,level:number,classes?:readonly string[])=>pc.level>=level&&
  (!classes||classes.includes(pc.className?.trim().toLowerCase()??''))&&
@@ -45,6 +49,9 @@ const HAPPENED_BEFORE_SOURCE='feats:A2X3EBf8s5XSCYG0';
  * recorded on the feat), Hunt Prey as a free action designating it. */
 export const FAVORED_PREY='favored-prey';
 const favoredPreyTraits=(pc:SheetLike)=>{const extra=pc.feats?.find(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='favored prey')?.extra;return extra&&Object.hasOwn(FAVORED_PREY_OPTIONS,extra)?FAVORED_PREY_OPTIONS[extra]:undefined;};
+/** Exploration activities whose initiative roll is Stealth. */
+const STEALTH_ACTIVITIES:ReadonlySet<string>=new Set(['Avoid Notice','Follow the Expert']);
+const deedOwner=(pc:SheetLike)=>({...pc,side:'pc' as const}) as unknown as Parameters<typeof initiativeDeedOptions>[0];
 export const INITIATIVE_FREE_ACTIONS:readonly InitiativeFreeActionProfile[]=[
  {key:FAVORED_PREY,label:'Favored Prey',owns:pc=>ownsFeat(pc,'favored prey',4,['ranger'])&&!!favoredPreyTraits(pc),
   target:(pc,traits)=>!!favoredPreyTraits(pc)?.some(t=>traits.some(x=>x.trim().toLowerCase()===t)),
@@ -59,6 +66,9 @@ export const INITIATIVE_FREE_ACTIONS:readonly InitiativeFreeActionProfile[]=[
   summary:()=>'Once per day, as a reaction: +4 circumstance bonus to your initiative, and quickened for 1 round (Recall Knowledge or Step only).'},
  {key:SCOUTS_WARNING,label:"Scout's Warning",owns:pc=>ownsFeat(pc,"scout's warning",4)&&scoutsWarningStatistic(pc),
   summary:pc=>'Allies gain a +'+(pc.explorationActivity==='Scout'?2:1)+' circumstance bonus to initiative.'},
+ ...INITIATIVE_DEEDS.map((deed):InitiativeFreeActionProfile=>({key:deed.key,label:deed.label,summary:()=>deed.summary,
+  options:pc=>initiativeDeedOptions(deedOwner(pc),deed),
+  owns:pc=>(!deed.stealth||STEALTH_ACTIVITIES.has(pc.explorationActivity??''))&&initiativeDeedOptions(deedOwner(pc),deed).length>0})),
 ];
 /** The warning needs a Perception, Stealth or Survival initiative roll. */
 function scoutsWarningStatistic(pc:SheetLike){
@@ -87,6 +97,14 @@ export function applyFavoredPrey(combatants:Combatant[],party:readonly SheetLike
   logs.push({actorName:ranger.name,summary:'Favored Prey',detail:'Hunt Prey (free): '+prey.name+'.'});
  }
  return next;
+}
+/** The option (a weapon to draw) this character's owned action was given, if any. */
+export function chosenInitiativeOption(entries:readonly string[]|undefined,pc:SheetLike):{key:string;option:string}|undefined{
+ for(const {key,options,owns} of INITIATIVE_FREE_ACTIONS){
+  if(!options)continue;
+  const prefix=key+':'+pc.id+'@',entry=entries?.find(e=>e.startsWith(prefix));
+  if(entry&&owns(pc))return {key,option:entry.slice(prefix.length)};
+ }
 }
 export function initiativeActionsFor(party:readonly SheetLike[]):{pc:SheetLike;profile:InitiativeFreeActionProfile}[]{
  return party.flatMap(pc=>INITIATIVE_FREE_ACTIONS.filter(p=>p.owns(pc)).map(profile=>({pc,profile})));

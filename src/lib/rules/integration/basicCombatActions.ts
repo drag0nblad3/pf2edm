@@ -206,6 +206,10 @@ export function brandishingDrawRequest(id:string,actorId:string,targetId:string,
  return {id,actorId,actionId:BRANDISHING_DRAW,targetIds:[targetId],choices:{weaponId,...(finisher?{finisher}:{}),...(retreatStep?{retreatStep}:{})}};
 }
 
+/** Risky Reload and Alchemical Shot: an Interact on the gun, then its Strike. */
+export function gunGambleRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,bombId?:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(bombId?{bombId}:{})}};
+}
 export function quickShotRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:QUICK_SHOT,targetIds:[targetId],choices:{weaponId}};
 }
