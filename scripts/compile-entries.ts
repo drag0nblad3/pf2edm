@@ -33,6 +33,7 @@ import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuver
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
 import {readDeathBlast} from './entry-death-blast';
+import {readTraditionBite,readTraditionBreath} from './entry-tradition-breath';
 import {readPounce,readWoundSpray,readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readTrail,readAttachedYoung,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
@@ -356,15 +357,18 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:reading.activation==='free'?'free-action':'reaction',actionId:actions[0].id,predicate:t.predicate}));
  const effects=reading?reading.effects:!flight&&onlyToggle&&!parsedEffects?.some(states)?undefined:falling?.effects??parsedEffects;
  // An activity whose whole text is one save against its area or target.
- const activity=root?.type==='npc'&&activation==='action'&&actions.length&&!override?.worn&&!unresolved.length?readSaveActivity(withGlossary(d,texts),root,override?.flavor).mechanics:undefined;
+ const headed=root?.type==='npc'&&activation==='action'&&actions.length&&!override?readTraditionBreath(d):undefined;
+ const activity=headed?readSaveActivity(headed.item,root,[]).mechanics:root?.type==='npc'&&activation==='action'&&actions.length&&!override?.worn&&!unresolved.length?readSaveActivity(withGlossary(d,texts),root,override?.flavor).mechanics:undefined;
  // A passive aura that calls for a save when a creature meets it.
  const met=root?.type==='npc'&&activation==='passive'&&!override?.worn&&!actions.length&&!resources.length&&!rules.length?readSaveAura(withGlossary(d,texts),root,override?.flavor,override?.unplayed):undefined;
  const aura=met&&'mechanics' in met?met:undefined;
  // What its death does to whoever stands around it.
  const demise=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length?readDeathBlast(withGlossary(d,texts),root):undefined;
  // What a stat block's passive ability always does to its Strikes or saves.
- const constant=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length?
-  parseCreaturePassive(text,root.name,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published) as Pick<RuleElement,'type'|'data'|'predicate'>[]|undefined:undefined;
+ const bite=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length?readTraditionBite(d,root) as Pick<RuleElement,'type'|'data'|'predicate'>[]|undefined:undefined;
+ const constant=bite??(root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length?
+  parseCreaturePassive(text,root.name,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published) as Pick<RuleElement,'type'|'data'|'predicate'>[]|undefined:undefined);
+ if(bite)rules.splice(0);
  // Several of the creature's own Strikes in one activity, or what its critical hits recharge.
  const bare=root?.type==='npc'&&!override&&!traitIds.length&&JSON.stringify(unresolved)===JSON.stringify(pair)&&!resources.length&&!rules.length;
  // "Frequency once per turn" on a one-action ability.
@@ -463,8 +467,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
  }else if(activity){
   // Cost and traits are the action's own.
-  const {actions:_cost,traits:_traits,magical:_magical,...data}=activity;
-  actions[0]={...actions[0],automation:'automated',target:data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/save',type:'save.activity',data:data as unknown as EffectDefinition['data']}]};
+  const {actions:_cost,traits:_traits,magical:_magical,...own}=activity,data=headed?{...own,gains:headed.gains}:own;
+  if(headed)unresolved.splice(0,unresolved.length,...headed.unplayed.map(c=>notPlayed+c));
+  actions[0]={...actions[0],...(headed?{traits:{action:headed.gains.map(id=>({id}))}}:{}),automation:'automated',target:data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/save',type:'save.activity',data:data as unknown as EffectDefinition['data']}]};
   unresolved.push(awaitingVerification);
  }else if(effects&&(!trained||effects[0].data.target==='wearer')){
   actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='wearer')?{min:1,max:1,kind:'wearer'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:['item.coating','item.utility','item.treatment'].includes(effects[0].type)?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
@@ -472,7 +477,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   unresolved.splice(0,unresolved.length,awaitingVerification,...[...used?.unplayed??[],...disease?.unplayed??[],...(later?[plain(later[0].replace(linkOnly,''))]:[])].map(c=>notPlayed+c));
  }else if(constant){
   rules.push(...constant.map((p,i)=>({id:d.id+'/constant:'+i,source,...p})));
-  unresolved.splice(0,unresolved.length,awaitingVerification);
+  unresolved.splice(0,unresolved.length,awaitingVerification,...(bite?[notPlayed+'The other traditions of its head.']:[]));
  }else if(text||later)unresolved.push([text,later?plain(later[0]):''].filter(Boolean).join(' '));
  // Worn items and shields do one more thing: what their owner activates. The
  // text above stays listed, because only the uses read here are played.
