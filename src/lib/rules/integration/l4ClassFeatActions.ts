@@ -1056,42 +1056,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     },
   },
   // Submission Hold (L8 Wrestler, 1 action): Athletics vs Fort DC on Grabbed/Restrained foe to Grapple + Enfeebled.
-  'feats:ZXaDS4OJvsQYvhBZ': {
-    run(r) {
-      const target = targetOf(r);
-      owned(r);
-      const held = (k: { name: string; sourceId?: string }) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id;
-      need(target.side !== r.actor.side && target.conditions.some(held), `${target.name} must be Grabbed or Restrained by you`);
-      const map = -5 * Math.min(2, r.actor.attacksThisTurn ?? 0);
-      const extraMods = map ? [{ source: 'map', type: 'untyped' as const, value: map }] : [];
-      const natural = r.roll(20);
-      const total = natural + resolveTargetedCombatSkillCheck(r.actor, 'athletics', target, 'submission-hold', extraMods).total;
-      const dc = 10 + getEffectiveSave(target, 'fortitude');
-      const degree = evaluateCheckDegree(natural, total, dc);
-      let next = patch(r.state, r.actor.id, (c) => ({ ...c, attacksThisTurn: (c.attacksThisTurn ?? 0) + 1 }));
-      const stripHold = (c: Combatant) => settleCombatConditionList(c, c.conditions.filter((k) => !held(k)));
-      if (degree === 'criticalSuccess') {
-        next = patch(next, target.id, stripHold);
-        next = settleCombatConditionGrants(next, target.id, [
-          { name: 'Restrained', sourceId: r.actor.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id },
-          { name: 'Enfeebled', value: 2, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: target.id },
-          { name: 'Enfeebled', value: 1, sourceId: r.actor.id, applicationId: r.spec.id + ':min', durationRounds: 10, expiresAt: 'end', expiresOnId: target.id },
-        ]);
-        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is Restrained and Enfeebled 2 (Enfeebled 1 for 1 minute)`, degree, targetId: target.id });
-      } else if (degree === 'success') {
-        next = patch(next, target.id, stripHold);
-        next = settleCombatConditionGrants(next, target.id, [
-          { name: 'Grabbed', sourceId: r.actor.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id },
-          { name: 'Enfeebled', value: 1, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: target.id },
-        ]);
-        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is Grabbed and Enfeebled 1`, degree, targetId: target.id });
-      } else {
-        next = patch(next, target.id, stripHold);
-        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: hold on ${target.name} ends`, degree, targetId: target.id });
-      }
-      return next;
-    },
-  },
+  'feats:ZXaDS4OJvsQYvhBZ': { run: (r) => grappleHoldRider(r, 'Enfeebled', 'submission-hold') },
   // Drifting Pollen (L8 Wood Kineticist stance, 1 action): creatures in 10-ft kinetic aura roll Fort save vs Class DC or become Sickened + Dazzled.
   'feats:7W5oubPLcxHJdcHX': {
     run(r) {
@@ -1189,7 +1154,89 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       ]);
     },
   },
+  // Spinebreaker (L10 Wrestler, 1 action): Athletics vs Fort DC on Grabbed/Restrained foe to Grapple + Clumsy.
+  'feats:gxzTEt37M0z1WY1M': { run: (r) => grappleHoldRider(r, 'Clumsy', 'spinebreaker') },
+  // Warden's Boon (L8 Ranger, 1 action): grant Hunt Prey + Hunter's Edge to an ally until end of their next turn.
+  'feats:oHra9QanDFpAZ4hh': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const prey = r.actor.huntedPreyId ? r.state.find((c) => c.id === r.actor.huntedPreyId && !c.defeated) : undefined;
+      need(prey, 'You must have an active hunted prey');
+      need(target.id !== r.actor.id && !lineBlocked(r), 'Choose an ally in line of effect');
+      r.note({ detail: `${target.name} gains Hunt Prey (${prey!.name})${r.actor.rangerEdge ? ` and ${r.actor.rangerEdge} edge` : ''} until end of next turn`, targetId: target.id });
+      return patch(
+        patch(r.state, target.id, (c) => ({ ...c, huntedPreyId: prey!.id, ...(r.actor.rangerEdge ? { rangerEdge: r.actor.rangerEdge } : {}) })),
+        r.actor.id,
+        (c) => mark(c, r.spec.id, target.id, 'boon', turns(target.id, 'end', 1)),
+      );
+    },
+  },
+  // Cursed Effigy (L8 Thaumaturge, 1 action): after a physical Strike hits your Exploit Vulnerability target, it takes -2 status to saves.
+  'feats:kPjBGlHMvBqFXNq2': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      need(r.actor.exploitedVulnerability?.targetId === target.id, `${target.name} must be the target of your Exploit Vulnerability`);
+      const weapon = followUp(r, target);
+      need(weapon && ['bludgeoning', 'piercing', 'slashing'].includes(weapon.damageType.trim().toLowerCase()), 'The Strike must have dealt physical damage');
+      r.note({ detail: `${target.name} takes a -2 status penalty to saving throws while Exploited`, targetId: target.id });
+      return timed(r, r.state, target.id, [{ kind: 'modifier', selectors: ['fortitude', 'reflex', 'will'], type: 'status', value: -2 }], 10);
+    },
+  },
+  // Share Weakness (L10 Thaumaturge, 1 action): share mortal weakness with an adjacent ally; reusing replaces previous recipient.
+  'feats:a2VAaXMzlQqALJeH': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const exploit = r.actor.exploitedVulnerability;
+      need(exploit?.mode === 'mortal', 'Share Weakness requires an active mortal weakness from Exploit Vulnerability');
+      need(target.id !== r.actor.id && creatureDistanceFt(r.actor, target) <= 5 && !lineBlocked(r), 'Choose an adjacent ally');
+      const prev = exclusiveScopedEffect(r.actor.sourceScopedEffects ?? [], r.actor.id, r.spec.id);
+      let next = prev && prev.targetId !== target.id ? patch(r.state, prev.targetId, (c) => ({ ...c, exploitedVulnerability: undefined })) : [...r.state];
+      next = patch(next, target.id, (c) => ({ ...c, exploitedVulnerability: { ...exploit! } }));
+      next = patch(next, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, r.spec.id, { targetId: target.id, option: 'shared', duration: { kind: 'encounter', encounterId: r.g.encounter.id } }) }));
+      r.note({ detail: `${target.name} shares your mortal weakness (${exploit!.type} ${exploit!.amount})`, targetId: target.id });
+      return next;
+    },
+  },
 });
+
+/** Shared Wrestler grapple-rider helper for Submission Hold (Enfeebled) and Spinebreaker (Clumsy). */
+function grappleHoldRider(r: Run, condition: 'Enfeebled' | 'Clumsy', kind: string): Combatant[] {
+  const target = targetOf(r);
+  owned(r);
+  const held = (k: { name: string; sourceId?: string }) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id;
+  need(target.side !== r.actor.side && target.conditions.some(held), `${target.name} must be Grabbed or Restrained by you`);
+  const map = -5 * Math.min(2, r.actor.attacksThisTurn ?? 0);
+  const extraMods = map ? [{ source: 'map', type: 'untyped' as const, value: map }] : [];
+  const natural = r.roll(20);
+  const total = natural + resolveTargetedCombatSkillCheck(r.actor, 'athletics', target, kind, extraMods).total;
+  const dc = 10 + getEffectiveSave(target, 'fortitude');
+  const degree = evaluateCheckDegree(natural, total, dc);
+  let next = patch(r.state, r.actor.id, (c) => ({ ...c, attacksThisTurn: (c.attacksThisTurn ?? 0) + 1 }));
+  const stripHold = (c: Combatant) => settleCombatConditionList(c, c.conditions.filter((k) => !held(k)));
+  if (degree === 'criticalSuccess') {
+    next = patch(next, target.id, stripHold);
+    next = settleCombatConditionGrants(next, target.id, [
+      { name: 'Restrained', sourceId: r.actor.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id },
+      { name: condition, value: 2, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: target.id },
+      { name: condition, value: 1, sourceId: r.actor.id, applicationId: r.spec.id + ':min', durationRounds: 10, expiresAt: 'end', expiresOnId: target.id },
+    ]);
+    r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is Restrained and ${condition} 2 (${condition} 1 for 1 minute)`, degree, targetId: target.id });
+  } else if (degree === 'success') {
+    next = patch(next, target.id, stripHold);
+    next = settleCombatConditionGrants(next, target.id, [
+      { name: 'Grabbed', sourceId: r.actor.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id },
+      { name: condition, value: 1, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: target.id },
+    ]);
+    r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is Grabbed and ${condition} 1`, degree, targetId: target.id });
+  } else {
+    next = patch(next, target.id, stripHold);
+    r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: hold on ${target.name} ends`, degree, targetId: target.id });
+  }
+  return next;
+}
 
 /** Ownership of a feat known only by its published id. */
 const owned = (r: Run, ...categories: string[]) => need(ownsPublishedFeat(r.actor, r.spec.id, ['Class', 'Archetype', ...categories]), `${r.spec.name} is not acquired`);
@@ -1223,7 +1270,7 @@ function recite(r: Run, skill: SkillKey, from: number): Combatant[] {
   return timed(r, marked, r.actor.id, [{ kind: 'modifier', selectors: [skill], type: 'status', value }], 1);
 }
 /** Actions that read the Strike before them; their receipt keeps it. */
-const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq']);
+const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq', 'feats:kPjBGlHMvBqFXNq2']);
 /** The weapon of your last action, when that was a Strike that hit this creature. */
 function followUp(r: Run, target: Combatant) {
   need(r.lastStrike?.hit && r.lastStrike.targetId === target.id, 'Your last action must be a Strike that hit this creature');

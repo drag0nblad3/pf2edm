@@ -106,5 +106,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:7W5oubPLcxHJdcHX', name: 'Drifting Pollen', target: 'self', traits: ['impulse', 'kineticist', 'plant', 'primal', 'stance', 'wood'] },
   { id: 'feats:pHBHQaqI77pYtaCU', name: 'Sanguivolent Roots', target: 'self', traits: ['impulse', 'kineticist', 'overflow', 'plant', 'primal', 'wood'], cost: 3 },
   { id: 'feats:xtXWw3cUnVB25XSV', name: 'Sanctify Armament', target: 'creature', ally: true, self: true, traits: ['cleric', 'divine'] },
+  { id: 'feats:gxzTEt37M0z1WY1M', name: 'Spinebreaker', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:oHra9QanDFpAZ4hh', name: "Warden's Boon", target: 'creature', ally: true, traits: ['ranger'] },
+  { id: 'feats:kPjBGlHMvBqFXNq2', name: 'Cursed Effigy', target: 'creature', traits: ['curse', 'esoterica', 'thaumaturge'] },
+  { id: 'feats:a2VAaXMzlQqALJeH', name: 'Share Weakness', target: 'creature', ally: true, traits: ['esoterica', 'manipulate', 'thaumaturge'] },
 ];
 export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;
