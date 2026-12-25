@@ -1,3 +1,4 @@
+import { RAVEL_OF_THORNS, growStanceTerrain } from './auraStanceTerrain';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, Json, RuleEvent, RuleIssue, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
@@ -613,6 +614,13 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(acquiredClassFeat(r.actor, 'kineticist', 'thermal nimbus', 4), 'Thermal Nimbus is not acquired');
       need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
       return markThermalNimbus(enterFeatStance(r), r.actor.id, r.mode as 'fire' | 'cold');
+    },
+  },
+  [RAVEL_OF_THORNS]: {
+    run(r) {
+      need(acquiredClassFeat(r.actor, 'kineticist', 'ravel of thorns', 4), 'Ravel of Thorns is not acquired');
+      need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
+      return growStanceTerrain(enterFeatStance(r), r.actor.id, r.g.encounter, r.g.tileMap);
     },
   },
   [MIRRORS_REFLECTION]: {

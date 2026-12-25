@@ -1,3 +1,4 @@
+import {leshyFruitLimit} from './ancestryDailyFruit';
 import {ownsVersatileFont} from './rules/integration/fontChoice';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {emblazonArmamentOptions} from './rules/integration/emblazonArmament';
@@ -206,8 +207,8 @@ export function regainVials(daily: DailyResources | undefined, minutes = 10): Da
  * alchemical poisons, Talisman Dabbler 2 temporary talismans (item level ≤ half yours),
  * Snarecrafter 4 snares (6 at master Crafting, 8 at legendary; rangers may use Survival).
  */
-export function archetypeDailyItemLimits(pc: Pick<CharacterSheet, 'feats' | 'level' | 'className' | 'skills'>, preparedInWilderness = true): Omit<ArchetypeDailyItem, 'current'>[] {
-  const out: Omit<ArchetypeDailyItem, 'current'>[] = [];
+export function archetypeDailyItemLimits(pc: Pick<CharacterSheet, 'feats' | 'level' | 'className' | 'skills'> & Partial<Pick<CharacterSheet, 'ancestry' | 'heritage'>>, preparedInWilderness = true): Omit<ArchetypeDailyItem, 'current'>[] {
+  const out: Omit<ArchetypeDailyItem, 'current'>[] = pc.ancestry && pc.heritage ? leshyFruitLimit({ ancestry: pc.ancestry, heritage: pc.heritage, level: pc.level }) : [];
   if (hasFeatNamed(pc, 'Herbalist Dedication'))
     out.push({ key: 'herbal-items', label: 'Herbal items', source: 'Herbalist Dedication', max: preparedInWilderness ? 4 : 2,
       note: 'Alchemical healing consumables from advanced alchemy; 2 fewer if you didn\'t prepare in the wilderness.' });

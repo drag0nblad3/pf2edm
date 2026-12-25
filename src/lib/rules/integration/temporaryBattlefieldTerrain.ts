@@ -11,6 +11,7 @@ import {compiledAmmunition} from '../effects/compiledAmmunition';
 import {compiledSnare} from '../effects/compiledSnares';
 import type {TransactionReceipt} from '../core/transactions';
 import {equalJson,isJson,isRecord} from '../core/predicates';
+import {RAVEL_OF_THORNS,hasStanceTerrain,stanceTerrain} from './auraStanceTerrain';
 
 /** 'sustain' fires only from the owner's Sustain action (terrainSustain.ts), never from movement or turn boundaries. */
 export type TerrainDamageTrigger='enter-square'|'enter-area'|'start-turn'|'end-turn'|'enter-area-or-start-turn'|'sustain';
@@ -254,15 +255,23 @@ export function renewTerrainSustain(grant:TemporaryTerrainGrant,move?:TerrainMov
  * Concealment-only clouds leave movement alone, so movement planners that
  * cannot yet settle terrain contacts need not refuse them. */
 export function hasMovementTerrain(state:readonly Combatant[]){
- return state.some(c=>c.temporaryTerrain?.some(g=>g.difficult||!!g.damage||!!g.balance||!!g.contact));
+ return state.some(c=>c.temporaryTerrain?.some(g=>g.difficult||!!g.damage||!!g.balance||!!g.contact)||hasStanceTerrain(c));
 }
 /** Concealing clouds as derived visibility zones (never stored with map darkness). */
 export function terrainConcealmentZones(state:readonly Combatant[]):DarknessZone[]{
  return state.flatMap(c=>[...(c.temporaryTerrain??[]).filter(g=>g.darkness).flatMap(g=>g.cells.flatMap(({x,y},i)=>[{id:'terrain:'+g.id+':dim:'+i,x,y,radiusFt:5,level:'dim' as const,reducesOnly:true as const},{id:'terrain:'+g.id+':dark:'+i,x,y,radiusFt:0,level:'dark' as const}])),...(c.temporaryTerrain??[]).filter(g=>g.concealment&&g.cells.length).map(g=>({id:'terrain:'+g.id,x:g.cells[0].x,y:g.cells[0].y,radiusFt:0,level:'dim' as const,concealCells:g.cells.map(cell=>tileKey(cell.x,cell.y))}))]);
 }
+/** Whether any zone lies on the board: one that was laid, or one a stance keeps. */
+export const hasCombatTerrain=(state:readonly Combatant[])=>state.some(a=>a.temporaryTerrain?.length||hasStanceTerrain(a));
+/** Every zone on the board: those laid, and those a stance keeps around its owner. */
+export function combatTerrainRoster(state:readonly Combatant[],board:Board):TemporaryTerrainGrant[]{
+ const roster=[...laidTerrainRoster(state,board),...state.flatMap(a=>stanceTerrain(a,board.id))];
+ validateRoster(roster,board);
+ return roster;
+}
 /** A cast-owned roster lives in the actor snapshot, not a mutable tile map.
  * The zone stays at its original cells as its owner moves or is defeated. */
-export function combatTerrainRoster(state:readonly Combatant[],board:Board):TemporaryTerrainGrant[]{
+export function laidTerrainRoster(state:readonly Combatant[],board:Board):TemporaryTerrainGrant[]{
  const roster=state.flatMap(actor=>{
   if(actor.temporaryTerrain===undefined)return [];
   if(!Array.isArray(actor.temporaryTerrain)||actor.temporaryTerrain.some(g=>g.originId!==actor.id||!state.some(c=>c.id===g.duration.actorId)))throw Error('Foreign terrain grant owner or clock');
@@ -279,7 +288,7 @@ export function grantCombatTerrain(state:readonly Combatant[],board:Board,grant:
 }
 export function advanceCombatTerrain(state:Combatant[],board:Board,events:readonly DurationEvent[]):Combatant[]{
  if(!state.some(a=>a.temporaryTerrain?.length))return state;
- let roster=combatTerrainRoster(state,board);
+ let roster=laidTerrainRoster(state,board);
  for(const event of events)roster=advanceTemporaryTerrain(roster,board,event).active;
  return state.map(a=>{
   if(!a.temporaryTerrain?.length)return a;
@@ -387,6 +396,7 @@ export function temporaryTerrainMovementKeys(state:readonly Combatant[],board:Bo
 /** The spell or ability that made a zone, from its owner's own lists. */
 export function terrainName(owner:Combatant|undefined,zone:{readonly sourceId:string}):string|undefined{
  if(zone.sourceId==='kineticist:scorching-column')return 'Scorching Column';
+ if(zone.sourceId===RAVEL_OF_THORNS)return 'Ravel of Thorns';
  return [...(owner?.spellcasters??[]).flatMap(c=>c.spells),...(owner?.focusSpells??[])].find(s=>s.publishedSpellSourceId===zone.sourceId||s.id===zone.sourceId)?.name;
 }
 /** What the log calls a zone that hurts someone: "Kyra: Dust Storm". */

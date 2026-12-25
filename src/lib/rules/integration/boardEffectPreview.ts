@@ -6,6 +6,7 @@ import {isMarshal} from './dedicationCombatEffects';
 import {marshalAuraRadiusFt} from './marshalFollowups';
 import {championAuraActive} from '../progression/champion';
 import {boundSpellArea} from '../imports/compiledSpellAreas';
+import {RAVEL_OF_THORNS,stanceTerrain} from './auraStanceTerrain';
 import {followsCaster,terrainName} from './temporaryBattlefieldTerrain';
 
 export interface BoardEffectArea {id:string;label:string;kind:'aura'|'darkness'|'zone';origin:{x:number;y:number};cells:string[];radiusFt:number;duration?:string;sourceName?:string}
@@ -25,12 +26,12 @@ function auraCells(actor:Combatant,radius:number,encounter:CombatEncounterData,t
 /** The areas spells and abilities left on the battlefield. Everyone sees those,
  * whoever made them, and they stay when their caster falls. */
 function lastingAreas(actors:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>):BoardEffectArea[]{
- return actors.flatMap(actor=>(actor.temporaryTerrain??[]).flatMap((zone):BoardEffectArea[]=>{
+ return actors.flatMap(actor=>[...(actor.temporaryTerrain??[]),...stanceTerrain(actor,encounter.id)].flatMap((zone):BoardEffectArea[]=>{
   const area=zone.contact&&boundSpellArea(zone.contact),moves=followsCaster(zone),named=area?.name??terrainName(actor,zone);
   if(!named&&zone.concealment||moves&&actor.defeated)return [];
   const xs=zone.cells.map(c=>c.x),ys=zone.cells.map(c=>c.y),left=Math.min(...xs),top=Math.min(...ys),wide=Math.max(...xs)-left+1,high=Math.max(...ys)-top+1,rounds=zone.duration.kind==='turns'?zone.duration.remaining:0;
   return [{id:'terrain:'+zone.id,label:(named??(zone.difficult?'Difficult ground':'Hazardous ground'))+(zone.sustain?' · Sustain':''),kind:'zone',origin:moves?actor:{x:left+(wide-1)/2,y:top+(high-1)/2},
-   cells:moves?auraCells(actor,area!.rank.sizeFt,encounter,tiles):zone.cells.map(c=>tileKey(c.x,c.y)),radiusFt:moves?area!.rank.sizeFt:Math.min(wide,high)*2.5,duration:rounds+' round'+(rounds===1?'':'s'),sourceName:actor.name}];
+   cells:moves?auraCells(actor,area!.rank.sizeFt,encounter,tiles):zone.cells.map(c=>tileKey(c.x,c.y)),radiusFt:moves?area!.rank.sizeFt:Math.min(wide,high)*2.5,...(zone.sourceId===RAVEL_OF_THORNS?{}:{duration:rounds+' round'+(rounds===1?'':'s')}),sourceName:actor.name}];
  }));
 }
 

@@ -4,7 +4,7 @@ import {bestPublishedCast} from './publishedPreparedCandidates';
 import {executeCompiledEffectSpell,isCompiledEffectSpellAction,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {TIMBER_STRIKE,routeTimberStrike} from './nativeTimberStrike';
 import {TIMBER_SENTINEL} from './timberSentinelStock';
-import {FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
+import {PICK_FRUIT,FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
 import {OCEANS_BALM} from './kineticistHealingEffects';
 import {saveImpulseActionChoice} from './kineticistSaveImpulses';
 import {DIMENSIONAL_ASSAULT} from './magusDimensionalAssault';
@@ -106,9 +106,9 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
  }else if(actionId===TIMBER_SENTINEL){
    if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid tree placement');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'timber-sentinel',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
- }else if(actionId===FRESH_PRODUCE){
+ }else if(actionId===FRESH_PRODUCE||actionId===PICK_FRUIT){
    if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid produce creation target');
-   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'fresh-produce',targetId},g,random,decision);
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:actionId===PICK_FRUIT?'pick-fruit':'fresh-produce',targetId},g,random,decision);
  }else if(actionId===EAT_PRODUCE||actionId===PICKUP_PRODUCE){
    if(targetIds.length!==1||Object.keys(choices??{}).length!==1||typeof choices?.pieceId!=='string')throw Error('Invalid produce item request');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:actionId===EAT_PRODUCE?'eat-produce':'pickup-produce',targetId,pieceId:choices.pieceId},g,random,decision);

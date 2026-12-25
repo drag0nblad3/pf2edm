@@ -1026,3 +1026,104 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 }
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {HARDWOOD_ARMOR,freeForImpulses,reconcileCreatedShield} from '../src/lib/rules/effects/createdArmor';
+
+// The kineticist's choices named by a player: Fruit Leshy, Leshy Superstition, Hail of Splinters, Timber Sentinel,
+// Hardwood Armor, Fresh Produce, Champion Dedication, Ravel of Thorns, Devout Magic.
+{
+ const {moveRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {RAVEL_OF_THORNS,hasStanceTerrain}=await import('../src/lib/rules/integration/auraStanceTerrain');
+ const {combatTerrainRoster}=await import('../src/lib/rules/integration/temporaryBattlefieldTerrain');
+ const {settleForcedTerrainContacts}=await import('../src/lib/rules/integration/forcedTerrainContacts');
+ const {buildBoardEffectAreas}=await import('../src/lib/rules/integration/boardEffectPreview');
+ const {fruitChoices,produceChoices}=await import('../src/lib/rules/integration/nativeFreshProduce');
+ const {hasRipeFruit,pickRipeFruit}=await import('../src/lib/ancestryDailyFruit');
+ const {refreshDailyResources}=await import('../src/lib/dailyResources');
+ const {buildCastOptions}=await import('../src/lib/spellcasting');
+ const {createdDevotionOptions}=await import('../src/lib/archetypeLevelFourExistingGrants');
+ const {planAutomaticPf2eLevelUp}=await import('../src/lib/campaigns/characterAdvancement');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {ancestryMagicSaveReactions}=await import('../src/lib/ancestryReactions');
+ const {canEatFruit,ripeFruitOwner}=await import('../src/lib/campaigns/familiarRecoveryActions');
+ type Actor=import('../src/types/pf2e').Combatant;
+ const picks=['Leshy Superstition','Hail of Splinters','Timber Sentinel','Hardwood Armor','Fresh Produce','Ravel of Thorns'];
+ const made=(o:object)=>buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),name:'Moss',subclassName:'Wood Gate',ancestryName:'Leshy',heritageName:'Fruit Leshy',ancestryFreeBoosts:['str'],backgroundFixedBoost:'str',backgroundFreeBoost:'cha',freeBoostsLvl1:['con','str','cha','dex'],
+  selectedFeats:picks,freeArchetypeFeats:['Champion Dedication','Devout Magic'],...o});
+ const sheet=made({}),names=sheet.feats.map(f=>f.name);
+ for(const name of [...picks,'Champion Dedication',"Champion's Aura",'Devout Magic'])assert.ok(names.includes(name),name);
+ // Devout Magic: the chosen devotion spell, its Focus Point, and Charisma for its DC.
+ assert.deepEqual([sheet.focusSpells.map(s=>s.name),sheet.focusPointsMax],[['Lay on Hands'],1]);
+ assert.ok(createdDevotionOptions(sheet).includes('Shields of the Spirit'));
+ assert.deepEqual(made({dedicationChoices:{'Devout Magic':{option:'Shields of the Spirit'}}}).focusSpells.map(s=>s.name),['Shields of the Spirit']);
+ assert.equal(made({freeArchetypeFeats:['Champion Dedication']}).focusSpells.length,0);
+ assert.ok(planAutomaticPf2eLevelUp(sheet,undefined,true).ok,'its focus pool does not stop the next level');
+ const field={...encounter,id:'ravel',gridWidth:12,gridHeight:12,terrainTiles:[]};
+ const base={...initializeCombatants([sheet],field,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,reactionAvailable:true,heroPoints:0,heldWeaponHands:{},heldItemHands:{},freeHands:2,shieldHeld:false,x:5,y:5,zFt:0,conditions:[]} as Actor;
+ const foe={...base,id:'thorn-foe',name:'Foe',side:'enemy' as const,sourceCharacterId:undefined,className:'Fighter',feats:[],focusSpells:[],spellcasters:[],playerAncestry:undefined,playerHeritage:undefined,kineticAuraActive:false,x:9,y:5,speedFt:25,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:0,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]} as Actor;
+ const ally={...foe,id:'fruit-ally',side:'pc' as const,x:5,y:6,currentHp:40} as Actor;
+ const at=(turnOwnerId:string,tileMap=new Map<string,import('../src/types/pf2e').GridTile>())=>({encounter:field,tileMap,movementConsequences:{encounterLevel:4,hazardsDisabled:false,turnOwnerId},strike:{encounter:field,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId,nowSeconds:1000}});
+ // Ravel of Thorns: 2 damage in each square entered, doubled because the ground here is soil.
+ const stone=new Map([...Array(144)].map((_,i)=>{const x=i%12,y=Math.floor(i/12);return [x+','+y,{x,y,terrain:'open' as const,floorMaterial:'stone' as const}];}));
+ const ravel=(tiles?:typeof stone,from:Actor=base)=>dispatchCombatAction(initialCombatantSnapshot([from,foe]),l4ClassFeatRequest('ravel',from.id,RAVEL_OF_THORNS,[]),0,at(from.id,tiles),{next:()=>.5}).snapshot;
+ assert.equal(ravel(undefined,{...base,kineticAuraActive:false}).receipts.length,0,'needs the kinetic aura');
+ const grown=ravel(),ravelled=grown.state;
+ assert.equal(grown.receipts.at(-1)?.status,'completed');assert.equal(ravelled.find(c=>c.id===base.id)!.actionsRemaining,2);
+ assert.equal(combatTerrainRoster(ravelled,field)[0].damage?.formula,'4');
+ assert.equal(combatTerrainRoster(ravel(stone).state,field)[0].damage?.formula,'2');
+ assert.ok(buildBoardEffectAreas(ravelled,field,new Map(),[]).some(a=>a.label==='Ravel of Thorns'&&a.cells.includes('7,5')&&!a.cells.includes('8,5')));
+ const walk=(state:readonly Actor[],id:string,to:number,path:string[],tiles?:typeof stone)=>{const s=dispatchCombatAction(initialCombatantSnapshot([...state].map(c=>c.id===id?{...c,actionsRemaining:3}:c)),moveRequest('walk'+to+path.length,id,'stride',to,5,path),0,at(id,tiles),{next:()=>.5}).snapshot;assert.equal(s.receipts.at(-1)?.status,'completed',id+' '+to);return s.state;};
+ const near=walk(ravelled,foe.id,6,['9,5','8,5','7,5','6,5']);
+ assert.equal(near.find(c=>c.id===foe.id)!.currentHp,92,'two squares of thorns');
+ assert.equal(walk(ravel(stone).state,foe.id,6,['9,5','8,5','7,5','6,5'],stone).find(c=>c.id===foe.id)!.currentHp,96);
+ assert.equal(settleForcedTerrainContacts(ravelled.map(c=>c.id===foe.id?{...c,x:8}:c),foe.id,[{x:7,y:5,zFt:0,cost:5}],{encounter:field,tileMap:new Map(),turnOwnerId:base.id},()=>1).state.find(c=>c.id===foe.id)!.currentHp,96,'pushed in');
+ // Starting a turn in them: -10 feet until it leaves.
+ const turn=(state:readonly Actor[],owner:string)=>settleTurnBoundary([...state],owner,1,new Set([owner]),{sizeGeometry:{encounter:field,tileMap:new Map()},auraGeometry:{encounter:field,lightSources:[],darknessZones:[]},encounterStartSeconds:1000}).state;
+ const speed=(state:readonly Actor[])=>movementAllowanceFt(state.find(c=>c.id===foe.id)!,state,'stride');
+ const caught=turn(near,base.id);
+ assert.deepEqual([speed(near),speed(caught)],[25,15]);
+ const out=walk(caught,foe.id,8,['6,5','7,5','8,5']);
+ assert.equal(speed(out),25);assert.equal(speed(walk(out,foe.id,7,['8,5','7,5'])),25,'only from the start of a turn');
+ // They go when their owner moves and grow again where its turn ends; without the aura there are none.
+ const moved=walk(ravelled,base.id,3,['5,5','4,5','3,5']);
+ assert.equal(hasStanceTerrain(moved.find(c=>c.id===base.id)!),false);
+ assert.equal(moved.find(c=>c.id===base.id)!.currentHp,base.currentHp,'its own thorns never hurt it');
+ const again=turn(moved,base.id),cells=combatTerrainRoster(again,field)[0].cells;
+ assert.ok(cells.some(c=>c.x===1&&c.y===5)&&!cells.some(c=>c.x===6));
+ assert.equal(combatTerrainRoster(again.map(c=>c.id===base.id?{...c,kineticAuraActive:false}:c),field).length,0);
+ // The board's own end of turn: thorns grow where the kineticist stops, slow whoever starts in them, and are not stored as a zone.
+ {
+  const {endTurnRequest,executeEndTurn}=await import('../src/lib/rules/integration/nativeTurnBoundary');
+  const state=walk(ravelled,base.id,6,['5,5','6,5']).map(c=>c.id===foe.id?{...c,x:8}:c),snapshot=initialCombatantSnapshot(state);
+  const geometry={round:1,turnOwnerId:base.id,sizeGeometry:{encounter:field,tileMap:new Map()},auraGeometry:{encounter:field,lightSources:[],darknessZones:[]},encounterStartSeconds:1000};
+  const ended=executeEndTurn(snapshot,endTurnRequest('thorn-end',base.id),geometry,snapshot.revision,{next:()=>.5});
+  assert.equal(ended.status,'completed',JSON.stringify(ended));
+  assert.equal(speed(ended.snapshot.state),15);assert.equal(ended.snapshot.state.some(c=>c.temporaryTerrain),false);
+ }
+ // Leshy Superstition, offered against magic only.
+ assert.deepEqual(ancestryMagicSaveReactions(base,['primal'],true),['Leshy Superstition']);assert.deepEqual(ancestryMagicSaveReactions(base,['poison'],false),[]);
+ // The fruit: an ally picks it, eats it, and it is gone until tomorrow.
+ const act=(state:readonly Actor[],id:string,choice:Parameters<typeof routePlayerSaveAbility>[3],face=.99)=>{const r=routePlayerSaveAbility(initialCombatantSnapshot([...state]),'fruit-'+choice.kind+id,id,choice,at(id).strike,{next:()=>face});if(r.kind!=='native')throw Error(r.reason);assert.equal(r.result.status,'completed');return r.result.snapshot.state;};
+ assert.equal(hasRipeFruit(base),true);assert.equal(hasRipeFruit({...base,playerHeritage:'Leaf Leshy'}),false);
+ assert.deepEqual(fruitChoices([base,ally],{...ally,x:9},{tileMap:new Map()}),[],'out of reach');
+ const held=act([base,ally],ally.id,fruitChoices([base,ally],ally,{tileMap:new Map()})[0]);
+ assert.equal(hasRipeFruit(held.find(c=>c.id===base.id)!),false);
+ const eater=held.find(c=>c.id===ally.id)!;assert.equal(eater.carriedItems?.at(-1)?.name,'Leshy Fruit');assert.equal(eater.actionsRemaining,2);
+ const bite=produceChoices(held,eater,{tileMap:new Map(),nowSeconds:1000});assert.equal(bite.length,1);
+ const ate=act(held,ally.id,bite[0]).find(c=>c.id===ally.id)!;
+ assert.equal(ate.currentHp,56,'2d8 at 4th level');assert.equal(produceStock([ate]).length,0);assert.equal(produceFull(ate,1000),false);
+ assert.equal(produceStock([advanceCombatOwnedEffects(eater,{kind:'time',nowSeconds:4600})]).length,0,'an hour');
+ const spent=pickRipeFruit(sheet.daily,4);
+ assert.equal(ripeFruitOwner([{...sheet,daily:spent}],{}),undefined);assert.equal(ripeFruitOwner([sheet],{})?.name,'Moss');
+ assert.equal(refreshDailyResources(sheet,spent).archetypeItems?.find(i=>i.source==='Fruit Leshy')?.current,1);
+ assert.deepEqual([canEatFruit(sheet,10),canEatFruit(sheet,sheet.maxHp),canEatFruit(sheet,0)],[true,false,false]);
+ // Lay on Hands from Devout Magic heals an ally.
+ const hands=buildCastOptions(base).find(o=>o.spell.name==='Lay on Hands')!;
+ const healed=executeCompiledEffectSpell(initialCombatantSnapshot([base,ally]),compiledEffectSpellRequest('hands',{actorId:base.id,optionKey:hands.key,rank:hands.defaultRank??hands.spell.rank,actionCost:1},ally.id),0,at(base.id).strike,{next:()=>.5});
+ assert.equal(healed.status,'completed',JSON.stringify(healed));assert.equal(healed.snapshot.state.find(c=>c.id===ally.id)!.currentHp,52);assert.equal(healed.snapshot.state.find(c=>c.id===base.id)!.focusPointsCurrent,0);
+ // On this very sheet: splinters, tree, armor, produce.
+ const hail=act([base,{...foe,x:7}],base.id,{kind:'hail-of-splinters',aim:{x:7,y:5}},0);
+ assert.ok(hail.find(c=>c.id===foe.id)!.currentHp<100&&hail.find(c=>c.id===foe.id)!.conditions.some(k=>k.name==='Persistent Damage'));
+ assert.equal(timberTrees(act([base,ally],base.id,{kind:'timber-sentinel',aim:{x:6,y:6}})).length,1);
+ assert.equal(produceStock(act([base,ally],base.id,{kind:'fresh-produce',targetId:ally.id})).length,1);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([base,foe]),l4ClassFeatRequest('bark',base.id,HARDWOOD_ARMOR,[],{mode:'armor'}),0,at(base.id),{next:()=>.5}).snapshot.receipts.at(-1)?.status,'completed');
+ console.log('A kineticist with the named choices plays each of them.');
+}

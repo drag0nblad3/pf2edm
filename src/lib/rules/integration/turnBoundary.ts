@@ -2,6 +2,7 @@ import {actFromReflection,mirrorSpace} from '../effects/mirrorSelf';
 import {reconcileCreatedShield} from '../effects/createdArmor';
 import {reconcileApproachGrants} from './approachCompulsionLifecycle';
 import { renewPlantedBannerTempHp } from './classFeatsL4NonCoreMartial';
+import {growStanceTerrain,hinderInStanceTerrain} from './auraStanceTerrain';
 import { grantKineticAuraTurnStart, thermalNimbusTurnStartDamage } from './kineticistAuraJunctions';
 import {applyCombatDamage} from './combatDamage';
 import {expireRestrictedFocus} from './desperatePrayer';
@@ -58,6 +59,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
   if(!auraGeometry)throw Error('Missing temporary terrain battlefield');
   return advanceCombatTerrain(state,auraGeometry.encounter,ids.map(actorId=>({kind:'turn' as const,actorId,boundary:phase})));
  };
+ // Thorns lost to a move grow again where their owner's turn ends.
+ const regrown=(state:Combatant[])=>sizeGeometry?growStanceTerrain(state,turnOwner.id,sizeGeometry.encounter,sizeGeometry.tileMap):state;
  const logs:Omit<CombatLogEntry,'id'|'round'>[]=[];
  const pushLog=(entry:Omit<CombatLogEntry,'id'|'round'>)=>logs.push(entry);
     // Both a missed renewal and the declared maximum expire the summon.
@@ -192,7 +195,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const crossedState=skippedPrimaryIds.reduce((state,id)=>{
        const ids=[id,...state.filter(c=>c.masterCombatantId===id).map(c=>c.id)];
        return advanceLiveThralls(terrainBoundary(terrainBoundary(advanceInactiveTurnDurations(state,id,sizeGeometry),ids,'start'),ids,'end'),id,auraGeometry?.encounter.id??encounterId);
-      },terrainBoundary(endTick.combatants,[...endingUnitIds],'end'));
+      },regrown(terrainBoundary(endTick.combatants,[...endingUnitIds],'end')));
       const now=wrapped?encounterRoundSeconds(encounterStartSeconds,round+1):undefined;
       const timedState=now===undefined?crossedState:crossedState.map(c=>advanceCombatOwnedEffects(c,{kind:'time',nowSeconds:now}));
       // A recipient's start occurs after the previous owner's end and any
@@ -221,7 +224,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       if(suffering)afterGrants.delete(nextActor.id);
       const healedState=settlePainLinks(settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants,startClock),nextActor.id);
       const contacts=startContacts?startContacts(healedState,nextActor.id,startIds,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round)):healedState;
-      let contactState=sizeGeometry?grantKineticAuraTurnStart(contacts,startIds,sizeGeometry.tileMap):contacts;
+      let contactState=sizeGeometry?hinderInStanceTerrain(grantKineticAuraTurnStart(contacts,startIds,sizeGeometry.tileMap),startIds):contacts;
       if(sizeGeometry){
         for(const hit of thermalNimbusTurnStartDamage(contactState,startIds,sizeGeometry.tileMap)){
           contactState=applyCombatDamage(contactState,{targetId:hit.targetId,rawDamage:hit.amount,damageType:hit.damageType,isCrit:false,extra:{attackerId:hit.sourceId,auraTileMap:sizeGeometry.tileMap,damageSource:{directEffectTraits:[hit.damageType,'impulse','kineticist','stance']}}},nextActor.id,()=>1).state;

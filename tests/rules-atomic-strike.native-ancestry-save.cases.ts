@@ -135,3 +135,16 @@ import type {ConditionInstance} from '../src/types/pf2e';
   assert.equal(reviewedAncestrySaveDegree({...elf,playerAncestry:'Human'},'will',original,['sleep'],()=>false),original);
  }
 }
+// Leshy Superstition answers the same window: +1 before the die is rolled.
+{
+ const leshy=recipient('native-leshy','Leshy','Fruit Leshy','Leshy Superstition'),initial=initialCombatantSnapshot([origin,leshy]),request=choosePublishedMonsterSave(initial,origin.id,'leshy-before-save',g)!;
+ const offered=routeNativeDamageRequest(initial,request,g,rng(.75));
+ assert.ok(offered?.route.kind==='native'&&offered.route.result.status==='pending',JSON.stringify(offered));
+ const p=pendingCombatPrompt(offered.route.result.snapshot)!;
+ assert.equal(p.choices[0].actionId,'reaction:ancestry-save:Leshy Superstition');
+ const used=routeNativeDamageRequest(offered.route.result.snapshot,request,g,rng(.75),combatPromptDecision(p,p.choices[0].id));
+ assert.ok(used?.route.kind==='native'&&used.route.result.status==='pending');
+ const roll=pendingCombatPrompt(used.route.result.snapshot)!;assert.equal(roll.roll?.total,17);
+ const done=routeNativeDamageRequest(used.route.result.snapshot,request,g,rng(.75),combatPromptDecision(roll,null));
+ assert.ok(done?.route.kind==='native'&&done.route.result.status==='completed');assert.equal(done.route.result.snapshot.state[1].reactionAvailable,false);
+}

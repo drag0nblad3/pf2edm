@@ -7,6 +7,7 @@ import {applyNonTraversalPlacement,type ForcedMovementPoint} from '../combat/leg
 import {tileKey} from '../combat/gridGeometry';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+import {hasStanceTerrain} from './auraStanceTerrain';
 import {snaresSprung,springSnare} from './snares';
 import {resolveTerrainContact,terrainContactDamageContext} from './terrainContactResolution';
 import {saveResponsePossible} from './nativeSaveResponses';
@@ -16,7 +17,7 @@ import {planDamageTriggeredRetaliation} from './ruggedTravel';
 
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;turnOwnerId?:string;nowSeconds?:number};
 /** Whether a push could touch anything {@link settleForcedTerrainContacts} settles. */
-export const mayTouchForced=(state:readonly Combatant[])=>state.some(c=>c.temporaryTerrain?.some(z=>z.damage||z.contact)||c.snares?.length);
+export const mayTouchForced=(state:readonly Combatant[])=>state.some(c=>c.temporaryTerrain?.some(z=>z.damage||z.contact)||hasStanceTerrain(c)||c.snares?.length);
 /** Plan/replay reviewed entry contacts for the authoritative forced path. A
  * forced step is not a Move action, and never consumes movement counters. */
 export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:string,path:readonly ForcedMovementPoint[],g:Geometry,roll?:DieRoller){

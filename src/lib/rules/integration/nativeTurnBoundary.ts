@@ -21,7 +21,7 @@ import {applyIncapacitation,dieRollerFromRandom,type DieRoller} from '../resolut
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {planPersistentDamageBatch,extinguishSubmergedFire} from './persistentDamage';
 import {isAirborne} from '../combat/groundContact';
-import {combatTerrainRoster,planTemporaryTerrainDamage,terrainLabel} from './temporaryBattlefieldTerrain';
+import {combatTerrainRoster,laidTerrainRoster,planTemporaryTerrainDamage,terrainLabel} from './temporaryBattlefieldTerrain';
 import {planEnvironmentalRestraintDamage} from './environmentalRestraint';
 import {planLodgedProjectileBursts,consumeLodgedProjectileBurst,lodgedProjectileGrantValid} from './lodgedProjectile';
 import {nativeRegenerationIssue,createNativeRegenerationLifecycle,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
@@ -245,7 +245,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  for(const log of boundary.logs)event('turn.end',r.actorId,{log:json(log)});
  const next=final[boundary.nextIdx];
  if(next&&!next.defeated)event('turn.start',next.id,{round:boundary.nextRound});
- return {state:final,events,nextIndex:boundary.nextIdx,nextRound:boundary.nextRound,regenerationClock:regeneration.clockReceipt(),...(state.some(a=>a.temporaryTerrain?.length)&&g.auraGeometry?{terrainAfter:combatTerrainRoster(final,g.auraGeometry.encounter)}:{})};
+ return {state:final,events,nextIndex:boundary.nextIdx,nextRound:boundary.nextRound,regenerationClock:regeneration.clockReceipt(),...(state.some(a=>a.temporaryTerrain?.length)&&g.auraGeometry?{terrainAfter:laidTerrainRoster(final,g.auraGeometry.encounter)}:{})};
 }
 function resolver(r:ActionRequest,g:NativeTurnGeometry){
  const regenerationKey=staticRegenerationAuthorityKey(g.regeneration);

@@ -1,6 +1,7 @@
 import {endReflection} from '../effects/mirrorSelf';
 import {dropLapsedCover} from '../integration/priorityClassDefenses';
 import {reconcileWaterbound} from '../integration/monsterWaterbound';
+import {reconcileStanceTerrain} from '../integration/auraStanceTerrain';
 import {clingingFollowers,clingingStepFits} from '../integration/clingingAttachment';
 import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
@@ -16,7 +17,10 @@ export function isBoardWallTile(x: number, y: number, encounter: Pick<CombatEnco
 }
 
 /** Apply a legacy movement placement, including riders and released grapples. */
-export function applyLegacyMovementPlacement(combatants: Combatant[], activeCombatant: Combatant, x: number, y: number, nextZ: number, voluntaryPath?:readonly string[],attachmentGeometry?:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}): Combatant[] {
+export function applyLegacyMovementPlacement(...args:Parameters<typeof placeMover>): Combatant[] {
+  return reconcileStanceTerrain(placeMover(...args));
+}
+function placeMover(combatants: Combatant[], activeCombatant: Combatant, x: number, y: number, nextZ: number, voluntaryPath?:readonly string[],attachmentGeometry?:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}): Combatant[] {
   const riderId = activeCombatant.mountedRiderId;
   const followers=new Set(clingingFollowers(activeCombatant,combatants).map(a=>a.id));
   if(followers.size&&(!attachmentGeometry||!clingingStepFits(activeCombatant,activeCombatant,{x,y,zFt:nextZ},combatants,attachmentGeometry.encounter,attachmentGeometry.tileMap)))throw Error('Attachment placement requires verified joint level-ground step');

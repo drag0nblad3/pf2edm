@@ -3,7 +3,7 @@ import {reviewedClimbSpeed} from '../combat/movementTraversal';
 import {snaresSprung,snareTransition} from './snares';
 import {enterAuras} from './creatureSaveAuras';
 import type {StrikeGeometry} from './atomicStrike';
-import {combatTerrainRoster,planTemporaryTerrainDamage,terrainLabel,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
+import {combatTerrainRoster,hasCombatTerrain,planTemporaryTerrainDamage,terrainLabel,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {terrainContactDamageContext,terrainContactImmune} from './terrainContactResolution';
@@ -141,7 +141,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    }
  }
  // Spell-created terrain is independent of the authored-hazard disable toggle.
- if(board&&get()&&!get()!.defeated&&get()!.currentHp>0&&contactsGroundDuringMove(get()!,moveMode)&&working.some(a=>a.temporaryTerrain?.length)){
+ if(board&&get()&&!get()!.defeated&&get()!.currentHp>0&&contactsGroundDuringMove(get()!,moveMode)&&hasCombatTerrain(working)){
   const hits=planTemporaryTerrainDamage(combatTerrainRoster(working,board),board,tiles,{kind:'movement-entry',previous:{...get()!,...from},actor:{...get()!,...to}});
   for(const [i,hit] of hits.entries()){
    if(terrainContactImmune(get()!,hit))continue;

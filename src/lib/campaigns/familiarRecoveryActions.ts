@@ -2,9 +2,12 @@ import type {SessionRecoveryContext} from './sessionRecovery';
 import type {CharacterSheet} from '../../types/pf2e';
 import {projectCompanionVitality} from './companionVitality';
 import {rollFormula} from '../pf2eRules';
-import {familiarMedicDice,restorativeFamiliarDice,familiarFocusAvailable} from '../dailyResources';
+import {fruitDice,pickRipeFruit,sheetHasRipeFruit} from '../ancestryDailyFruit';
+import {familiarMedicDice,restorativeFamiliarDice,familiarFocusAvailable,sheetVoidHealing} from '../dailyResources';
 import {playSfx} from '../sfx';
 
+export const canEatFruit=(pc:CharacterSheet,hp:number)=>hp>0&&hp<pc.maxHp&&!sheetVoidHealing(pc)&&!pc.ancestryTraits?.some(t=>['construct','undead'].includes(t.toLowerCase()));
+export const ripeFruitOwner=(party:readonly CharacterSheet[],daily:SessionRecoveryContext['partyDaily'])=>party.find(p=>sheetHasRipeFruit(p,daily[p.id]));
 type Context=Pick<SessionRecoveryContext,'partyCompanionHp'|'partyDaily'|'partyFocus'|'restClock'|'setPartyHp'|'setPartyDaily'|'setPartyFocus'|'setRecoveryLog'|'setRestClock'>&{eligible:CharacterSheet[]};
 export function createFamiliarRecoveryActions({eligible,partyCompanionHp,partyDaily,partyFocus,restClock,setPartyHp,setPartyDaily,setPartyFocus,setRecoveryLog,setRestClock}:Context){
   // Between encounters the familiar can join its master before spending both actions.
@@ -34,5 +37,19 @@ export function createFamiliarRecoveryActions({eligible,partyCompanionHp,partyDa
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
-  return {handleRestorativeFamiliar,handleFamiliarFocus};
+  /** Someone who can live on fruit eats what ripened on a party member today. */
+  const eaten=new Set<string>();
+  const handleLeshyFruit=(eaterId:string)=>{
+    const eater=eligible.find(p=>p.id===eaterId),leshy=ripeFruitOwner(eligible.filter(p=>!eaten.has(p.id)),partyDaily);
+    if(!eater||!leshy||!canEatFruit(eater,eater.currentHp))return;
+    const amount=rollFormula(`${fruitDice(leshy.level)}d8`).total;
+    eaten.add(leshy.id);
+    setPartyHp(prev=>({...prev,[eaterId]:Math.min(eater.maxHp,(prev[eaterId]??eater.currentHp)+amount)}));
+    setPartyDaily(prev=>({...prev,[leshy.id]:pickRipeFruit(prev[leshy.id]??leshy.daily,leshy.level)}));
+    const line=`${eater.name} eats ${leshy.id===eaterId?'their':leshy.name+"'s"} fruit and recovers ${Math.min(eater.maxHp-eater.currentHp,amount)} HP (${fruitDice(leshy.level)}d8).`;
+    setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
+    playSfx('heal');
+  };
+
+  return {handleRestorativeFamiliar,handleFamiliarFocus,handleLeshyFruit};
 }
