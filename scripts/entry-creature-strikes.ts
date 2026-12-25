@@ -115,6 +115,11 @@ export function readWeaknessAnswer(text:string,abilities:readonly string[]):{wea
  const said=/^When the ([\w -]+) takes damage from their (holy|unholy) weakness, [^.@\d]+\. They take @Damage\[(\d+d\d+)\[persistent,bleed\]\] damage and are Dazzled as long as the persistent damage continues, but their ([\w ]+) recharges\.$/.exec(text.replace(/\s+/g,' ').trim());
  return said&&abilities.filter(a=>a===said[4]).length===1?{weakness:said[2],bleed:said[3],ability:said[4]}:undefined;
 }
+/** "The sarglagon interposes themself, giving the creature or object standard cover against the attack (+2 …), or greater cover (+4 …) if the sarglagon was already granting it lesser cover." */
+export function readInterpose(text:string):{ac:number;greaterAc:number;unplayed:string[]}|undefined{
+ const said=/^Trigger A creature or object within the ([\w -]+)['’]s reach is targeted by an attack Effect The \1 interposes themself, giving the creature or object Standard Cover against the attack \(\+(\d) circumstance bonus to AC\), or Greater Cover \(\+(\d) circumstance bonus to AC\) if the \1 was already granting it lesser cover\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{ac:Number(said[2]),greaterAc:Number(said[3]),unplayed:['It can protect an object, and against a spell attack.']}:undefined;
+}
 /** Oozes: what cuts them in two, and the Hit Points they need for it. */
 export function readSplit(text:string):{types:string[];minHp:number}|undefined{
  const s=text.replace(/\s+/g,' ').trim(),alike='it splits into two identical (?:oozes|slimes),? (?:each )?with half the original[\'’]s (?:HP|Hit Points)\\. One [\\w ]+ is in the same space as the original, and the other (?:is|appears) in an adjacent,? unoccupied space\\. If no adjacent space is unoccupied, ';

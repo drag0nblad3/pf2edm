@@ -317,6 +317,7 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
  'strike.after-holy-cast':d=>['After it casts a holy spell, its Strikes deal '+d.formula+' more '+d.type+' damage and gain the '+list(d.traits)+' traits until the end of its next turn'],
  'strike.critical-recoil':d=>['After a critical hit from a melee weapon without reach, or an unarmed attack, that deals '+list(d.trigger,'or')+' damage','The attacker: basic '+upper(d.save)+' DC '+d.dc+' against '+d.formula+' '+d.type+' damage',d.persistent&&'Critical failure: also '+d.persistent.formula+' persistent '+d.persistent.type+' damage'],
  'creature.weakness-answer':d=>['Damage from its '+d.weakness+' weakness makes it bleed ('+d.bleed+' persistent) and leaves it dazzled while it bleeds','It also recharges '+d.ability],
+ 'creature.interpose':d=>['An ally in its reach that is hit gets +'+d.ac+' circumstance AC against that attack, or +'+d.greaterAc+' when it already stood in the way'],
  'strike.long':d=>['A '+d.weapon+' Strike with a reach of '+d.reachFt+' feet','Through '+(/^[aeiou]/.test(d.through.trait)?'an ':'a ')+d.through.trait+' ally: '+d.through.formula+' more '+d.through.type+' damage'],
  'creature.split':d=>['With '+d.minHp+' Hit Points or more, '+list(d.types,'or')+' damage splits it in two, each with half its Hit Points'],
  'creature.guard':d=>['+'+d.ac+' circumstance bonus to AC'+(d.reflex?' and Reflex saves':'')+' until the start of its next turn',d.acAgainstRanged&&'+'+d.acAgainstRanged+' to AC against physical ranged attacks'],
