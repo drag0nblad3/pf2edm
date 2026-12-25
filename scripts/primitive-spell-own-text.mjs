@@ -1,0 +1,105 @@
+/** Spells that say something no other spell says, each read whole from its own
+ * text. A sentence, number or overlay that differs stops the generator. The
+ * programs they give are made of the same steps as every other spell's. */
+const degrees=['criticalFailure','failure','success','criticalSuccess'];
+const row=(s,fingerprint,extra)=>{
+ const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip');
+ return {sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:cantrip?0:sys.level.value,cost:Number(sys.time.value),rangeFt:Number.parseInt(sys.range.value),cantrip,focus:traits.includes('focus'),traits,traditions:sys.traits.traditions,...extra};
+};
+const own=(sources,excluded,mark)=>[...sources.values()].filter(s=>s.type==='spell'&&s.parentId===null&&!excluded.has(s.id)&&s.publication.remaster&&(s.system?.description?.value??'').includes(mark));
+
+/** Flourishing Flora: a basic save in an area; the plant picks the damage type
+ * and what a critical failure adds. Its overlays are the four plants. */
+export function chosenAreaRows(sources,excluded,conditions,fingerprint,checkProgram){
+ const ids=new Map([...conditions.values()].map(c=>[c.name,c.id])),link=name=>`@UUID\\[Compendium\\.pf2e\\.conditionitems\\.Item\\.${name}\\]`;
+ const said=new RegExp('^<p>[^.]+\\. All creatures in the target area take (\\d+)d(\\d+) damage\\. The type of damage depends on the type of plant you choose to grow\\. On a critical failure, targets experience additional effects, also depending on what you choose to grow\\. The type of plant and its effects are chosen when you Cast the Spell\\.</p>\\s*<ul>\\s*(.+?)\\s*</ul>\\s*<hr />\\s*<p><strong>Heightened \\(\\+1\\)</strong> The damage increases by (\\d+)d(\\d+), and the persistent bleed damage from cacti increases by 1\\.</p>$','s');
+ const option=/^<li><strong>(\w+)<\/strong> (\w+) damage, and (.+) on a critical failure\.<\/li>$/;
+ const timed=new RegExp('^'+link('(\\w+)')+'(?:\\{\\w+ (\\d)\\})? for (\\d+) rounds$'),prone=new RegExp('^the affected creatures fall '+link('Prone')+'$');
+ return own(sources,excluded,'The type of damage depends on the type of plant').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),overlays=Object.values(sys.overlays??{});
+  if(!m||m[2]!==m[5]||sys.area?.type!=='burst'||sys.defense?.save?.basic!==true||sys.duration.value||sys.target.value||Object.keys(sys.damage??{}).length)throw Error('Unread area with a choice '+s.id);
+  const [,dice,die,list,more]=m;
+  const plants=list.split(/(?<=<\/li>)\s*/).map(l=>{
+   const o=option.exec(l),overlay=o&&overlays.find(x=>x.name===`${s.name} (${o[1]})`),[[id,part]=[],...rest]=Object.entries(overlay?.system.damage??{});
+   if(!o||rest.length||part?.formula!==dice+'d'+die||part.type!==o[2].toLowerCase()||part.category!==null||overlay.overlayType!=='override'||overlay.system.heightening?.interval!==1||overlay.system.heightening.damage?.[id]!==more+'d'+die)throw Error('Unread choice of '+s.id+': '+l);
+   const lasts=timed.exec(o[3]),falls=prone.test(o[3]),bleeds=o[3]==='@Damage[(@item.level)[bleed]] damage';
+   if(!lasts&&!falls&&!bleeds||lasts&&!ids.has(lasts[1]))throw Error('Unread critical failure of '+s.id+': '+o[3]);
+   const condition=(name,value,time)=>({primitive:'condition.apply',input:{recipient:'recipient',conditionId:ids.get(name),name,value,...time}});
+   return {key:o[1].toLowerCase(),label:o[1]+' ('+o[2].toLowerCase()+')',type:part.type,bleeds,rider:falls?[condition('Prone',null,{})]:lasts?[condition(lasts[1],lasts[2]?Number(lasts[2]):null,{duration:{value:Number(lasts[3]),unit:'round'}})]:[]};
+  });
+  if(plants.length!==overlays.length)throw Error('Unread overlays of '+s.id);
+  const profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++)profiles[String(rank)]={alternatives:Object.fromEntries(plants.map(p=>{
+   const hit=(multiplier,extra={})=>({primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:p.type,multiplier,valueBinding:'prior-shared-roll',...extra}});
+   const branches={criticalFailure:[hit(2,p.bleeds?{persistent:[{formula:String(rank),type:'bleed'}]}:{}),...p.rider],failure:[hit(1)],success:[hit(.5)],criticalSuccess:[]};
+   const steps=[{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula:Number(dice)+(rank-sys.level.value)*Number(more)+'d'+die,rollPolicy:'shared-action'}},
+    {primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:sys.defense.save.statistic,actor:'recipient',basic:true}},
+    {primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries(degrees.map(d=>[d,branches[d]]))}}];
+   checkProgram(steps,s.id,rank);return [p.key,steps];
+  }))};
+  return row(s,fingerprint,{target:'area',targetText:'',profiles,castChoice:{alternatives:plants.map(p=>({key:p.key,sourceLabel:p.label}))},area:{type:'burst',value:sys.area.value}});
+ });
+}
+
+/** Several rays or splinters, each its own attack at its own target. The
+ * multiple attack penalty rises only after the last roll (`volley`). */
+export function volleyRows(sources,excluded,fingerprint,checkProgram){
+ const splinters=/^<p>[^.]+\. Make a spell attack roll against a single creature\. On a hit, the \w+ deal (\d+)d(\d+) (\w+) damage\. The \w+ deal double damage on a critical hit and @Damage\[\(floor\(@item\.level\/2\)\)\[bleed\]\] damage\. You can spend a third action while casting this spell to fire \w+ at two different targets instead of one\. These attacks each increase your multiple attack penalty, but you don't increase your multiple attack penalty until after you make both spell attack rolls for <em>[^<]+<\/em>\.<\/p><hr \/><p><strong>Heightened \(\+2\)<\/strong> Increase the damage dealt to each target by (\d+)d(\d+) and the persistent bleed damage by 1\.<\/p>$/;
+ const rays=/^<p>[^.]+\. Make a spell attack roll against a single creature\. On a hit, the target takes (\d+)d(\d+) (\w+) damage, and on a critical hit, the target takes double damage\.<\/p>\s*<p>For each additional action you use when Casting the Spell, you can fire an additional ray at a different target, to a maximum of three rays targeting three different targets for 3 actions\. These attacks each increase your multiple attack penalty, but you don't increase your multiple attack penalty until after you make all the spell attack rolls for <em>[^<]+<\/em>\. If you spend 2 or more actions Casting the Spell, the damage increases to (\d+)d(\d+) (\w+) damage on a hit, and it still deals double damage on a critical hit\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+1\)<\/strong> The damage to each target increases by (\d+)d(\d+) for the 1-action version, or by (\d+)d(\d+) for the 2-action and 3-action versions\.<\/p>$/;
+ return own(sources,excluded,"but you don't increase your multiple attack penalty until after you make").map(s=>{
+  const sys=s.system,html=sys.description.value,one=splinters.exec(html),many=rays.exec(html),base=sys.level.value,overlays=Object.values(sys.overlays??{});
+  const packet=(damage,heightening,interval)=>{const [[id,p]=[],...rest]=Object.entries(damage??{});return !rest.length&&p&&p.category===null&&heightening?.interval===interval?[p.formula,p.type,heightening.damage?.[id]]:[];};
+  let casts;
+  if(one){
+   const [,n,die,type,more,again]=one,data=packet(sys.damage,sys.heightening,2);
+   if(sys.time.value!=='2 or 3'||sys.target.value!=='1 or 2 creatures'||data.join()!==[n+'d'+die,type,more+'d'+again].join()||die!==again)throw Error('Unread volley '+s.id);
+   const at=rank=>({formula:Number(n)+Math.floor((rank-base)/2)*Number(more)+'d'+die,type,bleed:Math.floor(rank/2)});
+   casts=[[2,1,at],[3,2,at]];
+  }else if(many){
+   const [,n,die,type,n2,die2,type2,more,moreDie,more2,moreDie2]=many,at=t=>overlays.find(o=>o.overlayType==='override'&&o.system.time.value===t)?.system,single=at('1'),more1=at('2 or 3');
+   if(sys.time.value!=='1 to 3'||overlays.length!==2||new Set([die,die2,moreDie,moreDie2]).size!==1||type!==type2||packet(single?.damage,single?.heightening,1).join()!==[n+'d'+die,type,more+'d'+die].join()||packet(more1?.damage,more1?.heightening,1).join()!==[n2+'d'+die,type,more2+'d'+die].join())throw Error('Unread volley '+s.id);
+   const grown=(first,step)=>rank=>({formula:Number(first)+(rank-base)*Number(step)+'d'+die,type});
+   casts=[[1,1,grown(n,more)],[2,2,grown(n2,more2)],[3,3,grown(n2,more2)]];
+  }
+  if(!casts||sys.defense||sys.area||sys.duration.value)throw Error('Unread volley '+s.id);
+  const [first,...others]=casts.map(([cost,targets,at])=>{
+   const profiles={};
+   for(let rank=base;rank<=10;rank++){
+    const {formula,type,bleed}=at(rank),hit=multiplier=>({primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type}],multiplier,rounding:'whole-roll',...(bleed&&multiplier===2?{persistent:[{formula:String(bleed),type:'bleed'}]}:{})}});
+    const steps=[{primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged',...(targets>1?{volley:true}:{})}},
+     {primitive:'composition.branch',input:{on:'attack-degree',branches:{criticalFailure:[],failure:[],success:[hit(1)],criticalSuccess:[hit(2)]}}}];
+    checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+   }
+   return {cost,rangeFt:Number.parseInt(sys.range.value),target:'enemy',targetText:targets>1?targets+' creatures':'1 creature',traits:sys.traits.value,profiles,...(targets>1?{exactTargets:targets,targetRanks:Object.fromEntries(Object.keys(profiles).map(r=>[r,targets]))}:{})};
+  });
+  return row(s,fingerprint,{...first,actionCasts:[first,...others]});
+ });
+}
+
+/** Protector Tree: an object in one square that takes damage for its neighbours. */
+export function guardianTreeRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>A Medium tree suddenly grows in an unoccupied square within range\. The tree has AC 10 and (\d+) Hit Points\. Whenever an ally adjacent to the tree is hit by a Strike, the tree interposes its branches and takes the damage first\. Any additional damage beyond what it takes to reduce the tree to 0 Hit Points is dealt to the original target\. The tree isn't large enough to impede movement through its square\. If the tree is in soil and survives to the end of the spell's duration, it remains as an ordinary, non-magical tree and continues to grow and thrive\. The GM might determine that the tree disappears immediately in certain inhospitable situations\.<\/p><hr \/><p><strong>Heightened \(\+1\)<\/strong> The tree has an additional (\d+) Hit Points\.<\/p>$/;
+ return own(sources,excluded,'the tree interposes its branches').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),profiles={};
+  if(!m||sys.area||sys.defense||sys.duration.value!=='1 minute'||sys.duration.sustained||sys.target.value||Object.keys(sys.damage??{}).length)throw Error('Unread guardian tree '+s.id);
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=[{primitive:'effect.guardian-tree',input:{anchor:'cast-area',armorClass:10,hitPoints:Number(m[1])+(rank-sys.level.value)*Number(m[2]),duration:{value:10,unit:'round'}}}];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  return row(s,fingerprint,{target:'area',targetText:'',profiles,area:{type:'burst',value:5},areaSquare:true,areaTerrain:true});
+ });
+}
+
+/** Tacky Pine Sap: difficult ground that burns up, with whoever stands on it, at the first fire. */
+export function ignitingGroundRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+\. This area becomes difficult terrain\. When a creature within the area uses a fire effect or receives fire damage, the sap ignites, dealing @Damage\[floor\(@item\.rank \/2\)d6\[persistent,fire\]\] damage to anyone standing on it; this burns up the sap, removing it and its difficult terrain\.<\/p><hr \/><p><strong>Heightened \(\+2\)<\/strong> The persistent fire damage increases by 1d6\.<\/p>$/;
+ return own(sources,excluded,'the sap ignites').map(s=>{
+  const sys=s.system,packets=Object.values(sys.damage??{}),profiles={};
+  if(!said.test(sys.description.value)||packets.length!==1||packets[0].formula!=='1d6'||packets[0].type!=='fire'||packets[0].category!=='persistent'||sys.area?.type!=='burst'||sys.duration.value!=='1 minute'||sys.duration.sustained||sys.defense)throw Error('Unread igniting ground '+s.id);
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,ignites:{by:'fire',persistent:{formula:Math.floor(rank/2)+'d6',type:'fire'}},duration:{value:10,unit:'round'}}}];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  return row(s,fingerprint,{target:'area',targetText:'',profiles,area:{type:'burst',value:sys.area.value},areaTerrain:true,manualFollowups:['A creature inside that uses a fire effect without taking fire damage does not light the sap by itself.']});
+ });
+}
