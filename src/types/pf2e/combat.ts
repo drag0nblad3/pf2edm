@@ -13,6 +13,8 @@ export type ConditionName =
   | 'Escape-bound Speed Penalty'
   /** Water in the lungs of a creature that breathes air. */
   | 'Drowning'
+  /** Something small feeding on its host: escape-bound. */
+  | 'Attached Larva'
   | 'Compelled Wait'
   | 'Compelled Approach'
   | 'Compelled Flight'

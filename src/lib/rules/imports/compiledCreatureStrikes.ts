@@ -60,6 +60,8 @@ export interface CriticalRecharge {sourceId:string;name:string;ability:string;
 }
 /** One pool of spontaneous slots of one rank: any use of one spell counts against all. */
 export interface SpellSlots {entryId:string;rank:number;count:number;dc:number;attack:number;tradition:string;spells:readonly {name:string;itemId:string;spellSourceId:string}[]}
+/** A Strike that deals only persistent damage and leaves young attached. */
+export interface AttachedYoung {sourceId:string;name:string;weapon:{id:string;name:string;attackBonus:number;rangeIncrementFt:number};bleed:string;drained:number;escapeDC:number}
 /** What a Stride leaves in every square the creature exits, for so many rounds. */
 export interface Trail {sourceId:string;name:string;formula:string;damageType:string;rounds:number;traits:readonly string[]}
 /** What it deals from a weak, an ordinary or an elite creature. */
@@ -87,6 +89,7 @@ export const compiledWeaknessAnswers=read<WeaknessAnswer>('creature.weakness-ans
 export const compiledInterposes=read<Interpose>('creature.interpose');
 export const compiledGuildDuties=read<GuildDuty>('strike.guild-duty');
 export const compiledRallies=read<Rally>('creature.rally');
+export const compiledAttachedYoung=read<AttachedYoung>('strike.attached-young');
 export const compiledTrails=read<Trail>('creature.trail');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
