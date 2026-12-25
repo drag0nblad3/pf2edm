@@ -1,6 +1,7 @@
 import type {CharacterSheet,ImportedFeat} from '../../../types/pf2e';
 import {lookupCompendiumFeat,type CompendiumFeat} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
+import {heldDomains,splinteredDomain} from './splinterFaith';
 import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
 import {DOMAIN_INITIAL_SPELLS,DOMAIN_ADVANCED_SPELLS} from '../progression/domainSpells';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
@@ -33,9 +34,10 @@ export function domainFeatOptions(pc:CharacterSheet,feat:CompendiumFeat):{label:
  if(!row||pc.source!=='builder'||pc.className!==row.className||pc.level<row.level)return [];
  const deity=inventory.deities.find(d=>pc.specials.includes('Deity: '+d.name));
  if(!deity)return [];
+ const held=heldDomains(pc,deity);
  const knows=(sourceId:string)=>pc.focusSpells.some(s=>s.publishedSpellSourceId===sourceId);
  const second=row.domains==='secondDeity'?pc.subclass==='Cloistered Cleric'?secondDeityDomains(pc,deity):new Map<string,string>():undefined;
- const domains:readonly string[]=second?[...second.keys()].sort():row.domains==='secondDeity'?[]:row.domains==='any'?[...deity.domains,...deity.alternateDomains]:deity[row.domains];
+ const domains:readonly string[]=second?[...second.keys()].sort():row.domains==='secondDeity'?[]:row.domains==='any'?[...held.domains,...held.alternateDomains]:held[row.domains];
  return domains.flatMap(domain=>{
   const initial=DOMAIN_INITIAL_SPELLS[domain],spell=row.gives==='advanced'?DOMAIN_ADVANCED_SPELLS[domain]:initial;
   if(!spell||isDniSpell(spell.name,spell.sourceId)||knows(spell.sourceId)||row.gives==='advanced'&&!knows(initial.sourceId))return [];
@@ -50,8 +52,9 @@ export function acquireDomainFeat(pc:CharacterSheet,feat:CompendiumFeat,record:I
  if(!chosen)return;
  const spell=resolveSpellEntry(chosen.name,Math.ceil(pc.level/2),'divine',pc.level,true);
  if(spell.publishedSpellSourceId!==chosen.sourceId||!spell.isFocus||spell.ruleStatus==='custom')return;
- const focusPointsMax=Math.min(3,pc.focusPointsMax+1);
- return {...pc,focusSpells:[...pc.focusSpells,spell],focusPointsMax,focusPointsCurrent:Math.min(pc.focusPointsCurrent,focusPointsMax)};
+ const focusPointsMax=Math.min(3,pc.focusPointsMax+1),deity=inventory.deities.find(d=>pc.specials.includes('Deity: '+d.name)),domain=chosen.label.split(':')[0].toLowerCase();
+ const lower=!!deity&&domainFeat(feat)?.domains!=='secondDeity'&&splinteredDomain(pc,deity.id,domain);
+ return {...pc,focusSpells:[...pc.focusSpells,lower?{...spell,focusRankLower:1 as const}:spell],focusPointsMax,focusPointsCurrent:Math.min(pc.focusPointsCurrent,focusPointsMax)};
 }
 /** The domain feats a new cleric chose, once the deity is known. The choice is kept
  * with the character's other creation choices, under the feat's name. */

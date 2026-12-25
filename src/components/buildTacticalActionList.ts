@@ -12,6 +12,7 @@ import { MANEUVER_FLURRY } from '../lib/rules/integration/maneuverFlurry';
 /** Feats played from a control of their own. The feat list would offer them a second time, as a manual ruling that only spends actions. */
 const OWN_CONTROL = new Set<string | undefined>([
   EXTRACT_ELEMENT, TAUNT, SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, MANEUVER_FLURRY, ...MOVE_ACTIVITIES.map((row) => row.id),
+  'feats:Gvx8Mdg5mxUtTD5g', // Weapon Infusion (Elemental Blast panel)
   'feats:HXjDDIannDMNxMIz', // Wing Bounce
   'feats:4PvmSnyp3URIqJUM', // Parting Shot
   'feats:zgljg4gVI6i1Fpb5', // Paired Shots

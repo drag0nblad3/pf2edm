@@ -33,6 +33,7 @@ import {EXPLOIT_BLUNDER_STEP,applyExploitBlunderStep} from './exploitBlunder';
 import {FINISHER_SPENT,FINISHER_AFTERMATH,RETREAT_STEP,applyFinisherSpent,applyFinisherAftermath,applyRetreatStep} from './swashbucklerFinishers';
 import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './guardiansDeflection';
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
+import {INTERPOSE_PAYMENT,applyInterposePayment} from './interpose';
 import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
 import {PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
 import {L4_DEFENSIVE_REACTION_PAYMENT,applyL4DefensiveReactionPayment} from './l4DefensiveReactions';
@@ -42,6 +43,7 @@ import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {spendGrindylowExtraReaction} from './grindylowReaction';
 import {settleMetalContact} from './metalJunctionContact';
 import {SPIRIT_SHIELD_DAMAGE,applySpiritShieldDamage} from './spiritShieldRetaliation';
+import {CRITICAL_RECOIL,applyCriticalRecoil} from './criticalRecoil';
 import {STRIKE_CONTACT_RETALIATION,applyStrikeContactRetaliation} from './strikeContactRetaliation';
 import {applySubmergedAirLoss} from './aquaticBreath';
 import {payLifelink} from './damageReactionEligibility';
@@ -128,6 +130,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===GUARDIANS_DEFLECTION_PAYMENT)return applyGuardiansDeflectionPayment(state,change);
  if(change.type===UNEXPECTED_SHIFT_PAYMENT)return applyUnexpectedShiftPayment(state,change);
  if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
+ if(change.type===INTERPOSE_PAYMENT)return applyInterposePayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
  if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return applyL4DefensiveReactionPayment(state,change);
  if(change.type==='strike.lower-own-condition'){
@@ -147,6 +150,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===MONK_SKILL_PRELUDE)return applyMonkPrelude(state,change);
  if(change.type===INNER_FIRE_CONTACT){if(!geometry)throw Error('Missing Inner Fire geometry');return applyInnerFireStrike(state,change,geometry);}
  if(change.type===SPIRIT_SHIELD_DAMAGE){if(!geometry)throw Error('Missing spirit shield geometry');return applySpiritShieldDamage(state,change,geometry);}
+ if(change.type===CRITICAL_RECOIL)return applyCriticalRecoil(state,change);
  if(change.type===STRIKE_CONTACT_RETALIATION){if(!geometry)throw Error('Missing contact retaliation geometry');return applyStrikeContactRetaliation(state,change,geometry);}
  if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);
  if(change.type===CLEVER_GAMBIT_CHANGE){if(!geometry)throw Error('Missing Clever Gambit geometry');return applyCleverGambitChange(state,change,geometry);}

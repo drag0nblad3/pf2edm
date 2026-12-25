@@ -1156,6 +1156,24 @@ import {HARDWOOD_ARMOR,freeForImpulses,reconcileCreatedShield} from '../src/lib/
   assert.equal(hp({shape:'propulsive',damageType:'slashing'})-hp({shape:'propulsive',damageType:'piercing'}),7);
   assert.equal(blast([{...kin,feats:kin.feats!.filter(f=>f.name!=='Weapon Infusion')},near],'no',near,'melee',{shape:'agile'}).kind,'unsupported');
   assert.equal(blast([kin,near],'mixed',near,'melee',{shape:'thrown'}).kind,'unsupported');
+  // A Reactive Striker answers a blast, infused or not; a critical hit disrupts it, and the actions are spent either way.
+  {
+   const guard={...near,heldWeaponHands:undefined,hasReactiveStrike:true,reactionAvailable:true,weapons:[{id:'axe',name:'Axe',attackBonus:10,damageDice:1,damageDie:6,damageBonus:2,damageType:'slashing',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:[]}]} as unknown as Actor;
+   const wood={element:'wood' as const,damageType:blastDamageTypes(kin,'wood')[0],mode:'ranged' as const,cost:2 as const,channel:false,infusion:{shape:'thrown' as const}},gw={...g,defensiveWindows:true,outcomeWindows:true};
+   const answer=(accept:boolean,face:number)=>{
+    const begun=routeNativeBlast(initialCombatantSnapshot([kin,guard]),'provoked',kin.id,guard.id,wood,gw,{next:()=>.6});if(begun.kind!=='native')throw Error(begun.reason);
+    const pending=begun.result.snapshot.pending!;assert.equal(pending.choices[0].actionId,'reaction:reactive-strike');
+    let done=routeNativeBlast(begun.result.snapshot,'provoked',kin.id,guard.id,wood,gw,{next:()=>face},{id:'d',transactionId:'provoked',windowId:pending.windowId,choiceId:accept?pending.choices[0].id:null});
+    for(let n=0;done.kind==='native'&&done.result.snapshot.pending&&n<6;n++)done=routeNativeBlast(done.result.snapshot,'provoked',kin.id,guard.id,wood,gw,{next:()=>face},{id:'n'+n,transactionId:'provoked',windowId:done.result.snapshot.pending.windowId,choiceId:null});
+    if(done.kind!=='native')throw Error(done.reason);const s=done.result.snapshot.state;
+    return {status:done.result.snapshot.receipts.at(-1)!.status,kin:s.find(c=>c.id===kin.id)! as Actor,foe:s.find(c=>c.id===guard.id)! as Actor};
+   };
+   const let_be=answer(false,.7),hit=answer(true,.7),stopped=answer(true,.99);
+   assert.deepEqual([let_be.status,let_be.kin.currentHp===kin.currentHp,let_be.foe.currentHp<100,let_be.foe.reactionAvailable],['completed',true,true,true]);
+   assert.deepEqual([hit.status,hit.kin.currentHp<kin.currentHp,hit.foe.currentHp<100,hit.foe.reactionAvailable],['completed',true,true,false]);
+   assert.deepEqual([stopped.status,stopped.foe.currentHp],['disrupted',100]);
+   for(const r of [let_be,hit,stopped])assert.deepEqual([r.kin.actionsRemaining,r.kin.attacksThisTurn],[1,1]);
+  }
   // Safe Elements: the thorns leave the named ally alone and still catch the foe.
   const grow=(answers:string[])=>dispatchCombatAction(initialCombatantSnapshot([kin,{...ally,y:8},foe]),l4ClassFeatRequest('safe',kin.id,RAVEL_OF_THORNS,[]),0,at(kin.id),{next:()=>.5}).snapshot;
   const asking=grow([]),window=asking.pending!;

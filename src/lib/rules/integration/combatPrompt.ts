@@ -29,6 +29,7 @@ const labels:Record<string,string>={
  'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
  'reaction:deflect-projectile':'Deflect Projectile (+4 AC)',
  'reaction:guardians-deflection':"Guardian's Deflection (+2 AC for your ally)",
+ 'reaction:interpose':'Stand in the way (cover for an ally)',
  'reaction:scars-of-steel':'Scars of Steel (resist the critical hit, once per day)',
  'reaction:farabellus-flip':'Farabellus Flip (+2 AC vs melee Strike)',
  'reaction:hit-the-dirt':'Hit the Dirt! (+2 AC vs ranged Strike)',

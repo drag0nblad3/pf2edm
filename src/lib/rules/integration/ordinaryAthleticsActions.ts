@@ -230,12 +230,12 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
 export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  function read(state:readonly Combatant[],i:EffectInvocation){
   const c=i.action.context,d=ordinaryAthleticsDefinitions.find(d=>d.id===c.actionId);
-  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&((c.parentActionId==='activity:wing-bounce'||c.parentActionId==='feats:5My8JBXkQru8m2n1')&&c.actionId==='basic:trip'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx'&&c.actionId==='basic:grapple'||c.parentActionId==='feats:wz2edbLFnDKDNWWZ'&&['basic:grapple','basic:shove','basic:trip'].includes(c.actionId)||c.parentActionId==='activity:published-strike-series'&&c.actionId==='basic:disarm'))))return;
+  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&((c.parentActionId==='activity:wing-bounce'||c.parentActionId==='feats:5My8JBXkQru8m2n1')&&c.actionId==='basic:trip'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx'&&c.actionId==='basic:grapple'||c.parentActionId==='feats:wz2edbLFnDKDNWWZ'&&['basic:grapple','basic:shove','basic:trip'].includes(c.actionId)||c.parentActionId==='feats:A981119DMdqE9Pg1'&&['basic:grapple','basic:shove'].includes(c.actionId)||c.parentActionId==='activity:published-strike-series'&&c.actionId==='basic:disarm'))))return;
   const kind=d.effects[0].data.kind as Maneuver,lunge=d.id===lungeId(kind),assured=c.facts['athletics.assured']===true;
   const selected=c.facts['athletics.weaponId'];if(selected!==undefined&&typeof selected!=='string')return;
   const crush=c.facts['athletics.crush'];
   const wingBounce=c.instance.mode==='subordinate'&&c.parentActionId==='activity:wing-bounce';
-  const partOfDash=c.parentActionId==='feats:5My8JBXkQru8m2n1'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx'||c.parentActionId==='feats:wz2edbLFnDKDNWWZ';
+  const partOfDash=c.parentActionId==='feats:5My8JBXkQru8m2n1'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx'||c.parentActionId==='feats:wz2edbLFnDKDNWWZ'||c.parentActionId==='feats:A981119DMdqE9Pg1';
   const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce,lunge,partOfDash);
   return plan&&{...plan,partOfDash,c,d,kind,assured,selected,wingBounce,lunge,crush:crush as GrappleDamageChoice|undefined};
  }

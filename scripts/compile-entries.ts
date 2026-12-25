@@ -23,6 +23,7 @@ import {linkedGrants} from './entry-linked-effect';
 import {ammunitionFits} from './entry-ammunition-grammar.mjs';
 import {spellBenefit} from './entry-spell-effect';
 import {readSpellSave} from './entry-spell-save';
+import {readSpellAffliction} from './entry-spell-affliction';
 import {spellCasts} from './entry-spell-casts';
 import {readSpellArea,readSpellGround} from './entry-spell-area';
 import {readSpellAura} from './entry-spell-aura';
@@ -31,7 +32,7 @@ import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
 import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
-import {readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readHitRetaliation,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
+import {readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -371,8 +372,14 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const stride=scurry??(!series&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrideStrike(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name),published):undefined);
  const melee=(root?.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name);
  const focused=!series&&!stride&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readFocusedStrike(text,melee):undefined;
+ const long=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1?readLongStrike(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>i.name),published):undefined;
  const guard=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1?readGuard(text,published):undefined;
  const struck=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readHitRetaliation(text,melee):undefined;
+ const recoil=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readCriticalRecoil(text):undefined;
+ const interposes=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readInterpose(text):undefined;
+ const duty=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='passive'&&!actions.length?readGuildDuty(text,published):undefined;
+ const rally=root?.type==='npc'&&!override&&!published.length&&!resources.length&&!rules.length&&!unresolved.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1&&traitIds.every(t=>['auditory','concentrate','emotion','mental'].includes(t))?readRally(text):undefined;
+ const contract=bare&&activation==='passive'&&!actions.length&&!published.length?readWeaknessAnswer(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name)):undefined;
  const splits=bare&&activation==='passive'&&!actions.length&&!published.length?readSplit(text):undefined;
  const holyCast=root?.type==='npc'&&!override&&activation==='passive'&&!actions.length&&!resources.length&&!rules.length?readAfterHolyCast(text,published):undefined;
  const recharge=bare&&activation==='passive'&&!actions.length?readCriticalRecharge(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name),published,readSpellSlots(root.items??[])):undefined;
@@ -389,19 +396,37 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/focused',type:'strike.focused',data:{...focused}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(guard){
-  const {unplayed,...data}=guard;
-  actions[0]={...actions[0],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/guard',type:'creature.guard',data}]};
-  unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+  actions[0]={...actions[0],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/guard',type:'creature.guard',data:{...guard}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(long){
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/long',type:'strike.long',data:{...long}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(struck){
   const {unplayed,...data}=struck;
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'triggering-creature'},effects:[{id:d.id+'/retaliation',type:'strike.hit-retaliation',data}]};
   unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(recoil){
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'triggering-creature'},effects:[{id:d.id+'/recoil',type:'strike.critical-recoil',data:{...recoil}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(interposes){
+  const {unplayed,...data}=interposes;
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'ally'},effects:[{id:d.id+'/interpose',type:'creature.interpose',data}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(duty){
+  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/duty',type:'strike.guild-duty',data:{...duty}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(rally){
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:20,kind:'ally'},effects:[{id:d.id+'/rally',type:'creature.rally',data:{...rally}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(contract){
+  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/answer',type:'creature.weakness-answer',data:{...contract}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(splits){
   actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/split',type:'creature.split',data:{...splits}}]});
   unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'With no free space beside it, others are moved out of the way.');
  }else if(holyCast){
-  actions.push({id:d.id+'/action',source,traits:{action:[...new Set(traitIds)].sort().map(id=>({id}))},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/after-holy-cast',type:'strike.after-holy-cast',data:{formula:holyCast.formula,type:holyCast.type}}]});
-  unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'The Strikes gain the '+holyCast.traits+' traits.');
+  actions.push({id:d.id+'/action',source,traits:{action:[...new Set(traitIds)].sort().map(id=>({id}))},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/after-holy-cast',type:'strike.after-holy-cast',data:{...holyCast}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(recharge){
   actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/recharge',type:'strike.critical-recharge',data:{ability:recharge.ability,...(recharge.slots?{slots:recharge.slots as unknown as Json}:{})}}]});
   unresolved.splice(0,unresolved.length,awaitingVerification,...recharge.unplayed.map(c=>notPlayed+c));
@@ -542,14 +567,16 @@ function countedSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[stri
 const saveSpell=(...[d,...rest]:Parameters<typeof onceSpell>)=>countedSpell(d,...rest)??onceSpell(d,...rest);
 /** A spell that is one save against its target or area, asked again of who meets an area that stays, or an area that stays without one. */
 function onceSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
- const {system}=d,reviewed=override?.unplayed??[],once=readSpellSave(d,override?.flavor,reviewed,effects),met='refused' in once?readSpellArea(d,override?.flavor,reviewed,effects):once,read='refused' in met?readSpellGround(d,override?.flavor,reviewed):met;
+ const {system}=d,reviewed=override?.unplayed??[],afflicts=readSpellAffliction(d);
+ if(afflicts&&'refused' in afflicts)return;
+ const once=readSpellSave(afflicts?.spell??d,override?.flavor,reviewed,effects),met='refused' in once&&!afflicts?readSpellArea(d,override?.flavor,reviewed,effects):once,read='refused' in met&&!afflicts?readSpellGround(d,override?.flavor,reviewed):met;
  if('refused' in read)return;
  const kind=!('save' in read.data)?'ground':'on' in read.data?'area':'save';
  return {status:'partial',rules:[],triggers:[],resources:[],
   unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...reviewed].map(c=>notPlayed+c)],
   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
    costs:[{id:d.id+'/cost',resource:'actions',amount:Number(system.time.value)}],target:read.data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},
-   effects:[{id:d.id+'/'+kind,type:'spell.'+kind,data:read.data as unknown as EffectDefinition['data']}]}]};
+   effects:[{id:d.id+'/'+kind,type:'spell.'+kind,data:{...read.data,...(afflicts?{affliction:afflicts.affliction,...(afflicts.first?{first:afflicts.first}:{})}:{})} as unknown as EffectDefinition['data']}]}]};
 }
 /** A timed use that lends its user a save activity, such as a breath. */
 function lentUse(d:SourceDoc,html:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
@@ -655,7 +682,7 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
-const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','creature.split','creature.guard','strike.focused','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','creature.split','creature.guard','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.focused','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 /** A maneuver plays when one of the creature's melee Strikes lists it. */

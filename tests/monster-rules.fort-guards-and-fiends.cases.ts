@@ -11,6 +11,9 @@ import {PUBLISHED_MONSTER_SAVE_PREFIX} from '../src/lib/rules/integration/publis
 import {advancePersistentAfflictions} from '../src/lib/rules/integration/afflictionConditions';
 import {persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamage';
 import {loadEncounterCheckpoint,saveEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
+import {guildDuty} from '../src/lib/rules/integration/guildDuty';
+import {auraContacts,settleAuraContact} from '../src/lib/rules/integration/creatureSaveAuras';
 import {fortEncounter} from './fortEncounter';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {guardTarget} from './monster-rules.guard-watcher-and-stalker.cases';
@@ -101,12 +104,46 @@ function turn(b:ReturnType<typeof board>,people:Combatant[],draw:()=>number=()=>
  const b=board(place('pathfinder-monster-core-2:RGxxXsAMHngLOsCk')),{did,actor}=turn(b,[b.foe('prey',14,10)]);
  assert.equal(did[0],'authored-charge');
  assert.equal(did.filter(d=>d==='authored-charge').length,1);
- assert.equal(did.filter(d=>d==='strike').length,2,did.join(', '));
+ assert.match(did[1],/flash-web/,'then it shoots its web');
  assert.equal(actor.actionsRemaining,0);
+}
+const save=(b:ReturnType<typeof board>,root:string,slug:string,people:Combatant[],targeting:object,roll=.3)=>{
+ const route=routeNativeDamageRequest(initialCombatantSnapshot([b.me,...people]),reviewedSaveAbilityRequest(slug,b.me.id,PUBLISHED_MONSTER_SAVE_PREFIX+root+'/'+slug,targeting as never),b.strike() as never,{next:()=>roll})!.route;
+ assert.ok(route.kind==='native'&&route.result.status==='completed',slug+' settles');
+ return route.result.snapshot;
+};
+{ // Flash Web holds until an Escape, and so does the sickness.
+ const root='pathfinder-monster-core-2:RGxxXsAMHngLOsCk',b=board(place(root)),stuck=save(b,root,'flash-web',[{...b.foe('prey',14,10),saves:{fortitude:0,reflex:-20,will:0}} as Combatant],{kind:'direct',targetId:'prey'}).state.find(c=>c.id==='prey')!;
+ const web=stuck.conditions.find(c=>c.name==='Immobilized')!;
+ assert.deepEqual([web.escapeBound,web.spellDC],[true,20]);
+ const strong={...stuck,saves:{fortitude:90,reflex:0,will:0}} as Combatant;
+ assert.equal(settleRetch(strong,20),null,'it cannot Retch in the web');
+ assert.equal(settleRetch({...strong,conditions:strong.conditions.filter(c=>c!==web)},20)?.remaining,0);
+}
+{ // The commodore calls his own guild to action, and only his fight makes his duty count.
+ const fight=fortEncounter('enc-s8-semaphore-climax'),kest=fight.enemies.find(e=>e.id==='s8-boss-harlan-kest')!;
+ assert.equal(kest.guildBusiness,true);
+ assert.equal(fight.enemies.filter(e=>e.guild===kest.guild).length,4,'both coarti devils, the vordine and he');
+ const encounter={...fight,terrainTiles:[]} as CombatEncounterData,team=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy').map((c,i)=>({...c,x:10+3*i,y:10,zFt:0})),leader=team.find(c=>c.sourceEnemyId===kest.id)!;
+ const g={encounter,tileMap:buildTileMap([]),lightSources:[],darknessZones:[],round:1,turnOwnerId:leader.id,nowSeconds:0,defensiveWindows:true,outcomeWindows:true} as never;
+ const call=chooseNativeEnemyActivity(initialCombatantSnapshot([{...leader,actionsRemaining:3},...team.filter(c=>c!==leader),{...board(kest).foe('pc',10,11)}]),leader.id,'call',g);
+ assert.match(call?.actionId??'',/call-to-action/);
+ assert.deepEqual([...call!.targetIds].sort(),team.map(c=>c.id).sort());
+ const hammer=leader.weapons.find(w=>w.name==='Light Hammer')!,fist=leader.weapons.find(w=>w.name==='Fist')!;
+ assert.deepEqual([guildDuty(leader,hammer,encounter)?.attack,guildDuty(leader,fist,encounter)],[2,undefined]);
+ assert.equal(guildDuty(leader,hammer,{enemies:encounter.enemies.map(({guildBusiness:_,...e})=>e)} as never),undefined);
+}
+{ // The heap's spores draw a creature in until the heap attacks it.
+ const b=board(place('pathfinder-monster-core:2A7jnl9tpmeTBkQy')),weak={...b.foe('dreamer',16,10),saves:{fortitude:0,reflex:0,will:-20}} as Combatant,g=b.strike({turnOwnerId:weak.id}) as never;
+ const contact=auraContacts([b.me,weak],weak,'start',g)[0];
+ assert.equal(contact.aura.aura.id.endsWith('pCbQWvnnKijSXzRs'),true);
+ const drawn=settleAuraContact([b.me,weak],contact,g,'spores',()=>5).state.find(c=>c.id===weak.id)!;
+ assert.deepEqual(drawn.conditions.map(c=>c.name).sort(),['Fascinated','Off-Guard']);
+ assert.equal(auraContacts([b.me,drawn],drawn,'start',g).length,0,'it does not save again while drawn in');
 }
 function wingSnapId(){
  const b=board(place('pathfinder-monster-core:VbN33np2jBfaxhAz')),near=b.foe('near',11,10),chosen=choosePublishedStrikeSeries(b.me,[b.me,near],b.strike() as never)!;
  const run=dispatchCombatAction(initialCombatantSnapshot([b.me,near]),nativeEnemyDecisionRequest('snap',b.me,{type:'strike-series',strikeSeries:chosen} as never)!,0,{encounter:b.encounter,tileMap:b.tileMap,strike:b.strike()} as never,{next:()=>.5});
  return run.snapshot.state.find(c=>c.id===b.me.id)!.turnSourceUses![0].split('/item:')[1];
 }
-console.log('Fort guards and fiends: Shields Up!, Wing Snap once a turn, Despairing Shriek, a boss that attacks, Bogwid Fever and Clicking Scurry.');
+console.log('Fort guards and fiends: Shields Up!, Wing Snap once a turn, Despairing Shriek, a boss that attacks, Bogwid Fever, Clicking Scurry, Flash Web, Call to Action, Sworn Duty and Mirage Spores.');

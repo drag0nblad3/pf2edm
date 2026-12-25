@@ -42,6 +42,7 @@ import {compiledDefenseTriggered} from '../effects/compiledDefenses';
 import {triggerOptions as o} from '../core/triggerOptions.mjs';
 import {getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC} from '../../combatEngine';
 import {cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
+import {INTERPOSE,interposeChoices,interposePayment} from './interpose';
 import {entryDefenseChoices,entryDefensePayment,ownsEntryShieldBlock} from './entryDefenseReactions';
 import {enemyWantsShieldBlock} from '../combat/enemyShieldJudgement';
 import {armorTalisman} from '../effects/compiledTalismans';
@@ -113,6 +114,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  // Guardian's Deflection: an ally of the target deflects a hit the +2 would turn.
  const allyDeflections:ReactionChoice[]=trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&trigger.data.plusTwoCircumstanceChanges===true?state.filter(r=>r.id!==t.id&&hasActionGrant(r,GUARDIANS_DEFLECTION)&&!cannotAct(r)).filter(r=>guardiansDeflectionEligible(r,t,a,getTargetVisibilityState(r,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones).state!=='hidden',true))
   .map(r=>({id:JSON.stringify([trigger.id,r.id,'guardians-deflection']),eventId:trigger.id,reactorId:r.id,actionId:GUARDIANS_DEFLECTION})):[];
+ if(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows)allyDeflections.push(...interposeChoices(trigger));
  const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
  const survival=trigger.data.window==='ferocity'?survivalChoices(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true):[];
  const survivalOffer=(c:typeof survival[number]):ReactionChoice=>({id:JSON.stringify([trigger.id,t.id,c===true?'orc-ferocity':c]),eventId:trigger.id,reactorId:t.id,actionId:survivalActionId(c)});
@@ -249,6 +251,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
    return {status:'finished',changes:[change(choice.id+':spend','strike.focus-reroll',t.id,{spellId:choice.actionId,weaponId:trigger.data.weaponId,eventId:trigger.id})],events:[],trace:[]};
  }
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
+ if(choice.actionId===INTERPOSE)return {status:'finished',changes:[interposePayment(state,choice,trigger)],events:[],trace:[]};
  const defense=entryDefensePayment(t,choice,trigger);
  if(defense)return {status:'finished',changes:[defense],events:[],trace:[]};
  if(choice.actionId===FLASHY_DODGE)return {status:'finished',changes:[flashyDodgePayment(choice.id+':spend',t.id,trigger.actorId,trigger.id)],events:[],trace:[]};

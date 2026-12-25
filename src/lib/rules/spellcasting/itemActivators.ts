@@ -1,4 +1,4 @@
-import type {Combatant,SpellcasterProfile} from '../../../types/pf2e';
+import type {CharacterSheet,Combatant,SpellcasterProfile} from '../../../types/pf2e';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {impulseAttackModifier} from '../integration/dedicationCombatEffects';
 import {knownKineticElements} from '../../playerRules';
@@ -22,5 +22,7 @@ export function itemActivators(a:Owner):SpellcasterProfile[]{
  }
  return out;
 }
+/** The same profiles read from a character sheet. */
+export const sheetItemActivators=(pc:CharacterSheet)=>itemActivators({side:'pc',level:pc.level,className:pc.className,classDC:pc.classDC,feats:pc.feats,conMod:pc.attributes?.con??0,playerSubclass:pc.subclass,playerSpecials:pc.specials});
 /** What a fight hands back to the character sheet: its own casting only. */
 export const ownCasting=(casters:readonly SpellcasterProfile[])=>casters.filter(c=>c.castingSource!=='items');

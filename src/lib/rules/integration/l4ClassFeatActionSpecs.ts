@@ -13,7 +13,7 @@ export interface L4ActionSpec {
   readonly self?: true;
   readonly traits: readonly string[];
   /** 0 is a free action. */
-  readonly cost?: 0 | 1 | 2;
+  readonly cost?: 0 | 1 | 2 | 3;
   /** Dispatched by its own trigger (end of turn), not by the feat's button. */
   readonly triggered?: true;
 }
@@ -106,5 +106,16 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:1yXmi6vKae6J1A0L', name: 'Stretching Reach', target: 'self', traits: ['minotaur', 'stance'] },
   { id: 'feats:NBDwiz1NDioc2eMP', name: 'Energized Font', target: 'self', traits: ['gnome'] },
   { id: 'feats:a9zzu4kb7vstq0HQ', name: 'Cadence Call', target: 'self', traits: ['archetype', 'auditory', 'flourish'] },
+  { id: 'feats:azyp4nQgAPDI6nKv', name: 'Dash of Herbs', target: 'creature', ally: true, traits: ['healing', 'impulse', 'kineticist', 'plant', 'primal', 'vitality', 'wood'], cost: 2 },
+  { id: 'feats:w0nSRBNwexM5Dh0D', name: 'Whirling Throw', target: 'creature', traits: ['attack', 'monk'] },
+  // L7-L8 party choices
+  { id: 'feats:ZXaDS4OJvsQYvhBZ', name: 'Submission Hold', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:7W5oubPLcxHJdcHX', name: 'Drifting Pollen', target: 'self', traits: ['impulse', 'kineticist', 'plant', 'primal', 'stance', 'wood'] },
+  { id: 'feats:pHBHQaqI77pYtaCU', name: 'Sanguivolent Roots', target: 'self', traits: ['impulse', 'kineticist', 'overflow', 'plant', 'primal', 'wood'], cost: 3 },
+  { id: 'feats:xtXWw3cUnVB25XSV', name: 'Sanctify Armament', target: 'creature', ally: true, self: true, traits: ['cleric', 'divine'] },
+  { id: 'feats:gxzTEt37M0z1WY1M', name: 'Spinebreaker', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:oHra9QanDFpAZ4hh', name: "Warden's Boon", target: 'creature', ally: true, traits: ['ranger'] },
+  { id: 'feats:kPjBGlHMvBqFXNq2', name: 'Cursed Effigy', target: 'creature', traits: ['curse', 'esoterica', 'thaumaturge'] },
+  { id: 'feats:a2VAaXMzlQqALJeH', name: 'Share Weakness', target: 'creature', ally: true, traits: ['esoterica', 'manipulate', 'thaumaturge'] },
 ];
 export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;

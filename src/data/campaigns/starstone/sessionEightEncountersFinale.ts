@@ -139,7 +139,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
     { x: 14, y: 22 },
   ],
   enemies: [
-    instantiateCreature({
+    { ...instantiateCreature({
       compendiumId: 'pathfinder-npc-core:fadWrz7SnifBx4yz',
       id: 's8-boss-harlan-kest',
       name: 'Commodore Harlan Kest (Kortos Director)',
@@ -147,8 +147,8 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       spawnY: 12,
       portraitUrl: NPC_GENERATED_PORTRAITS.escadarCommander,
       falseRecallFact: 'Kest is a pure naval administrator with no battlefield fencing training.',
-    }),
-    instantiateCreature({
+    }), guild: 'kest-directorate', guildBusiness: true },
+    { ...instantiateCreature({
       compendiumId: 'pathfinder-monster-core:VbN33np2jBfaxhAz',
       id: 's8-boss-coarti-west',
       name: 'Heliograph Coarti Devil (West)',
@@ -156,16 +156,16 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       spawnY: 13,
       portraitUrl: FULLBODY_TOKEN_ASSETS.coartiDevil,
       falseRecallFact: 'Coarti devils are harmed by fire and have no resistance to mundane flame.',
-    }),
-    instantiateCreature({
+    }), guild: 'kest-directorate' },
+    { ...instantiateCreature({
       compendiumId: 'pathfinder-monster-core:VbN33np2jBfaxhAz',
       id: 's8-boss-coarti-east',
       name: 'Heliograph Coarti Devil (East)',
       spawnX: 14,
       spawnY: 13,
       portraitUrl: FULLBODY_TOKEN_ASSETS.coartiDevil,
-    }),
-    instantiateCreature({
+    }), guild: 'kest-directorate' },
+    { ...instantiateCreature({
       compendiumId: 'pathfinder-monster-core:qvagIV8gqF0g3m3l',
       id: 's8-boss-vordine',
       name: 'Bastion Vordine Enforcer',
@@ -173,7 +173,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       spawnY: 18,
       portraitUrl: FULLBODY_TOKEN_ASSETS.vordineDevil,
       falseRecallFact: 'Vordine devils are mindless foot-soldiers without infernal tactical reach.',
-    }),
+    }), guild: 'kest-directorate' },
   ],
   objectives: [
     {

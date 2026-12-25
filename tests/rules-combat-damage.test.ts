@@ -360,3 +360,60 @@ import {strikeDamageInput} from '../src/lib/rules/integration/strikeDamageInput'
  const predicted=sharedMitigation([champion,foe],champion,event);
  assert.equal(applyCombatDamage([champion,foe],event,foe.id,noRoll).damage,predicted.total);
 }
+
+// L8-L10 party passives: Surging Focus (Cleric), Lucky Keepsake (Leshy), Vivacious Conduit (Gnome), Aura Shaping (Kineticist).
+import { resolveEffectSave } from '../src/lib/rules/combat/statistics';
+import { kineticAuraRadiusFt, kineticAuraContains } from '../src/lib/rules/integration/kineticistAuraJunctions';
+import { vivaciousConduitRestHealing } from '../src/lib/campaigns/sessionRecovery';
+{
+  // Surging Focus (L8 Cleric, 1/day): ally drops to 0 HP -> Cleric regains 1 Focus Point once per day.
+  const cleric: Combatant = {
+    ...base, id: 'cleric', name: 'Cleric', side: 'pc', level: 8, currentHp: 40, maxHp: 40,
+    focusPointsCurrent: 1, focusPointsMax: 3,
+    feats: [{ id: 'feats:MRxQDZFNPpUKC0CL', publishedFeatSourceId: 'feats:MRxQDZFNPpUKC0CL', name: 'Surging Focus', category: 'Class', level: 8, summary: '', ruleStatus: 'automated' }],
+  };
+  const ally1: Combatant = { ...base, id: 'ally1', name: 'Ally 1', side: 'pc', currentHp: 10, maxHp: 30, tempHp: 0 };
+  const ally2: Combatant = { ...base, id: 'ally2', name: 'Ally 2', side: 'pc', currentHp: 10, maxHp: 30, tempHp: 0 };
+  const afterDrop1 = applyCombatDamage([cleric, ally1, ally2], { targetId: 'ally1', rawDamage: 12, damageType: 'slashing' }, 'enemy', noRoll).state;
+  const cleric1 = afterDrop1.find((c) => c.id === 'cleric')!;
+  assert.equal(cleric1.focusPointsCurrent, 2, 'Surging Focus regains 1 Focus Point when an ally drops to 0 HP');
+  const afterDrop2 = applyCombatDamage(afterDrop1, { targetId: 'ally2', rawDamage: 12, damageType: 'slashing' }, 'enemy', noRoll).state;
+  assert.equal(afterDrop2.find((c) => c.id === 'cleric')!.focusPointsCurrent, 2, 'Surging Focus is once per day');
+
+  // Lucky Keepsake (L9 Leshy): +1 circumstance bonus to saves against spells and magical effects.
+  const leshyBase: Combatant = { ...base, id: 'leshy-base', level: 9, saves: { fortitude: 10, reflex: 10, will: 10 } };
+  const leshy: Combatant = {
+    ...leshyBase, id: 'leshy', name: 'Leshy',
+    feats: [{ id: 'feats:zsubK6PaY58fOYCb', publishedFeatSourceId: 'feats:zsubK6PaY58fOYCb', name: 'Lucky Keepsake', category: 'Ancestry', level: 9, summary: '', ruleStatus: 'automated' }],
+  };
+  const baseWill = resolveEffectSave(leshyBase, 'will', ['arcane']).total;
+  const leshyMagicWill = resolveEffectSave(leshy, 'will', ['arcane']).total;
+  const leshyNonMagicWill = resolveEffectSave(leshy, 'will', ['poison']).total;
+  assert.equal(leshyMagicWill, baseWill + 1, 'Lucky Keepsake grants +1 circumstance bonus vs magical/spell saves');
+  assert.equal(leshyNonMagicWill, resolveEffectSave(leshyBase, 'will', ['poison']).total, 'Lucky Keepsake does not apply to non-magical saves');
+
+  // Vivacious Conduit (L9 Gnome): Con mod * floor(level / 2) HP on 10-minute rest.
+  assert.equal(vivaciousConduitRestHealing({ level: 9, attributes: { str: 0, dex: 2, con: 3, int: 1, wis: 1, cha: 4 }, feats: [{ id: 'feats:7vUOlVqjheZV0Nmc', publishedFeatSourceId: 'feats:7vUOlVqjheZV0Nmc', name: 'Vivacious Conduit', category: 'Ancestry', level: 9, summary: '', ruleStatus: 'automated' }] }), 12);
+  assert.equal(vivaciousConduitRestHealing({ level: 9, attributes: { str: 0, dex: 2, con: 3, int: 1, wis: 1, cha: 4 }, feats: [] }), 0);
+
+  // Aura Shaping (L10 Kineticist): kinetic aura expands to 20 ft (L10), 25 ft (L15), 30 ft (L20).
+  const kinBase: Combatant = { ...base, id: 'kin', className: 'Kineticist', playerSubclass: 'Single Gate (Wood)', level: 10, kineticAuraActive: true, x: 0, y: 0, feats: [] };
+  const thresholdFeats: NonNullable<Combatant['feats']> = [
+    { id: 'class-features:vEiENk0IzuzRQesp', publishedFeatSourceId: 'class-features:vEiENk0IzuzRQesp', name: "Gate's Threshold", category: 'Feature', level: 5, summary: '', extra: 'Expand: Wood aura — test', ruleStatus: 'automated' },
+    { id: 'class-features:jx70hPakuTgB3lM5', publishedFeatSourceId: 'class-features:jx70hPakuTgB3lM5', name: 'Gate Junction', category: 'Feature', level: 5, summary: '', extra: 'aura:wood', ruleStatus: 'automated' },
+  ];
+  const kinShaped: Combatant = {
+    ...kinBase,
+    feats: [
+      { id: 'feats:pX3nHLodbT3BqwdC', publishedFeatSourceId: 'feats:pX3nHLodbT3BqwdC', name: 'Aura Shaping', category: 'Class', level: 10, summary: '', ruleStatus: 'automated' },
+      ...thresholdFeats,
+    ],
+  };
+  assert.equal(kineticAuraRadiusFt(kinBase), 10);
+  assert.equal(kineticAuraRadiusFt(kinShaped), 20);
+  assert.equal(kineticAuraRadiusFt({ ...kinShaped, level: 15 }), 25);
+  assert.equal(kineticAuraRadiusFt({ ...kinShaped, level: 20 }), 30);
+  const farTarget: Combatant = { ...base, id: 'far', x: 4, y: 0 }; // 20 ft away
+  assert.equal(kineticAuraContains(kinShaped, farTarget, new Map(), 'wood'), true, 'Aura Shaping reaches 20 ft');
+  assert.equal(kineticAuraContains({ ...kinShaped, feats: thresholdFeats }, farTarget, new Map(), 'wood'), false, 'without Aura Shaping 20 ft is outside aura');
+}
