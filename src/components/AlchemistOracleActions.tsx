@@ -1,4 +1,5 @@
 import {creationMutagenSkillChoices} from '../lib/rules/integration/temporaryMutagenSkills';
+import {supportMark} from '../lib/optionSupport';
 import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagenProfiles';
 import React, { useState } from 'react';
 import type { Combatant } from '../types/pf2e';
@@ -66,7 +67,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
             {mixes.length>0&&(
               <select aria-label="Additive" className={sel} value={additiveChoice} onChange={e=>setAdditive(e.target.value)}>
                 <option value="">No additive</option>
-                {mixes.map(x=><option key={x.sourceId} value={x.sourceId}>{x.name}</option>)}
+                {mixes.map(x=><option key={x.sourceId} value={x.sourceId}>{supportMark('item',x.name)}{x.name}</option>)}
               </select>
             )}
             <button type="button" className={btn} disabled={none} onClick={() => onQuickAlchemy({ mode: 'quick-vial', damageType, ...additive })}>Quick Vial</button>
@@ -78,7 +79,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
           {formulas.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <select aria-label="Formula" className={sel + ' flex-1 min-w-0'} value={chosen} onChange={e => setFormula(e.target.value)}>
-                {formulas.map(f => <option key={f} value={f}>{f}</option>)}
+                {formulas.map(f => <option key={f} value={f}>{supportMark('item',f)}{f}</option>)}
               </select>
               <button type="button" className={btn} disabled={none || !vials || vials.current < 1} onClick={() => chosen && onQuickAlchemy({ mode: 'consumable', formula: chosen, ...formulaAdditive })}>Create (1 vial)</button>
               {helper&&<button type="button" className={btn} disabled={!vials?.current} onClick={()=>chosen&&onQuickAlchemy({mode:'consumable',formula:chosen,...formulaAdditive},helper.id)}>Lab Assistant · Create (1◆, 1 vial)</button>}

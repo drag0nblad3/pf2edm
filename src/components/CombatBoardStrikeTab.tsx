@@ -1,4 +1,5 @@
 import {haftReady} from '../lib/rules/integration/haftStriker';
+import {SupportDot} from './SupportMark';
 import {publishedRangedTrip,ownedModularWeapon,modularPhysicalDamageTypes} from '../lib/weaponEquipmentFacts';
 import {ArchetypeStrikeControls} from './ArchetypeStrikeControls';
 import {StrikeEquipmentControls,StrikeShieldControls} from './StrikeEquipmentControls';
@@ -95,7 +96,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                     className="flex-1 text-left px-2.5 py-2 min-h-[44px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between gap-2 cursor-pointer"
                                   >
                                     <div className="min-w-0">
-                                      <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆) {w.jammed?' · Misfired':!held?' · Stowed':!ready?' · Needs free hand':''}</div>
+                                      <div className="font-semibold text-[#F3F4F6] truncate"><SupportDot kind="item" name={w.name}/> {w.name} (1◆) {w.jammed?' · Misfired':!held?' · Stowed':!ready?' · Needs free hand':''}</div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
                                         {displayedDice.count}d{displayedDice.faces}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}

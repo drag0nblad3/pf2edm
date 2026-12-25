@@ -1,4 +1,6 @@
 import {spellCards} from '../lib/rules/effects/inscribedItems';
+import {supportMark} from '../lib/optionSupport';
+import {SupportDot} from './SupportMark';
 import {cardsLeft} from '../lib/rules/spellcasting/itemSpellActivation';
 import {deckInscription,needsWandSpell,wandInscription,wandSpellChoices} from '../lib/rules/spellcasting/scrollCasting';
 import {needsResistance,recordResistance,resistanceChoices} from '../lib/rules/integration/timedConsumableEffects';
@@ -283,7 +285,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
               >
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-semibold text-[#F3F4F6]">{item.name}</span>
+                    <SupportDot kind="item" name={item.name}/><span className="font-semibold text-[#F3F4F6]">{item.name}</span>
                     {item.quantity > 1 && <span className="font-mono text-[#E5B85C] text-[11px]">×{item.quantity}</span>}
                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase border ${STATE_BADGE[item.carryState]}`}>
                       {item.carryState === 'held' ? drink?'1 dose held (1H)':`Held (${item.hands ?? 1}H)` : item.carryState}
@@ -306,7 +308,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                   )}
                   {talisman&&<RosterTalismanAffix selected={selected} item={item} items={summary.items} onUpdateCharacter={onUpdateCharacter} setNotice={setNotice}/>}
                   {item.quantity===1&&needsWornForm(item)&&<label className="block text-[11px] text-amber-300">Which energy does this item resist? It cannot be changed afterward. <select aria-label={'Energy for '+item.name} value="" onChange={e=>{const result=recordWornForm(selected,item.id,e.target.value);if(result.ok)onUpdateCharacter(result.sheet);else setNotice(result.reason);}} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{wornForms(item.equipmentSourceId).map(f=><option key={f} value={f}>{f}</option>)}</select></label>}
-                  {item.quantity===1&&needsWandSpell(item)&&<label className="block text-[11px] text-amber-300">{spellCards(item.equipmentSourceId)?'Which cantrip is on these cards':'Which spell is in this wand'}? It cannot be changed afterward. <select aria-label={'Spell for '+item.name} value="" onChange={e=>{const result=recordWandSpell(selected,item.id,e.target.value);if(result.ok)onUpdateCharacter(result.sheet);else setNotice(result.reason);}} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{wandSpellChoices(item).map(s=><option key={s} value={s}>{s}</option>)}</select></label>}
+                  {item.quantity===1&&needsWandSpell(item)&&<label className="block text-[11px] text-amber-300">{spellCards(item.equipmentSourceId)?'Which cantrip is on these cards':'Which spell is in this wand'}? It cannot be changed afterward. <select aria-label={'Spell for '+item.name} value="" onChange={e=>{const result=recordWandSpell(selected,item.id,e.target.value);if(result.ok)onUpdateCharacter(result.sheet);else setNotice(result.reason);}} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{wandSpellChoices(item).map(s=><option key={s} value={s}>{supportMark('spell',s)}{s}</option>)}</select></label>}
                   {item.madeFor&&<div className="text-[11px] text-[#E5B85C] capitalize">{wandInscription(item)||deckInscription(item)?'Holds':'Resists'}: {item.madeFor}</div>}
                   {spellCards(item.equipmentSourceId)&&<div className="text-[11px] text-[#9CA3AF]">Cards left: {cardsLeft(selected.daily,item.id,item.equipmentSourceId)}</div>}
                   {(()=>{

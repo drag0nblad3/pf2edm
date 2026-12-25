@@ -1,4 +1,5 @@
 import {companionOptionLabel} from '../lib/companionPresets';
+import {supportMark} from '../lib/optionSupport';
 import {bardedProfile,bardingOptions,changeBarding} from "../lib/barding";
 import {stock,buyMount,canBuyMount} from '../lib/stable';
 import React, { useMemo, useState } from 'react';
@@ -319,7 +320,7 @@ export function RosterCompanionsPanel({ selected, workflow }: {
               className="px-2.5 py-2 min-h-[42px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]"
             >
               {(compKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=selected.level)).map((p) => (
-                <option key={p.subtype} value={p.subtype}>{companionOptionLabel(p)}</option>
+                <option key={p.subtype} value={p.subtype}>{supportMark('companion',companionOptionLabel(p))}{companionOptionLabel(p)}</option>
               ))}
             </select>
           )}

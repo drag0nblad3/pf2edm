@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {supportMark} from '../lib/optionSupport';
 import type {CharacterSheet,SpellcasterProfile} from '../types/pf2e';
 import {slotReplacementRule,slotReplacements,type SlotReplacementSelection} from '../lib/rules/spellcasting/preparedSlotReplacement';
 interface Props{
@@ -22,7 +23,7 @@ export function SlotReplacementPanel({pc,spellcasters,allowed,onComplete}:Props)
     {slots.map(s=><option key={key(s)} value={key(s)}>R{s.rank} · {s.oldName} (slot {s.slotIndex+1})</option>)}
    </select>
    {slot&&<select value={newName} onChange={e=>setNewName(e.target.value)} className="w-full mt-1 p-1 rounded bg-[#1A1F2B] border border-white/15">
-    <option value="">Choose replacement</option>{slot.choices.map(name=><option key={name}>{name}</option>)}
+    <option value="">Choose replacement</option>{slot.choices.map(name=><option key={name} value={name}>{supportMark('spell',name)}{name}</option>)}
    </select>}
    <button type="button" disabled={!allowed||!slot||!slot.choices.includes(newName)} className="w-full mt-1 min-h-[32px] rounded bg-[#7C8CF0]/20 text-[#9DB4FF] disabled:opacity-40"
     onClick={()=>{if(!allowed||!slot||!slot.choices.includes(newName))return;onComplete({casterIndex:slot.casterIndex,rank:slot.rank,slotIndex:slot.slotIndex,oldName:slot.oldName,newName});setSelected('');setNewName('');}}>Complete substitution (10 min)</button>

@@ -1,4 +1,5 @@
 import type { CharacterBuilderDraft } from '../lib/characterBuilderDraft';
+import {supportMark} from '../lib/optionSupport';
 import { eidolonCantripOptions } from '../lib/eidolonMagic';
 import { EIDOLON_ATTACK_STYLES, ELEMENTAL_CORES, nativeEidolonPreset, validEidolonBuild, type EidolonAttackStyle, type EidolonBuild } from '../lib/eidolonPresets';
 
@@ -30,6 +31,6 @@ export function EidolonBuildFields({ draft, setDraft }: { draft: CharacterBuilde
     {fey && [0, 1].map((i) => <label key={i}>Eidolon cantrip {i + 1}<select className={style} value={build.cantrips?.[i] ?? ''}
       onChange={(e) => set({ cantrips: [0, 1].map((j) => (j === i ? e.target.value : build.cantrips?.[j] ?? '')).filter(Boolean) })}>
       <option value="">Choose</option>
-      {cantrips.filter((n) => n !== build.cantrips?.[1 - i]).map((n) => <option key={n}>{n}</option>)}</select></label>)}
+      {cantrips.filter((n) => n !== build.cantrips?.[1 - i]).map((n) => <option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}</select></label>)}
   </div>;
 }

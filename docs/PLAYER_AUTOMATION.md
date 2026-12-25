@@ -48,3 +48,22 @@ The report now includes actual native ancestry training, Lore, natural strikes, 
 ### Combat and companion discovery
 
 The report reads class passive ownership declarations, skill-feat grants and armor resistance, scoped class modifier and save-degree adapters, fixed and chosen archetype spell grants, standard archetype slot and breadth gates, weapon familiarity and ancestry reaction names. Familiar stat abilities use the existing normalized playable row identity until a pinned archive identity is available. Only actual production stat branches count, not a familiar ability's presence in the picker. Exact-source bindings remain preferred. These are scoped contributions; eligibility and other clauses are not inferred from a registered source. No gameplay behavior or reviewed automation statuses are changed.
+
+## Marks beside options in the game
+
+Every option a player can pick carries one of three marks: 🟢 complete, 🔶 partly or mostly works, 🟥 not yet
+functional. Character creation shows the one legend; pickers elsewhere show only the marks.
+
+- **Source.** `scripts/option-support/generate.mjs` works the statuses out at build time and `vite.config.ts` serves
+  them as `virtual:option-support`. Nothing is committed, so the marks cannot go stale. See the counts with
+  `node scripts/option-support/generate.mjs --summary`.
+- **Red to orange** needs live code. The app is bundled from `src/main.tsx` with dead code removed, and an option counts
+  when rules or interface code there names its source ID or exact name. Helpers that only tests call do not count.
+- **Orange to green** needs a check of every printed rule: an `automated` compiled entry, admitted Foundry rules that
+  cover the whole text, a spell cast in the engine with nothing left over, a mundane weapon the Strike engine takes, or an
+  `engine` entry in `scripts/player-automation-evidence.json`.
+- **Wrong mark?** Add a reviewed ledger entry (`engine`, `partial` or `unimplemented`). Use `unimplemented` when a feat
+  only adds a line or a card to the sheet. A new data table whose rows are effects belongs in `EFFECT_TABLES` in
+  `scripts/option-support/live-code.ts`.
+- **New picker.** Put `supportMark(kind, name)` before the text of an `<option>` that has an explicit `value`, or a
+  `<SupportDot>` on a card or button.

@@ -1,4 +1,5 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
+import {SupportDot} from './SupportMark';
 import { Check, ChevronDown, ChevronUp, Filter, Plus, RotateCcw, Search, X } from 'lucide-react';
 import type { CompendiumFeat, CompendiumSpell } from '../lib/pf2eRulesCompendium';
 import { listCompendiumFeats, listCompendiumSpells, normalizeRulesName } from '../lib/pf2eRulesCompendium';
@@ -520,6 +521,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
                   aria-expanded={open}
                 >
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    <SupportDot kind="feat" name={f.n}/>
                     <span className="font-semibold text-[#F3F4F6]">{f.n}</span>
                     <ActionGlyph value={f.a} />
                     <span className="text-[10px] text-[#9CA3AF] tabular-nums">
@@ -788,6 +790,7 @@ export const SpellBrowser: React.FC<SpellBrowserProps> = ({
               <div className="flex items-start gap-2 px-2.5 py-2">
                 <button type="button" onClick={() => setExpanded(open ? null : s.n)} className="flex-1 min-w-0 text-left" aria-expanded={open}>
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    <SupportDot kind="spell" name={s.n}/>
                     <span className="font-semibold text-[#F3F4F6]">{s.n}</span>
                     <span className="text-[10px] font-mono text-[#E5B85C]">{r.kind === 'cantrip' ? 'Cantrip' : r.kind === 'focus' ? `Focus ${s.r}` : `R${s.r}`}</span>
                     <ActionGlyph value={s.a} />

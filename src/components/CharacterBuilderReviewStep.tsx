@@ -1,4 +1,5 @@
 import {companionOptionLabel} from '../lib/companionPresets';
+import {supportMark} from '../lib/optionSupport';
 import { useState } from 'react';
 import { PcSpriteStudioPicker } from './PcSpriteStudioPicker';
 import { BuilderCompanionArtPicker } from './BuilderCompanionArtPicker';
@@ -79,7 +80,7 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                         className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                       >
                         {(companionKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=draft.level&&(!championFaithfulSteedGranted(draft)||p.isMount))).map((p) => (
-                          <option key={p.subtype} value={p.subtype}>{companionOptionLabel(p)}</option>
+                          <option key={p.subtype} value={p.subtype}>{supportMark('companion',companionOptionLabel(p))}{companionOptionLabel(p)}</option>
                         ))}
                       </select>
                     )}

@@ -1896,5 +1896,167 @@
     "note": "Ordinary persistent fire recovery DC 10 and shared validated appropriate-assistance DC 5; smoke/ash suffocation success upgrade and fire assistance callers not newly verified.",
     "test": "tests/ancestry-resistance-choices.cases.ts",
     "testMarker": "Fire Savvy"
+  },
+  {
+    "kind": "feat",
+    "name": "Tandem Onslaught",
+    "source": "Pathfinder Lost Omens Divine Mysteries",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeClassArchetypes.ts",
+    "marker": "tandemOnslaught",
+    "note": "Acquisition only adds a text line to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Blood Calls Blood",
+    "source": "Pathfinder War of Immortals",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeClassArchetypes.ts",
+    "marker": "bloodCallsBlood",
+    "note": "Acquisition only adds an action card to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Dousing Spell",
+    "source": "Pathfinder Rage of Elements",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeClassArchetypes.ts",
+    "marker": "dousingSpell",
+    "note": "Acquisition only adds an action card to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Spell-Woven Shot",
+    "source": "Pathfinder Guns & Gears",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeClassArchetypes.ts",
+    "marker": "spellWovenShot",
+    "note": "Acquisition only adds an action card to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Mage's Field Dressing",
+    "source": "Pathfinder Battlecry!",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeClassArchetypes.ts",
+    "marker": "magesFieldDressing",
+    "note": "Acquisition only adds an action card to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Shield Spell Reinforcement",
+    "source": "Pathfinder Battlecry!",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeClassArchetypes.ts",
+    "marker": "shieldSpellReinforcement",
+    "note": "Acquisition only adds an action card to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Siege Ritualist",
+    "source": "Pathfinder Battlecry!",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeClassArchetypes.ts",
+    "marker": "siegeRitualist",
+    "note": "Acquisition only adds a text line to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Flexible Spellcaster Dedication",
+    "source": "Pathfinder Secrets of Magic",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeClassArchetypes.ts",
+    "marker": "flexibleSpellcaster",
+    "note": "Acquisition only adds a text line to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Vindicator Dedication",
+    "source": "Pathfinder War of Immortals",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeClassArchetypes.ts",
+    "marker": "vindicator",
+    "note": "Acquisition only adds a text line to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Clawdancer Dedication",
+    "source": "Pathfinder Howl of the Wild",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeCombatUtilityBatch.ts",
+    "marker": "CLAWDANCER_ID",
+    "note": "Acquisition only adds two stance names to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Artillerist Dedication",
+    "source": "Pathfinder Guns & Gears",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeCombatUtilityBatch.ts",
+    "marker": "ARTILLERIST_ID",
+    "note": "Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Geomancer Dedication",
+    "source": "Pathfinder Secrets of Magic",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeCombatUtilityBatch.ts",
+    "marker": "GEOMANCER_ID",
+    "note": "Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Reanimator Dedication",
+    "source": "Pathfinder Book of the Dead",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeCombatUtilityBatch.ts",
+    "marker": "REANIMATOR_ID",
+    "note": "Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Sniping Duo Dedication",
+    "source": "Pathfinder Guns & Gears",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeCombatUtilityBatch.ts",
+    "marker": "SNIPING_DUO_ID",
+    "note": "Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Vigilante Dedication",
+    "source": "Pathfinder Player Core 2",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeDomainInnateFollowups.ts",
+    "marker": "Vigilante Dedication",
+    "note": "Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Stone Brawler Dedication",
+    "source": "Pathfinder #195: Heavy is the Crown",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeDomainInnateFollowups.ts",
+    "marker": "Stone Brawler Dedication",
+    "note": "Acquisition only adds an action card to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Palatine Detective Dedication",
+    "source": "Pathfinder Lost Omens Divine Mysteries",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeDomainInnateFollowups.ts",
+    "marker": "Palatine Detective Dedication",
+    "note": "Acquisition only adds an action card to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Starlit Sentinel Dedication",
+    "source": "Pathfinder Lost Omens Tian Xia Character Guide",
+    "status": "unimplemented",
+    "path": "src/lib/archetypeDomainInnateFollowups.ts",
+    "marker": "Starlit Sentinel Dedication",
+    "note": "Acquisition only adds an action card to the sheet; nothing in play reads it."
   }
 ]
