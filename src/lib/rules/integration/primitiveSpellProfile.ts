@@ -91,8 +91,8 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  // A hostile attack variant (Ignition melee/ranged) is chosen per cast and
  // carries its own range; it has no ally target maximum.
  const variantRange=selectedTargets&&row.target==='enemy'&&'variantRanges' in row?(row.variantRanges as unknown as Record<string,number|undefined>)[programChoice??'']:undefined;
- if(selectedTargets&&row.target==='enemy'&&variantRange===undefined)return;
- if(selectedTargets&&!area&&variantRange===undefined){
+ if(selectedTargets&&row.target==='enemy'&&'variantRanges' in row&&variantRange===undefined)return;
+ if(selectedTargets&&!area&&variantRange===undefined&&row.target!=='enemy'){
   const max=primitiveRankTargetMaximum(row,rank);
   if(!max||spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||
     (max>1?spell.targetCount?.min!==1||spell.targetCount?.max!==max:spell.targetCount!==undefined))return;

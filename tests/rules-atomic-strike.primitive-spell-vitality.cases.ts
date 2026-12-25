@@ -513,4 +513,112 @@ import {raiseCursebound,refocusCursebound} from '../src/lib/oracleClass';
  assert.ok(resR.snapshot.state[1].conditions.some(c=>c.name==='Frightened'&&c.value===3));
  assert.ok(resR.snapshot.state[1].conditions.some(c=>c.name==='Fleeing'));
 }
+{
+ // Low-level primal & divine batch: Sacred Beasts, Loose Time's Arrow, Camel Spit,
+ // Spectral Blade, Tidal Surge, Cry of Destruction, Crisis of Faith.
+ // Sacred Beasts: damage-type choice in a 5-foot burst (basic Reflex).
+ const beasts=resolvePrimitiveSpell('Sacred Beasts',1,'divine',3);
+ const cleric={...spellHero,level:3,heroPoints:0,actionsRemaining:3,conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:22,slotsMax:{1:1},slotsUsed:{},spells:[beasts]}]};
+ const foe={...saveEnemy,x:cleric.x+2,y:cleric.y,currentHp:60,maxHp:60,saves:{fortitude:4,reflex:4,will:4},resistances:[],weaknesses:[],immunities:[],conditions:[]};
+ const opt=buildCastOptions(cleric)[0];
+ assert.deepEqual(primitiveCastChoices(opt.spell)?.map(c=>c.key),['bludgeoning','piercing','slashing']);
+ const req=compiledAreaSpellRequest('sacred-beasts',{actorId:cleric.id,optionKey:opt.key,rank:1,actionCost:2,programChoice:'piercing'},{x:foe.x,y:foe.y},[cleric,foe],opt.spell,spellGeometry)!;
+ const res=executeCompiledEffectSpell(initialCombatantSnapshot([cleric,foe]),req,0,spellGeometry,{next:()=>.1},opt.spell);
+ assert.equal(res.status,'completed',JSON.stringify(res));
+ if(res.status!=='completed')throw Error('Missing Sacred Beasts');
+ assert.ok(res.snapshot.state[1].currentHp<60);
+ assert.equal(res.snapshot.state[0].actionsRemaining,1);
+ assert.equal(res.snapshot.state[0].spellcasters![0].slotsUsed[1],1);
+}
+{
+ // Loose Time's Arrow: up to 6 allies become Quickened for Step or Stride until end of caster's next turn.
+ const arrow=resolvePrimitiveSpell("Loose Time's Arrow",2,'primal',4);
+ const druid={...spellHero,level:4,heroPoints:0,actionsRemaining:3,conditions:[],spellcasters:[{...directCaster,tradition:'primal' as const,slotsMax:{2:1},slotsUsed:{},spells:[arrow]}]};
+ const ally={...spellHero,id:'comb-pc-ally',name:'Ally',x:druid.x+1,y:druid.y,conditions:[]};
+ const opt=buildCastOptions(druid)[0];
+ const req=compiledEffectSpellRequest('loose-times-arrow',{actorId:druid.id,optionKey:opt.key,rank:2,actionCost:2},[druid.id,ally.id]);
+ const res=executeCompiledEffectSpell(initialCombatantSnapshot([druid,ally]),req,0,spellGeometry,{next:()=>.5});
+ assert.equal(res.status,'completed',JSON.stringify(res));
+ if(res.status!=='completed')throw Error('Missing Loose Times Arrow');
+ for(const c of res.snapshot.state){
+  const q=c.conditions.find(x=>x.name==='Quickened');
+  assert.deepEqual(q?.extraActions,['step','stride']);
+  assert.equal(q?.value,1);
+ }
+}
+{
+ // Camel Spit: ranged acid spell attack + Dazzled, repeatable twice for 1 action without sustaining, then ends.
+ const spit=resolvePrimitiveSpell('Camel Spit',1,'primal',3);
+ const druid={...spellHero,level:3,heroPoints:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],spellcasters:[{...directCaster,tradition:'primal' as const,spellAttack:14,slotsMax:{1:1},slotsUsed:{},spells:[spit]}]};
+ const foe={...saveEnemy,x:druid.x+2,y:druid.y,currentHp:80,maxHp:80,ac:16,resistances:[],weaknesses:[],immunities:[],conditions:[]};
+ const opt=buildCastOptions(druid)[0];
+ const first=executeCompiledEffectSpell(initialCombatantSnapshot([druid,foe]),compiledEffectSpellRequest('camel-1',{actorId:druid.id,optionKey:opt.key,rank:1,actionCost:2},foe.id),0,spellGeometry,{next:()=>.5});
+ assert.equal(first.status,'completed',JSON.stringify(first));
+ if(first.status!=='completed')throw Error('Missing Camel Spit');
+ assert.ok(first.snapshot.state[1].currentHp<80);
+ assert.ok(first.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'));
+ assert.equal(first.snapshot.state[0].conditions.find(c=>c.name==='Camel Spit')?.repeatCast?.remainingRepeats,2);
+ const rep1=buildCastOptions(first.snapshot.state[0]).find(o=>o.kind==='repeat')!;
+ assert.ok(rep1);
+ const second=executeCompiledEffectSpell(initialCombatantSnapshot([...first.snapshot.state]),compiledEffectSpellRequest('camel-2',{actorId:druid.id,optionKey:rep1.key,rank:1,actionCost:1},foe.id),0,spellGeometry,{next:()=>.5});
+ assert.equal(second.status,'completed',JSON.stringify(second));
+ if(second.status!=='completed')throw Error('Missing Camel Spit repeat 1');
+ assert.equal(second.snapshot.state[0].conditions.find(c=>c.name==='Camel Spit')?.repeatCast?.remainingRepeats,1);
+ const ready3=second.snapshot.state.map(c=>c.id===druid.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c);
+ const rep2=buildCastOptions(ready3[0]).find(o=>o.kind==='repeat')!;
+ const third=executeCompiledEffectSpell(initialCombatantSnapshot(ready3),compiledEffectSpellRequest('camel-3',{actorId:druid.id,optionKey:rep2.key,rank:1,actionCost:1},foe.id),0,spellGeometry,{next:()=>.5});
+ assert.equal(third.status,'completed',JSON.stringify(third));
+ if(third.status!=='completed')throw Error('Missing Camel Spit repeat 2');
+ assert.equal(third.snapshot.state[0].conditions.some(c=>c.name==='Camel Spit'),false,'ends after third spit');
+}
+{
+ // Spectral Blade: sustained ranged spirit spell attack repeated for 1 action.
+ const blade=resolvePrimitiveSpell('Spectral Blade',3,'divine',5);
+ const cleric={...spellHero,level:5,heroPoints:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,spellAttack:16,slotsMax:{3:1},slotsUsed:{},spells:[blade]}]};
+ const foe={...saveEnemy,x:cleric.x+2,y:cleric.y,currentHp:90,maxHp:90,ac:16,resistances:[],weaknesses:[],immunities:[],conditions:[]};
+ const opt=buildCastOptions(cleric)[0];
+ const first=executeCompiledEffectSpell(initialCombatantSnapshot([cleric,foe]),compiledEffectSpellRequest('blade-1',{actorId:cleric.id,optionKey:opt.key,rank:3,actionCost:2},foe.id),0,spellGeometry,{next:()=>.5});
+ assert.equal(first.status,'completed',JSON.stringify(first));
+ if(first.status!=='completed')throw Error('Missing Spectral Blade');
+ assert.ok(first.snapshot.state[1].currentHp<90);
+ const rep=buildCastOptions(first.snapshot.state[0]).find(o=>o.kind==='repeat')!;
+ assert.ok(rep);
+ const again=executeCompiledEffectSpell(initialCombatantSnapshot([...first.snapshot.state]),compiledEffectSpellRequest('blade-2',{actorId:cleric.id,optionKey:rep.key,rank:3,actionCost:1},foe.id),0,spellGeometry,{next:()=>.5});
+ assert.equal(again.status,'completed',JSON.stringify(again));
+}
+{
+ // Tidal Surge: 1-action focus Fortitude save with caster-chosen forced movement direction.
+ const surge=resolvePrimitiveSpell('Tidal Surge',1,'focus',3,true);
+ const cleric={...spellHero,level:3,heroPoints:0,actionsRemaining:3,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[surge],conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:22,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:cleric.x+2,y:cleric.y,saves:{fortitude:2,reflex:2,will:2},conditions:[]};
+ const opt=buildCastOptions(cleric).find(o=>o.spell.name==='Tidal Surge')!;
+ const res=executeCompiledEffectSpell(initialCombatantSnapshot([cleric,foe]),compiledEffectSpellRequest('tidal-surge',{actorId:cleric.id,optionKey:opt.key,rank:2,actionCost:1,programChoice:'push-away'},foe.id),0,spellGeometry,{next:()=>.2});
+ assert.equal(res.status,'completed',JSON.stringify(res));
+ if(res.status!=='completed')throw Error('Missing Tidal Surge');
+ assert.equal(res.snapshot.state[1].x,foe.x+2,'pushed 10 feet away');
+}
+{
+ // Cry of Destruction & Crisis of Faith: conditional damage variants via castChoice.
+ const cry=resolvePrimitiveSpell('Cry of Destruction',1,'focus',3,true);
+ const cleric={...spellHero,level:3,heroPoints:0,actionsRemaining:3,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[cry],conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:22,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:cleric.x+1,y:cleric.y,currentHp:60,maxHp:60,saves:{fortitude:2,reflex:2,will:2},conditions:[]};
+ const opt=buildCastOptions(cleric).find(o=>o.spell.name==='Cry of Destruction')!;
+ assert.deepEqual(primitiveCastChoices(opt.spell)?.map(c=>c.key),['standard','empowered']);
+ const req=compiledAreaSpellRequest('cry-dest',{actorId:cleric.id,optionKey:opt.key,rank:2,actionCost:2,programChoice:'empowered'},{x:foe.x,y:foe.y},[cleric,foe],opt.spell,spellGeometry)!;
+ const res=executeCompiledEffectSpell(initialCombatantSnapshot([cleric,foe]),req,0,spellGeometry,{next:()=>.3},opt.spell);
+ assert.equal(res.status,'completed',JSON.stringify(res));
+ if(res.status!=='completed')throw Error('Missing Cry of Destruction');
+ assert.ok(res.snapshot.state[1].currentHp<60);
+
+ const faith=resolvePrimitiveSpell('Crisis of Faith',3,'divine',5);
+ const cleric2={...spellHero,level:5,heroPoints:0,actionsRemaining:3,conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:24,slotsMax:{3:1},slotsUsed:{},spells:[faith]}]};
+ const opt2=buildCastOptions(cleric2)[0];
+ assert.deepEqual(primitiveCastChoices(opt2.spell)?.map(c=>c.key),['standard','divine']);
+ const res2=executeCompiledEffectSpell(initialCombatantSnapshot([cleric2,foe]),compiledEffectSpellRequest('crisis-faith',{actorId:cleric2.id,optionKey:opt2.key,rank:3,actionCost:2,programChoice:'divine'},foe.id),0,spellGeometry,{next:()=>.3});
+ assert.equal(res2.status,'completed',JSON.stringify(res2));
+ if(res2.status!=='completed')throw Error('Missing Crisis of Faith');
+ assert.ok(res2.snapshot.state[1].currentHp<60);
+ assert.ok(res2.snapshot.state[1].conditions.some(c=>c.name==='Stupefied'&&c.value===1));
+}
+
 

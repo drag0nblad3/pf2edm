@@ -111,7 +111,8 @@ export function countedDocs(doc:SourceDoc):SourceDoc[]{
   const text=String(system.description.value).split(/(?<=<\/p>)/).filter(p=>!/<strong>Two Rounds|If you use \d actions to cast/.test(p)&&(!/action-glyph/.test(p)||p.includes('action-glyph">'+n+'<'))).join('')
    // The number is checked once, against the data, and everything else is what the count does.
    +(/If you use \d actions to cast/.test(system.description.value)?system.description.value.split(/(?<=<\/p>)/)[0].replace(/If you use \d actions to cast.*?\. /g,'')+system.description.value.replace(/^.*?<\/p>/,''):'');
-  return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:area&&area.type!=='burst'?'':system.range.value},target:{value:own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
+  const single=!area&&(!own.target?.value||own.target.value==='varies')&&/to a single (enemy|creature)\b/i.exec(text);
+  return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:area&&area.type!=='burst'?'':system.range.value},target:{value:single?'1 '+single[1].toLowerCase():own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
  });
 }
 /** The pinned spell as it reads for each thing its caster can choose, undefined for a spell without a choice. */
@@ -185,7 +186,7 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
 function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials:number,counted:boolean,choice?:string):ReactionResult{
  const {system}=doc,base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),cantrip=traits.includes('cantrip'),listed=system.traits.traditions as string[]|undefined,tradition=(listed?.[0]??'occult') as 'occult';
  const cost=Number(system.time.value),area=system.area as {type:string;value:number}|null,reach=system.range.value==='touch'?5:parseInt(system.range.value,10)||0,tall=tallOf(doc),burst=area?.type==='burst'||!!tall,save=system.defense.save.statistic as 'fortitude'|'reflex'|'will';
- const text=words(system.description.value),living=/\bliving\b/.test(system.target.value),chases=/with a land Speed greater than yours/.test(system.target.value),foes=/\b(?:all |each )?enem(?:y|ies) in the area/i.test(text),grounded=/on solid ground/.test(text),wider=Number(system.heightening?.area??0),dc=30;
+ const text=words(system.description.value),living=/\bliving\b/.test(system.target.value),chases=/with a land Speed greater than yours/.test(system.target.value),foes=/\b(?:all |each )?enem(?:y|ies) in the area/i.test(text),grounded=/on solid ground|Terrestrial creatures/.test(text),wider=Number(system.heightening?.area??0),dc=30;
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:120,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
  // A cantrip on no tradition's list comes from a psychic's conscious mind.
@@ -245,15 +246,23 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
     if(split&&struck(id))seen.add('immune to one type');
     const now=find(id),before=people.find(p=>p.id===id)!,drained=now.conditions.find(c=>c.name==='Drained')?.value??0;
     if(health-now.currentHp!==dealt+drained*before.level!)throw Error(labels[degree]+' cost '+id+' '+(health-now.currentHp)+' HP, published '+dealt+(drained?' and drained':''));
-    // Counted in starts of the caster's turn; nothing else is allowed to pass.
-    const lasts=(name:string)=>{let on:Combatant[]=[owner,now];for(let n=1;n<=12;n++){on=tickConditionDurations(tickConditionDurations(on,[owner.id],'end').combatants,[owner.id],'start').combatants;if(!on[1].conditions.some(c=>c.name===name))return n;}return '';};
+    // Counted in starts of the caster's turn, or on the recipient's own next turn.
+    const lasts=(c:Combatant['conditions'][number])=>{
+     if(c.expiresOnId===now.id){
+      const atStart=tickConditionDurations([owner,now],[now.id],'start').combatants;
+      if(!atStart[1].conditions.some(x=>x.name===c.name))return 1;
+      const atEnd=tickConditionDurations(atStart,[now.id],'end').combatants;
+      return !atEnd[1].conditions.some(x=>x.name===c.name)?2:'';
+     }
+     let on:Combatant[]=[owner,now];for(let n=1;n<=12;n++){on=tickConditionDurations(tickConditionDurations(on,[owner.id],'end').combatants,[owner.id],'start').combatants;if(!on[1].conditions.some(x=>x.name===c.name))return n;}return '';
+    };
     const carrier=now.conditions.find(c=>c.affliction);
     if(!!carrier!==!!caught||caught&&carrier!.affliction!.occurrence.lifecycle.stage!==sickness!.starts[degree])throw Error(labels[degree]+' left '+id+' with the wrong stage');
     if(caught&&now.conditions.filter(c=>c.conditionFloor).length!==(caught.bleed&&sickness!.bleedHolds?1:0))throw Error(labels[degree]+' left sickened able to end while bleeding, or not');
     const shields=now.sourceScopedEffects??[],lasting=degree===3?sickness?.immuneSeconds:undefined;
     if(sickness&&(shields.length!==(lasting?1:0)||lasting&&!(shields[0].duration.kind==='elapsed'&&shields[0].duration.expiresAtSeconds===600+lasting)))throw Error(labels[degree]+' left the wrong immunity');
     const owes={...table.conditions,...(caught?Object.fromEntries([...Object.entries(caught.conditions),...Object.entries(caught.lasting)].map(([n,v])=>[n,(v||'')+'/'+(n==='Blinded'&&'Blinded' in caught.lasting?10:'')])):{})};
-    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&c.name!=='Affliction'&&!c.conditionFloor&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:c.sustainClock?'sustained':lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
+    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&c.name!=='Affliction'&&!c.conditionFloor&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:c.sustainClock?'sustained':lasts(c))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
     if(sorted(got)!==sorted(owes))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(owes));
     for(const c of now.conditions)if(!!c.escapeBound!==!!table.held?.includes(c.name)||c.escapeBound&&c.spellDC!==dc)throw Error(labels[degree]+' left '+id+' '+c.name+(c.escapeBound?' that an Escape ends at '+c.spellDC:' that no Escape ends'));
     const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType?.toLowerCase()+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
