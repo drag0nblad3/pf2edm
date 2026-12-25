@@ -33,6 +33,9 @@ function psychicWords(receipt:RuleSnapshot<Combatant[]>['receipts'][number],acto
   ...(receipt.changes.some(c=>c.type===COMMUNICATE_CHANGE)?['the message arrives']:[]),
   ...receipt.changes.filter(c=>c.type===SEND_ITEM_CHANGE).map(c=>{const name=actors.flatMap(a=>a.carriedItems??[]).find(i=>i.id===c.data.itemId)?.name??'the object';return name+' arrives';})];
 }
+/** The conditions a cast left on someone. One held by Sustain or by the spell's area carries that spell's id, not its own effect's. */
+const conditionsFrom=(target:Combatant,grants:RuleSnapshot<Combatant[]>['receipts'][number]['changes'],requestId?:string)=>[...new Set(target.conditions.filter(({applicationId:id})=>id!==undefined&&
+ (id===requestId||grants.some(k=>k.entityId===target.id&&(k.id===id+':condition'||id.startsWith(JSON.stringify([k.data.transactionId]).slice(0,-1)+','))))).map(c=>c.name))];
 /** Presentation consumes committed receipts only. It never settles or pays for a cast. */
 export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor:Combatant,actors:Combatant[],ports:SpellReceiptPorts):boolean{
  const shown=presentCast(receipt,actor,actors,ports),shaped=receipt.events.find(e=>e.type==='check.after'&&e.data.kind==='spellshape-save');
@@ -57,7 +60,7 @@ function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor
             const moved=Number(receipt.changes.find(c=>c.type==='primitive.native-forced-movement'&&c.entityId===id)?.data.distanceFt??0);
             if(damage)spawnFloat(target.x,target.y,'-'+Number(damage.data.amount),'hit');
             if(heal)spawnFloat(target.x,target.y,'+'+Number(heal.data.restored)+' HP','heal');
-            const names=target.conditions.filter(c=>grants.some(k=>k.id===c.applicationId+':condition')).map(c=>c.name);
+            const names=conditionsFrom(target,grants);
             const immune=receipt.events.some(e=>e.data.immune===true&&e.targetIds.includes(id));
             if(immune)spawnImmunityOverlay(target);
             if(degree)spawnSaveOverlay(target,degree);
@@ -78,7 +81,7 @@ function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor
           const save=receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(receipt.request.targetIds[0]));
           const degree=(attack?.data.degree??save?.data.degree) as DegreeOfSuccess|undefined;
           const conditions=receipt.changes.filter(c=>c.type==='primitive.native-condition'&&c.data.applied===true);
-          const granted=target?.conditions.filter(c=>conditions.some(k=>k.id===c.applicationId+':condition')||c.applicationId===receipt.request.id).map(c=>c.name)??[];
+          const granted=target?conditionsFrom(target,conditions,receipt.request.id):[];
           const healing=receipt.changes.find(c=>c.type==='primitive.native-healing');
           const restored=Number(healing?.data.restored??0);
           const temporary=receipt.changes.find(c=>c.type==='primitive.native-temporary-hp');

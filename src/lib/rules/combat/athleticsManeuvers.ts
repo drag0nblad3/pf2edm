@@ -1,3 +1,4 @@
+import {heldBy} from '../integration/conditionDependencies';
 import {GHOST_WRANGLER_SOURCE} from './classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {bullyingStaffSizeLimit} from '../integration/staffAcrobat';
@@ -38,7 +39,7 @@ export function targetHasDisarmableWeapon(target:Combatant):boolean{
  return target.weapons.some(w=>!w.traits.some(t=>t.trim().toLowerCase()==='unarmed'));
 }
 export function heldByGrappler(target:Pick<Combatant,'conditions'>,actorId:string){
- return target.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===actorId);
+ return target.conditions.filter(c=>heldBy(c,actorId));
 }
 export function tripOutcome(degree:DegreeOfSuccess):{target:ConditionInstance[];self:ConditionInstance[];damageDie:0|6}{
  const row=ATHLETICS_MANEUVER_OUTCOMES.trip;

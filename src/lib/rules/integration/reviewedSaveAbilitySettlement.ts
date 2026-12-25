@@ -105,11 +105,11 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],give
  }
  if(outcome.forcedMovement){
   // Blade Brake is the target's choice, asked before the movement is measured.
-  const forced=outcome.forcedMovement,trial=settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap);
+  const forced=outcome.forcedMovement,{aimX,aimY}=r.choices??{},to=forced.center&&typeof aimX==='number'&&typeof aimY==='number'?{center:{x:aimX,y:aimY}}:{},trial=settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,to);
   const origin=next.find(c=>c.id===r.actorId),target=next.find(c=>c.id===targetId);
   const brake=!!windows&&trial.status==='moved'&&!!origin&&!!target&&bladeBrakeEligible(next,origin,target,g.tileMap)&&
    windows.offerReaction(targetId,BLADE_BRAKE,targetId,'movement.leave',{window:'blade-brake',feet:forced.feet});
-  next=(brake?settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,{bladeBrake:true}):trial).state;
+  next=(brake?settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,{...to,bladeBrake:true}):trial).state;
  }
  if(isOwnedSaveAbility(d)&&d.clearsArea&&degree==='failure'&&d.target.kind==='area'){
   const origin=next.find(c=>c.id===r.actorId),{aimX:x,aimY:y}=r.choices??{};
