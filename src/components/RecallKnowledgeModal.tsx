@@ -1,3 +1,4 @@
+import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, EyeOff, Lock, X } from 'lucide-react';
 import { Combatant, RecallQuestionKey } from '../types/pf2e';
@@ -57,6 +58,8 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0, combatants,tileMap).filter(o=>ordinaryAvailable||allowInspection||automaticOptionIds.includes(o.id)), [actor,tileMap, target, assessmentBonus, combatants,ordinaryAvailable,allowInspection,automaticOptionIds]);
   const pcFailedAlready = intel.rkFailedPcIds.includes(actor.id);
   const dubious = hasDubiousKnowledge(actor);
+  // A spell that is running may pay for the action.
+  const price = giftPaying(actor,'recall-knowledge') ? 'free' : '1◆';
 
   const defaultPrimary =
     RECALL_QUESTIONS.find((q) => !intel.rkAskedQuestions.includes(q.key))?.key ?? 'lowest_save';
@@ -108,7 +111,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] text-[#E5B85C] font-medium">
               <EyeOff className="w-3.5 h-3.5 shrink-0" />
-              <span>{stratagem?'Known Weaknesses · Part of Devise a Stratagem':assessmentBonus!==undefined?'Combat Assessment · No extra action':freeCheck?'Secret Check (included in Hunt Prey)':'Secret Check (1◆)'} · Organized Play Rules</span>
+              <span>{stratagem?'Known Weaknesses · Part of Devise a Stratagem':assessmentBonus!==undefined?'Combat Assessment · No extra action':freeCheck?'Secret Check (included in Hunt Prey)':'Secret Check ('+price+')'} · Organized Play Rules</span>
             </div>
             <h2 className="font-display text-base font-bold text-[#F3F4F6] truncate mt-0.5">
               Recall Knowledge: {target.name}
@@ -314,7 +317,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>{assessmentBonus!==undefined?'Ask & Roll (no extra action)':selectedSkill.fixedTotal!==undefined?(freeCheck?'Ask with Assurance (Secret · 0 additional actions)':'Ask with Assurance (Secret · 1◆)'):freeCheck?'Ask & Roll Secret Check (0 additional actions)':'Ask & Roll Secret Check (1◆)'}</span>
+              <span>{assessmentBonus!==undefined?'Ask & Roll (no extra action)':selectedSkill.fixedTotal!==undefined?(freeCheck?'Ask with Assurance (Secret · 0 additional actions)':'Ask with Assurance (Secret · '+price+')'):freeCheck?'Ask & Roll Secret Check (0 additional actions)':'Ask & Roll Secret Check ('+price+')'}</span>
             </button>
           )}
         </div>

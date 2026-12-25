@@ -527,6 +527,10 @@ export interface CharacterSheet {
   shield?: ShieldProfile;
   /** Ordered source IDs for daily Animist attunement (first is primary). */
   animistApparitions?: string[];
+  /** Lores known only through the apparitions attuned to today. */
+  apparitionLores?: string[];
+  /** The apparition Relinquish Control was learned with, attuned to every day. */
+  boundApparitionId?: string;
   spellcasters: SpellcasterProfile[];
   focusPointsMax: number;
   focusPointsCurrent: number;

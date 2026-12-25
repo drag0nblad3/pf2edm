@@ -89,5 +89,5 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
 }
 export function routeNativeBomb(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BombChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:sourceFor(c).id,choices:{bomb:attackJson(c)}};
- return routeNativePlannedAttack(snapshot,r,g,{source:sourceFor(c),cost:1,traits:['attack','manipulate'],damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,c,g),plan:(s,rng)=>run(s,r,c,g,rng)},random,decision);
+ return routeNativePlannedAttack(snapshot,r,g,{source:sourceFor(c),cost:1,strike:true,traits:['attack','manipulate'],damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,c,g),plan:(s,rng)=>run(s,r,c,g,rng)},random,decision);
 }

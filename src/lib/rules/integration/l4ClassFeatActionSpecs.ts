@@ -128,5 +128,10 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:oHra9QanDFpAZ4hh', name: "Warden's Boon", target: 'creature', ally: true, traits: ['ranger'] },
   { id: 'feats:kPjBGlHMvBqFXNq2', name: 'Cursed Effigy', target: 'creature', traits: ['curse', 'esoterica', 'thaumaturge'] },
   { id: 'feats:a2VAaXMzlQqALJeH', name: 'Share Weakness', target: 'creature', ally: true, traits: ['esoterica', 'manipulate', 'thaumaturge'] },
+  // What an animist's vessel spell does when cast or Sustained: free, and only while that moment is open (sustainedGifts.ts).
+  { id: 'spells:w4M6Vqvq8k6MOFvj:pulse', feat: 'spells:w4M6Vqvq8k6MOFvj', name: 'Garden of Healing', target: 'self', traits: ['animist', 'aura', 'emotion', 'healing', 'mental'], cost: 0, triggered: true },
+  { id: 'spells:h2DLv8TQV0Z83tQp:toxic-prophecy', feat: 'spells:h2DLv8TQV0Z83tQp', name: 'Toxic Prophecy', target: 'creature', traits: ['animist', 'poison'], cost: 0 },
+  { id: 'spells:PrlR2sLWeiuTcPF2:burst', feat: 'spells:PrlR2sLWeiuTcPF2', name: 'Earth\u2019s Bile', target: 'self', traits: ['animist', 'earth', 'fire'], cost: 0 },
+  { id: 'spells:BhJtCTLbngvZm8EA:change-shape', feat: 'spells:BhJtCTLbngvZm8EA', name: 'Darkened Forest Form', target: 'self', traits: ['animist'], cost: 0 },
 ];
 export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;

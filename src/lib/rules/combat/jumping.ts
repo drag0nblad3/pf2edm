@@ -12,6 +12,7 @@ import {combatActionRestrictions} from '../integration/combatConditionProjection
 import {canPlaceFootprint,footprintStepFits,footprintWidth,occupiedSquareKeys,diagonalSteps,getTileElevationFt,tileKey} from './gridGeometry';
 import type {ReachableCell} from './reachability';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
+import {gustLeapFt} from '../integration/sustainedGifts';
 export type JumpMode='leap'|'quick_jump'|'long_jump';
 const owns=(actor:Combatant,name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
 export function quickJumpAvailable(actor:Combatant):boolean{
@@ -68,7 +69,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
  const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',longJumpDC(actor))):undefined;
  if(assured&&!fixed)return result;
- const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds):mode==='leap'?horizontalLeapDistance(actor,nowSeconds):Math.max(horizontalLeapDistance(actor,nowSeconds),jumpLandSpeed(actor,nowSeconds)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(actor.activityLeap?.bonusFt??0));
+ const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds):mode==='leap'?gustLeapFt(actor)??horizontalLeapDistance(actor,nowSeconds):Math.max(horizontalLeapDistance(actor,nowSeconds),jumpLandSpeed(actor,nowSeconds)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(actor.activityLeap?.bonusFt??0));
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    let from={...actor},cost=0,diags=diagonalSteps(actor);
    let path=[tileKey(actor.x,actor.y)];

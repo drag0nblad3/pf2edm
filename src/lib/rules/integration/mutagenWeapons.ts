@@ -100,7 +100,7 @@ function spellStrikes(a:Combatant&LiveEffectOwner,b:NonNullable<ReturnType<typeo
   const potency=Math.max(b.potency,rune('runes-potency')) as 0|1|2|3,dex=traits.includes('finesse')&&b.dex>b.str,striking=Math.max(b.fist.striking??0,rune('runes-striking')) as 0|1|2|3,label=String(rule.label??'').split('.').pop()!;
   return [{...own,name:typeof rule.slug==='string'?title(rule.slug):label.charAt(0).toUpperCase()+label.slice(1),group:'brawling',weaponCategory:'unarmed',attackAttribute:dex?'dex':'str',
    attackBonus:(dex?b.dex:b.str)+a.level+b.rank+potency,potency,striking,damageDice:base.dice+striking,damageDie:die,damageBonus:b.str+b.specialization,damageType:base.damageType,
-   propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true},isRanged:false,reachFt:5,reload:0,loaded:true,handsRequired:0,attackHands:0,traits:[...new Set(['unarmed',...traits])]}];
+   propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true},isRanged:false,reachFt:traits.includes('reach')?10:Number(/^reach-(\d+)$/.exec(traits.find(t=>t.startsWith('reach-'))??'')?.[1]??5),reload:0,loaded:true,handsRequired:0,attackHands:0,traits:[...new Set(['unarmed',...traits])]}];
  })];
 }
 /** Why a spell that gives a Strike cannot give it to this creature. */

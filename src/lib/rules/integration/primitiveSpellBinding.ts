@@ -48,6 +48,7 @@ import {itemSpellAttack,itemSpellDC} from './itemSpellStatistics';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
 import {resolveSpellDC,spellAttackAC} from './spellChecks';
 import {nativePrimitiveConditionCounteract,CONDITION_COUNTERACT_CHANGE,type NativeConditionCounteractReview} from './nativePrimitiveConditionCounteract';
+import {VESSEL_DEFENSE,applyVesselDefense} from './vesselDefenses';
 import {settleSpiritShieldDamage,applySpiritShieldDamage,SPIRIT_SHIELD_DAMAGE} from './spiritShieldRetaliation';
 import {championDevotionStatistic} from '../progression/champion';
 import {athleticsTargetSizeAllowed,targetHasDisarmableWeapon} from '../combat/athleticsManeuvers';
@@ -212,7 +213,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const against=defense&&maneuverDefenseDC(target,defense==='trip'||defense==='disarm'?'reflex':'fortitude',defense);
   const ac=against!==undefined?{ac:against,circumstanceBonus:0}:spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock,rangeMode==='ranged',armedDefenseModifiers(target,'targeted-spell'),offGuard);
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,...(sc.ability?{attribute:sc.ability}:{}),ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock,extra:[...elementalResonanceModifiers(origin,state,traits,g.tileMap),...blessAttackModifiers(state,origin,g.tileMap)]}};
- });
+ },g);
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
   const amount=spellStatusBonus(state,origin,spell,plan,rank,traits,g.tileMap);
@@ -394,6 +395,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){
    case HELD_ITEM_VULNERABILITY_DAMAGE:return applyHeldItemAttackChange(state,change,g).state;
+   case VESSEL_DEFENSE:return applyVesselDefense(state,change,g);
    case SPIRIT_SHIELD_DAMAGE:return applySpiritShieldDamage(state,change,g);
    case SUSTAINED_REPEAT_CHANGE:return applySustainedRepeat(state,change,row);
    case 'primitive.shared-amount-roll':return sharedRoll.mutate(state,change);
