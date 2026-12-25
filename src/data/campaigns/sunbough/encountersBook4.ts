@@ -1,3 +1,4 @@
+import { acceptSurrender, calmFoes } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK4_MAPS } from './maps';
 
@@ -91,6 +92,28 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
       { x: 6, y: 8 },
       { x: 6, y: 9 },
       { x: 7, y: 8 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'workana-bout',
+        title: 'Finish the Exhibition',
+        level: 13,
+        skills: ['athletics', 'performance', 'diplomacy'],
+        description: 'Once Workana is hard pressed, a clean finish ends the nonlethal bout.',
+        completionText: 'Workana grounds her spear to roaring cheers and salutes your cohort.',
+      }),
+      {
+        id: 'plant-combat-ruse',
+        title: 'Plant a Combat Ruse',
+        description: 'Show Workana false openings that she will rely on in Session 15.',
+        kind: 'interact_check',
+        skills: ['deception', 'performance'],
+        dc: 31,
+        actions: 1,
+        requiredSuccesses: 2,
+        setsFlagOnComplete: 's12_workana_ruse_set',
+        completionText: 'Workana’s eyes narrow in triumph as she memorizes a weakness that does not exist.',
+      },
     ],
     creatures: [
       {
@@ -255,6 +278,16 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
       { x: 9, y: 14 },
       { x: 9, y: 15 },
     ],
+    objectives: [
+      calmFoes({
+        id: 'gambula-truce',
+        title: 'Offer Gambula a Truce',
+        level: 13,
+        skills: ['diplomacy', 'nature'],
+        description: 'Gambula is defending a home. Convince the reed-folk that you will not harm it.',
+        completionText: 'Gambula lowers the spear and the reeds part. The truce holds.',
+      }),
+    ],
     creatures: [
       {
         id: 'b4-gambula-leader',
@@ -395,6 +428,16 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
       { x: 15, y: 21 },
       { x: 13, y: 22 },
       { x: 15, y: 22 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'umanda-satisfied',
+        title: 'Prove Your Mettle',
+        level: 15,
+        skills: ['diplomacy', 'religion'],
+        description: 'Sir Umanda only tests you. Once he has seen enough, ask him to stand aside.',
+        completionText: 'Sir Umanda salutes with his blade and unbars the southern gate.',
+      }),
     ],
     creatures: [
       {

@@ -1,3 +1,4 @@
+import { adjustSunboughEncounter } from './encounterConsequences';
 import type { CampaignActPlan, KnownNpcRecord, WorldFlagMetadata } from '../../../types/pf2e';
 import type {
   AdventurePathEncounterSpec,
@@ -1153,7 +1154,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book3-encounters',
     kind: 'encounter',
     referenceSlot: 'book3-core-combat-encounters',
-    mechanicalContract: '27 audited Monster Core & NPC Core encounters spanning Levels 8–11 across Teacher Life, the Drowned Reaches road, Ruins of Red-Silt, Baobab Plains & Orchard, Prison of the Vacant Eye (Upper & Lower), Julara Alehouse (dynamic garrison scaling 12->2), and the Smuggler Caves climax on enlarged high-level tactical grids.',
+    mechanicalContract: '27 audited Monster Core & NPC Core encounters spanning Levels 8–11 across Teacher Life, the Drowned Reaches road, Ruins of Red-Silt, Baobab Plains & Orchard, Prison of the Vacant Eye (Upper & Lower), Julara Alehouse (dynamic garrison scaling 4->2), and the Smuggler Caves climax on enlarged high-level tactical grids.',
     replacementStrategy: 'pinned-foundry-mechanics-original-prose',
     bundledAssetsOnly: true,
   },
@@ -1268,6 +1269,7 @@ export const SUNBOUGH_AP_MODULE: AdventurePathModule<SunboughApState> = {
   variantRules: {
     freeArchetype: true,
     freeArchetypeAllowedDedications: ['druid-dedication', 'wizard-dedication'],
+    freeArchetypeWaivesAttributes: true,
   },
   encounters: [
     ...SUNBOUGH_BOOK1_ENCOUNTERS,
@@ -1302,6 +1304,7 @@ export const SUNBOUGH_AP_MODULE: AdventurePathModule<SunboughApState> = {
     SUNBOUGH_SESSION_22_GOURD_AND_LARVA,
     SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN,
   ],
+  adjustEncounter: adjustSunboughEncounter,
   stateLifecycle: {
     schemaVersion: 1,
     createInitialState: createInitialSunboughState,

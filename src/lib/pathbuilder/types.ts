@@ -1,3 +1,4 @@
+import type { FreeArchetypeRule } from '../rules/core/campaignArchetypePolicy';
 import {
   ClericDoctrineChoice,
   WeaponGroup,
@@ -13,5 +14,5 @@ export interface PathbuilderParseOptions {
   /** When true (default), audits carried gear value against PF2e starting wealth for targetLevel and clears out-of-band gear for cash. */
   auditEquipmentWealth?: boolean;
   /** Whether the campaign uses the Free Archetype variant rule. When set, the import report checks the character's archetype slots against it. */
-  freeArchetype?: boolean;
+  freeArchetype?: FreeArchetypeRule;
 }

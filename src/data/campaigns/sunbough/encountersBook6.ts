@@ -1,3 +1,4 @@
+import { acceptSurrender } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK6_MAPS } from './maps';
 
@@ -95,6 +96,16 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     terrainTiles: [],
     description:
       'Casting no shadow beside the turquoise lily reflecting pool, Unshadowed Kweku Talespin fights alongside a towering Thorn Guardian.',
+    objectives: [
+      acceptSurrender({
+        id: 'spare-kweku',
+        title: 'Reach Kweku',
+        level: 18,
+        skills: ['diplomacy', 'occultism'],
+        description: 'Kweku is a classmate without his shadow. Once he falters, call him back.',
+        completionText: 'Kweku lowers his hands, shaking. He will stand aside until his shadow is returned.',
+      }),
+    ],
     creatures: [
       { id: 'b6-kweku-1', compendiumId: 'pathfinder-npc-core:ZlA2Cp5e62nE16gD', name: 'Unshadowed Kweku Talespin', spawnX: 18, spawnY: 6 },
       { id: 'b6-kweku-2', compendiumId: 'pathfinder-monster-core-2:qF9hjssrMjHuVFYK', name: 'Conservatory Thorn Guardian', spawnX: 16, spawnY: 5 },
@@ -114,6 +125,16 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     terrainTiles: [],
     description:
       'Inside the gray stone pavilion storage wing, Unshadowed Sadia Omen weaves cascade magic shielded by a devoted Sumbreiva.',
+    objectives: [
+      acceptSurrender({
+        id: 'spare-sadia',
+        title: 'Reach Sadia',
+        level: 17,
+        skills: ['diplomacy', 'occultism'],
+        description: 'Sadia is a classmate without her shadow. Once she falters, call her back.',
+        completionText: 'Sadia’s spell unravels. She will stand aside until her shadow is returned.',
+      }),
+    ],
     creatures: [
       { id: 'b6-sadia-1', compendiumId: 'pathfinder-npc-core:SlabO2qbzHYS3kA6', name: 'Unshadowed Sadia Omen', spawnX: 18, spawnY: 13 },
       { id: 'b6-sadia-2', compendiumId: 'pathfinder-monster-core-2:DHzm2QFsaGTGgReI', name: 'Lovesick Sumbreiva', spawnX: 16, spawnY: 13 },
@@ -153,6 +174,16 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     terrainTiles: [],
     description:
       'Atop the third-floor sanctum gallery, Unshadowed Instructor Koride, Kess Bonewhisper, and Torin Skyflame stand between your cohort and the pulsing Caustic Egg.',
+    objectives: [
+      acceptSurrender({
+        id: 'spare-koride',
+        title: 'Offer Koride Mercy',
+        level: 19,
+        skills: ['diplomacy', 'occultism'],
+        description: 'Koride and her students are missing part of themselves. Once they falter, offer mercy.',
+        completionText: 'Koride sinks to her knees beside the Egg. The three Unshadowed fight no more.',
+      }),
+    ],
     creatures: [
       { id: 'b6-koride-1', compendiumId: 'pathfinder-npc-core:rxBaSTbWJflJPfz5', name: 'Unshadowed Instructor Koride', spawnX: 18, spawnY: 7 },
       { id: 'b6-koride-2', compendiumId: 'pathfinder-npc-core:SlabO2qbzHYS3kA6', name: 'Unshadowed Kess Bonewhisper', spawnX: 16, spawnY: 6 },

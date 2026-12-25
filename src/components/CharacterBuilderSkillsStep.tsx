@@ -1,3 +1,4 @@
+import { freeArchetypeRestriction } from '../lib/rules/core/campaignArchetypePolicy';
 import {createdDevotionOptions} from '../lib/archetypeLevelFourExistingGrants';
 import {supportMark} from '../lib/optionSupport';
 import {SupportDot} from './SupportMark';
@@ -307,7 +308,9 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                             lockedKinds
                             slotLevel={(faFeats.length + 1) * 2}
                             ignoreDedicationLock={faFeats.length === 0}
-                            poolFilter={faFeats.length === 0 && !archetypeAudit.accepted.some((p) => p.route === 'class' && / dedication$/i.test(p.name)) ? isDedicationFeat : isArchetypeFeat}
+                            freeArchetype={freeArchetype}
+                            poolFilter={(feat) => !freeArchetypeRestriction(feat.n, freeArchetype) &&
+                              (faFeats.length === 0 && !archetypeAudit.accepted.some((p) => p.route === 'class' && / dedication$/i.test(p.name)) ? isDedicationFeat(feat) : isArchetypeFeat(feat))}
                             pickedNames={faFeats}
                             onPick={(f) => handleAddFreeArchetypeFeat(f.n)}
                             onClose={() => setShowFaBrowser(false)}

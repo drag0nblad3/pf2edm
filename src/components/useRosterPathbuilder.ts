@@ -1,3 +1,4 @@
+import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
 import { useState, type ChangeEvent } from 'react';
 import type { CharacterDiffItem, CharacterSheet, ClericDoctrineChoice, PfsFaction, WeaponGroup } from '../types/pf2e';
 import { computePathbuilderUpdateMerge, parsePathbuilderJson } from '../lib/pathbuilderParser';
@@ -5,7 +6,7 @@ import { computePathbuilderUpdateMerge, parsePathbuilderJson } from '../lib/path
 interface PathbuilderWorkflowOptions {
   selected: CharacterSheet | undefined;
   targetPartyLevel: number;
-  freeArchetype: boolean;
+  freeArchetype: FreeArchetypeRule;
   defaultShowImport: boolean;
   onCloseDefaultImport?: () => void;
   onAddCharacter: (character: CharacterSheet) => void;

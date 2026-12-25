@@ -1,3 +1,4 @@
+import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import {SupportDot} from './SupportMark';
 import { Check, ChevronDown, ChevronUp, Filter, Plus, RotateCcw, Search, X } from 'lucide-react';
@@ -230,6 +231,7 @@ export interface FeatBrowserProps {
   slotLevel?: number;
   /** Skip the dedication lock (free archetype's first slot already handles this). */
   ignoreDedicationLock?: boolean;
+  freeArchetype?: FreeArchetypeRule;
   /** Extra filter applied before everything else. */
   poolFilter?: (f: CompendiumFeat) => boolean;
   onPick: (feat: CompendiumFeat) => void;
@@ -246,6 +248,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
   lockedKinds,
   slotLevel,
   ignoreDedicationLock,
+  freeArchetype,
   poolFilter,
   onPick,
   pickLabel = 'Add',
@@ -284,8 +287,8 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
   // Defer filtering so typing stays responsive with thousands of feats.
   const deferredQ = useDeferredValue(q);
   const results: FeatResult[] = useMemo(
-    () => filterFeats(deferredQ, context, { pool, slotLevel: maxLevel, ignoreDedicationLock }),
-    [deferredQ, context, pool, maxLevel, ignoreDedicationLock]
+    () => filterFeats(deferredQ, context, { pool, slotLevel: maxLevel, ignoreDedicationLock, freeArchetype }),
+    [deferredQ, context, pool, maxLevel, ignoreDedicationLock, freeArchetype]
   );
   const traitSuggestions = useMemo(() => topTraits(results.map((r) => r.feat), q.traits), [results, q.traits]);
   const pickedSet = useMemo(() => new Set(pickedNames.map(normalizeRulesName)), [pickedNames]);

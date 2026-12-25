@@ -1,3 +1,4 @@
+import { acceptSurrender, calmFoes } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_MAPS } from './maps';
 
@@ -81,6 +82,16 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
       { x: 10, y: 7 },
       { x: 10, y: 8 },
       { x: 9, y: 7 },
+    ],
+    objectives: [
+      calmFoes({
+        id: 'rattle-gremlins',
+        title: 'Rattle the Gremlins',
+        level: 0,
+        skills: ['intimidation', 'diplomacy'],
+        description: 'Scare the pugwampis off or haggle them into leaving.',
+        completionText: 'The pugwampis clap their paws over their ears and scramble out through the rafters!',
+      }),
     ],
     creatures: [
       {
@@ -362,6 +373,16 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
       { x: 4, y: 10 },
       { x: 5, y: 9 },
       { x: 5, y: 10 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'win-bout',
+        title: 'Win the Bout on Points',
+        level: 2,
+        skills: ['athletics', 'performance'],
+        description: 'Once your rivals are flagging, a clean finish ends the exhibition without further blows.',
+        completionText: 'Coach Mafika strikes the brass gong. The bout is yours, and nobody is seriously hurt!',
+      }),
     ],
     creatures: [
       {
