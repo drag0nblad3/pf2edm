@@ -1,3 +1,4 @@
+import {castsThisTurn} from './constructCompanion';
 import {mixedDamageTypes,spellStatusBonus} from './spellStatusBonus';
 import {itemActivationDC} from '../spellcasting/itemSpellActivation';
 import {counterspellOptions} from './counterspell';
@@ -187,7 +188,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(request.targetIds.length<(primitive&&profile?.areaTerrain?0:1)||request.targetIds.length>(primitive&&profile?profile.maxTargets:several?severalRegistry.action(request.actionId)!.target.max:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
   const ownAnimal=definition?.source.id===MAGIC_HIDE_SOURCE&&target?.companionKind==='animal_companion'&&target.masterCombatantId===caster?.id;
-  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'&&!plan.publishedStatistic||(!primitive&&target.side!==caster.side)||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!primitive&&!definition&&(target.masterCombatantId||target.companionKind)||definition?.source.id===MAGIC_HIDE_SOURCE&&!ownAnimal))return 'Unsupported recipient or caster';
+  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'&&!plan.publishedStatistic||(!primitive&&target.side!==caster.side)||target.defeated||caster.defeated||!castsThisTurn(caster,g.turnOwnerId)||(!primitive&&!definition&&(target.masterCombatantId||target.companionKind)||definition?.source.id===MAGIC_HIDE_SOURCE&&!ownAnimal))return 'Unsupported recipient or caster';
   if(deliveryId!==undefined&&(!primitive||!courier||deliveryId!==courier.id||request.targetIds.length!==1||
      !deliveryRoute(state,caster,courier,target,g.encounter,g.tileMap)))return 'Spell Delivery requires an unused familiar in your space and a clear Stride to the target';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';

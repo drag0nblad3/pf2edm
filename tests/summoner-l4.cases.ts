@@ -179,6 +179,8 @@ const use = (state: Parameters<typeof act>[0], actorId: string, id: string, mode
   assert.equal(study.pc.skills.medicine.profRank, 2);
   assert.deepEqual([study.eid.skillRanks?.thievery, study.eid.skillRanks?.medicine], [2, 0], 'neither shares the other\'s skill');
   assert.equal(study.eid.skills!.thievery! - before.skills!.thievery!, 6);
+  const taughtMagic = taught(4, 'Magical Understudy', 'Ignition | Guidance').eid;
+  assert.deepEqual(taughtMagic.spellcasters?.[0].spells.map((s) => s.name), ['Ignition', 'Guidance']);
   const partner = taught(4, 'Skilled Partner', 'Intimidating Glare | Quick Coercion');
   assert.equal(demoralizeHasIntimidatingGlare(partner.eid), true);
   assert.equal(demoralizeHasIntimidatingGlare(partner.me), false);
@@ -195,5 +197,18 @@ const use = (state: Parameters<typeof act>[0], actorId: string, id: string, mode
   assert.throws(() => act([me, { ...eid, size: 'Medium' }], mountRequest('up', me.id, eid.id, false)));
   const [other, plain] = bonded(4, 'Beast Eidolon', {}, { size: 'Large', x: 6 });
   assert.throws(() => act([other, plain], mountRequest('up', other.id, plain.id, false)));
+}
+{
+  // An eidolon that learned cantrips casts them with the shared actions and its summoner's DC.
+  const pick = (draft: object) => bonded(4, 'Fey Eidolon', { eidolonBuild: { cantrips: ['Electric Arc', 'Daze'] }, ...draft }), [me, eid] = pick({}), foe = creature({ x: 9 }), all = [eid, me, foe];
+  assert.deepEqual([eid.spellcasters?.[0].tradition, ...eid.spellcasters![0].spells.map((s) => s.name)], ['primal', 'Electric Arc', 'Daze']);
+  assert.equal(eid.spellcasters![0].spellDC, me.spellcasters![0].spellDC);
+  assert.ok(cast(all, 'Electric Arc', ['foe'], { d20: 5 }).lost('foe') > 0);
+  assert.ok(cast(all, 'Daze', ['foe'], { d20: 5 }).lost('foe') > 0);
+  assert.throws(() => cast([{ ...eid, defeated: true }, me, foe], 'Electric Arc', ['foe']));
+  const sly = bonded(4, 'Fey Eidolon', { selectedRank1Spells: ['Illusory Disguise', 'Fear', 'Tangling Creepers'] })[0].spellcasters![0].spells;
+  assert.equal(sly.find((s) => s.name === 'Illusory Disguise')?.tradition, 'primal');
+  const [, beast] = bonded(4, 'Beast Eidolon');
+  assert.equal(beast.spellcasters, undefined);
 }
 console.log('Eidolon starting abilities in play');

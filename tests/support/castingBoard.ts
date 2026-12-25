@@ -43,7 +43,7 @@ export const rolls = (...d20: number[]) => { let i = 0; return { next: () => (d2
 export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[]; shape?: string } = {}) {
   const caster = state[0], option = buildCastOptions(caster as never).find((x) => x.spell.name === spellName);
   assert.ok(option?.usable, `${spellName} is not offered`);
-  const g = geometry(caster.id, o.round).strike!, start = initialCombatantSnapshot(state), actionCost = (o.cost ?? option.spell.actions) as 1 | 2 | 3;
+  const payer = caster.masterCombatantId ?? caster.id, g = geometry(payer, o.round).strike!, start = initialCombatantSnapshot(state), actionCost = (o.cost ?? option.spell.actions) as 1 | 2 | 3;
   const selection = { actorId: caster.id, optionKey: option.key, rank: option.spell.rank, actionCost, ...(o.choice ? { programChoice: o.choice } : {}) };
   const request = o.aims ? compiledMultiAreaSpellRequest('cast:' + spellName, selection, o.aims, state, option.spell, g) : compiledEffectSpellRequest('cast:' + spellName, selection, targetIds.length === 1 ? targetIds[0] : targetIds);
   assert.ok(request, `${spellName}: no such placement`);
@@ -51,7 +51,7 @@ export function cast(state: Combatant[], spellName: string, targetIds: string[],
   const done = executeCompiledEffectSpell(start, shaped, 0, g, rolls(...[o.d20 ?? 12].flat()), option.spell);
   assert.equal(done.status, 'completed', `${spellName}: ${JSON.stringify((done as { issues?: unknown }).issues ?? done.snapshot.pending)}`);
   const next = done.snapshot.state, me = next.find((c) => c.id === caster.id)!;
-  assert.equal(me.actionsRemaining, caster.actionsRemaining - actionCost, spellName + ' cost');
+  assert.equal(next.find((c) => c.id === payer)!.actionsRemaining, state.find((c) => c.id === payer)!.actionsRemaining - actionCost, spellName + ' cost');
   return { snapshot: done.snapshot, state: next, me, option, at: (id: string) => next.find((c) => c.id === id)!, lost: (id: string) => state.find((c) => c.id === id)!.currentHp - next.find((c) => c.id === id)!.currentHp };
 }
 

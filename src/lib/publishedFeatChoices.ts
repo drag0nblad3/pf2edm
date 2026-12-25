@@ -15,6 +15,8 @@ import {projectClassFeatLores} from './rules/exploration/skillTrainingFeats';
 import {blastElements,elementalEvolutionOptions,knownKineticElements} from './playerRules';
 import {getClassWeaponRank,getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {WITCH_ARMAMENTS,witchArmamentAttack} from './rules/integration/witchPatrons';
+import {eidolonCantripOptions} from './eidolonMagic';
+import {nativeEidolonPreset} from './eidolonPresets';
 import {DRUID_ORDERS,subclassFeatGrants} from './classFeatSlots';
 import {acquiredSpeedBonus,applyAncestryLevelUp,withSkillRank} from './ancestryLevelUp';
 
@@ -90,6 +92,13 @@ const specials:Readonly<Record<string,{times?:number;walk:Walk}>>={
   const open=ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank===0),learned=take(open.map(s=>'Eidolon: '+s.label));
   const own=open.filter(s=>'Eidolon: '+s.label!==learned),mine=learned&&take(own.map(s=>'You: '+s.label)),skill=own.find(s=>'You: '+s.label===mine)?.key;
   return skill&&withSkillRank(pc,skill,pc.level>=7?4:2);
+ }},
+ // Magical Understudy. A fey eidolon has this feat already.
+ 'feats:WfbmFsRxbVyzMmCz':{walk:(pc,take)=>{
+  const preset=nativeEidolonPreset(pc.companions?.find(c=>c.kind==='eidolon')?.subtype??'');
+  if(!preset||preset.subtype==='Fey Eidolon')return undefined;
+  const open=eidolonCantripOptions(preset),first=take(open);
+  return first!==undefined&&take(open.filter(n=>n!==first))!==undefined?pc:undefined;
  }},
  // Skilled Partner: the eidolon's own feats, not the summoner's. A feat that
  // asks for a choice of its own (Assurance, Additional Lore) is not offered.

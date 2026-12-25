@@ -1,4 +1,5 @@
 import type { CharacterBuilderDraft } from '../lib/characterBuilderDraft';
+import { eidolonCantripOptions } from '../lib/eidolonMagic';
 import { EIDOLON_ATTACK_STYLES, ELEMENTAL_CORES, nativeEidolonPreset, validEidolonBuild, type EidolonAttackStyle, type EidolonBuild } from '../lib/eidolonPresets';
 
 /** Key attribute, starting attacks and type-specific choices for a summoner's eidolon. */
@@ -6,6 +7,7 @@ export function EidolonBuildFields({ draft, setDraft }: { draft: CharacterBuilde
   const preset = draft.className === 'Summoner' ? nativeEidolonPreset(draft.subclassName) : undefined;
   if (!preset) return null;
   const build = validEidolonBuild(preset, draft.eidolonBuild), elemental = preset.subtype === 'Elemental Eidolon', core = build.core ?? 'fire';
+  const fey = preset.subtype === 'Fey Eidolon', cantrips = fey ? eidolonCantripOptions(preset) : [];
   const set = (change: Partial<EidolonBuild>) => setDraft((prev) => ({ ...prev, eidolonBuild: validEidolonBuild(preset, { ...prev.eidolonBuild, ...change }) }));
   const style = 'w-full px-3 py-2 min-h-[44px] rounded bg-[#11141B] border border-white/15 text-sm';
   const forms = (value: string, pick: (name: string) => void) => <select className={style} value={value} onChange={(e) => pick(e.target.value)}>
@@ -25,5 +27,9 @@ export function EidolonBuildFields({ draft, setDraft }: { draft: CharacterBuilde
       onChange={(e) => { const [attack, type] = e.target.value.split(':'); set({ versatile: attack ? { attack, type } as EidolonBuild['versatile'] : undefined }); }}>
       <option value="">Choose</option>
       {(['primary', 'secondary'] as const).flatMap((attack) => (['bludgeoning', 'piercing', 'slashing'] as const).map((type) => <option key={attack + type} value={attack + ':' + type}>{attack === 'primary' ? 'Primary' : 'Secondary'}: versatile {type}</option>))}</select></label>}
+    {fey && [0, 1].map((i) => <label key={i}>Eidolon cantrip {i + 1}<select className={style} value={build.cantrips?.[i] ?? ''}
+      onChange={(e) => set({ cantrips: [0, 1].map((j) => (j === i ? e.target.value : build.cantrips?.[j] ?? '')).filter(Boolean) })}>
+      <option value="">Choose</option>
+      {cantrips.filter((n) => n !== build.cantrips?.[1 - i]).map((n) => <option key={n}>{n}</option>)}</select></label>)}
   </div>;
 }

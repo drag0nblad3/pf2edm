@@ -29,6 +29,8 @@ export interface EidolonBuild {
   core?: ElementalCore;
   /** Demonic Strikes, and Elemental Core for metal: one attack gains a versatile trait. */
   versatile?: { attack: 'primary' | 'secondary'; type: EidolonPhysicalType };
+  /** Fey Gift Spells: the two cantrips of the Magical Understudy feat it grants. */
+  cantrips?: readonly string[];
 }
 export interface EidolonPresetDef {
   subtype: string;
@@ -153,5 +155,6 @@ export function validEidolonBuild(preset: EidolonPresetDef, build: EidolonBuild 
     ...(build?.style && Object.hasOwn(EIDOLON_ATTACK_STYLES, build.style) ? { style: build.style } : {}),
     ...(preset.subtype === 'Elemental Eidolon' && ELEMENTAL_CORES.some((c) => c === build?.core) ? { core: build!.core } : {}),
     ...(versatile && build?.versatile && ['primary', 'secondary'].includes(build.versatile.attack) && types.includes(build.versatile.type) ? { versatile: { ...build.versatile } } : {}),
+    ...(preset.subtype === 'Fey Eidolon' && build?.cantrips?.length ? { cantrips: [...new Set(build.cantrips)].slice(0, 2) } : {}),
   };
 }

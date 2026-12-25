@@ -20,6 +20,7 @@ import { isCompanionSpriteUri, resolveCompanionSpriteUri } from '../data/compani
 
 import {ANIMAL_COMPANION_PRESETS,EIDOLON_PRESETS,nativeEidolonPreset} from './companionPresets';
 import {ALL_SKILLS} from './pf2eRules';
+import {eidolonSpellcaster} from './eidolonMagic';
 import {dragonEidolonTradition} from './rules/integration/eidolonBreathChoice';
 import {eidolonAttackBonus,eidolonAttacks,eidolonBaseStatistics,validEidolonBuild,type EidolonBuild} from './eidolonPresets';
 export {ANIMAL_COMPANION_PRESETS,EIDOLON_PRESETS,type AnimalPresetDef,type EidolonPresetDef} from './companionPresets';
@@ -517,6 +518,7 @@ const eidolonEvolutionRows=[
  {name:'Advanced Weaponry',id:'feats:kFpVgcqREAfDmjXp',level:1},
  {name:'Dual Studies',id:'feats:2Lcwqwq8CF40TYHd',level:1},
  {name:'Skilled Partner',id:'feats:xXHoyccK5ZG2AJKg',level:4},
+ {name:'Magical Understudy',id:'feats:WfbmFsRxbVyzMmCz',level:2},
 ] as const;
 /** The player's saved choice when taking the feat. */
 export const ADVANCED_WEAPONRY_TRAITS=['Disarm','Grapple','Nonlethal','Shove','Trip','Versatile B','Versatile P','Versatile S'] as const;
@@ -547,7 +549,7 @@ export function dualStudies(extra:string|undefined):{eidolon:SkillKey;summoner:S
  const [first,second]=extra?.split(' | ')??[],eidolon=skill(first,'Eidolon'),summoner=skill(second,'You');
  return eidolon&&summoner&&eidolon!==summoner?{eidolon,summoner}:undefined;
 }
-export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'|'resistances'|'weaknesses'|'immunities'|'voidHealing'>&Partial<Pick<Combatant,'skills'|'skillRanks'|'feats'>>&{weapons?:WeaponAttack[]}{
+export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'|'resistances'|'weaknesses'|'immunities'|'voidHealing'>&Partial<Pick<Combatant,'skills'|'skillRanks'|'feats'|'spellcasters'>>&{weapons?:WeaponAttack[]}{
  const base={speedFt:comp.speedFt,vision:comp.vision};
  if(pc.source!=='builder'||pc.className!=='Summoner'||comp.kind!=='eidolon'||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1'||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return base;
  const owned=(row:typeof eidolonEvolutionRows[number])=>pc.level>=row.level&&!isDniFeat(row.name,row.id)?pc.feats.find(f=>f.category==='Class'&&!!f.slot&&f.level>=row.level&&f.level<=pc.level&&
@@ -569,7 +571,8 @@ export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProf
  })) as NonNullable<Combatant['skillRanks']>;
  const skills=Object.fromEntries(ALL_SKILLS.map(({key,ability})=>{const rank=skillRanks[key]??0;return [key,mods[ability]+(rank?pc.level+rank:0)];})) as Combatant['skills'];
  const partner=owned(eidolonEvolutionRows[10]),feats=(partner?.extra?.split(' | ')??[]).map((name,i)=>({...classifyImportedFeat(name,'Skill',i?2:1),id:partner!.id+':'+(i+1),slot:'Skilled Partner'}));
- return {speedFt,vision:expanded?'darkvision':base.vision,traits,skills,skillRanks,...(feats.length?{feats}:{}),
+ const magic=eidolonSpellcaster(preset,preset.subtype==='Fey Eidolon'?comp.eidolonBuild?.cantrips??[]:owned(eidolonEvolutionRows[11])?.extra?.split(' | ')??[],pc.spellcasters.find(sc=>sc.castingSource==='class'),pc.level);
+ return {speedFt,vision:expanded?'darkvision':base.vision,traits,skills,skillRanks,...(feats.length?{feats}:{}),...(magic?{spellcasters:[magic]}:{}),
   ...attacks,
   ...(resistances.length?{resistances}:{}),...(core==='fire'?{weaknesses:[{type:'cold',value:half},{type:'water',value:half}]}:{}),
   ...(preset.subtype==='Undead Eidolon'?{voidHealing:true}:{}),
