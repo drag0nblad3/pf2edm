@@ -103,7 +103,7 @@ return createMovementWindowHandler<Combatant[]>({
     const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];
     const sprintSurface=mode==='stride'&&Array.isArray(rawRoute)&&rawRoute.every((k):k is string=>typeof k==='string')&&waterSprintLiveStep(actor,geometry.tileMap,rawRoute,tileKey(to.x,to.y),allowance,diagonalSteps(actor));
-    const step=movementTraversalStep(actor,from,to,geometry.tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived);
+    const step=movementTraversalStep(actor,from,to,geometry.tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived,progress.lensUsed);
     // A normal success on an optimistic route must afford the entire crossing
     // before entering the foe, including the first unoccupied square.
     if(mode==='tumble'&&foes.length&&!scamperUnderfoot(actor)&&progress.tumbleTerrainWaived===false&&!blockingMovementEnemies(actor,from,state).length){
@@ -111,22 +111,22 @@ return createMovementWindowHandler<Combatant[]>({
       if(!Array.isArray(raw))return null;
       const index=raw.indexOf(tileKey(to.x,to.y));
       if(index<1)return null;
-      let previous=from,spent=progress.spentFt,diag=diagonalSteps(actor),rugged=progress.ruggedUsed,exit=false;
+      let previous=from,spent=progress.spentFt,diag=diagonalSteps(actor),rugged=progress.ruggedUsed,lens=!!progress.lensUsed,exit=false;
       for(const key of raw.slice(index)){
         if(typeof key!=='string')return null;
         const [x,y]=key.split(',').map(Number);
         const point={x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)};
         const blocked=blockingMovementEnemies(actor,point,state).length>0;
-        const part=movementTraversalStep(actor,previous,point,geometry.tileMap,profile,diag,rugged,blocked);
+        const part=movementTraversalStep(actor,previous,point,geometry.tileMap,profile,diag,rugged,blocked,lens);
         if(!part||(spent+=part.cost)>allowance)return null;
-        previous=point;diag=part.diagonalCount;rugged=part.ruggedUsed;
+        previous=point;diag=part.diagonalCount;rugged=part.ruggedUsed;lens=part.lensUsed;
         if(!blocked){exit=true;break;}
       }
       if(!exit)return null;
     }
     if(!step)return null;
     const spentFt=progress.spentFt+step.cost;
-    return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
+    return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed,...(step.lensUsed?{lensUsed:true as const}:{})}:null;
   },
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random,progress)=>{

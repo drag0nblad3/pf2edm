@@ -43,7 +43,7 @@ for(const preset of EIDOLON_PRESETS)for(const level of [2,5,10,13,20]){
   const unheld=refreshEidolonWeaponLinks(state.map(c=>c.id==='comb-pc-'+sheet.id?{...c,heldWeaponHands:{}}:c));
   const actor=unheld.find(c=>c.id===id)!;
   assert.equal(eidolonWeaponLinkIssue(unheld,actor,expected),undefined);
-  for(const w of actor.weapons){assert.equal(w.attackBonus,preset.strMod+rank+p);assert.equal(w.damageDice,1+s);assert.deepEqual(w.propertyRunes,[]);}
+  for(const w of actor.weapons){assert.equal(w.attackBonus,4+rank+p);assert.equal(w.damageDice,1+s);assert.deepEqual(w.propertyRunes,[]);}
   decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld)),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),expected,expectedEidolonArmor([sheet]));
   assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld.map(c=>c.id===id?{...c,eidolonWeaponLink:undefined}:c))),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),expected,expectedEidolonArmor([sheet])),/Missing expected linked weapon acquisition/);
   assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(unheld.filter(c=>c.id!==id))),'handwraps',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),expected,expectedEidolonArmor([sheet])),/Missing or invalid expected linked armor recipient/);

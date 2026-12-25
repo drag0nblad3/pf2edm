@@ -1,4 +1,5 @@
 import {heldBy} from './conditionDependencies';
+import { justUnleashed } from './psychicPsyche';
 import { CREATURE_COMFORTS, answerConditionResponse } from './conditionResponses';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
 import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
@@ -48,6 +49,7 @@ import { applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
 import { stepAlong } from './strikePressMovement';
 import { equipImplement, implementHeld, isThaumaturge } from './thaumaturge';
 import { validateSpellPoint } from './spellTargeting';
+import { ACT_TOGETHER, DEFEND_SUMMONER, MANIFEST_EIDOLON, SHRINK_DISMISS, SHRINK_DOWN, TANDEM_MOVEMENT, UNMANIFEST_EIDOLON, actTogether, actTogetherModes, defendSummoner, eidolonOf, endShrink, manifestEidolon, shrinkDown, shrinkSizes, tandemMovement, unmanifest } from './eidolonActions';
 import { GUARDIAN_FEAT_IDS, chooseCoveringStanceAlly, resolveArmoredCourage, resolveShieldingTaunt } from './guardianFollowups';
 import { MAGUS_FEAT_IDS, resolveSpellParry } from './magusFollowups';
 import { THAUMATURGE_FEAT_IDS, isDevotedToDeity } from './thaumaturgeFollowups';
@@ -88,6 +90,8 @@ import { THERMAL_NIMBUS_SOURCE, markThermalNimbus } from './kineticistAuraJuncti
 import { HARDWOOD_ARMOR, canCreateShield, createdArmor, endCreatedArmor, freeForImpulses, growArmor } from '../effects/createdArmor';
 import { actorVerifiedArmorClassBasis } from './stagedEquipmentModifiers';
 import { THOUSAND_VISIONS_SOURCE, thousandVisionsActive } from '../combat/classFeatPassives';
+import { danceSeason, MASQUERADE_STANCE, masqueradeResistances, SEASON_TRAITS } from './masqueradeOfSeasons';
+import { grantedMoveOptions, projectGrantedMove } from './delegatedTacticMovement';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
@@ -180,6 +184,20 @@ const mark = (c: Combatant, sourceId: string, targetId: string, option: string, 
 });
 const marked = (c: Combatant, sourceId: string, targetId: string, option: string) =>
   hasScopedEffect(c.sourceScopedEffects ?? [], { ownerId: c.id, targetId, sourceId, option });
+/** The new state of a helper that explains why it refuses. */
+const settled = (next: Combatant[] | string): Combatant[] => {
+  if (typeof next === 'string') throw new Unavailable(next);
+  return next;
+};
+/** Squares an ally could reach with the reaction this action gives them. */
+const moveModes = (r: Pick<Run, 'state' | 'target' | 'g'>) =>
+  r.target ? grantedMoveOptions(r.state, r.target.id, r.g).map((p) => ({ key: `${p.x},${p.y}`, label: `${p.x},${p.y}` })) : [];
+const grantedMove = (r: Run, target: Combatant): Combatant[] => {
+  const [x, y] = (r.mode ?? '').split(',').map(Number), next = projectGrantedMove(r.state, target.id, x, y, r.g);
+  need(next, `${target.name} cannot safely go there`);
+  r.note({ detail: `${target.name} Strides as a reaction`, targetId: target.id });
+  return next!;
+};
 /** Temporary immunity lasting `seconds` of game time, recorded on the feat's owner. */
 const immunity = (r: Run, seconds: number): EffectDuration =>
   r.g.nowSeconds === undefined ? { kind: 'encounter', encounterId: r.g.encounter.id } : { kind: 'elapsed', expiresAtSeconds: r.g.nowSeconds + seconds };
@@ -211,9 +229,9 @@ const succeeded = (d: DegreeOfSuccess) => d === 'success' || d === 'criticalSucc
 const skillModes = (skills: readonly SkillKey[]) => (r: { actor: Combatant }) =>
   skills.map((s) => ({ key: s, label: `${s[0].toUpperCase()}${s.slice(1)} (${getEffectiveSkill(r.actor, s) >= 0 ? '+' : ''}${getEffectiveSkill(r.actor, s)})` }));
 /** Stance entry through the shared stance slot, so only one stance is ever active. */
-function enterFeatStance(r: Run): Combatant[] {
+function enterFeatStance(r: Run, again = false): Combatant[] {
   const id = l4ActionFeatId(r.spec);
-  const plan = enterStance(r.actor.stanceState ?? {}, id, [id], r.actor.stanceTurnSequence ?? 0, r.g.turnOwnerId === r.actor.id, r.actor.stanceState?.active?.id !== id);
+  const plan = enterStance(r.actor.stanceState ?? {}, id, [id], r.actor.stanceTurnSequence ?? 0, r.g.turnOwnerId === r.actor.id, again || r.actor.stanceState?.active?.id !== id);
   if (!plan.ok) throw new Unavailable(plan.reason);
   return patch(r.state, r.actor.id, (c) => ({ ...c, stanceState: plan.state }));
 }
@@ -712,6 +730,24 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return growStanceTerrain(designateSafe(r, enterFeatStance(r)), r.actor.id, r.g.encounter, r.g.tileMap);
     },
   },
+  'feats:sv3ywEHaab9oZ3Nj': {
+    freeMode: true,
+    modes: (r) => moveModes(r),
+    run(r) {
+      const target = targetOf(r), sung = r.started ? r.actor.castBeforeThisAction : r.actor.mostRecentAction;
+      owned(r, 'Bard');
+      need(sung?.spellName === 'Courageous Anthem', 'Use Courageous Advance right after you cast Courageous Anthem');
+      need(target.conditions.some((c) => c.name === 'Courageous' && c.sourceId === r.actor.id), `${target.name} gains no bonus from your anthem`);
+      return grantedMove(r, target);
+    },
+  },
+  [MASQUERADE_STANCE]: {
+    modes: () => SEASON_TRAITS.map((t) => ({ key: t, label: t[0].toUpperCase() + t.slice(1) })),
+    run(r) {
+      owned(r);
+      return patch(enterFeatStance(r, !masqueradeResistances(r.actor).some((x) => x.type === r.mode)), r.actor.id, (c) => danceSeason(c, r.mode!));
+    },
+  },
   [MIRRORS_REFLECTION]: {
     freeMode: true,
     run(r) {
@@ -732,6 +768,19 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(r.state, r.actor.id, (c) => actFromReflection(c));
     },
   },
+  [ACT_TOGETHER]: { modes: (r) => actTogetherModes(r.state, r.actor), run: (r) => settled(actTogether(r.state, r.actor, r.mode)) },
+  [MANIFEST_EIDOLON]: { freeMode: true, run: (r) => settled(manifestEidolon(r.state, r.actor, r.mode, r.g)) },
+  [UNMANIFEST_EIDOLON]: {
+    run(r) {
+      const eidolon = eidolonOf(r.state, r.actor.id);
+      need(eidolon && !eidolon.defeated, 'Your eidolon is not manifested');
+      return unmanifest(r.state, eidolon!.id);
+    },
+  },
+  [DEFEND_SUMMONER]: { run: (r) => settled(defendSummoner(r.state, r.actor)) },
+  [TANDEM_MOVEMENT]: { freeMode: true, run: (r) => settled(tandemMovement(r.state, r.actor, r.mode, r.g)) },
+  [SHRINK_DOWN]: { modes: (r) => shrinkSizes(r.actor), run: (r) => settled(shrinkDown(r.state, r.actor, r.mode)) },
+  [SHRINK_DISMISS]: { run: (r) => settled(endShrink(r.state, r.actor, r.g)) },
   [HARDWOOD_ARMOR]: {
     modes: (r) => [...(canCreateShield(r.actor, HARDWOOD_ARMOR) ? [{ key: 'shield', label: 'Armor and a wooden shield' }] : []), { key: 'armor', label: 'Armor only' }],
     run(r) {
@@ -1436,14 +1485,13 @@ export function l4ActionModes(state: readonly Combatant[], actorId: string, acti
 }
 /** True when the player picks a map square for the action. */
 export const l4ActionNeedsSquare = (actionId: string) => behaviourOf(actionId)?.freeMode === true;
-export const unleashedLastAction = (actor: Combatant) => actor.psychicPsyche?.activeTurns === 2 && actor.psychicPsyche.unleashedAtActions === actor.actionsRemaining;
 export const slotRankLastAction = (actor: Combatant) => (actor.mostRecentAction?.fromSlot ? actor.mostRecentAction.spellRank : undefined);
 /** Why the action cannot be used now, or undefined. Costs are checked by the resolver. */
 export function l4ActionIssue(state: readonly Combatant[], actorId: string, actionId: string, targetId: string | undefined, mode: string | undefined, g: StrikeGeometry | undefined): string | undefined {
   const actor = state.find((c) => c.id === actorId), spec = SPEC_BY_ID.get(actionId);
   if (!actor || !spec) return 'Action unavailable';
   if (combatActionRestrictions(actor, { id: spec.id, traits: [...spec.traits] }).length) return `You can't use ${spec.name} now`;
-  return probe(state, actorId, actionId, { targetId, mode, afterUnleash: unleashedLastAction(actor), afterSlotRank: slotRankLastAction(actor), answers: [] }, g);
+  return probe(state, actorId, actionId, { targetId, mode, afterUnleash: justUnleashed(actor), afterSlotRank: slotRankLastAction(actor), answers: [] }, g);
 }
 /** Creatures the action could target now, before any mode is chosen. */
 export function l4ActionTargets(state: readonly Combatant[], actorId: string, actionId: string, g: StrikeGeometry | undefined): Combatant[] {

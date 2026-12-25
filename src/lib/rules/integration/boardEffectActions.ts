@@ -48,7 +48,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
       setPendingReaction({type:'phase_familiar',reactorId:reaction.reactorId,allyProtectedId:targetId,triggerActorId:extra?.attackerId??activeCombatant?.id??targetId,triggerActionLabel:sourceName+' would damage '+receiver.name,incomingDamage:rawDamage,damagePackets:extra?.packets,persistentOnHit:extra?.persistent,persistentRecovery:extra?.persistentRecovery,fallingDamage:extra?.falling,precisionDamage:extra?.precision,damageType,isCrit,magicalDamage:extra?.magical,criticalAttack:extra?.criticalAttack,nonlethalDamage:extra?.nonlethal,phaseFamiliarDamage:true});return 0;
     }
     if(reaction?.kind==='magic-shield-block'&&receiver&&extra){
-      setPendingReaction({type:'magic_shield_block',reactorId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true,criticalAttack:extra.criticalAttack});return 0;
+      setPendingReaction({type:'magic_shield_block',reactorId:reaction.reactorId,allyProtectedId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true,criticalAttack:extra.criticalAttack});return 0;
     }
     // Only explicit immediate hostile source attribution is eligible; never
     // infer the enemy from initiative for falling or persistent recovery.

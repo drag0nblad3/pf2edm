@@ -1,5 +1,5 @@
 import type {CharacterSheet,Combatant,EidolonWeaponLink} from '../../../types/pf2e';
-import {EIDOLON_PRESETS} from '../../pf2eCompanions';
+import {eidolonAttackBonus,eidolonBaseStatistics} from '../../eidolonPresets';
 import {explicitRuneTier} from './equipmentProvenance';
 
 import {eligibleEidolonWeapon,handwrapsFundamentalRunes,ownedEidolonHandwraps} from './eidolonInvestmentSource';
@@ -13,8 +13,8 @@ export function expectedEidolonWeaponLinks(party:readonly CharacterSheet[]):Read
      (!pc.eidolonInvestedWeaponId&&!pc.eidolonInvestedHandwraps)||!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)continue;
   const linked=(pc.companions??[]).filter(c=>c.kind==='eidolon');
   if(linked.length!==1)continue;
-  const comp=linked[0],preset=EIDOLON_PRESETS.find(p=>p.subtype===comp.subtype);
-  if(!comp.id||companions.get(comp.id)!==1||!preset||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1')continue;
+  const comp=linked[0],stats=eidolonBaseStatistics(comp,pc.level);
+  if(!comp.id||companions.get(comp.id)!==1||!stats||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1')continue;
   if(!reviewedInvestmentUsage(pc).eidolonActive)continue;
   const handwraps=pc.eidolonInvestedHandwraps;
   let weaponId:string,p:1|2|3,s:0|1|2|3;
@@ -28,11 +28,10 @@ export function expectedEidolonWeaponLinks(party:readonly CharacterSheet[]):Read
    if(selected.length!==1||!eligibleEidolonWeapon(selected[0]))continue;
    const w=selected[0];weaponId=w.id;p=explicitRuneTier(w.potency)! as 1|2|3;s=explicitRuneTier(w.striking)!;
   }
-  const rank=pc.level+(pc.level>=13?6:pc.level>=5?4:2),included=pc.level>=10?2:pc.level>=2?1:0,dice=pc.level>=12?3:pc.level>=4?2:1;
-  const base=preset.strMod+rank;
-  const ids=[1,2].map(i=>'eid-'+preset.subtype.toLowerCase()+'-'+i);
-  if(comp.weapons.length!==2||ids.some(id=>comp.weapons.filter(a=>a.id===id&&a.attackBonus===base+included&&a.damageDice===dice&&!a.isRanged).length!==1))continue;
-  result.set('comb-comp-'+comp.id,{characterId:pc.id,companionId:comp.id,weaponId,...(handwraps?{handwraps}:{}),potency:p,striking:s,attacks:ids.map(id=>({id,attackBonus:base,damageDice:1}))});
+  const included=pc.level>=10?2:pc.level>=2?1:0,dice=pc.level>=12?3:pc.level>=4?2:1;
+  const ids=[1,2].map(i=>'eid-'+stats.preset.subtype.toLowerCase()+'-'+i),base=(id:string)=>eidolonAttackBonus(stats,comp.weapons.find(w=>w.id===id)?.traits??[]);
+  if(comp.weapons.length!==2||ids.some(id=>comp.weapons.filter(a=>a.id===id&&a.attackBonus===base(id)+included&&a.damageDice===dice&&!a.isRanged).length!==1))continue;
+  result.set('comb-comp-'+comp.id,{characterId:pc.id,companionId:comp.id,weaponId,...(handwraps?{handwraps}:{}),potency:p,striking:s,attacks:ids.map(id=>({id,attackBonus:base(id),damageDice:1}))});
  }
  return result;
 }

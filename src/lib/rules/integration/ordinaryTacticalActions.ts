@@ -189,7 +189,7 @@ export function socialStyleAvailable(state: readonly Combatant[], actorId: strin
   const actor = state.find((c) => c.id === actorId), target = state.find((c) => c.id === targetId), style = socialStyle(choice.style ?? '');
   if (!actor || !target || !style || !g) return 'Choose an enemy';
   if (style.afterComposition && !afterComposition(actor)) return 'Your most recent action must be casting a composition';
-  return socialStyleIssue(state, actor, target, style.kind, choice, g) ?? (socialAvailable(state, style.kind, actorId, targetId, g, choice) ? undefined : `You can't use ${style.name} on ${target.name} now`);
+  return socialStyleIssue(state, actor, target, style.kind, choice, g) ?? (socialAvailable(state, style.kind, actorId, targetId, g, choice) && planSocialCheck(state, actor, target, style.kind, choice, g) ? undefined : `You can't use ${style.name} on ${target.name} now`);
 }
 function socialAvailable(state: readonly Combatant[], kind: SocialKind, actorId: string, targetId: string, g: StrikeGeometry, choice?: SocialChoice): boolean {
   return kind === 'demoralize' ? ordinaryDemoralizeAvailable(state, actorId, targetId, g, choice) : kind === 'feint' ? ordinaryFeintAvailable(state, actorId, targetId, g, choice) : ordinaryEnjoyTheShowAvailable(state, actorId, targetId, g);

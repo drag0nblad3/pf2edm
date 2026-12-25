@@ -10,7 +10,7 @@ export function SustainTerrainButtons({combatants,encounter,caster,disabled,onSu
   const name=terrainName(caster,zone)??'area spell',moves=areaMoves(zone);
   const button=(key:string,label:string,run:()=>void)=><button key={key+zone.id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={disabled} onClick={run}>{label} (1◆)</button>;
   return [
-   ...(zone.sustain?[button('zone:','Sustain '+name+(squeezes(zone)?' (damage)':repeats(zone)?zone.sustain.spent?'':', new saves':zone.sustain.spent||zone.contact?'':' (repeat damage)'),()=>onSustain(zone.id))]:[]),
+   ...(zone.sustain?[button('zone:','Sustain '+name+(squeezes(zone)?' (damage)':repeats(zone)?zone.sustain.spent?'':', new saves':zone.sustain.spent||zone.contact||zone.lens?'':' (repeat damage)'),()=>onSustain(zone.id))]:[]),
    ...(zone.place&&moves?[button('move:',zone.sustain?'Sustain and move '+name:'Move '+name,()=>onAim({kind:'moved-area',grantId:zone.id})),
     ...(moves.asks==='chosen'?[button('move-save:','Sustain and move '+name+', new save',()=>onAim({kind:'moved-area',grantId:zone.id,asks:true}))]:[])]:[]),
   ];

@@ -40,19 +40,21 @@ for(const preset of EIDOLON_PRESETS){
  assert.deepEqual([...preset.summonerSkills].sort(),skills.sort(),preset.subtype+' source skill grants');
  const traditionRule=rules.find(r=>r.path==='flags.system.eidolon.tradition');
  assert.ok(traditionRule);
- if(typeof traditionRule.value==='string'&&!traditionRule.value.startsWith('{'))assert.equal(preset.tradition,traditionRule.value);
+ // The archive's rule for the ooze says occult, but its printed entry is arcane and teaches Arcana.
+ if(preset.subtype!=='Ooze Eidolon'&&typeof traditionRule.value==='string'&&!traditionRule.value.startsWith('{'))assert.equal(preset.tradition,traditionRule.value);
  const seed=createEidolon(preset.subtype,1,30);
  for(const level of [1,2,3,4,5,10,11,13,20]){
   const eid=createEidolon(preset.subtype,level,30);
   const perceptionRank=level>=3?4:2;
-  const def=level+(level>=11?4:2);
+  const def=level+(level>=19?6:level>=11?4:2);
   const attack=level+(level>=13?6:level>=5?4:2);
   const potency=level>=10?2:level>=2?1:0;
-  assert.equal(eid.perception,preset.wisMod+level+perceptionRank);
-  assert.equal(eid.ac,preset.acBase+def+potency);
-  assert.deepEqual(eid.saves,{fortitude:preset.conMod+def,reflex:preset.dexMod+def,will:preset.wisMod+def});
-  assert.deepEqual(eid.skills,{athletics:preset.strMod+def,acrobatics:preset.dexMod+def,intimidation:2+def});
-  assert.ok(eid.weapons.every(w=>w.attackBonus===preset.strMod+attack+potency));
+  assert.equal(eid.perception,preset.mental.wis+level+perceptionRank);
+  // Strength 4, Dexterity 2: a +2 item bonus to AC.
+  assert.equal(eid.ac,14+def+potency);
+  assert.deepEqual(eid.saves,{fortitude:preset.mental.con+level+(level>=11?6:4),reflex:2+level+(level>=9?4:2),will:preset.mental.wis+level+(level>=15?6:4)});
+  assert.deepEqual(eid.skills,{athletics:4+level+2,acrobatics:2+level+2,intimidation:preset.mental.cha+level+2});
+  assert.ok(eid.weapons.every(w=>w.attackBonus===4+attack+potency));
   const scaled=rescaleCompanionToLevel(JSON.parse(JSON.stringify(seed)),level,50,20);
   assert.equal(scaled.id,seed.id);
   assert.equal(scaled.perception,eid.perception);
@@ -72,8 +74,8 @@ for(const preset of EIDOLON_PRESETS){
   const eid=sheet.companions!.find(c=>c.kind==='eidolon')!;
   const actor=initializeCombatants([JSON.parse(JSON.stringify(sheet)) as CharacterSheet],encounter,[]).find(c=>c.id==='comb-comp-'+eid.id)!;
   assert.equal(sheet.perception,sheet.attributes.wis+level+(level>=3?4:2));
-  assert.equal(actor.perception,preset.wisMod+level+(level>=3?4:2));
-  if(preset.subtype==='Beast Eidolon'||preset.subtype==='Devotion Phantom'){
+  assert.equal(actor.perception,preset.mental.wis+level+(level>=3?4:2));
+  if(preset.subtype!=='Construct Eidolon'){
    assert.equal(actor.eidolonFeatureSourceId,NATIVE_EIDOLON_SOURCE_IDS[preset.subtype]);
    const proof=expectedEidolonArmor([sheet]);
    assert.equal(proof.get(actor.id)?.featureSourceId,actor.eidolonFeatureSourceId);
@@ -89,11 +91,11 @@ for(const level of [1,2,3,4,5]){
  const sheet=sliceCharacterFromBlueprint(JSON.parse(JSON.stringify(imported)),level);
  const eid=sheet.companions!.find(c=>c.kind==='eidolon')!;
  assert.equal(eid.id,first.id);
- assert.equal(eid.perception,EIDOLON_PRESETS[0].wisMod+level+(level>=3?4:2));
+ assert.equal(eid.perception,EIDOLON_PRESETS[0].mental.wis+level+(level>=3?4:2));
 }
-console.log('Pinned Shared Vigilance, five native eidolon presets, defense isolation, rescale, builder and import encounter projections passed.');
+console.log('Pinned Shared Vigilance, the native eidolon presets, defense isolation, rescale, builder and import encounter projections passed.');
 
-import {CONSTRUCT_HEART,constructHeartSaveModifiers} from '../src/lib/rules/integration/eidolonFeatures';
+import {CONSTRUCT_HEART,eidolonNatureSaveModifiers} from '../src/lib/rules/integration/eidolonFeatures';
 import {expectedEidolonArmor,eidolonArmorAuthorityIssue} from '../src/lib/rules/imports/eidolonEquipment';
 import {resolveEffectiveSave,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 import {persistentRecoveryDC,settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
@@ -109,7 +111,7 @@ import {persistentRecoveryDC,settlePersistentRecovery} from '../src/lib/rules/in
  const unowned={...eid,eidolonFeatureSourceId:undefined};
  for(const trait of ['death','disease','poison','spirit']){
   assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[trait]).total,resolveRolledEffectSave(unowned,'fortitude',10,15,[trait]).total+2);
-  assert.equal(constructHeartSaveModifiers(master,[trait]).length,0);
+  assert.equal(eidolonNatureSaveModifiers(master,[trait]).length,0);
  }
  assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,['mental']).total,ordinary);
  assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[],[],['spirit']).total,ordinary);
@@ -123,7 +125,7 @@ import {persistentRecoveryDC,settlePersistentRecovery} from '../src/lib/rules/in
  assert.equal(settlePersistentRecovery({...eid,conditions:[bleed]},[bleed],()=>9).actor.conditions.length,1);
 }
 
-import {HALLOWED_STRIKES,hallowedStrike,hallowedSpiritDamage} from '../src/lib/rules/integration/eidolonFeatures';
+import {HALLOWED_STRIKES,hallowedStrike,eidolonStrikeRider} from '../src/lib/rules/integration/eidolonFeatures';
 import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import {strikeLethality,getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -140,9 +142,9 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
  assert.ok(hallowedStrike(angel,w));
  assert.equal(hallowedStrike(master,w),false);
  assert.equal(hallowedStrike(angel,{...w,id:'not-owned'}),false);
- assert.equal(hallowedSpiritDamage(angel,w,enemy),1);
- assert.equal(hallowedSpiritDamage(angel,w,weak),1);
- assert.equal(hallowedSpiritDamage(angel,w,ordinary),0);
+ assert.equal(eidolonStrikeRider(angel,w,enemy)?.type,'spirit');
+ assert.equal(eidolonStrikeRider(angel,w,weak)?.amount,1);
+ assert.equal(eidolonStrikeRider(angel,w,ordinary),undefined);
  assert.equal(strikeLethality(w,true,angel).penalty,0);
  assert.equal(strikeLethality(w,true,master).penalty,-2);
  assert.equal(getEffectiveAttackBonus(angel,w,enemy,0,{nonlethal:true}).bonus,getEffectiveAttackBonus(angel,w,enemy,0).bonus);
