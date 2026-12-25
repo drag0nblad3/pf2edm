@@ -3,7 +3,7 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SaveKey,SpellEntry,SpellRankProfile} from '../../types/pf2e';
 import type {Json} from '../rules/core/contracts';
 import type {CompiledDefenseMember} from '../rules/effects/compiledDamageDefenses';
-import {PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,DEXTERITY_CAP,UNARMORED_DEFENSE,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
+import {TARGETING_CONCEALMENT_DC,PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,DEXTERITY_CAP,UNARMORED_DEFENSE,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
 import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
@@ -13,8 +13,9 @@ import {isBasicTimedBuffSource} from './basicTimedBuffSpells';
 /** One thing a timed benefit gives, from a spell or an activated item. */
 export type TimedGrant=
  |{readonly kind:'modifier';readonly selectors:readonly string[];readonly type:'status'|'circumstance'|'item';readonly value:number;readonly traits?:readonly string[]}
- |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[]}
+ |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness'|'immunity';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[]}
  |{readonly kind:'speed';readonly movement:GrantedMovement;readonly feet:number|'land-speed';readonly atLeast?:'land-speed';/** The land Speed, up to `feet`. */readonly atMost?:'land-speed'}
+ |{readonly kind:'concealed'}
  |{readonly kind:'sense';readonly sense:'darkvision'}
  /** The most Dexterity adds to Armor Class, and whose proficiency Armor Class uses. */
  |{readonly kind:'dexterity-cap';readonly value:number}
@@ -23,7 +24,10 @@ export type TimedGrant=
  /** A rule of the published effect, played by the readers of owned feat rules. */
  |{readonly kind:'rule';readonly rule:Readonly<Record<string,unknown>>};
 export interface GrantChoice {readonly key:string;readonly label:string;readonly grants:readonly TimedGrant[]}
-interface Benefit {readonly target:'self'|'creature'|'allies';/** Of an ally emanation, its radius. */readonly rangeFt:number;readonly only?:'living'|'undead'|'eidolon';
+/** A spell that loses time whenever its target is hit by an attack of one of the types,
+ * or takes damage of a type that the spell itself makes it resist or weak to. */
+export type WearsAway={readonly seconds:number}&({readonly on:'hit';readonly damageTypes:readonly string[]}|{readonly on:'damage'});
+interface Benefit {readonly wears?:WearsAway;readonly target:'self'|'creature'|'allies';/** Of an ally emanation, its radius. */readonly rangeFt:number;readonly only?:'living'|'undead'|'eidolon';
  /** How many creatures the caster may pick, or one for each action spent. */readonly count?:number|'actions';/** Whether an ally emanation reaches the caster too. */readonly withSelf?:boolean;/** Lasts while the caster Sustains it. */readonly sustained?:true;
  readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Ends at the next daily preparations, however soon. */readonly untilPreparations?:true;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number;readonly count?:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
 
@@ -36,6 +40,8 @@ function benefitOf(sourceId:string|undefined){
  const entry=findCompiledEntry(sourceId),action=entry?.actions[0],effect=action?.effects[0];
  return entry&&action&&effect?.type==='spell.timed-benefit'?{entry,action,data:effect.data as Json as unknown as Benefit}:undefined;
 }
+/** How a running spell wears away, if it does. */
+export const wearsAway=(sourceId:string):WearsAway|undefined=>benefitOf(sourceId)?.data.wears;
 interface AuraDocument {readonly id:string;readonly name:string;readonly fingerprint:string}
 /** An aura around the caster: what it gives, to whom, and how Sustaining it grows it. */
 export interface SpellAura {readonly radiusFt:number;readonly seconds:number;/** Lasts while the caster Sustains it. */readonly sustained?:true;readonly affects:'allies'|'enemies';readonly save?:SaveKey;
@@ -71,6 +77,7 @@ export const isCompositionSource=(sourceId:string):boolean=>benefitOf(sourceId)?
 export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:number):CompiledMember[]{
  const id=sourceId+'/rule:'+index,fact=(selector:string,value=1):CompiledMember=>({id:id+'/'+selector,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false});
  if(grant.kind==='rule'){if(!rank)throw Error('A published rule needs the rank of its cast');return [fact(PUBLISHED_RULE,rank)];}
+ if(grant.kind==='concealed')return [fact(TARGETING_CONCEALMENT_DC,5)];
  if(grant.kind==='sense')return [fact(DARKVISION_GRANT)];
  if(grant.kind==='dexterity-cap')return [fact(DEXTERITY_CAP,grant.value)];
  if(grant.kind==='armor-proficiency')return [fact(UNARMORED_DEFENSE)];

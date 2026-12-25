@@ -62,7 +62,7 @@ function area(t:Data):string{
 function limits(m:Data):string{
  return [m.livingOnly&&'living creatures only',m.hostileOnly&&'enemies only',m.groundedOnly&&'creatures on the ground only',m.sharesSpace&&'creatures in its own space only',
   m.held&&(m.held==='hold'?'creatures it holds only':'grabbed creatures only'),m.requiresVisualOrigin&&'only those who can see it',
-  m.excludeRecipientTrait&&'not '+m.excludeRecipientTrait+'s',m.excludeSourceRoot&&'not its own kind',m.toKin&&'between it and another of its kind',m.drowns&&'creatures that cannot breathe water only'].filter(Boolean).join(', ');
+  m.spares&&'not '+m.spares+'s',m.excludeRecipientTrait&&'not '+m.excludeRecipientTrait+'s',m.excludeSourceRoot&&'not its own kind',m.toKin&&'between it and another of its kind',m.drowns&&'creatures that cannot breathe water only'].filter(Boolean).join(', ');
 }
 function frequency(f:Data):string{
  if(!f||f==='unlimited')return '';
@@ -167,7 +167,7 @@ const grants:Record<string,(g:Data)=>string|string[]>={
  'chosen-resistance':g=>'Resistance '+g.value+' to one of '+list(g.damageTypes,'or')+', fixed when it is made',
  'resistance':g=>'Resistance '+g.value+' to '+energy(g.damageType)+defends(g),
  'weakness':g=>'Weakness '+g.value+' to '+energy(g.damageType)+defends(g),
- 'damage-defense':g=>upper(g.defense)+' '+g.value+' to '+energy(g.damageType)+defends(g),
+ 'damage-defense':g=>(g.defense==='immunity'?'Immune':upper(g.defense)+' '+g.value)+' to '+energy(g.damageType)+defends(g),
  'persistent-damage-defense':g=>'Resistance '+g.value+' to persistent '+list(g.damageTypes)+' damage, and you roll to end it as if '+(g.recovery==='appropriate-aid'?'helped':words(g.recovery)),
  'temporary-hp':g=>plural(g.value,'temporary Hit Point')+(g.renewsAfterFullHealthSeconds?', back after '+spanText(g.renewsAfterFullHealthSeconds)+' at full health':''),
  'temporary-hp-each-turn':g=>plural(g.value,'temporary Hit Point')+' at the start of each turn',
@@ -219,7 +219,9 @@ const decidedLine:Record<string,readonly [met:string,not:string]>={
  'target-casts-divine':['If the target can cast divine spells','If the target cannot cast divine spells'],
 };
 const choiceLine=(d:Data):string|false=>!!d.choice&&(d.choice.decidedBy?decidedLine[d.choice.decidedBy][d.choice.key===d.choice.decidedBy?0:1]:'If you choose '+d.choice.label.toLowerCase()+' as you cast it');
-const escapeLines=(r:Data):string[]=>Object.keys(degrees).filter(k=>r.escapes?.[k]?.length).map(k=>upper(degrees[k])+': can Escape to end '+list(r.escapes[k]));
+const escapeLines=(r:Data):string[]=>[['escapes','can Escape to end '],['interacts','can Interact to end ']].flatMap(([how,says])=>Object.keys(degrees).filter(k=>r[how]?.[k]?.length).map(k=>upper(degrees[k])+': '+says+list(r[how][k])));
+/** What the caster has from a spell cast at others. */
+const gainLine=(g:Data|undefined)=>g&&'You gain '+(g.per?g.formula+' temporary Hit Points for each living creature in it':'temporary Hit Points equal to the '+g.damageType+' damage it takes')+', for '+spanText(g.rounds*6);
 
 /** Each effect type the compiler can emit, in the reader's words. */
 export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
@@ -240,7 +242,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'save.aura':d=>['Aura '+d.radiusFt+' ft, on '+list(d.on.map((o:string)=>o==='enter'?'entering':o+'ing a turn there'),'or'),...saveLines(d)],
  'spell.save':(d,rank)=>{
   const r=atRank(d.ranks,rank),target=d.target.kind==='area'?{...d.target,sizeFt:r.sizeFt??d.target.rangeFt}:d.target;
-  return ['Rank '+r.rank,choiceLine(d),...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapeLines(r),d.draws&&'Those nearer to the center move first',d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
+  return ['Rank '+r.rank,choiceLine(d),...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,spares:d.spares,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapeLines(r),gainLine(d.gain),d.effectTraits&&'It is also '+list(d.effectTraits.map((t:string)=>'a '+t+' effect'),'and'),d.draws&&'Those nearer to the center move first',d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
  },
  'spell.area':(d,rank)=>{
   const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);
@@ -257,6 +259,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
   const r=atRank(d.ranks,rank),range=r.reach?.rangeFt??d.rangeFt,who=r.reach?.target??d.target,count=r.reach?.count??d.count;
   const many=count>1?'up to '+count+' ':'',one=(d.only?d.only+' ':'')+words(who),reached=count==='actions'?'1 '+one+' per action spent':count?many+(who==='allies'?one:one+'s'):who==='allies'?'allies':'1 '+one;
   return ['Rank '+r.rank+' · '+(who==='self'||!range?'yourself':reached+' within '+range+' ft'+(d.withSelf===undefined?'':d.withSelf?', yourself included':', not yourself'))+' · '+(d.sustained?'sustained up to ':'')+(r.untilPreparations?'until your next daily preparations':spanText(r.seconds)),...grantLines(r.grants),
+   d.wears&&(d.wears.on==='hit'?'Each hit by a '+list(d.wears.damageTypes,'or')+' attack':'Each time it takes damage it resists or is weak to because of the spell, that')+' takes '+spanText(d.wears.seconds)+' off its time',
    ...(r.choices?.length?['Choose one',...r.choices.map((c:Data)=>'• '+(c.label??c.key)+': '+grantLines(c.grants).join('; '))]:[])];
  },
  'spell.aura':(d,rank)=>{

@@ -21,6 +21,7 @@ import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveVa
 import {scaleDamageRoll} from '../resolution/damage';
 import {SHARED_AMOUNTS} from './nativePrimitiveSharedRoll';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {ordinarySpellMaterial} from './primitiveSpellProfile';
 import {actionEffectTargeting,explicitEffectTraitImmunities} from './creatureImmunity';
 
 const type='primitive.native-damage',PHASE='primitive-damage-v1';
@@ -170,19 +171,22 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const recipient=state.find(a=>a.id===recipientId)!,area=authority.area===true||action.target.kind==='area';
   if(authority.damageType!==undefined&&!damageTypes.includes(authority.damageType))throw Error('Invalid chosen damage type');
   const chosen=<P extends {type:string}>(p:P):P=>authority.damageType?{...p,type:authority.damageType}:p;
-  const selected=activePackets(data.packets,recipient).map(chosen),selectedPersistent=activePersistent(data.persistent,recipient);
+  const everySelected=activePackets(data.packets,recipient).map(chosen),selectedPersistent=activePersistent(data.persistent,recipient);
+  // Beside damage of another type, void and vitality leave a creature they cannot harm alone.
+  const harms=(type:string)=>type!=='vitality'&&type!=='void'||canReceiveVitalDamage(type,recipient),spares=(type:string)=>!harms(type)&&everySelected.some(p=>harms(p.type));
+  const selected=everySelected.filter(p=>!spares(p.type));
   const dealtTypes=[...new Set(selected.map(p=>p.type))];
   if([...selected,...selectedPersistent].some(p=>p.type==='vitality')&&!canReceiveVitalDamage('vitality',recipient))throw Error('Native vitality damage requires an undead or void-healing recipient');
   if([...selected,...selectedPersistent].some(p=>p.type==='void')&&!canReceiveVitalDamage('void',recipient))throw Error('Native void damage requires a living recipient');
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
-  if(data.degree==='criticalSuccess'||(data.degree!==null&&avoidsSaveDamage(recipient,authority.saveType,data.degree))||explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action),state.find(a=>a.id===originId)).length)return {state:area?shatterMirrors([...state],recipientId):[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice,damageTypes:dealtTypes};
+  if(data.degree==='criticalSuccess'||(data.degree!==null&&avoidsSaveDamage(recipient,authority.saveType,data.degree))||explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action),state.find(a=>a.id===originId)).length)return {state:area?shatterMirrors([...state],recipientId):[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,byType:{} as Record<string,number>,dice,damageTypes:dealtTypes};
   const count=repetition(data,authority);
   if(data.shared&&(sharedAmounts===undefined||sharedAmounts.length!==data.packets.length||!sharedAmounts.every(n=>Number.isSafeInteger(n)&&n>=0)))throw Error('Missing shared damage roll');
   const origin=state.find(a=>a.id===originId)!;
   const spellConditions=action.source.kind==='spell'?origin.conditions:[];
   const formula=(f:string)=>sereneSpellDamageFormula(spellConditions,authority.formulaOverride?.from===f?authority.formulaOverride.to:f);
-  const rolled:{type:string;amount:number;tags?:readonly string[]}[]=data.shared?(data.packets as readonly ImmediatePacket[]).map(chosen).flatMap((p,i)=>ofKind(recipient,p.recipientTrait)?[{type:p.type,amount:sereneSharedSpellDamage(spellConditions,sharedAmounts![i],authority.sharedFormula?.[i]),
+  const rolled:{type:string;amount:number;tags?:readonly string[]}[]=data.shared?(data.packets as readonly ImmediatePacket[]).map(chosen).flatMap((p,i)=>ofKind(recipient,p.recipientTrait)&&!spares(p.type)?[{type:p.type,amount:sereneSharedSpellDamage(spellConditions,sharedAmounts![i],authority.sharedFormula?.[i]),
     // Of a shared roll of several types, the first is the one of that material.
     ...(!i&&data.materials?{tags:data.materials.map(m=>'material:'+m)}:{})}]:[]):selected.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(formula(p.formula),recorded)).reduce((sum,n)=>sum+n,0)}));
   if(authority.templateDamageAdjustment!==undefined){
@@ -209,13 +213,16 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    ...(authority.regeneration?{regeneration:authority.regeneration}:{}),
    ...(windows?{protectDamage:(s:readonly Combatant[],p:import('../../../types/pf2e').DamagePacket[],d:DieRoller,mitigated?:number,lethality?:{critical?:boolean;nonlethal?:boolean})=>windows.protect(s,recipientId,data.magical,p,action.source.name,d,mitigated,lethality)}:{}),
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',...(action.source.kind==='spell'?{spellSourceId:action.source.id}:{}),
-   damageSource:{magical:data.magical,ghostTouch:false,directEffectTraits:traits,...(data.materials&&!data.shared?{materials:data.materials,explicitMaterialDamage:true as const}:{}),...(data.bypass?{resistanceBypass:data.bypass}:{})}},recorded);
+   damageSource:{magical:data.magical,ghostTouch:false,directEffectTraits:traits,...(data.materials?data.shared?{}:{materials:data.materials,explicitMaterialDamage:true as const}:action.source.kind==='spell'&&ordinarySpellMaterial(action.source.id)?{materials:[]}:{}),...(data.bypass?{resistanceBypass:data.bypass}:{})}},recorded);
   const after=result.state.find(a=>a.id===recipientId);
   if(!after)throw Error('Missing native damage recipient after settlement');
   const hpLost=Math.max(0,recipient.currentHp-after.currentHp);
   const cappedDamage=Math.min(result.damage,recipient.currentHp);
+  // What each type of a mixed hit came to once resistances and the like were applied.
+  const byType:Record<string,number>={};
+  if(new Set(data.packets.map(p=>p.type)).size>1)for(const p of result.mitigation?.mitigatedPackets??[])byType[p.type]=Math.min(result.damage,(byType[p.type]??0)+p.amount);
   const marked=authority.damageHealingMark?grantDamageHealingMark(result.state,originId,recipientId,authority.damageHealingMark,authority.turnOwnerId):result.state;
-  return {...result,state:marked,raw,scaled,hpLost,cappedDamage,dice,damageTypes:dealtTypes,...(sharedAmounts&&sharedAmounts.length>1?{amounts:[...sharedAmounts]}:{})};
+  return {...result,state:marked,raw,scaled,hpLost,cappedDamage,byType,dice,damageTypes:dealtTypes,...(sharedAmounts&&sharedAmounts.length>1?{amounts:[...sharedAmounts]}:{})};
  }
  function run(state:readonly Combatant[],v:EffectInvocation,random:RandomSource,decisions?:readonly DamageDecision[]):{status:'continue';trace:[];events:RuleEvent[];changes:StateChange[]}{
     const {data,recipientId,instance}=invoke(state,v);
@@ -229,17 +236,18 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
      reactionEvents.push(reaction('check.degree',{degree:hit.degree,saveType:'reflex'}),reaction('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'}));
     }
     return {status:'continue',trace:[],events:[...(r.scaled?[{id:id+':event',type:'damage.after' as const,transactionId:instance.rootId,actorId:v.action.context.actorId,actionId:instance.actionId,instance,targetIds:[recipientId],data:{amount:r.damage,hpLost:r.hpLost,damageType:data.damageType,...(activePackets(data.packets,state.find(a=>a.id===recipientId)!).length>1?{damageTypes:r.damageTypes}:{})}}]:[]),...reactionEvents],
-     changes:[{id,type,entityId:recipientId,source:v.action.definition.source,data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,...(v.targetOccurrence===undefined?{}:{targetOccurrence:v.targetOccurrence}),originId:v.action.context.actorId,raw:r.raw,scaled:r.scaled,damage:r.damage,hpDamage:r.hpDamage,hpLost:r.hpLost,cappedDamage:r.cappedDamage,...('amounts' in r&&r.amounts?{amounts:r.amounts}:{}),dice:json(r.dice),...(decisions?{decisions:json(decisions)}:{})}}]};
+     changes:[{id,type,entityId:recipientId,source:v.action.definition.source,data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,...(v.targetOccurrence===undefined?{}:{targetOccurrence:v.targetOccurrence}),originId:v.action.context.actorId,raw:r.raw,scaled:r.scaled,damage:r.damage,hpDamage:r.hpDamage,hpLost:r.hpLost,cappedDamage:r.cappedDamage,...(Object.keys(r.byType).length?{byType:r.byType}:{}),...('amounts' in r&&r.amounts?{amounts:r.amounts}:{}),dice:json(r.dice),...(decisions?{decisions:json(decisions)}:{})}}]};
  }
  const binding:{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}={contract:{
   maxPlanOccurrences:1,fanout:'independent',lifetimeInput:{producerType:'condition.apply'},degreeInput:{producerType:'check.save',outcomes:degrees},
   handler:{type,targetScoped:true,repeatedTargetScoped:true,numericInput:true,
-   numericOutputs:['damage','hp-lost','capped-damage'],
+   numericOutputs:['damage','hp-lost','capped-damage',...damageTypes.map(t=>'damage-'+t)],
    readNumericOutputs(v,changes){
     const matches=changes.filter(c=>c.id===v.occurrenceId+':damage'&&c.type===type&&c.entityId===v.targetId&&c.source.id===v.action.definition.source.id);
     const d=matches[0]?.data;
     if(matches.length!==1||!d||d.effectId!==v.effect.id||typeof d.damage!=='number'||typeof d.hpLost!=='number'||typeof d.cappedDamage!=='number')throw Error('Missing exact native damage settlement');
-    return {damage:d.damage,'hp-lost':d.hpLost,'capped-damage':d.cappedDamage};
+    const each=isRecord(d.byType)?d.byType:{},damage=d.damage,only=isRecord(d.byType)?undefined:policy(v.effect.data)?.damageType;
+    return {damage,'hp-lost':d.hpLost,'capped-damage':d.cappedDamage,...Object.fromEntries(damageTypes.map(t=>['damage-'+t,t===only?damage:Number(each[t]??0)]))};
    },
    validate(state,v){try{const {data}=invoke(state,v);if(v.targetOccurrence!==undefined&&(data.shared||data.lifetime||data.persistent.length||data.allocated))throw Error('Repeated recipient requires ordinary immediate damage');return [];}catch(e){return [{code:'primitive-damage-preflight',ruleId:v.effect.id,message:String(e)}];}},
    begin(state,v,random){
@@ -284,7 +292,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
  },mutate(state,change:StateChange){
   const d=change.data;
   const replayed=isRecord(d)&&Object.hasOwn(d,'decisions');
-  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','raw','scaled','damage','hpDamage','hpLost','cappedDamage',...(Object.hasOwn(d,'amounts')?['amounts']:[]),'dice',...(replayed?['decisions']:[]),...(Object.hasOwn(d,'targetOccurrence')?['targetOccurrence']:[])])||replayed&&!Array.isArray(d.decisions)||
+  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','raw','scaled','damage','hpDamage','hpLost','cappedDamage',...(Object.hasOwn(d,'byType')?['byType']:[]),...(Object.hasOwn(d,'amounts')?['amounts']:[]),'dice',...(replayed?['decisions']:[]),...(Object.hasOwn(d,'targetOccurrence')?['targetOccurrence']:[])])||replayed&&!Array.isArray(d.decisions)||
    ![d.actionId,d.effectId,d.transactionId,d.originId].every(isNonemptyString)||!Array.isArray(d.dice))throw Error('Invalid native damage change');
   const action=lookup(d.actionId as string),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type),data=policy(effect?.data);
   const repeated=action?.target.groups?.find(g=>g.key===effect?.recipientGroup&&g.repeat===true);
@@ -297,7 +305,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    const die=dice[index++];if(!exact(die,['sides','value'])||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid damage replay die');return die.value;
   },effectOccurrenceKey(String(d.transactionId),String(d.effectId),change.entityId,typeof ordinal==='number'?ordinal:undefined),d.transactionId as string,data.shared?Array.isArray(d.amounts)?d.amounts as number[]:[Number(d.raw)]:undefined,
    replayed?createDamageWindows({id:d.transactionId as string,actorId:d.originId as string,actionId:d.actionId as string,targetIds:[change.entityId]},d.decisions as unknown as DamageDecision[],0,undefined,effectOccurrenceKey(String(d.transactionId),String(d.effectId),change.entityId,typeof ordinal==='number'?ordinal:undefined)):undefined);
-  if(index!==dice.length||r.raw!==d.raw||r.scaled!==d.scaled||r.damage!==d.damage||r.hpDamage!==d.hpDamage||r.hpLost!==d.hpLost||r.cappedDamage!==d.cappedDamage)throw Error('Damage settlement evidence mismatch');
+  if(index!==dice.length||r.raw!==d.raw||r.scaled!==d.scaled||r.damage!==d.damage||r.hpDamage!==d.hpDamage||r.hpLost!==d.hpLost||r.cappedDamage!==d.cappedDamage||!equalJson(json(r.byType),(d.byType??{}) as Json))throw Error('Damage settlement evidence mismatch');
   return r.state;
  }};
  return deathGeometry?withPrimitiveDeathResponse(binding,deathGeometry):binding;

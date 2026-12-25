@@ -8,7 +8,7 @@ interface Step {
 }
 
 /** What a spell does when it is cast with one count of actions. */
-export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'sharedTargets' | 'area' | 'areaConditionOnly' | 'areaDrawsIn' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks' | 'exactTargets'>>;
+export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'sharedTargets' | 'area' | 'areaConditionOnly' | 'areaDrawsIn' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaSparesTrait' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks' | 'exactTargets'>>;
 
 export interface Program {
   /** The caster chooses how many actions to spend; the row itself shows the first count. */
@@ -18,11 +18,15 @@ export interface Program {
   allocation?: { baseCount: number; formula: string; increment: number; interval: number; type: string; };
   area?: { type: string; value: number; /** A cylinder: how tall it stands. */ heightFt?: number; };
   areaBreathingOnly?: boolean;
+  /** Its text names a special material, so what its damage is made of is not settled here. */
+  namesMaterial?: boolean;
   areaConditionOnly?: boolean;
   /** Some result moves creatures toward the center, the nearer first. */
   areaDrawsIn?: boolean;
   areaGroundedOnly?: boolean;
   areaSparesNonliving?: boolean;
+  /** Creatures with this trait are left out. */
+  areaSparesTrait?: string;
   areaHeightening?: { rank: number; value: number; } | { every: number; by: number; };
   areaLivingOnly?: boolean;
   areaRecipients?: string;

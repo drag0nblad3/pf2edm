@@ -50,6 +50,7 @@ import {formulaFacts} from '../src/lib/rules/core/foundryFormula';
 import creatureCatalog from '../src/data/compendium/creatures.json';
 import spellCatalog from '../src/data/compendium/spells.json';
 import spellPrograms from '../src/data/compendium/primitive-spell-actions.json';
+import runningEntries from '../src/data/compendium/compiled-entries.json';
 import {isSpellheart,readSpellheart,type SpellFacts} from './entry-spellheart';
 import {afterItemSpell} from '../src/lib/rules/imports/spellheartRules';
 import equipmentCatalog from '../src/data/compendium/equipment.json';
@@ -672,8 +673,10 @@ function lentUse(d:SourceDoc,html:string):{effects:EffectDefinition[];unplayed:s
  return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:[{kind:'save-activity',name:read.name,activity:read.data}]}}],unplayed:[...read.unplayed]};
 }
 const withoutFlavor=(text:string,flavor:readonly string[]=[])=>flavor.reduce((t,s)=>t.replace(s,' '),text);
+/** The spells a fight can use, as the last run left them: a program of steps, or a timed effect that wears away. */
 const heartSpells=(()=>{
- const battle=new Set(spellPrograms.records.filter(r=>['ally','area','enemy'].includes(r.target)).map(r=>r.name));
+ const worn=(runningEntries as unknown as readonly CompiledEntry[]).filter(e=>e.actions[0]?.effects[0]?.data.wears);
+ const battle=new Set([...spellPrograms.records.filter(r=>['ally','area','enemy'].includes(r.target)).map(r=>r.name),...worn.map(e=>e.actions[0].source.name)]);
  let rows:ReadonlyMap<string,SpellFacts>|undefined;
  return ()=>rows??=new Map((Object.values(spellCatalog) as unknown as readonly SpellFacts[]).map(s=>[s.n,{...s,battle:battle.has(s.n)}]));
 })();

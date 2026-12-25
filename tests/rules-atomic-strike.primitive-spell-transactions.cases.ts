@@ -249,6 +249,7 @@ import './rules-atomic-strike.primitive-spell-linked-lifetimes.cases';
 
 import './rules-atomic-strike.tidal-surge.cases';
 import './rules-atomic-strike.decided-spells.cases';
+import './rules-atomic-strike.rank-four-spells.cases';
 import './rules-atomic-strike.quickening-spell.cases';
 import './rules-atomic-strike.repeated-attacks.cases';
 import './rules-atomic-strike.primitive-spell-vitality.cases';

@@ -27,6 +27,8 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile,SpellEntry} from '../src/types/pf2e';
 import overrides from '../src/data/compendium/ir-overrides.json';
+import {applyCombatDamage,type CombatDamageInput} from '../src/lib/rules/integration/combatDamage';
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {plain,type EntryOverrides,type SourceDoc} from './compile-entries';
 import {battleFormChoices,OWN_SHAPE} from '../src/lib/rules/integration/battleFormState';
 import {body as fighter,isPublished,optionsAt,ownShape,publishedChanges,publishedExpected,type Option} from './fuzz-published-rules';
@@ -89,6 +91,25 @@ function speeds(actor:Combatant,now?:number):readonly (readonly [string,number])
 }
 /** Everything a timed benefit can change, read off the live creature. */
 const everySpeed='all-speeds';
+/** What the words alone say of the body itself. */
+const bodyCells=(words:string):Table=>cells([['concealed',Number(/The target becomes Concealed/.test(words))],['cannot bleed',Number(/can['’]t bleed/.test(words))]]);
+const bodyOf=(actor:Combatant):Table=>{const seer=person({id:'seer',side:'enemy',x:actor.x+1,y:actor.y});return cells([['concealed',Number(getTargetVisibilityState(seer,actor,encounter,new Map(),[],[]).flatCheckDC===5)],['cannot bleed',Number(!resolveDamagePackets(actor,[{type:'bleed',amount:dealt}]).total)]]);};
+/** A spell that loses time as its target is struck: tried with every type, as an attack, as a spell attack and as neither, strong and weak. */
+function checkWear(after:Combatant,owner:Combatant,words:string,table:Table):boolean{
+ const said=/Each time the target (?:is hit by a (\w+), (\w+), or (\w+) attack|takes damage to which the spell grants resistance or weakness), [^.]*? by (\d+) minutes?\./.exec(words),left=(c:Combatant)=>{const d=c.compiledEffects?.groups[0]?.duration;return !d?0:d.kind==='turns'?d.remaining:NaN;},full=left(after);
+ const strike=(c:Combatant,type:string,amount:number,extra:CombatDamageInput['extra'])=>applyCombatDamage([...(owner.id===c.id?[]:[owner]),{...c,currentHp:5000,maxHp:5000}],{targetId:c.id,rawDamage:amount,damageType:type,extra:{packets:[{type,amount}],nowSeconds:600,...extra}},owner.id,()=>1).state.find(x=>x.id===c.id)!;
+ const ways:readonly [string,boolean,CombatDamageInput['extra']][]=[['a Strike',true,{strike:true,physicalAttack:true}],['a spell attack',true,{spell:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:['attack']}}],['no attack',false,{spell:true}]];
+ for(const type of damageTypes)for(const amount of [1,dealt])for(const [way,attack,extra] of ways){
+  const change=table['damage '+type+' ']??0,wears=!said?false:said[1]?attack&&said.slice(1,4).includes(type):change!==0&&amount>change,want=wears?Number(said![4])*10:0,got=full-left(strike(after,type,amount,extra));
+  if(got!==want)throw Error(amount+' '+type+' damage from '+way+' took '+got+' rounds off, not '+want);
+ }
+ if(!said)return false;
+ // As many hits as it has minutes, and it is over.
+ const type=said[1]??Object.keys(table).find(k=>/^damage \w+ $/.test(k)&&table[k]<0)!.split(' ')[1];
+ let c=after;for(let i=0;i<full/(Number(said[4])*10);i++){if(!c.compiledEffects)throw Error('it wore away early');c=strike(c,type,dealt,ways[0][2]);}
+ if(c.compiledEffects)throw Error('it never wears away');
+ return true;
+}
 /** `also` names statistics the caller's own table lists beyond the common ones. */
 export const measured=(actor:Combatant,before:Combatant,clock?:CompiledEffectClockContext,also:readonly string[]=[]):Table=>cells([
  ...speeds(actor,clock?.nowSeconds),['darkvision',Number(effectiveRageVision(actor)==='darkvision')],
@@ -201,6 +222,8 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
     if(off.length)throw Error((reached.length>1?was.id+': ':'')+off.join('; '));
    }
    if(around){seen.add('allies around');if(far)continue;}
+   const is=same(bodyOf(after),bodyCells(words));if(is.length)throw Error(is.join('; '));
+   if(!held&&checkWear(after,owner,words,want.table))seen.add('worn away');
    // Healing comes at the start of each of the target's turns, and only to a body it can heal.
    const heals=want.healing&&helped?want.healing:0;
    const hurt=state.map(c=>c.id===after.id?{...c,currentHp:1}:c),healedTo=find(settleCompiledRecurringHealing(hurt,[after.id],{encounterId:encounter.id,nowSeconds:600}),after.id).currentHp;
@@ -255,6 +278,6 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    seen.add('rank '+rank);if(picked.key)seen.add('option '+picked.key);
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)+(base+i===10&&!open10?' slot':'')),'too few actions',...(cantrip?[]:['nothing left']),...(armored?['unknown armor']:[]),...(choices.length>1?['no choice made',...choices.map(o=>'option '+o.key)]:[]),...(!wanted&&others>10&&!around?[]:['too far']),...(around?['allies around']:[]),...(perAction?['targets for other actions','several targets']:Array.from({length:11-base},(_,i)=>base+i).some(r=>most(r)>1)?['too many targets','several targets']:[]),...(only||healsOnly&&healed!=='any'?['wrong kind of creature']:[])];
+ const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)+(base+i===10&&!open10?' slot':'')),'too few actions',...(cantrip?[]:['nothing left']),...(armored?['unknown armor']:[]),...(/Each time the target [^.]*? minutes?\./.test(words)?['worn away']:[]),...(choices.length>1?['no choice made',...choices.map(o=>'option '+o.key)]:[]),...(!wanted&&others>10&&!around?[]:['too far']),...(around?['allies around']:[]),...(perAction?['targets for other actions','several targets']:Array.from({length:11-base},(_,i)=>base+i).some(r=>most(r)>1)?['too many targets','several targets']:[]),...(only||healsOnly&&healed!=='any'?['wrong kind of creature']:[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }

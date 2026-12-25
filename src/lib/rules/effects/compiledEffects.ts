@@ -99,7 +99,7 @@ export function isCompiledTimedPropertyMember(m:CompiledMember):boolean{
 }
 /** A concealment DC floor is a targeting fact, never an additive check bonus. */
 export function isCompiledTargetingConcealmentMember(m:CompiledMember):boolean{
- return m?.kind==='modifier'&&m.id===BLUR_SOURCE+'/rule:targeting-concealment'&&m.type==='untyped'&&m.value===5&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]===TARGETING_CONCEALMENT_DC&&!m.requiresEffectTraits&&'all' in m.predicate&&m.predicate.all.length===0;
+ return m?.kind==='modifier'&&(m.id===BLUR_SOURCE+'/rule:targeting-concealment'||m.id.endsWith('/'+TARGETING_CONCEALMENT_DC))&&m.type==='untyped'&&m.value===5&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]===TARGETING_CONCEALMENT_DC&&!m.requiresEffectTraits&&'all' in m.predicate&&m.predicate.all.length===0;
 }
 /** Event-owned numeric payloads are not bonuses to any check statistic. */
 export function isCompiledSpellEventValueMember(m:CompiledMember):boolean{
@@ -141,7 +141,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(m.selectors.includes('attack-other-than-origin')&&(!isCompiledRelativeAttackMember(m)||d.source.kind!=='spell'&&d.source.kind!=='feat'||d.members.length!==1||!(d.duration.kind==='origin-start-or-elapsed'||d.duration.kind==='next-turn-boundary'&&d.duration.subject==='recipient'&&d.duration.boundary==='end')))return 'Invalid source-relative attack penalty';
    if(m.selectors.some(timedProperty)&&(!isCompiledTimedPropertyMember(m)||d.source.kind!=='spell'||d.members.length!==1||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10))return 'Invalid finite property grant';
    if(m.selectors.some((s:unknown)=>s===INVISIBILITY_SIGHT||s===SAVE_FORTUNE_GRANT||s===SOUND_SUPPRESSION||s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>(m.selectors.includes(INVISIBILITY_SIGHT)?4800:10)||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
-   if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
+   if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||!m.id.startsWith(d.source.id+'/')||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>4800||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
    const thisTurn=d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end',timed=d.duration.kind==='origin-start-or-elapsed'&&d.duration.seconds===d.duration.rounds*6;
    if(m.selectors.some((s:unknown)=>baseSpeedSelectors.includes(String(s)))&&(!isCompiledBaseSpeedMember(m)||!['spell','item','feat'].includes(d.source.kind)||!thisTurn&&!timed))return 'Invalid base Speed grant';
    if(m.selectors.some((s:unknown)=>grantedFactSelectors.includes(String(s)))&&(!isCompiledGrantedFactMember(m)||!['spell','item','feat'].includes(d.source.kind)||!timed&&!(d.duration.kind==='sustained'&&d.source.kind==='spell')))return 'Invalid granted fact';
@@ -264,6 +264,15 @@ export function removeCompiledEffect(state:CompiledEffectState,groupId:string,or
  const {active,cleanup}=removeEffectGroup(state.groups,groupId,originId);
  return {state:cleanupState(state,active,cleanup),cleanup};
 }
+/** Take time off a running effect; one with none left ends. */
+export function shortenCompiledEffect(state:CompiledEffectState,groupId:string,seconds:number):CompiledEffectState{
+ const group=state.groups.find(g=>g.id===groupId),d=group?.duration;
+ if(!group||!Number.isSafeInteger(seconds)||seconds<6||seconds%6||d?.kind!=='turns'&&d?.kind!=='elapsed')throw Error('No time to take off this effect');
+ const ends=d.kind==='elapsed'?d.expiresAtSeconds-seconds:undefined,remaining=d.kind==='turns'?d.remaining-seconds/6:1;
+ if(remaining<1||ends!==undefined&&ends<0)return removeCompiledEffect(state,groupId,group.ownerId).state;
+ const duration:EffectDuration=d.kind==='elapsed'?{...d,expiresAtSeconds:ends!}:{...d,remaining,...(d.elapsedExpiresAtSeconds===undefined?{}:{elapsedExpiresAtSeconds:d.elapsedExpiresAtSeconds-seconds})};
+ return cleanupState(state,state.groups.map(g=>g===group?{...g,duration}:g),[]);
+}
 /** Settle an already-authorized lifecycle action through the same group
  * cleanup used by expiry and removal. No special benefit is executed here. */
 export function settleCompiledEffectAction(state:CompiledEffectState,request:EffectActionRequest,binding:EffectActionBinding){
@@ -299,11 +308,12 @@ export function compiledEffectModifiers(state:CompiledEffectState,recipientId:st
   return {source:m.id,type:m.member.type,value:m.member.value,applicable:(!m.member.requiresEffectTraits||traits!==undefined)&&matchesPredicate(m.member.predicate,context)};
  });
 }
-/** Only a live, validated source-owned targeting concealment floor can affect visibility. */
-export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefined,recipientId:string,clock?:CompiledEffectClockContext):boolean{
+/** Only a live, validated source-owned targeting concealment floor can affect visibility.
+ * Blur says outright that it is not enough to Hide. */
+export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefined,recipientId:string,clock?:CompiledEffectClockContext,toHide=false):boolean{
  if(!state)return false;
  const active=compiledEffectModifiers(state,recipientId,TARGETING_CONCEALMENT_DC,undefined,clock).filter(m=>m.applicable!==false&&m.value===5);
- return state.modifiers.some(m=>m.source.id===BLUR_SOURCE&&m.source.kind==='spell'&&isCompiledTargetingConcealmentMember(m.member)&&active.some(a=>a.source===m.id));
+ return state.modifiers.some(m=>!(toHide&&m.source.id===BLUR_SOURCE)&&m.source.kind==='spell'&&isCompiledTargetingConcealmentMember(m.member)&&active.some(a=>a.source===m.id));
 }
 /** The event owner supplies the source and selector; only a live exact member
  * of that source can contribute. No new lifetime or additive check bonus. */

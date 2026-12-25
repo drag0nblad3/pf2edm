@@ -26,6 +26,9 @@ import {atCost,spellAtCost} from '../../compendium/actionCasts';
 import data from '../../../data/compendium/primitive-spell-actions.json';
 
 const rows=data.records;
+const ordinary=new Map(rows.map(r=>[r.sourceId,!r.namesMaterial]));
+/** Whether a spell's damage is of no special material, as the text that names none leaves it. */
+export const ordinarySpellMaterial=(sourceId:string):boolean=>ordinary.get(sourceId)===true;
 /** A row whose every program is one light emitter; the legacy light marker is its display summary. */
 const illuminationRow=(row:{profiles:unknown})=>Object.values(row.profiles as Record<string,unknown>).every(p=>Array.isArray(p)&&p.length===1&&isRecord(p[0])&&p[0].primitive==='effect.illumination');
 // A next-attack fortune row replaces the legacy self-condition marker of the same name.

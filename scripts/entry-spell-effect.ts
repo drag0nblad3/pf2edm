@@ -215,6 +215,16 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
  return ranks.length?{ranks,unarmored,unplayed,differs:[...differs]}:{refused:'no rank settled'};
 }
 
+/** Words of a whole benefit that its linked effect leaves out: it wears away as its
+ * target is struck, or gives a body that is hard to see. */
+function besideRules(text:string):{text:string;wears?:SpellGrant;grants:readonly SpellGrant[];unplayed:readonly string[]}{
+ let wears:SpellGrant|undefined;const grants:SpellGrant[]=[],unplayed:string[]=[];
+ const left=text.replace(/ ?Each time the target is hit by an? ([a-z]+), ([a-z]+), or ([a-z]+) attack, [a-z ]+['’]s duration decreases by (\d+) minutes?\./,(_,...m:string[])=>{wears={on:'hit',damageTypes:m.slice(0,3),seconds:Number(m[3])*60};return '';})
+  .replace(/ ?Each time the target takes damage to which the spell grants resistance or weakness, reduce the duration by (\d+) minutes?\./,(_,n:string)=>{wears={on:'damage',seconds:Number(n)*60};return '';})
+  .replace(/The target becomes Concealed, has no scent, and can['’]t bleed\. They gain/,()=>{grants.push({kind:'concealed'},{kind:'damage-defense',defense:'immunity',damageType:'bleed',value:1});unplayed.push('The target has no scent.');return 'The target gains';})
+  .replace(/\bThe resistances and weaknesses (increase by \d+)\./,'The resistances $1, and the weaknesses $1.');
+ return {text:left,...(wears?{wears}:{}),grants,unplayed};
+}
 /** Marks a running spell whose benefit the engine plays itself. */
 export const SPELL_PRESENCE='SpellPresence';
 export type SpellGrant={readonly [key:string]:Json};
@@ -286,7 +296,7 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
  // One hex a turn, and what a new one ends, belong to the hexes' own live owner.
  if(system.traits?.value?.includes('hex'))return {refused:'hex'};
  if(system.defense||Object.keys(system.damage??{}).length||(system.traits?.value??[]).some((t:string)=>t==='attack'||t==='polymorph'&&!native))return {refused:'does more than grant a benefit'};
- const read=readSpellEffect(spell,effect,text,accepted);
+ const beside=besideRules(text),read=readSpellEffect(spell,effect,beside.text,accepted);
  if('refused' in read)return read;
  // Vitality heals only the living, and void only those it can heal.
  const heals=system.traits.value.includes('vitality')?'living':system.traits.value.includes('void')?'void-healing':'any',ranks:Json[]=[],differs=new Set(read.differs);
@@ -299,9 +309,9 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
  });
  for(const {rank,seconds:length,rules,choices,reach} of read.ranks)
   // A pick whose own rule nobody plays is not offered.
-  ranks.push({rank,seconds:length,...(length===seconds.preparation?{untilPreparations:true}:{}),...(reach?{reach:{...reach}}:{}),grants:[...presence,...give(rules),...(read.unarmored?[{kind:'armor-proficiency',proficiency:'unarmored'}]:[])],...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)})).filter(c=>c.grants.length||rules.length)}:{})});
+  ranks.push({rank,seconds:length,...(length===seconds.preparation?{untilPreparations:true}:{}),...(reach?{reach:{...reach}}:{}),grants:[...presence,...beside.grants,...give(rules),...(read.unarmored?[{kind:'armor-proficiency',proficiency:'unarmored'}]:[])],...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)})).filter(c=>c.grants.length||rules.length)}:{})});
  if(ranks.some(r=>{const at=r as unknown as {grants:[];choices?:{grants:[]}[]};return !at.grants.length&&!at.choices||at.choices?.some(c=>!c.grants.length&&!at.grants.length);}))return {refused:'grants nothing: '+[...differs].join(' ')};
  // The primitive spell programs already play a spell that only gives temporary Hit Points.
  if(ranks.every(r=>JSON.stringify(r).split('"kind":').slice(1).every(g=>g.startsWith('"rule","rule":{"key":"TempHP"'))))return {refused:'only temporary Hit Points'};
- return {data:{...recipient,...(system.duration.sustained?{sustained:true}:{}),ranks},unplayed:read.unplayed,differs:[...differs]};
+ return {data:{...recipient,...(system.duration.sustained?{sustained:true}:{}),...(beside.wears?{wears:beside.wears}:{}),ranks},unplayed:[...beside.unplayed,...read.unplayed],differs:[...differs]};
 }
