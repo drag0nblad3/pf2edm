@@ -627,5 +627,43 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.equal(hasCondition(reblessed.other('pal'), 'Sanctify Armament'), false, 'reusing expires previous Sanctify Armament');
   assert.equal(hasCondition(reblessed.me, 'Sanctify Armament'), true);
   denied([{ ...cleric, traits: ['humanoid'] }, pal], 'Sanctify Armament', ['pal'], 'mace');
+
+  // Spinebreaker (L10 Wrestler): Athletics vs Fort DC on Grabbed foe -> Clumsy 1 on success, Restrained + Clumsy 2 on crit.
+  const breaker = actor({ level: 10, skills: { athletics: 20 }, feats: [feat('Spinebreaker', 10, 'Archetype')] });
+  const spineHit = run([breaker, grabbed], 'Spinebreaker', ['foe'], { d20: 10 });
+  assert.deepEqual([hasCondition(spineHit.other('foe'), 'Grabbed'), getConditionValue(spineHit.other('foe'), 'Clumsy')], [true, 1]);
+  const spineCrit = run([breaker, grabbed], 'Spinebreaker', ['foe'], { d20: 20 });
+  assert.deepEqual([hasCondition(spineCrit.other('foe'), 'Restrained'), getConditionValue(spineCrit.other('foe'), 'Clumsy')], [true, 2]);
+  denied([breaker, { ...grabbed, conditions: [] }], 'Spinebreaker', ['foe']);
+
+  // Warden's Boon (L8 Ranger): grants Hunt Prey + Hunter's Edge to an ally.
+  const ranger = actor({ className: 'Ranger', level: 8, huntedPreyId: 'foe', rangerEdge: 'flurry', feats: [feat("Warden's Boon", 8, 'Class')] });
+  const booned = run([ranger, pal, foe], "Warden's Boon", ['pal']);
+  assert.deepEqual([booned.other('pal').huntedPreyId, booned.other('pal').rangerEdge], ['foe', 'flurry']);
+  denied([{ ...ranger, huntedPreyId: undefined }, pal, foe], "Warden's Boon", ['pal']);
+
+  // Cursed Effigy (L8 Thaumaturge): after physical Strike hits exploited target -> -2 status to saves.
+  const thaum = actor({
+    className: 'Thaumaturge', level: 10,
+    weapons: [mace], heldWeaponHands: { mace: 1 },
+    exploitedVulnerability: { targetId: 'foe', amount: 5, type: 'cold', mode: 'mortal' },
+    lastActionStrike: { targetId: 'foe', weaponId: 'mace', hit: true },
+    strikeBeforeThisAction: { targetId: 'foe', weaponId: 'mace', hit: true },
+    feats: [feat('Cursed Effigy', 8, 'Class'), feat('Share Weakness', 10, 'Class')],
+  });
+  const { resolveEffectSave } = await import('../src/lib/rules/combat/statistics');
+  const baseFort = resolveEffectSave(foe, 'fortitude', []).total;
+  const cursed = run([thaum, foe], 'Cursed Effigy', ['foe']);
+  assert.equal(resolveEffectSave(cursed.other('foe'), 'fortitude', []).total, baseFort - 2, 'Cursed Effigy applies -2 status penalty to saves');
+  denied([{ ...thaum, lastActionStrike: undefined, strikeBeforeThisAction: undefined }, foe], 'Cursed Effigy', ['foe']);
+
+  // Share Weakness (L10 Thaumaturge): shares mortal weakness with adjacent ally; reusing replaces previous recipient.
+  const pal2 = { ...ally, id: 'pal2', x: 5, y: 6 };
+  const shared1 = run([thaum, pal, pal2, foe], 'Share Weakness', ['pal']);
+  assert.deepEqual(shared1.other('pal').exploitedVulnerability, thaum.exploitedVulnerability);
+  const shared2 = run([shared1.me, shared1.other('pal'), pal2, foe], 'Share Weakness', ['pal2']);
+  assert.equal(shared2.other('pal').exploitedVulnerability, undefined, 'reusing Share Weakness ends previous link');
+  assert.deepEqual(shared2.other('pal2').exploitedVulnerability, thaum.exploitedVulnerability);
+  denied([{ ...thaum, exploitedVulnerability: { targetId: 'foe', amount: 5, type: 'personal', mode: 'personal' } }, pal, foe], 'Share Weakness', ['pal']);
 }
 console.log(`Class feat actions passed (${L4_CLASS_FEAT_ACTION_SPECS.length} actions).`);
