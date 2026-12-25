@@ -81,7 +81,11 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // A reaction's resistance to all damage of this event. Phase Familiar's familiar is also immune to precision.
   const phase=extra?.phaseFamiliarResistance??0;
   const breached=source&&(extra?.strike===true||extra?.physicalAttack===true)?breachedDefenseForTarget(source,target.id):undefined;
-  const filteredRes=breached?(reacted.resistances??[]).filter(r=>canonicalDamageType(r.type)!==canonicalDamageType(breached)):(reacted.resistances??[]);
+  const bypass=extra?.damageSource?.resistanceBypass;
+  // Resistance to physical damage is resistance to piercing damage too.
+  const bypasses=(type:string)=>!!bypass&&(canonicalDamageType(type)===bypass.type||['bludgeoning','piercing','slashing'].includes(bypass.type)&&canonicalDamageType(type)==='physical');
+  const filteredRes=(breached?(reacted.resistances??[]).filter(r=>canonicalDamageType(r.type)!==canonicalDamageType(breached)):(reacted.resistances??[]))
+    .flatMap(r=>!bypasses(r.type)?[r]:r.value>bypass!.value?[{...r,value:r.value-bypass!.value}]:[]);
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...filteredRes,{type:'all',value:phase}]}:{...reacted,resistances:phase>0?[...filteredRes,{type:'all',value:phase}]:filteredRes};
   const interception=timberInterception(prev,target,input);
   const packets=interception?.overflow ?? extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
@@ -91,7 +95,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const damageSource=ignoring.length?{...extra?.damageSource,resistanceIgnores:[...extra?.damageSource?.resistanceIgnores??[],...ignoring]}:extra?.damageSource;
   const result = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
   // Construct armor: Hardness takes from what is left after the other defenses.
-  const hardness=constructArmorHardness(target);
+  const hardness=Math.max(0,constructArmorHardness(target)-(bypass?.value??0));
   if(hardness&&result.total>0){
    const mitigatedPackets=reduceDamagePackets(result.mitigatedPackets,hardness);
    return {...result,mitigatedPackets,total:Math.max(0,result.total-hardness),resistances:[...result.resistances,{type:'hardness',value:Math.min(hardness,result.total)}]};

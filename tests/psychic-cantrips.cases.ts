@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import type { Combatant } from '../src/types/pf2e';
+import { cast, creature, encounter, hero, tileMap } from './support/castingBoard';
+import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
+import { primitiveSpellRow } from '../src/lib/rules/integration/primitiveSpellProfile';
+import { buildCastOptions } from '../src/lib/spellcasting';
+
+const psychic = (mind: string, level = 4, over: Partial<Combatant> = {}) => hero('Psychic', level, { subclassName: mind, selectedCantrips: [], selectedRank1Spells: [], selectedRank2Spells: [] }, over);
+const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
+
+// Telekinetic Projectile: 60 feet, and the amp drives its target back.
+{
+  const me = psychic('The Distant Grasp'), far = creature({ x: 17 });
+  const base = cast([me, far], 'Telekinetic Projectile (Psi)', ['foe'], { choice: 'slashing' });
+  assert.ok(base.lost('foe') >= 3);
+  assert.equal(fp(base.me), 2);
+  const amped = cast([me, far], 'Telekinetic Projectile (Amp)', ['foe'], { choice: 'piercing', d20: 12 });
+  assert.equal(amped.at('foe').x, 18, 'a hit pushes 5 feet');
+  assert.equal(fp(amped.me), 1);
+  assert.ok(amped.lost('foe') > base.lost('foe'));
+  const crit = cast([me, far], 'Telekinetic Projectile (Amp)', ['foe'], { choice: 'piercing', d20: 20 });
+  assert.equal(crit.at('foe').x, 19, 'a critical hit pushes 10 feet');
+}
+// Frostbite: 120 feet; the amp keeps half the damage as temporary Hit Points for a minute.
+{
+  const me = psychic('The Oscillating Wave'), far = creature({ x: 23, y: 5 });
+  assert.ok(cast([me, far], 'Frostbite (Psi)', ['foe'], { d20: 5 }).lost('foe') > 0);
+  const amped = cast([me, far], 'Frostbite (Amp)', ['foe'], { d20: 5 });
+  assert.equal(amped.me.tempHp, Math.floor(amped.lost('foe') / 2));
+  const crit = cast([me, far], 'Frostbite (Amp)', ['foe'], { d20: 1 });
+  assert.equal(crit.me.tempHp, Math.floor(crit.lost('foe') / 2));
+}
+// Ignition: longer reach, and splash the caster never feels.
+{
+  const me = psychic('The Oscillating Wave'), near = creature({ x: 6 }), other = creature({ id: 'other', x: 7 });
+  assert.ok(cast([me, creature({ x: 7 })], 'Ignition (Psi)', ['foe'], { choice: 'melee' }).lost('foe') > 0);
+  assert.ok(cast([me, creature({ x: 17 })], 'Ignition (Psi)', ['foe'], { choice: 'ranged' }).lost('foe') > 0);
+  const amped = cast([me, near, other], 'Ignition (Amp)', ['foe'], { choice: 'melee' });
+  assert.equal(amped.lost('other'), 2, 'splash equal to the rank');
+  assert.equal(amped.lost('hero'), 0);
+  const miss = cast([me, near, other], 'Ignition (Amp)', ['foe'], { choice: 'melee', d20: 5 });
+  assert.deepEqual([miss.lost('foe'), miss.lost('other')], [2, 2], 'a miss still splashes');
+  const fumble = cast([me, near, other], 'Ignition (Amp)', ['foe'], { choice: 'melee', d20: 1 });
+  assert.deepEqual([fumble.lost('foe'), fumble.lost('other')], [0, 0]);
+  const dead = cast([me, { ...near, currentHp: 1 }, other], 'Ignition (Amp)', ['foe'], { choice: 'melee' });
+  assert.deepEqual([dead.at('foe').defeated, dead.lost('other')], [true, 2]);
+}
+// Thermal Stasis and Daze.
+{
+  const me = psychic('The Oscillating Wave'), warded = cast([me, creature()], 'Thermal Stasis (Amp)', ['hero']);
+  assert.equal(fp(warded.me), 1);
+  assert.equal((warded.me.compiledEffects!.groups[0].duration as { remaining: number }).remaining, 10);
+  const whisper = psychic('The Silent Whisper');
+  assert.ok(cast([whisper, creature({ x: 23 })], 'Daze (Psi)', ['foe'], { d20: 5 }).lost('foe') > 0);
+}
+// Imaginary Weapon: two foes, one multiple attack penalty.
+{
+  const me = psychic('The Tangible Dream'), a = creature({ x: 6 }), b = creature({ id: 'other', x: 5, y: 6 });
+  const attack = me.spellcasters![0].attackBonus, ac = attack + 10;
+  const both = cast([me, { ...a, ac }, { ...b, ac }], 'Imaginary Weapon (Amp)', ['foe', 'other'], { choice: 'no-push', d20: 10 });
+  assert.ok(both.lost('foe') > 0 && both.lost('other') > 0, 'the second attack has no penalty from the first');
+  assert.equal(both.me.attacksThisTurn, 2);
+  assert.ok(cast([me, a], 'Imaginary Weapon (Amp)', ['foe'], { choice: 'push', d20: 20 }).at('foe').x === 8);
+}
+// Phase Bolt: cover goes out of phase, and the amp slips past guard and resistance.
+{
+  const me = psychic('The Unbound Step'), covered = creature({ conditions: [{ name: 'Taking Cover' }] });
+  const ac = (t: Combatant, all: Combatant[]) => getEffectiveAC(t, all[0], all, tileMap, { ranged: true }).ac;
+  const hit = cast([me, covered], 'Phase Bolt (Psi)', ['foe'], { d20: 15 });
+  assert.equal(ac(covered, [me, covered]) - ac(hit.at('foe'), hit.state), 1);
+  assert.equal(ac(hit.at('foe'), hit.state), covered.ac + 1);
+  const bare = cast([me, creature()], 'Phase Bolt (Psi)', ['foe'], { d20: 15 });
+  assert.equal(ac(bare.at('foe'), bare.state), 16, 'nothing to reduce');
+  const attack = me.spellcasters![0].attackBonus;
+  const guarded = creature({ ac: attack + 14, resistances: [{ type: 'piercing', value: 3 }] });
+  assert.equal(cast([me, guarded], 'Phase Bolt (Psi)', ['foe'], { d20: 12 }).lost('foe'), 0);
+  const open = cast([me, guarded], 'Phase Bolt (Amp)', ['foe'], { d20: 12 }), soft = cast([me, { ...guarded, resistances: [] }], 'Phase Bolt (Amp)', ['foe'], { d20: 12 });
+  assert.equal(soft.lost('foe') - open.lost('foe'), 2, 'half the rank of the resistance is ignored');
+}
+// Guidance reaches 120 feet, and none of these forms belong to another caster.
+{
+  const me = psychic('The Infinite Eye'), ally = creature({ id: 'ally', side: 'pc', x: 23 });
+  assert.ok(cast([me, ally], 'Guidance (Psi)', ['ally']).at('ally').conditions.length > 0);
+  const wave = psychic('The Oscillating Wave'), option = buildCastOptions(wave as never).find((o) => o.spell.name === 'Frostbite (Amp)')!;
+  assert.ok(primitiveSpellRow(option.spell, wave, 2));
+  assert.equal(primitiveSpellRow(option.spell, me, 2), undefined);
+  assert.equal(primitiveSpellRow(option.spell, { ...wave, className: 'Bard' }, 2), undefined);
+}
+assert.ok(encounter);
+console.log('Psychic psi cantrips and amps in play');

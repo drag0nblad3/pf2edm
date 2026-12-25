@@ -1,0 +1,61 @@
+/** The psi forms of a psychic's cantrips: what a conscious mind changes about the
+ * ordinary cantrip, and what its amp makes of it. A form is a program of its own,
+ * named "<cantrip> (Psi)" or "<cantrip> (Amp)" and keyed by the cantrip's source id
+ * with that form, so the ordinary cantrip of another caster never changes.
+ * Every form cites the sentences of the conscious mind (or the cantrip) it was read from. */
+const clean=html=>html.replace(/@UUID\[[^\]]*?\.([^.\]]+)\](\{[^}]*\})?/g,'$1').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+const attack=(rangeMode,extra={})=>({primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode,...extra}});
+const onHit=(success,criticalSuccess,failure=[])=>({primitive:'composition.branch',input:{on:'attack-degree',branches:{criticalFailure:[],failure,success,criticalSuccess}}});
+const packets=(list,multiplier=1,extra={})=>({primitive:'damage.combat-application',input:{recipient:'recipient',packets:list,multiplier,rounding:'whole-roll',...extra}});
+const push=feet=>({primitive:'movement.forced',input:{recipient:'recipient',direction:'away',feet}});
+const ranks=make=>Object.fromEntries(Array.from({length:10},(_,i)=>[String(i+1),make(i+1)]));
+const alternatives=(row,change)=>ranks(r=>({alternatives:Object.fromEntries(Object.entries(row.profiles[String(r)].alternatives).map(([key,steps])=>[key,change(key,structuredClone(steps),r)]))}));
+const branchesOf=steps=>steps.find(s=>s.input.branches).input.branches;
+const phased={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:phased-cover',name:'Phased Cover',value:1,duration:{value:1,unit:'round'}}};
+const phaseBolt=(row,change)=>ranks(r=>{const steps=structuredClone(row.profiles[String(r)]);change?.(steps,r);const b=branchesOf(steps);for(const d of ['success','criticalSuccess'])b[d].push(structuredClone(phased));return steps;});
+/** One entry per form: the conscious mind, the sentences it rests on, and the row it makes of the ordinary program. */
+const FORMS=[
+ {spell:'Telekinetic Projectile',form:'Psi',mind:'The Distant Grasp',says:['Increase the range of telekinetic projectile to 60 feet'],
+  row:row=>({rangeFt:60,variantRanges:Object.fromEntries(Object.keys(row.variantRanges).map(k=>[k,60]))})},
+ {spell:'Telekinetic Projectile',form:'Amp',mind:'The Distant Grasp',says:['On a success, you push the target 5 feet away from you, and on a critical success, you push the target 10 feet away from you in addition to dealing double damage','The damage increases by 2d6 instead of by 1d6'],
+  row:row=>({rangeFt:60,variantRanges:Object.fromEntries(Object.keys(row.variantRanges).map(k=>[k,60])),
+   profiles:alternatives(row,(type,_steps,r)=>[attack('ranged'),onHit([packets([{formula:2*r+'d6',type}]),push(5)],[packets([{formula:2*r+'d6',type}],2),push(10)])])})},
+ {spell:'Frostbite',form:'Psi',mind:'The Oscillating Wave',says:['The range of your frostbite increases to 120 feet'],row:()=>({rangeFt:120})},
+ {spell:'Frostbite',form:'Amp',mind:'The Oscillating Wave',says:['The orb deals 3d4 cold damage. You gain temporary Hit Points equal to half the damage the target takes (after applying resistances and the like). You lose any remaining temporary Hit Points after 1 minute','The initial damage increases by 2d4 instead of 1d4. The weakness on a critical failure increases by 1'],
+  row:()=>({rangeFt:120,profiles:ranks(r=>[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:true}},
+   {primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([degree,multiplier])=>[degree,multiplier?[
+    ...(multiplier===2?[{primitive:'effect.damage-defense',input:{recipient:'recipient',defenses:[{defense:'weakness',damageType:'bludgeoning',value:r}],duration:{value:1,unit:'round'}}}]:[]),
+    {...packets([{formula:2*r+1+'d4',type:'cold'}],multiplier),result:'settled'},
+    {primitive:'vitality.temporary-hp',using:'settled',input:{recipient:'origin',valueBinding:'prior-damage',multiplier:.5,duration:{value:1,unit:'minute'}}}]:[]]))}}])})},
+ {spell:'Ignition',form:'Psi',mind:'The Oscillating Wave',says:['When using ignition as a ranged attack, increase the range to 60 feet. When using ignition as a melee attack, your reach increases by 5 feet'],
+  row:()=>({rangeFt:60,variantRanges:{ranged:60,melee:10}})},
+ {spell:'Ignition',form:'Amp',mind:'The Oscillating Wave',says:['The initial damage changes to 1d10 fire damage plus 1 fire splash damage','increase the damage dice of the initial damage from d10s to d12s','You are not harmed by splash damage from amped ignition','the initial damage increases by 1d10 (1d12 for melee) and the splash damage increases by 1. The persistent fire damage on a critical hit increases by 1d4'],
+  row:row=>({rangeFt:60,variantRanges:{ranged:60,melee:10},profiles:alternatives(row,(mode,steps,r)=>{
+   const initial=[{formula:r+(mode==='melee'?'d12':'d10'),type:'fire'}],persistent=branchesOf(steps).criticalSuccess[0].input.persistent;
+   const splash=degree=>({primitive:'damage.splash',input:{degree,amount:r,type:'fire',spares:'origin'}});
+   return [attack(mode),onHit([packets(initial,1,{unscaled:[{amount:r,type:'fire'}]}),splash('success')],[packets(initial,2,{persistent,unscaled:[{amount:r,type:'fire'}]}),splash('criticalSuccess')],[splash('failure')])];})})},
+ {spell:'Thermal Stasis',form:'Amp',mind:'The Oscillating Wave',says:["The spell's duration becomes 1 minute"],
+  row:row=>({profiles:ranks(r=>structuredClone(row.profiles[String(r)]).map(s=>({...s,input:{...s.input,duration:{value:1,unit:'minute'}}})))})},
+ {spell:'Daze',form:'Psi',mind:'The Silent Whisper',says:['The range increases to 120 feet'],row:()=>({rangeFt:120})},
+ {spell:'Imaginary Weapon',form:'Amp',mind:'The Tangible Dream',says:['You can target two creatures, making an attack against each',"you don't increase your multiple attack penalty until after you make all the spell attack rolls",'The damage increases by 2d6 instead of 1d6'],
+  row:row=>({sharedTargets:2,manualFollowups:undefined,profiles:alternatives(row,(_key,steps,r)=>{for(const list of Object.values(branchesOf(steps)))for(const leaf of list)if(leaf.input.packets)leaf.input.packets=[{formula:2*r+'d6',type:'force'}];return steps;})})},
+ {spell:'Phase Bolt',form:'Psi',mind:'The Unbound Step',says:["On a success, reduce the target's circumstance bonus to AC (if any) by 1 until the beginning of your next turn"],
+  row:row=>({profiles:phaseBolt(row)})},
+ {spell:'Phase Bolt',form:'Amp',mind:'The Unbound Step',says:['The target is Off-Guard against the attack',"the bolt ignores an amount of Hardness or resistance to piercing damage equal to half the spell's rank","The bolt's damage increases by 2d4 instead of 1d4"],
+  row:row=>({profiles:phaseBolt(row,(steps,r)=>{steps[0].input.offGuard=true;const b=branchesOf(steps),bypass=Math.floor(r/2);
+   for(const [d,m] of [['success',1],['criticalSuccess',2]])b[d]=[packets([{formula:2*r+1+'d4',type:'piercing'}],m,bypass?{bypass:{type:'piercing',value:bypass}}:{})];})})},
+ {spell:'Guidance',form:'Psi',mind:'The Infinite Eye',says:['The range of guidance increases to 120 feet'],row:()=>({rangeFt:120})},
+];
+/** Rows for every form whose ordinary program is `rows`' own. */
+export function psiFormRows(rows,features,requireThat,checkProgram){
+ return FORMS.map(({spell,form,mind,says,row:change})=>{
+  const base=rows.find(r=>r.name===spell),feature=features.get(mind);
+  requireThat(base&&base.cantrip&&!base.focus&&feature?.type==='feat','No program or conscious mind for the psi form '+spell);
+  const text=clean(feature.system.description.value);
+  requireThat(text.includes(' '+spell+' ')&&says.every(s=>text.includes(s)),'Uncorroborated psi form '+spell+' ('+form+')');
+  const row={...structuredClone(base),...change(base),sourceId:base.sourceId+'#'+form.toLowerCase(),name:spell+' ('+form+')',psiText:says.map(s=>s.replace(/\.$/,'')+'.').join(' ')};
+  if(row.manualFollowups===undefined)delete row.manualFollowups;
+  for(const [rank,steps] of Object.entries(row.profiles))for(const s of steps.alternatives?Object.values(steps.alternatives):[steps])checkProgram(s,row.sourceId,rank);
+  return row;
+ });
+}

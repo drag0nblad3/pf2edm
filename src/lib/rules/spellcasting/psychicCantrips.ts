@@ -1,8 +1,8 @@
 import {ownsArchetypePsiCantrip} from './archetypePsychic';
 import type {ImportedFeat,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import {psychicPsiNames} from './psychicAcquisition';
-import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
-import {projectOwnedPsiAttack,projectOwnedPsiDefense} from '../../compendium/primitiveSpellDisplay';
+import {lookupCompendiumSpell,spellFromCompendium} from '../../pf2eRulesCompendium';
+import {projectOwnedPsiCantrip} from '../../compendium/primitiveSpellDisplay';
 type Owner={className?:string;subclass?:string;playerSubclass?:string;level?:number;feats?:readonly ImportedFeat[]};
 const norm=(s:string)=>s.trim().toLowerCase();
 export function isPsychicMainCaster(owner:Owner,sc:SpellcasterProfile):boolean{
@@ -11,7 +11,6 @@ export function isPsychicMainCaster(owner:Owner,sc:SpellcasterProfile):boolean{
 export function ownsPsiCantrip(owner:Owner,sc:SpellcasterProfile,spell:SpellEntry):boolean{
  return ownsArchetypePsiCantrip(owner,sc,spell)||isPsychicMainCaster(owner,sc)&&spell.isCantrip===true&&psychicPsiNames(owner.playerSubclass??owner.subclass??'',owner.level??1).some(n=>norm(n)===norm(spell.name));
 }
-const ranges:Record<string,number>={'telekinetic projectile':60,daze:120,guidance:120};
 const amps:Record<string,string>={
  'telekinetic hand':'Attempt a telekinetic Shove using spell attack against Fortitude DC; apply the speed penalty and sustained movement as specified.',
  'telekinetic projectile':'Increase damage by the amp heightening; push the target 5 feet on a hit or 10 feet on a critical hit.',
@@ -32,28 +31,27 @@ const amps:Record<string,string>={
  'warp step':'Resolve the enhanced movement as a single action.',
  'distortion lens':'Resolve the stationary lens and allied/enemy movement effects.'
 };
-function thermalStasis(spell:SpellEntry,level:number,amp:boolean):SpellEntry{
- const rank=Math.max(1,Math.ceil(level/2));
- return {...spell,actions:1,targetType:'singleAlly',rangeFt:60,traits:['cantrip','concentrate','psychic'],manualOnly:false,ruleStatus:'automated',compiledEffect:undefined,rankProfiles:undefined,castVariants:undefined,damageFormula:undefined,damageComponents:undefined,damageType:undefined,saveType:undefined,saveOutcomes:undefined,isSpellAttack:undefined,conditionApplied:{name:'Thermal Stasis',value:2*rank,durationRounds:amp?10:1,expiresAt:'start'},description:'Resistance '+(2*rank)+' to fire and cold for '+(amp?'1 minute':'until your next turn')+'.'};
+/** One form of an owned cantrip, when its program runs. */
+function psiFormSpell(spell:SpellEntry,form:'Psi'|'Amp',rank:number):SpellEntry|undefined{
+ const hit=lookupCompendiumSpell(`${spell.name} (${form})`);
+ if(!hit?.sourceId||hit.n!==`${spell.name} (${form})`)return;
+ const {id,tradition}=spell,base=spellFromCompendium(hit,{id:form==='Amp'?id+'-amp':id,name:hit.n,rank:0,tradition,isFocus:false,isCantrip:true,isInnate:false},rank);
+ return projectOwnedPsiCantrip({...base,publishedSpellSourceId:hit.sourceId},hit,rank);
 }
+const psiRank=(level:number)=>Math.max(1,Math.ceil(level/2));
 export function psiBaseSpell(spell:SpellEntry,level=1):SpellEntry{
- const hit=lookupCompendiumSpell(spell.name);
- const rank=Math.max(1,Math.ceil(level/2));
- const native=hit&&(projectOwnedPsiAttack(spell,hit,rank)??projectOwnedPsiDefense(spell,hit,rank));
+ const hit=lookupCompendiumSpell(spell.name),rank=psiRank(level);
+ const native=psiFormSpell(spell,'Psi',rank)??(hit&&projectOwnedPsiCantrip(spell,hit,rank));
  if(native)return native;
- // Retain the old base route only when an imported printing cannot bind.
- if(norm(spell.name)==='thermal stasis'&&level<=3)return thermalStasis(spell,level,false);
- const range=ranges[norm(spell.name)];
- // Only reuse a known, executable base spell whose sole psi modification is range.
- if(range&&spell.ruleStatus==='automated'&&!spell.castVariants&&!spell.rankProfiles)return {...spell,rangeFt:range,manualOnly:false};
  return {...spell,manualOnly:true};
 }
 export function psiAmpSpell(spell:SpellEntry,level=1):SpellEntry{
- const name=norm(spell.name);
- if(name==='thermal stasis'&&level<=3)return {...thermalStasis(spell,level,true),id:spell.id+'-amp',name:spell.name+' (Amp)'};
- if(name==='daze'&&level<=3){
-  const weakness=(value:number)=>({name:'Daze Weakness' as const,value,durationRounds:1,expiresOn:'target' as const,expiresAt:'end' as const});
-  return {...spell,id:spell.id+'-amp',name:'Daze (Amp)',actions:2,targetType:'singleEnemy',rangeFt:120,saveType:'will',traits:['cantrip','concentrate','manipulate','mental','nonlethal'],damageFormula:'1d10',damageComponents:undefined,damageType:'mental',isSpellAttack:undefined,conditionApplied:undefined,compiledEffect:undefined,castVariants:undefined,rankProfiles:undefined,saveImmunity:undefined,manualOnly:false,ruleStatus:'automated',saveOutcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[weakness(1)]},criticalFailure:{damageMultiplier:2,conditions:[weakness(3),{name:'Stunned',value:1}]}},description:'Basic Will against 1d10 mental. Failure: weakness 1 to mental and −1 status to Will until end of next turn; critical failure: weakness 3 and Stunned 1. Weakness applies before damage.'};
+ const name=norm(spell.name),rank=psiRank(level);
+ const native=psiFormSpell(spell,'Amp',rank);
+ if(native)return native;
+ if(name==='daze'){
+  const steps=Math.floor((rank-1)/2),weakness=(value:number)=>({name:'Daze Weakness' as const,value,durationRounds:1,expiresOn:'target' as const,expiresAt:'end' as const});
+  return {...spell,id:spell.id+'-amp',name:'Daze (Amp)',actions:2,targetType:'singleEnemy',rangeFt:120,saveType:'will',traits:['cantrip','concentrate','manipulate','mental','nonlethal'],damageFormula:1+2*steps+'d10',damageComponents:undefined,damageType:'mental',isSpellAttack:undefined,conditionApplied:undefined,compiledEffect:undefined,castVariants:undefined,rankProfiles:undefined,saveImmunity:undefined,manualOnly:false,ruleStatus:'automated',saveOutcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[weakness(1+steps)]},criticalFailure:{damageMultiplier:2,conditions:[weakness(3+steps),{name:'Stunned',value:1}]}},description:`Basic Will against ${1+2*steps}d10 mental. Failure: weakness ${1+steps} to mental and −1 status to Will until end of next turn; critical failure: weakness ${3+steps} and Stunned 1. Weakness applies before damage.`};
  }
  return {...spell,id:spell.id+'-amp',name:spell.name+' (Amp)',actions:name==='guidance'?'reaction':name==='warp step'?1:spell.actions,castVariants:undefined,rankProfiles:undefined,manualOnly:true,
  description:'Spend 1 Focus Point. '+(amps[name]??'Apply the published amp.')+' Base spell: '+spell.description};

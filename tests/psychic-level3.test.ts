@@ -44,7 +44,7 @@ for(const [name,mind] of Object.entries(PSYCHIC_SUBCONSCIOUS)){
   const options=buildCastOptions(sheet);
   assert.ok(options.find(o=>o.spell.name==='Fear')?.ranks.some(r=>r.rank===2));
   for(const psi of PSYCHIC_MINDS['The Distant Grasp'].psi)
-    assert.ok(options.find(o=>o.psiAmp&&o.spell.name.toLowerCase()===psi.toLowerCase()+' (amp)')?.spell.manualOnly);
+    assert.ok(options.some(o=>o.psiAmp&&o.spell.name.toLowerCase()===psi.toLowerCase()+' (amp)'));
 }
 
 import {canUnleashPsyche,unleashPsyche,startPsychicTurn,recordPsychicCast,closePsychicWindow,reconcilePsychicUnconscious,psycheDamageBonus} from '../src/lib/rules/integration/psychicPsyche';
@@ -133,7 +133,8 @@ assert.equal(thermalOptions.length,2);
 assert.equal(thermalOptions[0].spell.manualOnly,false);
 assert.equal(thermalOptions[0].spell.conditionApplied,undefined);
 assert.equal(thermalOptions[0].spell.publishedSpellSourceId,'spells:dhpXpzt7TCm8TbHM');
-assert.equal(thermalOptions[1].spell.conditionApplied?.durationRounds,10);
+assert.equal(thermalOptions[1].spell.manualOnly,false);
+assert.equal(thermalOptions[1].spell.publishedSpellSourceId,'spells:dhpXpzt7TCm8TbHM#amp');
 const warded={...actor,conditions:[{name:'Thermal Stasis' as const,value:4}]};
 assert.equal(resolveDamagePackets(warded,[{amount:8,type:'fire'}]).total,4);
 assert.equal(resolveDamagePackets(warded,[{amount:8,type:'cold'}]).total,4);
@@ -171,3 +172,4 @@ if(burst){
  assert.equal(planPsiBurst(burst.state,burstActor.id,foe.id,burstActor.id,2,'mental',{...encounter,id:'other-encounter'},new Map()),undefined);
 }
 assert.equal(planPsiBurst([{...burstActor,psychicPsyche:undefined},foe],burstActor.id,foe.id,burstActor.id,1,'mental',encounter,new Map()),undefined);
+import './psychic-cantrips.cases';

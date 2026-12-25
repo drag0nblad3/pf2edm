@@ -1,4 +1,4 @@
-import {reviewedPrimitiveAllyMaximum,reviewedPrimitiveActionTargetCount} from '../../compendium/primitiveSpellDisplay';
+import {reviewedPrimitiveAllyMaximum,reviewedPrimitiveActionTargetCount,reviewedPrimitiveAttackMaximum} from '../../compendium/primitiveSpellDisplay';
 import { isSizeSpell } from '../combat/sizeEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellTargetCount} from '../../../types/pf2e';
@@ -11,7 +11,7 @@ export function validateSpellTargetCount(spell:TargetRuleSource):string|undefine
  const rule:unknown=spell.targetCount;
  if(rule===undefined)return;
  const max=reviewedPrimitiveAllyMaximum(spell),exactCount=reviewedPrimitiveActionTargetCount(spell);
- if((spell.targetType!=='multiEnemy'&&!(spell.targetType==='singleAlly'&&(isSizeSpell(spell)||spell.compiledEffect!==undefined||max!==undefined&&max>1&&spell.targetCount?.min===1&&spell.targetCount.max===max&&spell.targetCount.pairwiseWithinFt===undefined||exactCount!==undefined&&exactCount>1&&spell.targetCount?.min===exactCount&&spell.targetCount.max===exactCount&&spell.targetCount.pairwiseWithinFt===undefined)))||spell.isSpellAttack)return 'Target count requires a supported multi-target save or effect spell';
+ if((spell.targetType!=='multiEnemy'&&!(spell.targetType==='singleAlly'&&(isSizeSpell(spell)||spell.compiledEffect!==undefined||max!==undefined&&max>1&&spell.targetCount?.min===1&&spell.targetCount.max===max&&spell.targetCount.pairwiseWithinFt===undefined||exactCount!==undefined&&exactCount>1&&spell.targetCount?.min===exactCount&&spell.targetCount.max===exactCount&&spell.targetCount.pairwiseWithinFt===undefined)))||spell.isSpellAttack&&(spell.targetCount?.max??0)>(reviewedPrimitiveAttackMaximum(spell)??0))return 'Target count requires a supported multi-target save or effect spell';
  if(!rule||typeof rule!=='object'||Array.isArray(rule))return 'Invalid target count';
  const r=rule as Record<string,unknown>;
  if(!Object.keys(r).every(k=>['min','max','pairwiseWithinFt'].includes(k))||

@@ -172,6 +172,7 @@ export type ConditionName =
   | 'Magic Hide'
   | 'Thermal Stasis'
   | 'Daze Weakness'
+  | 'Phased Cover'
   | 'Calculate Threats'
   | 'Fade Into Daydreams'
   | 'Recall the Teachings'

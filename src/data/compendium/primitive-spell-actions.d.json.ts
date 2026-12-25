@@ -54,6 +54,8 @@ export interface Program {
   name: string;
   /** The cast picks what the target is ordered to do. */
   orderChoice?: 'command';
+  /** What a conscious mind says about this psi form of the cantrip. */
+  psiText?: string;
   publication: string;
   rangeFt: number;
   rangeText?: string;

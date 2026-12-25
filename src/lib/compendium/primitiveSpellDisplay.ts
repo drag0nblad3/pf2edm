@@ -10,6 +10,7 @@ import {isRecord} from '../rules/core/predicates';
 import {primitiveProgramChoices,primitiveRankTargetMaximum} from '../rules/core/primitiveSpellProgramChoice.mjs';
 import programs from '../../data/compendium/primitive-spell-actions.json';
 import {atCost} from './actionCasts';
+import {isPsiProgram} from './psiForms';
 import {isDniSpell} from './contentDni';
 /** Casting mode is an acquisition/resource concern, not a different save
  * program. Limit this bridge to the ordinary fixed-cost published save
@@ -63,7 +64,8 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  const profile=row&&(row.profiles as Record<string,unknown>)[String(rank)];
  const steps=isRecord(profile)&&isRecord(profile.alternatives)?Object.values(profile.alternatives)[0]:profile;
  if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||(hit.tg??'')!==row.targetText||hit.rm!==('legacy' in row&&row.legacy===true?0:1))return spell;
- return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+ const max=primitiveTargetMaximum(row,rank);
+ return {...spell,manualOnly:false,isSpellAttack:true,targetType:max>1?'multiEnemy':'singleEnemy',...(max>1?{targetCount:{min:1,max}}:{}),rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
 /** Whom an area leaves out although they stand in it. */
 export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean;livingOnly:boolean}{
@@ -127,6 +129,10 @@ export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
  const row=choiceRow(spell);return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;
 }
+/** One casting that makes a separate spell attack against each of a few creatures. */
+export function reviewedPrimitiveAttackMaximum(spell:ChoiceSpell):number|undefined{
+ const row=choiceRow(spell);return row?.traits.includes('attack')?primitiveTargetMaximum(row,spell.rank??1):undefined;
+}
 export function primitiveTargetMaximum(row:unknown,rank:number):number{
  if(!isRecord(row))return 1;
  if(row.targetRanks!==undefined)return primitiveRankTargetMaximum(row,rank)??1;
@@ -135,20 +141,13 @@ export function primitiveTargetMaximum(row:unknown,rank:number):number{
  const h=row.targetHeightening;
  return typeof h.rank==='number'&&typeof h.max==='number'&&rank>=h.rank?h.max:1;
 }
-/** Project a class-owned ordinary attack, without admitting its amp or a new picker entry. */
-export function projectOwnedPsiAttack(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
- const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.cantrip&&!r.focus&&r.traditions.length===0&&(r.traits as readonly string[]).includes('psychic'));
- if(!row)return;
- const projected=primitiveGroupedAttackDisplay(spell,hit,rank);
- return projected!==spell&&!projected.manualOnly?projected:undefined;
-}
-/** Class-granted traditionless cantrips are projected only after the caller
- * has matched the actor's class acquisition schedule. This is not a picker. */
-export function projectOwnedPsiDefense(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
- const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.cantrip&&!r.focus&&r.traditions.length===0&&(r.traits as readonly string[]).includes('psychic'));
- if(!row)return;
- const steps=(row.profiles as Record<string,unknown>)[String(rank)];
- if(!hasPrimitiveTimedDefense(steps)&&!(row.target==='area'&&row.areaRecipients==='enemies'&&Array.isArray(steps)))return;
+/** Project a class-owned cantrip, or a psi form of one, only after the caller has
+ * matched the actor's class acquisition schedule. This is not a picker. */
+export function projectOwnedPsiCantrip(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
+ const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&isPsiProgram(r));
+ if(!row||!Object.hasOwn(row.profiles,String(rank)))return;
+ // A plain benefit has no table to show; its program states all of it.
+ if((row.target==='ally'||row.target==='self')&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':'singleAlly',rangeFt:row.rangeFt};
  const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);
  return projected!==spell&&!projected.manualOnly?projected:undefined;
 }
@@ -296,7 +295,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    // Native-only properties are not flattened into a legacy condition table.
    if(row.sourceId==='spells:PVXqMko4yGgw90uo'&&isRecord(leaf)&&leaf.primitive==='effect.timed-property'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.property==='reactions-prohibited'&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&leaf.input.duration.value===10)continue;
    // A weakness beside basic damage still has its own entry in the older display owner.
-   if(timedPenalty(leaf)&&(leaf as {primitive:string}).primitive==='effect.check-modifier')continue;
+   if(timedPenalty(leaf)&&(ownedGrantedCantrip||(leaf as {primitive:string}).primitive==='effect.check-modifier'))continue;
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
    const c=leaf.input,d=c.duration;
    const timing=row.allDegreeImmunity&&d===null?{}:projectConditionTiming(d);if(!timing)return spell;

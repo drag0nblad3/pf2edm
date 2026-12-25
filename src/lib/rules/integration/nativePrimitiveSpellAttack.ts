@@ -23,16 +23,18 @@ export interface NativeSpellAttackReview {ordinarySpellAttack:true;castRank:numb
 export interface NativeSpellAttackAuthority {
  ordinaryRollAuthorized:true;attackBonus:number;attribute?:AttributeKey;ac:number;circumstanceBonus:number;context?:SpellAttackContext;
 }
-type Authorize=(state:readonly Combatant[],origin:Combatant,target:Combatant,source:RuleSource,rangeMode:'ranged'|'melee')=>NativeSpellAttackAuthority|undefined;
+type Authorize=(state:readonly Combatant[],origin:Combatant,target:Combatant,source:RuleSource,rangeMode:'ranged'|'melee',offGuard:boolean)=>NativeSpellAttackAuthority|undefined;
 function policy(x:unknown){
- if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC'])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||(x.rangeMode!=='ranged'&&x.rangeMode!=='melee')||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
- return {rank:x.rank,traits:x.traits as string[],rangeMode:x.rangeMode as 'ranged'|'melee',reduceCircumstanceAC:x.reduceCircumstanceAC};
+ if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC',...(isRecord(x)&&Object.hasOwn(x,'offGuard')?['offGuard']:[])])||x.offGuard!==undefined&&x.offGuard!==true||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||(x.rangeMode!=='ranged'&&x.rangeMode!=='melee')||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
+ return {rank:x.rank,traits:x.traits as string[],rangeMode:x.rangeMode as 'ranged'|'melee',reduceCircumstanceAC:x.reduceCircumstanceAC,offGuard:x.offGuard===true};
 }
 export const HERO_POINT='fortune:hero-point';
 const heroPointAvailable=(a:Combatant)=>a.side==='pc'&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
 function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAuthority,data:NonNullable<ReturnType<typeof policy>>,instance:NonNullable<EffectInvocation['action']['context']['instance']>,v:EffectInvocation,natural:number,window?:'hero',suffix=''){
  const ac=authority.ac-Math.min(authority.circumstanceBonus,data.reduceCircumstanceAC);
- const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,rangeMode:data.rangeMode,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
+ // One cast that attacks several creatures raises the multiple attack penalty only after all of its rolls.
+ const earlier=Math.max(0,v.action.context.targetIds.indexOf(target.id));
+ const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,...(earlier?{previousAttacks:Math.max(0,origin.attacksThisTurn-earlier)}:{}),rangeMode:data.rangeMode,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
  const event:RuleEvent={id:v.occurrenceId+':check'+suffix,type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree,...(window?{window}:{})}};
  return {result,event};
 }
@@ -42,19 +44,19 @@ function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation[
 /** Native check leaf: no spell identities, damage, conditions, or branch
  * execution. EffectRegistry owns outcomes and all dependent leaves. */
 export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|undefined,authorize:Authorize):{contract:PrimitiveNativeContract<Combatant[],NativeSpellAttackReview>;mutate:MutationPort<Combatant[]>}{
- function scope(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string,rangeMode:'ranged'|'melee'){
+ function scope(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string,rangeMode:'ranged'|'melee',offGuard:boolean){
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   if(!origin||!target||origin.defeated||target.defeated||origin.id===target.id||new Set(state.map(a=>a.id)).size!==state.length)throw Error('Invalid attack recipient');
-  const authority=authorize(state,origin,target,action.source,rangeMode);
+  const authority=authorize(state,origin,target,action.source,rangeMode,offGuard);
   if(!authority?.ordinaryRollAuthorized||![authority.attackBonus,authority.ac,authority.circumstanceBonus].every(Number.isSafeInteger)||authority.circumstanceBonus<0||!planCombatActionDebit(state,originId,0,1,'ordinary'))throw Error('Missing native attack authority');
   return {origin,target,authority};
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,instance=v.action.context.instance,registered=lookup(action.id),data=policy(v.effect.data);
   if(!instance||instance.mode!=='ordinary'||!data||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!v.action.context.targetIds.includes(v.targetId))throw Error('Unbound attack invocation');
-  return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode),data,instance};
+  return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode,data.offGuard),data,instance};
  }
- return {contract:{maxPlanOccurrences:1,handler:{type,targetScoped:true,outcomes:degrees,
+ return {contract:{maxPlanOccurrences:1,fanout:'independent',handler:{type,targetScoped:true,outcomes:degrees,
   // The final attack roll total, for a consumer comparing it with another AC (axe critical specialization).
   numericOutputs:['attack-total'],
   readNumericOutputs(v,changes){
@@ -95,7 +97,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,true,result.rollTotal)],trace:[],events:[event]};
   }
  },bind(op,review,authority){
-  if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'&&!(review.action.source.kind==='feat'&&authority.featSpellAttack===true)||!exact(op.data,['rangeMode','reduceCircumstanceAC']))return {ok:false,reason:'Ordinary spell attack authority required'};
+  if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'&&!(review.action.source.kind==='feat'&&authority.featSpellAttack===true)||!exact(op.data,['rangeMode','reduceCircumstanceAC',...(Object.hasOwn(op.data,'offGuard')?['offGuard']:[])]))return {ok:false,reason:'Ordinary spell attack authority required'};
   const data={rank:authority.castRank,traits:(review.action.traits.spell??[]).map(t=>t.id),...op.data};
   return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid attack parameters'};
  }},mutate(state,change){
@@ -105,7 +107,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
   const data=effect&&policy(effect.data);
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,d.targetId])+':attack')throw Error('Unbound attack receipt');
-  scope(state,action,change.entityId,String(d.targetId),data.rangeMode);
+  scope(state,action,change.entityId,String(d.targetId),data.rangeMode,data.offGuard);
   const debit=planCombatActionDebit(state,change.entityId,0,1,'ordinary');
   if(!debit)throw Error('Missing attack MAP debit');
   const attacker=state.find(a=>a.id===change.entityId)!;
