@@ -238,7 +238,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
  const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible);
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC,chosen.aim);
- const guardianTree=nativePrimitiveGuardianTree(lookup,g,areaCells);
+ const guardianTree=nativePrimitiveGuardianTree(lookup,g,areaCells,castDC);
  const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>counteractModifier(origin,plan),profile.counteractEffectId);
  const lightCounteract=nativePrimitiveLightCounteract(lookup,g,rank,origin=>{const sc=ownedSpellStatistic(origin,plan);return sc?sc.attackBonus+stackModifiers(combatConditionCandidates(origin,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total:undefined;});
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});

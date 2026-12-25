@@ -44,7 +44,7 @@ export interface PlannedAttackOutcome {
  * Not a caller-provided packet RPC. Existing check and cost planners remain
  * the owners of those rules. */
 export interface NativeAttackBinding {
- source:RuleSource;cost:1|2|3;traits:readonly string[];damageWindows?:boolean;
+ source:RuleSource;/** 0: an action already paid for brings it. */cost:0|1|2|3;traits:readonly string[];damageWindows?:boolean;
  /** `paid`: its cost was charged when it started, before a reaction to it. */
  issue(state:readonly Combatant[],paid?:boolean):string|undefined;
  plan(state:readonly Combatant[],random:RandomSource,paid?:boolean):PlannedAttackOutcome;
