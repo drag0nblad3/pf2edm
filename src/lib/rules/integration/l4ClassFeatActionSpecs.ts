@@ -90,5 +90,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:c2UuV5n5leFx9vlU', name: 'Inspiring Recitation', target: 'self', traits: ['archetype', 'concentrate', 'emotion', 'mental'] },
   { id: 'feats:c2UuV5n5leFx9vlU:sustain', feat: 'feats:c2UuV5n5leFx9vlU', name: 'Sustain Inspiring Recitation', target: 'self', traits: ['concentrate'] },
   { id: 'feats:obGGzuPcgO5Xiz6P', name: 'Searing Restoration', target: 'self', traits: ['fire', 'healing', 'inventor', 'manipulate', 'unstable'] },
+  // L5-L6 party choices (ancestry & archetype)
+  { id: 'feats:1yXmi6vKae6J1A0L', name: 'Stretching Reach', target: 'self', traits: ['minotaur', 'stance'] },
+  { id: 'feats:NBDwiz1NDioc2eMP', name: 'Energized Font', target: 'self', traits: ['gnome'] },
+  { id: 'feats:a9zzu4kb7vstq0HQ', name: 'Cadence Call', target: 'self', traits: ['archetype', 'auditory', 'flourish'] },
 ];
 export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;

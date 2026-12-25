@@ -273,3 +273,20 @@ import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
   assert.deepEqual(wandDamageTypes(removed),['fire']);
  }
 }
+// Sympathetic Vulnerabilities (L6 Thaumaturge): mortal weakness applies to any creature with that weakness;
+// personal antithesis applies to non-humanoid creatures of the exact same kind.
+{
+ const {strikeExploit}=await import('../src/lib/rules/integration/thaumaturge');
+ const sympFeat={id:'feats:d00Ip4YHVmk2tecD',publishedFeatSourceId:'feats:d00Ip4YHVmk2tecD',name:'Sympathetic Vulnerabilities',category:'Class' as const,level:6,summary:'',ruleStatus:'resolved' as const};
+ const base:Combatant={...wandActor,level:6,exploitedVulnerability:{targetId:'t1',creatureKey:'bestiary:cinder-dragon',mode:'mortal',type:'cold',amount:5}};
+ const withSymp:Combatant={...base,feats:[...(base.feats??[]),sympFeat]};
+ const fireElemental:Combatant={...wandEnemy,id:'t2',sourceEnemyId:'bestiary:fire-elemental',traits:['elemental','fire'],weaknesses:[{type:'cold',value:3}]};
+ assert.equal(strikeExploit(base,fireElemental,true),undefined,'without Sympathetic Vulnerabilities, mortal weakness only affects same kind');
+ assert.deepEqual(strikeExploit(withSymp,fireElemental,true),{mode:'mortal',type:'cold',amount:3},'with Sympathetic Vulnerabilities, mortal weakness applies to any creature with that weakness');
+ const paActor:Combatant={...withSymp,exploitedVulnerability:{targetId:'o1',creatureKey:'bestiary:ort',mode:'personal',type:'personal antithesis',amount:5}};
+ const otherOrt:Combatant={...wandEnemy,id:'o2',sourceEnemyId:'bestiary:ort',traits:['fiend','devil']};
+ const otherHumanoid:Combatant={...wandEnemy,id:'h2',sourceEnemyId:'bestiary:ort',traits:['humanoid']};
+ assert.equal(strikeExploit({...paActor,feats:base.feats},otherOrt,true),undefined,'without feat, personal antithesis only affects single target');
+ assert.deepEqual(strikeExploit(paActor,otherOrt,true),paActor.exploitedVulnerability,'with feat, personal antithesis applies to non-humanoid of same kind');
+ assert.equal(strikeExploit(paActor,otherHumanoid,true),undefined,'personal antithesis does not spread to humanoids');
+}

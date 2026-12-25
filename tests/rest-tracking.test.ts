@@ -402,3 +402,14 @@ test('owned specialized familiar feats change the daily selectable ability budge
  assert.equal(familiarAbilityCountFor({...pc,className:'Fighter',feats:[undead,enhancedUndead]}),2);
  assert.equal(familiarAbilityCountFor({...pc,feats:[{...undead,id:'legacy-undead',publishedFeatSourceId:undefined,sourceLink:undefined}]}),1);
 });
+
+import {treatWoundsHealDice,MAGIC_HANDS_ID} from '../src/lib/rules/exploration/medicineFeats';
+test('Magic Hands upgrades Medicine Treat Wounds dice to d10s and adds level status bonus',()=>{
+ const cleric={level:6,feats:[{name:'Magic Hands',publishedFeatSourceId:MAGIC_HANDS_ID}]};
+ assert.deepEqual(treatWoundsHealDice(cleric,'success','medicine'),{formula:'2d10',statusBonus:6});
+ assert.deepEqual(treatWoundsHealDice(cleric,'criticalSuccess','medicine'),{formula:'4d10',statusBonus:6});
+ assert.deepEqual(treatWoundsHealDice(cleric,'failure','medicine'),{formula:'',statusBonus:0});
+ assert.deepEqual(treatWoundsHealDice(cleric,'success','nature'),{formula:'2d8',statusBonus:0});
+ assert.deepEqual(treatWoundsHealDice({...cleric,level:5},'success','medicine'),{formula:'2d8',statusBonus:0});
+ assert.deepEqual(treatWoundsHealDice({level:6,feats:[]},'success','medicine'),{formula:'2d8',statusBonus:0});
+});
