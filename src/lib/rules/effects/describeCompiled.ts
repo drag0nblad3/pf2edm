@@ -35,7 +35,8 @@ function condition(c:Data):string{
   rounds?'for '+spanText(rounds*6)+(rounds>1&&c.expiresOn==='caster'&&c.expiresAt!=='start'?' (user’s turn)':''):
   c.until?sharedEnds[c.until]:c.oneRound?'for 1 round':c.untilEndOfAttackerNextTurn?'until the end of your next turn':'';
  const bound=c.while??c.expiresWhileCondition;
- return [c.name+(c.value?' '+c.value:''),lasting,bound&&'while '+bound].filter(Boolean).join(' ')+
+ return [c.name+(c.value?' '+c.value:''),lasting,bound&&'while '+bound,c.whileInAura&&'while in the aura'+(c.lingersRounds?' and '+spanText(c.lingersRounds*6)+' after':'')].filter(Boolean).join(' ')+(c.ifAlready?' ('+c.ifAlready+' instead if it already is)':'')+
+  (c.compelledApproach?' and must move closer'+(c.compelledApproach.avoidWater?', though not into water':'')+(c.compelledApproach.endsWhenAttacked?', off-guard, until attacked by it':''):'')+
   (c.critFailureDurationRounds?' ('+spanText(c.critFailureDurationRounds*6)+' on a critical failure)':'')+
   (c.traits?' ('+c.traits.join(', ')+')':'')+(c.onlyTraits?' ('+list(c.onlyTraits)+' only)':'');
 }
@@ -61,7 +62,7 @@ function area(t:Data):string{
 function limits(m:Data):string{
  return [m.livingOnly&&'living creatures only',m.hostileOnly&&'enemies only',m.groundedOnly&&'creatures on the ground only',m.sharesSpace&&'creatures in its own space only',
   m.held&&(m.held==='hold'?'creatures it holds only':'grabbed creatures only'),m.requiresVisualOrigin&&'only those who can see it',
-  m.excludeRecipientTrait&&'not '+m.excludeRecipientTrait+'s',m.excludeSourceRoot&&'not its own kind'].filter(Boolean).join(', ');
+  m.excludeRecipientTrait&&'not '+m.excludeRecipientTrait+'s',m.excludeSourceRoot&&'not its own kind',m.toKin&&'between it and another of its kind'].filter(Boolean).join(', ');
 }
 function frequency(f:Data):string{
  if(!f||f==='unlimited')return '';
@@ -79,6 +80,8 @@ export function saveLines(m:Data):string[]{
   [m.target&&area(m.target),damage(ds),(isBasic(m.outcomes)?'basic ':'')+upper(m.save)+(m.dc===undefined?' save':' DC '+m.dc)].filter(Boolean).join(' · '),
   limited&&'Affects '+limited,
   ...(random?random.flatMap((o,i)=>['One of '+random.length+' at random, '+(i+1),...outcomes(o,ds)]):outcomes(m.outcomes,ds)),
+  m.escapeDC&&'All of it until the target Escapes (DC '+m.escapeDC+')',
+  m.onlyAgainst&&'A failure also makes '+m.onlyAgainst.trait+' creatures '+list(m.onlyAgainst.conditions.map(condition))+' ('+list(m.onlyAgainst.traits)+')',
   m.exposure&&(m.exposure.anyResult?'Then its own affliction, whatever the save':'A failed save also brings its own affliction')+((name?:string)=>name?': '+name:'')(findCompiledEntry(m.exposure.sourceItemId)?.actions[0]?.source.name),
   m.reducedSizeFt&&m.reducedSizeFt+' ft while it has lost segments',
   ...(m.damageByActions??[]).map((ds:Data,i:number)=>plural(i+1,'action')+': '+damage(ds)),
@@ -200,6 +203,13 @@ const moveLines=(m?:Data):string[]=>m?['Once per round, Sustain it to move it '+
 /** What a lasting area is like to move and see in. */
 const leaves=(d:Data)=>[d.difficult&&'Difficult terrain',d.concealment&&'Conceals those inside, and everyone else from them'];
 
+/** Each stage of an affliction and how long it lasts. */
+const stageLines=(d:Data):string[]=>d.stages.map((s:Data,i:number)=>'Stage '+(i+1)+': '+[s.damage&&s.damage+' '+(s.damageType??d.kind)+' damage',s.bleed&&s.bleed+' persistent bleed damage',
+  ...(s.conditions??[]).map((c:Data)=>words(c.id)+(c.value?' '+c.value:'')+(c.held?' that can’t be reduced':'')+(c.rounds?' for '+spanText(c.rounds*6):'')),s.speedPenalty&&'−'+s.speedPenalty.feet+' ft '+(s.speedPenalty.speeds==='all'?'to all Speeds':words(s.speedPenalty.speeds)+' Speed'),s.noReactions&&'no reactions',s.bleedRecovery&&'+'+s.bleedRecovery+' to the DC to end persistent bleed damage'].filter(Boolean).join(', ').replace(/^$/,'nothing yet')+' ('+(s.intervalDie?'1d'+s.intervalDie+' × ':'')+spanText(s.seconds)+')');
+const afflictionLines=(d:Data):Lines=>['A failed save starts '+d.name+' ('+list(d.traits,'and')+', level '+d.level+'), at stage 2 on a critical failure'+(d.maximumSeconds?', for up to '+spanText(d.maximumSeconds):''),...stageLines(d),
+ d.save[0].toUpperCase()+d.save.slice(1)+' save each stage',d.bleedHoldsSickened&&'Sickened can’t go below 1 while that bleeding lasts',d.immuneSeconds&&'A critical success makes the creature immune to '+d.name+' for '+spanText(d.immuneSeconds),
+ d.immune&&'Immune: '+list([...d.immune.traits.map((t:string)=>'creatures with the '+t+' trait'),...d.immune.creatures.map((c:string)=>c+'s')],'and')];
+
 /** Each effect type the compiler can emit, in the reader's words. */
 export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'item.spell':d=>['Casts '+d.spell+(d.rank?' at rank '+d.rank:'')+(d.on==='wearer'?' on yourself':''),
@@ -216,7 +226,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'spell.save':(d,rank)=>{
   const r=atRank(d.ranks,rank),target=d.target.kind==='area'?{...d.target,sizeFt:r.sizeFt??d.target.rangeFt}:d.target;
   const escapes=Object.keys(degrees).filter(k=>r.escapes?.[k]?.length).map(k=>upper(degrees[k])+': can Escape to end '+list(r.escapes[k]));
-  return ['Rank '+r.rank,...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapes,d.basic&&!r.damage.length&&'Basic save'];
+  return ['Rank '+r.rank,...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapes,d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
  },
  'spell.area':(d,rank)=>{
   const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);
@@ -287,8 +297,7 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
   d.ghostTouch&&'Harms incorporeal creatures in full',d.returning&&'Returns to your hand after you throw it',d.merciful&&'Can deal nonlethal damage without a penalty',d.quickened&&'Quickened once a day for one more Strike',
   d.energyResistance&&'Resistance '+d.energyResistance.value+' to '+list(d.energyResistance.choices,'or')+', chosen when made',
   d.persistentRecovery&&'Easier to end persistent '+list(d.persistentRecovery.types)+' damage: DC '+d.persistentRecovery.ordinary+' (DC '+d.persistentRecovery.assisted+' with help'+(d.persistentRecovery.autoAssisted?', which it always counts as':'')+')'],
- 'affliction.expose':d=>[whom[d.target],upper(d.kind)+' · '+upper(d.save)+' DC '+d.dc+' · lasts up to '+spanText(d.maximumSeconds),...d.stages.map((s:Data,i:number)=>'Stage '+(i+1)+': '+[s.damage&&s.damage+' '+(s.damageType??d.kind)+' damage',
-  ...(s.conditions??[]).map((c:Data)=>words(c.id)+(c.value?' '+c.value:'')),s.speedPenalty&&'−'+s.speedPenalty.feet+' ft '+(s.speedPenalty.speeds==='all'?'to all Speeds':words(s.speedPenalty.speeds)+' Speed'),s.noReactions&&'no reactions'].filter(Boolean).join(', ').replace(/^$/,'nothing yet')+' ('+(s.intervalDie?'1d'+s.intervalDie+' × ':'')+spanText(s.seconds)+')'),
+ 'affliction.expose':d=>[whom[d.target],upper(d.kind)+' · '+upper(d.save)+' DC '+d.dc+(d.onsetSeconds?' · begins after '+spanText(d.onsetSeconds):'')+(d.maximumSeconds?' · lasts up to '+spanText(d.maximumSeconds):''),...stageLines(d),
   d.repeatExposure==='ignored'&&'More exposure while it lasts does nothing'],
  'strike.bomb':d=>[(d.formula?d.formula+' '+d.damageType+' damage':'No damage of its own')+(d.material?' ('+words(d.material)+')':'')+(d.rangeFt?', thrown '+d.rangeFt+' ft':'')+(d.attackBonus?', +'+d.attackBonus+' item bonus to hit':''),d.splash+' '+d.damageType+' splash damage',
   d.persistent&&d.persistent.formula+' persistent '+d.persistent.type+' damage'+(d.persistent.speedPenaltyFt?', '+signed(d.persistent.speedPenaltyFt)+' ft Speed while it lasts':'')+(d.persistent.recoveryInteract?'; an Interact action helps end it':''),
@@ -311,6 +320,18 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
  'strike.after-cast':d=>['A Strike made right after casting a spell deals '+d.formula+' more '+d.type+' damage, once per turn'],
  'strike.series':d=>[d.oncePerTurn&&(d.cost===1?'One action':'Two actions')+', once per turn'+(d.grounded?', on the ground':''),(d.count==='each'?'One Strike each with ':'Up to '+d.weapons.length+' Strikes: ')+list(d.weapons),d.count!=='each'&&d.min>1&&'At least '+d.min+' Strikes',d.penalty<0&&signed(d.penalty)+' to each attack',
   d.timing==='deferred'?'The multiple attack penalty rises only after all of them':'The multiple attack penalty rises after each'],
+ 'strike.after-holy-cast':d=>['After it casts a holy spell, its Strikes deal '+d.formula+' more '+d.type+' damage and gain the '+list(d.traits)+' traits until the end of its next turn'],
+ 'strike.critical-recoil':d=>['After a critical hit from a melee weapon without reach, or an unarmed attack, that deals '+list(d.trigger,'or')+' damage','The attacker: basic '+upper(d.save)+' DC '+d.dc+' against '+d.formula+' '+d.type+' damage',d.persistent&&'Critical failure: also '+d.persistent.formula+' persistent '+d.persistent.type+' damage'],
+ 'creature.weakness-answer':d=>['Damage from its '+d.weakness+' weakness makes it bleed ('+d.bleed+' persistent) and leaves it dazzled while it bleeds','It also recharges '+d.ability],
+ 'creature.interpose':d=>['An ally in its reach that is hit gets +'+d.ac+' circumstance AC against that attack, or +'+d.greaterAc+' when it already stood in the way'],
+ 'strike.guild-duty':d=>['On its guild’s business: +'+d.attack+' circumstance bonus to weapon attacks, and '+d.formula+' more damage'],
+ 'creature.rally':d=>['It and '+(d.members==='guild'?'allies of its guild':words(d.members)+' allies')+' within '+d.rangeFt+' feet: +'+d.value+' status bonus to attack and damage until the start of its next turn'],
+ 'strike.long':d=>['A '+d.weapon+' Strike with a reach of '+d.reachFt+' feet','Through '+(/^[aeiou]/.test(d.through.trait)?'an ':'a ')+d.through.trait+' ally: '+d.through.formula+' more '+d.through.type+' damage'],
+ 'creature.split':d=>['With '+d.minHp+' Hit Points or more, '+list(d.types,'or')+' damage splits it in two, each with half its Hit Points'],
+ 'creature.guard':d=>['+'+d.ac+' circumstance bonus to AC'+(d.reflex?' and Reflex saves':'')+' until the start of its next turn',d.acAgainstRanged&&'+'+d.acAgainstRanged+' to AC against physical ranged attacks'],
+ 'strike.focused':d=>['One '+d.weapon+' Strike with all '+d.limbs+' of its limbs: '+d.formula+' more '+(d.type?d.type+' ':'')+'damage on a hit, and the Strike’s own damage on a failure','Counts as '+d.limbs+' attacks'],
+ 'strike.hit-retaliation':d=>['When a Strike hits it, it makes a '+d.weapon+' Strike back',d.grabs&&'A hit leaves the attacker Grabbed'],
+ 'strike.stride-strike':d=>[(d.cost||d.oncePerTurn)&&[d.cost&&plural(d.cost,'action'),d.oncePerTurn&&'once per turn'].filter(Boolean).join(', '),'Strides, then makes a '+d.weapon+' Strike'+(d.damageBonus?' with '+signed(d.damageBonus)+' damage':''),d.pushFt&&'A hit pushes the target '+d.pushFt+' ft'],
  'strike.critical-recharge':d=>['A critical hit recharges '+d.ability,d.slots&&'or gives back '+(d.slots.count===1?'one':d.slots.count)+' rank '+d.slots.rank+' '+d.slots.tradition+' spell slot (DC '+d.slots.dc+', attack '+signed(d.slots.attack)+'): '+d.slots.spells.map((x:Data)=>x.name).join(', ')],
  'strike.extra-damage':d=>[(d.formula??d.perWeaponDie+' per weapon die ('+d.perWeaponDieOnCritical+' on a critical hit)')+' '+(d.category==='ordinary'?'extra':d.category)+' '+(d.damageType?d.damageType+' ':'')+'damage',d.trait&&'The Strike is '+d.trait,d.requires&&'Needs '+words(d.requires)],
  'strike.critical-specialization':()=>['Applies the weapon’s critical specialization effect'],

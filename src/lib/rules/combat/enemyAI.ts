@@ -25,7 +25,7 @@ import {elbowGripCondition,enemyRegripWeapon} from '../integration/enemyEquipmen
 import {scamperReachableCells,planScamperMove} from '../integration/ancestryActions';
 import {ownsMonsterScamper} from '../integration/publishedScamper';
 import {isPreparedEnemySave} from '../integration/publishedEnemySaveSpells';
-import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
+import {chooseFocusedStrike,chooseLongStrike,choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
 import {chooseFreeStrikeFollowup} from '../integration/freeStrikeFollowup';
 import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
@@ -92,14 +92,14 @@ import {
   tacticalWeights,
   type TacticalInsight,
 } from './enemyTacticalAppraisal';
-import { planEnemyTurnAction, type EnemyThirdActionKind } from './enemyTurnPlanner';
+import { byWorthInReach, planEnemyTurnAction, type EnemyThirdActionKind } from './enemyTurnPlanner';
 import './enemyThirdActionHooks';
 
 export interface EnemyDecision {
   burrowSurface?:boolean;
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'improved-knockdown' | 'improved-push' | 'blood-drain' | 'blood-nourishment' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'focused-strike' | 'long-strike' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'improved-knockdown' | 'improved-push' | 'blood-drain' | 'blood-nourishment' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   diversionSneak?:DiversionSneakSelection;
   followup?: 'grab'|'knockdown';
@@ -300,9 +300,15 @@ export function decideEnemyAction(
   if(radial)return {type:'radial-followup',targetId:enemy.lastStrikeHit!.targetId,radialDirection:radial};
   const escape=nativeGeometry&&distToNearest<=15&&(enemy.attacksThisTurn>0||enemy.currentHp<enemy.maxHp/2)?chooseDiversionThenSneak(enemy,allCombatants,nativeGeometry):undefined;
   if(escape)return {type:'diversion-sneak',diversionSneak:escape};
+  // Swallowing what it already holds comes first, while it has no attack penalty.
+  const prey=nativeGeometry?.strike&&livePcs.find(t=>planSwallowWhole(allCombatants,enemy.id,t.id,nativeGeometry.strike!));
+  if(prey&&enemy.attacksThisTurn===0)return {type:'swallow-whole',targetId:prey.id};
   const series=nativeGeometry?.strike&&choosePublishedStrikeSeries(enemy,allCombatants,nativeGeometry.strike);
   if(series)return {type:'strike-series',strikeSeries:series};
-  const prey=nativeGeometry?.strike&&livePcs.find(t=>planSwallowWhole(allCombatants,enemy.id,t.id,nativeGeometry.strike!));
+  const focused=nativeGeometry?.strike&&chooseFocusedStrike(enemy,allCombatants,nativeGeometry.strike);
+  if(focused)return {type:'focused-strike',targetId:focused.targetId,weapon:enemy.weapons.find(w=>w.id===focused.weaponId)};
+  const long=nativeGeometry?.strike&&chooseLongStrike(enemy,allCombatants,nativeGeometry.strike);
+  if(long)return {type:'long-strike',targetId:long.targetId,weapon:enemy.weapons.find(w=>w.id===long.weaponId)};
   if(prey)return {type:'swallow-whole',targetId:prey.id};
   const renewal=nativeGeometry?.strike&&chooseGrabRenewal(enemy,allCombatants,nativeGeometry.strike);
   if(renewal)return {type:'monster-grab',targetId:renewal};
@@ -559,7 +565,7 @@ export function decideEnemyAction(
     if (inReachAny.length > 0) {
       const picked=pickTargetWithInsight(inReachAny,pack?pc=>countAlliesWithMeleeReach(enemy,pc,allCombatants,tileMap)>=2:undefined,true,meleeWeapons);
       const target=picked?.target??inReachAny[0];
-      const legalWeapons=meleeWeapons.filter((w)=>withinCreatureReach(enemy,target,meleeReachFt(enemy,w)));
+      const legalWeapons=byWorthInReach(meleeWeapons.filter((w)=>withinCreatureReach(enemy,target,meleeReachFt(enemy,w))));
       let bestWeapon=legalWeapons[0];
       let bestWeaponScore=-Infinity;
       let bestWeaponInsight:TacticalInsight|undefined;

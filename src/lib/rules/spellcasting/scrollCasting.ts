@@ -36,9 +36,14 @@ function heldLink(actor:ScrollHands,item:ConsumableItem){
 }
 /** The spell must be on the list of one of its holder's spellcasting classes,
  * whose statistics it uses. */
-function inscribedCasts(pc:CasterLike,inscription:{sourceId:string;name:string;rank:number}):{casterIndex:number;spell:SpellEntry}[]{
+function inscribedCasts(pc:CasterLike,inscription:{sourceId:string;name:string;rank:number},item:'scroll'|'wand'):{casterIndex:number;spell:SpellEntry}[]{
  const published=lookupCompendiumSpell(inscription.name)!;
  return (pc.spellcasters??[]).flatMap((caster,casterIndex)=>{
+  if(caster.activates){
+   if(!caster.activates.items.includes(item)||caster.activates.traits&&!caster.activates.traits.some(t=>published.t.includes(t)))return [];
+   // The tradition only matters to what reads it; any list the spell is on will do.
+   return published.tr.flatMap(t=>{const spell=resolveSpellEntry(published.n,inscription.rank,t as SpellEntry['tradition'],pc.level);return spell.publishedSpellSourceId===inscription.sourceId&&spell.rank===inscription.rank?[{casterIndex,spell}]:[];}).slice(0,1);
+  }
   if(caster.castingType==='innate'||caster.tradition==='innate'||caster.castingSource==='focus'||(!published.tr.includes(caster.tradition)&&!dragonArcanaAccess(pc,caster,published)))return [];
   const spell=resolveSpellEntry(published.n,inscription.rank,caster.tradition,pc.level);
   return spell.publishedSpellSourceId!==inscription.sourceId||spell.rank!==inscription.rank?[]:[{casterIndex,spell}];
@@ -68,7 +73,7 @@ export function wandCastOptions(pc:CasterLike):CastOption[]{
   if(!wand||JSON.stringify(source)!==JSON.stringify(wand)||pc.carriedItems!.filter(i=>i.id===link.id).length!==1)return [];
   const used=pc.daily?.innateUsed?.[wandUseKey(link.id)]??0,remaining=used===0?1:0;
   const held=link.hands===1&&pc.heldItemHands?.[link.id]===1&&(!link.initialContainerId||!!pc.unpackedItemIds?.includes(link.id))&&!!pc.heldWeaponHands;
-  return inscribedCasts(pc,wand).map(({casterIndex,spell}):CastOption=>({key:`wand:${casterIndex}:${link.id}`,kind:'wand',casterIndex,spell:inscriptionOf(wand.equipmentSourceId)?.rider?{...spell,inscribedIn:wand.equipmentSourceId}:spell,ranks:[],defaultRank:wand.rank,remaining,usable:held&&remaining>0,wandItemId:link.id}));
+  return inscribedCasts(pc,wand,'wand').map(({casterIndex,spell}):CastOption=>({key:`wand:${casterIndex}:${link.id}`,kind:'wand',casterIndex,spell:inscriptionOf(wand.equipmentSourceId)?.rider?{...spell,inscribedIn:wand.equipmentSourceId}:spell,ranks:[],defaultRank:wand.rank,remaining,usable:held&&remaining>0,wandItemId:link.id}));
  });
 }
 export function scrollCastOptions(pc:CasterLike):CastOption[]{
@@ -79,7 +84,7 @@ export function scrollCastOptions(pc:CasterLike):CastOption[]{
      pc.consumables?.filter(i=>i.id===item.id).length!==1||!Number.isSafeInteger(item.quantity)||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.quantity<=item.usedThisSession)continue;
   const source=scrollAcquisition(inscription.name,inscription.rank);
   if(!source||source.equipmentSourceId!==item.equipmentSourceId||source.scrollSpell.sourceId!==inscription.sourceId)continue;
-  for(const {casterIndex,spell} of inscribedCasts(pc,inscription))
+  for(const {casterIndex,spell} of inscribedCasts(pc,inscription,'scroll'))
    out.push({key:`scroll:${casterIndex}:${item.id}`,kind:'scroll',casterIndex,spell,ranks:[],defaultRank:inscription.rank,remaining:item.quantity-item.usedThisSession,usable:!!heldLink(pc,item),scrollItemId:item.id});
  }
  return out;

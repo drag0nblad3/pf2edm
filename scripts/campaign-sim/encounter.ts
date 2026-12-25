@@ -38,7 +38,8 @@ const distance=(a:Pick<Combatant,'x'|'y'>,b:Pick<Combatant,'x'|'y'>)=>getPf2eDis
  * resource replenishment is invented. Unsupported requests stop the run. */
 function pcRequest(s:CombatantSnapshot,a:Combatant,g:GroundGeometry,id:string):ActionRequest|undefined{
  if(!g.strike||cannotAct(a)||a.actionsRemaining<=0)return;
- if(hasCondition(a,'Prone')){
+ // Whoever is held or stuck cannot stand, and fights on from the ground.
+ if(hasCondition(a,'Prone')&&!(['Grabbed','Restrained','Immobilized'] as const).some(c=>hasCondition(a,c))){
   // Like enemyAI: Stand needs an unshared space, otherwise Crawl out first.
   if(canStandInFootprint(a,s.state))return standRequest(id,a.id);
   const dest=[...computeReachableCells(a,g.encounter,g.tileMap,s.state,'crawl').keys()].map(k=>k.split(',').map(Number)).find(([x,y])=>canStandInFootprint({...a,x,y},s.state));

@@ -521,6 +521,7 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  const {initializeCombatants}=await import('../src/lib/combatEngine');
  const {buildCastOptions}=await import('../src/lib/spellcasting');
  const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {l4ClassFeatRequest}=await import('../src/lib/rules/integration/l4ClassFeatActions');
  const {combatGrabRequest,moveRequest,pairedActivityRequest,resumeCombatAction,strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
  const {resolveCombatSkillCheck,resolveAthleticsDefenseDC}=await import('../src/lib/rules/combat/statistics');
  const field={id:'ranger-field',title:'',subtitle:'',description:'',severity:'Low' as const,xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:2,y:2}],ambientLight:'bright' as const,enemies:[]};
@@ -566,6 +567,52 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  const standing=play([weak,foe],blow,.5,'reaction:orc-ferocity');
  assert.ok(standing.offered);assert.equal(standing.tor.currentHp,1);assert.equal(standing.tor.conditions.find(c=>c.name==='Wounded')?.value,1);
  assert.equal(play([{...standing.tor,reactionAvailable:true},foe],blow,.5,'reaction:orc-ferocity').offered,false);
+ // Haft Striker Stance: a halberd and its haft are two weapons for Twin Takedown.
+ {
+  const poled=sheetWith({primaryWeaponId:'halberd',secondaryWeaponId:undefined,selectedFeats:['Orc Ferocity','Untrained Improvisation','Twin Takedown','Haft Striker Stance','Disrupt Prey']});
+  assert.ok(poled.feats.some(f=>f.name==='Haft Striker Stance'));assert.equal(poled.weapons.some(w=>w.haftOf),false,'the sheet keeps its own weapons');
+  const guard={...initializeCombatants([poled],field,[]).find(c=>c.side==='pc')!,id:tor.id,x:2,y:2,actionsRemaining:3,reactionAvailable:true,heroPoints:0,conditions:[],huntedPreyId:foe.id} as Combatant;
+  const halberd=guard.weapons.find(w=>w.name==='Halberd')!,haft=guard.weapons.find(w=>w.haftOf===halberd.id)!;
+  assert.deepEqual([haft.damageDie,haft.damageDice,haft.group,haft.traits,guard.heldWeaponHands![halberd.id]],[4,halberd.damageDice,'club',['Agile','Finesse'],2]);
+  const both=pairedActivityRequest('poles','twin-takedown',guard.id,foe.id,[halberd.id,haft.id]),refused=(c:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([c,foe]),both,0,geo(guard.id),{next:()=>.6}).snapshot.receipts.length;
+  assert.equal(refused(guard),0,'not before the stance');
+  const stanced=dispatchCombatAction(initialCombatantSnapshot([guard,foe]),l4ClassFeatRequest('haft',guard.id,'feats:pKNnFOuHBkJEvmS1',[]),0,geo(guard.id),{next:()=>.5}).snapshot.state.find(c=>c.id===guard.id)! as Combatant;
+  assert.equal(stanced.actionsRemaining,2);
+  const swung=play([stanced,foe],both,.6),single=play([stanced,foe],strikeRequest('pole',guard.id,foe.id,halberd.id),.6);
+  assert.ok(swung.prey.currentHp<single.prey.currentHp);assert.deepEqual([swung.tor.actionsRemaining,swung.tor.attacksThisTurn],[1,2]);
+  assert.ok(play([stanced,foe],strikeRequest('butt',guard.id,foe.id,haft.id),.6).prey.currentHp<200);
+  assert.equal(refused({...stanced,heldWeaponHands:{[halberd.id]:1}}),0,'both hands on the pole');
+  assert.equal(initializeCombatants([sheetWith({primaryWeaponId:'halberd'})],field,[]).find(c=>c.side==='pc')!.weapons.some(w=>w.haftOf),false);
+  console.log('Haft Striker Stance plays.');
+ }
+ // Disengaging Twist: a monster's Grab is answered with an Escape at +2.
+ {
+  const {instantiateCreature}=await import('../src/lib/bestiary');
+  const {monsterGrabRequest}=await import('../src/lib/rules/integration/monsterGrab');
+  const slippery=sheetWith({freeArchetypeFeats:['Wrestler Dedication','Disengaging Twist']});assert.ok(slippery.feats.some(f=>f.name==='Disengaging Twist'));
+  const fight={...field,enemies:[instantiateCreature({compendiumId:'pathfinder-monster-core:H7z7VHzlHlEFev1r',id:'grabber',spawnX:1,spawnY:1})]};
+  const beast={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0} as Combatant,jaws=beast.weapons.find(w=>w.id==='B9C716BDIWeqDrLI')!;
+  const wrestler={...initializeCombatants([slippery],field,[]).find(c=>c.side==='pc')!,x:beast.size==='Large'?3:2,y:1,zFt:0,reactionAvailable:true,heroPoints:0,conditions:[],attacksThisTurn:2,currentHp:200,maxHp:200} as Combatant;
+  const g={...geo(beast.id),encounter:fight,strike:{...geo(beast.id).strike,encounter:fight,defensiveWindows:false,outcomeWindows:false}};
+  const bite=(prey:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([beast,prey]),strikeRequest('bite',beast.id,prey.id,jaws.id),0,g,{next:()=>.9}).snapshot;
+  const grabbed=(prey:Combatant,face:number|undefined)=>{
+   const hit=bite(prey),s=dispatchCombatAction(hit,monsterGrabRequest('hold',beast.id,prey.id),hit.revision,g,{next:()=>.97}).snapshot;
+   if(!s.pending)return {offered:false,prey:s.state.find(c=>c.id===prey.id)!,roll:undefined};
+   const choice=s.pending.choices.find(c=>c.actionId==='reaction:disengaging-twist')!;
+   const done=resumeCombatAction(s,{id:'twist',transactionId:'hold',windowId:s.pending.windowId,choiceId:face===undefined?null:choice.id},s.revision,g,{next:()=>face!}).snapshot;
+   assert.equal(done.receipts.at(-1)?.status,'completed');
+   return {offered:true,prey:done.state.find(c=>c.id===prey.id)!,roll:done.receipts.at(-1)!.events.find(e=>e.actionId==='reaction:disengaging-twist')?.data as {natural:number;total:number}|undefined};
+  };
+  const holds=(c:Combatant)=>c.conditions.some(k=>k.name==='Grabbed'||k.name==='Restrained');
+  const away=grabbed(wrestler,.99),stuck=grabbed(wrestler,.06),let_go=grabbed(wrestler,undefined);
+  assert.deepEqual([away.offered,holds(away.prey),away.prey.reactionAvailable],[true,false,false]);
+  assert.deepEqual([holds(stuck.prey),stuck.prey.reactionAvailable],[true,false]);
+  assert.deepEqual([holds(let_go.prey),let_go.prey.reactionAvailable],[true,true]);
+  assert.equal(stuck.roll!.total-stuck.roll!.natural,resolveCombatSkillCheck({...away.prey,conditions:[]},'athletics',[],'escape','escape').total+2,'no multiple attack penalty on someone else\'s turn');
+  assert.equal(grabbed({...wrestler,reactionAvailable:false},.99).offered,false);
+  assert.equal(grabbed({...wrestler,feats:wrestler.feats!.filter(f=>f.name!=='Disengaging Twist')},.99).offered,false);
+  console.log('Disengaging Twist plays.');
+ }
  // Untrained Improvisation gives level - 2 to untrained skills; Wrestler +2 to resist a Grapple.
  const plain=initializeCombatants([sheetWith({selectedFeats:['Orc Ferocity','Fleet','Twin Takedown','Initiate Warden','Disrupt Prey'],freeArchetypeFeats:[]})],field,[]).find(c=>c.side==='pc')!;
  assert.equal(resolveCombatSkillCheck(tor,'acrobatics',[],'tumble-through').total,resolveCombatSkillCheck(plain,'acrobatics',[],'tumble-through').total+2);

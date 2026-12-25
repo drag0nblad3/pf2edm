@@ -55,7 +55,9 @@ const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /de
 import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
 import {championStartingWeaponAllowed} from '../lib/rules/progression/championDeity';
-import {clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
+import {ownsSplinterFaith,splinterChoice,withSplinterFaith} from '../lib/rules/spellcasting/splinterFaith';
+import {createdDomainFeats,domainFeatOptions} from '../lib/rules/spellcasting/domainFeats';
+import {bindNativeClericDomain,clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
 import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
@@ -138,7 +140,17 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   const chosenDeity=restrictedPick?.kind==='font'?restrictedPick.deityId:undefined;
   const deityBenefits=chosenDeity?clericDeityBenefits(chosenDeity):undefined;
   const domainDeity=chosenDeity&&hasNativeDomainInitiate(livePreview)?chosenDeity:undefined;
-  const domainOptions=domainDeity?clericDomainOptions(domainDeity):[];
+  // Splinter Faith replaces the deity's domains with four of the player's own.
+  const splinter=chosenDeity&&ownsSplinterFaith(livePreview)?splinterChoice(draft.dedicationChoices?.['Splinter Faith']?.option):undefined;
+  const believer=chosenDeity?withSplinterFaith(livePreview,chosenDeity,draft.dedicationChoices?.['Splinter Faith']?.option):livePreview;
+  const domainOptions=domainDeity?clericDomainOptions(domainDeity,believer):[];
+  // Feats that take one more domain, offered once the deity is known.
+  const domainFeatPicks=(()=>{
+    if(!chosenDeity||!deityBenefits)return [];
+    const faithful={...believer,specials:[...livePreview.specials,'Deity: '+deityBenefits.name],sanctification:draft.clericSanctification?.choice};
+    const sheet=bindNativeClericDomain(faithful,chosenDeity,draft.clericDomain)??faithful;
+    return createdDomainFeats(sheet).map(({feat,record})=>({name:record.name,options:domainFeatOptions(sheet,feat).map(o=>o.label)}));
+  })();
   useEffect(()=>{setDraft(d=>{
     if(d.clericDeityId===chosenDeity)return d;
     const next={...d,clericDeityId:chosenDeity};
@@ -462,7 +474,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     onCreate(baseSheet);
   };
 
-  return { pcSpriteState, skipSpriteArt, setSkipSpriteArt, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
+  return { pcSpriteState, skipSpriteArt, setSkipSpriteArt, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, splinter, domainFeatPicks, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
 }
 
 export type CharacterBuilderViewContext = ReturnType<typeof useCharacterBuilderController>;

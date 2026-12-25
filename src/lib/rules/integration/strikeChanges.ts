@@ -17,6 +17,7 @@ import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege
 import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedWeaponActivation';
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
 import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
+import {STRIKE_HIT_PUSH,applyHitPush} from './strikeHitPush';
 import {CRITICAL_PUSH,CRITICAL_AXE,applyCriticalFollowupChange} from './criticalSpecializationFollowups';
 import {PRESS_MOVE,applyPressMoveChange} from './strikePressMovement';
 import {AGGRESSIVE_BLOCK,applyAggressiveBlock} from './aggressiveBlock';
@@ -28,6 +29,7 @@ import {EXPLOIT_BLUNDER_STEP,applyExploitBlunderStep} from './exploitBlunder';
 import {FINISHER_SPENT,FINISHER_AFTERMATH,RETREAT_STEP,applyFinisherSpent,applyFinisherAftermath,applyRetreatStep} from './swashbucklerFinishers';
 import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './guardiansDeflection';
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
+import {INTERPOSE_PAYMENT,applyInterposePayment} from './interpose';
 import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
 import {PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
 import {L4_DEFENSIVE_REACTION_PAYMENT,applyL4DefensiveReactionPayment} from './l4DefensiveReactions';
@@ -37,6 +39,7 @@ import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {spendGrindylowExtraReaction} from './grindylowReaction';
 import {settleMetalContact} from './metalJunctionContact';
 import {SPIRIT_SHIELD_DAMAGE,applySpiritShieldDamage} from './spiritShieldRetaliation';
+import {CRITICAL_RECOIL,applyCriticalRecoil} from './criticalRecoil';
 import {STRIKE_CONTACT_RETALIATION,applyStrikeContactRetaliation} from './strikeContactRetaliation';
 import {applySubmergedAirLoss} from './aquaticBreath';
 import {payLifelink} from './damageReactionEligibility';
@@ -123,6 +126,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===GUARDIANS_DEFLECTION_PAYMENT)return applyGuardiansDeflectionPayment(state,change);
  if(change.type===UNEXPECTED_SHIFT_PAYMENT)return applyUnexpectedShiftPayment(state,change);
  if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
+ if(change.type===INTERPOSE_PAYMENT)return applyInterposePayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
  if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return applyL4DefensiveReactionPayment(state,change);
  if(change.type==='strike.lower-own-condition'){
@@ -134,6 +138,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===FLASHY_DODGE_PANACHE)return applyFlashyDodgePanache(state,change);
  if(change.type===EXTRAVAGANT_PARRY_PANACHE)return applyExtravagantParryPanache(state,change);
  if(change.type===AFFIXED_WEAPON_ACTIVATION){if(!geometry)throw Error('Missing affixed activation geometry');return applyAffixedWeaponActivation(state,change,geometry);}
+ if(change.type===STRIKE_HIT_PUSH)return applyHitPush(state,change,geometry);
  if(change.type===TIGER_PUSH){if(!geometry)throw Error('Missing Tiger Slash geometry');return applyTigerPush(state,change,geometry);}
  if(change.type===AGGRESSIVE_BLOCK){if(!geometry)throw Error('Missing Aggressive Block geometry');return applyAggressiveBlock(state,change,geometry);}
  if(change.type===PRESS_MOVE){if(!geometry)throw Error('Missing press movement geometry');return applyPressMoveChange(state,change,geometry);}
@@ -141,6 +146,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===MONK_SKILL_PRELUDE)return applyMonkPrelude(state,change);
  if(change.type===INNER_FIRE_CONTACT){if(!geometry)throw Error('Missing Inner Fire geometry');return applyInnerFireStrike(state,change,geometry);}
  if(change.type===SPIRIT_SHIELD_DAMAGE){if(!geometry)throw Error('Missing spirit shield geometry');return applySpiritShieldDamage(state,change,geometry);}
+ if(change.type===CRITICAL_RECOIL)return applyCriticalRecoil(state,change);
  if(change.type===STRIKE_CONTACT_RETALIATION){if(!geometry)throw Error('Missing contact retaliation geometry');return applyStrikeContactRetaliation(state,change,geometry);}
  if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);
  if(change.type===CLEVER_GAMBIT_CHANGE){if(!geometry)throw Error('Missing Clever Gambit geometry');return applyCleverGambitChange(state,change,geometry);}
@@ -400,7 +406,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   if(change.type==='strike.next-attack-spent'){
     const attacker=state.find(c=>c.id===d.actorId);
     if(!attacker)throw Error('Invalid next attack receipt');
-    return state.map(c=>c.id===change.entityId?spendNextAttackHelp(c,attacker):c);
+    return state.map(c=>c.id===change.entityId?spendNextAttackHelp(c,attacker,state):c);
   }
   if(change.type==='strike.condition'){
    const condition=d.condition as unknown as ConditionInstance;

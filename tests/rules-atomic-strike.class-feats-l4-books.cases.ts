@@ -232,3 +232,43 @@ const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[
  const plain=[{...magus,feats:[cascade]} as Combatant,foe];assert.deepEqual(lost(plain,cast(plain,'bc3')),[0,0]);
  console.log('Burning Cascade');
 }
+// Divine Weapon (L6 Cleric): 1d4 spirit damage (2d4 vs opposing sanctification) after casting a non-cantrip spell.
+{
+ const row=bespellRow('Divine Weapon')!;
+ const cleric=base('Cleric',['Divine Weapon'],{level:6,traits:['human','humanoid','holy'],feats:[feat('Divine Weapon',6)],mostRecentAction:{kind:'spell-cast',spellRank:3,casterIndex:0,cantrip:false,grantedSelfBloodMagic:false,damageTypes:['vitality']}});
+ const done=dispatchCombatAction(initialCombatantSnapshot([cleric,foe]),bespellStrikesRequest('dw','hero',blade.id,'spirit',row),0,geometry,{next:()=>.5}).snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([done.actionsRemaining,bespellStrikeDamage(done,blade,foe)?.extraSpellDamage],[cleric.actionsRemaining,{formula:'1d4',type:'spirit',label:'Divine Weapon'}]);
+ const unholyFoe={...foe,traits:['fiend','unholy']} as Combatant;
+ assert.deepEqual(bespellStrikeDamage(done,blade,unholyFoe)?.extraSpellDamage,{formula:'2d4',type:'spirit',label:'Divine Weapon'},'2d4 spirit against opposing sanctification');
+ console.log('Divine Weapon');
+}
+// Sense Allies (L5 Human): hidden/undetected allies within 60 ft have flat check DC 5 instead of 11.
+{
+ const {getTargetVisibilityState}=await import('../src/lib/rules/combat/visibility');
+ const human={...hero,level:5,x:0,y:2,feats:[{id:'feats:m5JYglEObpWC3dhP',publishedFeatSourceId:'feats:m5JYglEObpWC3dhP',name:'Sense Allies',category:'Ancestry' as const,level:5,summary:'',ruleStatus:'resolved' as const}]} as Combatant;
+ const hiddenAlly={...hero,id:'ally-h',side:'pc' as const,x:4,y:2,conditions:[{name:'Hidden' as const}]} as Combatant;
+ const farAlly={...hiddenAlly,id:'ally-far',x:15,y:2} as Combatant;
+ const hiddenFoe={...foe,x:4,y:2,conditions:[{name:'Hidden' as const}]} as Combatant;
+ assert.equal(getTargetVisibilityState(human,hiddenAlly,geometry.encounter,geometry.tileMap,[],[]).flatCheckDC,5,'DC 5 for hidden ally within 60 ft');
+ assert.equal(getTargetVisibilityState(human,farAlly,geometry.encounter,geometry.tileMap,[],[]).flatCheckDC,11,'DC 11 beyond 60 ft');
+ assert.equal(getTargetVisibilityState(human,hiddenFoe,geometry.encounter,geometry.tileMap,[],[]).flatCheckDC,11,'enemies still DC 11');
+ assert.equal(getTargetVisibilityState({...human,feats:[]},hiddenAlly,geometry.encounter,geometry.tileMap,[],[]).flatCheckDC,11,'requires Sense Allies');
+ console.log('Sense Allies');
+}
+// Clinch Strike (L6 Wrestler reaction): when a Grabbed foe successfully Escapes, grappler makes an unarmed melee reaction Strike.
+{
+ const {enemyEscapeRequest}=await import('../src/lib/rules/integration/enemyEscape');
+ const fist={...blade,id:'fist',name:'Fist',traits:['unarmed','agile'],attackBonus:16};
+ const wrestler={...hero,level:6,x:0,y:2,reactionAvailable:true,weapons:[fist],feats:[{id:'feats:74PGpEAVNS5xUDA3',publishedFeatSourceId:'feats:74PGpEAVNS5xUDA3',name:'Clinch Strike',category:'Archetype' as const,level:6,summary:'',ruleStatus:'resolved' as const}]} as Combatant;
+ const heldFoe={...foe,id:'e1',x:1,y:2,currentHp:40,maxHp:40,ac:14,actionsRemaining:3,skills:{acrobatics:18,athletics:18},conditions:[{name:'Grabbed' as const,sourceId:wrestler.id,spellDC:15}]} as Combatant;
+ const escGeo={...geometry,strike:{...geometry.strike!,turnOwnerId:'e1'}};
+ const escaped=dispatchCombatAction(initialCombatantSnapshot([wrestler,heldFoe]),enemyEscapeRequest('esc','e1',false),0,escGeo,{next:()=>.75});
+ assert.ok(escaped.route.route==='resolver'&&escaped.route.result.status==='completed',JSON.stringify(escaped.route).slice(0,400));
+ const afterW=escaped.snapshot.state.find(c=>c.id===wrestler.id)!,afterF=escaped.snapshot.state.find(c=>c.id==='e1')!;
+ assert.equal(afterW.reactionAvailable,false,'Clinch Strike spends reaction');
+ assert.ok(afterF.currentHp<40,'Clinch Strike damages escaping foe');
+ // Without reaction available, no Clinch Strike fires.
+ const noReact=dispatchCombatAction(initialCombatantSnapshot([{...wrestler,reactionAvailable:false},heldFoe]),enemyEscapeRequest('esc2','e1',false),0,escGeo,{next:()=>.75});
+ assert.equal(noReact.snapshot.state.find(c=>c.id==='e1')!.currentHp,40,'no Clinch Strike without reaction');
+ console.log('Clinch Strike');
+}

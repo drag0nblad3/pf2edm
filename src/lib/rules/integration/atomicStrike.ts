@@ -15,9 +15,12 @@ import {weaponRuneGrants} from './propertyRuneCatalog';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
 import {VITALITY_RIDER,channelSmiteDamage,channelSmiteSlot} from './vitalityRiders';
-import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
+import {LONG_STRIKE,RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
 import {bespellStrikeDamage} from './bespellStrikes';
-import {afterCastStrike} from './publishedStrikeSeries';
+import {afterCastStrike,longStrikeDamage} from './publishedStrikeSeries';
+import {guildDuty} from './guildDuty';
+import {empoweredStrikeDamage} from './afterHolyCast';
+import {retaliationGrip} from './retaliatoryStrike';
 import {MORTAL_VOW_SOURCE,mortalVowDamage,duelistDamage,slayerFollowUp} from './bespellStrikes';
 import {divineInfusionDamage} from './spellshapeRiders';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
@@ -458,11 +461,12 @@ export function resolvePilotStrike(
     ...projected.modifiers,
     ...(variant?.attackModifiers?.(attacker,target,weapon)??[]),
     ...(options.checkContributions?.modifiers??[]),
+    {source:guildDuty(attacker,weapon,geometry.encounter)?.name??'Guild duty',type:'circumstance',value:guildDuty(attacker,weapon,geometry.encounter)?.attack??0},
     {source:'Prepared Aid',type:'circumstance',value:aid?.value??0},
     {source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},
     {source:"Hunter's Aim",type:'circumstance',value:aim?2:0},
     {source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},
-    ...nextAttackModifiers(target,attacker)
+    ...nextAttackModifiers(target,attacker,state)
   ]}).bonus;
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
@@ -474,7 +478,7 @@ export function resolvePilotStrike(
  const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,checkRoll,{fortune,misfortune,substitution,degreeAdjustments});
  if(lizard)append('strike.consume-draft-assist',lizard.id,{});
  if(defended)append('strike.consume-defense',targetId,{});
-  if(nextAttackHelp(target,attacker).length)append('strike.next-attack-spent',targetId,{actorId:attacker.id});
+  if(nextAttackHelp(target,attacker,state).length)append('strike.next-attack-spent',targetId,{actorId:attacker.id});
  const afterCast=mode==='ordinary'&&instance.actionId===STRIKE?afterCastStrike(attacker,geometry):undefined;
  if(afterCast){const c:StateChange={id:instance.id+':after-cast',type:'strike.turn-source-use',entityId:attacker.id,source:afterCast.source,data:{}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  const plan:PendingStrikeCheck={
@@ -505,7 +509,7 @@ export function resolvePilotStrike(
    ...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),
    ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
-   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...divineInfusionDamage(attacker,weapon),...mortalVowDamage(attacker,target),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon),...(afterCast?[afterCast.damage]:[])]),
+   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon,target)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...divineInfusionDamage(attacker,weapon),...mortalVowDamage(attacker,target),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon),...(afterCast?[afterCast.damage]:[]),...empoweredStrikeDamage(attacker),...[guildDuty(attacker,weapon,geometry.encounter)].flatMap(d=>d?[{category:'ordinary' as const,damageType:weapon.damageType,formula:d.formula}]:[]),...(instance.actionId===LONG_STRIKE?longStrikeDamage(attacker,target,readState):[])]),
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
  };
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
@@ -623,7 +627,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
     }
   }
-  if(hit){
+  if(hit||check.degree==='failure'&&strikeVariant(instance.actionId)?.damagesOnFailure){
    const critical=check.degree==='criticalSuccess';
    let sharedIndex=0;
    const damageRoll=plan.sharedDamageRolls?(sides:number)=>{
@@ -644,7 +648,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      plan.offGuard,
      useInt,
      {
-       ...plan.damageContributions,
+       ...withActivatedDamage(plan.damageContributions,hit?strikeVariant(instance.actionId)?.hitDamage?.(attacker,weapon)??[]:[]),
        damageRollOwner,
        previousMovementEvidence:plan.previousMovementEvidence,
        combination:plan.combination,
@@ -724,6 +728,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}),id:rider.id,actionId:instance.actionId});
    }
+   {const grip=hit?retaliationGrip(working,instance,attacker,target,weapon):undefined;if(grip){
+     const rider:StateChange={id:instance.id+':retaliation-grip',type:'strike.condition',entityId:targetId,source:grip.source,data:{condition:json(grip.condition)}};
+     working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+     events.push({...event(instance,'condition.apply',targetId,{condition:'Grabbed'}),id:rider.id,actionId:grip.source.id});
+   }}
    {const variant=strikeVariant(instance.actionId);if(variant?.lowersOwn){
      const rider:StateChange={id:instance.id+':variant:lowers-own',type:'strike.lower-own-condition',entityId:attacker.id,source:variant.source,data:{name:variant.lowersOwn}};
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);

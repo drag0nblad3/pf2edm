@@ -1,3 +1,4 @@
+import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision,RuleSource,StateChange} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -98,7 +99,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   validate:state=>{const issue=issueFor(state);return issue?[{code:'feat-program',ruleId:request.actionId,message:issue,source}]:[];},
   pay:()=>[{id:request.id+':debit',entityId:request.actorId,type:DEBIT,source,data:{}}],
   onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),
-  resolve:()=>{throw Error('Registered program runner required');}});
+  resolve:()=>{throw Error('Registered program runner required');}},COMBAT_RULESET_VERSION);
 }
 const unavailable=(request:ActionRequest)=>({status:'rejected' as const,issues:[{code:'feat-program-unbound',ruleId:request.actionId,message:'Feat program unavailable'}],trace:[]});
 export const isFeatSpellProgramAction=(id:string)=>!!rowFor(id);

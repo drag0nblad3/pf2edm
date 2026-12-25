@@ -50,103 +50,18 @@ const RAW_S8_BASTION_GATEHOUSE_ENCOUNTER: CombatEncounterData = {
       falseRecallFact: 'Sarglagons are weak to fire and cannot survive outside deep ocean water.',
     }),
     {
-      id: 's8-fort-bastion-phalanx',
-      compendiumId: 'pathfinder-npc-core:VpWPOE31dJc6vOsB',
-      sourceBook: 'Pathfinder NPC Core',
-      name: 'Kest’s Escadar Bastion Phalanx',
-      size: 'Gargantuan',
-      level: 6,
-      traits: ['human', 'humanoid', 'troop'],
-      intelligenceMod: 1,
-      vision: 'normal',
-      maxHp: 99,
-      ac: 23,
-      speedFt: 25,
-      perception: 16,
-      saves: { fortitude: 16, reflex: 12, will: 14 },
-      skills: { athletics: 17, intimidation: 14 },
-      weaknesses: [
-        { type: 'area-damage', value: 5 },
-        { type: 'splash-damage', value: 5 },
-      ],
-      resistances: [],
-      immunities: [],
-      manualReview: [
-        'Troop thresholds, segments, and formation reshaping require manual adjudication.',
-        'Special abilities are reference-only; manual adjudication required.',
-      ],
-      weapons: [],
-      abilities: [
-        {
-          name: 'Troop Defenses',
-          ruleSlug: 'troop-defenses',
-          actions: 'free',
-          traits: [],
-          type: 'passive',
-          description:
-            'Published rule (manual unless separately automated): Thresholds 66 (3 segments), 33 (2 segments) [Reference: TroopDefenses]',
-        },
-        {
-          name: 'Troop Movement',
-          ruleSlug: 'troop-movement',
-          actions: 'free',
-          traits: [],
-          type: 'passive',
-          description:
-            'Published rule (manual unless separately automated): Whenever a troop moves, move one of its segments and the other segments follow behind it, grouping adjacent segments at the end of movement.',
-        },
-        {
-          name: 'Hurl Javelins',
-          ruleSlug: 'hurl-javelins',
-          actions: 2,
-          traits: [],
-          type: 'aoe',
-          areaShape: 'burst',
-          rangeFt: 30,
-          areaRadiusFt: 10,
-          saveType: 'reflex',
-          dc: 21,
-          damageFormula: '2d6+5',
-          damageType: 'piercing',
-          description:
-            'Throws a coordinated volley of javelins in a 10-ft burst within 30 ft (2d6+5 piercing, DC 21 basic Reflex; reduces to a 5-ft burst at 2 or fewer segments).',
-        },
-        {
-          name: 'Shields Up!',
-          ruleSlug: 'shields-up',
-          actions: 1,
-          traits: [],
-          type: 'manual',
-          description:
-            'Published rule (manual unless separately automated): Raises interlocking shields for a +2 circumstance bonus to AC and Reflex until the start of its next turn (+3 against physical ranged attacks).',
-        },
-        {
-          name: 'Spears Out!',
-          ruleSlug: 'spears-out',
-          actions: 1,
-          traits: [],
-          type: 'aoe',
-          areaShape: 'burst',
-          rangeFt: 10,
-          areaRadiusFt: 10,
-          saveType: 'reflex',
-          dc: 21,
-          damageFormula: '1d8+2',
-          damageType: 'piercing',
-          description:
-            'Thrusts longspears out in a 10-ft emanation (DC 21 basic Reflex): 1 action 1d8+2 piercing, 2 actions 2d8+5 piercing, or 3 actions 3d8+5 piercing (once per round; multi-action scaling and troop emanations remain manual until troop combat mechanics are automated).',
-        },
-      ],
-      recallKnowledgeDC: 22,
-      recallKnowledgeSkills: ['society'],
-      recallLoreSubjects: { specific: ['Phalanx Formation'] },
-      falseRecallFact: 'Escadar phalanx formations are immune to area bursts and splash alchemical fire because of their interlocking shields.',
+      ...instantiateCreature({
+        compendiumId: 'pathfinder-npc-core:VpWPOE31dJc6vOsB',
+        id: 's8-fort-bastion-phalanx',
+        name: 'Kest’s Escadar Bastion Phalanx',
+        spawnX: 11,
+        spawnY: 11,
+        spawnElevationFt: 5,
+        portraitUrl: FULLBODY_TOKEN_ASSETS.bastionPhalanx,
+        falseRecallFact: 'Escadar phalanx formations are immune to area bursts and splash alchemical fire because of their interlocking shields.',
+      }),
       tactics: 'brute',
-      spawnX: 11,
-      spawnY: 11,
-      spawnElevationFt: 5,
       tokenColor: '#334155',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.bastionPhalanx,
     },
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:ANptV6ltBi9C3P1l',
@@ -224,7 +139,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
     { x: 14, y: 22 },
   ],
   enemies: [
-    instantiateCreature({
+    { ...instantiateCreature({
       compendiumId: 'pathfinder-npc-core:fadWrz7SnifBx4yz',
       id: 's8-boss-harlan-kest',
       name: 'Commodore Harlan Kest (Kortos Director)',
@@ -232,8 +147,8 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       spawnY: 12,
       portraitUrl: NPC_GENERATED_PORTRAITS.escadarCommander,
       falseRecallFact: 'Kest is a pure naval administrator with no battlefield fencing training.',
-    }),
-    instantiateCreature({
+    }), guild: 'kest-directorate', guildBusiness: true },
+    { ...instantiateCreature({
       compendiumId: 'pathfinder-monster-core:VbN33np2jBfaxhAz',
       id: 's8-boss-coarti-west',
       name: 'Heliograph Coarti Devil (West)',
@@ -241,16 +156,16 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       spawnY: 13,
       portraitUrl: FULLBODY_TOKEN_ASSETS.coartiDevil,
       falseRecallFact: 'Coarti devils are harmed by fire and have no resistance to mundane flame.',
-    }),
-    instantiateCreature({
+    }), guild: 'kest-directorate' },
+    { ...instantiateCreature({
       compendiumId: 'pathfinder-monster-core:VbN33np2jBfaxhAz',
       id: 's8-boss-coarti-east',
       name: 'Heliograph Coarti Devil (East)',
       spawnX: 14,
       spawnY: 13,
       portraitUrl: FULLBODY_TOKEN_ASSETS.coartiDevil,
-    }),
-    instantiateCreature({
+    }), guild: 'kest-directorate' },
+    { ...instantiateCreature({
       compendiumId: 'pathfinder-monster-core:qvagIV8gqF0g3m3l',
       id: 's8-boss-vordine',
       name: 'Bastion Vordine Enforcer',
@@ -258,7 +173,7 @@ const RAW_S8_SEMAPHORE_EXTREME_ENCOUNTER: CombatEncounterData = {
       spawnY: 18,
       portraitUrl: FULLBODY_TOKEN_ASSETS.vordineDevil,
       falseRecallFact: 'Vordine devils are mindless foot-soldiers without infernal tactical reach.',
-    }),
+    }), guild: 'kest-directorate' },
   ],
   objectives: [
     {

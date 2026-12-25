@@ -1,3 +1,4 @@
+import {mayRedirectDamage} from './protectorsSacrifice';
 import {expireSnares,snareEvents,snaresAtTurnEnd,springSnare} from './snares';
 import {END_TURN} from '../effects/durations';
 import {mayChooseSurvival} from '../effects/survivalReaction';
@@ -32,7 +33,7 @@ import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
 import {settleTurnBoundary,type TurnBoundaryGeometry} from './turnBoundary';
 import {reconcileCombatMutation} from './basicCombatState';
-import {advancePersistentAfflictions} from './afflictionConditions';
+import {advancePersistentAfflictions,afflictionTitle} from './afflictionConditions';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {encounterRoundSeconds} from './encounterTime';
@@ -100,10 +101,10 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   const magical=input.extra?.magical===true;
   if(magical&&unresolvedDamageReaction(working,targetId,true,true))throw Error('Unresolved terrain damage response');
   const packets=input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}];
-  const protection=windows.protect(working,targetId,magical,packets,label,roll,magical||target.lifelink||mayChooseSurvival(target)?resolveCombatDamageMitigation(working,target,input).total:undefined,{critical:input.isCrit===true,nonlethal:input.extra?.nonlethal===true});
+  const protection=windows.protect(working,targetId,magical,packets,label,roll,magical||target.lifelink||mayChooseSurvival(target)||mayRedirectDamage(working,targetId)?resolveCombatDamageMitigation(working,target,input).total:undefined,{critical:input.isCrit===true,nonlethal:input.extra?.nonlethal===true});
   working=protection.state;
   const boneArmor=planDamageTriggeredRetaliation(working,targetId,input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}],g.sizeGeometry?.tileMap);
-  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{}),...('orcFerocity' in protection?{orcFerocity:protection.orcFerocity}:{})}},turnOwnerId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
+  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{}),...('orcFerocity' in protection?{orcFerocity:protection.orcFerocity}:{}),...('sacrifice' in protection?{sacrifice:protection.sacrifice}:{})}},turnOwnerId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
   const before=working;
   working=result.state;
   const board=g.auraGeometry?.encounter??(g.sizeGeometry&&g.encounterId?{...g.sizeGeometry.encounter,id:g.encounterId}:undefined);
@@ -174,7 +175,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    const item=g.sizeGeometry&&heldItemVulnerability(current,working,{kind:'turn-end',tiles:g.sizeGeometry.tileMap});
    if(item)damage(current.id,{targetId:current.id,rawDamage:roll(item.profile.die),damageType:item.profile.damageType},item.profile.source.name);
    const interior=containmentDamage(current,roll);
-   if(interior)damage(current.id,{targetId:current.id,rawDamage:interior.amount,damageType:interior.type},'Internal containment');
+   if(interior)damage(current.id,{targetId:current.id,rawDamage:interior.amount,damageType:interior.type,...(interior.packets?{extra:{packets:interior.packets}}:{})},'Internal containment');
    for(const tick of planEnvironmentalRestraintDamage(current,roll))damage(current.id,{targetId:current.id,rawDamage:tick.amount,damageType:tick.type},'Environmental restraint');
  }
  for(const unit of units){
@@ -222,10 +223,10 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
     const current=working.find(c=>c.id===actor.id)!;
     const natural=roll(20),check=resolveRolledEffectSave({...current,conditions:[...input.conditions]},input.save,natural,input.dc,input.traits,input.modifiers,input.originTraits,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction,movement:input.movement});
     const degree=applyIncapacitation({source:{kind:'non-spell',generatingLevel:input.sourceLevel},targetLevel:actor.level,checkRole:'target-resisting',traits:input.traits},check.degree).degree;
-    event('check.degree',actor.id,{label:'Poison save',natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
-   },roll,'poison',(stage,conditions)=>{
+    event('check.degree',actor.id,{label:input.traits.includes('poison')?'Poison save':'Disease save',affliction:afflictionTitle(input.sourceItemId),natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
+   },roll,'in-combat',(stage,conditions)=>{
     working=working.map(c=>c.id===actor.id?{...c,conditions}:c);
-    if(stage.packets.length)damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:stage.packets[0].type,extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false,damageSource:traitDamageSource(stage.traits)}},'Poison: '+stage.sourceItemId,nextId,now);
+    if(stage.packets.length)damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:stage.packets[0].type,extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false,damageSource:traitDamageSource(stage.traits)}},(stage.traits.includes('poison')?'Poison: ':'Disease: ')+afflictionTitle(stage.sourceItemId),nextId,now);
     if(stage.lasting.length)working=settleCombatConditionGrants(working,actor.id,stage.lasting,undefined,false,now);
     const after=working.find(c=>c.id===actor.id)!;
     return {conditions:after.conditions,dead:after.defeated};

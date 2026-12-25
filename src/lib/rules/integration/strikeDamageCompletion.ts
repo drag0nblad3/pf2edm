@@ -23,6 +23,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {applyStrikeChange,shockArcDamageInput} from './strikeChanges';
+import {settleCriticalRecoil} from './criticalRecoil';
 import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
 import {strikeSource,INTIMIDATING_STRIKE,LEECH_CLIP,STRIKE} from './atomicStrike';
@@ -32,7 +33,7 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-export interface PendingStrikeDamage { strikeWeaponId?:string; criticalEquipmentWeaponId?:string; shockArcDamage?:number; shockArcTargetIds?:readonly string[]; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; ammunition?:StrikeAmmunitionPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:true|string; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
+export interface PendingStrikeDamage { sacrificeOffered?:true; strikeWeaponId?:string; criticalEquipmentWeaponId?:string; shockArcDamage?:number; shockArcTargetIds?:readonly string[]; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; ammunition?:StrikeAmmunitionPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:true|string; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
@@ -94,6 +95,10 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    if(instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry){
      const inner=settleInnerFireStrike(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random);
      changes=[...changes,...inner.changes];events=[...events,...inner.events];settled=inner.state;
+   }
+   if(plan.critical&&preview.damage>0&&plan.crashStrike?.targetId===plan.targetId){
+     const recoil=settleCriticalRecoil(settled,instance,plan.targetId,plan.crashStrike.weaponId,plan.packets.filter(p=>p.amount>0).map(p=>p.type),plan.turnOwnerId,random);
+     changes=[...changes,...recoil.changes];events=[...events,...recoil.events];settled=recoil.state;
    }
    const contact=instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry?
       settleStrikeContactRetaliation(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random):undefined;

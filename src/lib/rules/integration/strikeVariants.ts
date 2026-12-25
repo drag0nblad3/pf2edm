@@ -1,3 +1,4 @@
+import {compiledFocusedStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
 import {UNSTABLE_EFFECT} from './inventorInnovation';
 import {unstableReady} from './inventorUnstable';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
@@ -55,7 +56,15 @@ export interface StrikeVariant {
  recalls?:true;
  /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
  boardKey?:string;
+ /** Extra damage of a hit only. */
+ hitDamage?(attacker:Combatant,weapon:WeaponAttack):NonNullable<StrikeDamageContributions['activatedDamage']>;
+ /** A failure, though not a critical one, still deals the Strike's damage. */
+ damagesOnFailure?:true;
 }
+export const FOCUSED_STRIKE='creature:focused-strike';
+const focusedRule=(a:Combatant)=>a.side==='enemy'?compiledFocusedStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
+export const LONG_STRIKE='creature:long-strike';
+export const longStrikeRule=(a:Combatant)=>a.side==='enemy'?compiledLongStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
 const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
 const thrown=(w:WeaponAttack)=>w.isRanged&&w.traits.some(t=>/^thrown\b/i.test(t.trim()));
 /** "Until the end of your next turn" from your own turn: two turn ends. */
@@ -117,6 +126,13 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  {id:RESTORATIVE_STRIKE,source:{id:RESTORATIVE_STRIKE,kind:'feat',name:'Restorative Strike'},cost:1,traits:['attack','cleric'],boardKey:'restorative_strike',
   issue:(a,_t,w)=>!acquiredClassFeat(a,'cleric','restorative strike',4)?'Acquired Restorative Strike required':!hasCondition(a,'Restorative Strike')?'Heal yourself with Restorative Strike first':w.isRanged?'Restorative Strike is a melee Strike':undefined,
   attackModifiers:(a,_t,w)=>isFavoredWeapon(a,w)===true?[{source:'Restorative Strike (favored weapon)',type:'status',value:1}]:[]},
+ // Every limb of a creature at one target. The penalty cannot pass its third
+ // step, so any number of limbs from two up counts the same.
+ {id:FOCUSED_STRIKE,source:{id:FOCUSED_STRIKE,kind:'creature',name:'Focused Strike'},cost:2,traits:[],attacks:2,damagesOnFailure:true,
+  issue:(a,_t,w)=>{const rule=focusedRule(a);return !rule||w.name!==rule.weapon||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;},
+  hitDamage:(a,w)=>{const rule=focusedRule(a);return rule?[{category:'ordinary',damageType:rule.type??w.damageType,formula:rule.formula}]:[];}},
+ {id:LONG_STRIKE,source:{id:LONG_STRIKE,kind:'creature',name:'Long Strike'},cost:1,traits:[],reachFt:10,
+  issue:(a,_t,w)=>{const rule=longStrikeRule(a);return !rule||rule.reachFt!==10||w.name!==rule.weapon||w.isRanged||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;}},
  ...PUBLISHED_STRIKE_VARIANTS,
 ];
 /** Willing creatures a Restorative Strike hit on this foe can also heal. */

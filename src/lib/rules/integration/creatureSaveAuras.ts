@@ -102,6 +102,8 @@ export function auraContacts(state:readonly Combatant[],recipient:Combatant,mome
   if(!inside(recipient)||(moment==='enter'?!m.on.includes('enter')||!from||inside({...recipient,...from}):!m.on.includes(moment)&&!entryOnly))return [];
   const effects=recipient.sourceScopedEffects??[],clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
   if(moment!=='enter'&&entryOnly&&hasTemporaryImmunity(effects,aura.mark,recipient.id,owner.id,clock))return [];
+  // Whoever is already drawn in has nothing more to resist.
+  if(recipient.conditions.some(c=>c.sourceId===owner.id&&c.compelledApproach?.endsWhenAttacked&&Object.values(m.outcomes).some(o=>o.conditions.some(k=>k.compelledApproach))))return [];
   if(m.immunity&&temporaryImmunityActivity(effects,{sourceId:aura.id,scope:m.immunity.scope},recipient.id,owner.id,clock)!==false)return [];
   if(m.livingOnly&&recipient.traits?.some(t=>t==='undead'||t==='construct')||m.excludeRecipientTrait&&recipient.traits?.includes(m.excludeRecipientTrait)||m.excludeSourceRoot&&publishedRoot(recipient)===m.excludeSourceRoot)return [];
   if(explicitEffectTraitImmunities(recipient,aura.traits,'area',owner).length||aura.traits.includes('auditory')&&hasCondition(recipient,'Deafened')||m.requiresVisualOrigin&&!visualOriginVisible(recipient,owner,state,g))return [];

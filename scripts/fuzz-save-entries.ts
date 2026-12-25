@@ -3,6 +3,7 @@
 // expectation is read again from the source document, by a reader that shares
 // nothing with scripts/extract-prose-ir.mjs. One die value is fixed per trial,
 // so each roll, and with it the exact damage and recharge, is known beforehand.
+import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
@@ -19,6 +20,10 @@ import {person,type ReactionResult} from './fuzz-reaction-entries';
 type Wait={rounds:number}|{sides:number}|{per:'round'|'day';times:number};
 type Packets=readonly {dice:readonly (readonly [number,number])[];flat:number;type:string}[];
 export interface PublishedSave {
+ /** What a failure adds for creatures with this trait. */
+ /** What a failure does lasts until an Escape against this DC. */
+ escapeDC?:number;
+ sacred?:{trait:string;conditions:Readonly<Record<string,string>>};
  save:'fortitude'|'reflex'|'will';dc:number;shape?:string;feet:number;range?:number;
  /** One list of damage, or one for each action a troop may spend. */
  damage:readonly Packets[];
@@ -88,6 +93,10 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
    {half:basic?2:0,conditions:onlyCritical?{}:failure,persistent:[...onlyCritical?[]:lingering,...scaled('')],...push(onlyCritical?undefined:far)},
    {half:basic?1:0,conditions:{},persistent:scaled(' x0.5')},{half:0,conditions:{},persistent:[]}];
  }
+ const web=/the target becomes (\w+ \d) and can.t reduce its \w+ condition until it Escapes \(DC (\d+)\)/.exec(text);
+ if(web)for(const d of degrees.slice(0,2))d.conditions={...d.conditions,...conditionsIn(web[1])};
+ const kind=/(Holy|Unholy) creatures that fail this save are also (\w+ \d)/.exec(text);
+ if(kind)for(const d of degrees.slice(0,2))d.conditions={};
  const again=/again for (\d+) (round|minute|hour)s?\b/.exec(text),die=/1d(\d+) #Recharge/.exec(text),lengths={round:1,minute:10,hour:600} as Record<string,number>;
  const max=doc.system.frequency?.max??({once:1,twice:2} as Record<string,number>)[/Frequency (once|twice) per/.exec(text)?.[1]??'']??1;
  const per=({PT1M:'minute',PT10M:'10 minutes',PT1H:'hour'} as Record<string,string>)[doc.system.frequency?.per]??doc.system.frequency?.per??/Frequency (?:once|twice) per (round|day|minute|10 minutes|hour)/.exec(text)?.[1];
@@ -98,11 +107,11 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
  const smoke=/(?:smoke remains|fills with black smoke) for (\d+) (round|minute)/.exec(text),during=/#Recharge[^,.]*, during which/.test(text);
  const stays=smoke&&/has the effects of mist/i.test(text)?{hides:true,rounds:Number(smoke[1])*lengths[smoke[2]]}:during?{hides:/conceal/i.test(text)}:undefined;
  const beside=/save\)?,? (?:and is exposed to|plus) ([^.]+)\./.exec(text)?.[1];
- const exposes=beside??/fails? (?:its|their|the|this)(?: Reflex)? save (?:is|are|also takes [^.]*? and is) (?:also )?exposed to ([^.]+)\./.exec(text)?.[1];
+ const exposes=beside??/save or become \w+ and exposed to ([^.]+)\./.exec(text)?.[1]??/fails? (?:its|their|the|this)(?: Reflex)? save (?:is|are|also takes [^.]*? and is) (?:also )?exposed to ([^.]+)\./.exec(text)?.[1];
  const small=/segments, this area decreases to a @Template\[(?:type:)?\w+\|distance:(\d+)/.exec(text),spared=/\b[Nn]on-([a-z]+)\b(?= creature| within| in)/.exec(text);
  return {save:check[1] as PublishedSave['save'],dc:Number(dc[1]),...(template?{shape:template[1]}:{}),feet:Number(template?.[2]??0),...(range?{range:Number(range[1])}:held||/an adjacent creature/.test(text)?{range:5}:{}),damage,degrees,
   ...(wait?{wait}:{}),...(immune?{immuneSeconds:Number(immune[1])*(immune[2]==='hour'?3600:60)}:{}),immuneAfter,enemiesOnly:/\b(?:each enemy|enemies|enemy creatures)\b/i.test(text),
-  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{}),...(held?{held}:{}),...(stays?{stays}:{}),...(exposes?{exposes}:{}),...(beside?{exposesAll:true as const}:{})};
+  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{}),...(held?{held}:{}),...(stays?{stays}:{}),...(kind?{sacred:{trait:kind[1].toLowerCase(),conditions:conditionsIn(kind[2])}}:{}),...(web?{escapeDC:Number(web[2])}:{}),...(exposes?{exposes}:{}),...(beside?{exposesAll:true as const}:{})};
 }
 /** The save's degree by the core rules. */
 const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
@@ -150,6 +159,9 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    ...(weak?{weaknesses:[{type:weak,value:5}]}:{}),...(miss==='blind'||miss==='deaf'||miss==='flying'?{conditions:[{name:{blind:'Blinded',deaf:'Deafened',flying:'Flying'}[miss]}]}:{}),
    ...(hold.length?{conditions:hold}:{}),
    ...(miss==='undead'||miss==='construct'?{traits:[miss]}:miss==='kin'&&kinTrait?{traits:[expect.spares!]}:{})} as unknown as Partial<Combatant>);
+  // Every other target has the trait that a failure adds something for, and some of those cannot be frightened.
+  const sacred=!!expect.sacred&&trial%2===0,brave=sacred&&trial%8>=6;
+  if(sacred)Object.assign(target,{traits:[...target.traits??[],expect.sacred!.trait],...(brave?{immunities:['fear']}:{})});
   // An ally of the creature beside the target, and a foe past the far edge.
   const ally=person({id:'ally',name:'Ally',side:'enemy',x,y:burst?row0-1:row0+1,level:origin.level,currentHp:5000,maxHp:5000,saves});
   const outside=person({id:'outside',name:'Outside',side:'pc',x:Math.min(69,(burst?x+squares+2:edge+(area?squares:expect.range!/5)+2)+(expect.degrees.some(d=>d.moved)?4:0)),y:row0,currentHp:5000,maxHp:5000,saves});
@@ -173,7 +185,7 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    const degree=Math.min(3,degreeOf(natural,natural+bonus,expect.dc)+(traits.includes('incapacitation')&&higher?1:0));
    if(saved('target')!==degreeNames[degree])throw Error('save degree '+saved('target')+', by the rules '+degreeNames[degree]);
    seen.add(degree);
-   const now=after('target'),table=expect.degrees[degree],amounts=expect.damage[spend-1].map(p=>p.flat+p.dice.reduce((n,[count,sides])=>n+count*rolled(sides),0));
+   const now=after('target'),base=expect.degrees[degree],table=sacred&&!brave&&degree<2?{...base,conditions:{...base.conditions,...expect.sacred!.conditions}}:base,amounts=expect.damage[spend-1].map(p=>p.flat+p.dice.reduce((n,[count,sides])=>n+count*rolled(sides),0));
    const total=amounts.reduce((n,a)=>n+a,0),dealt=table.half===1?Math.max(1,Math.floor(total/2)):total*table.half/2,extra=weak&&traits.includes(weak)&&dealt>0?5:0;
    // What the venom itself did is no part of this save.
    const carrier=now.conditions.find(c=>c.affliction),own=now.conditions.filter(c=>!c.afflictionGrant&&(!carrier||c.sourceId!==carrier.sourceId)),sick=events.filter(x=>x.type==='damage.after'&&x.actionId===carrier?.affliction?.sourceItemId).reduce((n,x)=>n+Number(x.data.hpLost),0);
@@ -182,6 +194,11 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    if(!table.conditions.Drained&&dealt+extra!==hpLost)throw Error(degreeNames[degree]+' cost '+hpLost+' HP, published '+dealt+(extra?' plus weakness':''));
    const got=Object.fromEntries(names.flatMap(n=>{const c=own.find(k=>k.name===n);return c?[[n,(c.value??'')+'/'+(c.durationRounds??'')]]:[];}));
    if(show(Object.entries(got).sort())!==show(Object.entries(table.conditions).sort()))throw Error(degreeNames[degree]+' gave '+show(got)+', published '+show(table.conditions));
+   if(expect.escapeDC&&degree<2){
+    const stuck=own.find(c=>c.name==='Immobilized')!,retch=(c:Combatant)=>settleRetch(c,20);
+    if(stuck.spellDC!==expect.escapeDC||!stuck.escapeBound||retch({...now,saves:{fortitude:90,reflex:0,will:0}} as Combatant)!==null)throw Error('Escape DC '+stuck.spellDC+', or it can already Retch');
+    if(retch({...now,saves:{fortitude:90,reflex:0,will:0},conditions:now.conditions.filter(c=>c!==stuck)} as Combatant)?.remaining!==0)throw Error('free of the web, it cannot Retch');
+   }
    const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
    if(show(burning)!==show(table.persistent))throw Error(degreeNames[degree]+' left persistent '+show(burning)+', published '+show(table.persistent));
    const from=Math.abs(now.x-x),across=Math.abs(now.y-row0),went=5*(Math.max(from,across)+Math.floor(Math.min(from,across)/2)),toward=now.x<x;

@@ -1,7 +1,9 @@
+import type {InfusionPick} from './weaponInfusion';
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellRow,bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
 import {CHANNEL_SMITE,channelSmiteDamage,channelSmiteSlots} from './vitalityRiders';
+import {promptedReactionNote} from './promptedReactions';
 import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
 import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
 import {curseboundProblem} from '../../oracleClass';
@@ -99,7 +101,7 @@ type StrikeOptions = {
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
     };
-type BlastChoice = {actorId:string;channel:boolean;targetId:string|null};
+type BlastChoice = {actorId:string;channel:boolean;targetId:string|null;infusion?:InfusionPick};
 type RageChoice = {actorId:string;free:boolean};
 type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat};
 type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
@@ -153,7 +155,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations'};
+const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',cast_down:'cast-down',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations'};
 export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
@@ -181,6 +183,10 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    // The engine plays these itself, so a button that cannot be used now says why instead of opening a manual ruling.
+    const refuse=(action:string,detail:string)=>pushLog({actorName:activeCombatant.name,side:'pc',action,detail});
+    const prompted=promptedReactionNote(feat);
+    if(prompted){refuse(feat.name,prompted);return;}
     if(isTimberSentinelFeat(feat)){
       if(!canPay(activeCombatant,2))return;
       startAreaAim({kind:'timber-sentinel'});
@@ -188,17 +194,17 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     }
     if(isFreshProduceFeat(feat)){
       const recipient=selectedTarget??activeCombatant;
-      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'fresh-produce',targetId:recipient.id})){setAdjNote('Fresh Produce requires an active wood aura, free hand and an ally in the aura.');setShowAdjudicate(true);}
+      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'fresh-produce',targetId:recipient.id})){refuse('Fresh Produce','Fresh Produce requires an active wood aura, free hand and an ally in the aura.');}
       return;
     }
     if(isOceansBalmFeat(feat)){
       const recipient=selectedTarget??activeCombatant;
-      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'oceans-balm',targetId:recipient.id})){setAdjNote('Ocean’s Balm requires a willing living creature within touch range, active aura and a free hand.');setShowAdjudicate(true);}
+      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'oceans-balm',targetId:recipient.id})){refuse('Ocean’s Balm','Ocean’s Balm requires a willing living creature within touch range, active aura and a free hand.');}
       return;
     }
     const impulseKinds=saveImpulseKinds(feat);
     if(impulseKinds.length){
-      if(!canPay(activeCombatant,impulseKinds.includes('scorching-column')?3:2)||!activeCombatant.kineticAuraActive){setAdjNote(feat.name+' needs an active kinetic aura and enough actions.');setShowAdjudicate(true);return;}
+      if(!canPay(activeCombatant,impulseKinds.includes('scorching-column')?3:2)||!activeCombatant.kineticAuraActive){refuse(feat.name,feat.name+' needs an active kinetic aura and enough actions.');return;}
       const clock={encounterId:encounter.id,round},labels:Partial<Record<SaveImpulseKind,string>>={'tidal-hands':'One 30-foot cone','tidal-hands-split':'Two separate 15-foot cones','shard-strike-shards':'A 15-foot cone of shards','shard-strike-spines':'A 30-foot line of spines','tumbling-lumber':'Second row of logs to the right','tumbling-lumber-left':'Second row of logs to the left'};
       const aimWith=(kind:SaveImpulseKind)=>{
         const metals=kind.startsWith('shard-strike-')?(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType})):[];
@@ -250,7 +256,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         if(!allies.length||!setBoardChoice){go(w);return;}
         setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)'})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});
       };
-      if(!weapons.length){setAdjNote(variant.source.name+': '+(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');setShowAdjudicate(true);}
+      if(!weapons.length){refuse(variant.source.name,(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');}
       else if(weapons.length===1||!setBoardChoice)strike(weapons[0]);
       else setBoardChoice({title:variant.source.name,text:'Choose the weapon for this Strike.',options:weapons.map(w=>({label:w.name})),onPick:i=>strike(weapons[i])});
       };
@@ -262,7 +268,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     if(bespell){
       const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId,types=bespellDamageTypes(activeCombatant,bespell);
       const weapons=activeCombatant.weapons.filter(w=>!bespellIssue(activeCombatant,w.id,types[0],turnOwnerId,bespell));
-      if(!weapons.length){setAdjNote(bespell.source.name+': '+(bespellIssue(activeCombatant,activeCombatant.weapons[0]?.id,types[0],turnOwnerId,bespell)??'no weapon available')+'.');setShowAdjudicate(true);return;}
+      if(!weapons.length){refuse(bespell.source.name,(bespellIssue(activeCombatant,activeCombatant.weapons[0]?.id,types[0],turnOwnerId,bespell)??'no weapon available')+'.');return;}
       const go=(w:WeaponAttack,type:string)=>dispatchBoardTransaction(bespellStrikesRequest('board:bespell:'+(++pilotSequence.current),activeCombatant.id,w.id,type,bespell),boardStrikeGeometry());
       const pickType=(w:WeaponAttack)=>types.length===1||!setBoardChoice?go(w,types[0]):setBoardChoice({title:bespell.source.name,text:'Choose the damage type.',options:types.map(t=>({label:t})),onPick:i=>go(w,types[i])});
       if(weapons.length===1||!setBoardChoice)pickType(weapons[0]);
@@ -423,7 +429,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       const weapon=target&&activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w)&&validateStrike(activeCombatant,target,w,combatants,tileMap,2,false).allowed);
       if(target&&weapon&&canPay(activeCombatant,2)&&target.id===activeCombatant.huntedPreyId)
         dispatchBoardTransaction(huntersAimRequest('board:hunters-aim:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
-      else {setAdjNote("Hunter's Aim needs two actions, a ready ranged weapon and your hunted prey.");setShowAdjudicate(true);}
+      else {refuse("Hunter's Aim","Hunter's Aim needs two actions, a ready ranged weapon and your hunted prey.");}
       return;
     }
     if(key==='furious_finish'){

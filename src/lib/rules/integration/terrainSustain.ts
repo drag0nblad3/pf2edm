@@ -152,7 +152,7 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
   const protection=windows.protect(working,target.id,true,packets,label,roll,resolveCombatDamageMitigation(working,target,input).total,{critical:d.critical});
   working=protection.state;
   const boneArmor=planDamageTriggeredRetaliation(working,target.id,packets,g.tileMap);
-  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{}),...('orcFerocity' in protection&&protection.orcFerocity?{orcFerocity:protection.orcFerocity}:{})}},strike.turnOwnerId,roll,directRegenerationDamageAuthority(strike.regeneration,target.id,!!boneArmor));
+  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{}),...('orcFerocity' in protection&&protection.orcFerocity?{orcFerocity:protection.orcFerocity}:{}),...('sacrifice' in protection?{sacrifice:protection.sacrifice}:{})}},strike.turnOwnerId,roll,directRegenerationDamageAuthority(strike.regeneration,target.id,!!boneArmor));
   const before=working;working=result.state;
   if(result.hpDamage>0&&!boneArmor&&!strike.regeneration?.grants.length)working=windows.afterDeath(before,working,target.id,{encounter:g.encounter,tileMap:g.tileMap});
   emit('damage.after',protection.lifelinkOwnerId??target.id,{label,amount:result.damage,hpLost:result.hpDamage,damageType:hit.damageType});
