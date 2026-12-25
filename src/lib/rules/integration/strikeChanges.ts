@@ -2,6 +2,7 @@ import {spendFlankingIllusion} from '../combat/defensiveGeometry';
 import {STRIKE_MARK_SPENT,spendStrikeMarks} from './strikeTargetMarks';
 import {hasStoredReaction,spendStoredReaction} from './sustainedGifts';
 import {WOUNDED_RAGE_CHANGE,applyWoundedRage} from './rage';
+import {JINXED_ATTACK,applyJinxedAttack} from './jinxedAttack';
 import {STRIKE_MISFIRE,applyMisfire,applyBackup} from './weaponMisfire';
 import {CRACK_SHOT} from '../combat/loadedShot';
 import {ATTACK_AID,applyAttackAid} from './attackAid';
@@ -234,6 +235,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    }
    return state.map(c=>c.id===a.id?spendCombatReaction(c,{id:'strike',traits:['attack']}):c);
  }
+ if(change.type===JINXED_ATTACK)return applyJinxedAttack(state,change,geometry?.turnOwnerId);
  if(change.type===STRIKE_MISFIRE)return applyMisfire(state,change,geometry);
  if(change.type===WOUNDED_RAGE_CHANGE)return applyWoundedRage(state,change,geometry?.nowSeconds);
  if(change.type==='strike.instant-backup')return applyBackup(state,change);
@@ -321,7 +323,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   }
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
-     conditions:consumeWhispersOfWeakness(((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))).filter(k=>k.name!==CRACK_SHOT||k.weaponId!==d.weaponId),String(d.targetId)),
+     conditions:consumeWhispersOfWeakness(((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))).filter(k=>(k.name!==CRACK_SHOT||k.weaponId!==d.weaponId)&&!k.attackMisfortune),String(d.targetId)),
      lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
      weapons:c.weapons.map(w=>{if(w.id!==d.weaponId||d.reload!==true&&!w.bombMix)return w;const {bombMix:_fired,...rest}=w;return d.reload===true?{...rest,loaded:false}:rest;}),

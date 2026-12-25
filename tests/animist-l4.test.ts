@@ -23,7 +23,9 @@ import {planCastResources} from '../src/lib/rules/integration/spellCastResources
 import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
 import {getRecallSkillOptions,hasDubiousKnowledge} from '../src/lib/rules/combat/recallKnowledge';
 import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
-import {compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {attackMisfortune} from '../src/lib/rules/combat/attackMisfortune';
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {compiledAreaSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {withSpellshape} from '../src/lib/rules/integration/compiledSpellRequests';
 import type {SpellshapeChoice} from '../src/lib/rules/integration/spellshapes';
 import {dedicatedLore} from '../src/lib/animistPractices';
@@ -337,4 +339,48 @@ const move=(b:Board,state:Combatant[],mode:'stride'|'step'|'leap',x:number,y:num
  assert.equal(collectAttunements([sheet],{[sheet.id]:{animistAttuned:[stone,stone]}}),undefined);
  assert.equal(collectAttunements([sheet],{[sheet.id]:{animistPrimaryId:stone}})!.size,0);
 }
+// Discomfiting Whispers: whoever starts a turn beside the caster saves or has bad luck on the turn's first attack.
+{
+ const b=setup('Medium',{primary:'Impostor in Hidden Places'}),known=option(b.caster,'Discomfiting Whispers'),rank=known.defaultRank??known.spell.rank;
+ const request=compiledAreaSpellRequest('whispers',{actorId:b.caster.id,optionKey:known.key,rank,actionCost:known.spell.actions as 1},undefined,b.state,known.spell,b.g);
+ const done=executeCompiledEffectSpell(initialCombatantSnapshot(b.state),request!,0,b.g,{next:()=>.5},known.spell);
+ assert.equal(done.status,'completed',JSON.stringify(done).slice(0,400));
+ const running=done.snapshot.state as Combatant[];
+ const starts=(natural:number)=>{const r=executeEndTurn(initialCombatantSnapshot(running),endTurnRequest('end'+natural,b.caster.id),{turnOwnerId:b.caster.id,round:1,encounterId:encounter.id,encounterStartSeconds:36000,sizeGeometry:{encounter,tileMap:new Map()},auraGeometry:{encounter,lightSources:[],darknessZones:[]}},0,{next:()=>(natural-.5)/20});
+  assert.equal(r.status,'completed');return r.snapshot.state as Combatant[];};
+ assert.equal(attackMisfortune(who(starts(20),b.foe.id)),undefined,'a save keeps it away');
+ const cursed=starts(1);
+ assert.ok(attackMisfortune(who(cursed,b.foe.id)),'a failed save leaves bad luck');
+ assert.equal(attackMisfortune(who(cursed,b.caster.id)),undefined);
+ // Two dice and the lower one counts; a miss costs void damage by the spell's rank.
+ const bites=(state:Combatant[],...dice:number[])=>{let i=0;const g={...b.g,turnOwnerId:b.foe.id},attacker=who(state,b.foe.id);
+  const r=dispatchCombatAction(initialCombatantSnapshot(state),strikeRequest('bite'+dice.join(),attacker.id,b.caster.id,attacker.weapons[0].id),0,{encounter,tileMap:new Map(),strike:g},{next:()=>((dice[i++]??10)-.5)/20});
+  assert.equal(r.route.route==='resolver'&&r.route.result.status,'completed',JSON.stringify((r.route as {result?:{issues?:unknown}}).result?.issues??r.route).slice(0,500));return r.snapshot.state as Combatant[];};
+ const missed=bites(cursed,20,2),wolf=who(missed,b.foe.id);
+ assert.equal(who(missed,b.caster.id).currentHp,b.caster.currentHp,'the lower die misses');
+ const lost=200-wolf.currentHp;assert.ok(lost>=1&&lost<=6*Math.ceil(rank/2),'void damage: '+lost);
+ assert.equal(attackMisfortune(wolf),undefined,'only the first attack');
+ const again=bites(missed,20,2);
+ assert.ok(who(again,b.caster.id).currentHp<b.caster.currentHp,'the next attack rolls once');
+ const lucky=bites(cursed,20,19);
+ assert.ok(who(lucky,b.caster.id).currentHp<b.caster.currentHp);assert.equal(who(lucky,b.foe.id).currentHp,200,'a hit costs nothing');
+ assert.equal(attackMisfortune(who(lucky,b.foe.id)),undefined);
+ // Fortune evens it out: one die, and no harm from the miss.
+ const sure=bites(cursed.map(c=>c.id===b.foe.id?{...c,conditions:[...c.conditions,{name:'Sure Strike' as const}]}:c),2,20);
+ assert.deepEqual([who(sure,b.foe.id).currentHp,who(sure,b.caster.id).currentHp],[200,b.caster.currentHp]);
+ // Undead aren't hurt by void, though the luck is as bad.
+ const dead=bites(cursed.map(c=>c.id===b.foe.id?{...c,traits:['undead'],voidHealing:true,currentHp:150}:c),20,2);
+ assert.ok(who(dead,b.foe.id).currentHp>=150);
+ // A spell attack is an attack roll, too.
+ const curse=who(cursed,b.foe.id).conditions.find(c=>c.attackMisfortune)!;
+ const caster2=setup('Medium',{primary:'Impostor in Hidden Places'}),spell=buildCastOptions(caster2.caster).find(o=>o.spell.isSpellAttack);
+ assert.ok(spell,'an animist knows a spell attack');
+ const jinxed=caster2.state.map(c=>c.id===caster2.caster.id?{...c,conditions:[...c.conditions,curse]}:{...c,ac:19});
+ let n=0;const dice=[20,2],shot=executeCompiledEffectSpell(initialCombatantSnapshot(jinxed),compiledEffectSpellRequest('shot',{actorId:caster2.caster.id,optionKey:spell.key,rank:spell.defaultRank??spell.spell.rank,actionCost:spell.spell.actions as 2},caster2.foe.id),0,caster2.g,{next:()=>((dice[n++]??10)-.5)/20});
+ assert.equal(shot.status,'completed',JSON.stringify(shot).slice(0,500));
+ const after=shot.snapshot.state as Combatant[];
+ assert.ok(who(after,caster2.caster.id).currentHp<caster2.caster.currentHp,'the failed spell attack hurts its caster');
+ assert.equal(who(after,caster2.foe.id).currentHp,200);assert.equal(attackMisfortune(who(after,caster2.caster.id)),undefined);
+}
+
 console.log('Animist through level 4: practices, class feats and vessel spells played');
