@@ -156,12 +156,12 @@ export function checkSpellheartEntry(entry:CompiledEntry|undefined,doc:SourceDoc
      }
     }
    }else{
-    const amount=Number(/resistance (\d+) to/.exec(text)?.[1]??0),undead=/from undead creatures/.test(text),ghost=/except «?ghost touch/i.test(text);
-    must(amount>0&&(undead||ghost),'the armor text states nothing to check');
-    for(const type of types)for(const traits of [[],['undead'],['incorporeal']])for(const ghostTouch of [false,true]){
-     const physical=['bludgeoning','piercing','slashing','bleed','precision'].includes(type),want=undead?traits.includes('undead')?amount:0:physical&&!ghostTouch&&!traits.includes('incorporeal')?amount:0;
-     const hit=(c:Combatant)=>taken(c,type,foe(traits),{damageSource:{magical:true,ghostTouch,materials:[]}}),got=hit(actor)-hit(after);
-     must(got===want,'after a spell it resists '+got+' '+type+' from '+(traits.join()||'a plain foe')+(ghostTouch?' with ghost touch':'')+', published '+want);
+    const amount=Number(/resistance (\d+) to/.exec(text)?.[1]??0),undead=/from undead creatures/.test(text),ghost=/except «?ghost touch/i.test(text),adamantine=/except adamantine/i.test(text),given=/double the resistance for a non-cantrip spell/i.test(text)&&!option.spell.isCantrip?amount*2:amount;
+    must(amount>0&&(undead||ghost||adamantine),'the armor text states nothing to check');
+    for(const type of types)for(const traits of [[],['undead'],['incorporeal']])for(const ghostTouch of [false,true])for(const materials of adamantine?[[],['adamantine']]:[[]]){
+     const physical=['bludgeoning','piercing','slashing','bleed','precision'].includes(type),want=undead?traits.includes('undead')?given:0:physical&&(adamantine?!materials.length:!ghostTouch&&!traits.includes('incorporeal'))?given:0;
+     const hit=(c:Combatant)=>taken(c,type,foe(traits),{damageSource:{magical:true,ghostTouch,materials}}),got=hit(actor)-hit(after);
+     must(got===want,'after a spell it resists '+got+' '+type+' from '+(traits.join()||'a plain foe')+(ghostTouch?' with ghost touch':'')+(materials.length?' with adamantine':'')+', published '+want);
     }
    }
   }

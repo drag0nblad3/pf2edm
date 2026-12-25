@@ -212,7 +212,10 @@ for(const [measure,expected] of [['prior-damage',23],['prior-hp-lost',22]] as co
  if(result.status!=='completed')throw Error('Missing value receipt');
  assert.equal(dice,1);assert.equal(result.snapshot.state[0].currentHp,expected);
  assert.equal(result.snapshot.state[1].currentHp,28);
- assert.deepEqual(result.receipt.events.find(e=>e.type==='effect.outcome'&&e.data.effectId===drain.definition.effects[0].id)?.data.values,{damage:3,'hp-lost':2,'capped-damage':3});
+ const {damage:whole,'hp-lost':lost,'capped-damage':capped,...byType}=result.receipt.events.find(e=>e.type==='effect.outcome'&&e.data.effectId===drain.definition.effects[0].id)!.data.values as Record<string,number>;
+ assert.deepEqual([whole,lost,capped],[3,2,3]);
+ // The same amount again under its own type, and nothing under any other.
+ assert.deepEqual(Object.entries(byType).filter(([,n])=>n),[['damage-fire',3]]);
  assert.equal(mixedResolver.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
  assert.equal(mixedRegistry.bind({...candidate,steps:drainSteps},{...drainReview,targetFanout:'independent',targetOrder:'effect-major',action:{...drainReview.action,target:{kind:'multi',min:1,max:2}}},mixedAuthority).ok,false);
 }

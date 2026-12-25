@@ -39,8 +39,8 @@ export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string
    if(!Number.isFinite(range)||range<=0)return fail('Invalid area range');
    const area=resolveSpellArea(spell,caster,choice.aim,range,encounter,tileMap);
    if(!area)return fail('Invalid area geometry');
-   const {enemiesOnly,groundedOnly,livingOnly,drawsIn}=primitiveAreaLimits(spell);
-   const candidates=spellAreaTargets(area,state,caster.id).filter(t=>(!enemiesOnly||(t.side==='enemy')!==(caster.side==='enemy'))&&(!groundedOnly||!isAirborne(t))&&(!livingOnly||isLiving(t)));
+   const {enemiesOnly,groundedOnly,livingOnly,drawsIn,sparesTrait}=primitiveAreaLimits(spell);
+   const candidates=spellAreaTargets(area,state,caster.id).filter(t=>(!enemiesOnly||(t.side==='enemy')!==(caster.side==='enemy'))&&(!groundedOnly||!isAirborne(t))&&(!livingOnly||isLiving(t))&&(!sparesTrait||!t.traits?.some(k=>k.toLowerCase()===sparesTrait)));
    if((choice.selectedIds!==undefined)!==(selection!==undefined))return fail('Area subset requires reviewed selection authority and explicit IDs');
    const selected=selectRecipientGroup(candidates,choice.selectedIds??candidates.map(t=>t.id),selection??{min:0,max:128});
    if(!selected.ok)return fail(selected.reason);

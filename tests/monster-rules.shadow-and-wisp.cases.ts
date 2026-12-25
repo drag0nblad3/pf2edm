@@ -190,7 +190,8 @@ assert.deepEqual(combatLightsForState([otherLight,...glowLights],[]),[otherLight
 export const shock=flyingWisp.weapons.find(w=>w.id==='2rAKighB6Ywhk5s3')!;
 assert.ok(isReviewedWispShock(flyingWisp,shock));
 assert.deepEqual(strikeDamageSource(flyingWisp,shock),{magical:true,ghostTouch:false,materials:[]});
-assert.equal(strikeDamageSource(flyingWisp,shock,{mixed:true}),undefined);
+// Damage mixed in from elsewhere may not be magical, but nothing about the wisp is of a special material.
+assert.deepEqual(strikeDamageSource(flyingWisp,shock,{mixed:true}),{materials:[]});
 assert.equal(isReviewedWispShock({...flyingWisp,monsterSaveRoot:undefined},shock),false);
 assert.equal(isReviewedWispShock(flyingWisp,{...shock,id:'foreign'}),false);
 assert.equal(isReviewedWispShock({...flyingWisp,weapons:[shock,shock]},shock),false);

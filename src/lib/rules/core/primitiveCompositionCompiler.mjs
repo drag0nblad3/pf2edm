@@ -76,8 +76,10 @@ const leafContracts={
   if(d!==null&&(!exact(d,['value','unit'])||!integer(rounds)||rounds<1||rounds>4800))return fail();
   const base={scope:'target',operation:'vitality.temporary-hp',requires:['temporary-hp-policy','duration-policy','owning-application']};
   if(exact(i,['recipient','formula','duration'])&&['origin','recipient'].includes(i.recipient)&&formula(i.formula))return {...base,data:{recipient:i.recipient,rounds,formula:i.formula}};
-  if(!exact(i,['recipient','valueBinding','duration'],['multiplier'])||i.recipient!=='origin'||!['prior-damage','prior-hp-lost','prior-capped-damage','prior-total-hp-lost'].includes(i.valueBinding)||i.multiplier!==undefined&&i.multiplier!==.5)return fail();
-  return {...base,data:{recipient:i.recipient,rounds,valueOutput:i.valueBinding==='prior-damage'?'damage':i.valueBinding==='prior-capped-damage'?'capped-damage':i.valueBinding==='prior-total-hp-lost'?'total-hp-lost':'hp-lost',...(i.multiplier?{multiplier:i.multiplier}:{})},requires:['prior-native-amount',...base.requires],input:{kind:'damage-amount',explicit:true}};
+  // Dice for the caster, once for each living creature the action reaches.
+  if(i.per==='living-target'&&exact(i,['recipient','formula','per','duration'])&&i.recipient==='origin'&&formula(i.formula))return {...base,scope:'action',data:{recipient:'origin',rounds,formula:i.formula,per:i.per}};
+  if(!exact(i,['recipient','valueBinding','duration'],['multiplier','damageType'])||i.damageType!==undefined&&(i.valueBinding!=='prior-damage'||!damageTypes.includes(i.damageType))||i.recipient!=='origin'||!['prior-damage','prior-hp-lost','prior-capped-damage','prior-total-hp-lost'].includes(i.valueBinding)||i.multiplier!==undefined&&i.multiplier!==.5)return fail();
+  return {...base,data:{recipient:i.recipient,rounds,valueOutput:i.valueBinding==='prior-damage'?'damage'+(i.damageType?'-'+i.damageType:''):i.valueBinding==='prior-capped-damage'?'capped-damage':i.valueBinding==='prior-total-hp-lost'?'total-hp-lost':'hp-lost',...(i.multiplier?{multiplier:i.multiplier}:{})},requires:['prior-native-amount',...base.requires],input:{kind:'damage-amount',explicit:true}};
  },
  'composition.immunity-window':i=>{
   if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||

@@ -3647,6 +3647,46 @@
     "If your deity doesn't have a known sacred animal, work with the GM to find a thematic one.",
     "After their attacks, the animals return to your deity's plane."
    ]
+  },
+  "spells:07xYlmGX32XtHGEt": {
+   "flavor": [
+    "A ghostly iron maiden snaps shut on the target and drains its vitality for your gain.",
+    "The target is briefly trapped within the vampiric maiden."
+   ]
+  },
+  "spells:v2KE1ueuO5EjvF78": {
+   "unplayed": [
+    "Once per round, if the target uses or is affected by an effect with the fire trait, it can attempt to Escape as a free action or immediately roll a flat check to end the persistent cold damage (this counts as having an appropriate type of help, reducing the DC of the flat check to 10)."
+   ]
+  },
+  "spells:XyVGPPhXO6ThXqAN": {
+   "flavor": [
+    "You force sorrow upon your target, and their eyes well with water, impairing their vision and making them weep uncontrollably."
+   ],
+   "unplayed": [
+    "and one ongoing emotion effect on them of your choice that has a lower counteract rank than this spell is suppressed",
+    "and the target can't speak for as long as they are stupefied"
+   ]
+  },
+  "spells:FSu6ZKxr3xdS75wq": {
+   "flavor": [
+    "You channel the might of dragons into your voice, letting out a roar that engenders respect in dragonkind but that instills fear in most other creatures."
+   ],
+   "unplayed": [
+    "The impressive roar grants you a +2 circumstance bonus to Diplomacy checks for 10 minutes against dragons that were in the area at the time of casting.",
+    "Roar of the dragon affects non-dragon creatures with deep ties to dragonkind (such as a barbarian with the draconic instinct, a sorcerer with the draconic bloodline, or a member of a culture that reveres dragons) as if they had the dragon trait.",
+    "The GM decides if a creature is aligned enough with dragonkind to be affected in this way."
+   ]
+  },
+  "spells:3qz32XdiugYhsr32": {
+   "unplayed": [
+    "A creature in this form is affected by the shatter spell as though the creature were an unattended object."
+   ]
+  },
+  "spells:2BV2yYPfVJ5zirZt": {
+   "flavor": [
+    "The target's skin hardens like the stone of a mountain face."
+   ]
   }
  }
 }

@@ -62,6 +62,8 @@ const FORCE_BARRAGE='spells:gKKqvLohtrSJj3BM';
 import {settleDamageTriggeredHealing} from './damageTriggeredHealing';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import type {CombatDamageInput} from './combatDamageInput';
+import {wearsAway} from '../../compendium/compiledSpells';
+import {shortenCompiledEffect} from '../effects/compiledEffects';
 export type {CombatDamageInput} from './combatDamageInput';
 /** Supplied by the trusted action owner, never by a user damage request. */
 export interface RegenerationDamageAuthority {
@@ -99,10 +101,22 @@ export function definiteSettledDamageTypes(packets:readonly DamagePacket[],physi
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
  return settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer);
 }
+/** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */
+function wearAway(c:Combatant,{rawDamage,damageType,extra}:CombatDamageInput,{damage,mitigation}:DamageTransition):Combatant{
+ const attacked=!extra?.alchemicalSplash&&(extra?.strike===true||!!extra?.damageSource?.directEffectTraits?.includes('attack')),struck=(extra?.packets??[{amount:rawDamage,type:damageType}]).filter(p=>p.amount>0).map(p=>canonicalDamageType(p.type)),taken=damage>0?(mitigation?.mitigatedPackets??[]).filter(p=>p.amount>0).map(p=>canonicalDamageType(p.type)):[];
+ let state=c.compiledEffects;
+ for(const g of state?.groups??[]){
+  const wears=wearsAway(g.sourceId);if(!wears)continue;
+  const by=wears.on==='hit'?attacked?struck.filter(t=>wears.damageTypes.includes(t)):[]:taken.filter(t=>state!.damageDefenses?.some(d=>d.groupId===g.id&&d.member.defense!=='immunity'&&d.member.damageType===t));
+  if(by.length)state=shortenCompiledEffect(state!,g.id,wears.seconds);
+ }
+ return state===c.compiledEffects?c:{...c,compiledEffects:state!.groups.length?state:undefined};
+}
 /** Every damaged creature, transfers included, starts an oil that was waiting. */
 function settleDamage(...args:Parameters<typeof settleDamagePacket>):DamageTransition{
  const settled=answerWeakness(args[0],args[1],markSplit(args[0],args[1],settleDamagePacket(...args))),id=args[1].targetId;
- const spent=settled.wardSpent,result=spent?{...settled,state:settled.state.map(c=>c.id===id?{...c,conditions:endCoatingWard(c.conditions)}:c)}:settled;
+ const spent=settled.wardSpent,struck=settled.state.find(c=>c.id===id),worn=struck&&wearAway(struck,args[1],settled);
+ const result=spent||worn!==struck?{...settled,state:settled.state.map(c=>c!==struck?c:spent?{...worn!,conditions:endCoatingWard(worn!.conditions)}:worn!)}:settled;
  return result.damage>0?{...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(c,args[2]):c)}:result;
 }
 // A transferred amount already includes the original recipient's defenses.

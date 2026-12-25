@@ -129,10 +129,20 @@ function weaponDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<C
  if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined&&!sanctification&&!metal)return;
  return {...metalSource,...(sanctification?{sanctification}:{}),...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
 }
+const SPECIAL_MATERIAL=/\b(?:adamantine|orichalcum|cold[ -]iron|silver|dawnsilver|djezet|peachwood|siccatite|abysium|inubrix|noqual|skymetal|precious metals?|different metals?)\b/i;
+/** A stat block says so when a Strike is of a special material: in the Strike's
+ * traits or name, or in what the creature is or can do. One that names none has
+ * ordinary weapons; one that names one elsewhere leaves the Strike unknown. */
+function publishedStrikeMaterials(attacker:Parameters<typeof weaponDamageSource>[0]&Partial<Pick<Combatant,'name'>>,weapon:WeaponAttack):readonly string[]|undefined{
+ if(attacker.side!=='enemy'||!attacker.sourceEnemyId||!attacker.abilities||weapon.damageSourceInventory)return;
+ const own=weapon.traits.map(runeKey).filter(t=>materials.has(t));
+ const said=[weapon.name,attacker.name??'',...attacker.abilities.flatMap(a=>[a.name,a.description]),...attacker.conditions.map(c=>c.name)].some(t=>SPECIAL_MATERIAL.test(t));
+ return said&&!own.length?undefined:own;
+}
 /** The weapon's own source facts plus what the attacker's feats make of its
  * Strikes. Feats only add facts; they never close an unknown inventory. */
 export function strikeDamageSource(...args:Parameters<typeof weaponDamageSource>):DamageSourceContext|undefined{
- const [attacker,weapon,options]=args,base=weaponDamageSource(...args);
+ const [attacker,weapon,options]=args,known=weaponDamageSource(...args),made=known?.materials?undefined:publishedStrikeMaterials(attacker,weapon),base=made?{...known,materials:[...made]}:known;
  if(attacker.side!=='pc'||options?.mixed||!attacker.feats||!attacker.id)return base;
  const facts=ownedStrikeFacts({...attacker,id:attacker.id},weapon,options?.targetTraits);
  if(!facts.magical&&!facts.ghostTouch&&!facts.sanctification&&!facts.materials.length)return base;

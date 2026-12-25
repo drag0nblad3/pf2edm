@@ -583,6 +583,15 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   reword('movement to the center',/moves 15 feet toward/,'moves 10 feet toward');
   if(base.area?.type==='cylinder')caught('height',s=>{s.range.value=s.range.value.replace(/\d+(?=-foot tall)/,(n:string)=>String(Number(n)-10));});
   reword('push',/pushed 5 feet/,'pushed 10 feet');
+  reword('what the caster gains',/equal to the void damage/,'equal to the piercing damage');
+  reword('what each one gives',/gain 1d4 temporary/,'gain 2d4 temporary');
+  reword('whom it feeds on',/for every living creature/,'for every creature');
+  reword('how long it feeds the caster',/(temporary Hit Points (?:after|last for) )1 minute/,'$12 rounds');
+  reword('getting free',/until it uses an Interact action to extricate itself/,'until it Escapes');
+  reword('clearing their eyes',/ until they Interact to clear their vision/,'');
+  reword('Escape',/, but it can attempt to @UUID\[[^\]]*Escape\] with an Escape DC equal to your spell DC/,'');
+  reword('whom it spares',/ other than dragons/,' other than giants');
+  reword('off-guard while held',/ for as long as it's immobilized/,' for 1 round');
   reword('targets',/up to (?:five|10) creatures/,'up to 3 creatures');
   reword('recipients',/\b(?:all enemies|[Ee]nemies|[Ee]ach enemy) in the area/g,'creatures in the area');
  }

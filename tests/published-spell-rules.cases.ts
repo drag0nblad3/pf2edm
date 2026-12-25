@@ -117,6 +117,9 @@ export function timedSpellCases(runtime:readonly CompiledEntry[],docs:readonly S
   assert.ok(run(edited(s=>{s.duration.value='7 hours';})),spell.name+' duration');
   assert.ok(run(edited(s=>{s.time.value=String(3-(Number.parseInt(s.time.value)||0));})),spell.name+' cost');
   if(/unarmored proficiency/.test(spell.system.description.value))assert.ok(run(edited(s=>{s.description.value=s.description.value.replace('unarmored proficiency','armor proficiency');})),spell.name+' proficiency');
+  // What takes time off it, and how much.
+  for(const [from,to] of [[/duration(?: decreases)? by 1 minute/,'duration by 2 minutes'],[/ by a bludgeoning,/,' by a cold,'],[/Concealed\], has/,'Hidden], has'],[/, and can't bleed/,'']] as const)if(from.test(spell.system.description.value))
+   assert.ok(run(edited(s=>{s.description.value=s.description.value.replace(from,to);})),spell.name+' '+from);
   // A spell the engine plays itself is held to its effect only where the effect prints numbers.
   const review=(overrides.entries as EntryOverrides)[e.sourceId];
   if(review?.native&&!(review.printed&&linked))continue;
