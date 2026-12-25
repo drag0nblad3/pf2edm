@@ -39,6 +39,7 @@ import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliati
 import {getStrikeVisibilityState} from '../combat/visibility';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {draftAssist} from '../combat/mountSupport';
+import {settleCriticalWard} from './criticalWard';
 import {extraStrikeReactionEligible,strikeReactionDebit} from './extraReactions';
 import {submergedWaterFootprint,aquaticNonFireComponents} from '../combat/waterMovement';
 import {classFeatMovementReactionDefense,certainStratagemDice} from '../combat/classFeatPassives';
@@ -532,12 +533,13 @@ export function resolvePilotStrike(
 }
 
 /** Reuse scoped contributions when re-evaluating AC or a roll. */
-export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'|'criticalOn19'>){
+export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'|'criticalOn19'>,softened=false){
  const total=plan.natural+plan.bonus;
  const rawDegree=evaluateCheckDegree(plan.natural,total,plan.ac);
  const adjusted=applyDegreeAdjustments(rawDegree,plan.degreeAdjustments);
  const sharp=plan.criticalOn19&&plan.natural===19&&adjusted.degree==='success';
- return {nat:plan.natural,total,rawDegree,...adjusted,...(sharp?{degree:'criticalSuccess' as const}:{})};
+ const degree=sharp?'criticalSuccess' as const:adjusted.degree;
+ return {nat:plan.natural,total,rawDegree,...adjusted,degree:softened&&degree==='criticalSuccess'?'success' as const:degree};
 }
 
 /** Reuse pre-consumption inputs across outcome windows. */
@@ -556,7 +558,9 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
    working=applyStrikeChange(working,change,undefined,undefined,geometry);changes.push(change);
  };
- const check=settlePendingStrikeRoll(plan);
+ const ward=settlePendingStrikeRoll(plan).degree==='criticalSuccess'?settleCriticalWard(working,instance,targetId,roll):undefined;
+ if(ward){working=applyStrikeChange(working,ward.spend,undefined,undefined,geometry);changes.push(ward.spend);events.push(ward.event);}
+ const check=settlePendingStrikeRoll(plan,ward?.softened);
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  const splash=strikeSplashProjection(state,attacker,target,weapon,check.degree,geometry);

@@ -165,6 +165,11 @@ export function readPounce(text:string,strikes:readonly {name:string;average:num
  const own=strikes.filter(s=>!said?.[1]||s.name.toLowerCase()===said[1].trim()),best=[...own].sort((a,b)=>b.average-a.average)[0];
  return said&&best&&strikes.filter(s=>s.name===best.name).length===1?{weapon:best.name,any:true,unplayed:[said[2]]}:undefined;
 }
+/** "Trigger The dragon is critically hit with a weapon or unarmed attack": a flat check that softens the blow. */
+export function readCriticalWard(text:string):{dc:number}|undefined{
+ const said=/^Trigger The ([\w -]+) is critically hit with a weapon or unarmed attack[;.]? Effect (?:[^.@\d]+\. )?The \1 attempts a @Check\[flat\|dc:(\d+)\]\. On a success, the triggering attack becomes a normal hit\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{dc:Number(said[2])}:undefined;
+}
 /** "A chimera gains 2 extra reactions each round that it can use only to make Reactive Strikes. It must use a different head for each reaction …" */
 export function readExtraReactions(text:string,strikes:readonly string[]):{count:number;heads:string[];unplayed:string[]}|undefined{
  const said=/^An? [\w -]+ gains (an|\d) extra reactions? each round that it can use only to make (?:a )?Reactive Strikes?\. It must use a different head for each (?:reaction|one it attempts), and it can['’]t (?:use more than one on|make more than one Reactive Strike for) the same triggering action\.( If it loses one of its heads, it also loses one of these extra reactions\.)?$/.exec(text.replace(/\s+/g,' ').trim());
