@@ -1,3 +1,4 @@
+import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
 import { CREATURE_COMFORTS, answerConditionResponse } from './conditionResponses';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
@@ -567,7 +568,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     run(r) {
       const target = targetOf(r);
       need(ownsNonCoreMartialFeat(r.actor, 'oilFire'), 'Oil Fire is not acquired');
-      const held = (k: { name: string; sourceId?: string }) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id;
+      const held = (k: Pick<ConditionInstance,'name'|'sourceId'|'escapeBound'>) => heldBy(k,r.actor.id);
       need(target.side !== r.actor.side && target.conditions.some(held), 'You must have the foe Grabbed');
       const dc = r.actor.classDC ?? 0;
       need(dc > 0, 'No class DC');
@@ -1123,7 +1124,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     run(r) {
       const target = targetOf(r);
       owned(r);
-      const held = target.conditions.some((c) => (c.name === 'Grabbed' || c.name === 'Restrained') && c.sourceId === r.actor.id);
+      const held = target.conditions.some((c) => heldBy(c,r.actor.id));
       need(held, `${target.name} must be Grabbed or Restrained by you`);
       const [tx, ty] = (r.mode ?? '').split(',').map(Number);
       need(Number.isSafeInteger(tx) && Number.isSafeInteger(ty), 'Choose where to throw the creature');
@@ -1145,7 +1146,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const dc = 10 + getEffectiveSave(target, 'fortitude');
       const degree = evaluateCheckDegree(natural, total, dc);
       let next = patch(r.state, r.actor.id, (c) => ({ ...c, attacksThisTurn: (c.attacksThisTurn ?? 0) + 1 }));
-      const release = (c: Combatant) => settleCombatConditionList(c, c.conditions.filter((k) => !((k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id)));
+      const release = (c: Combatant) => settleCombatConditionList(c, c.conditions.filter((k) => !(heldBy(k,r.actor.id))));
       if (degree === 'criticalSuccess' || degree === 'success') {
         const dice = Math.floor(distFt / 10);
         const strMod = Math.max(0, r.actor.playerAttributes?.str ?? 0);
@@ -1315,7 +1316,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
 function grappleHoldRider(r: Run, condition: 'Enfeebled' | 'Clumsy', kind: string): Combatant[] {
   const target = targetOf(r);
   owned(r);
-  const held = (k: { name: string; sourceId?: string }) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id;
+  const held = (k: Pick<ConditionInstance,'name'|'sourceId'|'escapeBound'>) => heldBy(k,r.actor.id);
   need(target.side !== r.actor.side && target.conditions.some(held), `${target.name} must be Grabbed or Restrained by you`);
   const map = -5 * Math.min(2, r.actor.attacksThisTurn ?? 0);
   const extraMods = map ? [{ source: 'map', type: 'untyped' as const, value: map }] : [];

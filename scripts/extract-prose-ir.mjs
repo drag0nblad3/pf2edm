@@ -13,7 +13,7 @@
 // tests/save-activity-entries.test.ts proves every played entry passes them.
 export const SAVE_TRAITS=new Set(['auditory','visual','mental','fear','concentrate','manipulate','incapacitation','magical','arcane','divine','occult','primal','emotion','fire','cold','electricity','acid','sonic','poison','air','water','earth','wood','metal','light','darkness','force','spirit','vitality','void','mindshift','psyche','psychic','nonlethal','holy','unholy']);
 export const DAMAGE_TYPES=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
-const CONDITIONS=new Map([['drained','Drained'],['doomed','Doomed'],['frightened','Frightened'],['slowed','Slowed'],['stunned','Stunned'],['clumsy','Clumsy'],['enfeebled','Enfeebled'],['sickened','Sickened'],['stupefied','Stupefied'],['dazzled','Dazzled'],['blinded','Blinded'],['deafened','Deafened'],['fatigued','Fatigued'],['fleeing','Fleeing'],['prone','Prone'],['off-guard','Off-Guard'],['immobilized','Immobilized'],['confused','Confused'],['paralyzed','Paralyzed']]);
+const CONDITIONS=new Map([['drained','Drained'],['doomed','Doomed'],['frightened','Frightened'],['slowed','Slowed'],['stunned','Stunned'],['clumsy','Clumsy'],['enfeebled','Enfeebled'],['sickened','Sickened'],['stupefied','Stupefied'],['dazzled','Dazzled'],['blinded','Blinded'],['deafened','Deafened'],['fatigued','Fatigued'],['fleeing','Fleeing'],['prone','Prone'],['off-guard','Off-Guard'],['immobilized','Immobilized'],['grabbed','Grabbed'],['restrained','Restrained'],['confused','Confused'],['paralyzed','Paralyzed']]);
 const VALUED=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied']);
 // Conditions that end or recover by their own core rule; any other condition
 // needs a stated duration, or the item stays manual.
@@ -147,10 +147,11 @@ function timedConditions(text,table){
 /** Take "pushed 10 feet (or 20 feet on a critical failure)" out of a list of
  * results. The rest is an ordinary list of conditions, possibly empty. */
 function takeMovement(text){
- const found=[...text.matchAll(/(?:^|(?: and|,) )(pushed|pulled)(?: back)? (\d+) feet(?: (?:directly )?(?:away from|toward) (?:it|them|you|the [\w '’-]+?))?(?: \((?:or )?(\d+) feet on a critical(?:ly)? fail(?:ure|ed save)\))?(?=$| and |,)/g)];
+ const found=[...text.matchAll(/(?:^|(?: and|,) )(pushed|pulled|drawn)(?: back)? (\d+) feet(?: (?:directly )?(?:away from|toward) (?:it|them|you|the [\w '’-]+?))?(?: \((?:or )?(\d+) feet on a critical(?:ly)? fail(?:ure|ed save)\))?(?=$| and |,)/g)];
  if(!found.length)return {text};
  if(found.length>1)return;
- const [all,verb,feet,more]=found[0],move=n=>({direction:verb==='pushed'?'away':'toward',feet:Number(n)});
+ const [all,verb,feet,more]=found[0],move=n=>({direction:verb==='pushed'?'away':'toward',feet:Number(n),...(verb==='drawn'?{center:true}:{})});
+ if((verb==='drawn')!==/ toward the center(?= and |,|$)/.test(all))return;
  if([feet,more??feet].some(n=>Number(n)<5||Number(n)>60||Number(n)%5))return;
  return {text:text.replace(all,'').replace(/^ and (?:knocked )?/,''),failure:move(feet),criticalFailure:move(more??feet)};
 }
@@ -314,8 +315,9 @@ const glyph=/^([123]) ⟦D(\d+)⟧(?: damage)?$/;
 /** Read one Foundry creature action item. Returns {mechanics} or {reason}.
  * `root` is the creature, for texts that spare its own kind; `flavor` lists
  * whole sentences reviewed as no rule (ir-overrides.json).
- * @param {readonly string[]} [flavor] */
-export function readSaveActivity(item,root,flavor=[]){
+ * With `elsewhere`, the caller holds results of its own, so none may be left here.
+ * @param {readonly string[]} [flavor] @param {boolean} [elsewhere] */
+export function readSaveActivity(item,root,flavor=[],elsewhere=false){
  const sys=item.system??{};
  if(item.type!=='action'||sys.actionType?.value!=='action'||![1,2,3].includes(sys.actions?.value))return {reason:'not-an-activity'};
  if(Array.isArray(sys.rules)&&sys.rules.length)return {reason:'has-rule-elements'};
@@ -582,7 +584,7 @@ export function readSaveActivity(item,root,flavor=[]){
    if(lingering&&persistent.length)result.persistent=scaled(lingering);
    table4[k]=result;
   }
-  if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
+  if(!elsewhere&&DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
  }
  if(limits.drowns){
   if(check.save!=='fortitude'||table4.failure.conditions.length||table4.criticalFailure.conditions.length)return {reason:'unread-degree'};

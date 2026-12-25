@@ -26,6 +26,7 @@ import {readSpellSave} from './entry-spell-save';
 import {readSpellAffliction} from './entry-spell-affliction';
 import {spellCasts} from './entry-spell-casts';
 import {readSpellArea,readSpellGround} from './entry-spell-area';
+import {spellChoices} from './entry-spell-choices';
 import {readSpellAura} from './entry-spell-aura';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
 import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
@@ -642,7 +643,16 @@ function countedSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[stri
  return {...each[0].entry!,unresolvedClauses:[...new Set([...each.flatMap(({entry})=>entry!.unresolvedClauses),...read.unplayed.map(c=>notPlayed+c)])],
   actions:each.map(({actions,entry})=>{const {id,costs,effects:done,...action}=entry!.actions[0];return {...action,id:id+':'+actions,costs:costs.map(c=>({...c,id:c.id+':'+actions})),effects:done.map(e=>({...e,id:e.id+':'+actions}))};})};
 }
-const saveSpell=(...[d,...rest]:Parameters<typeof onceSpell>)=>countedSpell(d,...rest)??onceSpell(d,...rest);
+/** A spell whose caster chooses what it does: one action of the entry for each choice. */
+function chosenSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+ const read=spellChoices(d,effects);
+ if(!read||'refused' in read)return;
+ const each=read.map(c=>({choice:c.choice,entry:onceSpell(c.spell as SourceDoc,source,override,excludedClauses,c.effects as SourceDoc[])})),kind=each[0].entry?.actions[0].effects[0].type;
+ if(!['spell.save','spell.area'].includes(kind??'')||each.some(({entry})=>entry?.actions[0].effects[0].type!==kind))return;
+ return {...each[0].entry!,unresolvedClauses:[...new Set(each.flatMap(({entry})=>entry!.unresolvedClauses))],
+  actions:each.map(({choice,entry})=>{const {id,costs,effects:done,...action}=entry!.actions[0];return {...action,id:id+':'+choice.key,costs:costs.map(c=>({...c,id:c.id+':'+choice.key})),effects:done.map(e=>({...e,id:e.id+':'+choice.key,data:{...e.data,choice:{...choice}}}))};})};
+}
+const saveSpell=(...[d,...rest]:Parameters<typeof onceSpell>)=>countedSpell(d,...rest)??chosenSpell(d,...rest)??onceSpell(d,...rest);
 /** A spell that is one save against its target or area, asked again of who meets an area that stays, or an area that stays without one. */
 function onceSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
  const {system}=d,reviewed=override?.unplayed??[],afflicts=readSpellAffliction(d);

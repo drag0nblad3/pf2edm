@@ -1,3 +1,4 @@
+import {heldBy} from './conditionDependencies';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -123,7 +124,7 @@ export function maulerDamageModifiers(actor:Combatant,target:Combatant):NumericM
  if(!row||!owns(actor,actor.monsterSaveRoot!.parentId)||actor.defeated||actor.currentHp<=0||actor.id===target.id||target.defeated||target.currentHp<=0)return [];
  const abilities=actor.abilities?.filter(a=>a.name==='Mauler'||a.ruleSlug==='mauler')??[];
  if(abilities.length!==1||abilities[0].name!=='Mauler'||abilities[0].type!=='passive'||abilities[0].actions!=='free'||abilities[0].traits?.length!==0||abilities[0].description!==prefix+row.text)return [];
- if(!target.conditions.some(c=>c.name==='Grabbed'&&c.sourceId===actor.id))return [];
+ if(!target.conditions.some(c=>c.name==='Grabbed'&&heldBy(c,actor.id)))return [];
  return [{source:row.id+'/rule:'+row.ruleIndex,type:'circumstance',value:row.value}];
 }
 

@@ -38,8 +38,8 @@ import { buildCombatantInspect } from './InspectOverlay';
 import { CombatAvatarThumb } from './CombatBoardTokens';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 /** Two casts of one spell on the same creature are told apart by number. */
-const occurrenceLabel=(choice:{name:string;targetName:string},all:readonly {name:string;targetName:string}[])=>{
- const same=all.filter(o=>o.name===choice.name&&o.targetName===choice.targetName);
+const occurrenceLabel=(choice:{label:string;targetName:string},all:readonly {label:string;targetName:string}[])=>{
+ const same=all.filter(o=>o.label===choice.label&&o.targetName===choice.targetName);
  return same.length>1?' · '+(same.indexOf(choice)+1):'';
 };
 export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewContext}) {
@@ -155,14 +155,14 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       if(!planNativeEffectLifecycle(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId,'dismiss'))return;
                       setCombatants(prev=>planNativeEffectLifecycle(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId,'dismiss')??prev);
-                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Dismiss '+choice.name,detail:'The selected effect ends.'});
-                    }}>Dismiss {choice.name} · {choice.targetName} (1◆)</button>)}
+                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Dismiss '+choice.label,detail:'The selected effect ends.'});
+                    }}>Dismiss {choice.label} · {choice.targetName} (1◆)</button>)}
                     {sustainConditionChoices(combatants,activeCombatant.id).map((choice,_,all)=><React.Fragment key={choice.key}><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       if(!planSustainCondition(combatants,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId))return;
                       setCombatants(prev=>{const next=planSustainCondition(prev,activeCombatant.id,turnOwner.id,choice.targetId,choice.name,choice.applicationId);return next?(choice.patronTrigger?openWitchPatronTrigger(next,activeCombatant.id,round):next):prev;});
-                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+choice.name,detail:choice.targetName+' remains affected.'});
-                    }}>Sustain {choice.name} · {choice.targetName}{occurrenceLabel(choice,all)} (1◆)</button>
+                      pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+choice.label,detail:choice.targetName+' remains affected.'});
+                    }}>Sustain {choice.label} · {choice.targetName}{occurrenceLabel(choice,all)} (1◆)</button>
                     {choice.spell&&activeCombatant.focusSpells?.some(s=>s.name.toLowerCase()==='cackle')&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!!activeCombatant.hexCastThisTurn||(activeCombatant.focusPointsCurrent??0)<1} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       const natural=rollD20();const result=planFreeWitchHex(combatants,activeCombatant.id,turnOwner.id,'cackle',choice.targetId,choice.name,natural,choice.applicationId);if(!result)return;
