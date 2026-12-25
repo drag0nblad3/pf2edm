@@ -97,7 +97,7 @@ export interface Combatant {
   eidolonFeatureSourceId?: string;
   dragonBreathChoice?: import('../../lib/rules/integration/eidolonBreathChoice').DragonBreathChoice;
   skills: Partial<Record<SkillKey, number>>;
-  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
+  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank; fromApparition?: true }>;
   weapons: WeaponAttack[];
   shield?: ShieldProfile;
   spellcasters?: SpellcasterProfile[];

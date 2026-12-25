@@ -26,6 +26,14 @@ import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {withSpellshape} from '../src/lib/rules/integration/compiledSpellRequests';
 import type {SpellshapeChoice} from '../src/lib/rules/integration/spellshapes';
+import {dedicatedLore} from '../src/lib/animistPractices';
+import {expandedEmanation,expandingApparition} from '../src/lib/rules/integration/spellshapes';
+import {auraSummary,executeReviewedPaidAuraCast} from '../src/lib/rules/integration/reviewedAuraCast';
+import {paidAuraReview} from '../src/lib/rules/integration/compiledSpellAuras';
+import {reviewedAuraRadius} from '../src/lib/rules/integration/reviewedAuraMembership';
+import {settleReviewedAuraBoundary} from '../src/lib/rules/integration/reviewedAuraBoundary';
+import {restoredBoardPaidAuras} from '../src/lib/rules/integration/boardPaidAuraCheckpoint';
+import type {ReviewedAuraEncounter} from '../src/lib/rules/integration/reviewedAuraTransactions';
 import type {CharacterSheet,CombatEncounterData,Combatant,ImportedFeat} from '../src/types/pf2e';
 
 // Animist practices, feats and vessel spells, played from builder sheets.
@@ -259,6 +267,41 @@ const move=(b:Board,state:Combatant[],mode:'stride'|'step'|'leap',x:number,y:num
  for(const [primary,name] of [['Witness to Ancient Battles','Embodiment of Battle'],['Crafter in the Vault','Traveling Workshop']] as const){
   const b=vessel(primary),state=cast(b,b.state,name,b.caster.id,1);assert.ok(state,name);assert.ok(sustain(b,fresh(b,roundOn(b,state!))),name+' goes on');
  }
+}
+
+// Spiritual Expansion Spell: the primary apparition holds a lasting emanation wider, and keeps its vessel spell and Lores while it does.
+{
+ const b=setup('Seer',{feats:['Spiritual Expansion Spell','Circle of Spirits'],primary:'Custodian of Groves and Gardens'}),primary=b.caster.animistApparitions![0];
+ const bless=resolveSpellEntry('Bless',1,'divine',4)!;
+ const caster:Combatant={...b.caster,lores:[...b.caster.lores!,{name:'Farming Lore',modifier:9,profRank:4}],spellcasters:b.caster.spellcasters!.map(s=>s.castingType==='prepared'?{...s,castingType:'spontaneous' as const,slotsMax:{1:3},slotsUsed:{},spells:[bless]}:s)};
+ const friend:Combatant={...caster,id:'friend',name:'Friend',sourceCharacterId:undefined,x:5,y:1,spellcasters:[],focusSpells:[]};
+ let value:ReviewedAuraEncounter={snapshot:initialCombatantSnapshot([caster,friend,{...b.foe,x:9,y:9}]),authority:{groups:[],applications:[],nowSeconds:b.g.nowSeconds}};
+ const me=()=>who(value.snapshot.state,caster.id),choice=option(caster,'Bless'),selection={actorId:caster.id,optionKey:choice.key,rank:1,actionCost:2 as const},die={next:():number=>{throw Error('no die');}};
+ const vessel=()=>{const o=option(me(),"Garden of Healing");return planCastResources(me(),{actorId:caster.id,optionKey:o.key,rank:o.defaultRank??o.spell.rank});};
+ assert.equal(expandingApparition(caster,choice.spell,'widen'),primary);assert.equal(expandedEmanation(caster,choice.spell).areaRadiusFt,20);
+ assert.equal(expandingApparition({...caster,feats:[feat('Widen Spell')]},choice.spell,'widen'),undefined,'Widen Spell alone does not');
+ assert.ok(vessel().ok);
+ const castBless=(id:string,by?:string)=>executeReviewedPaidAuraCast(value,value.snapshot.revision,id,selection,paidAuraReview(choice.spell,by)!,b.geometry,die);
+ assert.equal(castBless('wrong',caster.animistApparitions![1]).status,'rejected','only the primary');
+ const done=castBless('bless',primary);assert.equal(done.status,'completed',JSON.stringify('reason' in done?done.reason:''));
+ value=done.value;
+ assert.match(auraSummary(paidAuraReview(choice.spell,primary)!,value),/Custodian of Groves and Gardens is dedicated.*20-ft aura/);
+ assert.equal(me().actionsRemaining,0,'the shape costs an action');
+ assert.equal(reviewedAuraRadius(value.authority.applications[0].application),20);
+ assert.ok(who(value.snapshot.state,'friend').compiledEffects?.modifiers.length,'20 feet reaches the friend');
+ assert.deepEqual(vessel(),{ok:false,reason:'dedicated-apparition'});
+ assert.equal(expandingApparition(me(),choice.spell,'widen'),undefined,'it is already dedicated');
+ // A saved fight restores the same emanation and dedication.
+ assert.deepEqual(restoredBoardPaidAuras(value.snapshot,encounter,1,b.g.nowSeconds).applications,value.authority.applications);
+ // The Lores it lends go; the character's own stay.
+ const lent=me().lores!.filter(l=>l.fromApparition);assert.ok(lent.length>1);
+ assert.ok(lent.some(l=>dedicatedLore(me(),l))&&lent.some(l=>!dedicatedLore(me(),l)),'the other apparition still helps');
+ assert.equal(dedicatedLore(me(),{name:'Farming Lore'}),false);
+ // The spell ends: everything is back.
+ const ended=settleReviewedAuraBoundary(value.snapshot.state,encounter,new Map(),value.authority,{kind:'time',nowSeconds:b.g.nowSeconds+60});
+ value={snapshot:{...value.snapshot,state:ended.actors},authority:ended.authority};
+ assert.equal(value.authority.applications.length,0);assert.ok(vessel().ok);assert.ok(!me().lores!.some(l=>dedicatedLore(me(),l)));
+ assert.equal(me().sourceScopedEffects,caster.sourceScopedEffects);
 }
 
 // Daily preparations: other apparitions bring their Lores, spells and vessel spell, and yesterday's leave.
