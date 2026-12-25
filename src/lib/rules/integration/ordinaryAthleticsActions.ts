@@ -260,7 +260,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const amount=base+precision+(kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):0),recoveryDice:number[]=[];
   if(amount)damage(state,actor.id,target.id,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},g!.turnOwnerId,precision,crush==='nonlethal');
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:c.instance!.rootId,actorId:actor.id,actionId:d.id,targetIds:[target.id],instance:c.instance,type:'check.after',
-   data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured}};
+   data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured,...(plan.spell?{label:maneuverLabel[kind]+(plan.spell===ANEMOS?' (Gift of the Anemos)':' (Devouring Dark Form)')}:{})}};
   let settle:StateChange={id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(partOfDash?{partOfDash:true}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}};
   const events=[event];
   if(kind==='shove'&&(degree==='success'||degree==='criticalSuccess')&&mayTouchForced(state)){

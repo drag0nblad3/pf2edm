@@ -13,8 +13,11 @@ export function SustainedGiftControls({context}:{context:TacticalBoardViewContex
  const gift=a?.side==='pc'&&a.id===turnOwner?.id?openGift(a):undefined,pulse=gift?.actions.includes(GARDEN_PULSE);
  // The garden heals by itself: nothing about it is the player's to choose.
  useEffect(()=>{
-  if(pulse&&!busy)dispatchBoardTransaction(l4ClassFeatRequest('board:garden:'+(++pilotSequence.current),a!.id,GARDEN_PULSE,[]),boardStrikeGeometry());
- },[pulse,busy,a?.id]);
+  if(!pulse||busy)return;
+  // The board is still settling the cast while this effect runs; it takes the next action right after.
+  const timer=setTimeout(()=>dispatchBoardTransaction(l4ClassFeatRequest('board:garden:'+(++pilotSequence.current),a!.id,GARDEN_PULSE,[]),boardStrikeGeometry()),0);
+  return ()=>clearTimeout(timer);
+ },[pulse,busy,a?.id,context.storedCombatants]);
  if(!a||!gift||pulse||!gift.actions.length)return null;
  const foe=selectedTarget?.side==='enemy'&&!selectedTarget.defeated?selectedTarget:undefined;
  const button=(label:string,onClick:()=>void,disabled=false)=><button key={label} type="button" className="rounded border border-[#62C38E]/60 px-2 py-1 min-h-[44px] text-[#86EFAC] disabled:opacity-40" disabled={busy||disabled} onClick={onClick}>{label}</button>;
