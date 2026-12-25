@@ -1,3 +1,4 @@
+import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {mixedDamageTypes,spellStatusBonus} from './spellStatusBonus';
 import {itemActivationDC} from '../spellcasting/itemSpellActivation';
 import {counterspellOptions} from './counterspell';
@@ -397,7 +398,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   const change:StateChange={id:request.id+':blood-magic',entityId:request.actorId,type:'spell.blood-magic',source:actualSource,data:{kind,...(check&&typeof check.data.degree==='string'?{degree:check.data.degree}:{})}};
   return {...inner,changes:[...inner.changes,change]};
  };
- return new ActionResolver(registry,{...ports,...effectPorts,settleLifecycle});
+ return new ActionResolver(registry,{...ports,...effectPorts,settleLifecycle},COMBAT_RULESET_VERSION);
 }
 /** The damage types the caster chooses between for the status bonus of this cast; empty when nothing is to be chosen. */
 export function spellBonusTypeOptions(state:readonly Combatant[],request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry):{amount:number;types:readonly string[]}{

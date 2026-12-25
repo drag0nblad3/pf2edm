@@ -138,8 +138,13 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
   - **Scroll Thaumaturgy and Kinetic Activation** (`spellcasting/itemActivators.ts`): a casting profile without spells that exists only during a fight, so every reader of a caster's DC and attack finds it. A scroll shares the hand of a held implement.
   - **Syncretism**, and Domain feats chosen while building (Expanded Domain Initiate gave nothing at creation before).
   - **Haft Striker Stance** (`haftStriker.ts`) and **Disengaging Twist** (`disengagingTwist.ts`, answers a monster's Grab and Improved Grab).
-  - **Left out:** Kinetic Activation does not prepare staves; scrolls outside fights still need a spellcaster; Safe Elements has no per-creature picker and does not cover the aura's benefits; Haft Striker does not forbid two-handed-only actions; Disengaging Twist does not answer holds from other abilities; Strategist Stance ignores Diverse Lore's free answer.
-- **Party feats still not played:** Talisman Esoterica (daily talismans), Turn Away Misfortune (nothing in play gives a character a misfortune effect yet), Paired Link; Galloping Launch, Natural Conduit; Splinter Faith.
+  - **Left out:** Kinetic Activation does not prepare staves; Safe Elements has no per-creature picker and does not cover the aura's benefits; Haft Striker does not forbid two-handed-only actions; Disengaging Twist does not answer holds from other abilities; Strategist Stance ignores Diverse Lore's free answer.
+- **Checkpoint 11, playing the exact party (2026-12-24).** Both sheets of all four characters went through every fight of Sessions 1–4 with a random policy that uses their feats and saves and reopens the fight after every action; twelve of those fights and every feat button were also clicked in the running app at phone size.
+  - **Fixed:** a bomb Strike paused for Protector's Sacrifice, a champion, Intercept or a redirect could not resume; a spell paused for a Hero Point or reaction could not be saved; Elemental Blasts never provoked Reactive Strike; a second marshal stance in a round was refused only after the roll; a stowed scroll or wand could not be drawn from the Spells tab; the haft Strike showed outside its stance.
+  - **Refusals are not rulings:** a feat button the engine owns now writes why it cannot be used to the log instead of opening the manual ruling form. Reactions the engine offers by itself (`promptedReactions.ts`) say when they come up.
+  - **New:** a Heal scroll read on a companion at 0 HP between fights (`emergencyRecovery.ts`), also by Scroll Thaumaturgy; **Splinter Faith** (`splinterFaith.ts`), four domains chosen while building, the outside one a rank lower.
+  - **Left out:** Splinter Faith at level-up or on import; between fights scrolls only for companions at 0 HP.
+- **Party feats still not played:** Talisman Esoterica (daily talismans), Turn Away Misfortune (nothing in play gives a character a misfortune effect yet), Paired Link; Galloping Launch, Natural Conduit.
 - **Left out:** Tumbling Lumber does not flatten difficult terrain yet.
 - **Wood kineticist next:** Command Elemental, Extended Kinesis.
 

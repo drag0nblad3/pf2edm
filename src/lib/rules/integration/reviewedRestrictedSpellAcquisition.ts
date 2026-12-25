@@ -1,3 +1,4 @@
+import {withSplinterFaith} from '../spellcasting/splinterFaith';
 import {withCreatedDomainFeats} from '../spellcasting/domainFeats';
 import type {CharacterSheet} from '../../../types/pf2e';
 import {buildCharacterSheetFromDraft,type CharacterBuilderDraft} from '../../pf2eBuilderData';
@@ -87,7 +88,7 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  const materialized={...sheet,spellcasters:sheet.spellcasters.map((s,i)=>i===request.casterIndex?withGrants:s)};
  const withDeity=request.kind==='font'?bindNativeClericDeityBenefits(materialized,request.deityId,draft.clericSanctification):materialized;
  if(!withDeity)return fail('invalid-cleric-deity-benefits');
- const withDomain=request.kind==='font'?bindNativeClericDomain(withDeity,request.deityId,draft.clericDomain):withDeity;
+ const withDomain=request.kind==='font'?bindNativeClericDomain(withSplinterFaith(withDeity,request.deityId,draft.dedicationChoices?.['Splinter Faith']?.option),request.deityId,draft.clericDomain):withDeity;
  if(!withDomain)return fail('invalid-cleric-domain-selection');
  const completed=request.kind==='font'?withCreatedDomainFeats(withDomain,draft.dedicationChoices):withDomain;
  const recorded={...completed,creationRecord:buildCreationRecordFromDraft(draft,completed),levelHistory:buildInitialLevelHistoryFromDraft(draft,completed)};

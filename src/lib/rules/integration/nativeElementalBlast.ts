@@ -24,7 +24,7 @@ import {impulseAttackModifier,elementalBlastDice} from './dedicationCombatEffect
 import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {rootManipulateReactionIssue} from './manipulateReactionDriver';
 import {attackDamageReactionIssue,attackJson,routeNativePlannedAttack,type PlannedAttackOutcome} from './nativePlannedAttack';
 import type {StrikeGeometry} from './atomicStrike';
 export const ELEMENTAL_BLAST='kineticist:elemental-blast';
@@ -33,13 +33,13 @@ export function validCriticalBlastChoice(element:BlastElement,choice:CriticalBla
 const earthDescentFeet=(choice?:CriticalBlastChoice)=>choice?.startsWith('descend-')?Number(choice.slice(8)):20;
 export type BlastActionChoice={element:BlastElement;damageType:string;mode:'melee'|'ranged';cost:1|2;channel:boolean;metalType?:MetalJunctionType;movementJunction?:MovementJunctionChoice;criticalJunction?:CriticalBlastChoice;infusion?:WeaponInfusion};
 const source={id:ELEMENTAL_BLAST,kind:'class',name:'Elemental Blast'} as const;
-function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry){
+function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,paid=false){
  let a=state.find(a=>a.id===r.actorId);const t=state.find(a=>a.id===r.targetIds[0]),profile=blastElements[c.element];
  if(!a||!t||t.defeated||t.side===a.side||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||!profile||r.targetIds.length!==1||new Set(state.map(x=>x.id)).size!==state.length)return 'Invalid impulse actor or target';
  if(!['melee','ranged'].includes(c.mode)||![1,2].includes(c.cost)||typeof c.channel!=='boolean'||!blastDamageTypes(a,c.element).includes(c.damageType)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(c.element)||impulseAttackModifier(a)===undefined)return 'Invalid elemental choice or acquisition';
  if(c.criticalJunction!==undefined&&(!validCriticalBlastChoice(c.element,c.criticalJunction)||!ownsCriticalBlastJunction(a,c.element)))return 'Invalid critical junction selection';
  if(c.metalType!==undefined&&availableBlastJunction(a,c.element,c.damageType,c.cost,{encounterId:g.encounter.id,round:g.round},c.metalType)!=='metal')return 'Invalid Metal junction selection';
- if(c.channel!==!a.kineticAuraActive||c.channel&&c.cost!==1||a.finisherUsed||cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||!freeForImpulses(a)||!planCombatActionDebit(state,a.id,c.cost,1)||combatActionRestrictions(a,{id:ELEMENTAL_BLAST,traits:['attack','impulse','manipulate']}).length)return 'Impulse action unavailable';
+ if(c.channel!==!a.kineticAuraActive||c.channel&&c.cost!==1||a.finisherUsed||cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||!freeForImpulses(a)||!paid&&!planCombatActionDebit(state,a.id,c.cost,1)||combatActionRestrictions(a,{id:ELEMENTAL_BLAST,traits:['attack','impulse','manipulate']}).length)return 'Impulse action unavailable';
  if(c.criticalJunction!=='skip'&&c.element==='earth'&&ownsCriticalBlastJunction(a,'earth')&&t.zFt>getTileElevationFt(t.x,t.y,g.tileMap)&&!forcedDescentPoint(state,t,earthDescentFeet(c.criticalJunction),g.encounter,g.tileMap))return 'Earth critical descent requires supported vertical placement';
  if(c.infusion&&!validWeaponInfusion(a,c.mode,c.infusion))return 'Invalid Weapon Infusion shape';
  const move=c.movementJunction;
@@ -53,21 +53,20 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:
  if(creatureDistanceFt(a,t)>blastReachFt(c.mode,profile.range,c.infusion)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Impulse target out of reach';
  if(c.criticalJunction!=='skip'&&c.element==='water'&&ownsCriticalBlastJunction(a,c.element)&&splashRecipients(state,t,'criticalSuccess',false,g.tileMap).some(v=>v.id!==t.id&&!v.mergedFamiliar&&!weaponParrySplashImmune(v)&&(v.companionKind==='eidolon'||!!v.masterCombatantId||mayChooseSurvival(v)||!g.defensiveWindows&&attackDamageReactionIssue(state,v,true))))return 'Splash recipient needs supported damage response';
  if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,true))return 'Impulse damage reaction not migrated';
- const line=(reactor:Combatant,p:Pick<Combatant,'x'|'y'|'zFt'>)=>!checkLineAndCover(reactor.x,reactor.y,p.x,p.y,g.tileMap).blocked;
- if(reactiveStrikeCandidates(a,a,state,'manipulate',line).length||c.mode==='ranged'&&reactiveStrikeCandidates(a,a,state,'ranged',line).length)return 'Impulse attack reaction not migrated';
+ if(!paid&&rootManipulateReactionIssue(state,a,{encounter:g.encounter,tileMap:g.tileMap,strike:g}))return 'Impulse attack reaction not migrated';
 }
-function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource):PlannedAttackOutcome{
+const chargeBlast=(state:readonly Combatant[],id:string,cost:1|2)=>{const debit=planCombatActionDebit(state,id,cost,1);if(!debit)throw Error('Impulse debit unavailable');return applyCombatActionDebit(state,debit);};
+function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,paid=false):PlannedAttackOutcome{
  const move=c.movementJunction;
  if(move?.kind==='air'&&move.timing==='before')state=applyAirJunction(state,state.find(a=>a.id===r.actorId)!,move,g)!;
  const a=projectSpellAuras(state,g.tileMap).find(a=>a.id===r.actorId)!,t=state.find(a=>a.id===r.targetIds[0])!,profile=blastElements[c.element];
- const debit=planCombatActionDebit(state,a.id,c.cost,1);if(!debit)throw Error('Impulse debit unavailable');
  const clock={encounterId:g.encounter.id,round:g.round},junction=availableBlastJunction(a,c.element,c.damageType,c.cost,clock,c.metalType,move?.kind==='air'&&move.timing==='before'?'air':undefined);
- let working=applyCombatActionDebit(state,debit).map(x=>x.id===a.id?settleBlastJunction({...reconcileExtractElement(x),kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,c.metalType):x);
+ let working=(paid?[...state]:chargeBlast(state,a.id,c.cost)).map(x=>x.id===a.id?settleBlastJunction({...reconcileExtractElement(x),kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,c.metalType):x);
  const label='Elemental Blast ('+c.element+', '+c.mode+')',roll=dieRollerFromRandom(random);
  const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,t.id,visibility)&&roll(20)<visibility.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check'};
  const shape=infusedBlast(a,c.infusion,t.id,creatureDistanceFt(a,t),weaponTurnId(a,g.turnOwnerId,g.round));
- const natural=roll(20),mod=impulseAttackModifier(a)!+computeMAP(a.attacksThisTurn,shape.agile?['agile']:[])+shape.attack-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+Math.max(0,...[...monsterHunterCandidates(a,'Monster Hunter',t.id),...nextAttackModifiers(t,a,state)].map(m=>m.value),shape.circumstance);
+ const natural=roll(20),mod=impulseAttackModifier(a)!+computeMAP(a.attacksThisTurn-(paid?1:0),shape.agile?['agile']:[])+shape.attack-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+Math.max(0,...[...monsterHunterCandidates(a,'Monster Hunter',t.id),...nextAttackModifiers(t,a,state)].map(m=>m.value),shape.circumstance);
  const ac=getEffectiveAC(t,a,[...state],g.tileMap,{ranged:c.mode==='ranged',extraModifiers:extractedImpulseDefense(a,t)}).ac,total=natural+mod,degree=evaluateDegreeOfSuccess(natural,total,ac);
  working=working.map(x=>x.id===a.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Hunter',t.id)}:x.id===t.id?{...spendNextAttackHelp(x,a,state),conditions:consumeMonsterHunterReward(spendNextAttackHelp(x,a,state).conditions,'Monster Warden',a.id)}:x);
  working=recordInfusedBlast(working,a,c.infusion,r.id,t.id,degree,weaponTurnId(a,g.turnOwnerId,g.round));
@@ -103,5 +102,5 @@ function settleCriticalBlastMovement(state:readonly Combatant[],r:ActionRequest,
 }
 export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:ELEMENTAL_BLAST,choices:{blast:attackJson(c)}};
- return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,c,g),plan:(s,rng)=>plan(s,r,c,g,rng),afterEffects:(s:readonly Combatant[],p:PlannedAttackOutcome)=>settleCriticalBlastMovement(settleMovementJunction(s,r,c,g,p),r,c,g,p)},random,decision);
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],damageWindows:!!g.defensiveWindows,reactions:{ranged:c.mode==='ranged',pay:s=>chargeBlast(s,actorId,c.cost)},issue:(s,paid)=>issue(s,r,c,g,paid),plan:(s,rng,paid)=>plan(s,r,c,g,rng,paid),afterEffects:(s:readonly Combatant[],p:PlannedAttackOutcome)=>settleCriticalBlastMovement(settleMovementJunction(s,r,c,g,p),r,c,g,p)},random,decision);
 }
