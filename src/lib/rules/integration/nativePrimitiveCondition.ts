@@ -59,9 +59,12 @@ function withOriginClassDC(v:unknown,state:readonly Combatant[],originId:string)
 }
 /** What a spell can hold a creature with until it Escapes. */
 const HOLDS=['Immobilized','Grabbed','Restrained'];
+/** Held by the area the same cast leaves, until the Escape or its end. */
+const areaHeld=(v:Record<string,unknown>)=>v.heldBy==='cast-area'&&['Grabbed','Restrained'].includes(String(v.name))&&!Object.hasOwn(v,'duration')&&!Object.hasOwn(v,'conditionSpeedPenaltyFt');
 function policy(v:unknown){
- const escapeSpeed=isRecord(v)&&validDC(v.escapeDC)&&v.recipient==='recipient'&&['Escape-bound Speed Penalty',...HOLDS].includes(String(v.name))&&v.value===null&&(typeof v.conditionSpeedPenaltyFt==='number'&&[-5,-10,-15,-20,-25,-30].includes(v.conditionSpeedPenaltyFt)||HOLDS.includes(String(v.name))&&!Object.hasOwn(v,'conditionSpeedPenaltyFt'))&&turnTemplate(v.duration)&&v.lifetime===undefined&&v.automaticRetch===undefined;
- if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[]),...(Object.hasOwn(v,'interactRecovery')?['interactRecovery']:[]),...(Object.hasOwn(v,'conditionValueMode')?['conditionValueMode']:[]),...(Object.hasOwn(v,'conditionSpeedPenaltyFt')?['conditionSpeedPenaltyFt']:[]),...(Object.hasOwn(v,'automaticRetch')?['automaticRetch']:[]),...(Object.hasOwn(v,'escapeDC')?['escapeDC']:[])])||
+ const escapeSpeed=isRecord(v)&&validDC(v.escapeDC)&&v.recipient==='recipient'&&['Escape-bound Speed Penalty',...HOLDS].includes(String(v.name))&&v.value===null&&(typeof v.conditionSpeedPenaltyFt==='number'&&[-5,-10,-15,-20,-25,-30].includes(v.conditionSpeedPenaltyFt)||HOLDS.includes(String(v.name))&&!Object.hasOwn(v,'conditionSpeedPenaltyFt'))&&(areaHeld(v)||turnTemplate(v.duration))&&v.lifetime===undefined&&v.automaticRetch===undefined;
+ if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[]),...(Object.hasOwn(v,'interactRecovery')?['interactRecovery']:[]),...(Object.hasOwn(v,'conditionValueMode')?['conditionValueMode']:[]),...(Object.hasOwn(v,'conditionSpeedPenaltyFt')?['conditionSpeedPenaltyFt']:[]),...(Object.hasOwn(v,'automaticRetch')?['automaticRetch']:[]),...(Object.hasOwn(v,'escapeDC')?['escapeDC']:[]),...(Object.hasOwn(v,'heldBy')?['heldBy']:[])])||
+  Object.hasOwn(v,'heldBy')&&!(escapeSpeed&&areaHeld(v))||
   isCommandedCondition(String(v.name))&&(v.conditionId!==commandedConditionId(String(v.name))||v.recipient!=='recipient'||![1,3].includes(Number(v.value))||v.duration!==undefined||v.lifetime!==undefined||v.carryHpLoss!==undefined)||
   Object.hasOwn(v,'escapeDC')&&!escapeSpeed||v.name==='Escape-bound Speed Penalty'&&!escapeSpeed||
   !escapeSpeed&&Object.hasOwn(v,'conditionSpeedPenaltyFt')&&(v.name!=='Sickened'||v.recipient!=='recipient'||v.conditionSpeedPenaltyFt!==-10||v.value!==1&&v.value!==2||Object.hasOwn(v,'duration')||Object.hasOwn(v,'lifetime'))||
@@ -76,7 +79,7 @@ function policy(v:unknown){
   (v.name==='Sickened'||v.interactRecovery==='self-athletics'?!validDC(v.recoveryDC):Object.hasOwn(v,'recoveryDC'))||
   Object.hasOwn(v,'counteractTarget')&&(!validCounteractTarget(v.counteractTarget)||v.value!==null&&(!nonnegative(v.value)||v.value===0)||v.name==='Sickened'&&v.recoveryDC!==v.counteractTarget.dc)||
   !(v.value===null||typeof v.value==='number'&&Number.isSafeInteger(v.value)&&v.value>0))return;
- const condition={name:v.name,...(v.value===null?{}:{value:v.value}),...(escapeSpeed?{...(v.conditionSpeedPenaltyFt===undefined?{}:{conditionSpeedPenaltyFt:v.conditionSpeedPenaltyFt as number}),escapeBound:true as const,spellDC:v.escapeDC as number}:v.conditionSpeedPenaltyFt===-10?{conditionSpeedPenaltyFt:-10}:{}),...(v.automaticRetch===true?{automaticRetch:true as const}:{})} as ConditionInstance;
+ const condition={name:v.name,...(v.value===null?{}:{value:v.value}),...(escapeSpeed?{...(v.conditionSpeedPenaltyFt===undefined?{}:{conditionSpeedPenaltyFt:v.conditionSpeedPenaltyFt as number}),escapeBound:true as const,spellDC:v.escapeDC as number,...(v.heldBy?{endsOutsideArea:true as const}:{})}:v.conditionSpeedPenaltyFt===-10?{conditionSpeedPenaltyFt:-10}:{}),...(v.automaticRetch===true?{automaticRetch:true as const}:{})} as ConditionInstance;
  // Reuse the existing explicit-outcome condition validation, including
  // valued/unvalued rules; do not create a separate condition taxonomy.
  // Validate the unvalued Stunned form only when a real, bound finite clock exists.
@@ -84,7 +87,7 @@ function policy(v:unknown){
  // not fields of the public spell save outcome grammar.
  const outcomeCondition={name:condition.name,...(condition.value===undefined?{}:{value:condition.value})};
  if(!(escapeSpeed&&v.name==='Escape-bound Speed Penalty')&&!validSpellOutcomeCondition(v.name==='Stunned'&&v.value===null&&turnTemplate(v.duration)?{...outcomeCondition,durationRounds:1,expiresOn:'caster',expiresAt:'start'}:outcomeCondition))return;
- return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,carryHpLoss:v.carryHpLoss===true,duration:v.duration as DurationTemplate|undefined,lifetime:linkedLifetime(v.lifetime)?v.lifetime:undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{}),...(validCounteractTarget(v.counteractTarget)?{counteractTarget:structuredClone(v.counteractTarget)}:{}),...(v.hostileExpiry?{sourceHostilityExpiry:v.hostileExpiry as 'recipient'|'recipient-or-allies'}:{}),...(v.interactRecovery==='self'?{interactRecovery:'self' as const}:v.interactRecovery==='self-athletics'?{interactRecovery:'self-athletics' as const,conditionValueMode:'additive' as const,spellDC:v.recoveryDC as number}:{})}};
+ return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,carryHpLoss:v.carryHpLoss===true,heldBy:v.heldBy==='cast-area'?v.heldBy:undefined,duration:v.duration as DurationTemplate|undefined,lifetime:linkedLifetime(v.lifetime)?v.lifetime:undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{}),...(validCounteractTarget(v.counteractTarget)?{counteractTarget:structuredClone(v.counteractTarget)}:{}),...(v.hostileExpiry?{sourceHostilityExpiry:v.hostileExpiry as 'recipient'|'recipient-or-allies'}:{}),...(v.interactRecovery==='self'?{interactRecovery:'self' as const}:v.interactRecovery==='self-athletics'?{interactRecovery:'self-athletics' as const,conditionValueMode:'additive' as const,spellDC:v.recoveryDC as number}:{})}};
 }
 export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:NativeConditionReview,hasClock:boolean,lifetimeProducer?:PrimitiveOperation):ReturnType<PrimitiveNativeContract<Combatant[],NativeConditionReview>['bind']>{
    const d=op.data;
@@ -127,15 +130,15 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(checked&&(!validDC(authority.recoveryDC)||!duration||d.conditionValueMode!=='additive'))return {ok:false,reason:'Checked condition recovery requires original DC and additive duration'};
    if(d.interactRecovery!==undefined&&!interact)return {ok:false,reason:'Unreviewed self Interact recovery'};
    const permanent=d.duration===null&&(interact||authority.permanentConditions?.includes(op.id)===true);
-   if(!duration&&!lifetime&&!permanent&&!intrinsicRecovery.has(d.name)&&authority.lifetime!=='native-recovery')
+   if(!duration&&!lifetime&&!permanent&&d.heldBy!=='cast-area'&&!intrinsicRecovery.has(d.name)&&authority.lifetime!=='native-recovery')
     return {ok:false,reason:'Condition requires owning effect lifetime'};
    if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
     return {ok:false,reason:'Sickened requires original save DC'};
    if(authority.counteractTarget!==undefined&&!validCounteractTarget(authority.counteractTarget))return {ok:false,reason:'Malformed original counteract authority'};
    const treatmentOrigin:Record<string,Json>=authority.counteractTarget&&(d.value===null||typeof d.value==='number'&&d.value>0)&&!lifetime?{counteractTarget:json(authority.counteractTarget)}:{};
    const hostileExpiry=authority.hostilityExpiry?.[op.id];
-   if(d.escapeDC!==undefined&&(d.escapeDC!=='spell-dc'||!validDC(authority.recoveryDC)||!duration))return {ok:false,reason:'Escape rider requires exact spell DC and duration'};
-   const data={...(d.escapeDC!==undefined?{escapeDC:authority.recoveryDC!}:{}),recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(d.conditionSpeedPenaltyFt!==undefined?{conditionSpeedPenaltyFt:d.conditionSpeedPenaltyFt}:{}),...(d.automaticRetch!==undefined?{automaticRetch:d.automaticRetch}:{}),...(interact?{interactRecovery:d.interactRecovery}:{}),...(checked?{conditionValueMode:'additive'}:{}),...treatmentOrigin,...(hostileExpiry?{hostileExpiry}:{}),...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(carry?{carryHpLoss:true}:{}),...(d.name==='Sickened'||checked?{recoveryDC:authority.recoveryDC!}:{})};
+   if(d.escapeDC!==undefined&&(d.escapeDC!=='spell-dc'||!validDC(authority.recoveryDC)||!duration&&d.heldBy!=='cast-area'))return {ok:false,reason:'Escape rider requires exact spell DC and duration'};
+   const data={...(d.escapeDC!==undefined?{escapeDC:authority.recoveryDC!}:{}),...(d.heldBy!==undefined?{heldBy:d.heldBy}:{}),recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(d.conditionSpeedPenaltyFt!==undefined?{conditionSpeedPenaltyFt:d.conditionSpeedPenaltyFt}:{}),...(d.automaticRetch!==undefined?{automaticRetch:d.automaticRetch}:{}),...(interact?{interactRecovery:d.interactRecovery}:{}),...(checked?{conditionValueMode:'additive'}:{}),...treatmentOrigin,...(hostileExpiry?{hostileExpiry}:{}),...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(carry?{carryHpLoss:true}:{}),...(d.name==='Sickened'||checked?{recoveryDC:authority.recoveryDC!}:{})};
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
@@ -174,6 +177,12 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
  function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,applicationId:string,transactionId:string){
   // One Sustain keeps the effect on everyone the casting reached.
   if(data.duration?.kind==='sustained')applicationId=JSON.stringify([transactionId,action.id]);
+  // The area of the same cast holds it, under that area's own name (nativePrimitiveTerrain.ts).
+  if(data.heldBy){
+   const area=action.effects.filter(e=>e.type==='primitive.native-terrain');
+   if(area.length!==1)throw Error('Missing the area that holds');
+   applicationId=JSON.stringify([transactionId,area[0].id]);
+  }
   const recipient=target(state,originId,recipientId,action.source,true,!!data.lifetime||data.carryHpLoss);
   // A paid simultaneous area has already validated its living recipients.
   // If its preceding damage defeats one, skip that rider, not the cast.

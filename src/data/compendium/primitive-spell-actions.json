@@ -155730,6 +155730,540 @@
    "delayedAreaSaves": true
   },
   {
+   "sourceId": "spells:Wpgt5TYcTHLDei6J",
+   "sourceFingerprint": "bdd1242a0706e3cb9a95c6d2826468dd5068d2ea8be48febaa703cdd12ab3df7",
+   "name": "Grasping Earth",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "earth",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Wpgt5TYcTHLDei6J",
+        "rank": 4
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:VcDeM8A5oI6VqhbM",
+          "name": "Restrained",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Wpgt5TYcTHLDei6J",
+        "rank": 5
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:VcDeM8A5oI6VqhbM",
+          "name": "Restrained",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Wpgt5TYcTHLDei6J",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:VcDeM8A5oI6VqhbM",
+          "name": "Restrained",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Wpgt5TYcTHLDei6J",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:VcDeM8A5oI6VqhbM",
+          "name": "Restrained",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Wpgt5TYcTHLDei6J",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:VcDeM8A5oI6VqhbM",
+          "name": "Restrained",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Wpgt5TYcTHLDei6J",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:VcDeM8A5oI6VqhbM",
+          "name": "Restrained",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:Wpgt5TYcTHLDei6J",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:VcDeM8A5oI6VqhbM",
+          "name": "Restrained",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "escapeDC": "spell-dc",
+          "heldBy": "cast-area"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 10
+   },
+   "areaTerrain": true,
+   "areaConditionOnly": true
+  },
+  {
    "sourceId": "spells:WsUwpfmhKrKwoIe3",
    "sourceFingerprint": "eeb6f970fc375e5768475f54d6a8f1665eabce7a82968d120e00071858d23677",
    "name": "Slow",

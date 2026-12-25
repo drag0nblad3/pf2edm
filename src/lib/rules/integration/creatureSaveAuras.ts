@@ -43,7 +43,7 @@ export type AuraMoment='enter'|'start'|'end';
 export const AURA_MET='aura.met';
 type Geometry=SaveAbilityGeometry;
 /** `mark`: what remembers that this creature has been asked, and for how long. */
-type Definition=ReviewedSaveAbility&{aura:{readonly id:string};mark?:{sourceId:string;scope:'same-caster';seconds?:number};penalties?:Readonly<Partial<Record<DegreeOfSuccess,readonly SavePenalty[]>>>;entangles?:number};
+type Definition=ReviewedSaveAbility&{aura:{readonly id:string};grips?:true;mark?:{sourceId:string;scope:'same-caster';seconds?:number};penalties?:Readonly<Partial<Record<DegreeOfSuccess,readonly SavePenalty[]>>>;entangles?:number};
 type CreatureAura=Definition&{aura:SaveAura;mark:object};
 const familyId=(family:string)=>'aura:'+family;
 
@@ -83,8 +83,8 @@ function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMo
   if(mark&&hasTemporaryImmunity(effects,mark,recipient.id,owner.id,clock))return [];
   if(m.immunity&&temporaryImmunityActivity(effects,{sourceId:id,scope:m.immunity.scope},recipient.id,owner.id,clock)!==false)return [];
   if(explicitEffectTraitImmunities(recipient,traits,'area',owner).length||traits.includes('auditory')&&!traits.includes('visual')&&hasCondition(recipient,'Deafened')||follows&&traits.includes('visual')&&!visualOriginVisible(recipient,owner,state,g))return [];
-  const told=moment==='sustain'&&rank.again||rank.outcomes,outcomes=rank.escapes?escapable(told,rank.escapes):told,damage=rank.damage.map(p=>({...p})),spell:SpellEntry={id,publishedSpellSourceId:id,name,rank:rank.rank,actions:1,tradition:'arcane',targetType:'emanation',rangeFt:rank.sizeFt,ruleStatus:'resolved',saveType:m.save,saveOutcomes:outcomes,description:'',...(damage[0]?{damageType:damage[0].type}:{}),traits};
-  const aura:Definition={aura:{id},...(mark?{mark}:{}),...(rank.penalties?{penalties:rank.penalties}:{}),...(m.entangles?{entangles:m.entangles}:{}),id,source:{id,kind:'spell',name,origin:'archive@'+creatureRevision,edition:'remaster'},revision:id,fingerprint:zone.id,creatureId:owner.id,nativeAbility:{name,type:'spell',actions:1,description:'',traits,spell},review:'complete',frequency:'unlimited',actions:1,traits,
+  const told=moment==='sustain'&&rank.again||rank.outcomes,outcomes=rank.escapes&&!m.grips?escapable(told,rank.escapes):told,damage=rank.damage.map(p=>({...p})),spell:SpellEntry={id,publishedSpellSourceId:id,name,rank:rank.rank,actions:1,tradition:'arcane',targetType:'emanation',rangeFt:rank.sizeFt,ruleStatus:'resolved',saveType:m.save,saveOutcomes:outcomes,description:'',...(damage[0]?{damageType:damage[0].type}:{}),traits};
+  const aura:Definition={aura:{id},...(mark?{mark}:{}),...(rank.penalties?{penalties:rank.penalties}:{}),...(m.entangles?{entangles:m.entangles}:{}),...(m.grips?{grips:true as const}:{}),id,source:{id,kind:'spell',name,origin:'archive@'+creatureRevision,edition:'remaster'},revision:id,fingerprint:zone.id,creatureId:owner.id,nativeAbility:{name,type:'spell',actions:1,description:'',traits,spell},review:'complete',frequency:'unlimited',actions:1,traits,
    save:m.save,dc:zone.saveDC!,magical:true,damage,outcomes,...(m.immunity?{immunity:{...m.immunity}}:{}),target:{kind:'area',shape:m.target.shape,rangeFt:rank.sizeFt,sizeFt:rank.sizeFt,includeOrigin:!m.excludeCaster}};
   return [{ownerId:owner.id,recipientId:recipient.id,aura,...(m.draws&&zone.place?{center:{x:zone.place.x,y:zone.place.y}}:{})}];
  });
@@ -98,6 +98,14 @@ export function sustainedAreaContacts(state:readonly Combatant[],zoneId:string,g
  const met=state.filter(c=>!c.defeated&&!c.mergedFamiliar&&(c.currentHp>0||c.side==='pc')).flatMap(c=>spellAreas(state,c,'sustain',g).filter(x=>x.aura.fingerprint===zoneId));
  const center=met[0]?.center;
  return center?nearestFirst(met,center,c=>state.find(a=>a.id===c.recipientId)!):met;
+}
+/** What the area grabs or restrains it holds itself. Restrained is the stronger grip, and stays the only one. */
+function grip(state:readonly Combatant[],recipientId:string,ownerId:string,id:string,zoneId:string,dc:number):Combatant[]{
+ return state.map(c=>{
+  if(c.id!==recipientId||c.defeated)return c;
+  const mine=(k:Combatant['conditions'][number])=>(k.applicationId===id||k.sourceId===ownerId&&k.applicationId===zoneId)&&(k.name==='Grabbed'||k.name==='Restrained'),held=c.conditions.filter(mine),hold=held.find(k=>k.name==='Restrained')??held[0];
+  return !hold?c:{...c,conditions:[...c.conditions.filter(k=>!mine(k)),{...hold,sourceId:ownerId,applicationId:zoneId,escapeBound:true as const,spellDC:dc,endsOutsideArea:true as const}]};
+ });
 }
 /** Slower while it stays in the area (areaHolds.ts). One Escape against the
  * spell DC ends that and Immobilized, so both belong to the area's own hold. */
@@ -144,9 +152,9 @@ export function settleAuraContact(state:readonly Combatant[],contact:AuraContact
  const base=(shared?shared.map(p=>({...p})):d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}))).filter((_,i)=>ofKind(target,(d.damage[i] as AreaDamage).recipientTrait));
  const result=settleReviewedSaveAbilityOutcome(paid,d,{id,actorId:ownerId,actionId:d.id,targetIds:[],...(contact.center?{choices:{aimX:contact.center.x,aimY:contact.center.y}}:{})},recipientId,check.degree,base,g,roll,windows);
  const left=d.penalties?.[check.degree]?applySavePenalties(result.state,d.penalties[check.degree]!,d.source,{id,originId:ownerId,recipientId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}):result.state;
- const caught=d.entangles&&(check.degree==='failure'||check.degree==='criticalFailure')?entangle(left,recipientId,ownerId,id,d.fingerprint,d.entangles,d.dc,g.nowSeconds):left;
+ const caught=d.entangles&&(check.degree==='failure'||check.degree==='criticalFailure')?entangle(left,recipientId,ownerId,id,d.fingerprint,d.entangles,d.dc,g.nowSeconds):d.grips?grip(left,recipientId,ownerId,id,d.fingerprint,d.dc):left;
  const next=caught.map(c=>c.id===recipientId?onceHeld(c):c).map(c=>d.mark&&c.id===recipientId&&!c.defeated?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],d.mark,recipientId,ownerId,d.mark.seconds&&g.nowSeconds!==undefined?{kind:'elapsed',expiresAtSeconds:g.nowSeconds+d.mark.seconds}:{kind:'encounter',encounterId:g.encounter.id},{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})}:c);
- const label=origin.name+': '+d.source.name,gained=[...result.outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)),...savePenaltyNames(d.penalties?.[check.degree]??[],origin.level),...(caught===left?[]:['-'+d.entangles+' ft Speed'])];
+ const label=origin.name+': '+d.source.name,gained=[...result.outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)),...savePenaltyNames(d.penalties?.[check.degree]??[],origin.level),...(caught===left||!d.entangles?[]:['-'+d.entangles+' ft Speed'])];
  return {state:next,degree:check.degree,facts:{
   save:{degree:check.degree,natural:check.natural,total:check.rollTotal,dc:d.dc,saveType:d.save,label,aura:d.aura.id,...(gained.length?{gained:gained.join(', ')}:{}),...saveResponseData(check)},
   ...(base.length?{damage:{amount:result.damage,hpLost:result.hpDamage,damageType:base[0].type,label}}:{})}};

@@ -20,9 +20,10 @@ export interface SpellArea {
  /** Sustaining it asks everyone inside again, the first time each round; `soon` in the round it is cast, too. */readonly repeats?:'soon'|'later';
  /** Whoever fails is this many feet slower until it leaves the area, and Escapes that and Immobilized against the spell DC. */readonly entangles?:number;
  readonly moves?:AreaMoves;
+ /** Whom its save grabs or restrains, it holds until it ends or they Escape. */readonly grips?:true;
  /** Some result moves creatures toward the center. */readonly draws?:true;
  /** What its caster chose, where the entry has an action for each choice. */readonly choice?:{readonly key:string;readonly label:string};
- readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;readonly damage:readonly {readonly formula:string;readonly type:string;/** Dealt to such creatures only. */readonly recipientTrait?:string}[];/** Conditions of a result that an Escape against the spell's DC ends. */readonly escapes?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly string[]>>>;readonly outcomes:SpellSaveOutcomes;
+ readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;/** What Sustaining it does to those it holds, the first time each round. */readonly squeezes?:Readonly<Record<'Grabbed'|'Restrained',{readonly formula:string;readonly type:string}>>;readonly damage:readonly {readonly formula:string;readonly type:string;/** Dealt to such creatures only. */readonly recipientTrait?:string}[];/** Conditions of a result that an Escape against the spell's DC ends. */readonly escapes?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly string[]>>>;readonly outcomes:SpellSaveOutcomes;
   readonly penalties?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly SavePenalty[]>>>;readonly lingers?:{readonly formula:string;readonly type:string};/** The results of a save asked when it moves, if they differ. */readonly again?:SpellSaveOutcomes}[];
 }
 /** What Sustaining the spell does to its area, the first time each round (scripts/entry-area-moves.ts). */

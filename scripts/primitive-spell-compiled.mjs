@@ -37,11 +37,11 @@ function lifetime({durationRounds,expiresOn,expiresAt,sustainRounds},permanent=f
  return durationRounds===1?{duration:{boundary:expiresAt,owner:expiresOn==='caster'?'origin':'recipient',turn:'next'}}:undefined;
 }
 /** What one degree of success does, after its damage. */
-function riders({conditions,forcedMovement},conditionIds,penalties=[],escapes=[]){
+function riders({conditions,forcedMovement},conditionIds,penalties=[],escapes=[],grips=false){
  const apply=(c,extra={})=>{
-  const time=lifetime(c,endless.has(c.name)),conditionId=conditionIds.get(c.name)??nativeConditions[c.name];
+  const held=grips&&escapes.includes(c.name),time=held?{}:lifetime(c,endless.has(c.name)),conditionId=conditionIds.get(c.name)??nativeConditions[c.name];
   if(!time||!conditionId)throw Error('No program for '+JSON.stringify(c));
-  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(escapes.includes(c.name)?{escapeDC:'spell-dc'}:{})}};
+  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(escapes.includes(c.name)?{escapeDC:'spell-dc',...(held?{heldBy:'cast-area'}:{})}:{})}};
  };
  const leaves=conditions.map(c=>{
   const lead=c.expiresWhileCondition;
@@ -75,7 +75,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
  // Each action of the entry is the spell cast with that many actions.
  const cast=(entry,action)=>{
   const effect=action.effects[0],stays=effect.type==='spell.area';
-  const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,draws,ranks,initial,rounds,sustained,difficult,concealment,affliction,first}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
+  const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,draws,grips,ranks,initial,rounds,sustained,difficult,concealment,affliction,first}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
   // A failed save starts the spell's affliction; its result is the first stage.
   const catches=!affliction?[]:['failure','criticalFailure',...(affliction.immuneSeconds?['criticalSuccess']:[])],expose=d=>catches.includes(d)?[{primitive:'affliction.expose',input:{recipient:'recipient',affliction:entry.sourceId,degree:d}}]:[];
   const hurts=ranks.some(r=>r.damage.length),lasting=ranks.some(r=>degrees.some(d=>r.outcomes[d].persistent)),check={primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save,actor:'recipient',basic}};
@@ -84,7 +84,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
   for(const {rank,damage,outcomes,penalties,escapes} of ranks){
    // Only a shared roll of an area says who takes a part of it, or what it is made of.
    if(damage.some(p=>p.recipientTrait||p.material)&&(!inArea||damage.length<2||damage.slice(1).some(p=>p.material)))throw Error('No program for this damage: '+entry.sourceId);
-   const after=Object.fromEntries(degrees.map(d=>[d,riders(outcomes[d],conditionIds,stays&&!initial?undefined:penalties?.[d],escapes?.[d]).concat(expose(d))])),steps=[];
+   const after=Object.fromEntries(degrees.map(d=>[d,riders(outcomes[d],conditionIds,stays&&!initial?undefined:penalties?.[d],escapes?.[d],grips).concat(expose(d))])),steps=[];
    if(first&&(inArea||degrees.some(d=>outcomes[d].damageMultiplier>1||outcomes[d].damageMultiplier===.5||outcomes[d].persistent)))throw Error('No program for damage before the save');
    if(conditionsOnly||plain){
     steps.push(check,...degrees.filter(d=>after[d].length).map(d=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree:d},then:after[d]}})));

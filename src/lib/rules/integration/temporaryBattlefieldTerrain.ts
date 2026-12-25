@@ -125,7 +125,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
  if(policy.anchor==='cast-area'&&'owner' in policy.duration&&policy.duration.owner!=='origin')throw Error('Area clock requires origin or separately reviewed recipient');
  // Cast on the owner's turn: the window runs to the end of their next turn, and this round's repeat is the cast itself.
- const sustain:TerrainSustainWindow|undefined=policy.sustained===true?{remainingEnds:2,spent:!(areaMoves(policy)?.soon||policy.contact&&boundSpellArea(policy.contact)?.data.repeats==='soon')}:undefined;
+ const sustain:TerrainSustainWindow|undefined=policy.sustained===true?{remainingEnds:2,spent:!(areaMoves(policy)?.soon||policy.contact&&boundSpellArea(policy.contact)?.data.repeats==='soon'||policy.contact&&boundSpellArea(policy.contact)?.rank.squeezes)}:undefined;
  if(policy.sustained!==undefined&&policy.sustained!==true||policy.anchor!=='cast-area'&&sustain||!validSustain({...policy,sustain})||sustain&&context.clock.kind==='combat'&&context.clock.turnOwnerId!==context.originId)throw Error('Invalid sustained terrain policy');
  const lowered=lowerReviewedDuration(policy.duration,{roundPolicy:'origin-start-or-elapsed'});
  if(!lowered.ok)throw Error(lowered.reason);

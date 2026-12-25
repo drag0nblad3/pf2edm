@@ -15,6 +15,7 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
+import {checkHoldingAreaEntry,holdsInArea} from './fuzz-holding-areas';
 import {checkMovedAreaEntry,movesArea} from './fuzz-moved-areas';
 import {checkRepeatedAreaEntry,repeatsArea} from './fuzz-repeated-areas';
 import {degreeOf,penaltiesOf,published,type PublishedRank} from './fuzz-spell-saves';
@@ -59,6 +60,7 @@ const show=(v:unknown)=>JSON.stringify(v),labels=['criticalFailure','failure','s
 /** Everything a lasting area does: those who meet it, and where its caster moves it.
  * The harness's own tests change the document, never the entry. */
 export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48):ReactionResult{
+ if(holdsInArea(doc))return checkHoldingAreaEntry(entry,doc,random,trials);
  if(repeatsArea(doc))return checkRepeatedAreaEntry(entry,doc,random,trials);
  const met=timing(doc).on.length||!movesArea(doc)?checkMetArea(entry,doc,random,trials):undefined,moved=movesArea(doc)?checkMovedAreaEntry(entry,doc,random,Math.max(32,trials)):undefined;
  return met&&moved?{trials:met.trials+moved.trials,accepted:met.accepted+moved.accepted,disrupted:0,gaps:[...met.gaps,...moved.gaps],failures:[...met.failures,...moved.failures].slice(0,4)}:(met??moved)!;

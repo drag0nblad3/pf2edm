@@ -39,7 +39,7 @@ export const heldBy=(c:Pick<ConditionInstance,'name'|'sourceId'|'escapeBound'>,i
 export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
  if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty'){
   const held=['Immobilized','Grabbed','Restrained','Slowed','Item Effect','Persistent Damage','Attached Larva'].includes(c.name),timed=Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt;
-  if(c.endsOutsideArea!==undefined&&(c.endsOutsideArea!==true||held||c.durationRounds!==undefined))return false;
+  if(c.endsOutsideArea!==undefined&&(c.endsOutsideArea!==true||held&&c.name!=='Grabbed'&&c.name!=='Restrained'||c.durationRounds!==undefined))return false;
   return c.escapeBound===true&&(held||c.name==='Escape-bound Speed Penalty')&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&c.automaticRetch===undefined&&
    // A hold with no Speed penalty of its own may last until the Escape, and so may a slower Speed.
    (timed||c.durationRounds===undefined)&&([-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)||held&&c.conditionSpeedPenaltyFt===undefined);

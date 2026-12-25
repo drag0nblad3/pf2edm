@@ -14,6 +14,7 @@ import type {createTacticalVfxActions} from './createTacticalVfxActions';
 import {presentDamageActivityEvent} from './presentDamageActivityEvent';
 import {cellsForCombatant,defenseOverlayItemsFromEventData} from '../lib/rules/combat/attackVfx';
 import {SUSTAIN_TERRAIN,repeats} from '../lib/rules/integration/terrainSustain';
+import {spellAreaOf} from '../lib/rules/imports/compiledSpellAreas';
 import {terrainName} from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import {degreeLabel} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
@@ -76,7 +77,7 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
       }
       if(receipt.request.actionId===SUSTAIN_TERRAIN&&receipt.status==='completed'){
         const {grantId,to}=receipt.request.choices??{},caster=combatantSnapshot.state.find(c=>c.id===receipt.request.actorId),zone=caster?.temporaryTerrain?.find(z=>z.id===grantId);
-        if(caster&&zone)pushLog({actorName:caster.name,side:caster.side,action:'Sustain '+(terrainName(caster,zone)??'area spell')+' (1◆)',detail:to?'The area moves.':repeats(zone)?'Everyone in it attempts a new save.':'It stays where it is.'});
+        if(caster&&zone)pushLog({actorName:caster.name,side:caster.side,action:'Sustain '+(terrainName(caster,zone)??'area spell')+' (1◆)',detail:to?'The area moves.':repeats(zone)?'Everyone in it attempts a new save.':zone.contact&&spellAreaOf(zone.contact.entry,zone.contact.choice)?.data.grips?'Those it holds take damage.':'It stays where it is.'});
       }
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);

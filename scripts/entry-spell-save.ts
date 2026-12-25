@@ -258,7 +258,7 @@ export function asBurst(spell:LinkedSource):LinkedSource{
  return !heightFt||own&&behind?spell:{...spell,system:{...system,area:{type:'burst',value:area.value,heightFt},...(behind?{range:{...system.range,value:behind[1]}}:{}),...(own?{description:{...system.description,value:html.replace(own[0],'')}}:{})}};
 }
 /** The spell as one save at every rank the text settles, or why not. */
-export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[],met=false):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
+export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[],met:boolean|'held'=false):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
  const spell=asBurst(printed),{system}=spell,save=system.defense?.save,traits:readonly string[]=system.traits?.value??[],height=(system.heightening&&{...system.heightening}) as {-readonly [K in keyof Heightening]:Heightening[K]}|undefined;
  if(!save)return {refused:'no save'};
  if(![1,2,3].includes(Number(system.time?.value)))return {refused:'cost'};
@@ -389,7 +389,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
   text.unshift(...(target.kind==='area'?[each[0].toUpperCase()+each.slice(1)+(spoken.damage?' takes @Damage['+spoken.damage+'] damage ('+check+' save).':' must attempt a '+check+' save.')]
    :['The magic reaches '+each+'. The target '+(spoken.damage?'takes @Damage['+spoken.damage+'] damage ('+check+' save).':'must attempt a '+check+' save.')]));
   const item={type:'action',name:spell.name,system:{actionType:{value:'action'},actions:{value:1},traits:{value:traits.filter(t=>SAVE_TRAITS.has(t))},description:{value:text.map(l=>'<p>'+l.replace(degree,m=>'<strong>'+m.trim()+'</strong> ')+'</p>').join('')}}};
-  const read=readSaveActivity(item,undefined,[],!!kept?.conditions.size||every.length>0) as {mechanics?:any;reason?:string;said?:string};
+  const read=readSaveActivity(item,undefined,[],!!kept?.conditions.size||every.length>0||met==='held') as {mechanics?:any;reason?:string;said?:string};
   if(!read.mechanics)return {refused:read.reason+(read.said?': '+read.said:'')};
   const {save:kind,target:at,damage,outcomes,immunity,hostileOnly,livingOnly,groundedOnly,magical:_m,dc:_d,actions:_a,traits:_t,frequency:_f,requiresVisualOrigin:_v,...rest}=read.mechanics;
   if(Object.keys(rest).length)return {refused:'recipients '+Object.keys(rest)};
