@@ -53,6 +53,7 @@ const labels:Record<string,string>={
  'reaction:recognize-spell':'Recognize Spell — secret check',
  'reaction:stalwart-song':'Stalwart Song',
  'reaction:youre-next':"You're Next — Demoralize",
+ 'reaction:disengaging-twist':'Disengaging Twist — Escape with Athletics at +2',
  'reaction:blade-brake':'Blade Brake — anchor your weapon (20+ ft becomes 5 ft, less becomes none)',
  'reaction:rapid-response':'Rapid Response — Stride toward your ally (+10 ft)',
  'reaction:clever-gambit':'Clever Gambit',

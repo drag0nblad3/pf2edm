@@ -37,6 +37,7 @@ import {ancestryInitiativeModifiers} from '../../ancestryCombatPassives';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
+import { itemActivators } from '../spellcasting/itemActivators';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { characterAncestryResistances } from '../../ancestryHeritageRules';
@@ -382,7 +383,7 @@ export function initializeEncounterWithExploration(
         ...sc,
         slotsUsed: { ...sc.slotsUsed },
         spells: [...sc.spells],
-      })),
+      })).concat(itemActivators({side:'pc',level:pc.level,className:pc.className,classDC:pc.classDC,feats:pc.feats,conMod:pc.attributes?.con??0,playerSubclass:pc.subclass,playerSpecials:pc.specials})),
       focusPointsMax: pc.focusPointsMax,
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],

@@ -3,6 +3,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import type {TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
+import {safeFromAura} from './safeElements';
 import {exclusiveScopedEffect,removeScopedSource,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 
 /** Ground a stance changes throughout its owner's kinetic aura (Ravel of Thorns).
@@ -48,7 +49,7 @@ export function growStanceTerrain(state:readonly Combatant[],ownerId:string,boar
   return {...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,RAVEL_OF_THORNS,{targetId:c.id,option:JSON.stringify(growth),duration:{kind:'until-removed'}})};
  });
 }
-const stands=(c:Combatant,owner:Combatant)=>c.id!==owner.id&&stanceTerrain(owner,'').some(z=>{const under=new Set(footprintCells(c).map(p=>tileKey(p.x,p.y)));return z.cells.some(p=>p.elevationFt===c.zFt&&under.has(tileKey(p.x,p.y)));});
+const stands=(c:Combatant,owner:Combatant)=>c.id!==owner.id&&!safeFromAura(owner,c.id)&&stanceTerrain(owner,'').some(z=>{const under=new Set(footprintCells(c).map(p=>tileKey(p.x,p.y)));return z.cells.some(p=>p.elevationFt===c.zFt&&under.has(tileKey(p.x,p.y)));});
 /** Whoever starts a turn in the thorns is slowed until it leaves them. */
 export function hinderInStanceTerrain(state:readonly Combatant[],startIds:readonly string[]):Combatant[]{
  const owners=state.filter(hasStanceTerrain);

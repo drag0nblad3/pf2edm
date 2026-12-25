@@ -62,6 +62,8 @@ export interface WeaponAttack {
   traits: string[];
   /** Stance attack (e.g. a monk's tiger claw): usable only while in this stance. */
   requiresStance?: string;
+  /** The haft of this other weapon, usable in Haft Striker Stance. */
+  haftOf?: string;
   requiresBeastkinHybrid?:boolean;
   /** Persistent damage dealt on a critical hit that deals damage (Tiger Stance bleed). */
   critPersistentDamage?: { formula: string; type: string };

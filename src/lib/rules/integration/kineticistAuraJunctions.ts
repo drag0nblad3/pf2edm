@@ -1,3 +1,4 @@
+import {safeFromAura} from './safeElements';
 import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -50,7 +51,6 @@ export function metalAuraAttackModifiers(actor:Combatant,weapon:WeaponAttack,sta
  return metalAuraWeapon(weapon)?metalAuraPenalty(actor,state,tiles):[];
 }
 export const THERMAL_NIMBUS_SOURCE='feats:XJCsa3UbQtsKcqve';
-export const SAFE_ELEMENTS_SOURCE='feats:ZBPRABDXeLVwxFC7';
 function auraGeometryContains(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>){
  return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&!target.defeated&&!target.mergedFamiliar&&
  (owner.id===target.id||creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
@@ -66,7 +66,7 @@ export function markThermalNimbus(state:readonly Combatant[],ownerId:string,mode
  return state.map(c=>c.id!==ownerId?c:{...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,THERMAL_NIMBUS_SOURCE,{targetId:c.id,option:mode,duration:{kind:'until-removed'}})});
 }
 /** Thermal Nimbus turn-start damage (floor(level/2) chosen fire/cold) for creatures in the aura.
- * Allies are skipped when the kineticist owns Safe Elements (feats:ZBPRABDXeLVwxFC7). */
+ * Creatures the kineticist named with Safe Elements are skipped. */
 export function thermalNimbusTurnStartDamage(state:readonly Combatant[],startIds:readonly string[],tiles:Map<string,GridTile>):Array<{targetId:string;sourceId:string;amount:number;damageType:'fire'|'cold'}>{
  const starts=new Set(startIds);
  const hits:Array<{targetId:string;sourceId:string;amount:number;damageType:'fire'|'cold'}>=[];
@@ -76,8 +76,7 @@ export function thermalNimbusTurnStartDamage(state:readonly Combatant[],startIds
    if(owner.id===target.id)continue;
    const mode=activeThermalNimbusMode(owner);
    if(!mode||!auraGeometryContains(owner,target,tiles))continue;
-   const safe=owner.side===target.side&&(owner.feats??[]).some(f=>f.publishedFeatSourceId===SAFE_ELEMENTS_SOURCE||(!f.publishedFeatSourceId&&f.name.trim().toLowerCase()==='safe elements'));
-   if(safe)continue;
+   if(safeFromAura(owner,target.id))continue;
    const amount=Math.floor(owner.level/2);
    if(amount>0)hits.push({targetId:target.id,sourceId:owner.id,amount,damageType:mode});
   }

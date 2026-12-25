@@ -89,7 +89,7 @@ function ownedSpellStatistic(actor:Combatant,plan:Debit):{attackBonus:number;abi
   return sc?.castingType==='innate'&&(plan.castKind==='innate'||plan.castKind==='cantrip')?sc:undefined;
  }
  const devotion=championDevotionStatistic(actor.className,plan.spell.name,plan.spell.isFocus===true,actor.level,actor.playerAttributes?.cha);
- return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?0:-1];
+ return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?actor.spellcasters.findIndex(c=>!c.activates):-1];
 }
 /** A counteract modifier is the spell attack modifier. An item that states only a spell DC gives it as that DC minus 10. */
 function counteractModifier(origin:Combatant,plan:Debit):number|undefined{

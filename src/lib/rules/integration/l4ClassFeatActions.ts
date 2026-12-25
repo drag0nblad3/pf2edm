@@ -1,4 +1,7 @@
+import { HAFT_STRIKER_STANCE, hasStrikingHaft } from './haftStriker';
+import { BORN_TO_THE_TREES } from './treeAdaptation';
 import { RAVEL_OF_THORNS, growStanceTerrain } from './auraStanceTerrain';
+import { designateSafeElements, safeElementsLimit } from './safeElements';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, Json, RuleEvent, RuleIssue, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
@@ -47,6 +50,7 @@ import { CORE_REST_FEAT_SPECS, ownsCoreRestFeat } from './classFeatsL4CoreRest';
 import {
   INSPIRING_MARSHAL_STANCE_ID,
   DREAD_MARSHAL_STANCE_ID,
+  STRATEGIST_STANCE_ID,
   STEEL_YOURSELF_ID,
   SNAP_OUT_OF_IT_MARSHAL_ID,
   PUSH_BACK_THE_DEAD_ID,
@@ -564,6 +568,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   },
   [INSPIRING_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'inspiring') },
   [DREAD_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'dread') },
+  [STRATEGIST_STANCE_ID]: { run: (r) => marshalStance(r, 'strategist') },
   [STEEL_YOURSELF_ID]: { run: (r) => marshalAlly(r, resolveSteelYourself(r.actor, targetOf(r), lineBlocked(r))) },
   [SNAP_OUT_OF_IT_MARSHAL_ID]: {
     modes: (r) => willModes(r.target),
@@ -614,14 +619,36 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     run(r) {
       need(acquiredClassFeat(r.actor, 'kineticist', 'thermal nimbus', 4), 'Thermal Nimbus is not acquired');
       need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
-      return markThermalNimbus(enterFeatStance(r), r.actor.id, r.mode as 'fire' | 'cold');
+      return markThermalNimbus(designateSafe(r, enterFeatStance(r)), r.actor.id, r.mode as 'fire' | 'cold');
+    },
+  },
+  [HAFT_STRIKER_STANCE]: {
+    run(r) {
+      owned(r);
+      need(r.actor.weapons.some((w) => hasStrikingHaft(w) && r.actor.heldWeaponHands?.[w.id] === 2), 'You must wield a two-handed hammer, spear or polearm');
+      return enterFeatStance(r);
+    },
+  },
+  [BORN_TO_THE_TREES]: {
+    run(r) {
+      const target = targetOf(r);
+      need(acquiredClassFeat(r.actor, 'kineticist', 'born to the trees', 4), 'Born to the Trees is not acquired');
+      need(r.actor.kineticAuraActive && freeForImpulses(r.actor), 'You need an active kinetic aura and a free hand');
+      need(target.side === r.actor.side && creatureDistanceFt(r.actor, target) <= 30 && !checkCreatureLine(r.actor, target, r.g.tileMap).blocked, 'Choose a willing creature within 30 feet');
+      const other = r.state.find((c) => c.id !== target.id && c.compiledEffects?.groups.some((g) => g.sourceId === BORN_TO_THE_TREES && g.ownerId === r.actor.id));
+      // Using it again ends what it left on someone else.
+      const state = other ? patch(r.state, other.id, (c) => {
+        const left = c.compiledEffects!.groups.filter((g) => g.sourceId === BORN_TO_THE_TREES && g.ownerId === r.actor.id).reduce((effects, g) => removeCompiledEffect(effects, g.id, g.ownerId).state, c.compiledEffects!);
+        return { ...c, compiledEffects: left.groups.length ? left : undefined };
+      }) : r.state;
+      return timed(r, state, target.id, [{ kind: 'speed', movement: 'climb', feet: 'land-speed' }], 100);
     },
   },
   [RAVEL_OF_THORNS]: {
     run(r) {
       need(acquiredClassFeat(r.actor, 'kineticist', 'ravel of thorns', 4), 'Ravel of Thorns is not acquired');
       need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
-      return growStanceTerrain(enterFeatStance(r), r.actor.id, r.g.encounter, r.g.tileMap);
+      return growStanceTerrain(designateSafe(r, enterFeatStance(r)), r.actor.id, r.g.encounter, r.g.tileMap);
     },
   },
   [MIRRORS_REFLECTION]: {
@@ -979,8 +1006,22 @@ function rootToLife(r: Run, blessing: boolean): Combatant[] {
   r.note({ detail: `${target.name} is stable at 0 Hit Points`, targetId: target.id });
   return patch(r.state, target.id, () => settleCombatConditionList(stable!, conditions));
 }
-function marshalStance(r: Run, stance: 'inspiring' | 'dread'): Combatant[] {
-  const res = resolveMarshalStance(r.actor, stance, r.g.turnOwnerId === r.actor.id, r.roll);
+/** Safe Elements: with a stance that changes the aura, its owner names up to its Constitution modifier of creatures the aura does not harm. */
+function designateSafe(r: Run, state: Combatant[]): Combatant[] {
+  const most = safeElementsLimit(r.actor);
+  if (!most) return state;
+  const allies = r.state.filter((c) => c.id !== r.actor.id && c.side === r.actor.side && !c.defeated && !c.mergedFamiliar)
+    .sort((a, b) => creatureDistanceFt(r.actor, a) - creatureDistanceFt(r.actor, b)).slice(0, most);
+  if (!allies.length) return designateSafeElements(state, r.actor.id, []);
+  const picked = r.ask('safe', [
+    { key: 'allies', label: 'Your aura does not harm ' + allies.map((a) => a.name).join(', '), value: 'allies' },
+    { key: 'none', label: 'Nobody is exempt', value: 'none' },
+  ]);
+  return designateSafeElements(state, r.actor.id, picked === 'allies' ? allies.map((a) => a.id) : []);
+}
+function marshalStance(r: Run, stance: 'inspiring' | 'dread' | 'strategist'): Combatant[] {
+  const lore = r.actor.lores?.find((l) => /^warfare(?: lore)?$/i.test(l.name.trim()) && (l.profRank ?? 0) >= 2);
+  const res = resolveMarshalStance(r.actor, stance, r.g.turnOwnerId === r.actor.id, r.roll, stance === 'strategist' ? lore?.modifier : undefined);
   if (!res.ok) throw new Unavailable(res.reason);
   r.note({ detail: res.detail, degree: res.degree });
   return patch(r.state, r.actor.id, () => res.actor);
@@ -1004,7 +1045,7 @@ function execute(state: readonly Combatant[], actorId: string, actionId: string,
   need(!actor.defeated && !cannotAct(actor), 'You cannot act');
   const target = inputs.targetId === undefined ? undefined : state.find((c) => c.id === inputs.targetId);
   if (spec.target === 'creature') need(target && !target.defeated, 'Choose a target');
-  if (spec.ally) need(target!.side === actor.side && target!.id !== actor.id, 'Choose an ally');
+  if (spec.ally) need(target!.side === actor.side && (target!.id !== actor.id || spec.self), 'Choose an ally');
   const started = inputs.started === true;
   const base = { state, actor, spec, target, g, afterUnleash: inputs.afterUnleash, afterSlotRank: inputs.afterSlotRank, started, lastStrike: inputs.lastStrike ?? (started ? actor.strikeBeforeThisAction : actor.lastActionStrike) };
   if (behaviour.modes) {

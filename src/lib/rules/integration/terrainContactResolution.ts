@@ -6,6 +6,7 @@ import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {resolveNativeSaveResponses,saveResponseData,applyNativeSaveResponses,saveResponsePossible} from './nativeSaveResponses';
 import type {createDamageWindows} from './nativeDamageWindows';
 import type {TerrainDamageContact} from './temporaryBattlefieldTerrain';
+import {safeFromAura} from './safeElements';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 
 /** The captured effect traits, not a mutable caster or a damage-type guess,
@@ -13,8 +14,10 @@ import {explicitEffectTraitImmunities} from './creatureImmunity';
 export function terrainContactDamageContext(hit:TerrainDamageContact){
  return {spell:!hit.sourceTraits?.includes('impulse'),magical:true,attackerId:hit.originId,damageSource:{magical:true,directEffectTraits:hit.sourceTraits??[]}};
 }
-export function terrainContactImmune(target:Combatant,hit:TerrainDamageContact){
- return explicitEffectTraitImmunities(target,hit.sourceTraits).length>0;
+/** Creatures a kineticist spared from its aura, and those immune to the effect's own traits. */
+export function terrainContactImmune(target:Combatant,hit:TerrainDamageContact,state:readonly Combatant[]=[]){
+ const owner=hit.grantId.startsWith('stance:')?state.find(c=>c.id===hit.originId):undefined;
+ return !!owner&&safeFromAura(owner,target.id)||explicitEffectTraitImmunities(target,hit.sourceTraits).length>0;
 }
 
 /** One contact consumes the original cast DC and exact source traits. The
@@ -23,7 +26,7 @@ export function resolveTerrainContact(state:readonly Combatant[],hit:TerrainDama
  const target=state.find(a=>a.id===hit.recipientId);
  if(!target||target.defeated)throw Error('Invalid terrain recipient');
  const traits=hit.sourceTraits??[];
- if(terrainContactImmune(target,hit))return {state,amount:0,critical:false};
+ if(terrainContactImmune(target,hit,state))return {state,amount:0,critical:false};
  if(!hit.save)return {state,amount:rollReviewedFormula(hit.formula,roll),critical:false};
  const {statistic,dc}=hit.save,context={save:statistic,traits,magical:true,spell:!traits.includes('impulse')};
  if(!windows&&saveResponsePossible(target,context))throw Error('Terrain saving throw requires native response authority');
