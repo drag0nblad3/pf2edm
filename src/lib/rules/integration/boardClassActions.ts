@@ -523,7 +523,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       };
       if(!weapons.length||!poisons.length||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:!weapons.length?'Wield a weapon without a poison on it.':!poisons.length?'No injury poison left.':'No action left.'});return;}
       const pairs=weapons.flatMap(w=>poisons.map(p=>({w,p})));
-      setBoardChoice?.({title:feat.name,options:pairs.map(({w,p})=>({label:p.name+('tailoredTo' in p&&p.tailoredTo?' for '+p.tailoredTo:'')+(weapons.length>1?' on '+w.name:'')})),onPick:i=>apply(pairs[i].w.id,pairs[i].p.id)});
+      setBoardChoice?.({title:feat.name,options:pairs.map(({w,p})=>({label:p.name+(weapons.length>1?' on '+w.name:'')})),onPick:i=>apply(pairs[i].w.id,pairs[i].p.id)});
       return;
     }
     const shapeMode=key&&SPELLSHAPE_KEYS[key];

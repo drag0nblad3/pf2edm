@@ -81,7 +81,7 @@ export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Re
    if(craftedDose){
     const remaining=item.remainingQuantity??quantity;
     if(!Number.isSafeInteger(remaining)||remaining<1||remaining>quantity||c.roster.some(p=>p.consumables?.some(i=>i.id===craftedDose.id)))return {ok:false,reason:'Invalid or already claimed consumable stock.'};
-    updated={...pc,consumables:[...(pc.consumables??[]),{...craftedDose,quantity:remaining,...(item.tailoredTo?{tailoredTo:item.tailoredTo}:{})}]};
+    updated={...pc,consumables:[...(pc.consumables??[]),{...craftedDose,quantity:remaining}]};
    }else{
     const result=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,quantity,carryState:'stowed'});
     if(!result.ok)return result;

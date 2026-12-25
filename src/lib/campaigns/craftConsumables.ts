@@ -1,6 +1,5 @@
 import type {ConsumableItem} from '../../types/pf2e';
 import {equipmentUnitPrice,type EquipmentRecord} from '../equipmentCompendium';
-import {isPlayerInjuryPoison} from '../rules/imports/playerInjuryPoisons';
 import {publishedBombItem} from '../alchemistClass';
 import {healingDoseEffect,preventiveDoseEffect} from '../rules/integration/timedConsumableEffects';
 
@@ -59,7 +58,6 @@ const potions=new Set([
  'equipment:2RuepCemJhrpKKao',
  'equipment:e0vSAQfxhHauiAoD',
 ]);
-export const isCraftedPoison=(source:EquipmentRecord):boolean=>source.t.includes('alchemical')&&source.t.includes('poison')&&isPlayerInjuryPoison(source.id);
 export function reviewedCraftConsumable(source:EquipmentRecord|undefined,id:string):ConsumableItem|undefined{
  if(!source||source.ra!=='common'||!['ORC','OGL'].includes(source.license)||source.l>5||
   source.pricePer!==1||!source.t.includes('consumable')||source.t.includes('infused'))return;
@@ -71,8 +69,6 @@ export function reviewedCraftConsumable(source:EquipmentRecord|undefined,id:stri
  if(source.type!=='consumable')return;
  const uses=(source.stats as {uses?:{max?:number}}).uses;
  if(uses?.max!==1)return;
- // Injury poisons whose affliction plays when a weapon delivers it.
- if(isCraftedPoison(source))return {...base,category:'other'};
  const healing=(source.stats as {damage?:{kind?:string;formula?:string}}).damage;
  if(potions.has(source.id)&&source.t.includes('magical')&&source.category==='potion'&&healing?.kind==='healing'&&healing.formula)
   return {...base,category:'potion',healFormula:healing.formula};

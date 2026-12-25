@@ -549,7 +549,6 @@ import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemist
  assert.ok(lasts(carrier.sourceItemId)>lasts('equipment:ScclzFrjyB0YJlrb')&&lasts(carrier.sourceItemId)<=2*lasts('equipment:ScclzFrjyB0YJlrb'));
 }
 console.log('alchemist-oracle: injury poisons ok');
-import './personalized-poisoning.cases';
 
 // Meddling Futures (oracle L2, free, cursebound): a d4 spirit guides the next
 // action; the marker ends after the next paid action.

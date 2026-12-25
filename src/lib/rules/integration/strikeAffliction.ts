@@ -9,8 +9,7 @@ import type {ActionDefinition,ActionRequest,ActionInstance,RandomSource,StateCha
 import type {StrikeGeometry} from './atomicStrike';
 import {afflictionStrikeEffects,publishedAffliction,publishedAfflictionByItem,isHomunculusReservoir,playerInjuryPoison} from '../imports/publishedAfflictions';
 import {blowgunPoisoner,carriesSimplePoison,poisonSpentChange,POISON_WEAPON,spendAppliedPoison} from './injuryPoison';
-import {TENACIOUS_DOSE,doseSaveModifiers,tailoredDose} from '../imports/playerInjuryPoisons';
-import {isStudied} from '../exploration/personalizedPoison';
+import {TENACIOUS_DOSE} from '../imports/playerInjuryPoisons';
 import {PERNICIOUS_POISON_ADDITIVE} from './alchemistActions';
 import {weaponReadyEffect} from './weaponReadiness';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -35,13 +34,6 @@ function appliedPoisonFor(a:Combatant,w:WeaponAttack){
  if(!p)return;
  const sourceItemId=p.equipmentId+(p.tenacious?TENACIOUS_DOSE:''),b=playerInjuryPoison(sourceItemId);
  return b&&{...b,sourceItemId};
-}
-/** The poison as this creature meets it: a tailored dose suits only the one it was made for. */
-function poisonFor(w:WeaponAttack,b:Bound,t:Combatant):Bound{
- const made=w.appliedPoison?.tailoredTo;
- if(!made)return b;
- const sourceItemId=tailoredDose(b.sourceItemId,isStudied(t.name,made));
- return {...playerInjuryPoison(sourceItemId)!,sourceItemId};
 }
 function sourceFor(a:Combatant,w:WeaponAttack){
  if(a.side==='pc')return appliedPoisonFor(a,w);
@@ -108,7 +100,7 @@ function eligible(t:Combatant,b:NonNullable<ReturnType<typeof sourceFor>>){
 }
 export function exposureCheck(t:Combatant,a:Combatant,base:NonNullable<ReturnType<typeof publishedAfflictionByItem>>,natural:number,nowSeconds:number){
  const b=effectiveAfflictionSource(base,a.effectiveCreatureTemplate??'none');
- const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,[...ancestryRecallSaveModifiers(t,a),...doseSaveModifiers(b),...(b.review.definition.kind==='disease'?diseaseInoculationModifiers(t.conditions,b.review.definition.id,nowSeconds):[])],a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'},movement:afflictionSaveContext(b.review)});
+ const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,[...ancestryRecallSaveModifiers(t,a),...(b.review.definition.kind==='disease'?diseaseInoculationModifiers(t.conditions,b.review.definition.id,nowSeconds):[])],a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'},movement:afflictionSaveContext(b.review)});
  return {...result,dc:b.dc,degree:applyIncapacitation({source:{kind:'non-spell',generatingLevel:b.sourceLevel},targetLevel:t.level,checkRole:'target-resisting',traits:b.traits},result.degree).degree};
 }
 export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatant,sourceItemId:string,instanceId:string,nowSeconds:number,degree:ReturnType<typeof exposureCheck>['degree'],roll:ReturnType<typeof dieRollerFromRandom>){
@@ -166,8 +158,8 @@ function settlePoisonExposure(state:readonly Combatant[],a:Combatant,t:Combatant
  const damage=applyCombatDamage(outcome.state,{targetId:t.id,rawDamage:level,damageType:'poison',extra:{packets:[{type:'poison',amount:level}],attackerId:a.id,criticalAttack:false,damageSource:{directEffectTraits:['poison']}}},a.id,roll);
  return {...outcome,state:damage.state,hits:[...outcome.hits,{amount:damage.damage,hpLost:damage.hpDamage}]};
 }
-function applyPoisonReceipt(state:readonly Combatant[],change:StateChange,a:Combatant,t:Combatant,w:WeaponAttack,dose:Bound){
- const d=change.data,b=poisonFor(w,dose,t);
+function applyPoisonReceipt(state:readonly Combatant[],change:StateChange,a:Combatant,t:Combatant,w:WeaponAttack,b:Bound){
+ const d=change.data;
  if(change.type!==STRIKE_AFFLICTION||change.source.id!==b.sourceItemId||change.source.kind!=='item'||!eligible(t,b)||typeof d.nowSeconds!=='number'||!Number.isSafeInteger(d.nowSeconds)||d.nowSeconds<0||
    typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20||typeof d.critical!=='boolean'||!Array.isArray(d.intervalDice))throw Error('Invalid poison exposure receipt');
  const check=poisonCheck(t,a,w,b,d.natural,d.nowSeconds,d.critical);
@@ -194,8 +186,7 @@ function settleSimplePoison(state:readonly Combatant[],instance:ActionInstance,a
 /** A hit with a poisoned weapon: the poison is spent either way; it exposes
  * the target only when the hit dealt piercing or slashing damage (Blowgun
  * Poisoner: a blowgun hit stopped by resistance still delivers it). */
-function settlePoisonedHit(state:readonly Combatant[],instance:ActionInstance,a:Combatant,t:Combatant,w:WeaponAttack,dose:Bound,plan:StrikeAfflictionPlan,random:RandomSource,injuryDamage?:number){
- const b=poisonFor(w,dose,t);
+function settlePoisonedHit(state:readonly Combatant[],instance:ActionInstance,a:Combatant,t:Combatant,w:WeaponAttack,b:Bound,plan:StrikeAfflictionPlan,random:RandomSource,injuryDamage?:number){
  const spend=poisonSpentChange(instance.id+':poison-spent',a.id,w.id,b.sourceItemId);
  const delivers=plan.injury===true&&(injuryDamage!>0||blowgunPoisoner(a,w));
  if(!delivers||!eligible(t,b))return {state:spendAppliedPoison(state,spend),changes:[spend],events:[]};
