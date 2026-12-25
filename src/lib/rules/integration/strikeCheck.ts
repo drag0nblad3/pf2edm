@@ -15,6 +15,7 @@ import {occupiedReviewedGrabLimb} from './monsterGrab';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {fixedStrikeRange,rangedStrikeLimit} from '../combat/weaponRange';
 import {thrownIncrementWithHurlAtTheHorizon} from './classFeatsL4NonCoreMartial';
+import {attackMisfortune} from '../combat/attackMisfortune';
 import { resolveCheck, type CheckInput, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
@@ -57,6 +58,7 @@ export function rollStrikeCheck(attacker:Combatant,targetId:string,weapon:Weapon
  const result=resolveCheck({
   ...contributions,baseModifier:bonus,dc:ac,
   fortune:contributions.fortune??(hasCondition(attacker,'Sure Strike')?'Sure Strike':undefined),
+  misfortune:contributions.misfortune??attackMisfortune(attacker)?.name,
   substitution:contributions.substitution??(devised===undefined?undefined:{source:'Devised',value:devised,effectType:'fortune'}),
  },roll);
  const nat=result.natural;

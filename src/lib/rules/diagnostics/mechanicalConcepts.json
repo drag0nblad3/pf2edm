@@ -4896,5 +4896,17 @@
     "integrationEvidence": [
       "A weapon attack roll settles an authored check on a map, with conditions and ammunition"
     ]
+  },
+  {
+    "id": "attack.misfortune",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/attackMisfortune.ts",
+      "symbol": "attackMisfortune"
+    },
+    "testCandidate": "tests/animist-l4.test.ts",
+    "integrationEvidence": [
+      "The next attack roll is the lower of two, on every attack route, and a failure hurts whoever rolled it"
+    ]
   }
 ]
