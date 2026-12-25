@@ -90,16 +90,25 @@ export function bespellAfterCast(a:Combatant):Combatant{
  return held?applyBespellStrikes([{...a}],{id:source.id,type:BESPELL_STRIKES_CHANGE,entityId:a.id,source,data:{weaponId:held.id,damageType:bespellDamageTypes(a)[0]}})[0]:a;
 }
 const hasTrait=(c:Combatant|undefined,trait:string)=>!!c?.traits?.some(t=>t.trim().toLowerCase()===trait);
-/** The Strike's extra damage while the weapon is bespelled. */
+/** The Strike's extra damage while the weapon is bespelled or sanctified. */
 export function bespellStrikeDamage(a:Combatant,w:WeaponAttack,target?:Combatant):StrikeDamageContributions|undefined{
  const mark=a.conditions.find(c=>c.name==='Bespelled Strikes'&&c.sourceId===a.id&&c.weaponId===w.id);
- if(!mark?.damageType)return undefined;
- const row=bySource(mark.applicationId??'');
- let formula=printedBespell(a)??row?.formula??'1d6';
- if(row?.source.id==='feats:Trj5azJlaOk5jgBi'&&target&&((hasTrait(a,'holy')&&hasTrait(target,'unholy'))||(hasTrait(a,'unholy')&&hasTrait(target,'holy')))){
-  formula='2d4';
+ const sanct=a.conditions.find(c=>c.name==='Sanctify Armament'&&c.weaponId===w.id);
+ const sanctOpposed=!!(sanct&&target&&((sanct.applicationId==='holy'&&hasTrait(target,'unholy'))||(sanct.applicationId==='unholy'&&hasTrait(target,'holy'))));
+ if(!mark?.damageType&&!sanctOpposed)return undefined;
+ const out:StrikeDamageContributions={};
+ if(mark?.damageType){
+  const row=bySource(mark.applicationId??'');
+  let formula=printedBespell(a)??row?.formula??'1d6';
+  if(row?.source.id==='feats:Trj5azJlaOk5jgBi'&&target&&((hasTrait(a,'holy')&&hasTrait(target,'unholy'))||(hasTrait(a,'unholy')&&hasTrait(target,'holy')))){
+   formula='2d4';
+  }
+  out.extraSpellDamage={formula,type:mark.damageType,label:row?.source.name??'Bespell Strikes'};
  }
- return {extraSpellDamage:{formula,type:mark.damageType,label:row?.source.name??'Bespell Strikes'}};
+ if(sanctOpposed){
+  out.activatedDamage=[{category:'ordinary',damageType:'spirit',formula:'2d6'}];
+ }
+ return out;
 }
 
 /** Vow of Mortal Defiance (exemplar L1): 1d6 spirit damage the first time each
