@@ -224,6 +224,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'item.inscribed-spell':d=>['Casts '+(d.spell??'the spell written in it')+' at rank '+d.rank,d.rider&&'A '+words(d.rider.on)+' also deals '+d.rider.persistent.formula+' persistent '+d.rider.persistent.type+' damage'],
  'save.activity':d=>[...(d.gains?['Gains the traits: '+d.gains.join(', ')]:[]),...saveLines(d)],
  'strike.critical-ward':d=>['After a critical hit by a weapon or unarmed attack: DC '+d.dc+' flat check','Success: it is a normal hit'],
+ 'creature.engulf':d=>['Strides up to double its Speed and takes in one creature it reaches: Reflex DC '+d.dc,'Failure: Grabbed and Slowed 1 inside, '+d.formula+' '+d.type+' damage now and at the end of each of its turns','Escape DC '+d.escape+', or '+d.rupture+' piercing or slashing damage at once from inside'],
  'creature.extra-reactions':d=>[plural(d.count,'extra reaction')+' each round, only for Reactive Strikes',d.heads.length&&'Each with a different one of: '+list(d.heads,'and')],
  'save.death':d=>['When it dies, everyone within '+d.radiusFt+' ft'+(d.restores?' that lives':''),...saveLines(d),...(d.restores?['Its undead allies there regain '+d.restores+' HP']:[])],
  'save.aura':d=>['Aura '+d.radiusFt+' ft, on '+list(d.on.map((o:string)=>o==='enter'?'entering':o+'ing a turn there'),'or'),...saveLines(d)],

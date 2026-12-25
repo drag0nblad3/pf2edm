@@ -170,6 +170,11 @@ export function readCriticalWard(text:string):{dc:number}|undefined{
  const said=/^Trigger The ([\w -]+) is critically hit with a weapon or unarmed attack[;.]? Effect (?:[^.@\d]+\. )?The \1 attempts a @Check\[flat\|dc:(\d+)\]\. On a success, the triggering attack becomes a normal hit\.$/.exec(text.replace(/\s+/g,' ').trim());
  return said?{dc:Number(said[2])}:undefined;
 }
+/** "DC 22 Reflex, 4d6 acid damage, Escape DC 22, Rupture 15", and the glossary's own rule for the rest. */
+export function readEngulf(html:string):{dc:number;formula:string;type:string;escape:number;rupture:number;unplayed:string[]}|undefined{
+ const said=/^@Check\[reflex\|dc:(\d+)[^\]]*\], @Damage\[\(?(\d+d(?:4|6|8|10|12))\)?\[([a-z]+)\]\] damage, \[\[\/act escape dc=(\d+)\]\], Rupture (\d+)\s*@Localize\[PF2E\.NPC\.Abilities\.Glossary\.Engulf\]$/.exec(html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim());
+ return said?{dc:Number(said[1]),formula:said[2],type:said[3],escape:Number(said[4]),rupture:Number(said[5]),unplayed:['More than one creature inside at a time, or one that is pushed along in front.']}:undefined;
+}
 /** "A chimera gains 2 extra reactions each round that it can use only to make Reactive Strikes. It must use a different head for each reaction …" */
 export function readExtraReactions(text:string,strikes:readonly string[]):{count:number;heads:string[];unplayed:string[]}|undefined{
  const said=/^An? [\w -]+ gains (an|\d) extra reactions? each round that it can use only to make (?:a )?Reactive Strikes?\. It must use a different head for each (?:reaction|one it attempts), and it can['’]t (?:use more than one on|make more than one Reactive Strike for) the same triggering action\.( If it loses one of its heads, it also loses one of these extra reactions\.)?$/.exec(text.replace(/\s+/g,' ').trim());
