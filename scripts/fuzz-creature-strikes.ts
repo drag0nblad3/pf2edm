@@ -717,3 +717,30 @@ export function checkExtraReactionsEntry(entry:CompiledEntry,doc:SourceDoc,rando
  void random;
  return {...none(),trials,accepted,gaps:failures.length||seen.size===3?[]:['not every case was exercised'],failures};
 }
+
+/** "Attempts a DC 17 flat check. On a success, the triggering attack becomes a normal hit." */
+export const publishedCriticalWard=(d:SourceDoc)=>({dc:Number(/@Check\[flat\|dc:(\d+)\]/.exec(textOf(d))?.[1])});
+export function checkCriticalWardEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedCriticalWard(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>();
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['critical','critical','no reaction','ordinary hit','without the ability'][trial%5],face=expect.dc-1+(trial%2)+Math.floor(random.next()*2)*(trial%2?1:-1),label=entry.sourceId+' #'+trial+' '+way+' flat '+face+': ';
+  try{
+   const near=foe(0,20),blade={...brute.weapons.find(w=>!w.isRanged)!,id:'blade',name:'Blade',damageDice:1,damageDie:20,damageBonus:0,damageType:'spirit',damageComponents:undefined,attackEffects:[],traits:[],propertyRunes:[],reachFt:5,attackBonus:brute.ac-10+(way==='ordinary hit'?0:12)};
+   // The attack shows 10, the flat check and every later die the wanted face.
+   let first=true;const dice:RandomSource={next:()=>{if(first){first=false;return 9.5/20;}return (face-.5)/20;}};
+   const dragon={...brute,currentHp:4000,maxHp:4000,resistances:[],immunities:[],conditions:[],reactionAvailable:way!=='no reaction',abilities:way==='without the ability'?[]:brute.abilities} as Combatant,slayer={...near,weapons:[blade],actionsRemaining:3} as unknown as Combatant;
+   const run=dispatchCombatAction(initialCombatantSnapshot([dragon,slayer]),strikeRequest('cut-'+trial,slayer.id,dragon.id,'blade'),0,geometry(1,slayer.id),dice);
+   if(!settled(run))throw Error('the attack did not settle: '+refusal(run));
+   const after=run.snapshot.state.find(c=>c.id===dragon.id)!,degree=run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree,asked=way==='critical',want=way==='ordinary hit'||asked&&face>=expect.dc?'success':'criticalSuccess';
+   if(degree!==want)throw Error('the attack was a '+degree+', by its text a '+want);
+   // Without the flat check the damage die is the second one, with the same face.
+   if(4000-after.currentHp!==face*(want==='success'?1:2))throw Error('it lost '+(4000-after.currentHp));
+   if(after.reactionAvailable!==(way!=='no reaction'&&!asked))throw Error(asked?'it cost no reaction':'it spent its reaction');
+   seen.add(way+(asked?want:''));accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===5?[]:['only '+seen.size+' cases were exercised'],failures};
+}
