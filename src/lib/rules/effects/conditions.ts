@@ -98,7 +98,7 @@ export interface ConditionCheck {
   attribute?: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
   selector?: 'ac' | 'perception' | 'save' | 'reflex' | 'attack' | 'skill' | 'spell-dc';
   /** Which kind of attack or DC this is, for effects that single one out. */
-  only?: 'ranged' | 'spell';
+  only?: 'ranged' | 'spell' | 'magical';
   /** Required for contextual sensory/fascinated penalties. */
   hearingBased?: boolean;
   initiative?: boolean;
@@ -115,7 +115,7 @@ export interface EffectCheckModifier {
   type: ConditionModifier['type'];
   value: number;
   anyEffectTraits?: readonly string[];
-  /** Only ranged attack rolls, or only spell attack rolls and spell DCs. */
+  /** Only ranged attack rolls, only spell attack rolls and spell DCs, or only saves against magic. */
   only?: ConditionCheck['only'];
 }
 export function effectCheckModifiers(effects: readonly ConditionEffect[], check: ConditionCheck): ConditionModifier[] {

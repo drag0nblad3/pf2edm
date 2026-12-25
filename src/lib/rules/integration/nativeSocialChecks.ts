@@ -80,7 +80,7 @@ function sharesLanguage(actor:Combatant,target:Combatant){
 
 /** Pure apart from aidRoll: with it, a prepared ally's Aid reaction (or a
  * familiar's support) is rolled and included, as the check is attempted. */
-export function planSocialCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,kind:SocialKind,choice:SocialChoice,g:StrikeGeometry,aidRoll?:()=>number):SocialPlan|undefined{
+export function planSocialCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,kind:SocialKind,choice:SocialChoice,g:StrikeGeometry,aidRoll?:()=>number,lift?:NumericModifier):SocialPlan|undefined{
  const ordinary:SkillKey=kind==='demoralize'?'intimidation':kind==='feint'?'deception':'performance';
  if(choice.raisedItemActivation&&!raisedSkillActivation(actor,kind))return;
  const style=choice.style===undefined?undefined:socialStyle(choice.style);
@@ -118,6 +118,7 @@ export function planSocialCheck(state:readonly Combatant[],actor:Combatant,targe
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,skill)},
   {source:'skill-stratagem',type:'circumstance',value:stratagem?1:0},
   {source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},
+  ...(lift?[lift]:[]),
  ];
  const modifier=fixed?0:resolveTargetedCombatSkillCheck(actor,skill,target,kind==='enjoy-the-show'?'perform':kind,extra,combatEffectClock(state,g)).total;
  if(!Number.isSafeInteger(modifier))return;

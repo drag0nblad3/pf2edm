@@ -109,6 +109,10 @@ export interface SpellEntry {
   inscribedIn?: string;
   /** Fixed-rank spell produced by a reviewed item activation (not Cast a Spell). */
   itemActivation?: {equipmentId:string;useId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'|'ally'|'enemy'|'area'|'utility';mode?:'innate-cantrip'|'spellheart';seconds?:number};
+  /** Warp Space: measured from a square its caster picks. */
+  warpSpace?: true;
+  /** Any one creature will do, friend or foe. */
+  anyCreature?: true;
   /** Repeats a sustained spell already cast, for the Sustain action alone. */
   sustainedRepeat?: {applicationId:string;/** Absent when each Sustain may choose anew. */choice?:string};
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */

@@ -74,9 +74,9 @@ export function distractingPerformanceRequest(id:string,actorId:string,allyId:st
 }
 
 /** A paid magical illusion can supply the visual Create a Diversion child. */
-export function visualDiversionBinding(bonus:number,rangeFt:number):DefenseBinding{
+export function visualDiversionBinding(bonus:number,rangeFt:number,onDegree?:DefenseBinding['onDegree']):DefenseBinding{
  const id='activity:visual-diversion',policy={...diversionPolicy,auditory:false,skillCircumstanceBonus:bonus};
- return {definition:{...createDiversionDefinition,id,traits:{action:['mental','visual'].map(id=>({id}))},costs:[],effects:[defenseEffect(id,policy)]},admit:(state,c,g)=>{
+ return {...(onDegree?{onDegree}:{}),definition:{...createDiversionDefinition,id,traits:{action:['mental','visual'].map(id=>({id}))},costs:[],effects:[defenseEffect(id,policy)]},admit:(state,c,g)=>{
    const actor=state.find(a=>a.id===c.actorId);
    if(!actor||g.turnOwnerId!==actor.id)return 'Diversion requires your own turn';
    if(c.targetIds.some(id=>{const target=state.find(a=>a.id===id);return !target||target.side===actor.side||target.defeated||hasCondition(target,'Blinded')||hasCondition(target,'Unconscious')||creatureDistanceFt(actor,target)>rangeFt||checkCreatureLine(actor,target,g.tileMap).blocked;}))return 'Choose opponents able to see the illusion';

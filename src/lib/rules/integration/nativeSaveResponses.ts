@@ -186,10 +186,11 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  /** Last of all, an ally's amped Guidance may lift the result that stands. */
  const settled=(check:C,used:readonly NumericModifier[]=extra):C&{ampedGuidance?:string}=>{
   if(!enabled||!windows||!tileMap||check.degree!=='failure'&&check.degree!=='criticalFailure')return check;
-  const lifted=resolve(actor,check.natural,[...used,ampedGuidanceBonus]);
-  if(degrees.indexOf(lifted.degree)>=degrees.indexOf(check.degree))return check;
-  const caster=ampedGuidanceCasters(around.map(a=>a.id===actor.id?actor:a),actor.id,tileMap).find(c=>windows.chooseSaveReroll(c,actor,check,AMPED_GUIDANCE));
-  return caster?{...lifted,ampedGuidance:caster.id}:check;
+  for(const caster of ampedGuidanceCasters(around.map(a=>a.id===actor.id?actor:a),actor.id,tileMap)){
+   const lifted=resolve(actor,check.natural,[...used,ampedGuidanceBonus(caster)]);
+   if(degrees.indexOf(lifted.degree)<degrees.indexOf(check.degree)&&windows.chooseSaveReroll(caster,actor,check,AMPED_GUIDANCE))return {...lifted,ampedGuidance:caster.id};
+  }
+  return check;
  };
  // Bit of Luck is elected before the first die, not as an after-roll
  // reroll. It is exclusive with all later fortune choices.

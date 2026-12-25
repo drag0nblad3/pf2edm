@@ -14,6 +14,7 @@ import { arcaneBondAvailable } from './wizardArcaneBond';
 import { extraSlotOf,extraSlotSpent } from './extraSlotCasting';
 import {witchHex} from '../integration/witchPatrons';
 import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpFeats, psiAmpSpell } from './psychicCantrips';
+import {psiFormOf} from '../../compendium/psiForms';
 import {energyShifts} from './energyConservation';
 import {shiftSpellEnergy} from './spellEnergy';
 import { fontChoiceShapeValid,fontSlotSpellAllowed } from '../integration/fontChoice';
@@ -110,9 +111,9 @@ function sustainedRepeatOptions(pc:CasterLike,offered:readonly CastOption[]):Cas
   const r=c.repeatCast,sc=r&&pc.spellcasters?.[r.casterIndex];
   if(!r||!sc||!c.applicationId||r.targetId!==undefined&&c.sustainClock?.remainingEnds!==1)return [];
   // A psychic's amp is no published spell of its own: read it as the psychic casts it.
-  const spell=offered.find(o=>o.psiAmp&&o.spell.publishedSpellSourceId===r.sourceId)?.spell??resolveSpellEntry(c.name,r.rank,r.tradition,pc.level);
+  const spell=(psiFormOf(r.sourceId)?offered.find(o=>o.spell.publishedSpellSourceId===r.sourceId):undefined)?.spell??resolveSpellEntry(c.name,r.rank,r.tradition,pc.level);
   if(spell.publishedSpellSourceId!==r.sourceId)return [];
-  return [{key:'repeat:'+c.applicationId,kind:'repeat' as const,casterIndex:r.casterIndex,spell:{...spell,id:spell.id+'-repeat',actions:1 as const,sustainedRepeat:{applicationId:c.applicationId,...(r.targetId===undefined?{choice:r.choice}:{})}},ranks:[],defaultRank:r.rank,remaining:Infinity,usable:true}];
+  return [{key:'repeat:'+c.applicationId,kind:'repeat' as const,casterIndex:r.casterIndex,spell:{...spell,id:spell.id+'-repeat',actions:1 as const,sustainedRepeat:{applicationId:c.applicationId,...(r.targetId===undefined&&r.choice!==undefined?{choice:r.choice}:{})}},ranks:[],defaultRank:r.rank,remaining:Infinity,usable:true}];
  });
 }
 /** Shared identity of the existing caster-local daily expenditure counter. */

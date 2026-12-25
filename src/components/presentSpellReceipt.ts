@@ -1,5 +1,7 @@
 import {SELF_CONDITION_CHANGE} from '../lib/rules/integration/selfConditionSpell';
 import {SPELLSHAPE_RIDER} from '../lib/rules/integration/spellshapeRiders';
+import {NATIVE_MANEUVER_CHANGE} from '../lib/rules/integration/nativePrimitiveManeuver';
+import {SEND_ITEM_CHANGE,FLANKING_ILLUSION_CHANGE,MAGIC_SENSE_CHANGE,COMMUNICATE_CHANGE} from '../lib/rules/integration/nativePsychicLeaves';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess,FloatingText} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import {degreeLabel} from '../lib/pf2eRules';
@@ -16,6 +18,20 @@ interface SpellReceiptPorts {
  spawnImmunityOverlay:(target:Combatant)=>void;
  focusActionAndReturn:(points:{x:number;y:number}[],durationMs:number)=>void;
  showResultBanner:(banner:Omit<CombatResultBanner,'id'>,durationMs?:number)=>void;
+}
+const MAGIC={spell:'an ongoing spell',item:'a magic item',hazard:'its own magic'} as Record<string,string>;
+/** What a diversion, an illusion, a pulse of magic sense or a message did, in words. */
+function psychicWords(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actors:readonly Combatant[],target?:Combatant):string[]{
+ const skill=receipt.events.find(e=>e.type==='check.after'&&e.data.kind==='skill'),placed=receipt.changes.some(c=>c.type===FLANKING_ILLUSION_CHANGE);
+ const sense=receipt.changes.find(c=>c.type===MAGIC_SENSE_CHANGE),found=(sense?.data.found??[]) as {id:string;magic:string[]}[],bonus=Number(sense?.data.saveBonus??0);
+ const missed=skill&&(skill.data.degree==='failure'||skill.data.degree==='criticalFailure');
+ // What a maneuver left behind, on its target or in the caster's magical hand.
+ const left=receipt.changes.filter(c=>c.type===NATIVE_MANEUVER_CHANGE).flatMap(c=>actors.flatMap(a=>a.conditions.filter(k=>k.applicationId===c.id.slice(0,-':maneuver'.length)).map(k=>a.id===c.entityId?k.name:k.note??k.name)));
+ return [...left,...(placed?['an illusion ready to flank for one melee attack']:[]),
+  ...(skill?['Create a Diversion '+Number(skill.data.total)+' vs DC '+Number(skill.data.dc)+': '+(missed?(target?.name??'the target')+' disbelieves the figment':'the caster is Hidden from '+(target?.name??'the target'))]:[]),
+  ...(sense?[found.length?'magic found: '+found.map(f=>(actors.find(a=>a.id===f.id)?.name??'a creature')+' ('+f.magic.map(m=>MAGIC[m]).join(' and ')+')').join(', ')+(bonus?'; +'+bonus+' to saves against their magic for '+Number(sense.data.rounds)+' rounds':''):'no magic found on enemies within 30 feet']:[]),
+  ...(receipt.changes.some(c=>c.type===COMMUNICATE_CHANGE)?['the message arrives']:[]),
+  ...receipt.changes.filter(c=>c.type===SEND_ITEM_CHANGE).map(c=>{const name=actors.flatMap(a=>a.carriedItems??[]).find(i=>i.id===c.data.itemId)?.name??'the object';return name+' arrives';})];
 }
 /** The conditions a cast left on someone. One held by Sustain or by the spell's area carries that spell's id, not its own effect's. */
 const conditionsFrom=(target:Combatant,grants:RuleSnapshot<Combatant[]>['receipts'][number]['changes'],requestId?:string)=>[...new Set(target.conditions.filter(({applicationId:id})=>id!==undefined&&
@@ -59,7 +75,8 @@ function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor
         }
         if(primitive){
           const target=actors.find(c=>c.id===receipt.request.targetIds[0]);
-          const attack=receipt.events.find(e=>e.type==='check.after'&&e.data.kind==='attack');
+          // The last roll that stood: a Hero Point or an ally's Guidance may have changed the first.
+          const attack=receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.targetIds.includes(receipt.request.targetIds[0])).at(-1);
           const damage=receipt.events.find(e=>e.type==='damage.after');
           const save=receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(receipt.request.targetIds[0]));
           const degree=(attack?.data.degree??save?.data.degree) as DegreeOfSuccess|undefined;
@@ -74,7 +91,7 @@ function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor
           const moved=Number(receipt.changes.find(c=>c.type==='primitive.native-forced-movement')?.data.distanceFt??0);
           const amount=Number(damage?.data.amount??0),kind=String(damage?.data.damageType??'force');
           const kinds=Array.isArray(damage?.data.damageTypes)?damage.data.damageTypes.join('/'):kind;
-          const detail=(target?.name??(receipt.request.targetIds.length?'Target':'Area placed'))+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kinds+' damage':'')+(healing?' · restored '+restored+' HP':'')+(temporaryGranted?' · '+temporaryGranted+' temporary HP to '+(temporaryOwner?.name??'caster'):'')+(modifier?' · modifier applied':'')+(granted.length?' · '+granted.join(', '):'')+(moved?' · moved '+moved+' ft':'');
+          const detail=(target?.name??(receipt.request.targetIds.length?'Target':'Area placed'))+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kinds+' damage':'')+(healing?' · restored '+restored+' HP':'')+(temporaryGranted?' · '+temporaryGranted+' temporary HP to '+(temporaryOwner?.name??'caster'):'')+(modifier?' · modifier applied':'')+(granted.length?' · '+granted.join(', '):'')+(moved?' · moved '+moved+' ft':'')+psychicWords(receipt,actors,target).map(w=>' · '+w).join('');
           if(target){
             if(damage){const col=vfxColorForDamageType(kind);spawnFloat(target.x,target.y,'-'+amount,degree==='criticalSuccess'?'crit':'hit');spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType:kind,affectedCells:cellsForCombatant(target),isCrit:degree==='criticalSuccess',diceCount:effectiveVfxDiceCount(2,degree==='criticalSuccess')},760);}
             else if(healing)spawnFloat(target.x,target.y,'+'+restored+' HP','heal');

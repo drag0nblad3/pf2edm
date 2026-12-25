@@ -17,6 +17,7 @@ import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
 import {primitiveSpellRow,primitiveEmanationTargets} from './primitiveSpellBinding';
 import {isBattleFormSpell} from './battleFormState';
+import {sendsItem} from './thoughtfulGift';
 import {anyBonusType,compiledAllySpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {HERO_POINT} from './nativePrimitiveSpellAttack';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
@@ -169,16 +170,22 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
        const afflicted={...ally,conditions:[{name:cleared,value:1,sourceId:foe.id}]} as Combatant;
        const echoes=primitiveProfile&&'weaponEcho' in primitiveProfile.row&&primitiveProfile.row.weaponEcho===true,echoed=selection.programChoice;
        const armed={...caster,weapons:[...caster.weapons,{...PROBE_WEAPON,...(echoed&&echoed!=='spirit'?{damageType:echoed}:{})}]};
-       const primitiveSnapshot=cleared?initialCombatantSnapshot([caster,afflicted,foe]):echoes?initialCombatantSnapshot([armed,ally,foe]):stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,...volley]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       // Sending an object needs one in hand, and a hand to receive it.
+       const sends=sendsItem(primitiveProfile?.steps),parcel={id:'greenlight-parcel',name:'Parcel',hands:1 as const,drawAllowed:true,equipmentSourceId:'equipment:2RuepCemJhrpKKao'};
+       const emptyHanded={heldWeaponHands:{},shieldHeld:false,combatGrabHands:0,combatBulkBasis:undefined,gearLoans:undefined};
+       const sender={...caster,...emptyHanded,carriedItems:[...caster.carriedItems??[],parcel],heldItemHands:{...caster.heldItemHands,[parcel.id]:1 as const}},receiver={...ally,...emptyHanded,carriedItems:[],heldItemHands:{},freeHands:2};
+       const primitiveSnapshot=sends?initialCombatantSnapshot([sender,receiver,foe]):cleared?initialCombatantSnapshot([caster,afflicted,foe]):echoes?initialCombatantSnapshot([armed,ally,foe]):stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,...volley]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
        const plainRequest=primitiveProfile?.multiArea?compiledMultiAreaSpellRequest('greenlight:primitive:'+seed,selection,[{x:foe.x,y:foe.y}],primitiveSnapshot.state,resolved,geometry):primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:primitiveProfile.row.areaSquare?{x:foe.x,y:foe.y+1}:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?volley.map(f=>f.id):vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
-       const primitiveRequest=plainRequest&&anyBonusType(primitiveSnapshot.state,plainRequest,geometry,resolved);
+       const addressed=plainRequest&&sends?{...plainRequest,choices:{...plainRequest.choices,sendItem:parcel.id}}:plainRequest;
+       const primitiveRequest=addressed&&anyBonusType(primitiveSnapshot.state,addressed,geometry,resolved);
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=settleRequiredChoices(executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved),geometry,random);
         // One-use grants (Guidance, Sure Strike) must leave the grant and its immunity.
         const granted=grantedUseIssue(primitiveProfile!.steps,result.snapshot.state,caster.id,ally.id);
         const runes=runeUpgradeIssue(primitiveProfile!.steps,result.snapshot.state,ally.id);
+        if(sends&&result.status==='completed'&&!result.snapshot.state.some(c=>c.id===ally.id&&Object.keys(c.heldItemHands??{}).length===1))modeIssues.add('probe:sent-object-not-received');
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
         else if(illuminates){

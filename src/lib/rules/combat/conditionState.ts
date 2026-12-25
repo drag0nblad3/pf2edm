@@ -103,7 +103,7 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
  }
  if(condition.endsBeyondFt!==undefined){
    const origin=state.find(c=>c.id===condition.sourceId);
-   return !!origin&&!origin.defeated&&creatureDistanceFt(origin,owner)<=condition.endsBeyondFt;
+   return !!origin&&!origin.defeated&&!(condition.endsWithSourceAwareness&&(origin.currentHp<=0||origin.conditions.some(c=>c.name==='Unconscious')))&&creatureDistanceFt(origin,owner)<=condition.endsBeyondFt;
  }
  if(!condition.endsOutsideSourceHandReach&&condition.holdingReachFt===undefined)return true;
  const source=state.find(c=>c.id===condition.sourceId);

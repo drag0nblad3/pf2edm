@@ -95,10 +95,10 @@ export function applyTargetScopedDamageModifiers(packets:readonly DamagePacket[]
 /** Effect check modifiers that apply only against one origin (condition
  * vsId, e.g. Sympathetic Strike's "saves against your hexes"). Ordinary save
  * resolution has no origin, so the spell and primitive save paths add these. */
-export function originScopedCheckModifiers(actor:Owner,tag:CombatPenaltyTag,originId:string|undefined,effectTraits?:readonly string[]):NumericModifier[]{
+export function originScopedCheckModifiers(actor:Owner,tag:CombatPenaltyTag,originId:string|undefined,effectTraits?:readonly string[],magical=false):NumericModifier[]{
  if(!originId)return [];
  const effects=projectCombatConditions(actor).filter(e=>e.againstActorId===originId);
- const profile:ConditionCheck={...profiles[tag],againstActorId:originId,effectTraits};
+ const profile:ConditionCheck={...profiles[tag],...(magical?{only:'magical' as const}:{}),againstActorId:originId,effectTraits};
  return effectCheckModifiers(effects,profile).map(m=>({source:m.source,type:m.type,value:m.value}));
 }
 export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string,effectTraits?:readonly string[]):NumericModifier[]{

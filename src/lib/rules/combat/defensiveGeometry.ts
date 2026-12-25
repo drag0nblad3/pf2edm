@@ -10,6 +10,7 @@ import {publishedEnemyOffGuard} from '../imports/enemyEphemeralOffGuard';
 import type {Combatant} from '../../../types/pf2e';
 import {meleeReachFt} from './sizeEffects';
 import {footprintCenter,footprintWidth,creatureDistanceFt,creatureSizeRank,withinCreatureReach,oppositeSides} from './gridGeometry';
+import {illusionFlanks,spendIllusion,withoutIllusions,FLANKING_ILLUSION} from './flankingIllusion';
 import {hasCondition,cannotAct,unseenStateFor,conditionWithinSourceReach} from './conditionState';
 import {soloDancerAvailable,ownedArchetypeGrant,alwaysReadyProtects} from '../imports/archetypeGrants';
 import {hasSurpriseAttack} from '../integration/dedicationCombatEffects';
@@ -71,7 +72,7 @@ function rawFlankedBy(
       return false;
     }
     return attackerGangsUp||oppositeSides(attacker,ally,target)||ownedGangUp(ally);
-  })||liveThrallFlankers(allCombatants,attacker.side).some(t=>t.id!==attacker.id&&withinCreatureReach(t,target,5)&&(attackerGangsUp||oppositeSides(attacker,t,target)));
+  })||liveThrallFlankers(allCombatants,attacker.side).some(t=>t.id!==attacker.id&&withinCreatureReach(t,target,5)&&(attackerGangsUp||oppositeSides(attacker,t,target)))||illusionFlanks(target,attacker,allCombatants,attackerGangsUp);
 }
 
 function isFlankedByAny(creature: Combatant, allCombatants: Combatant[]): boolean {
@@ -91,6 +92,13 @@ export function isFlankedBy(
   allCombatants: Combatant[]
 ): boolean {
   return rawFlankedBy(target, attacker, allCombatants) && !backToBackProtects(target, allCombatants);
+}
+
+/** A melee attack that only an illusion let flank uses that illusion up. */
+export function spendFlankingIllusion(state:readonly Combatant[],targetId:string,attackerId:string):Combatant[]{
+  const target=state.find(c=>c.id===targetId),attacker=state.find(c=>c.id===attackerId);
+  if(!target||!attacker||!state.some(c=>c.conditions?.some(k=>k.name===FLANKING_ILLUSION))||!isFlankedBy(target,attacker,[...state])||isFlankedBy(target,attacker,withoutIllusions(state)))return [...state];
+  return spendIllusion(state,target,attacker,ownedGangUp(attacker));
 }
 
 /** Cover by intervening creatures uses the center-to-center line through

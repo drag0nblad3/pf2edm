@@ -18,8 +18,13 @@ const gripped=vector=>{
  for(const branch of Object.values(branchesOf(steps)))branch.push(slowed());
  return steps;
 };
+/** From 4th rank: a Disarm instead of a Shove. The hand grabs what it knocks loose. */
+const disarming=()=>{const steps=maneuver('disarm'),b=branchesOf(steps);for(const d of ['criticalFailure','failure','success'])b[d].push(...gripped().at(-1).input.branches.failure);b.criticalSuccess[0].input.carries=true;return steps;};
 const phased={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:phased-cover',name:'Phased Cover',value:1,duration:{value:1,unit:'round'}}};
+const noTeleport={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:teleport-blocked',name:'Teleport Blocked',value:null,duration:{value:1,unit:'round'}}};
 const phaseBolt=(row,change)=>ranks(r=>{const steps=structuredClone(row.profiles[String(r)]);change?.(steps,r);const b=branchesOf(steps);for(const d of ['success','criticalSuccess'])b[d].push(structuredClone(phased));return steps;});
+/** The pulse reaches 30 feet around its caster, so it needs no target. */
+const senses=bonus=>({target:'self',rangeFt:30,profiles:ranks(r=>[{primitive:'effect.magic-sense',input:{radiusFt:30,saveBonus:bonus(r),rounds:3}}])});
 const LOCKED=[['strike','Strike'],['stride','Stride'],['cast-a-spell','Cast a Spell']];
 const forbids=()=>({target:'enemy',castChoice:{alternatives:LOCKED.map(([key,sourceLabel])=>({key,sourceLabel}))},variantRanges:Object.fromEntries(LOCKED.map(([key])=>[key,30])),
  profiles:ranks(r=>({alternatives:Object.fromEntries(LOCKED.map(([action])=>[action,[{primitive:'effect.forbidden-action',input:{recipient:'recipient',action,dice:r+1}}]]))}))});
@@ -51,12 +56,18 @@ const FORMS=[
   row:row=>({sharedTargets:2,manualFollowups:undefined,profiles:alternatives(row,(_key,steps,r)=>{steps[0].input.volley=true;for(const list of Object.values(branchesOf(steps)))for(const leaf of list)if(leaf.input.packets)leaf.input.packets=[{formula:2*r+'d6',type:'force'}];return steps;})})},
  {spell:'Phase Bolt',form:'Psi',mind:'The Unbound Step',says:["On a success, reduce the target's circumstance bonus to AC (if any) by 1 until the beginning of your next turn"],
   row:row=>({profiles:phaseBolt(row)})},
- {spell:'Phase Bolt',form:'Amp',mind:'The Unbound Step',says:['The target is Off-Guard against the attack',"the bolt ignores an amount of Hardness or resistance to piercing damage equal to half the spell's rank","The bolt's damage increases by 2d4 instead of 1d4"],
+ {spell:'Phase Bolt',form:'Amp',mind:'The Unbound Step',says:['The target is Off-Guard against the attack',"the bolt ignores an amount of Hardness or resistance to piercing damage equal to half the spell's rank","The bolt's damage increases by 2d4 instead of 1d4","On a critical success, the target can't be affected by teleportation effects until the start of your next turn"],
   row:row=>({profiles:phaseBolt(row,(steps,r)=>{steps[0].input.offGuard=true;const b=branchesOf(steps),bypass=Math.floor(r/2);
-   for(const [d,m] of [['success',1],['criticalSuccess',2]])b[d]=[packets([{formula:2*r+1+'d4',type:'piercing'}],m,bypass?{bypass:{type:'piercing',value:bypass}}:{})];})})},
+   for(const [d,m] of [['success',1],['criticalSuccess',2]])b[d]=[packets([{formula:2*r+1+'d4',type:'piercing'}],m,bypass?{bypass:{type:'piercing',value:bypass}}:{})];b.criticalSuccess.push(structuredClone(noTeleport));})})},
+ {spell:'Message',form:'Psi',mind:'The Silent Whisper',says:["Your message spell can travel up to 120 feet to reach the target, bending around walls and obstacles; this means you don't need a straight line of effect or line of sight to cast message as long as you know the target's space and there is an unblocked path of 120 feet or less that can reach them"],
+  row:()=>({target:'creature',rangeFt:120,bendsAroundWalls:true,profiles:ranks(()=>[{primitive:'effect.communicate',input:{recipient:'recipient'}}])})},
  {spell:'Message',form:'Amp',mind:'The Silent Whisper',says:['Your message spell can travel up to 120 feet','The target of the message can immediately spend its reaction to Step or Stride'],
-  row:()=>({target:'ally',targetText:'1 ally',rangeFt:120,profiles:ranks(()=>[{primitive:'movement.granted-reaction',input:{recipient:'recipient'}}])})},
+  row:()=>({target:'creature',rangeFt:120,bendsAroundWalls:true,profiles:ranks(()=>[{primitive:'movement.granted-reaction',input:{recipient:'recipient'}}])})},
  {spell:'Figment',form:'Psi',mind:'The Tangible Dream',says:['The range of figment increases to 60 feet'],row:()=>({rangeFt:60})},
+ {spell:'Figment',form:'Amp',mind:'The Tangible Dream',says:['you can create a particularly distracting illusion as part of its normal effects',"Choose an unoccupied square within the spell's range",'The illusion in that square provides flanking for a single melee attack made before the beginning of your next turn',"you can move it to any unoccupied square in the spell's range","The flanking illusion can't provide its benefit against any creature who has disbelieved the figment"],
+  row:row=>({rangeFt:60,profiles:ranks(r=>[{primitive:'effect.flanking-illusion',input:{}},...structuredClone(row.profiles[String(r)])])})},
+ {spell:'Detect Magic',form:'Psi',mind:'The Infinite Eye',says:["you're aware of any creature in the emanation affected by a spell or carrying a magic item"],row:()=>senses(()=>0)},
+ {spell:'Detect Magic',form:'Amp',mind:'The Infinite Eye',says:['When you detect the presence of magic on an enemy or hazard, you gain a +1 status bonus to saves against magic originating from that enemy or hazard for 3 rounds','you get the bonus against all of them','The status bonus to saves against magic increases to +2'],row:()=>senses(r=>r>=7?2:1)},
  {spell:'Guidance',form:'Psi',mind:'The Infinite Eye',says:['The range of guidance increases to 120 feet'],row:()=>({rangeFt:120})},
 ];
 const mark=(name,value)=>[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:'+name.toLowerCase().replace(/[()]/g,'').replace(/ /g,'-'),name,value,duration:{value:10,unit:'round'}}}];
@@ -83,10 +94,10 @@ const UNIQUE=[
   row:()=>({target:'enemy',profiles:ranks(r=>mark('Glimpse Weakness',1+r))})},
 ];
 FORMS.push(
- {spell:'Telekinetic Hand',form:'Amp',mind:'The Distant Grasp',says:['Target a creature of Medium size or smaller with the amped spell instead of an object. You attempt to Shove the target in a direction of your choice, rolling a spell attack roll against its Fortitude DC instead of an Athletics check. The creature takes a –10-foot circumstance penalty to its Speeds until the spell ends','Starting the round after you Cast the Spell, the first time each round you Sustain the Spell, you can attempt to Shove the creature again'],
+ {spell:'Telekinetic Hand',form:'Amp',mind:'The Distant Grasp',says:['Target a creature of Medium size or smaller with the amped spell instead of an object. You attempt to Shove the target in a direction of your choice, rolling a spell attack roll against its Fortitude DC instead of an Athletics check. The creature takes a –10-foot circumstance penalty to its Speeds until the spell ends','Starting the round after you Cast the Spell, the first time each round you Sustain the Spell, you can attempt to Shove the creature again',"If you knock an item out of the creature's grasp in this way, the telekinetic hand immediately grabs it"],
   row:row=>({target:'enemy',targetText:'1 creature of Medium size or smaller',traits:[...row.traits,'attack'],sustainRepeat:{rounds:100,holdsTarget:true},
-   castChoice:{alternatives:DIRECTIONS.map(([key,label])=>({key,sourceLabel:'Shove '+label.toLowerCase()}))},variantRanges:Object.fromEntries(DIRECTIONS.map(([key])=>[key,row.rangeFt])),
-   profiles:ranks(()=>({alternatives:Object.fromEntries(DIRECTIONS.map(([key,,vector])=>[key,gripped(vector)]))}))})},
+   castChoice:{alternatives:[...DIRECTIONS.map(([key,label])=>({key,sourceLabel:'Shove '+label.toLowerCase()})),{key:'disarm',sourceLabel:'Disarm'}]},variantRanges:Object.fromEntries([...DIRECTIONS.map(([key])=>key),'disarm'].map(key=>[key,row.rangeFt])),
+   profiles:ranks(r=>({alternatives:{...Object.fromEntries(DIRECTIONS.map(([key,,vector])=>[key,gripped(vector)])),...(r>=4?{disarm:disarming()}:{})}}))})},
  {spell:'Telekinetic Rend',form:'Amp',mind:'The Distant Grasp',says:['The bursts deal 1d6 bludgeoning damage and 1d6 slashing damage, instead of the usual damage. A creature that critically fails its save is also Stunned','Both types of damage increase by 1d6 instead of just one. Add a third non-overlapping 5-foot burst to the area'],
   row:()=>({multiArea:{keys:REND,overlap:'disjoint',minimum:1},multiAreaRankCounts:Object.fromEntries(Array.from({length:10},(_,i)=>[String(i+1),i+1>=3?3:2])),castChoice:undefined,
    profiles:ranks(r=>bursts(r>=3?REND:REND.slice(0,2),[rendDice(r),rendDice(r)],['bludgeoning','slashing'],'fortitude',[stunned]))})},

@@ -1,3 +1,4 @@
+import {ampedGuidanceCasters} from './ampedGuidance';
 import {criticalShoveFt} from '../../earlyClassFeatures';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {publishedRangedTrip} from '../../weaponEquipmentFacts';
@@ -124,7 +125,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  // until these windows are moved to the common native check handler.
  const devisedEarly=athleticStrategistRoll(actor,target.id,assured);
  // Inside Dastardly Dash, Ravenous Charge or Flurry of Maneuvers the check settles at once: no Hero Point reroll is offered yet.
- const rerollWindows=!partOfDash&&!gust&&!tentacle&&actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
+ const rerollWindows=!partOfDash&&!gust&&!tentacle&&actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||g.outcomeWindows&&ampedGuidanceCasters(state,actor.id,g.tileMap).length>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
  ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'criticalFailure').length);
  if(actor.side==='pc'&&!assured&&!gust&&findPreparedAider(state,actor,'athletics')||rerollWindows&&devisedEarly===undefined)return;
  if(crush!==undefined&&(kind!=='grapple'||(crush!=='lethal'&&crush!=='nonlethal')||!classFeatCrushingGrabDamage(actor,'success',crush)))return;

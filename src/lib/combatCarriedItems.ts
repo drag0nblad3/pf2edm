@@ -11,7 +11,7 @@ import {isAffixed} from './rules/integration/talismanStock';
 import {activeArmorTalismanMarker,isArmorTalismanMarker} from './rules/integration/affixedArmorActivation';
 import {lookupEquipment} from './equipmentCompendium';
 import {isReviewedTemporaryTincture} from './rules/integration/tinctureStock';
-import {projectFamiliarGear,deliveryIssue,loanLinks} from './familiarGear';
+import {projectFamiliarGear,deliveryIssue,loanLinks,lyingAt} from './familiarGear';
 import {resonantStone,wayfinderInterference} from './aeonStoneSockets';
 import {lightHandCount} from './rules/integration/illumination';
 import {ownedArmorInnovation} from './rules/integration/inventorArmorInnovation';
@@ -34,6 +34,7 @@ import {carriedForUse,usedInHand} from './rules/effects/usedItems';
 import {itemSpellActivations} from './rules/spellcasting/itemSpellActivation';
 import {wandInscription} from './rules/spellcasting/scrollCasting';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
+import {footprintCells} from './rules/combat/gridGeometry';
 import { availableHands, occupiedItemHands, scrollSharesImplementHand, weaponHands, weaponGripTraits } from './playerEquipmentRules';
 export interface CombatCarriedItem {wornFreeHandWeaponId?:string;equipmentSourceId?:string;freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;/** On the armor its owner wears. */affixedToArmor?:true;affixedSourceId?:string;wornUseSourceId?:string;wornPassiveSourceId?:string;wornPassiveMadeFor?:string;wornPassiveResonant?:true;handwrapsRunes?:HandwrapsRuneProfile;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string;/** The cantrip on every card of this deck. */madeFor?:string};/** Its activation needs it in hand, so it is drawn and stowed like any held item. */usedInHand?:true;staffSourceId?:string;fanSourceId?:string;/** A wand and the spell in it. */wand?:{equipmentSourceId:string;sourceId:string;name:string;rank:number}}
 /** Worn, inked or strapped on: never in a hand, so never drawn, stowed or dropped. */
@@ -48,7 +49,7 @@ export function attachQuickHealingDose(actor:Combatant,item:ConsumableItem):Comb
  const link=quickHealingDoseLink(item);
  if(!link)return actor;
  if(!actor.heldWeaponHands||availableHands(actor)<1||actor.carriedItems?.some(i=>i.id===link.id))throw Error('Quick Alchemy healing dose needs an explicit free hand');
- const carriedItems=[...(actor.carriedItems??[]),link],heldItemHands={...actor.heldItemHands,[link.id]:1};
+ const own=actor.carriedItems??[],carriedItems=[...own.filter(i=>!i.borrowed),link,...own.filter(i=>i.borrowed)],heldItemHands={...actor.heldItemHands,[link.id]:1};
  return {...actor,carriedItems,heldItemHands,freeHands:availableHands({...actor,heldItemHands})};
 }
 /** Synchronize ephemeral produce with the ordinary physical hand inventory. */
@@ -148,7 +149,9 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  if(actor.masterCombatantId||actor.side!=='pc'&&!publishedNpcDoseStockValid(actor)||!actor.heldWeaponHands&&!publishedNpcDoseStockValid(actor))return null;
  const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
  if(!item||item.id.startsWith('battlefield-item:')||item.freshProduce||item.affixedSourceId||onTheBody(item)||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands&&!(scrollSharesImplementHand(actor,itemId)&&!Object.keys(held).some(id=>scrollSharesImplementHand(actor,id)))))return null;
- if(draw&&(actor.reservedDose==='gear:'+itemId||actor.gearLoans?.some(l=>l.item===itemId)))return null;
+ if(draw&&(actor.reservedDose==='gear:'+itemId||actor.gearLoans?.some(l=>l.item===itemId&&l.dose===undefined)))return null;
+ const lying=draw&&!actor.unpackedItemIds?.includes(itemId)?lyingAt(item):undefined;
+ if(lying&&!footprintCells(actor).some(p=>Math.max(Math.abs(p.x-lying.x),Math.abs(p.y-lying.y))<=1))return null;
  if(draw&&item.consumableId){
   if(actor.reservedDose===item.consumableId)return null;
   const stock=actor.consumables?.filter(c=>c.id===item.consumableId)??[],c=stock[0];

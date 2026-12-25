@@ -22,13 +22,13 @@ function policy(v:unknown){
 /** Grant the origin a single pool from a target-scoped damage receipt.
  * The normal registry provides the prior value and outcome gate; no second
  * roll, damage calculation, or per-spell HP storage is introduced. */
-export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible):{contract:PrimitiveNativeContract<Combatant[],NativeTemporaryHpReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,instead?:(state:readonly Combatant[],originId:string)=>Combatant|undefined):{contract:PrimitiveNativeContract<Combatant[],NativeTemporaryHpReview>;mutate:MutationPort<Combatant[]>}{
  function owner(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,targetId:string){
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId),data=policy(effect.data);
   const producer=action.effects.find(e=>e.id===effect.read?.effectId);
   if(!origin||origin.defeated||!target||!data||new Set(state.map(a=>a.id)).size!==state.length||action.target.min!==1||action.target.max!==1||effect.scope!=='target'||!eligible(state,originId,targetId,action.source)||
    (data.formula!==undefined?!!effect.read||data.recipient==='recipient'&&target.defeated:originId===targetId||!producer||producer.scope!=='target'||!(producer.type==='primitive.native-damage'&&['damage','hp-lost','capped-damage'].includes(effect.read?.output??'')||producer.type==='primitive.native-condition'&&effect.read?.output==='total-hp-lost')))throw Error('Unbound temporary HP recipient or damage receipt');
-  return data.recipient==='origin'?origin:target;
+  return data.recipient==='origin'?instead?.(state,originId)??origin:target;
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);

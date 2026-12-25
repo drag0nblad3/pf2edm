@@ -217,6 +217,8 @@ export interface Combatant {
   attacksThisTurn: number;
   /** Foes whose spaces this creature may move through until its current activity ends (Barreling Charge). */
   barrelsThroughIds?: string[];
+  /** Crosses enemies' spaces without Tumbling Through; it still cannot stop in one. */
+  passesThroughEnemies?: true;
   /** How far the jump now being made goes (Explosive Leap, Black Powder Boost). */
   activityLeap?: {readonly setFt?:number;readonly bonusFt?:number};
   /** Voluntary diagonal movement count; reset at the turn boundary. */
@@ -241,7 +243,8 @@ export interface Combatant {
   valetRetrieved?:string[];
   itemDelivery?:boolean;
   deliveringItem?:string;
-  gearLoans?:{item:string;to:string}[];
+  /** `sent`: teleported by a spell. `dose`: one unit of a stack, by order. `at`: it lies in that square. */
+  gearLoans?:{item:string;to:string;sent?:true;dose?:number;at?:{x:number;y:number}}[];
   reservedDose?:string;
   innateSurge?:boolean;
   familiarAid?:string[];

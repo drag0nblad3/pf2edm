@@ -1,3 +1,4 @@
+import type {NumericModifier} from '../lib/rules/resolution/modifiers';
 import {giftPaying,openGift} from '../lib/rules/integration/sustainedGifts';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from '../lib/rules/integration/ancestryRecallRewards';
 import {consumeCriticalCooperation} from '../lib/rules/imports/archetypeGrants';
@@ -196,7 +197,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       // Escape remains an attack, including when Slippery Prey changes its own MAP.
       const selected=escapeSkill==='athletics'?ath:acr;
       const mapPen=selected.map;
-      const mod=selected.total;
+      let mod=selected.total;
 
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
@@ -206,7 +207,8 @@ export function executeLegacyBoardSkill(ports:Ports,
         return inherited!==raw||fixed?inherited:ancestryEscapeDegree(escapee,raw);
       };
       if(fixed)finishEscape(10);
-      else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollD20(),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape}]);
+      else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollD20(),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape,
+        guided:{gain:bonus=>escapeRolledStatistic(escapee,choice.condition,combatants,escapeSkill,[bonus]).total-selected.total,add:gain=>{mod+=gain;}}}]);
       function finishEscape(nat:number){
       const activeCombatant = escapee;
       const total = fixed?.total??nat + mod;
@@ -441,7 +443,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const skillStratagem=!assuranceSkill&&activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
     const weaponItem= maneuverWeaponItemModifier(traitWeapon,kind);
     const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,maneuverSkill,skillMap.dc):undefined;
-    const effectiveMod = fixed?0:resolveTargetedCombatSkillCheck(activeCombatant,maneuverSkill,target,kind,[
+    const modifierWith=(bonus?:NumericModifier)=>resolveTargetedCombatSkillCheck(activeCombatant,maneuverSkill,target,kind,[
       ...recallSubjectCheckModifiers(activeCombatant,target.id),
       ...(weaponItem?[weaponItem]:[]),
       ...accompanist(combatants,activeCombatant,maneuverSkill),
@@ -455,7 +457,10 @@ export function executeLegacyBoardSkill(ports:Ports,
       {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
+      ...(bonus?[bonus]:[]),
     ]).total;
+    const plainMod=fixed?0:modifierWith();
+    let effectiveMod=plainMod;
     if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
@@ -475,6 +480,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       totalOf: (n) => n + effectiveMod,
       degreeOf: rolledDegreeOf,
       apply: (n) => finishManeuver(n),
+      guided:{gain:bonus=>modifierWith(bonus)-plainMod,add:gain=>{effectiveMod+=gain;}},
     }]);
     function finishManeuver(nat: number) {
     if (!activeCombatant || !target || !skillMap) return;

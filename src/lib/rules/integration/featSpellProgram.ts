@@ -1,3 +1,4 @@
+import {AMPED_GUIDANCE_PAYMENT,applyAmpedGuidancePayment} from './ampedGuidance';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision,RuleSource,StateChange} from '../core/contracts';
@@ -72,7 +73,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(!pool||pool!==basis.pool&&JSON.stringify(pool)!==JSON.stringify(basis.pool))return;
   const ac=spellAttackAC(target,origin,[...state],g.tileMap,spellLike,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds},true,armedDefenseModifiers(target,'targeted-spell'));
   return {ordinaryRollAuthorized:true,attackBonus:pool.attackBonus,attribute:pool.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock:{encounterId:g.encounter.id,nowSeconds:g.nowSeconds}}};
- });
+ },undefined,g);
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>origin.id===request.actorId&&target.id===request.targetIds[0]&&!target.defeated?
   {ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,responseWindows:g.defensiveWindows===true,...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{})}:undefined,undefined,g.defensiveWindows?g:undefined);
  const native=new PrimitiveNativeRegistry<Combatant[],NativeSpellAttackReview&NativeDamageReview>();
@@ -92,6 +93,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }
   if(change.type==='primitive.native-spell-attack')return attack.mutate(state,change);
   if(change.type==='primitive.native-damage')return damage.mutate(state,change);
+  if(change.type===AMPED_GUIDANCE_PAYMENT)return applyAmpedGuidancePayment(state,change);
   throw Error('Unknown feat program change '+change.type);
  };
  return new ActionResolver(rules,{...native.effects.ports(mutate),mutate,

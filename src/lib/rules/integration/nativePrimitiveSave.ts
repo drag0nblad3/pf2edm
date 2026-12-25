@@ -119,7 +119,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
      const skill=getEffectiveSkill(recipient,data.alternativeSkill,adjustments?.effectClock),total=natural+skill;
      return total>save.rollTotal?{...save,rollTotal:total,degree:evaluateCheckDegree(natural,total,authority.dc),statistic:data.alternativeSkill}:save;
     }
-    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...nextSaveModifiers(recipient,origin.id),...originScopedCheckModifiers(recipient,data.statistic,origin.id,data.traits)],origin.traits,{...adjustments,originId:origin.id,damaging:data.damaging,magical:data.traits.includes('magical')});
+    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...nextSaveModifiers(recipient,origin.id),...originScopedCheckModifiers(recipient,data.statistic,origin.id,data.traits,data.traits.includes('magical'))],origin.traits,{...adjustments,originId:origin.id,damaging:data.damaging,magical:data.traits.includes('magical')});
     // Nonspell incapacitation uses the generating creature's level, not a
     // synthetic spell rank. Only the explicit trait governs this step.
     const adjusted=applyIncapacitation({traits:data.traits.includes('incapacitation')?['incapacitation']:[],source:{kind:'non-spell',generatingLevel:origin.level},targetLevel:recipient.level,checkRole:'target-resisting'},check.degree);

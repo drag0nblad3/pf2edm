@@ -83,7 +83,7 @@ export function liveCombatBulk(actor:Combatant,basis=actor.combatBulkBasis){
   if(c.name!==initial.name||c.quantity!==initial.quantity||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<initial.used||c.usedThisSession>initial.quantity)return;
   remaining.set(c.id,c.quantity-c.usedThisSession);
  }
- const unpacked=actor.unpackedItemIds??[];
+ const lent=new Set(actor.carriedItems?.filter(i=>i.borrowed).map(i=>i.id)),taken=actor.unpackedItemIds??[],unpacked=Array.isArray(taken)?taken.filter(id=>!lent.has(id)):taken;
  if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!basis.items.some(i=>i.id===id&&i.containerId&&(ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield||packedDrinkItem(i)&&actor.carriedItems?.some(c=>c.id===i.id&&c.consumableId===i.linkedConsumableId&&c.initialContainerId===i.containerId&&c.drawAllowed)))))return;
  const items=basis.items.map(i=>{
   const quantity=i.linkedConsumableId?remaining.get(i.linkedConsumableId)??i.quantity:i.quantity;
