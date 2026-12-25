@@ -76,7 +76,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
    // Casting is an action consequence regardless of who submitted the request.
    // Actual breath expenditure remains owned by the turn boundary.
    if(debit.kind==='cast-a-spell'&&c.aquaticBreathing==='air')next={...next,aquaticCastThisTurn:true};
-   if(debit.gift)next=spendGift(next,debit.gift);
+   if(debit.gift)next=spendGift(next,debit.gift,debit.kind);
    if(debit.cost>0)next=settleActionStart(next,true);
    if(debit.cost>0&&actionBreaksBoundDetection(debit.kind)){
     const conditions=breakBoundDetection(next.conditions,c.id);

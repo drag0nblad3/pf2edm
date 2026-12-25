@@ -9,14 +9,13 @@ import {resolveRolledEffectSave} from '../combat/statistics';
 import {applyCombatDamage} from './combatDamage';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {resolveSpellDC} from './spellChecks';
-import {APPARITION_POOL} from '../../animistPractices';
-import {ANEMOS,MIRRORS,mirrorCount,withMirrors} from './sustainedGifts';
+import {ANEMOS,MIRRORS,mirrorCount,withMirrors,vesselPool} from './sustainedGifts';
 
 export const VESSEL_DEFENSE='strike.vessel-defense';
 type Geometry=Pick<StrikeGeometry,'turnOwnerId'|'tileMap'>;
 /** The DC of the animist's apparition and vessel spells. */
 export function vesselSpellDC(actor:Combatant):number{
- const pool=actor.spellcasters?.find(c=>c.name===APPARITION_POOL)??actor.spellcasters?.[0];
+ const pool=vesselPool(actor);
  return pool?resolveSpellDC(actor,pool.spellDC,pool.ability).total:actor.classDC??10;
 }
 /** Chance in order of standing mirrors: the die and the highest roll that finds the caster. */

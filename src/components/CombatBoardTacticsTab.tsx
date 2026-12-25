@@ -1,3 +1,4 @@
+import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import {rescueChoices,containmentRequest,CUT_FREE} from '../lib/rules/integration/internalContainmentActions';
 import {containmentGrant} from '../lib/rules/effects/internalContainment';
 import {clearDebrisChoices,clearDebrisRequest} from '../lib/rules/integration/clearDebris';
@@ -182,7 +183,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                       sections: [{ heading: 'PF2e Tactical Action', body: info.body }],
                                     }))}
                                     disabled={
-                                      (activeActionsRemaining < 1 && !(act.key==='recall'&&turnOwner?.id===activeCombatant.id&&selectedTarget?.side==='enemy'&&(inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})||automaticRecallOptions(activeCombatant,selectedTarget,{encounterId:encounter.id,round}).length))) ||
+                                      (activeActionsRemaining < 1 && !giftPaying(activeCombatant,act.key==='recall'?'recall-knowledge':act.key) && !(act.key==='recall'&&turnOwner?.id===activeCombatant.id&&selectedTarget?.side==='enemy'&&(inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})||automaticRecallOptions(activeCombatant,selectedTarget,{encounterId:encounter.id,round}).length))) ||
                                       recallBlocked ||
                                       demoralizeImmune ||
                                       (act.needsEnemy && (!selectedTarget || selectedTarget.side !== 'enemy'))

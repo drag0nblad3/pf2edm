@@ -1,5 +1,6 @@
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import {runningSpellRank} from '../imports/liveEffectRules';
+import {APPARITION_POOL} from '../../animistPractices';
 import {hasScopedEffect,refreshScopedEffect,removeScopedSource} from '../effects/sourceScopedEffects';
 
 /** What some spells let their caster do as part of casting or Sustaining them,
@@ -40,16 +41,28 @@ export function giftPaying(actor:Combatant,kind:string):string|undefined{
  return gift.sourceId;
 }
 export const giftOpenFor=(actor:Combatant|undefined,sourceId:string)=>!!actor&&openGift(actor)?.sourceId===sourceId;
-/** Used. The river's stays marked in use until the movement it paid for ends. */
-export function spendGift<T extends Combatant>(actor:T,sourceId:string):T{
- return {...actor,conditions:actor.conditions.flatMap(c=>!isGift(c)||c.sourceId!==sourceId?[c]:sourceId===RIVER&&c.value===undefined?[{...c,value:1}]:[])};
+/** Actions the spell also changes: the gift stays marked in use until they are done. */
+const shaped=(sourceId:string,action:string|undefined)=>sourceId===RIVER||sourceId===ANEMOS&&(action==='shove'||action==='leap')||sourceId===DARK_FORM;
+/** Used, by this action when it paid for one. */
+export function spendGift<T extends Combatant>(actor:T,sourceId:string,kind?:string):T{
+ const action=kind===undefined?undefined:plain(kind);
+ const next={...actor,conditions:actor.conditions.flatMap(c=>!isGift(c)||c.sourceId!==sourceId?[c]:kind!==undefined&&c.value===undefined&&shaped(sourceId,action)?[{...c,value:1}]:[])};
+ return sourceId===PROPHETS&&action==='recall-knowledge'?{...next,sourceScopedEffects:refreshScopedEffect(next.sourceScopedEffects??[],mark(actor.id,PROPHETS,ADVICE),{kind:'turns',actorId:actor.id,boundary:'end',remaining:1})}:next;
 }
 /** Any paid action passes the moment by. */
 export const closeGifts=<T extends Pick<Combatant,'conditions'>>(actor:T):T=>actor.conditions?.some(isGift)?{...actor,conditions:actor.conditions.filter(c=>!isGift(c))}:actor;
-/** The movement in progress is the one the river carries. */
-export const riverMoving=(actor:Combatant|undefined):boolean=>!!actor?.conditions.some(c=>isGift(c)&&c.sourceId===RIVER&&c.value===1);
+/** The action in progress is one that this spell pays for and changes. */
+export const giftInUse=(actor:Combatant|undefined,sourceId:string):boolean=>!!actor?.conditions?.some(c=>isGift(c)&&c.sourceId===sourceId&&c.value===1);
+/** This action is, or would be, the one the spell pays for and changes. */
+export const giftShapes=(actor:Combatant,sourceId:string,kind:string):boolean=>giftInUse(actor,sourceId)||giftPaying(actor,kind)===sourceId&&shaped(sourceId,plain(kind));
+/** The gust carries its caster 10 feet, however far they could Leap themselves. */
+export const gustLeapFt=(actor:Combatant):number|undefined=>giftShapes(actor,ANEMOS,'leap')?10:undefined;
+/** The serpents' advice: Dubious Knowledge while they offer it, then until the end of the turn. */
+export const serpentineAdvice=(actor:Combatant):boolean=>giftPaying(actor,'recall-knowledge')===PROPHETS||!!actor.sourceScopedEffects?.length&&has(actor,PROPHETS,ADVICE);
+/** The spellcasting that vessel spells use. */
+export const vesselPool=(actor:Combatant)=>actor.spellcasters?.find(c=>c.name===APPARITION_POOL)??actor.spellcasters?.[0];
 
-const GIVEN='given-this-round',BONUS='bonus-reaction',REFLECTIONS='mirrors:';
+const ADVICE='serpentine-advice',GIVEN='given-this-round',BONUS='bonus-reaction',REFLECTIONS='mirrors:';
 /** Whether Sustaining the spell now would give something beyond its duration. */
 export const sustainGives=(actor:Combatant,sourceId:string):boolean=>{
  const p=profiles[sourceId];

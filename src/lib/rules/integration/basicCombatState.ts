@@ -351,7 +351,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
         }
         if(typeof change.data.gift==='string'){
           if(giftPaying(c,change.source.id)!==change.data.gift)throw Error('Free action already used');
-          c=spendGift(c,change.data.gift);
+          c=spendGift(c,change.data.gift,change.source.id);
         }
         return {
           ...settleActionStart(c,change.data.paid===true,
