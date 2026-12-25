@@ -36,6 +36,7 @@ import {combatLightsForState} from './wispAbilities';
 import {hasActionGrant} from '../imports/actionGrants';
 import {aggressiveBlockChange} from './aggressiveBlock';
 import {CHAMPION_WINDOW,CHAMPION_REACTION,championStrikeCandidates,championReactionChange} from './championStrikeReaction';
+import {REACTION_SPELL_WINDOW,isReactionSpell,reactionSpellChange,strikeReactionSpellChoices,strikeSpellGround} from './reactionSpells';
 import {PROTECTORS_SACRIFICE,sacrificeCandidates,sacrificePayment} from './protectorsSacrifice';
 import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {combatReactionEligible} from './combatReactionDebit';
@@ -83,6 +84,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
  if(trigger.data.window==='redirect')return [...guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry),...speakerPrivilegeCandidates(state,trigger)];
  if(trigger.data.window==='protectors-sacrifice')return sacrificeCandidates(state,trigger);
+ if(trigger.data.window===REACTION_SPELL_WINDOW)return strikeReactionSpellChoices(state,trigger,strikeSpellGround(geometry));
  if(trigger.data.window===CHAMPION_WINDOW)return championStrikeCandidates(state,trigger,geometry);
  if(trigger.data.window==='amped-guidance')return geometry.outcomeWindows?ampedGuidanceCasters(state,a.id,geometry.tileMap).map(c=>({id:JSON.stringify([trigger.id,c.id,'amped-guidance']),eventId:trigger.id,reactorId:c.id,actionId:AMPED_GUIDANCE})):[];
  // A Hero Point is a fortune decision, not a reaction expenditure.
@@ -240,6 +242,10 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId===SPEAKERS_PRIVILEGE)return {status:'finished',changes:[speakerPrivilegeChange(state,choice,trigger)],events:[],trace:[]};
  if(choice.actionId===INTERCEPT_ATTACK)return {status:'finished',changes:[guardianRedirectChange(state,choice,trigger,geometry.encounter.id,geometry)],events:[],trace:[]};
  if(choice.actionId==='reaction:lifelink')return {status:'finished',changes:[change(choice.id+':link','strike.lifelink',t.id,{targetId:trigger.targetIds[0],amount:trigger.data.amount})],events:[],trace:[]};
+ if(isReactionSpell(choice.actionId)){
+  if(!random)throw Error('Missing reaction spell RNG');
+  return {status:'finished',changes:[reactionSpellChange(state,choice,trigger,dieRollerFromRandom(random)(20),strikeSpellGround(geometry))],events:[],trace:[]};
+ }
  if(choice.actionId===PROTECTORS_SACRIFICE){
   if(!random)throw Error('Missing sacrifice RNG');
   return {status:'finished',changes:[sacrificePayment(state,choice,trigger,dieRollerFromRandom(random)(20))],events:[],trace:[]};

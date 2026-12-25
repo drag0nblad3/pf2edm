@@ -18,6 +18,7 @@ import {SUSTAIN_TERRAIN,repeats} from '../lib/rules/integration/terrainSustain';
 import {spellAreaOf} from '../lib/rules/imports/compiledSpellAreas';
 import {DEATH_BLAST} from '../lib/rules/integration/deathBlast';
 import {terrainName} from '../lib/rules/integration/temporaryBattlefieldTerrain';
+import {REACTION_SPELL_CAST,REACTION_SPELL_WINDOW,reactionSpellResult} from '../lib/rules/integration/reactionSpells';
 import {degreeLabel} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
 import {vfxColorForDamageType} from './CombatVfxLayer';
@@ -26,6 +27,10 @@ type Ports=Pick<ReturnType<typeof createTacticalVfxActions>,'spawnFloat'|'spawnV
 export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['receipts'][number],combatantSnapshot:RuleSnapshot<Combatant[]>,{pushLog,spawnFloat,spawnVfx,spawnDefenseOverlay,showResultBanner}:Ports){
       // Presentation is derived from newly committed events, including nested
       // reactions. Enemy AC is deliberately not printed in player-facing logs.
+      for(const {type,data,targetIds} of receipt.events)if(type==='check.after'&&data.kind===REACTION_SPELL_WINDOW){
+        const caster=combatantSnapshot.state.find(c=>c.id===data.casterId),target=combatantSnapshot.state.find(c=>c.id===targetIds[0]);
+        if(caster)pushLog({actorName:caster.name,side:caster.side,action:data.name+' ↺',detail:reactionSpellResult({data,source:{id:String(data.sourceId)}},target?.id===caster.id?undefined:target?.name)});
+      }
       for(const change of receipt.changes){
         if(change.type==='strike.magic-shield'||change.type==='strike.phase-familiar'){
           const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
@@ -34,6 +39,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
               playSfx('shieldBlock');pushLog({actorName:reactor.name,side:reactor.side,action:'Shield spell — Block',detail:'Hardness '+change.data.hardness+'; Shield cannot be recast for 10 minutes.'});
             }else pushLog({actorName:reactor.name,side:reactor.side,action:'Phase Familiar',detail:Number(change.data.resistance)>0?'Resistance '+change.data.resistance+' to triggering damage; precision immunity.':'Hex disrupted; Focus Point and reaction spent.'});
           }
+          continue;
+        }
+        if(change.type===REACTION_SPELL_CAST){
+          const caster=combatantSnapshot.state.find(c=>c.id===change.entityId),target=combatantSnapshot.state.find(c=>c.id===change.data.targetId);
+          if(caster)pushLog({actorName:caster.name,side:caster.side,action:change.source.name+' ↺',detail:reactionSpellResult(change,target?.id===caster.id?undefined:target?.name)});
           continue;
         }
         if(change.type==='strike.unexpected-shift'){

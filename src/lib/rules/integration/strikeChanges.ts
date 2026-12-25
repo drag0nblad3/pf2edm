@@ -79,6 +79,8 @@ import {INNER_UPHEAVAL_DEBIT,applyInnerUpheavalDebit} from './monkInnerUpheaval'
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
+import {REACTION_SPELL_CAST,applyReactionSpellChange,strikeSpellGround} from './reactionSpells';
+import type {ReactionResistance} from './combatDamageInput';
 import {SACRIFICE_PAYMENT,applySacrificePayment} from './protectorsSacrifice';
 import {consumeMagicShieldBlock} from './magicShieldBlock';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
@@ -180,6 +182,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
  if(change.type===ATTACK_WARD_SAVE)return applyAttackWardSave(state,change);
+ if(change.type===REACTION_SPELL_CAST)return applyReactionSpellChange(state,change,strikeSpellGround(geometry));
  if(change.type===SACRIFICE_PAYMENT)return applySacrificePayment(state,change);
  if(change.type==='strike.redirect-recipient')return change.source.id===SPEAKERS_PRIVILEGE?applySpeakerPrivilegeChange(state,change):applyGuardianRedirectChange(state,change,encounterId,geometry);
  if(change.type==='strike.taunt'){
@@ -453,7 +456,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     }
    }
    const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,strikeWeaponId:typeof d.strikeWeaponId==='string'?d.strikeWeaponId:undefined,
-     aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true||typeof d.orcFerocity==='string'&&d.orcFerocity?d.orcFerocity:undefined,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,reactionResistance:typeof d.reactionResistance==='number'?d.reactionResistance:undefined,reactionDamageIncrease:typeof d.reactionDamageIncrease==='number'?d.reactionDamageIncrease:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
+     aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true||typeof d.orcFerocity==='string'&&d.orcFerocity?d.orcFerocity:undefined,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,reactionResistance:typeof d.reactionResistance==='number'?d.reactionResistance:undefined,reactionResistances:d.reactionResistances as unknown as readonly ReactionResistance[]|undefined,reactionDamageIncrease:typeof d.reactionDamageIncrease==='number'?d.reactionDamageIncrease:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
    if(input.rawDamage!==Number(d.amount))throw Error('Strike damage receipt amount differs from its packets');
    const interception=prepareAutomaticShieldBlock(state,input,geometry);
    if((d.automaticShieldBlock===true)!==interception.applied)throw Error('Automatic Shield Block receipt authority mismatch');

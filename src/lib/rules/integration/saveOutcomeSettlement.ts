@@ -1,5 +1,7 @@
 import {shatterMirrors} from './vesselDefenses';
 import {clearedByArea} from './attachedYoung';
+import {mayCastReactionSpell,type ReactionSpellOffer} from './reactionSpells';
+import type {ReactionResistance} from './combatDamageInput';
 import {mayRedirectDamage} from './protectorsSacrifice';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {bindControlSaveRetry} from './reviewedSaveRetry';
@@ -73,7 +75,7 @@ export interface SaveOutcomeSettlementContext {
  /** The effect deals damage, though this recipient may take none. */
  dealsDamage?:boolean;
  /** The owning transaction may suspend immediately before actual damage. */
- protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean})=>{state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}};
+ protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean},spells?:ReactionSpellOffer)=>{reactionResistances?:readonly ReactionResistance[];state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}};
  /** Authoritative geometry for damage-triggered creature reactions. */
  tileMap?:Map<string,GridTile>;
  auraTileMap?:Map<string,GridTile>;
@@ -100,18 +102,20 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const incoming=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
  // Actual IWR, including spell resistance and source context, determines
  // whether there is any magical damage to block. No dice or state changes.
- const mitigated=context.protectDamage&&(context.magical||initialTarget.lifelink||mayChooseSurvival(initialTarget)||mayRedirectDamage(state,context.targetId))?resolveCombatDamageMitigation(state,initialTarget,{
+ const castable=!!context.protectDamage&&incoming>0&&mayCastReactionSpell(state);
+ const left=(now:readonly Combatant[],given:readonly ReactionResistance[])=>resolveCombatDamageMitigation(now,now.find(c=>c.id===context.targetId)!,{
    targetId:context.targetId,rawDamage:incoming,damageType:context.fallbackDamageType,
-   extra:{auraTileMap:context.auraTileMap??context.tileMap,nowSeconds:context.nowSeconds,aquaticResistance:!!context.tileMap&&submergedWaterFootprint(initialTarget,context.tileMap),spell:context.spell,...(context.spellSourceId?{spellSourceId:context.spellSourceId}:{}),packets:outcome.packets,attackerId,magical:context.magical,damageSource:context.damageSource}
- }).total:undefined;
- const protection=context.protectDamage?.(state,outcome.packets,roll,mitigated,{critical:context.criticalDamage,nonlethal:context.nonlethal});
+   extra:{auraTileMap:context.auraTileMap??context.tileMap,nowSeconds:context.nowSeconds,aquaticResistance:!!context.tileMap&&submergedWaterFootprint(initialTarget,context.tileMap),spell:context.spell,...(context.spellSourceId?{spellSourceId:context.spellSourceId}:{}),packets:outcome.packets,attackerId,magical:context.magical,damageSource:context.damageSource,...(given.length?{reactionResistances:given}:{})}
+ });
+ const mitigated=context.protectDamage&&(castable||context.magical||initialTarget.lifelink||mayChooseSurvival(initialTarget)||mayRedirectDamage(state,context.targetId))?left(state,[]).total:undefined;
+ const protection=context.protectDamage?.(state,outcome.packets,roll,mitigated,{critical:context.criticalDamage,nonlethal:context.nonlethal},castable?{left,ground:{tileMap:context.tileMap??context.auraTileMap,turnOwnerId:context.turnOwnerId,nowSeconds:context.nowSeconds}}:undefined);
  if(protection){assertRegenerationMutation(state,protection.state,undefined,context.regeneration);state=protection.state;}
  const packets=protection?.packets??outcome.packets;
  const amount=packets.reduce((sum,p)=>sum+p.amount,0);
  const boneArmor=planDamageTriggeredRetaliation(state,context.targetId,packets,context.tileMap??context.containmentGeometry?.tileMap);
  const input:CombatDamageInput={
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
-   extra:{auraTileMap:context.auraTileMap??context.tileMap,nowSeconds:context.nowSeconds,...(context.sharedPoolEffect?{sharedPoolEffect:context.sharedPoolEffect}:{}),aquaticResistance:!!context.tileMap&&submergedWaterFootprint(state.find(c=>c.id===context.targetId)!,context.tileMap),nonlethal:context.nonlethal,lifelinkOwnerId:protection?.lifelinkOwnerId,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,...(protection?.orcFerocity?{orcFerocity:protection.orcFerocity}:{}),...(protection?.sacrifice?{sacrifice:protection.sacrifice}:{}),spell:context.spell,...(context.spellSourceId?{spellSourceId:context.spellSourceId}:{}),packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
+   extra:{auraTileMap:context.auraTileMap??context.tileMap,nowSeconds:context.nowSeconds,...(context.sharedPoolEffect?{sharedPoolEffect:context.sharedPoolEffect}:{}),aquaticResistance:!!context.tileMap&&submergedWaterFootprint(state.find(c=>c.id===context.targetId)!,context.tileMap),nonlethal:context.nonlethal,lifelinkOwnerId:protection?.lifelinkOwnerId,...(protection?.reactionResistances?{reactionResistances:protection.reactionResistances}:{}),phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,...(protection?.orcFerocity?{orcFerocity:protection.orcFerocity}:{}),...(protection?.sacrifice?{sacrifice:protection.sacrifice}:{}),spell:context.spell,...(context.spellSourceId?{spellSourceId:context.spellSourceId}:{}),packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  };
  const interception=context.automaticShieldAttack&&!environmental?prepareAutomaticShieldBlock(state,input,context.automaticShieldAttack,true):{state:[...state],input,applied:false};
  const result=amount||outcome.persistent.length?applyCombatDamage(interception.state,interception.input,context.turnOwnerId,roll,directRegenerationDamageAuthority(context.regeneration,context.targetId,!!boneArmor)):{state:[...state],damage:0,hpDamage:0};

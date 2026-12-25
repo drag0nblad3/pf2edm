@@ -15,7 +15,7 @@ function record(v:unknown):RecordValue|undefined{
  return v!==null&&typeof v==='object'&&!Array.isArray(v)?v as RecordValue:undefined;
 }
 /** Every window that suspends the primary hit with its damage still unsettled, and those that follow it. */
-const beforeDamage=new Set<string>(['damage','phase-familiar','cringe','protectors-sacrifice','intercept','redirect','champion'] satisfies StrikePhaseKind[]);
+const beforeDamage=new Set<string>(['damage','phase-familiar','cringe','protectors-sacrifice','intercept','redirect','champion','reaction-spell'] satisfies StrikePhaseKind[]);
 const afterDamage=new Set<string>(['dutiful-retaliation','death-placement','youre-next','rapid-response','clever-gambit','exploit-blunder','misfire','wounded-rage'] satisfies StrikePhaseKind[]);
 /** A suspended ordinary Strike has one registered-effect continuation.
  * Bind the unresolved recipient suffix to the frozen manifest, including

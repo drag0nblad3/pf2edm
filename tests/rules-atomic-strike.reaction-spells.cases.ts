@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import type {Combatant,SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {applyCombatDamage,resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
+import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
+import {checkState} from '../src/lib/rules/integration/encounterCheckpointState';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {endTurnRequest,executeEndTurn,resumeEndTurn,type NativeTurnGeometry} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {reactionSpellResult} from '../src/lib/rules/integration/reactionSpells';
+import {person} from '../scripts/fuzz-reaction-entries';
+import {blocker,hero,defensiveGeometry,enemy,sword} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+
+/** Spells cast as a reaction to damage: who is asked, what they may choose, and what the resistance meets. */
+const encounter={...defensiveGeometry.encounter,id:'field',enemies:[],pcSpawns:[]},geometry={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,outcomeWindows:true,nowSeconds:0}};
+const slots=(spells:SpellEntry[],slotsMax:Record<number,number>):SpellcasterProfile[]=>[{name:'Primal',tradition:'primal',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax,slotsUsed:{},spells} as unknown as SpellcasterProfile];
+const victim:Combatant={...hero,currentHp:200,maxHp:200,resistances:[],conditions:[]};
+const caster=(id:string,over:Partial<Combatant>):Combatant=>person({id,name:id,sourceCharacterId:id,side:'pc',level:7,x:2,y:1,reactionAvailable:true,playerAttributes:{str:4,dex:0,con:0,int:0,wis:4,cha:0},...over});
+const focused=(id:string,name:string)=>caster(id,{x:victim.x,y:victim.y,focusPointsCurrent:1,focusPointsMax:1,spellcasters:slots([],{}),focusSpells:[resolveSpellEntry(name,4,'focus',7,true)]});
+type Dice={next:()=>number};
+const strike=(state:Combatant[],by:Partial<Combatant['weapons'][number]>={},dice:Dice={next:()=>.5})=>{
+ const foe:Combatant={...enemy,x:1,y:0,sourceEnemyId:'fixture',abilities:[],weapons:[{...sword,attackBonus:19,...by}]};
+ let snapshot=dispatchCombatAction(initialCombatantSnapshot([foe,...state]),strikeRequest('hit',foe.id,state[0].id,sword.id),0,geometry,dice).snapshot;
+ const asked:{who:string;labels:string[]}[]=[];
+ return {
+  /** Answers every prompt; `pick` names the choice by its label or declines. */
+  play(pick:(who:string,labels:string[])=>string|undefined){
+   for(let ui=pendingCombatPrompt(snapshot);ui;ui=pendingCombatPrompt(snapshot)){
+    assert.ok(asked.length<12,'prompts never end');
+    const labels=ui.choices.map(c=>c.label),label=pick(ui.reactorName,labels);
+    asked.push({who:ui.reactorName,labels});
+    snapshot=resumeCombatAction(JSON.parse(JSON.stringify(snapshot)),combatPromptDecision(ui,ui.choices.find(c=>c.label===label)?.id??null),snapshot.revision,geometry,dice).snapshot;
+   }
+   const state=snapshot.state as Combatant[],receipt=snapshot.receipts.at(-1)!;
+   assert.equal(receipt.status,'completed');checkState(state);
+   return {state,asked,receipt,get:(id:string)=>state.find(c=>c.id===id)!};
+  }
+ };
+};
+const spells=(labels:string[])=>labels.filter(l=>l.includes(' ↺ — ')&&l.includes('resistance'));
+const lost=(c:Combatant)=>c.maxHp-c.currentHp;
+
+const hidebound=(rank=2)=>resolveSpellEntry('Hidebound',rank,'primal',7);
+{
+ // Two casters guard one ally. Each is asked in turn; the second only while theirs is better.
+ const weak=caster('weak',{spellcasters:slots([hidebound()],{2:1})}),same={...weak,id:'same',name:'same',sourceCharacterId:'same'},strong={...weak,id:'strong',name:'strong',sourceCharacterId:'strong',spellcasters:slots([hidebound(4)],{4:1})};
+ const plain=strike([victim,weak]).play(()=>undefined);
+ assert.equal(spells(plain.asked.flatMap(a=>a.labels)).length,1);
+ assert.match(spells(plain.asked.flatMap(a=>a.labels))[0],/Hidebound ↺ — .+ gains resistance 5 to physical damage until the target’s next turn \(a rank 2 slot; \d+ damage is coming\)/);
+ assert.equal(plain.get('weak').reactionAvailable,true);assert.deepEqual(plain.get('weak').spellcasters![0].slotsUsed,{});
+ const first=(_:string,labels:string[])=>spells(labels)[0];
+ const twice=strike([victim,weak,same]).play(first);
+ assert.equal(twice.asked.filter(a=>spells(a.labels).length).length,1,'a second one as strong adds nothing');
+ assert.equal(twice.get('same').reactionAvailable,true);
+ const both=strike([victim,weak,strong]).play(first);
+ assert.deepEqual(both.asked.filter(a=>spells(a.labels).length).map(a=>a.who),['weak','strong']);
+ assert.equal(lost(plain.get(victim.id))-lost(twice.get(victim.id)),5);
+ assert.equal(lost(plain.get(victim.id))-lost(both.get(victim.id)),8,'resistances of one kind do not add up');
+ // It lasts for later hits, not past the target's next turn, and spares adamantine.
+ const hit=(c:Combatant,materials:string[]=[])=>c.currentHp-applyCombatDamage([c],{targetId:c.id,rawDamage:30,damageType:'piercing',isCrit:false,extra:{strike:true,packets:[{type:'piercing',amount:30}],nowSeconds:7,damageSource:{magical:false,ghostTouch:false,materials}}} as never,undefined,()=>1).state[0].currentHp;
+ const guarded=both.get(victim.id);
+ assert.deepEqual([hit(guarded),hit(guarded,['adamantine']),hit(tickLiveCompiledEffects(guarded,[victim.id],'start'))],[22,30,30]);
+ // Not for an enemy, not from behind too great a distance, not without a reaction.
+ for(const none of [{...weak,x:19},{...weak,reactionAvailable:false},{...weak,side:'enemy' as const}])assert.deepEqual(spells(strike([victim,none]).play(()=>undefined).asked.flatMap(a=>a.labels)),[]);
+ // A miss sets nothing off.
+ assert.deepEqual(strike([victim,weak],{attackBonus:-20},{next:()=>.2}).play(()=>undefined).asked.filter(a=>spells(a.labels).length),[]);
+}
+{
+ // A signature spell offers each slot that protects better than a lower one, and pays the one picked.
+ const me=caster('sorcerer',{spellcasters:slots([hidebound()],{2:1,3:1,4:1}).map(b=>({...b,signatureSpells:['Hidebound']}))});
+ const run=strike([victim,me]).play((_,labels)=>spells(labels).find(l=>l.includes('rank 4')));
+ assert.deepEqual(spells(run.asked.flatMap(a=>a.labels)).map(l=>/resistance (\d+).+rank (\d)/.exec(l)!.slice(1).join('@')),['5@2','8@4']);
+ assert.deepEqual(run.get('sorcerer').spellcasters![0].slotsUsed,{4:1});
+}
+{
+ // The one protected can still raise a shield against what is left.
+ const guarded:Combatant={...blocker,currentHp:200,maxHp:200},me=caster('druid',{spellcasters:slots([hidebound()],{2:1})});
+ const pick=(cast:boolean)=>(_:string,labels:string[])=>cast&&spells(labels)[0]||labels.find(l=>/^Shield Block/.test(l));
+ const alone=strike([guarded,me]).play(pick(false)),both=strike([guarded,me]).play(pick(true));
+ for(const run of [alone,both])assert.equal(run.get(guarded.id).reactionAvailable,false,JSON.stringify(run.asked));
+ assert.equal(both.get('druid').reactionAvailable,false);
+ assert.equal(lost(alone.get(guarded.id))-lost(both.get(guarded.id)),5);
+}
+{
+ // A caster holding still in a grab can lose the spell; the slot and the reaction are spent all the same.
+ const held=caster('held',{spellcasters:slots([hidebound()],{2:1}),conditions:[{name:'Grabbed'}] as Combatant['conditions']});
+ const run=strike([victim,held],{},{next:()=>.12}).play((_,labels)=>spells(labels)[0]),change=run.receipt.changes.find(c=>c.type==='strike.reaction-spell')!;
+ assert.equal(change.data.success,false);assert.match(reactionSpellResult(change),/lost: a flat check of 3/);
+ assert.equal(run.get(victim.id).compiledEffects?.damageDefenses?.length??0,0);
+ assert.equal(run.get('held').reactionAvailable,false);assert.deepEqual(run.get('held').spellcasters![0].slotsUsed,{2:1});
+}
+{
+ // Energy Absorption asks which energy. One hit of two kinds gives two choices, and only the picked one is met.
+ const me=focused('absorber','Energy Absorption'),mixed={damageComponents:[{type:'slashing' as const,formula:'1d8'},{type:'fire' as const,formula:'4d8'},{type:'cold' as const,formula:'1d4'}]};
+ const plain=strike([me],mixed).play(()=>undefined);
+ assert.equal(spells(plain.asked.flatMap(a=>a.labels)).length,2,JSON.stringify([plain.asked,plain.receipt.changes.map(c=>c.data.packets)]));
+ for(const [type,stopped] of [['fire',15],['cold',6]] as const){
+  const run=strike([me],mixed).play((_,labels)=>spells(labels).find(l=>l.includes('to '+type)));
+  assert.equal(lost(plain.get(me.id))-lost(run.get(me.id)),stopped);assert.equal(run.get(me.id).focusPointsCurrent,0);
+ }
+ assert.deepEqual(spells(strike([me]).play(()=>undefined).asked.flatMap(a=>a.labels)),[],'a sword alone is no energy');
+ // Enduring Might adds Strength. Resistance to all damage counts once for a hit of several kinds (Spring 2026 errata).
+ const might=focused('mighty','Enduring Might'),bare=strike([might],mixed).play(()=>undefined),braced=strike([might],mixed).play((_,labels)=>spells(labels)[0]);
+ assert.match(spells(bare.asked.flatMap(a=>a.labels))[0],/resistance 12 to all damage/);
+ assert.equal(lost(bare.get(might.id))-lost(braced.get(might.id)),12);
+}
+{
+ // The burn the same hit leaves is part of its damage: Flame Barrier and Enduring Might meet it each turn, Energy Absorption only the first damage.
+ for(const [name,type,value] of [['Flame Barrier','fire',15],['Enduring Might','all',12],['Energy Absorption','fire',0]] as const){
+  const me=person({id:'burnt',side:'pc',currentHp:100,maxHp:100});
+  const burnt=applyCombatDamage([me],{targetId:me.id,rawDamage:20,damageType:'fire',isCrit:false,extra:{packets:[{type:'fire',amount:20}],persistent:[{formula:'2d6',type:'fire'}],reactionResistances:[{type,value:value||15,...(value?{}:{initialOnly:true as const})}]}} as never,undefined,()=>1).state[0];
+  assert.equal(lost(burnt),20-(value||15),name);checkState([burnt]);
+  const burn=burnt.conditions.find(c=>c.name==='Persistent Damage')!;
+  assert.equal(burn.persistentResistance??0,value,name);
+  assert.equal(resolveCombatDamageMitigation([burnt],burnt,{targetId:me.id,rawDamage:20,damageType:'fire',isCrit:false,extra:{packets:[{type:'fire',amount:20}],persistentRecovery:[burn]}} as never).total,20-value,name);
+ }
+}
+{
+ // A burn from earlier hurts at the end of a turn: Flame Barrier and Enduring Might may answer it, Energy Absorption only first damage.
+ for(const [name,asks] of [['Flame Barrier',true],['Enduring Might',true],['Energy Absorption',false]] as const){
+  const me:Combatant={...focused('burning',name),currentHp:100,maxHp:100,conditions:[{name:'Persistent Damage',damageFormula:'4d6',damageType:'fire'}] as Combatant['conditions']};
+  const g={...geometry.strike,turnOwnerId:me.id,encounterId:'field',sizeGeometry:geometry} as unknown as NativeTurnGeometry,dice={next:()=>.4};
+  const end=(cast:boolean)=>{
+   let snapshot=executeEndTurn(initialCombatantSnapshot([me]),endTurnRequest('end',me.id),g,0,dice).snapshot,offered=0;
+   for(let ui=pendingCombatPrompt(snapshot);ui;ui=pendingCombatPrompt(snapshot)){
+    const choice=ui.choices.find(c=>spells([c.label]).length);if(choice)offered++;
+    snapshot=resumeEndTurn(JSON.parse(JSON.stringify(snapshot)),combatPromptDecision(ui,cast&&choice?.id||null),g,snapshot.revision,dice).snapshot;
+   }
+   assert.equal(snapshot.receipts.at(-1)?.status,'completed');checkState(snapshot.state as Combatant[]);
+   return {offered,lost:lost(snapshot.state[0]),events:snapshot.receipts.at(-1)!.events};
+  };
+  const bare=end(false),braced=end(true);
+  assert.equal(bare.lost,12,name);assert.deepEqual([bare.offered,braced.offered],asks?[1,1]:[0,0],name);
+  assert.equal(braced.lost,asks?0:12,name);
+  assert.equal(braced.events.filter(e=>e.data.kind==='reaction-spell').length,asks?1:0);
+ }
+}

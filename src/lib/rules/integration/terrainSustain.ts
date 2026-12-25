@@ -1,3 +1,4 @@
+import {mayCastReactionSpell} from './reactionSpells';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleIssue,StateChange,RuleSource} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -164,10 +165,10 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
   if(!target||target.defeated)continue;
   const packets=[{type:hit.damageType,amount}],input=inputOf(d);
   if(!strike.defensiveWindows&&damageReactionCandidate(working,target.id,true,amount))throw Error('Damage reaction unavailable');
-  const protection=windows.protect(working,target.id,true,packets,label,roll,resolveCombatDamageMitigation(working,target,input).total,{critical:d.critical});
+  const protection=windows.protect(working,target.id,true,packets,label,roll,resolveCombatDamageMitigation(working,target,input).total,{critical:d.critical},strike.defensiveWindows&&mayCastReactionSpell(working)?{ground:{tileMap:g.tileMap,turnOwnerId:strike.turnOwnerId,nowSeconds},left:(now,given)=>resolveCombatDamageMitigation(now,now.find(c=>c.id===target.id)!,{...input,extra:{...input.extra,reactionResistances:given}})}:undefined);
   working=protection.state;
   const boneArmor=planDamageTriggeredRetaliation(working,target.id,packets,g.tileMap);
-  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{}),...('orcFerocity' in protection&&protection.orcFerocity?{orcFerocity:protection.orcFerocity}:{}),...('sacrifice' in protection?{sacrifice:protection.sacrifice}:{})}},strike.turnOwnerId,roll,directRegenerationDamageAuthority(strike.regeneration,target.id,!!boneArmor));
+  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,...(protection.reactionResistances?{reactionResistances:protection.reactionResistances}:{}),phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{}),...('orcFerocity' in protection&&protection.orcFerocity?{orcFerocity:protection.orcFerocity}:{}),...('sacrifice' in protection?{sacrifice:protection.sacrifice}:{})}},strike.turnOwnerId,roll,directRegenerationDamageAuthority(strike.regeneration,target.id,!!boneArmor));
   const before=working;working=result.state;
   if(result.hpDamage>0&&!boneArmor&&!strike.regeneration?.grants.length)working=windows.afterDeath(before,working,target.id,{encounter:g.encounter,tileMap:g.tileMap});
   emit('damage.after',protection.lifelinkOwnerId??target.id,{label,amount:result.damage,hpLost:result.hpDamage,damageType:hit.damageType});

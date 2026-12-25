@@ -3,6 +3,7 @@ import type { Combatant } from '../../../types/pf2e';
 import {talismanActivationLabel} from './talismanStock';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision, StateChange } from '../core/contracts';
+import {reactionSpellLabel} from './reactionSpells';
 import {publishedReactionLabel} from './publishedReactions';
 import {WOUNDED_RAGE,woundedRageLabel} from './rage';
 import {INSTANT_BACKUP} from '../combat/loadedShot';
@@ -160,7 +161,7 @@ export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
    selectedTargetIds:trigger?.type==='action.choice'&&first.actionId==='choice:target-select'?trigger.targetIds:[],
    targetSelection:first.decisionLabel!==undefined&&pending.choices.some(c=>c.decisionTargetId!==undefined),
    position:rootActor?{x:rootActor.x,y:rootActor.y}:undefined,
-   choices:pending.choices.map(c=>({id:c.id,label:c.decisionLabel??reactionLabel(c,pending.workingState),actionId:c.actionId,targetId:c.decisionTargetId}))};
+   choices:pending.choices.map(c=>({id:c.id,label:c.decisionLabel??reactionSpellLabel(pending.workingState,c,trigger)??reactionLabel(c,pending.workingState),actionId:c.actionId,targetId:c.decisionTargetId}))};
 }
 /** IDs are bound to the observed window, not to any mutable selected unit. */
 export function combatPromptDecision(prompt:NonNullable<ReturnType<typeof pendingCombatPrompt>>,choiceId:string|null):ReactionDecision{

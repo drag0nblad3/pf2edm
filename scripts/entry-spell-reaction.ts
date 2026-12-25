@@ -1,0 +1,53 @@
+// A spell cast as a reaction to damage, which gives its target resistance to
+// it. The printed text settles every number, and Foundry's linked effect must
+// agree with it at every rank.
+import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
+import type {LinkedSource} from './entry-linked-effect';
+import type {ReactionSpellData} from '../src/lib/compendium/reactionSpells';
+
+const list=(s:string)=>s.split(/,? or |, /).map(t=>t.trim());
+/** What sets the spell off, as the Trigger line prints it. */
+function triggerOf(line:string):Pick<ReactionSpellData,'strike'|'damageTypes'|'target'>|undefined{
+ if(line==='A creature within range is hit with a Strike that deals physical damage.')return {strike:true,damageTypes:['physical'],target:'creature'};
+ if(line==='An attack or effect would deal damage to you.')return {target:'self'};
+ const ally=/^An effect would deal ([a-z]+) damage to either you or an ally within range\.$/.exec(line),own=/^An effect would deal ([a-z, ]+) damage to you\.?$/.exec(line);
+ return ally?{damageTypes:[ally[1]],target:'creature'}:own?{damageTypes:list(own[1]),target:'self'}:undefined;
+}
+interface Gain {readonly base:number;readonly types:readonly string[];readonly facts:Partial<ReactionSpellData>}
+/** The resistance the main text gives, with the words it was read from. */
+function gainOf(text:string):Gain&{readonly rest:string}|undefined{
+ const read=(at:RegExp,gain:(m:RegExpExecArray)=>Gain)=>{const m=at.exec(text);return m?{...gain(m),rest:text.replace(m[0],' ')}:undefined;};
+ return read(/It gains resistance (\d+) to ([a-z]+) damage, except ([a-z]+), until the beginning of its next turn\./,m=>({base:Number(m[1]),types:[m[2]],facts:{lasting:true,exceptMaterials:[m[3]]}}))??
+  read(/The target gains ([a-z]+) resistance (\d+) against the triggering effect\./,m=>({base:Number(m[2]),types:[m[1]],facts:{}}))??
+  read(/You gain resistance (\d+) to your choice of ([a-z, ]+) damage from the triggering effect\. The resistance applies only to the triggering effect's initial damage\./,m=>({base:Number(m[1]),types:list(m[2]),facts:{chooses:true,initialOnly:true}}))??
+  read(/You gain resistance equal to (\d+) plus your Strength modifier against all damage from the triggering attack or effect\./,m=>({base:Number(m[1]),types:['all'],facts:{plusStrength:true}}));
+}
+/** The spell as data, or why it cannot be read. */
+export function readReactionSpell(spell:LinkedSource,effect:LinkedSource,text:string,flavor:readonly string[]=[]):{data:ReactionSpellData}|{refused:string}{
+ const {system}=spell,said=/^Trigger (.+?(?:\.|damage to you))(?= [A-Z]) (.+)$/.exec(text),trigger=said&&triggerOf(said[1]);
+ if(!said||!trigger)return {refused:'trigger'};
+ if(system.publication?.remaster!==true||system.defense||system.area||Object.keys(system.damage??{}).length||system.duration?.sustained)return {refused:'does more than protect'};
+ const [main,...lines]=said[2].split(/(?=Heightened \()/).map(t=>t.trim()),gain=gainOf(main);
+ if(!gain)return {refused:'what it gives'};
+ const {base,types,facts,rest}=gain;
+ let left=rest;
+ for(const s of flavor){if(!left.includes(s))throw Error('Stale correction: '+s);left=left.replace(s,' ');}
+ if(left.trim())return {refused:'left over: '+left.trim()};
+ const raises=lines.length===1?/^Heightened \(\+(\d)\) The resistance increases by (\d+)\.$/.exec(lines[0]):null,every=Number(raises?.[1]),by=Number(raises?.[2]);
+ if(!raises)return {refused:'heightening'};
+ const feet=trigger.target==='self'?0:Number(/^(\d+) feet$/.exec(String(system.range?.value))?.[1]);
+ if(!Number.isSafeInteger(feet)||trigger.target==='self'&&(system.range?.value||system.target?.value))return {refused:'range'};
+ const rules=(effect.system.rules??[]) as Record<string,unknown>[],resist=rules.filter(r=>r.key==='Resistance'),choice=rules.find(r=>r.key==='ChoiceSet');
+ if(resist.length!==1||rules.length!==(facts.chooses?2:1)||!!choice!==!!facts.chooses)return {refused:'linked effect'};
+ const [rule]=resist,offered=facts.chooses?(choice!.choices as {value:string}[]).map(c=>c.value):rule.type==='all-damage'?['all']:[rule.type];
+ if(JSON.stringify([...offered].sort())!==JSON.stringify([...types].sort())||JSON.stringify(rule.exceptions??[])!==JSON.stringify(facts.exceptMaterials??[]))return {refused:'the linked effect resists something else'};
+ const lowest=Number(system.level?.value),strength=' + @actor.abilities.str.mod',formula=String(rule.value);
+ if(formula.endsWith(strength)!==!!facts.plusStrength)return {refused:'the linked effect adds something else'};
+ const ranks=[];
+ for(let rank=lowest;rank<=10;rank++){
+  const value=base+by*Math.floor((rank-lowest)/every),published=resolveFoundryFormula(formula.replace(strength,''),{'item:level':rank});
+  if(!published.ok||published.value!==value)return {refused:'the linked effect gives another number at rank '+rank};
+  ranks.push({rank,value});
+ }
+ return {data:{...trigger,rangeFt:feet,resists:types,...facts,ranks}};
+}
