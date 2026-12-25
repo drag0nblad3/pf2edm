@@ -32,6 +32,8 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
   levelRange: { min: 14, max: 14 },
   advancementXp: 500,
   downtimeDays: 14,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Oracle Umanja & Elder Dimari',
   summary:
     'Follow the Golden Plate Map across the primordial Howling Canopy—pinning a four-armed Canopy Brawler champion in wrestling, surviving Dread-Vine Stalkers, and braving the self-reforming Gold Defenders of the Golden Tangle—to enter the legendary hidden city of Osibura. Meet Oracle Umanja and the 50-foot ancient arboreal Elder Dimari, earn Bazaar Treasure Points, calm a Stegosaurus Stampede, and pierce the Nemesis Well’s terrifying vision just as Mzalan war-horns split the jungle!',
@@ -122,7 +124,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
           id: 'lead-s14-emotion-seekers',
           title: 'Trial 2 · Blossoming Overgrowth: Emotion Seekers',
           location: 'Howling Canopy · Crimson Vine Clearing (24×32)',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Endure the psychic dread of twin carnivorous Dread-Vine Stalkers coiled inside the dead ironwood snag!',
           targetNodeId: 's14-emotion-seekers-combat',
           timeCostSegments: 1,
@@ -131,7 +133,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
           id: 'lead-s14-first-contact',
           title: 'Trial 3 · Outer Boundary Pillars: First Contact with Gold Defenders',
           location: 'Golden Tangle Perimeter · Gilded Colonnade (24×32)',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Notice how the four towering Gold Defenders pause in silent reverence before Druids and Sunbough spirit masks!',
           targetNodeId: 's14-first-contact-parley',
           timeCostSegments: 1,
@@ -140,7 +142,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
           id: 'lead-s14-gold-renewed',
           title: 'Trial 4 · Golden Tangle Clearing: Gold Renewed Slag Garrisons',
           location: 'Inner Golden Tangle · Liquid-Gold Roots (24×32)',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Survive Osibura’s final self-forging golden test so the shimmering vine-gates swing wide!',
           targetNodeId: 's14-gold-renewed-combat',
           timeCostSegments: 1,
@@ -155,7 +157,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       title: 'Ancient Jungle Pillars: The Canopy Brawler Alpha’s Challenge',
       location: 'Howling Canopy · Mossy Colonnade',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.junglePillars.url,
-      narration:
+      introNarration:
         'Three muscular, four-armed **Canopy Brawlers** drop lightly from the carved stone pillars, thumping their chests in booming rhythmic beats! Their towering alpha—wearing a gleaming **+2 greater striking greater flaming kukri** strapped across his back—draws a wide circle in the moss with one claw and grins fiercely.',
       startTurnId: 'turn-s14-brawler-1',
       returnNodeId: 's14-brawler-combat',
@@ -173,7 +175,6 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               skill: 'nature',
               dc: 30,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               setsFlag: 's14_brawler_honor_known',
               outcomes: {
@@ -236,6 +237,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
     's14-brawler-combat': {
       id: 's14-brawler-combat',
       type: 'combat',
+      victoryFlag: 's14_brawler_combat_won',
       title: 'Howling Canopy Pillars: Canopy Brawler Ambush',
       location: 'Howling Canopy · Ancient Jungle Pillars (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.canopyBrawlerAttack),
@@ -247,6 +249,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
     's14-emotion-seekers-combat': {
       id: 's14-emotion-seekers-combat',
       type: 'combat',
+      victoryFlag: 's14_emotion_seekers_combat_won',
       title: 'Howling Canopy Overgrowth: Emotion Seekers',
       location: 'Howling Canopy · Blossoming Overgrowth Clearing (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.emotionSeekers),
@@ -261,7 +264,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       title: 'Outer Perimeter: Four Gold Defenders of the Tangle',
       location: 'Golden Tangle Boundary · Gilded Colonnade',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.junglePillars.url,
-      narration:
+      introNarration:
         'Four gleaming, twelve-foot-tall statues of living hammered gold step smoothly from the vine-wrapped pillars! Yet as they raise resonant golden glaives, all four constructs abruptly hesitate for a single eerie second—tilting their unblinking visors directly toward your **Sunbough spirit masks** and any Druid charms in your cohort!',
       startTurnId: 'turn-s14-gold-1',
       returnNodeId: 's14-first-contact-combat',
@@ -279,7 +282,6 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               skill: 'arcana',
               dc: 31,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               setsFlag: 's14_gold_mask_link_known',
               concludesConversation: true,
               outcomes: {
@@ -311,7 +313,6 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               skill: 'crafting',
               dc: 31,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               concludesConversation: true,
               outcomes: {
                 success:
@@ -341,6 +342,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
     's14-first-contact-combat': {
       id: 's14-first-contact-combat',
       type: 'combat',
+      victoryFlag: 's14_first_contact_combat_won',
       title: 'First Contact: Four Gold Defenders of the Tangle',
       location: 'Golden Tangle Outer Perimeter (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.firstContactGoldDefenders),
@@ -352,6 +354,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
     's14-gold-renewed-combat': {
       id: 's14-gold-renewed-combat',
       type: 'combat',
+      victoryFlag: 's14_gold_renewed_combat_won',
       title: 'Gold Renewed: Reformed Slag Garrisons',
       location: 'Inner Golden Tangle Clearing (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.goldRenewed),
@@ -366,7 +369,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       title: 'Gates of the Golden City: Oracle Umanja & Elder Dimari',
       location: 'The Golden City of Osibura · Canopy Welcome Plaza',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
-      narration:
+      introNarration:
         'A shimmering curtain of living golden vines parts smoothly before you—and your breath catches! Cradled inside a sunlit emerald valley stands **Osibura**, a radiant city of woven golden terraces, sparkling aqueducts, gentle tame dinosaurs grazing alongside children, and crystal chimes humming in the canopy breeze. Waiting beneath the central archway are warm, silver-braided halfling **Oracle Umanja**—and towering fifty feet above the plaza, **Elder Dimari**, an ancient living ironwood arboreal whose gilded leaves rustle with astonished joy the moment his deep amber eyes spot your **Sunbough spirit masks**!',
       startTurnId: 'turn-s14-rec-1',
       returnNodeId: 's14-osibura-hub',
@@ -397,7 +400,6 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
             {
               id: 'opt-s14-rec-sense-dimari',
               label: '[Secret Sense Motive] Sense the ancient, bittersweet longing beneath Elder Dimari’s joy at seeing Sunbough spirit masks.',
-              skill: 'perception',
               dc: 31,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -539,7 +541,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       title: 'Bazaar of Favors: Living-Gold Lore & The Secret Gamble',
       location: 'Osibura · Sunlit Favor Pavilion',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
-      narration:
+      introNarration:
         'Under silk canopies woven with spun gold thread, Osibura’s artisans exchange exquisite runes, elixirs, and ancient lore purely for acts of kindness and illuminating insights—never cold coins! Elder scholar **Mekena** invites your cohort to examine an intricate living-gold seed-lens, while whispering of a deeper **Secret Gamble** vault hidden beneath the bazaar.',
       startTurnId: 'turn-s14-baz-1',
       returnNodeId: 's14-osibura-hub',
@@ -603,7 +605,6 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               skill: 'occultism',
               dc: 31,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               setsFlag: 's14_memory_ritual_hint',
               concludesConversation: true,
               outcomes: {
@@ -627,7 +628,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       title: 'The Shimmering Home: Stegosaurus Stampede Rescue!',
       location: 'Osibura · Orchard Terrace & Herbivore Pasture',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
-      narration:
+      introNarration:
         'A low, ominous rumble trembles through the jungle floor far to the west—and inside Osibura’s peaceful **Shimmering Home** orchard, four massive, sunlit-plated **Stegosauruses** rear in sudden terror! Heavy spiked tails whip past fragile ceramic kilns and a terrified cluster of orchard apprentices as the herd bolts straight toward the terraced market stairs!',
       startTurnId: 'turn-s14-stego-1',
       returnNodeId: 's14-osibura-hub',
@@ -689,7 +690,6 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               skill: 'survival',
               dc: 31,
               isSecret: true,
-              checkAction: 'seek',
               stayOnTurn: true,
               setsFlag: 's14_siege_spires_heard',
               outcomes: {
@@ -713,7 +713,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       title: 'The Nemesis Well: Blue-Green Premonition & War-Horns at Dusk',
       location: 'Osibura · Central Stone Well Plaza',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
-      narration:
+      introNarration:
         'As sunset gilds Osibura’s spires, you gather beside **Oracle Umanja** and **Elder Dimari** around the ancient **Nemesis Well**. Without warning, the clear water turns pitch-black—and a freezing plume of **blue-green abyssal smoke** roars skyward! Visions flash through every mind: blinding golden spears shattering Osibura’s outer wall... a colossal fiery child-king blazing above the central fountain... and far deeper behind the smoke, a terrifying insectoid shadow stirring beyond a distant **Crimson Gate**!',
       startTurnId: 'turn-s14-well-1',
       returnNodeId: 's14-debrief',
@@ -731,7 +731,6 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               skill: 'occultism',
               dc: 32,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               setsFlag: 's14_nemesis_well_vision',
               outcomes: {
@@ -799,13 +798,17 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       title: 'Session 14 Complete — The Golden City Awaits the Siege!',
       location: 'Osibura · Inner Banyan Gate & Outer Golden Wall',
       xpAward: 500,
-      gpAward: 2800,
+      // 2800 gp for the party of four.
+      goldAwardPerPc: 700,
       reputationAward: 5,
+      factionAffected: 'Grand Archive',
       setsFlag: 's14_nemesis_well_vision',
-      narration:
+      baseSummary:
         'You crossed the **Howling Canopy**, met the four-armed **Canopy Brawlers**, survived the **Dread-Vine Stalkers** and **Gold Defenders**, forged deep kinship with **Oracle Umanja** and 50-foot **Elder Dimari**, redeemed favors at the **Bazaar of Favors**, calmed the **Stegosaurus Stampede**, and pierced the freezing blue-green premonition of the **Nemesis Well**.\n\nNow brass war-horns split the canopy: **Sol-King Wakena’s** army has reached the Golden Tangle! Hold the line across five escalating battles in **Session 15: *Siege of the Golden City***!',
       chronicleSummary:
         'Completed Session 14 (The Golden City of Osibura): crossed the Howling Canopy & Golden Tangle, resolved the Canopy Brawler challenge and Gold Defender trials, allied with Oracle Umanja and Elder Dimari, explored Osibura’s Bazaar of Favors, calmed the Stegosaurus Stampede, and witnessed the Nemesis Well vision as Mzala’s siege horns sounded.',
+      nextArcTeaser:
+        'Next in Chapter 15 (Siege of the Golden City): Wakena’s armies are marching on Osibura, and the city needs time to finish its great ritual.',
     },
   },
 };

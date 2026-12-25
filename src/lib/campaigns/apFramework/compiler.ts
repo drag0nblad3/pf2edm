@@ -170,7 +170,7 @@ export function compileAdventurePathCampaignState<
 >(module: AdventurePathModule<TState>, titleOverride?: string): CampaignState {
   const roster = module.createInitialRoster
     ? module.createInitialRoster()
-    : createStarterRoster(module.startingLevel);
+    : createStarterRoster(module.startingLevel === 1 ? 1 : 2);
   const firstAct = module.roadmap[0];
   const initialApState = module.stateLifecycle
     ? structuredClone(module.stateLifecycle.createInitialState())

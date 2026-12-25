@@ -30,6 +30,8 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
   levelRange: { min: 12, max: 13 },
   advancementXp: 1000,
   downtimeDays: 14,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'High Sun-Warden Oyambe & Speaker Kiruka',
   summary:
     'Lead a six-teacher Sunbough Collegium delegation into the sealed highland Temple-City of Mzala, survive the Gilded Mouse "Welcome Gift" ambush, navigate three-strike city laws and seven rival dignitaries—including Inquisitor-Chief Temba Safu’s chilling favor and Spear-Marshal Workana’s Combat Ruse exhibition spar—before standing beneath the Pyramid of the Deathless Sun-Child to win Sol-King Wakena’s historic open-gate reforms.',
@@ -98,7 +100,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
       title: 'Envoy’s Charter: Sunbough Council & Koride’s Reckoning',
       location: 'The Sunbough Collegium · High Sun-Warden’s Terrace',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
-      narration:
+      introNarration:
         'Golden afternoon light spills across the living sandstone colonnades of **The Sunbough Collegium**. **High Sun-Warden Oyambe** unrolls a crimson-waxed dispatch sealed with a blazing solar disc: **Speaker Kiruka** of the forbidden Temple-City of **Mzala** has invited a Sunbough diplomatic mission for the first time in a century! Standing beside the dispatch table are six seasoned teachers ready to serve as your rotating delegates—**Lore-Keeper Tunde Osei**, **Lore-Keeper Asunna**, **Instructor Izenna Mezitan**, **Coach Mafika**, **Lore-Keeper Nhyra**, and **Instructor Koride**, whose jaw tightens the moment your eyes meet hers.',
       startTurnId: 'turn-s12-depart-1',
       returnNodeId: 's12-welcome-gift-arrival',
@@ -113,7 +115,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-dep-sense-koride',
               label: '[Secret Sense Motive] Watch Instructor Koride’s posture closely as Mzala’s ancient sun-archives are mentioned.',
-              skill: 'perception',
               dc: 30,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -134,7 +135,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               skill: 'society',
               dc: 29,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               setsFlag: 's12_mzala_laws_known',
               outcomes: {
@@ -238,7 +238,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
       title: 'Gates of Mzala & The Gilded Mouse Inn',
       location: 'Mzala · Foreign Quarter · Circular Guest Dormitory',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.mzalaOverview.url,
-      narration:
+      introNarration:
         'Towering ochre sandstone walls crowned with bronze sun-mirrors rise above the red highlands: **Mzala**, the Temple-City of the Deathless Sun-Child! **Speaker Kiruka**—draped in saffron silk and brass sun-beads—greets your delegation with poised restraint and escorts you to the palm-shaded circular guest house of **The Gilded Mouse Inn**. Yet as midnight settles and the six timber shutters creak in the desert breeze, a sharp smell of scorching incense and charred bone drifts beneath the double entryway doors!',
       startTurnId: 'turn-s12-arrival-1',
       returnNodeId: 's12-welcome-gift-combat',
@@ -253,7 +253,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-arr-seek',
               label: '[Secret Seek / Perception] Scan the timber hallway shadows before the doors burst inward to spot how many attackers lurk outside!',
-              skill: 'perception',
               dc: 30,
               isSecret: true,
               checkAction: 'seek',
@@ -274,7 +273,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               skill: 'religion',
               dc: 30,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               setsFlag: 's12_martyr_weakness_known',
               concludesConversation: true,
               outcomes: {
@@ -322,6 +320,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
     's12-welcome-gift-combat': {
       id: 's12-welcome-gift-combat',
       type: 'combat',
+      victoryFlag: 's12_welcome_gift_combat_won',
       title: 'The Gilded Mouse: Welcome Gift Ambush',
       location: 'Mzala · Circular Embassy Dormitory (24×16)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.welcomeGift),
@@ -385,7 +384,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
           id: 'lead-s12-workana-exhibition',
           title: 'Dignitary 8 · Spear-Marshal Workana’s Exhibition Spar & Combat Ruse',
           location: 'Mzala · Jackal Guard Barracks Courtyard',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Face Mzala’s Master of Spears before cheering guards—plant deceptive Combat Ruses (or master her kata!) for Session 15.',
           targetNodeId: 's12-workana-parley',
           timeCostSegments: 1,
@@ -400,7 +399,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
       title: 'Speaker Kiruka & The Council of Four Pillars',
       location: 'Mzala · Saffron Courtyard & Four-Pillar Pavilion',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.mzalaOverview.url,
-      narration:
+      introNarration:
         'Inside the sunlit colonnade beneath four towering basalt statues, **Speaker Kiruka** studies the scorched brass signet recovered from the Gilded Mouse ambush while the four elder counselors of the **Council of Four Pillars**—**Dzoni**, **Gondwa**, **Onam**, and **Simbala**—lean forward with sharp, skeptical eyes.',
       startTurnId: 'turn-s12-kiruka-1',
       returnNodeId: 's12-mzala-hub',
@@ -415,7 +414,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-kir-sense',
               label: '[Secret Sense Motive] Read the silent glances between Kiruka and Pillar-Elder Gondwa.',
-              skill: 'perception',
               dc: 30,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -536,7 +534,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
       title: 'Brass Exchange & Kiln-Scroll Hall: Mbele Numbari & Chronicler Wekes',
       location: 'Mzala · Merchant Arcade & Ceramic Archives',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.mzalaOverview.url,
-      narration:
+      introNarration:
         'First you step beneath the gilded scales of **Guildmaster Mbele Numbari’s** bustling exchange—where wary traders whisper that Sunbough meddling will crash Mzala’s spice tariffs—before crossing the mosaic square into **Chronicler Wekes’s** sunlit pottery-and-parchment gallery, fragrant with wet clay and cedar ink.',
       startTurnId: 'turn-s12-mw-1',
       returnNodeId: 's12-mzala-hub',
@@ -583,7 +581,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-mw-sense',
               label: '[Secret Sense Motive] Gauge whether Mbele secretly fears Inquisitor-Chief Temba Safu’s tax-spies more than Sunbough.',
-              skill: 'perception',
               dc: 29,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -641,7 +638,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               skill: 'religion',
               dc: 30,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               setsFlag: 's12_eclipse_amphora_clue',
               outcomes: {
@@ -693,7 +689,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
       title: 'Sun-Shade Cisterns: Sihara & Azeek of the Radiant Pride',
       location: 'Mzala · Hidden Subterranean Cistern',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.mzalaOverview.url,
-      narration:
+      introNarration:
         'A folded brass lion-pin slipped beneath your tea-tray leads you—past twilight Jackal Guard patrols—into a cool vaulted water-cistern carved beneath the spice market. Two masked resistance leaders step from the lantern shadows: fierce **Sihara** and her watchful lieutenant **Azeek** of **The Radiant Pride**, sworn to restore the outlawed Elder Sun Gods and topple Wakena’s tyranny.',
       startTurnId: 'turn-s12-pride-1',
       returnNodeId: 's12-mzala-hub',
@@ -711,7 +707,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               skill: 'stealth',
               dc: 30,
               isSecret: true,
-              checkAction: 'seek',
               stayOnTurn: true,
               setsFlag: 's12_pride_meet_clean',
               outcomes: {
@@ -780,7 +775,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
       title: 'Hall of Watchful Eyes & Western Necropolis: Temba Safu & Zubar',
       location: 'Mzala · Secret Police Chancery & Stone Crypts',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.mzalaOverview.url,
-      narration:
+      introNarration:
         'A stark obsidian desk separates you from **Inquisitor-Chief Temba Safu**, head of Mzala’s secret police, whose unblinking stare misses nothing. Afterward, fragrant myrrh leads you west into the cool marble silence of the **Western Necropolis**, where serene **Arch-Cantor Zubar** tends lamps beside centuries of Mzalan dead.',
       startTurnId: 'turn-s12-tz-1',
       returnNodeId: 's12-mzala-hub',
@@ -795,7 +790,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-tz-sense',
               label: '[Secret Sense Motive] Probe the cold bitterness behind Temba Safu’s mention of Spear-Marshal Workana.',
-              skill: 'perception',
               dc: 31,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -910,7 +904,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-zubar-ask-wakena',
               label: '[Secret Sense Motive] Gently ask Zubar how Sol-King Wakena’s mind endures across endless centuries of undeath.',
-              skill: 'perception',
               dc: 30,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -936,7 +929,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
       title: 'Jackal Guard Barracks: Spear-Marshal Workana’s Challenge',
       location: 'Mzala · Sun-Chalked Barracks Ring',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.welcomeGift.url,
-      narration:
+      introNarration:
         'A ring of bronze-armored **Jackal Guards** parts with rhythmic spear-stamps as **Spear-Marshal Workana**—towering, scar-crowned Master of Spears—twirls her flaming golden-bladed spear in one palm. Officer wager boards clack rapidly behind her as she grins toward your cohort.',
       startTurnId: 'turn-s12-workana-1',
       returnNodeId: 's12-workana-combat',
@@ -951,7 +944,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-work-sense',
               label: '[Secret Sense Motive] Study Workana’s spear-grip and eye-line—spot whether she is secretly cataloging your party’s fighting habits!',
-              skill: 'perception',
               dc: 30,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1017,6 +1009,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
     's12-workana-combat': {
       id: 's12-workana-combat',
       type: 'combat',
+      victoryFlag: 's12_workana_combat_won',
       title: 'Spear-Marshal Workana’s Exhibition Spar',
       location: 'Mzala · Jackal Guard Courtyard Ring (24×16)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.workanaChallenge),
@@ -1031,7 +1024,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
       title: 'Pyramid of the Deathless Sun-Child: Audience with Sol-King Wakena',
       location: 'Mzala · Throne Hall of Burning Gold',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.mzalaOverview.url,
-      narration:
+      introNarration:
         'Great bronze doors groan open atop the terraced **Pyramid of the Deathless Sun-Child**. Heat shimmers like desert noon across the obsidian floor. Seated upon a towering sun-disc throne sits **Sol-King Wakena**—small in frame as a ten-year-old child, wrapped in antique golden funerary linen, eyes burning like twin molten suns. **Speaker Kiruka** kneels cleanly beside the dais as your accumulated **Mzala Influence** (42–64+ across the 5 Policy Reform Tiers!) echoes in the testimonies of the city’s dignitaries.',
       startTurnId: 'turn-s12-wakena-1',
       returnNodeId: 's12-debrief',
@@ -1046,7 +1039,6 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-wak-sense',
               label: '[Secret Sense Motive] Look past the blazing divine aura into the solitary, fiercely protective child behind the throne.',
-              skill: 'perception',
               dc: 32,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1167,13 +1159,17 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
       title: 'Session 12 Complete — Mzala Embassy & Wakena’s Commission (Level 13)!',
       location: 'Mzala · The Gilded Mouse Inn Terrace',
       xpAward: 1000,
-      gpAward: 2400,
+      // 2400 gp for the party of four.
+      goldAwardPerPc: 600,
       reputationAward: 5,
+      factionAffected: 'Grand Archive',
       setsFlag: 's12_wakena_audience_complete',
-      narration:
+      baseSummary:
         'Your cohort rises to **Level 13**! You survived the night-one **Gilded Mouse** solar-martyr ambush, guided six Sunbough faculty delegates through Mzala’s **Three-Strike City Laws** and **Seven Dignitaries**, planted strategic **Combat Ruses** against **Spear-Marshal Workana** (and weighed **Inquisitor-Chief Temba Safu’s** chilling favor), and stood unflinching before **Sol-King Wakena** to place open-gate reforms within reach.\n\nAt dawn, the red ridge trail leads east to the hilltop ruin of **Mzala-Jimbua** and the sealed three-floor **Shrine of the Eclipse** in **Session 13: *Raising the Sun***!',
       chronicleSummary:
         'Completed Session 12 (Words for the Dead): led Sunbough’s 6-teacher embassy into Mzala, defeated the Gilded Mouse Welcome Gift assassins, navigated Speaker Kiruka and all 7 dignitaries, sparred Spear-Marshal Workana, won Sol-King Wakena’s provisional Policy Reforms + One Last Request, and reached Level 13.',
+      nextArcTeaser:
+        'Next in Chapter 13 (Raising the Sun): Wakena’s last request sends you beneath the jungle, into the buried Shrine of the Eclipse.',
     },
   },
 };

@@ -13,6 +13,9 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
   levelRange: { min: 18, max: 19 },
   advancementXp: 1000,
   downtimeDays: 4,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
+  foreshadowingSeeds: [],
   ventureCaptain: 'The First Sun-Mage & High Sun-Warden Oyambe',
   summary:
     'Celebrate the First Sun-Mage’s homecoming with the Grand Ceremony, Renaming Ritual, and Building Bridges Dignitary Luncheon — before green caustic smoke rises over The Barb, Unshadowed classmates barricade Protea Pavilion, and the pulsing Caustic Egg draws the cohort onto the Endless Table.',
@@ -26,7 +29,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
       title: 'Grand Ceremony, Renaming Ritual & Building Bridges Luncheon',
       location: 'Sunbough Grand Courtyard & Banquet Terrace',
       backdropUrl: SUNBOUGH_BOOK6_MAPS.proteaGrounds.url,
-      narration:
+      introNarration:
         'Golden banners ripple above the canals of Sunbough as **The First Sun-Mage** returns home after centuries beyond the Crimson Gate. **Coach Mafika** clasps Sun Beads onto your wrists while **Magistrate-Mayor Asani**, **Father Heverin Dagamba**, **Warder-Chief Mponda**, and **Oracle Umanja** gather for the Building Bridges Luncheon—just before emerald fumes erupt above **The Barb**!',
       startTurnId: 'turn-s20-ceremony-1',
       returnNodeId: 's20-combat-barb-slurries',
@@ -61,6 +64,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
     's20-combat-barb-slurries': {
       id: 's20-combat-barb-slurries',
       type: 'combat',
+      victoryFlag: 's20_combat_barb_slurries_won',
       allowPostCombatRecovery: true,
       title: 'The Barb (A2–A4): Caustic Slurries & Saving Dario and Ndali',
       location: 'The Barb Alchemical Wing (A2–A4)',
@@ -70,6 +74,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
     's20-combat-barb-ogre': {
       id: 's20-combat-barb-ogre',
       type: 'combat',
+      victoryFlag: 's20_combat_barb_ogre_won',
       allowPostCombatRecovery: true,
       title: 'The Barb (A5): Zahir’s Cage & The Infused Ogre',
       location: 'The Barb Inner Sanctum (A5)',
@@ -82,7 +87,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
       title: 'Protea Pavilion Threshold: Three Dried Proteas',
       location: 'Protea Pavilion Front Steps (B1)',
       backdropUrl: SUNBOUGH_BOOK6_MAPS.proteaGrounds.url,
-      narration:
+      introNarration:
         'With **Dario**, **Ndali**, and **Zahir** safely evacuated and all three **dried proteas** in hand, you reach the domed botanical fortress of **Protea Pavilion**. Inside the courtyard, familiar classmates move with eerie stiffness—and **none of them cast a shadow**!',
       startTurnId: 'turn-s20-protea-1',
       returnNodeId: 's20-combat-protea-golems',
@@ -117,6 +122,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
     's20-combat-protea-golems': {
       id: 's20-combat-protea-golems',
       type: 'combat',
+      victoryFlag: 's20_combat_protea_golems_won',
       allowPostCombatRecovery: true,
       title: 'Protea Pavilion (B1): Sandstone Guardian Golems',
       location: 'Protea Pavilion Entry Arch (B1)',
@@ -126,6 +132,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
     's20-combat-protea-tree': {
       id: 's20-combat-protea-tree',
       type: 'combat',
+      victoryFlag: 's20_combat_protea_tree_won',
       allowPostCombatRecovery: true,
       title: 'Protea Pavilion (B2): The Dolorous Canopy Tree',
       location: 'Protea Pavilion Botanical Lawn (B2)',
@@ -135,6 +142,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
     's20-combat-protea-kweku': {
       id: 's20-combat-protea-kweku',
       type: 'combat',
+      victoryFlag: 's20_combat_protea_kweku_won',
       allowPostCombatRecovery: true,
       title: 'Protea Pavilion (B3): Unshadowed Kweku & Thorn Guardian',
       location: 'Protea Pavilion Inner Courtyard (B3)',
@@ -144,6 +152,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
     's20-combat-protea-sadia': {
       id: 's20-combat-protea-sadia',
       type: 'combat',
+      victoryFlag: 's20_combat_protea_sadia_won',
       allowPostCombatRecovery: true,
       title: 'Protea Pavilion (B4–B5): Unshadowed Sadia & Sumbreiva',
       location: 'Protea Pavilion Storage Wing (B4–B5)',
@@ -153,6 +162,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
     's20-combat-protea-shianna': {
       id: 's20-combat-protea-shianna',
       type: 'combat',
+      victoryFlag: 's20_combat_protea_shianna_won',
       allowPostCombatRecovery: true,
       title: 'Protea Pavilion Upper (B6): Second-Floor Hall Sentinels',
       location: 'Protea Pavilion Second-Floor Landing (B6)',
@@ -162,6 +172,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
     's20-combat-protea-koride': {
       id: 's20-combat-protea-koride',
       type: 'combat',
+      victoryFlag: 's20_combat_protea_koride_won',
       allowPostCombatRecovery: true,
       title: 'Protea Pavilion Dome (B7): Unshadowed Koride, Kess & Torin',
       location: 'Protea Pavilion Top Dome (B7)',
@@ -174,7 +185,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
       title: 'The Caustic Egg Sanctum (B8): Humility Before the Fable',
       location: 'Protea Pavilion Sanctum (B8)',
       backdropUrl: SUNBOUGH_BOOK6_MAPS.proteaUpper.url,
-      narration:
+      introNarration:
         'Atop the sunlit dome stands the pulsing, six-foot amber **Caustic Egg**. As **Instructor Koride** slumps unconscious without a shadow, a brief spark of her true self breaks through: *"Don’t strike it—approach with humility! Our shadows are trapped inside its fable!"*',
       startTurnId: 'turn-s20-egg-1',
       returnNodeId: 's20-debrief',
@@ -212,13 +223,17 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
       title: 'Session 20 Complete · Entered The Endless Table (Level 19!)',
       location: 'Protea Pavilion (B8) -> The Endless Table',
       xpAward: 1000,
-      gpAward: 18000,
+      // 18000 gp for the party of four.
+      goldAwardPerPc: 4500,
       reputationAward: 8,
+      factionAffected: 'Grand Archive',
       setsFlag: 's20_entered_endless_table',
-      narration:
+      baseSummary:
         'You celebrated the First Sun-Mage’s homecoming with the **Grand Ceremony**, **Renaming Ritual**, and **Building Bridges Luncheon**, rescued **Dario**, **Ndali**, and **Zahir** from **The Barb**, overcame the Unshadowed guardians of **Protea Pavilion**, and crossed the **Caustic Egg’s** ward onto **The Endless Table** at **Level 19**!',
       chronicleSummary:
         'Completed Session 20 (Grand Ceremony, The Barb & Unshadowed Protea Pavilion): received Sun-Warrior names and Beaded Bracelets, influenced visiting dignitaries, rescued three classmates in The Barb, confronted the five Unshadowed inside Protea Pavilion, and stepped into the Caustic Egg at Level 19.',
+      nextArcTeaser:
+        'Next in Chapter 21 (The Endless Table): inside the Caustic Egg lies a miniature world, where eight stolen shadows are waiting to be recovered.',
     },
   },
 };

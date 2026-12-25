@@ -34,8 +34,10 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
   subtitle: 'Book 4 Finale · 5-Wave Siege, Workana Payoffs, Dajerma’s Eclipse & Crimson Gate Reveal',
   golarionRegion: 'The Golden City of Osibura & The Sunbough Collegium',
   levelRange: { min: 14, max: 15 },
-  advancementXp: 1000,
+  advancementXp: 500,
   downtimeDays: 14,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Elder Dimari, Oracle Umanja & High Sun-Warden Oyambe',
   summary:
     'Defend the Golden City of Osibura across five escalating siege waves while Elder Dimari and Oracle Umanja weave the Mass Memory-Wipe Ritual—reaping every Book 4 payoff including Twice-Honored Spirits rooftop support, Combat Ruse debuffs (or Temba Safu’s Assassination Favor!) against Spear-Marshal Workana, and Dajerma’s Total Solar Eclipse against the Avatar of Sol-King Wakena—before escorting Elder Dimari to Sunbough to unveil Book 5’s Crimson Gate at Level 15!',
@@ -104,7 +106,7 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
       title: 'Siege War-Council: Elder Dimari’s Mass Memory-Wipe Ritual',
       location: 'Osibura · Golden Fountain Plaza -> Outer Banyan Gate',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
-      narration:
+      introNarration:
         'Columns of golden smoke rise beyond the western canopy as Mzala’s banners breach the outer banyan roots! Beside the central fountain, **Elder Dimari** roots deep into the living gold while **Oracle Umanja** raises luminous silver bells. Above on the curved rooftops, Osibura’s **Twice-Honored Spirits** crackle with storm-light.',
       startTurnId: 'turn-s15-council-1',
       returnNodeId: 's15-wave1-combat',
@@ -149,7 +151,6 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
             {
               id: 'opt-s15-c1-seek-lines',
               label: '[Secret Perception / Warfare] Scout the western banyan ridge to read Wakena’s exact five-wave assault sequence!',
-              skill: 'perception',
               dc: 31,
               isSecret: true,
               checkAction: 'seek',
@@ -186,6 +187,7 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
     's15-wave1-combat': {
       id: 's15-wave1-combat',
       type: 'combat',
+      victoryFlag: 's15_wave1_combat_won',
       title: 'Siege Wave 1: Sol-King Wakena’s Vanguard',
       location: 'Osibura · Outer Banyan Approach (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.siegeWave1Vanguard),
@@ -197,6 +199,7 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
     's15-wave2-combat': {
       id: 's15-wave2-combat',
       type: 'combat',
+      victoryFlag: 's15_wave2_combat_won',
       title: 'Siege Wave 2: Attack of the Living Sun-Spires',
       location: 'Osibura · Outer Golden Wall (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.siegeWave2SunSpires),
@@ -208,6 +211,7 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
     's15-wave3-combat': {
       id: 's15-wave3-combat',
       type: 'combat',
+      victoryFlag: 's15_wave3_combat_won',
       title: 'Siege Wave 3: Piercing the Golden Wall (Twice-Honored Spirits Aid)',
       location: 'Osibura · Breached Golden Ramparts (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.siegeWave3PiercingWall),
@@ -222,7 +226,7 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
       title: 'Wave 4 Confrontation: Spear-Marshal Workana in the Golden Plaza',
       location: 'Osibura · Central Golden Fountain Plaza',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.siegeGoldenPlaza.url,
-      narration:
+      introNarration:
         'Smoke drifts across the cracked golden flagstones as Osibura’s **Twice-Honored Spirits** weave restorative silver light over your battered armor! Then heavy golden greaves ring through the breach: **Spear-Marshal Workana**, Master of Spears, strides into the **Golden Fountain Plaza** flanked by two elite Royal Spear-Guards—only eighty feet from Elder Dimari’s humming ritual circle! Behind her eyes flashes the fierce certainty of every stance she memorized in Session 12—while tucked inside your pouch sits **Inquisitor-Chief Temba Safu’s Black-Wax Scarab Chit** (if you accepted it)!',
       startTurnId: 'turn-s15-w4-1',
       returnNodeId: 's15-wave4-combat',
@@ -269,7 +273,6 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
             {
               id: 'opt-s15-w4-sense-weakness',
               label: '[Secret Sense Motive] Read Workana’s overconfident spear-footwork before steel meets steel.',
-              skill: 'perception',
               dc: 31,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -305,6 +308,7 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
     's15-wave4-combat': {
       id: 's15-wave4-combat',
       type: 'combat',
+      victoryFlag: 's15_wave4_combat_won',
       title: 'Siege Wave 4: Breaking the Golden Blade (Spear-Marshal Workana)',
       location: 'Osibura · Golden Fountain Plaza (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.siegeWave4GoldenBlade),
@@ -319,7 +323,7 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
       title: 'Wave 5 Climax: Total Solar Eclipse & The Sol-King’s Fury!',
       location: 'Osibura · Golden Fountain Plaza Beneath Darkening Skies',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.siegeGoldenPlaza.url,
-      narration:
+      introNarration:
         'Workana’s fallen spear shatters in a geyser of molten gold—and the sky above Osibura tears open! Blazing like an angry noon sun, a colossal **Avatar of Sol-King Wakena** manifests directly above the Golden Fountain, melting stone into glass as Elder Dimari cries out: *"ONE MINUTE LEFT—HOLD HIM BACK!"*\n\nThen... the roaring white-gold noon abruptly dims to breathless silver twilight! A razor-bright obsidian disc glides across the blazing sun—a **TOTAL SOLAR ECLIPSE** summoned straight from the heavens by freed **Dajerma, Sun-Mother of Eclipses**!',
       startTurnId: 'turn-s15-w5-1',
       returnNodeId: 's15-wave5-combat',
@@ -353,7 +357,6 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
               skill: 'arcana',
               dc: 32,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               setsFlag: 's15_avatar_tether_read',
               concludesConversation: true,
               outcomes: {
@@ -401,6 +404,7 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
     's15-wave5-combat': {
       id: 's15-wave5-combat',
       type: 'combat',
+      victoryFlag: 's15_wave5_combat_won',
       title: 'Siege Finale (Wave 5): The Sol-King’s Fury (Avatar of Wakena)',
       location: 'Osibura · Golden Fountain Plaza Beneath Eclipse Skies (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.siegeWave5GodKingsFury),
@@ -415,7 +419,7 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
       title: 'Epilogue: The Memory-Wipe Chord & Elder Dimari’s Crimson Gate Reveal',
       location: 'Osibura -> The Sunbough Collegium · Welcome Walk',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
-      narration:
+      introNarration:
         'As the shattered Avatar of Sol-King Wakena dissolves into fading golden sparks, **Elder Dimari** and **Oracle Umanja** strike the final resonant chord of the **Mass Memory-Wipe Ritual**! A gentle silver wave sweeps outward across the Howling Canopy—every Mzalan soldier blinks in sudden bewilderment, lowers their spear, and turns peacefully back toward Mzala with zero memory of Osibura’s trail... while **Speaker Kiruka’s** open-gate reforms remain untouched! Weeks later, your cohort marches down **Sunbough Collegium’s Welcome Walk** beside fifty-foot **Elder Dimari** himself, as **High Sun-Warden Oyambe** and **Lore-Keeper Tunde Osei** stare in breathless wonder.',
       startTurnId: 'turn-s15-epi-1',
       returnNodeId: 's15-debrief',
@@ -430,7 +434,6 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
             {
               id: 'opt-s15-epi-sense-oyambe',
               label: '[Secret Sense Motive] Watch High Sun-Warden Oyambe and Lore-Keeper Tunde Osei’s stunned reaction to Elder Dimari’s revelation!',
-              skill: 'perception',
               dc: 31,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -500,14 +503,18 @@ export const SUNBOUGH_SESSION_15_GOLDEN_SIEGE: SessionModule = {
       type: 'debrief',
       title: 'Book 4 Complete — Secrets of the Sun-Temple Cleared (Level 15)!',
       location: 'The Sunbough Collegium · Grand Canopy Terrace',
-      xpAward: 1000,
-      gpAward: 5000,
+      xpAward: 500,
+      // 5000 gp for the party of four.
+      goldAwardPerPc: 1250,
       reputationAward: 8,
+      factionAffected: 'Grand Archive',
       setsFlag: 's15_book4_complete',
-      narration:
+      baseSummary:
         'You have completed **Book 4: *Secrets of the Sun-Temple*** and ascended to **Level 15**! From leading six Sunbough teachers through Mzala’s **Seven Dignitaries** and **Sol-King Wakena’s Pyramid**, to shattering the skylight of the **Shrine of the Eclipse** so **Dajerma** could ascend, to befriending **Oracle Umanja** and **Elder Dimari** in the hidden **Golden City of Osibura**, to holding five heroic siege waves beneath a **Total Solar Eclipse** while preserving Mzala’s open-gate reforms—your cohort stands among the greatest legends of the riverlands!\n\nNow fifty-foot **Elder Dimari** stands upon Sunbough’s Welcome Walk, pointing toward a distant red sky where the **First Sun-Mage** awaits beyond the **Crimson Gate**—launching **Book 5: *Doorway to the Red Horizon***!',
       chronicleSummary:
         'Completed Book 4 Finale (Siege of the Golden City): held all 5 siege waves defending Osibura’s Mass Memory-Wipe Ritual, resolved Spear-Marshal Workana and banished the Avatar of Sol-King Wakena beneath Dajerma’s Total Solar Eclipse, preserved Mzala’s open-gate reforms, escorted Elder Dimari to Sunbough to unveil the Book 5 Crimson Gate, and reached Level 15.',
+      nextArcTeaser:
+        'Next in Chapter 16 (Pranksters, Preparations & the Crimson Plaza): one last teaching semester at Sunbough, while you prepare to reach the Crimson Gate.',
     },
   },
 };

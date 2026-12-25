@@ -11,8 +11,11 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
   subtitle: 'Book 6, Act III · Fable Climax, Level 20 Masks & Coming Late Rescues (Levels 19–20)',
   golarionRegion: 'Endless Table (Gourd Fortress & Acid Lakeshore) · Sunbough Collegium',
   levelRange: { min: 19, max: 20 },
-  advancementXp: 1000,
+  advancementXp: 500,
   downtimeDays: 2,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
+  foreshadowingSeeds: [],
   ventureCaptain: 'Norn Halaka & High Sun-Warden Oyambe',
   summary:
     'Breach the halved calabash citadel of the Scarlet Queen to claim Koride’s Shadow of Erratic Nature and all four Classmate Shadows, duel Norn Ravelthread along the emerald Acid Lakeshore, stitch all eight shadows to shatter the Caustic Egg at Level 20, awaken the Masks of the Sun-Warriors, and race through three timed campus rescues as the gargantuan larva erupts!',
@@ -23,6 +26,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
     's22-combat-mold-bog': {
       id: 's22-combat-mold-bog',
       type: 'combat',
+      victoryFlag: 's22_combat_mold_bog_won',
       allowPostCombatRecovery: true,
       title: 'Gourd Fortress (F1): Mold Bog Spore Ambush',
       location: 'Mold Bog Perimeter (F1)',
@@ -32,6 +36,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
     's22-combat-guard-basin': {
       id: 's22-combat-guard-basin',
       type: 'combat',
+      victoryFlag: 's22_combat_guard_basin_won',
       allowPostCombatRecovery: true,
       title: 'Gourd Fortress (F2–F3): Royal Guard Basin',
       location: 'Calabash Courtyard & Guard Basin (F2–F3)',
@@ -41,6 +46,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
     's22-combat-scarlet-queen': {
       id: 's22-combat-scarlet-queen',
       type: 'combat',
+      victoryFlag: 's22_combat_scarlet_queen_won',
       allowPostCombatRecovery: true,
       title: 'Gourd Fortress (F4): The Scarlet Queen’s Royal Chamber',
       location: 'Calabash Throne Dome (F4)',
@@ -50,6 +56,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
     's22-combat-ravelthread': {
       id: 's22-combat-ravelthread',
       type: 'combat',
+      victoryFlag: 's22_combat_ravelthread_won',
       allowPostCombatRecovery: true,
       title: 'Acid Lakeshore (G1): Norn Ravelthread’s Snare',
       location: 'Mushroom Woods & Acid Coast (G1)',
@@ -59,6 +66,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
     's22-combat-acid-linnorm': {
       id: 's22-combat-acid-linnorm',
       type: 'combat',
+      victoryFlag: 's22_combat_acid_linnorm_won',
       allowPostCombatRecovery: true,
       title: 'Acid Lakeshore (G2): Acid-Lake Tarn Linnorm',
       location: 'Boiling Emerald Shallows (G2)',
@@ -71,7 +79,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
       title: 'Shadow-Stitching, Level-20 Masks & Coming Late Timed Rescues',
       location: 'Halaka’s Cottage (C2) -> Protea Pavilion (B8) -> Sunbough Canals',
       backdropUrl: SUNBOUGH_BOOK6_MAPS.acidLakeshore.url,
-      narration:
+      introNarration:
         'Back beneath the Potted Plant, **Norn Halaka** weaves all eight recovered shadows into luminous silk ribbons and presses **Golden Fate Beads** into your palms! Touching the towering amber shell shatters the **Caustic Egg**—returning your cohort to **Protea Pavilion** at **Level 20** with awakened **Masks of the Sun-Warriors**, just as a gargantuan emerald larva erupts across Sunbough and three distress flares ignite simultaneously!',
       startTurnId: 'turn-s22-stitch-1',
       returnNodeId: 's22-debrief',
@@ -124,14 +132,18 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
       type: 'debrief',
       title: 'Session 22 Complete · Level 20 Sun-Warriors Awakened!',
       location: 'Sunbough Collegium · Central Promenade',
-      xpAward: 1000,
-      gpAward: 25000,
+      xpAward: 500,
+      // 25000 gp for the party of four.
+      goldAwardPerPc: 6250,
       reputationAward: 10,
+      factionAffected: 'Grand Archive',
       setsFlag: 's22_level20_awakened',
-      narration:
+      baseSummary:
         'You toppled **The Scarlet Queen** inside the **Gourd Fortress**, outplayed **Norn Ravelthread** and the **Acid-Lake Tarn Linnorm**, stitched all eight stolen shadows with **Norn Halaka**, shattered the **Caustic Egg** at **Level 20**, attuned your **Masks of the Sun-Warriors**, and raced through all three **Coming Late** timed campus rescues!',
       chronicleSummary:
         'Completed Session 22 (Gourd Fortress, Acid Lakeshore & The Hatching Larva): recovered all 8/8 shadows and the Staff of the Magi, shattered the Caustic Egg at Level 20, awakened the Masks of the Sun-Warriors, and completed the three timed campus rescues.',
+      nextArcTeaser:
+        'Next in Chapter 23 (The Unfurling, The Sun-Circle & Mind of the Sovereign): defend Sunbough zone by zone, then end the Sovereign’s threat inside its own mind.',
     },
   },
 };

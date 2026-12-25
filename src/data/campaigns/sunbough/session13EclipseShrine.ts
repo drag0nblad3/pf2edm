@@ -32,6 +32,8 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
   levelRange: { min: 13, max: 14 },
   advancementXp: 1000,
   downtimeDays: 14,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Rebel Lieutenant Sewel & Speaker Kiruka',
   summary:
     'Trek to the ruined hilltop temple of Mzala-Jimbua, forge an alliance with Rebel Lieutenant Sewel and Gambula of the Reeds, descend through two interlocking subterranean floors lit by the Twilight and Midday Lanterns, free the imprisoned eclipse goddess Dajerma beneath a shattered skylight, brave the Azure Worms guarding Archive A23 to recover the Tablets of Fire and the Golden Plate Map of Osibura, and lock in Mzala’s open-gate reforms!',
@@ -106,6 +108,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-jimbua-ambush': {
       id: 's13-jimbua-ambush',
       type: 'combat',
+      victoryFlag: 's13_jimbua_ambush_won',
       title: 'Mzala-Jimbua Courtyard: Grave Karina Ambush',
       location: 'Shrine of the Eclipse · Ground Floor Ruined Colonnade (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.graveDangers),
@@ -119,7 +122,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       title: 'Chamber A4 Sanctuary: Rebel Lieutenant Sewel',
       location: 'Mzala-Jimbua · Ground Floor Hidden Camp',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.eclipseCrossSection.url,
-      narration:
+      introNarration:
         'Dust settles across the shattered temple pews as a weathered stone door cracks ajar inside **Chamber A4**. Standing beside three cautious **Radiant Pride** scouts is **Rebel Lieutenant Sewel**, brass spear leveled—until she catches sight of your Sunbough spirit masks and the deep carved stairwell plunging beneath the hillside!',
       startTurnId: 'turn-s13-sewel-1',
       returnNodeId: 's13-level1-hub',
@@ -150,7 +153,6 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
             {
               id: 'opt-s13-sew-sense',
               label: '[Secret Sense Motive] Notice the silver crescent charm Sewel clutches—gauge what she truly hopes lies below.',
-              skill: 'perception',
               dc: 30,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -218,7 +220,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
           id: 'lead-s13-a9-mosaic',
           title: 'A9 Sunburst Mosaic Hall: Three Iron Wardens & Elder Sun Statues',
           location: 'Level 1 · Central Mosaic Hall',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Invoke the three flanking Elder Sun Statues’ ancient epithets to turn radiant fire on the Iron Wardens!',
           targetNodeId: 's13-a9-mosaic-prep',
           timeCostSegments: 1,
@@ -236,7 +238,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
           id: 'lead-s13-a12-kitchen',
           title: 'A12 Shrine Refectory: The Disguised Pilgrim Shapechanger',
           location: 'Level 1 · Southwest Refectory',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'See through a trembling "trapped pilgrim" amid the copper cauldrons before the predator ambushes your flank!',
           targetNodeId: 's13-a12-kitchen-combat',
           timeCostSegments: 1,
@@ -245,7 +247,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
           id: 'lead-s13-a14-sanctum',
           title: 'A14 Inner Sanctum: Luminous Basin & Twin Solar-Burst Husks',
           location: 'Level 1 · East Purification Basin',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Cleanse the blinding solar martyrs guarding the eastern purification pool and claim the Greater Censer.',
           targetNodeId: 's13-a14-sanctum-combat',
           timeCostSegments: 1,
@@ -260,7 +262,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       title: 'A9 Sunburst Mosaic Hall: Epithets of the Elder Sun Pantheon',
       location: 'Level 1 · Central Mosaic Hall',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
-      narration:
+      introNarration:
         'Three towering **Iron Wardens** creak to life across a dazzling sunburst floor mosaic as golden runes ignite along three flanking statues of the forgotten Elder Sun Pantheon. Their bronze throats hum with stored solar charge—awaiting the reverent ancient epithets!',
       startTurnId: 'turn-s13-a9-1',
       returnNodeId: 's13-a9-mosaic-combat',
@@ -278,7 +280,6 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
               skill: 'religion',
               dc: 31,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               setsFlag: 's13_sun_statues_activated',
               concludesConversation: true,
               outcomes: {
@@ -338,6 +339,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-a9-mosaic-combat': {
       id: 's13-a9-mosaic-combat',
       type: 'combat',
+      victoryFlag: 's13_a9_mosaic_combat_won',
       title: 'A9 Sunburst Mosaic Hall: Three Iron Wardens',
       location: 'Shrine of the Eclipse · Level 1 Mosaic Hall (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.sunGodShrine),
@@ -352,7 +354,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       title: 'A10 Overgrown Temple Gardens: Gambula of the Reeds',
       location: 'Level 1 · Bioluminescent West Garden',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
-      narration:
+      introNarration:
         'Emerald moss and glowing lotus reeds carpet the western cloister around a trickling subterranean spring. Perched atop an overgrown fountain sits **Gambula of the Reeds**—a mischievous, sharp-eyed riverland fey crowned with glowing lily-pads, flanked by a coiled vine-jawed **Reed-Snapper** and six dart-wielding sprites hiding in the leaves.',
       startTurnId: 'turn-s13-gambula-1',
       returnNodeId: 's13-gambula-combat',
@@ -399,7 +401,6 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
             {
               id: 'opt-s13-gam-sense',
               label: '[Secret Sense Motive] Check whether Gambula genuinely intends harm or simply craves polite respect and relief from the cavern monsters below.',
-              skill: 'perception',
               dc: 29,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -435,6 +436,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-gambula-combat': {
       id: 's13-gambula-combat',
       type: 'combat',
+      victoryFlag: 's13_gambula_combat_won',
       title: 'A10 Overgrown Temple Gardens: Gambula’s Fey Band',
       location: 'Shrine of the Eclipse · Level 1 West Gardens (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.templeGardens),
@@ -446,6 +448,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-a12-kitchen-combat': {
       id: 's13-a12-kitchen-combat',
       type: 'combat',
+      victoryFlag: 's13_a12_kitchen_combat_won',
       title: 'A12 Shrine Refectory: The Lurking Shapechanger',
       location: 'Shrine of the Eclipse · Level 1 Refectory Kitchens (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.eclipseKitchen),
@@ -456,6 +459,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-a14-sanctum-combat': {
       id: 's13-a14-sanctum-combat',
       type: 'combat',
+      victoryFlag: 's13_a14_sanctum_combat_won',
       title: 'A14 Inner Sanctum: Twin Solar-Burst Husks',
       location: 'Shrine of the Eclipse · Level 1 East Purification Basin (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.eclipseSanctum),
@@ -470,7 +474,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       title: 'A15 Breached Ritual Hall: Sir Umanda, Oath-Bound Graveknight',
       location: 'Level 1 · Southern Interlocking Gate',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
-      narration:
+      introNarration:
         'Beyond the interlocking eclipse seal, half the southern vault has collapsed onto an underground sandy shore. Standing motionless before the circular archway to **Chamber A16** is **Sir Umanda**, a towering **Graveknight Champion** in tarnished silver-and-gold plate bearing twin crescent-and-sun crests. Blue-white soul-fire burns serenely behind his visor as he plants his greatsword tip-down in honorable salute.',
       startTurnId: 'turn-s13-umanda-1',
       returnNodeId: 's13-umanda-combat',
@@ -485,7 +489,6 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
             {
               id: 'opt-s13-uma-sense',
               label: '[Secret Sense Motive] Look beyond the terrifying Graveknight armor to hear the weary devotion in Sir Umanda’s voice.',
-              skill: 'perception',
               dc: 31,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -551,6 +554,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-umanda-combat': {
       id: 's13-umanda-combat',
       type: 'combat',
+      victoryFlag: 's13_umanda_combat_won',
       title: 'A15 Breached Ritual Hall: Sir Umanda’s Trial',
       location: 'Shrine of the Eclipse · Level 1 South Breach (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.ritualChamberUmanda),
@@ -565,7 +569,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       title: 'A16 Circular Eclipse Rotunda: The Fractured Skylight',
       location: 'Level 1 · Inner Eclipse Sanctuary',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
-      narration:
+      introNarration:
         'A circular canal rings the heart of **Chamber A16**. Above, hairline shafts of true highland sky pierce a cracked carved stone dome sealed by Wakena’s masons centuries ago. Below floats the agonized, shadow-scorched aspect of **Dajerma, Sun-Mother of Eclipses**—blinding solar rings and ink-black lunar arcs whipping uncontrollably around her weeping form!',
       startTurnId: 'turn-s13-daj-1',
       returnNodeId: 's13-dajerma-combat',
@@ -583,7 +587,6 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
               skill: 'crafting',
               dc: 30,
               isSecret: true,
-              checkAction: 'seek',
               stayOnTurn: true,
               setsFlag: 's13_skylight_pin_spotted',
               outcomes: {
@@ -647,6 +650,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-dajerma-combat': {
       id: 's13-dajerma-combat',
       type: 'combat',
+      victoryFlag: 's13_dajerma_combat_won',
       title: 'A16 Eclipse Chamber: Dajerma’s Apotheosis',
       location: 'Shrine of the Eclipse · Circular Rotunda (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.eclipseChamberDajerma),
@@ -674,7 +678,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
           id: 'lead-s13-a18-souls',
           title: 'A18 Pillared Gathering Hall: Lay the Restless Soul Swarms to Rest',
           location: 'Level 2 · Upper Pillared Hall',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Quiet two coalesced choirs of ancient temple celebrants whispering hymns between the basalt columns.',
           targetNodeId: 's13-a18-souls-combat',
           timeCostSegments: 1,
@@ -683,7 +687,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
           id: 'lead-s13-a20-radiant',
           title: 'A19–A20 Radiant Dormitory: Three Shining Children & The Twilight Lantern',
           location: 'Level 2 · West Supply Wing',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Endure blinding astral radiance to claim the silver-filigreed Twilight Lantern moon-key!',
           targetNodeId: 's13-a20-radiant-combat',
           timeCostSegments: 1,
@@ -692,7 +696,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
           id: 'lead-s13-a21-library',
           title: 'A21 Flooded Library: Three Flood-Wights & Celestial Concordance',
           location: 'Level 2 · East Flooded Vault',
-          category: 'Combat',
+          category: 'Optional Combat',
           description: 'Defeat the waterlogged Flood-Wights and recover the wax-sealed Celestial Concordance naming Elder Dimari!',
           targetNodeId: 's13-a21-library-combat',
           timeCostSegments: 1,
@@ -703,6 +707,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-a18-souls-combat': {
       id: 's13-a18-souls-combat',
       type: 'combat',
+      victoryFlag: 's13_a18_souls_combat_won',
       title: 'A18 Pillared Gathering Hall: Restless Soul Swarms',
       location: 'Shrine of the Eclipse · Level 2 Upper Hall (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.gatheringRoomSouls),
@@ -713,6 +718,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-a20-radiant-combat': {
       id: 's13-a20-radiant-combat',
       type: 'combat',
+      victoryFlag: 's13_a20_radiant_combat_won',
       title: 'A20 Radiant Dormitory: Three Shining Children',
       location: 'Shrine of the Eclipse · Level 2 West Alcove (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.radiantDormitory),
@@ -723,6 +729,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-a21-library-combat': {
       id: 's13-a21-library-combat',
       type: 'combat',
+      victoryFlag: 's13_a21_library_combat_won',
       title: 'A21 Flooded Library: Three Flood-Wight Guardians',
       location: 'Shrine of the Eclipse · Level 2 East Vault (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.floodedLibrary),
@@ -737,7 +744,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       title: 'A22 Subterranean River Bridge: Echoes of Dajerma & Gambula',
       location: 'Level 2 · Turquoise Underground River',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.url,
-      narration:
+      introNarration:
         'A roaring turquoise river cuts cleanly across the lower cavern! Beyond the cracked stone arch bridge and slick stepping stones stands the bronze-sealed door of **Archive A23**. Suddenly, twin whirlpools churn—two colossal **Azure Worms** surge from the rapids! Yet at the exact same instant, an eclipse halo gleams overhead from **Dajerma’s blessing** and emerald darts whistle from the upper ledge if **Gambula’s fey band** walks with you!',
       startTurnId: 'turn-s13-a22-1',
       returnNodeId: 's13-a22-worms-combat',
@@ -785,7 +792,6 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
               skill: 'nature',
               dc: 31,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               setsFlag: 's13_worms_analyzed',
               concludesConversation: true,
               outcomes: {
@@ -818,6 +824,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-a22-worms-combat': {
       id: 's13-a22-worms-combat',
       type: 'combat',
+      victoryFlag: 's13_a22_worms_combat_won',
       title: 'A22 Subterranean River Cavern: The Azure Worms',
       location: 'Shrine of the Eclipse · Level 2 River Bridge (30×40)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.cavernAzureWorms),
@@ -832,7 +839,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       title: 'Archive A23 & Return to Mzala: Tablets of Fire & The Golden Map',
       location: 'Archive A23 -> Mzala Throne Hall of Burning Gold',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.mzalaOverview.url,
-      narration:
+      introNarration:
         'Inside quiet **Archive A23**, four blazing basalt **Tablets of Fire** rest beside the golden **Midday Lantern**—and tucked behind a secret carved ledger lies a dazzling **Golden Plate Map** charting a hidden sanctuary city called **Osibura**, cradled deep inside the **Howling Canopy**! Two days later, you stride back through Mzala’s gates as cheering crowds line the avenues and **Sol-King Wakena** awaits atop the Pyramid.',
       startTurnId: 'turn-s13-ret-1',
       returnNodeId: 's13-debrief',
@@ -847,7 +854,6 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
             {
               id: 'opt-s13-ret-sense',
               label: '[Secret Sense Motive] Read the sudden, razor-sharp hunger behind Wakena’s casual question about "anything else" in Archive A23!',
-              skill: 'perception',
               dc: 32,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -918,13 +924,17 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       title: 'Session 13 Complete — Shrine of the Eclipse & Dajerma’s Apotheosis (Level 14)!',
       location: 'Eastern Rim of Mzala · Trail to the Howling Canopy',
       xpAward: 1000,
-      gpAward: 3200,
+      // 3200 gp for the party of four.
+      goldAwardPerPc: 800,
       reputationAward: 6,
+      factionAffected: 'Grand Archive',
       setsFlag: 's13_golden_map_found',
-      narration:
+      baseSummary:
         'Your cohort ascends to **Level 14**! You braved all three tiers of the **Shrine of the Eclipse**, forged alliances with **Rebel Lieutenant Sewel** and **Gambula of the Reeds**, honored **Sir Umanda**, shattered Chamber A16’s stone ceiling to witness **Dajerma’s Glorious Apotheosis**, defeated the **Azure Worms** guarding Archive A23, and returned the four **Tablets of Fire** to lock in **Mzala’s historic open-gate reforms**.\n\nNow the **Golden Plate Map** glows softly in your hands—pointing deep into the ancient **Howling Canopy** toward the hidden **Golden City of Osibura** in **Session 14**!',
       chronicleSummary:
         'Completed Session 13 (Raising the Sun): allied with Rebel Lieutenant Sewel and Gambula of the Reeds, resolved Sir Umanda’s trial, shattered Chamber A16’s skylight to trigger Dajerma’s Apotheosis, recovered the Twilight & Midday Lanterns, defeated the Azure Worms, returned the 4 Tablets of Fire to lock in Mzala’s reforms, secured the Golden Plate Map of Osibura, and reached Level 14.',
+      nextArcTeaser:
+        'Next in Chapter 14 (The Golden City of Osibura): the Golden Plate Map charts a hidden trail through the Howling Canopy.',
     },
   },
 };

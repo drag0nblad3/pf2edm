@@ -158,7 +158,6 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               id: 'opt-s7-sense-sefu-egg',
               label: '[Sense Motive] Read High Chronicler Sefu’s tense silence—ask if he suspects what relic on Sunbough drew Salathar to Kafira.',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 22,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -266,7 +265,6 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               id: 'opt-g2-spot-disguise',
               label: '[Perception/Sense Motive] Pierce their tarnished Hats of Disguise and spot the scaled venom-guard crouched behind the reflecting pool!',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 22,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -696,7 +694,6 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               skill: 'nature',
               dc: 20,
               isSecret: true,
-              checkAction: 'sense-motive',
               stayOnTurn: true,
               setsFlag: 's7_grodair_mood_read',
               outcomes: {
@@ -902,7 +899,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           label: 'Locate the Concealed Servants’ Stairwell Behind G7',
           description:
             'Inspect the panelled northeastern wall behind the floating instrument crates.',
-          skill: 'perception',
+          checkAction: 'seek',
           dc: 21,
           timeMinutes: 5,
           setFlagOnSuccess: 's7_secret_stair_found',
@@ -962,7 +959,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               id: 'opt-s7-drum-check-crates',
               label: '[Perception/Crafting] Search the bobbing instrument crates for waterproof notes or civic supplies.',
               topicTag: 'Search Wing',
-              skill: 'perception',
+              checkAction: 'seek',
               dc: 20,
               stayOnTurn: true,
               setsFlag: 's7_music_crates_checked',
@@ -1113,7 +1110,6 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               id: 'opt-asani-sense-motive',
               label: '[Sense Motive] Study Asani’s trembling hands and barred shutters—gauge how Salathar’s illusion tricks have been wearing him down.',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 20,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1294,7 +1290,6 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               skill: 'occultism',
               dc: 22,
               isSecret: true,
-              checkAction: 'sense-motive',
               setsFlag: 's7_salathar_shaken',
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {
@@ -1561,7 +1556,6 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               id: 'opt-koride-sense-motive',
               label: '[Sense Motive] Look past Koride’s sharp tone and clenched knuckles—is she driven by arrogance, or genuine dread over what sleeps inside the egg?',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 21,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -2073,13 +2067,17 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       title: 'Book 2 Complete — Graduated as Level 8 Lore-Speakers!',
       location: 'The Sunbough Collegium · Welcome Walk Obelisk',
       xpAward: 1000,
-      gpAward: 600,
+      // 600 gp for the party of four.
+      goldAwardPerPc: 150,
       reputationAward: 5,
+      factionAffected: 'Grand Archive',
       setsFlag: 's7_book2_complete',
-      narration:
-        'You have completed **Book 2: *Voices on the Monsoon Wind***! From High Chronicler Sefu’s oral review and ten vibrant civic commissions across Kafira to the eleven flooded rooms of Magistrate-Mayor Asani’s estate, Salathar the Mirror-Tongue’s shattered identity, and the Ordeal of the Caustic Egg, your cohort has risen from Attendants to Conversants—and now full **Level 8 Lore-Speakers** of the Sunbough Collegium.\n\nYour names stand carved forever on the Obelisk, ready to lead a new generation of initiates beyond Kafira when **Book 3: *Hurricane’s Howl*** begins!',
+      baseSummary:
+        'You have completed **Book 2: *Voices on the Monsoon Wind***! From High Chronicler Sefu’s oral review and ten vibrant civic commissions across Kafira to the eleven flooded rooms of Magistrate-Mayor Asani’s estate, Salathar the Mirror-Tongue’s shattered identity, and the Ordeal of the Caustic Egg, your cohort has risen from Attendants to Conversants—and now full **Level 8 Lore-Speakers** of the Sunbough Collegium.\n\nYour names stand carved forever on the Obelisk, ready to lead a new generation of initiates beyond Kafira when **Book 3: *Howl of the Endless Tempest*** begins!',
       chronicleSummary:
         'Completed Book 2 Finale (The Flooded Manor & Graduation): infiltrated all 11 rooms of Asani’s Flooded Manor, rescued the real Magistrate-Mayor, defeated Salathar the Mirror-Tongue, resolved Instructor Koride’s Caustic Egg ordeal, and graduated as Level 8 Lore-Speakers.',
+      nextArcTeaser:
+        'Next in Chapter 8 (The Missing Student & Ruins of Red-Silt): you take on your first class as Lore-Speaker faculty, and one of them vanishes toward Kituva before the western expedition departs.',
     },
   },
 };

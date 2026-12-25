@@ -1,4 +1,4 @@
-import type { ApEncounterSpec } from '../../../lib/campaigns/apFramework/types';
+import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK5_MAPS } from './maps';
 
 /**
@@ -109,7 +109,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.kafiraNoodleStreets.url,
     ambientLight: 'bright',
     terrainTiles: [
-      { x: 11, y: 15, terrain: 'hazardous', label: 'Rigged Alchemical Noodle Cart (40-ft blast if undiffused)' },
+      { x: 11, y: 15, terrain: 'hazard', label: 'Rigged Alchemical Noodle Cart (40-ft blast if undiffused)' },
       { x: 6, y: 12, terrain: 'difficult', label: 'West awning noodle cart' },
       { x: 11, y: 7, terrain: 'difficult', label: 'North spice-noodle cart' },
     ],
@@ -348,7 +348,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
     ambientLight: 'dim',
     terrainTiles: [
-      { x: 15, y: 18, terrain: 'hazardous', label: 'Entropy Choir Resonance Zone (Disable Religion DC 40 / Perf DC 35)' },
+      { x: 15, y: 18, terrain: 'hazard', label: 'Entropy Choir Resonance Zone (Disable Religion DC 40 / Perf DC 35)' },
       { x: 12, y: 22, terrain: 'difficult', label: 'Splintered obsidian pews' },
       { x: 18, y: 22, terrain: 'difficult', label: 'Splintered obsidian pews' },
     ],
@@ -404,7 +404,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
     ambientLight: 'dark',
     terrainTiles: [
-      { x: 15, y: 14, terrain: 'hazardous', label: 'Flensing Chute Spiral Stair (Bypass with A2 Cipher or Thievery DC 35)' },
+      { x: 15, y: 14, terrain: 'hazard', label: 'Flensing Chute Spiral Stair (Bypass with A2 Cipher or Thievery DC 35)' },
       { x: 12, y: 17, terrain: 'difficult', label: 'Cracked sarcophagi' },
     ],
     pcSpawns: [
@@ -507,7 +507,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralUpperTowers.url,
     ambientLight: 'dim',
     terrainTiles: [
-      { x: 6, y: 3, terrain: 'hazardous', label: 'Deathly Dream Door Ward (Hazard 15 to A8)' },
+      { x: 6, y: 3, terrain: 'hazard', label: 'Deathly Dream Door Ward (Hazard 15 to A8)' },
       { x: 3, y: 5, terrain: 'difficult', label: 'Shattered sanctum tables & bone balustrade' },
     ],
     pcSpawns: [
@@ -555,7 +555,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.cathedralUpperTowers.url,
     ambientLight: 'dim',
     terrainTiles: [
-      { x: 18, y: 3, terrain: 'hazardous', label: 'Darkside Mirror (Spawns twisted reflections)' },
+      { x: 18, y: 3, terrain: 'hazard', label: 'Darkside Mirror (Spawns twisted reflections)' },
       { x: 16, y: 6, terrain: 'difficult', label: 'Floating black-iron lectern' },
       { x: 20, y: 6, terrain: 'difficult', label: 'Floating black-iron lectern' },
     ],
@@ -831,8 +831,8 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     ambientLight: 'bright',
     terrainTiles: [
       { x: 12, y: 10, terrain: 'difficult', label: 'Elevated sniper parapet (+2 cover)' },
-      { x: 8, y: 15, terrain: 'hazardous', label: 'West Auto-Turret firing lane' },
-      { x: 16, y: 15, terrain: 'hazardous', label: 'East Auto-Turret firing lane' },
+      { x: 8, y: 15, terrain: 'hazard', label: 'West Auto-Turret firing lane' },
+      { x: 16, y: 15, terrain: 'hazard', label: 'East Auto-Turret firing lane' },
     ],
     pcSpawns: [
       { x: 9, y: 27 },
@@ -887,7 +887,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     ambientLight: 'bright',
     terrainTiles: [
       { x: 14, y: 10, terrain: 'difficult', label: 'Reinforced cantina bar & heavy tables' },
-      { x: 24, y: 15, terrain: 'hazardous', label: 'Electrified Sand-Skimmer lot fence (C6)' },
+      { x: 24, y: 15, terrain: 'hazard', label: 'Electrified Sand-Skimmer lot fence (C6)' },
     ],
     pcSpawns: [
       { x: 4, y: 8 },
@@ -992,8 +992,8 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.scarletChasmRift.url,
     ambientLight: 'bright',
     terrainTiles: [
-      { x: 12, y: 10, terrain: 'hazardous', label: 'Scarlet Chasm abyssal drop-off' },
-      { x: 12, y: 20, terrain: 'hazardous', label: 'Scarlet Chasm abyssal drop-off' },
+      { x: 12, y: 10, terrain: 'hazard', label: 'Scarlet Chasm abyssal drop-off' },
+      { x: 12, y: 20, terrain: 'hazard', label: 'Scarlet Chasm abyssal drop-off' },
     ],
     pcSpawns: [
       { x: 5, y: 22 },
@@ -1152,7 +1152,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     terrainTiles: [
       { x: 4, y: 18, terrain: 'difficult', label: 'Glowing emerald resin brood-pods' },
-      { x: 6, y: 13, terrain: 'hazardous', label: 'Domination Resonator Pylon (Dispel DC 40 frees Queen!)' },
+      { x: 6, y: 13, terrain: 'hazard', label: 'Domination Resonator Pylon (Dispel DC 40 frees Queen!)' },
     ],
     pcSpawns: [
       { x: 8, y: 17 },
@@ -1213,8 +1213,8 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     backgroundMapUrl: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.url,
     ambientLight: 'bright',
     terrainTiles: [
-      { x: 8, y: 8, terrain: 'hazardous', label: 'Port Soulshredder Cannon (Breakable, frees bound spirit)' },
-      { x: 16, y: 8, terrain: 'hazardous', label: 'Starboard Soulshredder Cannon (Breakable, frees bound spirit)' },
+      { x: 8, y: 8, terrain: 'hazard', label: 'Port Soulshredder Cannon (Breakable, frees bound spirit)' },
+      { x: 16, y: 8, terrain: 'hazard', label: 'Starboard Soulshredder Cannon (Breakable, frees bound spirit)' },
       { x: 12, y: 7, terrain: 'difficult', label: 'Sovereign’s Command Dais' },
     ],
     pcSpawns: [
@@ -1269,8 +1269,8 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
       },
     ],
   },
-} as const satisfies Record<string, ApEncounterSpec>;
+} as const satisfies Record<string, AdventurePathEncounterSpec>;
 
-export const SUNBOUGH_BOOK5_ENCOUNTERS: readonly ApEncounterSpec[] = Object.values(
+export const SUNBOUGH_BOOK5_ENCOUNTERS: readonly AdventurePathEncounterSpec[] = Object.values(
   SUNBOUGH_BOOK5_ENCOUNTER_MAP,
 );

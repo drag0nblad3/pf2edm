@@ -1,4 +1,4 @@
-import type { ApEncounterSpec } from '../../../lib/campaigns/apFramework/types';
+import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK4_MAPS } from './maps';
 
 /**
@@ -1177,8 +1177,8 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
       },
     ],
   },
-} as const satisfies Record<string, ApEncounterSpec>;
+} as const satisfies Record<string, AdventurePathEncounterSpec>;
 
-export const SUNBOUGH_BOOK4_ENCOUNTERS: readonly ApEncounterSpec[] = Object.values(
+export const SUNBOUGH_BOOK4_ENCOUNTERS: readonly AdventurePathEncounterSpec[] = Object.values(
   SUNBOUGH_BOOK4_ENCOUNTER_MAP,
 );

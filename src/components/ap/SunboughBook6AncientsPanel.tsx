@@ -196,7 +196,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
                   className="rounded-lg bg-[#141A17] border border-[#314239] p-2.5 space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-[#F4F1E8] truncate">{m.title}</span>
+                    <span className="font-medium text-[#F4F1E8] truncate">{m.label}</span>
                     <span
                       className={`text-[10px] font-mono shrink-0 ${
                         isCustom ? 'text-[#40B584]' : 'text-[#D49226]'

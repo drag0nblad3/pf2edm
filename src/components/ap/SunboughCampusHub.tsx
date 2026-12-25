@@ -183,9 +183,9 @@ const rollD20 = () => Math.floor(Math.random() * 20) + 1;
 function skillModifierFor(pc: CharacterSheet | undefined, skill: string): number {
   if (!pc) return 3;
   const entry = pc.skills[skill as SkillKey];
-  if (entry && typeof entry.total === 'number') return entry.total;
-  const loreHit = pc.loreSkills?.find((l) => l.name.toLowerCase().includes(skill.toLowerCase()));
-  if (loreHit && typeof loreHit.total === 'number') return loreHit.total;
+  if (entry && typeof entry.modifier === 'number') return entry.modifier;
+  const loreHit = pc.lores?.find((l) => l.name.toLowerCase().includes(skill.toLowerCase()));
+  if (loreHit && typeof loreHit.modifier === 'number') return loreHit.modifier;
   return pc.level + 2;
 }
 
@@ -309,7 +309,9 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
     b3.jularaRecruitedFactions.length,
   );
   const sacrificeTier = computeSacrificeBossTier(b3.sacrificeClockHours);
-  const worldFlags = campaign.worldFlags ?? {};
+  const worldFlags: Record<string, boolean | undefined> = Object.fromEntries(
+    (campaign.worldFlags ?? []).map((flag) => [flag, true]),
+  );
   const completedCommissions = KAFIRA_CIVIC_COMMISSIONS.filter((c) =>
     Boolean(worldFlags[c.flag]),
   ).length;

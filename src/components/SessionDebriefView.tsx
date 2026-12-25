@@ -9,7 +9,9 @@ import { ChoiceChronicle } from './ChoiceChronicle';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionDebriefView({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, onCompleteSession, trialActiveMs, trialTimingPartial, sessionFlags, noticedSeeds, adjudicationNotes, consumablesUsedByPc, lootFound, partyHp, xpLedger, goldPurseGp, purchasedConsumablesByPc, totalEarnedXp, storyChoices, sessionNotes, reflectionAnswers, setReflectionAnswers, showDebriefDeltas, setShowDebriefDeltas, copiedHandoff, setCopiedHandoff, currentNode, renderAvatar, reflection, buildReflectionNotes, buildCompletedRecord } = context;
+  const { campaign, session, party, onCompleteSession, trialActiveMs, trialTimingPartial, sessionFlags: playedFlags, noticedSeeds, adjudicationNotes, consumablesUsedByPc, lootFound, partyHp, xpLedger, goldPurseGp, purchasedConsumablesByPc, totalEarnedXp, storyChoices, sessionNotes, reflectionAnswers, setReflectionAnswers, showDebriefDeltas, setShowDebriefDeltas, copiedHandoff, setCopiedHandoff, currentNode, renderAvatar, reflection, buildReflectionNotes, buildCompletedRecord } = context;
+  // The debrief's own flag is earned by finishing the chapter.
+  const sessionFlags = currentNode.type === 'debrief' && currentNode.setsFlag ? [...new Set([...playedFlags, currentNode.setsFlag])] : playedFlags;
   return (<>
       {/* ==================== NODE TYPE: DEBRIEF & PER-CHARACTER CHANGES ==================== */}
       {currentNode.type === 'debrief' && (() => {

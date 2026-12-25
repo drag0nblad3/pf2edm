@@ -171,8 +171,8 @@ export default function App() {
       roster: nextRoster.map(applyClassSpellRules),
       activePartyIds: nextActiveIds,
       variantRules: {
-        ...(base.variantRules ?? {}),
-        freeArchetype: base.variantRules?.freeArchetype || Boolean(options.freeArchetype),
+        ...(fresh.variantRules ?? {}),
+        freeArchetype: fresh.variantRules?.freeArchetype || Boolean(options.freeArchetype),
       },
     };
 

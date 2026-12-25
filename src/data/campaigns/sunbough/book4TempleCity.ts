@@ -1,6 +1,6 @@
-import type { AdventurePathSubsystem } from '../../../lib/campaigns/apFramework/types';
+import type { AdventurePathSubsystem, SubsystemActionResult } from '../../../lib/campaigns/apFramework/types';
 import type { DegreeOfSuccess } from '../../../types/pf2e';
-import { ensureCharacterAcademia, applyStudyIncrement } from './academia';
+import { ensureCharacterAcademia, applyStudyIncrement, nextLogSerial, withLogEntry } from './academia';
 import type {
   Book4DelegateId,
   Book4DignitaryId,
@@ -375,7 +375,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
     }
     return { ok: true };
   },
-  applyAction(state, action) {
+  applyAction(state, action): SubsystemActionResult<SunboughApState> {
     const b4 = ensureBook4State(state);
 
     if (action.type === 'COMMISSION_MZALA_EMBASSY') {
@@ -393,10 +393,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
           ...state,
           bookNumber: Math.max(state.bookNumber, 4) as SunboughApState['bookNumber'],
           book4: nextB4,
-          log: [
-            { id: `b4-embassy-${state.log.length + 1}`, month: state.academicMonth, category: 'diplomacy', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-embassy-${nextLogSerial(state)}`, month: state.academicMonth, category: 'diplomacy', summary }, 60),
         },
         worldFlagsAdded: [
           's12_embassy_commissioned',
@@ -414,10 +411,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book4: { ...b4, activeDelegateId: action.delegateId },
-          log: [
-            { id: `b4-del-${state.log.length + 1}`, month: state.academicMonth, category: 'diplomacy', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-del-${nextLogSerial(state)}`, month: state.academicMonth, category: 'diplomacy', summary }, 60),
         },
         logEntry: summary,
       };
@@ -530,10 +524,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
             wonOverDignitaries: nextWonOver,
             assassinationFavorStatus: assassinationReady,
           },
-          log: [
-            { id: `b4-inf-${state.log.length + 1}`, month: state.academicMonth, category: 'diplomacy', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-inf-${nextLogSerial(state)}`, month: state.academicMonth, category: 'diplomacy', summary, degree }, 60),
         },
         worldFlagsAdded: flags.length ? flags : undefined,
         xpAwarded: newlyWonOver ? 40 : delta > 0 ? 15 : 0,
@@ -550,10 +541,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book4: { ...b4, cityLawStrikes: nextStrikes },
-          log: [
-            { id: `b4-law-${state.log.length + 1}`, month: state.academicMonth, category: 'diplomacy', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-law-${nextLogSerial(state)}`, month: state.academicMonth, category: 'diplomacy', summary }, 60),
         },
         goldDeltaGp: fineGp,
         worldFlagsAdded: nextStrikes >= 3 ? ['s12_mzala_arrest_warrant'] : undefined,
@@ -573,10 +561,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book4: { ...b4, combatRusePoints: nextPoints },
-          log: [
-            { id: `b4-ruse-${state.log.length + 1}`, month: state.academicMonth, category: 'diplomacy', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-ruse-${nextLogSerial(state)}`, month: state.academicMonth, category: 'diplomacy', summary }, 60),
         },
         worldFlagsAdded: nextPoints >= 4 ? ['s12_workana_ruse_set'] : undefined,
         xpAwarded: action.pointsDelta > 0 ? 20 : 0,
@@ -615,10 +600,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
             necropolisResearchCount: b4.necropolisResearchCount + 1,
             necropolisBarred: barred,
           },
-          log: [
-            { id: `b4-necro-${state.log.length + 1}`, month: state.academicMonth, category: 'academia', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-necro-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary, degree }, 60),
         },
         xpAwarded: degree === 'criticalSuccess' ? 40 : degree === 'success' ? 20 : 0,
         logEntry: summary,
@@ -634,10 +616,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book4: { ...b4, wakenaAudienceHeld: true },
-          log: [
-            { id: `b4-wakena-${state.log.length + 1}`, month: state.academicMonth, category: 'diplomacy', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-wakena-${nextLogSerial(state)}`, month: state.academicMonth, category: 'diplomacy', summary }, 60),
         },
         worldFlagsAdded: ['s12_wakena_audience_complete', `s12_wakena_policy_tier_${policy.tier}`],
         xpAwarded: 80,
@@ -681,10 +660,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book4: nextB4,
-          log: [
-            { id: `b4-shrine-${state.log.length + 1}`, month: state.academicMonth, category: 'expedition', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-shrine-${nextLogSerial(state)}`, month: state.academicMonth, category: 'expedition', summary }, 60),
         },
         worldFlagsAdded: flags.length ? flags : undefined,
         xpAwarded: action.dajermaApotheosis === 'ascended' && b4.dajermaApotheosis !== 'ascended' ? 120 : 0,
@@ -723,10 +699,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
             osiburaResearchCount: b4.osiburaResearchCount + 1,
             treasurePoints: nextTp,
           },
-          log: [
-            { id: `b4-osibura-res-${state.log.length + 1}`, month: state.academicMonth, category: 'academia', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-osibura-res-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary, degree }, 60),
         },
         xpAwarded: tpDelta > 0 ? 30 : 0,
         logEntry: summary,
@@ -747,10 +720,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
             treasurePoints: nextTp,
             redeemedOsiburaRewards: [...b4.redeemedOsiburaRewards, rewardLabel],
           },
-          log: [
-            { id: `b4-tp-${state.log.length + 1}`, month: state.academicMonth, category: 'campus', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b4-tp-${nextLogSerial(state)}`, month: state.academicMonth, category: 'campus', summary }, 60),
         },
         goldDeltaGp: goldBonus,
         logEntry: summary,
@@ -800,10 +770,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
       state: {
         ...state,
         book4: nextB4,
-        log: [
-          { id: `b4-siege-${state.log.length + 1}`, month: state.academicMonth, category: 'siege', summary },
-          ...state.log,
-        ].slice(0, 60),
+        log: withLogEntry(state, { id: `b4-siege-${nextLogSerial(state)}`, month: state.academicMonth, category: 'siege', summary }, 60),
       },
       worldFlagsAdded: flags.length ? flags : undefined,
       xpAwarded: usedAssassination ? 120 : action.stampedeRescued && !b4.stampedeRescued ? 30 : 0,
