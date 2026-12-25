@@ -311,6 +311,8 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
  'strike.after-cast':d=>['A Strike made right after casting a spell deals '+d.formula+' more '+d.type+' damage, once per turn'],
  'strike.series':d=>[d.oncePerTurn&&(d.cost===1?'One action':'Two actions')+', once per turn'+(d.grounded?', on the ground':''),(d.count==='each'?'One Strike each with ':'Up to '+d.weapons.length+' Strikes: ')+list(d.weapons),d.count!=='each'&&d.min>1&&'At least '+d.min+' Strikes',d.penalty<0&&signed(d.penalty)+' to each attack',
   d.timing==='deferred'?'The multiple attack penalty rises only after all of them':'The multiple attack penalty rises after each'],
+ 'strike.after-holy-cast':d=>['After it casts a holy spell, its Strikes deal '+d.formula+' more '+d.type+' damage until the end of its next turn'],
+ 'strike.stride-strike':d=>['Strides, then makes a '+d.weapon+' Strike'+(d.damageBonus?' with '+signed(d.damageBonus)+' damage':''),d.pushFt&&'A hit pushes the target '+d.pushFt+' ft'],
  'strike.critical-recharge':d=>['A critical hit recharges '+d.ability,d.slots&&'or gives back '+(d.slots.count===1?'one':d.slots.count)+' rank '+d.slots.rank+' '+d.slots.tradition+' spell slot (DC '+d.slots.dc+', attack '+signed(d.slots.attack)+'): '+d.slots.spells.map((x:Data)=>x.name).join(', ')],
  'strike.extra-damage':d=>[(d.formula??d.perWeaponDie+' per weapon die ('+d.perWeaponDieOnCritical+' on a critical hit)')+' '+(d.category==='ordinary'?'extra':d.category)+' '+(d.damageType?d.damageType+' ':'')+'damage',d.trait&&'The Strike is '+d.trait,d.requires&&'Needs '+words(d.requires)],
  'strike.critical-specialization':()=>['Applies the weapon’s critical specialization effect'],

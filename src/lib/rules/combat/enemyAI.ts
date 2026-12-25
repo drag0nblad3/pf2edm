@@ -92,7 +92,7 @@ import {
   tacticalWeights,
   type TacticalInsight,
 } from './enemyTacticalAppraisal';
-import { planEnemyTurnAction, type EnemyThirdActionKind } from './enemyTurnPlanner';
+import { byWorthInReach, planEnemyTurnAction, type EnemyThirdActionKind } from './enemyTurnPlanner';
 import './enemyThirdActionHooks';
 
 export interface EnemyDecision {
@@ -559,7 +559,7 @@ export function decideEnemyAction(
     if (inReachAny.length > 0) {
       const picked=pickTargetWithInsight(inReachAny,pack?pc=>countAlliesWithMeleeReach(enemy,pc,allCombatants,tileMap)>=2:undefined,true,meleeWeapons);
       const target=picked?.target??inReachAny[0];
-      const legalWeapons=meleeWeapons.filter((w)=>withinCreatureReach(enemy,target,meleeReachFt(enemy,w)));
+      const legalWeapons=byWorthInReach(meleeWeapons.filter((w)=>withinCreatureReach(enemy,target,meleeReachFt(enemy,w))));
       let bestWeapon=legalWeapons[0];
       let bestWeaponScore=-Infinity;
       let bestWeaponInsight:TacticalInsight|undefined;

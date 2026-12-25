@@ -15,8 +15,18 @@ export interface StrikeSeries {
  /** Only while it is not flying. */
  grounded?:true;
 }
+/** A two-action Stride that ends in one of the creature's own melee Strikes. */
+export interface StrideStrike {
+ sourceId:string;name:string;weapon:string;
+ /** Circumstance bonus to that Strike's damage. */
+ damageBonus?:number;
+ /** A hit pushes the target straight away, without a check. */
+ pushFt?:number;
+}
 /** Extra damage on a Strike made right after casting a spell, once per turn. */
 export interface AfterCast {sourceId:string;name:string;formula:string;type:string}
+/** Extra damage on every Strike from a holy spell until the end of its next turn. */
+export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string}
 /** What the creature's critical hits with a Strike make ready again. */
 export interface CriticalRecharge {sourceId:string;name:string;ability:string;
  /** What it may regain a slot of instead. */
@@ -33,5 +43,7 @@ const read=<T>(type:string)=>new Map([...embeddedEntries].flatMap(([root,entries
  return rows.length?[[root,rows[0]] as const]:[];
 })) as ReadonlyMap<string,T>;
 export const compiledStrikeSeries=read<StrikeSeries>('strike.series');
+export const compiledStrideStrikes=read<StrideStrike>('strike.stride-strike');
 export const compiledAfterCast=read<AfterCast>('strike.after-cast');
+export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
 export const compiledCriticalRecharges=read<CriticalRecharge>('strike.critical-recharge');
