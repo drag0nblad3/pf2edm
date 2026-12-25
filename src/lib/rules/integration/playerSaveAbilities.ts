@@ -1,4 +1,5 @@
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
+import {MANIFEST_EIDOLON,TANDEM_MOVEMENT,eidolonMoveIssue,eidolonOf} from './eidolonActions';
 import {l4ActionIssue,L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActions';
 import {areaCatches} from '../combat/areaGeometry';
 import {routeTimberStrike,type TimberStrikeChoice} from './nativeTimberStrike';
@@ -54,7 +55,7 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
 }
 type Square={x:number;y:number};
 /** An area its user aims, or that surrounds them, before anything is spent. */
-export type AreaAbility={kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
+export type AreaAbility={kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'tandem-move'}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
 /** Where the player has pointed so far: one square, a first cone, or a path. */
 export interface AreaAim {aim?:Square|null;first?:Square;path?:readonly Square[]}
 export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
@@ -73,6 +74,11 @@ export function drawFlight(actor:Square,path:readonly Square[],to:Square):readon
  if(before&&before.x===to.x&&before.y===to.y)return path.slice(0,-1);
  return gap!==1||path.length>=FLIGHT_SQUARES?path:[...path,{x:to.x,y:to.y}];
 }
+/** Actions that put a body in an empty space the player picks. */
+const PLACED:Readonly<Record<string,{label:string;actions:number;summary:string;ask:string}>>={
+ [MIRRORS_REFLECTION]:{label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',ask:'Tap an empty space within 15 ft'},
+ [MANIFEST_EIDOLON]:{label:'Manifest Eidolon',actions:3,summary:'Your eidolon appears, then can take a single action',ask:'Tap an open space next to you'},
+};
 /** What an area ability would reach from here, read from the same definition and target planner its use runs. */
 export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,ability:AreaAbility,aimed:AreaAim,g:SaveAbilityGeometry):AreaAbilityAim|undefined{
  const flight=ability.kind==='flying-flame',split=ability.kind==='tidal-hands-split',path=flight?aimed.path??[]:undefined;
@@ -84,11 +90,20 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   const open=validateSpellPoint(actor,{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},30,g.encounter,g.tileMap).ok;
   return open?{...base,cells:new Set([at.x+','+at.y]),choice:{kind:'timber-sentinel',aim:at}}:{...base,issue:'That square is out of range or blocked'};
  }
- if(ability.kind==='class-feat-burst'&&ability.actionId===MIRRORS_REFLECTION){
-  const base={label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',around:false,targetIds:[]};
-  if(!at)return {...base,issue:'Tap an empty space within 15 ft'};
+ const placed=ability.kind==='class-feat-burst'?PLACED[ability.actionId]:undefined;
+ if(ability.kind==='class-feat-burst'&&placed){
+  const base={label:placed.label,actions:placed.actions,summary:placed.summary,around:false,targetIds:[]};
+  if(!at)return {...base,issue:placed.ask};
   const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,undefined,mode,g);
   return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode}};
+ }
+ if(ability.kind==='tandem-move'){
+  const partner=eidolonOf(state,actor.id)?.name??'Your eidolon',key=(p:Square)=>p.x+','+p.y,first=aimed.first;
+  const base={label:'Tandem Movement',actions:1,summary:partner+' Strides, then you Stride',around:false,targetIds:[]};
+  if(!at)return {...base,...(first?{cells:new Set([key(first)])}:{}),issue:first?'Tap where you go':'Tap where '+partner+' goes'};
+  if(!first)return eidolonMoveIssue(state,actor,at,g)?{...base,issue:partner+' cannot safely Stride there'}:{...base,cells:new Set([key(at)]),canFixFirst:true,issue:'Fix this square, then choose where you go'};
+  const mode=key(first)+';'+key(at),issue=l4ActionIssue(state,actor.id,TANDEM_MOVEMENT,undefined,mode,g);
+  return {...base,cells:new Set([key(first),key(at)]),...(issue?{issue}:{feat:{actionId:TANDEM_MOVEMENT,mode}})};
  }
  if(ability.kind==='granted-move'){
   const mover=state.find(c=>c.id===ability.targetId),spec=L4_CLASS_FEAT_ACTION_SPECS.find(s=>s.id===ability.actionId)!;

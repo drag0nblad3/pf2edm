@@ -54,7 +54,8 @@ import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {devotionFeatChoice,devotionFeatIssue,withDevotionFeat,DEVOTION_FEAT_DEBIT} from './devotionFeats';
 import {afterSpellheartCast,grantSpellheart} from '../effects/spellhearts';
-import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,spellshapeCost,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
+import {skillForTradition} from '../spellcasting/archetypeSlots';
+import {isLengthening,shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,spellshapeCost,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
 export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAllySpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest,withBonusType} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
 const compiledRegistry=new RuleRegistry();
@@ -265,8 +266,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  }});
  // How long the composition will last is decided before anyone hears it.
  const lingeringCheck=(state:readonly Combatant[],random:RandomSource):RuleEvent=>{
-  const caster=state.find(a=>a.id===request.actorId)!,natural=dieRollerFromRandom(random)(20),modifier=resolveCombatSkillCheck(caster,'performance',accompanist([...state],caster,'performance')).total;
-  const result=lingeringCompositionOutcome(natural,modifier,request.targetIds.flatMap(id=>state.filter(a=>a.id===id).map(a=>a.level)),caster.level);
+  const caster=state.find(a=>a.id===request.actorId)!,natural=dieRollerFromRandom(random)(20),skill=shape==='extend-boost'?skillForTradition[caster.spellcasters?.find(sc=>(sc.castingSource??'class')==='class'&&sc.castingType!=='innate'&&!sc.archetypeDedicationSourceId)?.tradition??'innate']:'performance';
+  if(!skill)throw Error('No skill for this eidolon\'s tradition');
+  const modifier=resolveCombatSkillCheck(caster,skill,accompanist([...state],caster,skill)).total;
+  const result=lingeringCompositionOutcome(natural,modifier,shape==='extend-boost'?[]:request.targetIds.flatMap(id=>state.filter(a=>a.id===id).map(a=>a.level)),caster.level);
   return event('lingering',{kind:'skill',natural,total:natural+modifier,dc:result.dc,degree:result.degree,rounds:result.rounds,refund:result.refund});
  };
  const disruptionStart=(state:readonly Combatant[],random:RandomSource):EventResolution=>{
@@ -293,7 +296,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
         return {status:ward.proceeds?'continue':'disrupted',changes,events:[...castingEvents,wardEvent],trace:[]};
       }
     }
-    return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&(primitive||definition)&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.success&&shape==='lingering'?[...castingEvents,lingeringCheck(state,random)]:castingEvents,trace:[]};
+    return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&(primitive||definition)&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.success&&isLengthening(shape)?[...castingEvents,lingeringCheck(state,random)]:castingEvents,trace:[]};
  };
  const counterstat=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
  const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;

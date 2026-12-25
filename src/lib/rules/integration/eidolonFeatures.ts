@@ -1,3 +1,4 @@
+import {hasCondition} from '../combat/conditionState';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 export const HALLOWED_STRIKES='class-features:hippAZGFRtFd26dd';
@@ -26,6 +27,12 @@ type Cored=Owner&{traits?:readonly string[]};
 export const hasElementalCore=(actor:Cored|undefined,core:string)=>ownsEidolonFeature(actor,ELEMENTAL_CORE)&&!!actor?.traits?.includes(core);
 /** Actual effect tags or reviewed outcome branches, never the attacker's
  * creature traits or the mere presence of an existing condition. */
+/** The two link cantrips; an eidolon has one at a time. */
+export const isEidolonBoost=(name:string)=>name==='Boosted'||name==='Reinforced';
+const HOLDS=['grabbed','immobilized','restrained'];
+/** Unfetter Eidolon: saves and DCs against whatever would hold the eidolon in place. */
+export const unfetteredModifiers=(actor:Partial<Pick<Combatant,'conditions'>>,outcomes?:readonly string[]):NumericModifier[]=>
+ outcomes?.some(c=>HOLDS.includes(c.trim().toLowerCase()))&&hasCondition(actor as Combatant,'Unfettered')?[{source:'spells:hW9pgce6vTme61g1',type:'status',value:1}]:[];
 export function eidolonNatureSaveModifiers(actor:Cored,traits?:readonly string[],context?:{defenseDC?:boolean;inflictedConditions?:readonly string[];inflictsProne?:boolean;forcedMovement?:boolean}):NumericModifier[]{
  // Earth core: harder to Shove or Trip, or to knock prone with any effect.
  const prone=context?.inflictsProne||context?.inflictedConditions?.some(c=>c.trim().toLowerCase()==='prone');

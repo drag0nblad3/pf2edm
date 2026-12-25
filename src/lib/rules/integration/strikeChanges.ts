@@ -31,6 +31,7 @@ import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './gu
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
 import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
 import {PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
+import {payReactiveDismissal} from './eidolonActions';
 import {L4_DEFENSIVE_REACTION_PAYMENT,applyL4DefensiveReactionPayment} from './l4DefensiveReactions';
 import {DEFLECT_PROJECTILE_PAYMENT,applyDeflectProjectilePayment} from './deflectProjectile';
 import {FLASHY_DODGE_PAYMENT,FLASHY_DODGE_PANACHE,EXTRAVAGANT_PARRY_PANACHE,applyFlashyDodgePayment,applyFlashyDodgePanache,applyExtravagantParryPanache} from './swashbucklerReactions';
@@ -125,7 +126,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===UNEXPECTED_SHIFT_PAYMENT)return applyUnexpectedShiftPayment(state,change);
  if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
- if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return applyL4DefensiveReactionPayment(state,change);
+ if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return change.data.key==='reactiveDismissal'?payReactiveDismissal(state,change.entityId,geometry?.turnOwnerId):applyL4DefensiveReactionPayment(state,change);
  if(change.type==='strike.end-confusion')return state.map(c=>c.id===change.entityId?{...c,conditions:removeCondition(c.conditions,'Confused')}:c);
  if(change.type==='strike.lower-own-condition'){
   if(!state.some(c=>c.id===change.entityId&&c.conditions.some(k=>k.name===change.data.name&&(k.value??0)>0)))throw Error('Invalid condition reduction');

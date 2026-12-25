@@ -180,7 +180,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
             supportBenefitActive: false, screechTargetIds: undefined,
             sustainedThisTurn: false,
             tandemBonusAction: false,
-            conditions: removeCondition(removeCondition(updated.conditions, 'Boosted'), 'Shield Raised'),
+            conditions: removeCondition(updated.conditions, 'Shield Raised'),
           };
         }
 

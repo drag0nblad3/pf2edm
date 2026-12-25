@@ -181,6 +181,7 @@ export type ConditionName =
   | 'Restore the Mind'
   | 'Restore the Mind Immunity'
   | 'Reinforced'
+  | 'Unfettered'
   | 'Enlarged'
   | 'Shrunken'
   | 'Arcane Cascade'

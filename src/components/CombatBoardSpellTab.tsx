@@ -12,6 +12,7 @@ import {isShieldingStrike,shieldingStrikeChoices} from '../lib/rules/integration
 import {battleFormChoices} from '../lib/rules/integration/battleFormState';
 import {effectChoices} from '../lib/rules/effects/compiledEffects';
 import {primitiveCastChoices,namesPrimitiveFoe,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../lib/compendium/primitiveSpellDisplay';
+import { extendsBoost } from '../lib/rules/integration/spellshapes';
 import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {eligibleSpellstrike} from '../lib/playerRules';
 import { heightenSpell, slotSummary } from '../lib/spellcasting';
@@ -146,6 +147,9 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     )}
                                     {!spellstrikeTarget&&supportsLingeringComposition(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable)&&(
                                       <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
+                                    )}
+                                    {extendsBoost(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name==='Extend Boost'&&o.usable)&&(
+                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{extendBoost:true});}}>Extend Boost + Cast</button>
                                     )}
                                     {choiceOptions&&<select aria-label={namesPrimitiveFoe(sp)?"Enemy warded against":secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
                                       <option value="">{fling?"Choose melee weapon":thunderous?"Choose cone direction":spinning?"Choose second foe":dimensional?"Choose arrival square":shielding?"Choose shield":secondary?"Choose healing recipient":pushChoice?"Choose push direction":forms?"Choose form":benefits?"Choose benefit":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{fling||thunderous||spinning||dimensional||shielding||secondary||pushChoice||forms||benefits?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}

@@ -13,7 +13,7 @@ export interface L4ActionSpec {
   readonly self?: true;
   readonly traits: readonly string[];
   /** 0 is a free action. */
-  readonly cost?: 0 | 1 | 2;
+  readonly cost?: 0 | 1 | 2 | 3;
   /** Dispatched by its own trigger (end of turn), not by the feat's button. */
   readonly triggered?: true;
 }
@@ -41,6 +41,14 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // The Mirror implement's initiate benefit; its buttons sit with the other implements.
   { id: 'actions:Mh4Vdg6gu8g8RAjh', name: "Mirror's Reflection", target: 'self', traits: ['illusion', 'magical', 'manipulate', 'thaumaturge'] },
   { id: 'actions:Mh4Vdg6gu8g8RAjh:swap', feat: 'actions:Mh4Vdg6gu8g8RAjh', name: 'Act from the other image', target: 'self', traits: [], cost: 0, triggered: true },
+  // Summoner and eidolon; their buttons sit with the eidolon.
+  { id: 'actions:2KV87ponbWXgGIhZ', name: 'Act Together', target: 'self', traits: ['summoner', 'tandem'], cost: 0, triggered: true },
+  { id: 'actions:n5vwBnLSlIXL9ptp', name: 'Manifest Eidolon', target: 'self', traits: ['concentrate', 'manipulate', 'summoner', 'teleportation'], cost: 3, triggered: true },
+  { id: 'actions:n5vwBnLSlIXL9ptp:dismiss', feat: 'actions:n5vwBnLSlIXL9ptp', name: 'Manifest Eidolon (unmanifest)', target: 'self', traits: ['concentrate', 'manipulate', 'summoner', 'teleportation'], cost: 3, triggered: true },
+  { id: 'feats:xlparPCGhkgjdhx2', name: 'Defend Summoner', target: 'self', traits: ['eidolon', 'evolution', 'summoner'], triggered: true },
+  { id: 'feats:qmx8QwVepqI9FqiD', name: 'Tandem Movement', target: 'self', traits: ['summoner', 'tandem'], triggered: true },
+  { id: 'feats:RonS3ZJs4poFTckH', name: 'Shrink Down', target: 'self', traits: ['concentrate', 'eidolon', 'evolution', 'summoner'], triggered: true },
+  { id: 'feats:RonS3ZJs4poFTckH:dismiss', feat: 'feats:RonS3ZJs4poFTckH', name: 'Return to normal size', target: 'self', traits: ['concentrate'], triggered: true },
   // Core L1-L4
   { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'self', traits: ['arcane', 'manipulate', 'wizard'] },
   { id: 'feats:3CPKbiweBRzXAJA9:sustain', feat: 'feats:3CPKbiweBRzXAJA9', name: 'Sustain Spell Protection Array', target: 'self', traits: ['concentrate'] },

@@ -8,7 +8,8 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
-import {spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
+import {isEidolonBoost} from './eidolonFeatures';
+import {isLengthening,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
 import type {StrikeGeometry} from './atomicStrike';
 import {lingerComposition} from './bardComposition';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
@@ -71,7 +72,7 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice);
  if(!kind)return [];
  const change=(entityId:string,data:StateChange['data']):StateChange=>({id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId,source:spellshapeSource(kind),data});
- if(kind==='lingering'){
+ if(isLengthening(kind)){
   const check=events.find(e=>e.id===request.id+':lingering');
   return check?[change(request.actorId,{kind,rounds:check.data.rounds,refund:check.data.refund})]:[];
  }
@@ -108,9 +109,9 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
 export function applySpellshapeRider(state:readonly Combatant[],change:StateChange,request:ActionRequest,g:StrikeGeometry):Combatant[]{
  const kind=spellshapeKind(request.choices?.spellshape),{data}=change;
  if(!kind||data.kind!==kind||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource(kind).id)throw Error('Unbound spellshape rider');
- if(kind==='lingering'){
-  if(change.entityId!==request.actorId||![1,3,4].includes(Number(data.rounds))||typeof data.refund!=='boolean')throw Error('Invalid Lingering Composition');
-  const lasting=lingerComposition(state,request.actorId,request.id,Number(data.rounds));
+ if(isLengthening(kind)){
+  if(change.entityId!==request.actorId||![1,3,4].includes(Number(data.rounds))||typeof data.refund!=='boolean')throw Error('Invalid '+kind+' duration');
+  const rounds=Number(data.rounds),lasting=kind==='lingering'?lingerComposition(state,request.actorId,request.id,rounds):state.map(a=>request.targetIds.includes(a.id)?{...a,conditions:a.conditions.map(c=>isEidolonBoost(c.name)?{...c,durationRounds:rounds}:c)}:a);
   return data.refund?lasting.map(a=>a.id===request.actorId?{...a,focusPointsCurrent:Math.min(a.focusPointsMax??1,(a.focusPointsCurrent??0)+1)}:a):lasting;
  }
  if(kind==='snowdrift'){

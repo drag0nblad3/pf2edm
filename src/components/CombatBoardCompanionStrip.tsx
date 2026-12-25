@@ -1,4 +1,5 @@
 import {MountOrders} from './MountOrders';
+import { EidolonActionControls } from './EidolonActionControls';
 import {EidolonStrikeControls} from './EidolonStrikeControls';
 import {FamiliarUtilityControls} from './FamiliarUtilityControls';
 import {rideable} from '../lib/rules/combat/mountedPair';
@@ -24,11 +25,11 @@ import { buildCombatantInspect } from './InspectOverlay';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, handleDragonbloodBreath, round, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, setActionTab, setShowAdjudicate, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, handleActTogether, boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence } = context;
+  const { longPressProps, handleDragonbloodBreath, round, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, setActionTab, setShowAdjudicate, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence } = context;
   const {pendingSpellCast,encounter,tileMap,setCombatants,setSelectedTargetId,pendingReaction,pendingHeroReroll,resolverPending,nativeRegeneration,battleOutcome,pilotBusyRef}=context;
   if(!activeCombatant)return null;
   return (<>
-              {turnOwner && (linkedCompanions.length > 0||turnOwner.mountedOnId||combatants.some(c=>c.side==='pc'&&constructSparking(c)>0)) && !hasCondition(turnOwner, 'Dying') && (
+              {turnOwner && (linkedCompanions.length > 0||turnOwner.mountedOnId||combatants.some(c=>c.companionKind==='eidolon'&&c.masterCombatantId===turnOwner.id)||combatants.some(c=>c.side==='pc'&&constructSparking(c)>0)) && !hasCondition(turnOwner, 'Dying') && (
                 <div className="px-2 py-1 border-b border-white/10 bg-[#11141B] shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar">
                   <button
                     type="button"
@@ -118,15 +119,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                   })}
                   {activeCombatant.eidolonFeatureSourceId===DRAGON_EIDOLON&&<button type="button" disabled={!canEidolonDragonBreath(combatants,activeCombatant,turnOwner.id,round,encounter.id)} onClick={handleDragonbloodBreath} className="px-2 py-1 rounded border border-orange-400/40 text-orange-300 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Dragon Breath (2◆)</button>}
                   <EidolonStrikeControls context={context}/>
-                  {linkedCompanions.some((c) => c.companionKind === 'eidolon') && !turnOwner.actTogetherUsedThisTurn && (
-                    <button
-                      type="button"
-                      onClick={handleActTogether}
-                      className="px-2 py-1 rounded bg-[#D4A24C]/20 text-[#E5B85C] text-[10px] font-semibold border border-[#D4A24C]/40 whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      Act Together +1◆
-                    </button>
-                  )}
+                  <EidolonActionControls context={context}/>
                   {linkedCompanions
                     .filter((c) => c.companionKind !== 'eidolon' && (!c.commandedThisTurn||c.purchasedMount&&c.actionsRemaining===0) && !c.matureFreeActionUsed)
                     .map((comp) => (

@@ -40,14 +40,15 @@ export const creature = (over: Partial<Combatant> = {}): Combatant => ({
 export const rolls = (...d20: number[]) => { let i = 0; return { next: () => (d20[Math.min(i++, d20.length - 1)] - 0.5) / 20 }; };
 
 /** Cast an option of the first combatant and return the settled board. */
-export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[] } = {}) {
+export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[]; shape?: string } = {}) {
   const caster = state[0], option = buildCastOptions(caster as never).find((x) => x.spell.name === spellName);
   assert.ok(option?.usable, `${spellName} is not offered`);
   const g = geometry(caster.id, o.round).strike!, start = initialCombatantSnapshot(state), actionCost = (o.cost ?? option.spell.actions) as 1 | 2 | 3;
   const selection = { actorId: caster.id, optionKey: option.key, rank: option.spell.rank, actionCost, ...(o.choice ? { programChoice: o.choice } : {}) };
   const request = o.aims ? compiledMultiAreaSpellRequest('cast:' + spellName, selection, o.aims, state, option.spell, g) : compiledEffectSpellRequest('cast:' + spellName, selection, targetIds.length === 1 ? targetIds[0] : targetIds);
   assert.ok(request, `${spellName}: no such placement`);
-  const done = executeCompiledEffectSpell(start, request, 0, g, rolls(...[o.d20 ?? 12].flat()), option.spell);
+  const shaped = o.shape ? { ...request, choices: { ...request.choices, spellshape: o.shape } } : request;
+  const done = executeCompiledEffectSpell(start, shaped, 0, g, rolls(...[o.d20 ?? 12].flat()), option.spell);
   assert.equal(done.status, 'completed', `${spellName}: ${JSON.stringify((done as { issues?: unknown }).issues ?? done.snapshot.pending)}`);
   const next = done.snapshot.state, me = next.find((c) => c.id === caster.id)!;
   assert.equal(me.actionsRemaining, caster.actionsRemaining - actionCost, spellName + ' cost');

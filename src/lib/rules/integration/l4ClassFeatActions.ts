@@ -42,6 +42,7 @@ import { applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
 import { stepAlong } from './strikePressMovement';
 import { equipImplement, implementHeld, isThaumaturge } from './thaumaturge';
 import { validateSpellPoint } from './spellTargeting';
+import { ACT_TOGETHER, DEFEND_SUMMONER, MANIFEST_EIDOLON, SHRINK_DISMISS, SHRINK_DOWN, TANDEM_MOVEMENT, UNMANIFEST_EIDOLON, actTogether, actTogetherModes, defendSummoner, eidolonOf, endShrink, manifestEidolon, shrinkDown, shrinkSizes, tandemMovement, unmanifest } from './eidolonActions';
 import { GUARDIAN_FEAT_IDS, chooseCoveringStanceAlly, resolveArmoredCourage, resolveShieldingTaunt } from './guardianFollowups';
 import { MAGUS_FEAT_IDS, resolveSpellParry } from './magusFollowups';
 import { THAUMATURGE_FEAT_IDS, isDevotedToDeity } from './thaumaturgeFollowups';
@@ -173,6 +174,11 @@ const mark = (c: Combatant, sourceId: string, targetId: string, option: string, 
 });
 const marked = (c: Combatant, sourceId: string, targetId: string, option: string) =>
   hasScopedEffect(c.sourceScopedEffects ?? [], { ownerId: c.id, targetId, sourceId, option });
+/** The new state of a helper that explains why it refuses. */
+const settled = (next: Combatant[] | string): Combatant[] => {
+  if (typeof next === 'string') throw new Unavailable(next);
+  return next;
+};
 /** Squares an ally could reach with the reaction this action gives them. */
 const moveModes = (r: Pick<Run, 'state' | 'target' | 'g'>) =>
   r.target ? grantedMoveOptions(r.state, r.target.id, r.g).map((p) => ({ key: `${p.x},${p.y}`, label: `${p.x},${p.y}` })) : [];
@@ -700,6 +706,19 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(r.state, r.actor.id, (c) => actFromReflection(c));
     },
   },
+  [ACT_TOGETHER]: { modes: (r) => actTogetherModes(r.state, r.actor), run: (r) => settled(actTogether(r.state, r.actor, r.mode)) },
+  [MANIFEST_EIDOLON]: { freeMode: true, run: (r) => settled(manifestEidolon(r.state, r.actor, r.mode, r.g)) },
+  [UNMANIFEST_EIDOLON]: {
+    run(r) {
+      const eidolon = eidolonOf(r.state, r.actor.id);
+      need(eidolon && !eidolon.defeated, 'Your eidolon is not manifested');
+      return unmanifest(r.state, eidolon!.id);
+    },
+  },
+  [DEFEND_SUMMONER]: { run: (r) => settled(defendSummoner(r.state, r.actor)) },
+  [TANDEM_MOVEMENT]: { freeMode: true, run: (r) => settled(tandemMovement(r.state, r.actor, r.mode, r.g)) },
+  [SHRINK_DOWN]: { modes: (r) => shrinkSizes(r.actor), run: (r) => settled(shrinkDown(r.state, r.actor, r.mode)) },
+  [SHRINK_DISMISS]: { run: (r) => settled(endShrink(r.state, r.actor, r.g)) },
   [HARDWOOD_ARMOR]: {
     modes: (r) => [...(canCreateShield(r.actor, HARDWOOD_ARMOR) ? [{ key: 'shield', label: 'Armor and a wooden shield' }] : []), { key: 'armor', label: 'Armor only' }],
     run(r) {

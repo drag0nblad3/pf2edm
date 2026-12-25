@@ -1,3 +1,4 @@
+import {isDismissing} from '../combat/eidolonTether';
 import {rollFormula} from '../../pf2eRules';
 import {wakeFromAffliction} from './afflictionSleep';
 import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
@@ -136,9 +137,9 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   const sacrifice=extra?.sacrifice&&beforeTransfer>0?{...extra.sacrifice,amount:Math.min(extra.sacrifice.amount,beforeTransfer)}:undefined;
   if(sacrifice&&(!Number.isSafeInteger(sacrifice.amount)||sacrifice.amount<1||sacrifice.casterId===targetId||!prev.some(c=>c.id===sacrifice.casterId&&c.side===target.side&&!c.defeated&&c.currentHp>0)||hasRegeneration||unmitigatedTransfer))throw Error('Invalid damage transfer');
   const settledDamage=beforeTransfer-(sacrifice?.amount??0);
-  // Destructive Vengeance increases this hit, not a separate hit.
+  // Destructive Vengeance increases this hit, not a separate hit; Reactive Dismissal lessens it.
   const increase=extra?.reactionDamageIncrease;
-  const dmg=settledDamage+(settledDamage>0&&Number.isSafeInteger(increase)&&increase!>0?increase!:0);
+  const dmg=settledDamage>0&&Number.isSafeInteger(increase)?Math.max(0,settledDamage+increase!):settledDamage;
   let regenerationState:RegenerationActorState|undefined=target.regenerationState;
   let regenerationSuppressions=regenerationState?.suppressions;
   let protectedByRegeneration=false;
@@ -268,6 +269,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       }
     }
 
+    if(c.id===targetId&&isDismissing(c))defeated=true;
     if(newHp===0){
       nextActions=0;
       if(!defeated&&c.side==='pc'&&!c.masterCombatantId&&c.currentHp>0)newlyKnockedOutPcId=c.id;

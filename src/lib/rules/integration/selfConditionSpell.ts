@@ -86,7 +86,6 @@ function read(state:readonly Combatant[],v:EffectInvocation,binding:SelfConditio
  const recipient=state.find(c=>c.id===(binding.recipientId??context.actorId));
  if(!instance||v.targetId!==undefined||context.targetIds.length!==1||context.targetIds[0]!==recipient?.id||!recipient||recipient.defeated||recipient.mergedFamiliar||recipient.side!==actor?.side||
    !actor||actor.defeated||actor.masterCombatantId||actor.companionKind||
-   state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
    v.effect.type!==SELF_CONDITION_GRANT||Object.keys(v.effect.data).length!==0||
    binding.condition.expiresOnId!==actor.id||binding.prohibited.some(n=>hasCondition(actor,n)))
   throw Error('Self condition cast unavailable');

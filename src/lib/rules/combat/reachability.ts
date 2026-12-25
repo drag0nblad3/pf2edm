@@ -1,3 +1,4 @@
+import {withinTether} from './eidolonTether';
 import {ownedRuleSpeedModifiers} from '../imports/ownedSpeedRules';
 import {isAirborne} from './groundContact';
 import {knownSnareKeys} from '../integration/snares';
@@ -26,7 +27,7 @@ import {timedConsumableFlySpeed,timedConsumableSpeedModifiers,timedConsumableSwi
 import {constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
-import {liveGrantedSpeed,liveSpeedEqualsLand,liveCompiledModifiers} from '../integration/liveCompiledEffects';
+import {liveGrantedSpeed,liveSpeedEqualsLand,liveSpeedShareCap,liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {timedConsumableWaterBreathing} from '../integration/timedConsumableEffects';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
@@ -139,7 +140,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   if(mode==='swim'&&!canUseSwim(actor))return 0;
   // A derived Speed already includes live land modifiers; do not apply them twice.
   const fraction=mode==='climb'||mode==='swim'||mode==='fly'?derivedSpeedFraction(actor,mode):undefined;
-  const derivedSpeed=fraction===undefined?undefined:Math.floor(movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds)*fraction);
+  const derivedSpeed=fraction===undefined?undefined:Math.min(Math.floor(movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds)*fraction),mode!=='climb'&&mode!=='swim'&&mode!=='fly'||!liveSpeedEqualsLand(actor,mode,nowSeconds)?Infinity:liveSpeedShareCap(actor,mode,nowSeconds));
   if(derivedSpeed!==undefined&&alternate===undefined)return derivedSpeed;
   // Encounter speed already includes the Strength reduction. Restore only
   // that relief, preserving independent armor exceptions and alternate speeds.
@@ -333,7 +334,7 @@ export function computeReachableCells(
   for (const [k, cost] of bestCost.entries()) {
     if (k === startKey) continue;
     const [x,y]=k.split(',').map(Number);
-    if(!canShareFootprint({...actor,x,y},occupants))continue;
+    if(!canShareFootprint({...actor,x,y},occupants)||!withinTether(actor,{x,y},allCombatants))continue;
     const ep = passedEnemy.get(k);
     if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
     result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });

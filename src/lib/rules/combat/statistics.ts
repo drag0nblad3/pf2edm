@@ -22,7 +22,7 @@ import {aquaticAttackModifiers,aquaticRangeIncrement} from './waterMovement';
 import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
 import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
-import {eidolonNatureSaveModifiers} from '../integration/eidolonFeatures';
+import {eidolonNatureSaveModifiers,unfetteredModifiers} from '../integration/eidolonFeatures';
 import {TUNNEL_WALL,tenaciousActive} from '../integration/fighterStances';
 import {inSpiritTrance} from '../integration/spiritTrance';
 import {cooperationModifiers,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -400,6 +400,7 @@ const maneuverPenalties=(c:Combatant,action:'disarm'|'grapple'|'reposition'|'sho
 export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex',action?:'grapple'):number{
  return 10+resolveEffectiveSave(c,save,[
    ...heritageManeuverDefense(c,action??''),
+   ...(action==='grapple'?unfetteredModifiers(c,['grabbed']):[]),
    ...(action?maneuverPenalties(c,action):[]),
    ...(action?ownedCheckModifiers(c,{kind:'defense',statistic:save,action}):[]),
    ...songOfStrengthModifiers(c),
@@ -415,6 +416,7 @@ export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'
    ...((action==='shove'||action==='trip')&&tenaciousActive(c)?[{source:'Tenacious Stance',type:'circumstance' as const,value:2}]:[]),
    ...(action==='disarm'&&save==='reflex'&&ownedArchetypeGrant(c,'swordmaster')?[{source:'Swordmaster Dedication',type:'circumstance' as const,value:2}]:[]),
    ...deadweightManeuverModifiers(c.conditions,action),
+   ...(action==='reposition'?unfetteredModifiers(c,['grabbed']):[]),
    ...classFeatGroundDefense(c,action),
    ...stanceManeuverDefense(c,save,action),
    ...timedConsumableManeuverDefense(c.conditions,save,action),
@@ -439,7 +441,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...(save==='reflex'&&c.mountedOnId?[{source:'Mounted',type:'circumstance' as const,value:ridingFeat(c,'Born in the Saddle')?-1:-2}]:[]),
    ...owned.candidates,
-   ...classFeatSaveModifiers(c,effectTraits,originTraits),...eidolonNatureSaveModifiers(c,effectTraits,wornContext),
+   ...classFeatSaveModifiers(c,effectTraits,originTraits),...eidolonNatureSaveModifiers(c,effectTraits,wornContext),...unfetteredModifiers(c,wornContext?.inflictedConditions),
    ...sparklingTargeSaveModifiers(c,wornContext?.magical),
    ...worn.candidates,
    ...wornContextualSaveModifiers(c,save,effectTraits,wornContext?.spellOrigin),

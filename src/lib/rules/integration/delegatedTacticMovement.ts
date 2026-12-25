@@ -33,6 +33,11 @@ export function safeDelegatedMove(state:readonly Combatant[],actorId:string,mode
 }
 const strideCells=(state:readonly Combatant[],a:Combatant,g:StrikeGeometry,mode:'stride'|'step'='stride')=>
  [...computeReachableCells(a,g.encounter,g.tileMap,[...state],mode)].map(([key,cell])=>{const [x,y]=key.split(',').map(Number);return {x,y,zFt:getTileElevationFt(x,y,g.tileMap),path:cell.path};});
+/** Everywhere this creature could Stride without a reaction interrupting it. */
+export const safeMoveOptions=(state:readonly Combatant[],id:string,g:StrikeGeometry):Route[]=>{
+ const a=state.find(c=>c.id===id);
+ return a&&!a.defeated?strideCells(state,a,g).flatMap(p=>safeDelegatedMove(state,id,'stride',p.x,p.y,g,p.path)??[]):[];
+};
 /** Everywhere an ally could go when another creature's action has them spend a reaction to Stride (or Step). */
 export function grantedMoveOptions(state:readonly Combatant[],recipientId:string,g:StrikeGeometry,mode:'stride'|'step'='stride'):Route[]{
  const a=state.find(c=>c.id===recipientId);

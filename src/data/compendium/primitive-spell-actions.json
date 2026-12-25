@@ -125901,6 +125901,529 @@
    "skillDiversion": true
   },
   {
+   "sourceId": "spells:HStu2Yhw3iQER9tY",
+   "sourceFingerprint": "8fb4668fe9bd7fa1e2a6ad93532890e72b1b6e57ecc8dd542436f120fde42b8a",
+   "name": "Boost Eidolon",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 0,
+   "cost": 1,
+   "rangeFt": 100,
+   "rangeText": "100 feet",
+   "cantrip": true,
+   "focus": true,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "summoner"
+   ],
+   "traditions": [],
+   "target": "ally",
+   "targetText": "your eidolon",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:boosted",
+       "name": "Boosted",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "linkedRecipient": "eidolon",
+   "directCondition": true
+  },
+  {
+   "sourceId": "spells:TYbCj4dgXDOZou9k",
+   "sourceFingerprint": "a43074ee2bc9cfc281b651a8a4a47667bc18cd8e5b49e7818739b44802bc9bc3",
+   "name": "Reinforce Eidolon",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 0,
+   "cost": 1,
+   "rangeFt": 100,
+   "rangeText": "100 feet",
+   "cantrip": true,
+   "focus": true,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "summoner"
+   ],
+   "traditions": [],
+   "target": "ally",
+   "targetText": "your eidolon",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 1,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 2,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 2,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 3,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 3,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 4,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 4,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:reinforced",
+       "name": "Reinforced",
+       "value": 5,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "linkedRecipient": "eidolon",
+   "directCondition": true
+  },
+  {
+   "sourceId": "spells:hW9pgce6vTme61g1",
+   "sourceFingerprint": "568a369e562adac284470b13561c2a8265ce4d46d25d24e8826abb31977e945c",
+   "name": "Unfetter Eidolon",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 100,
+   "rangeText": "100 feet",
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "focus",
+    "manipulate",
+    "summoner"
+   ],
+   "traditions": [],
+   "target": "ally",
+   "targetText": "your eidolon",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "native:unfettered",
+       "name": "Unfettered",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "linkedRecipient": "eidolon",
+   "directCondition": true
+  },
+  {
    "sourceId": "spells:yyz029C9eqfY38PT",
    "sourceFingerprint": "0a9b24de6377bee3bfedb25aa71094a8cc19d16a16dd81d97e9295cc8fc8bd72",
    "name": "Telekinetic Rend",

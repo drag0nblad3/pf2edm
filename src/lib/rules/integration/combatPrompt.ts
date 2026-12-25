@@ -29,6 +29,7 @@ const labels:Record<string,string>={
  'reaction:farabellus-flip':'Farabellus Flip (+2 AC vs melee Strike)',
  'reaction:hit-the-dirt':'Hit the Dirt! (+2 AC vs ranged Strike)',
  'reaction:deflecting-wave':'Deflecting Wave (resist bludgeoning/slashing/acid/fire)',
+ 'feats:3EtlXNK4vc44R3Gm':'Reactive Dismissal (your eidolon takes less damage and unmanifests)',
  'reaction:void-siphon':'Void Siphon (resist void damage)',
  'reaction:emergency-targe':'Emergency Targe (Raise a Shield)',
  'reaction:charmed-life':'Charmed Life (+2 save)',

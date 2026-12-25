@@ -24,13 +24,15 @@ const str=3,dex=2,className='wizard';
 const checks:readonly (readonly [SkillKey,string])[]=[['deception','lie'],['deception','impersonate'],['deception','feint'],['intimidation','coerce'],['intimidation','demoralize'],['athletics','swim'],['athletics','climb']];
 const defenses:readonly (readonly [Exclude<SaveKey,'will'>,'shove'|'trip'|'disarm'])[]=[['fortitude','shove'],['reflex','trip'],['reflex','disarm']];
 
+/** A focus spell's effect may ask for the caster's level: a rank is first cast two levels after the last. */
+const reached=(bound:readonly unknown[],rank:number)=>bound[0]==='self:level'?rank*2-1:rank;
 /** Whether a predicate holds for the rank of the cast and the caster's choice;
  * what it asks of the moment is returned, not decided. */
 function settle(rule:Rule,rank:number,flag:string,option:string,chosen:string):Rule|undefined{
  const later:unknown[]=[];
  for(const p of [rule.predicate??[]].flat()){
   const bound=p?.gte??p?.lt;
-  if(Array.isArray(bound)){if(p.gte?rank<bound[1]:rank>=bound[1])return;}
+  if(Array.isArray(bound)){if(p.gte?reached(bound,rank)<bound[1]:reached(bound,rank)>=bound[1])return;}
   else if(option&&JSON.stringify(p).includes('"'+option+':')){if(![p?.or??p].flat().includes(option+':'+chosen))return;}
   else later.push(p);
  }
@@ -42,14 +44,14 @@ function settle(rule:Rule,rank:number,flag:string,option:string,chosen:string):R
 export function optionsAt(effect:SourceDoc,rank:number):readonly Option[]{
  const rules=effect.system.rules as Rule[],set=rules.find(r=>r.key==='ChoiceSet'),rest=rules.filter(r=>r!==set);
  if(!set)return [{key:'',rules:rest.flatMap(r=>settle(r,rank,'','','')??[])}];
- return (set.choices as Rule[]).filter(c=>[c.predicate??[]].flat().every((p:Rule)=>rank>=p.gte[1])).map(c=>{
+ return (set.choices as Rule[]).filter(c=>[c.predicate??[]].flat().every((p:Rule)=>reached(p.gte,rank)>=p.gte[1])).map(c=>{
   const object=typeof c.value==='object',key=object?String(c.label).replace(/^.*Trait/,'').toLowerCase():String(c.value);
   const parts=object?rest.map(r=>({...r,...(typeof r.type==='string'&&r.type.startsWith('{')?{type:c.value[r.type.split('.').pop()!.slice(0,-1)]}:{})})):rest;
   return {key,rules:parts.flatMap(r=>settle(r,rank,String(set.flag??''),String(set.rollOption??''),key)??[])};
  });
 }
 const number=(v:unknown,rank:number,level:number,land:number)=>{
- const r=typeof v==='number'?undefined:resolveFoundryFormula(String(v).replaceAll('@actor.level',String(level)).replaceAll('@actor.system.movement.speeds.land.value',String(land)).replace(/^(?:round|floor)\((\d+)\/2\)$/,(_,n)=>String(Math.floor(Number(n)/2))),{'item:level':rank});
+ const r=typeof v==='number'?undefined:resolveFoundryFormula(String(v).replaceAll('@actor.level',String(level)).replaceAll('@actor.system.movement.speeds.land.value',String(land)).replace(/^min\((\d+), (\d+)\)$/,(_,a,b)=>String(Math.min(Number(a),Number(b)))).replace(/^(?:round|floor)\((\d+)\/2\)$/,(_,n)=>String(Math.floor(Number(n)/2))),{'item:level':rank});
  return r?r.ok?r.value:NaN:v as number;
 };
 /** Rules this file states. The rest are for the spell fuzzer's own oracle. */
@@ -106,6 +108,8 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
  }
  for(const r of rules){
   if(!isPublished(r)&&r.key!=='FlatModifier'||r.key==='Strike'||r.key==='ItemAlteration')continue;
+  // Darkvision sees everything low-light vision does.
+  if(r.key==='Sense'&&r.selector==='low-light-vision'&&rules.some(o=>o.key==='Sense'&&o.selector==='darkvision'))continue;
   const value=number(r.value??r.range??r.diceNumber,rank,level,land);
   if(r.key==='TempHP')put('temporary Hit Points',value);
   else if(r.key==='Sense')put(r.selector==='low-light-vision'?'low-light vision':r.selector,r.range===undefined?1:value);
