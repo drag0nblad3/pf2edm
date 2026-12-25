@@ -13,8 +13,8 @@ export const sendsItem=(steps:readonly unknown[]|undefined):boolean=>!!steps?.so
 function bulkOf(actor:Combatant,link:CombatCarriedItem):number|undefined{
  const owned=actor.combatBulkBasis?.items.find(i=>i.id===link.id);
  if(owned)return owned.bulkVerified===false?undefined:owned.bulk;
- const bulk=lookupEquipment(link.equipmentSourceId??actor.consumables?.find(c=>c.id===link.consumableId)?.equipmentSourceId??'')?.bulk;
- return bulk===undefined||bulk===0?0:bulk==='L'||bulk===0.1?.1:typeof bulk==='number'?bulk:undefined;
+ const entry=lookupEquipment(link.equipmentSourceId??actor.consumables?.find(c=>c.id===link.consumableId)?.equipmentSourceId??''),bulk=entry?.bulk;
+ return !entry?undefined:bulk===undefined||bulk===0?0:bulk==='L'||bulk===0.1?.1:typeof bulk==='number'?bulk:undefined;
 }
 /** Held ordinary objects light enough to send. Weapons and shields are part of their owner's attacks, not of this list. */
 export function sendableItems(actor:Combatant,maxBulk:number):{id:string;name:string}[]{
