@@ -66,6 +66,10 @@ interface CampaignHubProps {
   onLearnFormula?: (pcId: string, sourceId: string, grantKey?: string) => string | undefined;
   onRestoreCampaignBackup: (restored: CampaignState) => void;
   onSyncBlueprintsToLevel?: (targetLevel: number) => void;
+  onDispatchApAction?: (
+    subsystemId: string,
+    action: { readonly type: string; readonly [key: string]: unknown },
+  ) => { readonly ok: boolean; readonly message: string };
 }
 
 function useCampaignHubController({
@@ -303,17 +307,33 @@ export type CampaignHubViewContext = ReturnType<typeof useCampaignHubController>
 import { CampaignHubBanner } from './CampaignHubBanner';
 import { CampaignHubLibrary } from './CampaignHubLibrary';
 import { CampaignHubWorkspace } from './CampaignHubWorkspace';
+import { SunboughCampusHub } from './ap/SunboughCampusHub';
+import { getAdventurePathModule } from '../lib/campaigns/apFramework/registry';
 
 export const CampaignHub: React.FC<CampaignHubProps> = (props) => {
   const context = useCampaignHubController(props);
-  const {  } = context;
+  const apModule = getAdventurePathModule(props.campaign.campaignDefinitionId);
+  const usesCampusHub = Boolean(
+    apModule?.customModes?.some((m) => m.id === 'campus-hub' && m.replacesDefaultHub),
+  );
+
   return (
     <div className="max-w-[1440px] mx-auto px-3 md:px-5 py-3 pb-16 md:pb-8 space-y-4">
-          <CampaignHubBanner context={context}/>
+          {!usesCampusHub && <CampaignHubBanner context={context}/>}
 
           <CampaignHubLibrary context={context}/>
 
-          <CampaignHubWorkspace context={context}/>
+          {usesCampusHub && props.onDispatchApAction ? (
+            <SunboughCampusHub
+              campaign={props.campaign}
+              activeParty={props.activeParty}
+              onGoToRoster={props.onGoToRoster}
+              onStartSession={props.onStartSession}
+              onDispatchApAction={props.onDispatchApAction}
+            />
+          ) : (
+            <CampaignHubWorkspace context={context}/>
+          )}
     </div>
   );
 };

@@ -133,7 +133,11 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                         onClick={() => handleTileClick(x, y)}
                         style={extraStyle}
                         className={`relative border ${
-                          cleanArt ? 'border-white/[0.03]' : highRules ? 'border-white/[0.11]' : 'border-white/[0.06]'
+                          cleanArt
+                            ? 'border-white/[0.03]'
+                            : highRules
+                            ? 'border-slate-950/[0.28] shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.12)]'
+                            : 'border-slate-950/[0.18] shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.07)]'
                         } ${bgClass} ${
                           isSpellPreview
                             ? 'bg-[#F5C563]/18 cursor-crosshair z-[6]'

@@ -2,6 +2,7 @@ import type { CampaignState } from '../../types/pf2e';
 import { createInitialCampaignState } from './starstone/initialState';
 import { createStarterRoster } from '../../lib/pathbuilderParser';
 import { campaignDefinition, STARSTONE_CAMPAIGN_ID } from './definitions';
+import { createRegisteredApCampaignState } from '../../lib/campaigns/apFramework/registry';
 
 const initializers: ReadonlyMap<string, () => CampaignState> = new Map([[STARSTONE_CAMPAIGN_ID, createInitialCampaignState]]);
 
@@ -10,6 +11,8 @@ export function createCampaignState(definitionId = STARSTONE_CAMPAIGN_ID, title?
   const definition = campaignDefinition(definitionId);
   const initialize = initializers.get(definition.id);
   if (initialize) return initialize();
+  const apState = createRegisteredApCampaignState(definition.id, title);
+  if (apState) return apState;
   const roster = createStarterRoster();
   return {
     id: 'camp-custom', campaignDefinitionId: definition.id,

@@ -6,6 +6,7 @@ import { resolveCompanionSpriteUri } from '../../data/companionSpriteMetadata';
 import { migrateCampaignState } from '../campaignEngine';
 import { validCampaignGeneralAcquisitions } from '../rules/integration/campaignGeneralAcquisitions';
 import { readSessionProgressRaw } from './storageKeys';
+import { migrateApModuleState } from './apFramework/registry';
 
 function deriveDefaultPartyName(campaign: CampaignState, index: number): string {
   if (campaign.partyName?.trim()) return campaign.partyName.trim();
@@ -91,6 +92,7 @@ export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, pre
     }
   }
 
+  const migratedApState = migrateApModuleState(parsed.campaignDefinitionId, parsed.apModuleState);
   const migrated = migrateCampaignState({
     ...parsed,
     partyName: deriveDefaultPartyName(parsed, index),
@@ -101,6 +103,7 @@ export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, pre
     knownNpcs: mergedNpcs,
     sessions: upgradedSessions,
     activeSessionId,
+    ...(migratedApState !== undefined ? { apModuleState: migratedApState } : {}),
   });
   return {...migrated,reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(migrated)};
 }
