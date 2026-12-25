@@ -14,6 +14,9 @@ import {strikePilotIssues,STRIKE} from '../src/lib/rules/integration/atomicStrik
 import {FOCUSED_STRIKE,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import {bindPublishedStrikeSeries,chooseFocusedStrike,choosePublishedStrikeSeries,focusedStrikeOf,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
 import {authoredChargeRequest,chooseAuthoredCharge} from '../src/lib/rules/integration/suddenCharge';
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+import {chooseEnemyModifier} from '../src/lib/rules/integration/enemyModifierActivity';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {empowerAfterHolyCast} from '../src/lib/rules/integration/afterHolyCast';
 import {STRIKE_CRITICAL_RECHARGE} from '../src/lib/rules/integration/publishedCriticalRecharge';
 import {enemySaveSpellId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
@@ -231,7 +234,7 @@ export function checkRetaliationEntry(entry:CompiledEntry,doc:SourceDoc,random:R
  return {...none(),trials,accepted,gaps:failures.length||seen.size===5?[]:['not every case was exercised'],failures};
 }
 /** "Strides and then makes a … Strike", what it adds to the damage, and the push. */
-export const publishedStrideStrike=(d:SourceDoc)=>{const s=textOf(d);return {strike:/makes? an? ([a-z ]+?) Strike/i.exec(s)?.[1].toLowerCase(),bonus:Number(/\+(\d) circumstance bonus to damage/.exec(s)?.[1]??0),push:Number(/push(?:ed|es the target) (\d+) feet/.exec(s)?.[1]??0)};};
+export const publishedStrideStrike=(d:SourceDoc)=>{const s=textOf(d);return {strike:/makes? an? ([a-z ]+?) Strike/i.exec(s)?.[1].toLowerCase(),bonus:Number(/\+(\d) circumstance bonus to damage/.exec(s)?.[1]??0),push:Number(/push(?:ed|es the target) (\d+) feet/.exec(s)?.[1]??0),cost:Number((d.system.actions as {value?:number}|undefined)?.value??2),once:/^Frequency once per (?:round|turn)/i.test(s)||!!d.system.frequency};};
 export function checkStrideStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedStrideStrike(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],published=lookupCreature(root),gap=placementGap(root);
  if(!published||gap)return {...none(),gaps:[gap??'creature is not in the runtime bestiary']};
@@ -249,7 +252,10 @@ export function checkStrideStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:
    if(!settled(run))throw Error('was refused: '+refusal(run));
    const [after,struck]=['brute','foe-0'].map((id,i)=>run.snapshot.state.find(c=>c.id===(i?id:actor.id))!),receipt=run.snapshot.receipts.at(-1)!,attack=receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
    if(attack.length!==1||attack[0].data.weaponId!==weapon.id)throw Error('did not make its one '+expect.strike+' Strike');
-   if(after.x===actor.x&&after.y===actor.y||after.actionsRemaining!==1||after.attacksThisTurn!==1)throw Error('moved to '+after.x+','+after.y+' with '+after.actionsRemaining+' actions and '+after.attacksThisTurn+' attacks');
+   if(after.x===actor.x&&after.y===actor.y||after.actionsRemaining!==3-expect.cost||after.attacksThisTurn!==1)throw Error('moved to '+after.x+','+after.y+' with '+after.actionsRemaining+' actions and '+after.attacksThisTurn+' attacks');
+   const again=chooseAuthoredCharge({...after,x:actor.x,y:actor.y,actionsRemaining:3},[{...after,x:actor.x,y:actor.y,actionsRemaining:3},target],target,g as never);
+   if(!again!==expect.once)throw Error(again?'can be used twice in a turn':'cannot be used again');
+   if(expect.once&&settled(dispatchCombatAction(initialCombatantSnapshot([{...after,x:actor.x,y:actor.y},struck]),authoredChargeRequest('again-'+trial,chosen),0,g,{next:()=>share})))throw Error('a second use in one turn was allowed');
    const hit=/success/i.test(String(attack[0].data.degree)),lost=target.currentHp-struck.currentHp,pushed=struck.x-target.x;
    if(hit!==hits)throw Error('the Strike was a '+attack[0].data.degree);
    if(hit){
@@ -260,13 +266,47 @@ export function checkStrideStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:
    }else if(lost)throw Error('a miss dealt '+lost);
    const want=hit?expect.push:0,moved=Math.max(Math.abs(pushed),Math.abs(struck.y-target.y))*5;
    if(moved!==want||pushed<0)throw Error('pushed '+moved+' feet, published '+want);
-   if(settled(go(initialCombatantSnapshot([{...actor,actionsRemaining:1},target]))))throw Error('was allowed with one action');
+   if(settled(go(initialCombatantSnapshot([{...actor,actionsRemaining:expect.cost-1},target]))))throw Error('was allowed with too few actions');
    if(settled(go(start,geometry(1,target.id) as never)))throw Error('was allowed on another turn');
    if(settled(go(initialCombatantSnapshot([{...actor,abilities:[]},target]))))throw Error('was allowed without the ability');
    seen.add(String(hit));accepted++;
   }catch(error){failures.push(entry.sourceId+' #'+trial+': '+(error instanceof Error?error.message:String(error)));}
  }
  return {...none(),trials,accepted,gaps:failures.length||seen.size===2?[]:['a hit and a miss were not both reached'],failures};
+}
+/** "Gains a +2 circumstance bonus to AC and Reflex until the start of its next turn." */
+export const publishedGuard=(d:SourceDoc)=>{const s=textOf(d);return {ac:Number(/\+(\d) circumstance bonus to AC/.exec(s)?.[1]),reflex:/bonus to AC and Reflex/.test(s)};};
+export function checkGuardEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedGuard(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>();
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['last action','more actions left','another turn','already up','without the ability','no action'][trial%6],covered=random.next()<.3,label=entry.sourceId+' #'+trial+' '+way+': ';
+  try{
+   const actor={...brute,actionsRemaining:way==='no action'?0:way==='more actions left'?2:1,attacksThisTurn:1,...(covered?{conditions:[{name:'Shield Raised',durationRounds:1,expiresOnId:brute.id,expiresAt:'start'}]}:{}),...(way==='without the ability'?{abilities:[]}:{})} as unknown as Combatant;
+   const target=foe(0,20),g=geometry(1,way==='another turn'?target.id:brute.id).strike as never,start=initialCombatantSnapshot([actor,target]);
+   const chosen=chooseEnemyModifier(start,actor.id,'guard-'+trial,g,true);
+   if(!!chosen!==['last action','already up'].includes(way))throw Error(chosen?'was chosen':'was not chosen');
+   if(!chosen){seen.add(way);accepted++;continue;}
+   const run=routeNativeDamageRequest(start,chosen,g,random)?.route;
+   if(run?.kind!=='native'||run.result.status!=='completed')throw Error('did not settle');
+   const up=run.result.snapshot.state.find(c=>c.id===actor.id)!,clock={effectClock:{nowSeconds:606,encounterId:'strikes'}} as never;
+   if(up.actionsRemaining!==0)throw Error('left '+up.actionsRemaining+' actions');
+   if(way==='already up'){
+    if(chooseEnemyModifier(initialCombatantSnapshot([{...up,actionsRemaining:1},target]),actor.id,'again-'+trial,g,true))throw Error('was chosen twice');
+    seen.add(way);accepted++;continue;
+   }
+   // The bonus is a circumstance bonus: it does not add to another one.
+   const armor=(c:Combatant)=>getEffectiveAC(c,target,[c,target],new Map(),clock).ac,bare={...actor,conditions:[]} as Combatant,ac=(c:Combatant)=>armor(c)-armor(bare),plain=ac(actor),later=tickLiveCompiledEffects(up,[actor.id],'start');
+   if(ac(up)!==Math.max(plain,expect.ac)||ac(tickLiveCompiledEffects(up,[target.id],'start'))!==Math.max(plain,expect.ac))throw Error('AC rose by '+ac(up)+', published '+expect.ac);
+   if(ac(later)!==plain)throw Error('the bonus outlasts its next turn');
+   const total=(selector:string,c:Combatant)=>liveCompiledModifiers(c,selector,undefined,{nowSeconds:606}).reduce((n,m)=>n+m.value,0);
+   for(const save of ['fortitude','reflex','will'])if(total(save,up)!==(save==='reflex'&&expect.reflex?expect.ac:0)||total(save,later))throw Error(save+' changed by '+total(save,up));
+   seen.add(way);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===6?[]:['not every case was exercised'],failures};
 }
 /** Addling Strike: extra damage on a Strike made right after a spell. */
 export const publishedAfterCast=(d:SourceDoc)=>{const m=/additional (\d)d(\d+) (\w+) damage/.exec(textOf(d));return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3]};};

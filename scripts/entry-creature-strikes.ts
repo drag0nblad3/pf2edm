@@ -86,6 +86,16 @@ export function readHitRetaliation(text:string,strikes:readonly string[]):{weapo
  const weapon=said&&named(said[3],strikes);
  return said&&weapon?{weapon,...(said[4]?{grabs:true as const}:{}),unplayed:['A spell attack that hits is a trigger too.',...(said[1]?['A touch that is not an attack is a trigger too.']:[])]}:undefined;
 }
+/** "The formation gains a +2 circumstance bonus to AC and Reflex until the start of their next turn", after at most one sentence that only shows it. */
+export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;unplayed:string[]}|undefined{
+ const said=/^(?:([^.]+)\. )?(?:It|They|The [\w ]+?|[A-Z]\w+) gains? a \+([12]) circumstance bonus to AC( and Reflex(?: saves)?)? until the start of (?:its|their) next turn\.?(?: This bonus increases to \+(\d) against physical ranged attacks\.)?$/.exec(text.replace(/\s+/g,' ').trim());
+ if(!said||/\d|\b(?:until|bonus|damage|adjacent|saves?|requirements?|frequency|trigger|strikes?|strides?|steps?)\b/i.test(said[1]??''))return;
+ // Foundry's switch must state the same bonus, and the same higher one.
+ const [toggle,bonus,more,...rest]=rules as readonly (Rule&{type?:unknown;mode?:unknown})[],both=JSON.stringify(said[3]?['ac','reflex']:['ac']);
+ if(rules.length&&(rest.length||!bonus||toggle.key!=='RollOption'||toggle.toggleable!==true||bonus.key!=='FlatModifier'||bonus.type!=='circumstance'||bonus.value!==Number(said[2])||JSON.stringify([bonus.selector].flat())!==both||JSON.stringify(bonus.predicate)!==JSON.stringify([toggle.option])||
+  !!more!==!!said[4]||more&&(more.key!=='AdjustModifier'||more.mode!=='upgrade'||more.value!==Number(said[4]))))return;
+ return {ac:Number(said[2]),...(said[3]?{reflex:true as const}:{}),unplayed:said[4]?['This bonus increases to +'+said[4]+' against physical ranged attacks.']:[]};
+}
 /** Oozes: what cuts them in two, and the Hit Points they need for it. */
 export function readSplit(text:string):{types:string[];minHp:number}|undefined{
  const s=text.replace(/\s+/g,' ').trim(),alike='it splits into two identical (?:oozes|slimes),? (?:each )?with half the original[\'’]s (?:HP|Hit Points)\\. One [\\w ]+ is in the same space as the original, and the other (?:is|appears) in an adjacent,? unoccupied space\\. If no adjacent space is unoccupied, ';
@@ -100,7 +110,7 @@ export function readAfterHolyCast(text:string,rules:readonly unknown[]):{formula
 }
 /** "Strides and then makes a shield bash Strike. If the attack hits, the target is pushed 10 feet." */
 export function readStrideStrike(text:string,strikes:readonly string[],rules:readonly unknown[]=[]):{weapon:string;damageBonus?:number;pushFt?:number}|undefined{
- const said=new RegExp('^(?:'+who+") Strides(?:,| and|,? and then|, then) makes? an? ([\\w ]+?) Strike(?: with a \\+(\\d) circumstance bonus to damage)?\\.(?: If the (?:attack|[Ss]trike) hits, (?:the target is pushed|(?:the|an?) [\\w' -]+? automatically pushes the target) (\\d+) feet\\.)?$").exec(text.replace(/\s+/g,' ').trim());
+ const said=new RegExp('^(?:'+who+") Strides(?: or Climbs)?(?:,| and|,? and then|, then) makes? an? ([\\w ]+?) Strike(?: with a \\+(\\d) circumstance bonus to damage)?\\.(?: If the (?:attack|[Ss]trike) hits, (?:the target is pushed|(?:the|an?) [\\w' -]+? automatically pushes the target) (\\d+) feet\\.)?$").exec(text.replace(/\s+/g,' ').trim());
  const weapon=said&&named(said[1],strikes),bonus=Number(said?.[2]??0);
  // Foundry's switch for the bonus must name the same Strike and number.
  const [toggle,modifier]=rules as readonly (Rule&{type?:unknown})[],told=!rules.length||rules.length===2&&bonus>0&&toggle.key==='RollOption'&&toggle.toggleable===true&&modifier.key==='FlatModifier'&&modifier.type==='circumstance'&&modifier.value===bonus&&

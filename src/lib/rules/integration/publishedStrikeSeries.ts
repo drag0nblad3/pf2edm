@@ -27,7 +27,7 @@ export type StrikeSeriesSelection={targetIds:string[];weaponIds:string[];stepTar
 const prefix='Published rule (manual unless separately automated): ';
 const normalize=(s:string)=>s.trim().replace(/\s+/g,' ');
 /** Activities made of a creature's own Strikes; the last hit can carry a free maneuver. */
-const creatureStrikeActivities=new Set(['activity:published-strike-series','activity:published-flurry','activity:authored-stride-strike']);
+const creatureStrikeActivities=new Set(['activity:published-strike-series','activity:published-flurry','activity:authored-stride-strike','activity:authored-scurry']);
 export const isCreatureStrikeActivity=(actionId:string)=>creatureStrikeActivities.has(actionId)||actionId===FOCUSED_STRIKE;
 type OwnStrikes={name:string;weapons:readonly string[];sharedShot?:true;cost?:1};
 /** The placed creature's published activity and the Strikes it names, while
@@ -64,7 +64,7 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
 /** "Strides and then makes a … Strike", with the Strike's weapon. */
 export function bindPublishedStrideStrike(actor:Combatant,g:StrikeGeometry){
  const bound=bindOwnStrikes(actor,g,root=>{const c=compiledStrideStrikes.get(root);return c&&{...c,weapons:[c.weapon]};});
- return bound&&{name:bound.p.name,weaponId:bound.weaponIds[0],damageAdjustment:bound.p.damageBonus??0,...(bound.p.pushFt?{pushFt:bound.p.pushFt}:{})};
+ return bound&&{name:bound.p.name,cost:bound.cost,...(bound.p.oncePerTurn?{sourceId:bound.p.sourceId}:{}),weaponId:bound.weaponIds[0],damageAdjustment:bound.p.damageBonus??0,...(bound.p.pushFt?{pushFt:bound.p.pushFt}:{})};
 }
 /** The weapon of "attacks a single target with both its two leaves". */
 export function focusedStrikeOf(a:Combatant){
@@ -112,6 +112,7 @@ export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Comba
 function chooseSeries(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):StrikeSeriesSelection|undefined{
  const b=bindPublishedStrikeSeries(actor,g);
  if(!b||actor.actionsRemaining<b.cost||b.cost===2&&actor.attacksThisTurn!==0)return;
+ if(b.oncePerTurn&&actor.turnSourceUses?.includes(b.sourceId)||b.grounded&&(actor.zFt??0)>0)return;
  const targets=state.filter(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected');
  if(b.followup==='disarm'){
   for(const t of targets)if(!publishedStrikeSeriesIssues(state,actor.id,[t.id],b.weaponIds,g).length)return {targetIds:[t.id],weaponIds:[...b.weaponIds]};

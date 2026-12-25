@@ -227,6 +227,7 @@ import './monster-rules.swim-together.cases';
 
 import './monster-rules.poison-tooth.cases';
 import './monster-rules.solo-bosses-and-warden.cases';
+import './monster-rules.fort-guards-and-fiends.cases';
 
 import {PUDDLES_DOCKS_ENCOUNTER} from '../src/data/campaigns/starstone/sessionOneEncounterPart02';
 import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
