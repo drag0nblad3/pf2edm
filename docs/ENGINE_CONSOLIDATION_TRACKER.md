@@ -151,17 +151,6 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
   - **Fixed:** a stowed scroll of a spell with several action costs (Heal, Splinter Volley) offered greyed-out costs instead of Draw.
   - **Left out, said on the cast:** a fire effect used on the sap without fire damage; the Speed penalty ends with the round, not on leaving; plants are not recorded on the board.
   - **Wood spells still manual, ranks 1–2:** Wall of Shrubs (walls and cover), Avenging Wildwood (a tree that attacks and can be attacked), Helpful Wood Spirits, Reed Whistle, One with Plants, Weave Wood, Shape Wood; the cantrips Bramble Bush and Root Reading.
-- **Checkpoint 13, areas that ask again when Sustained, damage by kind of creature, choices at the cast (2026-12-25).** New: Fiendish Rift, Circle of Weakness, Sunburst, Moonburst, Eclipse Burst. Flourishing Flora (checkpoint 12) moved from its own reader onto the shared one, and `chosenAreaRows` is gone.
-  - **A new save on each Sustain** (`repeats` on `spell.area`, read in `entry-spell-area.ts`, settled in `terrainSustain.ts` and `creatureSaveAuras.ts`): the first Sustain of a round asks everyone inside, `soon` already in the round of the cast. The button says so, and there is nothing to choose.
-  - **Damage only some creatures take** (`recipientTrait`: holy, undead, living, …) and damage that counts as silver (`material`) are part of the one shared roll. A status bonus never goes to the part only some creatures take.
-  - **A choice at the cast** (`entry-spell-choices.ts`) writes the spell out once for each choice, so the ordinary readers read it; the area keeps its choice for later saves.
-  - **Grabbed and Restrained by a spell** last for the round or until an Escape against the spell DC. They are the spell's hold, not the caster's hands: moving does not let go (`heldBy`), and the same hold twice in a round is one Escape.
-  - Blinded, Deafened and Dazzled without a duration are permanent.
-  - `scripts/fuzz-repeated-areas.ts` plays the Sustain from the text alone; `chosenDocs` in `fuzz-spell-saves.ts` does the same for each choice.
-  - **Fixed on the way:** an enemy's Escape is written in the combat log; a cast at an area with nobody in it says so instead of naming an unsupported route.
-  - **Left out, said on the cast:** Sunburst, Moonburst and Eclipse Burst counteracting magical darkness or light.
-  - **Held:** Vengeful Glare (needs "dealt damage this turn"), Sacred Beasts (the GM decides). The Earth's Bile of the animist chooses a new area with each Sustain and belongs to that class's work.
-  - **Cosmetic, open:** the text of some spells still shows raw Foundry markup (`@item.level+1)d10`, `[[/act escape]]`); it comes from `spells.json`.
 - **Party feats still not played:** Talisman Esoterica (daily talismans), Turn Away Misfortune (nothing in play gives a character a misfortune effect yet), Paired Link; Galloping Launch, Natural Conduit.
 - **Left out:** Tumbling Lumber does not flatten difficult terrain yet.
 - **Wood kineticist next:** Command Elemental, Extended Kinesis.
@@ -711,6 +700,18 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - **Oracle.** `fuzz-spell-saves.ts` works out the affliction from the text on its own and plays the whole course. `tests/spell-affliction.cases.ts` plays fights over several rounds. All four were also cast on the real board.
 - **Held, each needs a rule of its own:** Curse of Death and Mycological Malady (they end with a sustained spell; the first also has a death stage and a stage it can't pass, the second affects undead), Divine Plagues (the caster picks the condition, which later stages hold), Bone Moth's Kiss, Gift of Dusk, Blood Chestnuts, Cordyceps Command, Advanced Scurvy, Dread Mosquito Storm, Pest Swarm, Crimson Breath.
 - **Next in 4.2:** a save asked again with each Sustain (Fiendish Rift, Circle of Weakness; Earth's Bile belongs to the animist work), then the rest of checkpoint 10's list.
+
+**4.2, checkpoint 12 (2026-12-25).** Areas that ask again when Sustained, damage by kind of creature, choices at the cast. New: Fiendish Rift, Circle of Weakness, Sunburst, Moonburst, Eclipse Burst. Flourishing Flora (the party’s wood spells, above) moved from its own reader onto the shared one, and `chosenAreaRows` is gone.
+- **A new save on each Sustain** (`repeats` on `spell.area`, read in `entry-spell-area.ts`, settled in `terrainSustain.ts` and `creatureSaveAuras.ts`): the first Sustain of a round asks everyone inside, `soon` already in the round of the cast. The button says so, and there is nothing to choose.
+- **Damage only some creatures take** (`recipientTrait`: holy, undead, living, …) and damage that counts as silver (`material`) are part of the one shared roll. A status bonus never goes to the part only some creatures take.
+- **A choice at the cast** (`entry-spell-choices.ts`) writes the spell out once for each choice, so the ordinary readers read it; the area keeps its choice for later saves.
+- **Grabbed and Restrained by a spell** last for the round or until an Escape against the spell DC. They are the spell's hold, not the caster's hands: moving does not let go (`heldBy`), and the same hold twice in a round is one Escape.
+- Blinded, Deafened and Dazzled without a duration are permanent.
+- `scripts/fuzz-repeated-areas.ts` plays the Sustain from the text alone; `chosenDocs` in `fuzz-spell-saves.ts` does the same for each choice.
+- **Fixed on the way:** an enemy's Escape is written in the combat log; a cast at an area with nobody in it says so instead of naming an unsupported route.
+- **Left out, said on the cast:** Sunburst, Moonburst and Eclipse Burst counteracting magical darkness or light.
+- **Held:** Vengeful Glare (needs "dealt damage this turn"), Sacred Beasts (the GM decides). The Earth's Bile of the animist chooses a new area with each Sustain and belongs to that class's work.
+- **Cosmetic, open:** the text of some spells still shows raw Foundry markup (`@item.level+1)d10`, `[[/act escape]]`); it comes from `spells.json`.
 
 **Audit: where Foundry has the data and play does not use it (2026-12-22, eligible content after DNI).**
 
