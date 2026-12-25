@@ -19,17 +19,20 @@ import {lookupCreature} from '../../bestiary';
 export const BESPELL_STRIKES='feat:bespell-strikes';
 export const BESPELL_STRIKES_CHANGE='feat.bespell-strikes';
 type Row={actionId:string;source:{id:string;kind:'feat';name:string};classes:readonly string[];
- /** Always this type, whatever the spell dealt. */type?:string};
+ /** Minimum level (default 4). */level?:number;
+ /** Always this type, whatever the spell dealt. */type?:string;
+ /** Extra damage formula (default 1d6). */formula?:string};
 const rows:readonly Row[]=[
  {actionId:BESPELL_STRIKES,source:{id:'feats:tWBK7Zbt80JlPryC',kind:'feat',name:'Bespell Strikes'},classes:['oracle','sorcerer','wizard']},
  {actionId:'feat:apparitions-enhancement',source:{id:'feats:yxqNBGvFkwi3pLVD',kind:'feat',name:"Apparition's Enhancement"},classes:['animist'],type:'spirit'},
+ {actionId:'feat:divine-weapon',source:{id:'feats:Trj5azJlaOk5jgBi',kind:'feat',name:'Divine Weapon'},classes:['cleric'],level:6,type:'spirit',formula:'1d4'},
 ];
 const bySource=(id:string)=>rows.find(r=>r.source.id===id);
 export const isBespellAction=(actionId:string)=>rows.some(r=>r.actionId===actionId);
 export const bespellActionIds:ReadonlySet<string>=new Set(rows.map(r=>r.actionId));
 /** The row for a feat the player picked, by name. */
 export const bespellRow=(name:string)=>rows.find(r=>r.source.name.toLowerCase()===name.trim().toLowerCase().replace('’',"'"));
-const owns=(a:Combatant,r:Row)=>r===rows[0]&&!!printedBespell(a)||r.classes.some(c=>acquiredClassFeat(a,c,r.source.name.toLowerCase(),4));
+const owns=(a:Combatant,r:Row)=>r===rows[0]&&!!printedBespell(a)||r.classes.some(c=>acquiredClassFeat(a,c,r.source.name.toLowerCase(),r.level??4));
 /** Damage types the player may pick: the spell's own types, or force. */
 export function bespellDamageTypes(a:Combatant,row:Row=rows[0]):string[]{
  if(row.type)return [row.type];
@@ -86,10 +89,17 @@ export function bespellAfterCast(a:Combatant):Combatant{
  const held=a.weapons.filter(w=>!w.isRanged&&weaponReady(a,w)).sort((x,y)=>(y.damageDice*(y.damageDie+1)/2+y.damageBonus)-(x.damageDice*(x.damageDie+1)/2+x.damageBonus))[0];
  return held?applyBespellStrikes([{...a}],{id:source.id,type:BESPELL_STRIKES_CHANGE,entityId:a.id,source,data:{weaponId:held.id,damageType:bespellDamageTypes(a)[0]}})[0]:a;
 }
+const hasTrait=(c:Combatant|undefined,trait:string)=>!!c?.traits?.some(t=>t.trim().toLowerCase()===trait);
 /** The Strike's extra damage while the weapon is bespelled. */
-export function bespellStrikeDamage(a:Combatant,w:WeaponAttack):StrikeDamageContributions|undefined{
+export function bespellStrikeDamage(a:Combatant,w:WeaponAttack,target?:Combatant):StrikeDamageContributions|undefined{
  const mark=a.conditions.find(c=>c.name==='Bespelled Strikes'&&c.sourceId===a.id&&c.weaponId===w.id);
- return mark?.damageType?{extraSpellDamage:{formula:printedBespell(a)??'1d6',type:mark.damageType,label:bySource(mark.applicationId??'')?.source.name??'Bespell Strikes'}}:undefined;
+ if(!mark?.damageType)return undefined;
+ const row=bySource(mark.applicationId??'');
+ let formula=printedBespell(a)??row?.formula??'1d6';
+ if(row?.source.id==='feats:Trj5azJlaOk5jgBi'&&target&&((hasTrait(a,'holy')&&hasTrait(target,'unholy'))||(hasTrait(a,'unholy')&&hasTrait(target,'holy')))){
+  formula='2d4';
+ }
+ return {extraSpellDamage:{formula,type:mark.damageType,label:row?.source.name??'Bespell Strikes'}};
 }
 
 /** Vow of Mortal Defiance (exemplar L1): 1d6 spirit damage the first time each
