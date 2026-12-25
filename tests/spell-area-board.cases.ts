@@ -14,6 +14,7 @@ import {terrainConcealmentZones,validateCombatTerrainHistory} from '../src/lib/r
 import {sustainableTerrain,sustainTerrainRequest,type SustainChoice} from '../src/lib/rules/integration/terrainSustain';
 import {aimAreaAbility,type AreaAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {person} from '../scripts/fuzz-reaction-entries';
+import {presentSpellReceipt} from '../src/components/presentSpellReceipt';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
 export function spellAreaBoardCases(){
@@ -107,4 +108,8 @@ export function spellAreaBoardCases(){
  validateCombatTerrainHistory(now,moved.receipts,encounter);
  assert.throws(()=>validateCombatTerrainHistory(fog,moved.receipts,encounter));
  assert.throws(()=>validateCombatTerrainHistory(now.map(c=>c.temporaryTerrain?{...c,temporaryTerrain:c.temporaryTerrain.map(z=>({...z,place:{x:17,y:10,used:true as const}}))}:c),moved.receipts,encounter));
+ // The log names what a cast left on someone, held by the ground or not.
+ const gripped=cast('Grasping Earth',4,'primal',{x:14}),lines:string[]=[],ignore=()=>{};
+ presentSpellReceipt(gripped.receipts.at(-1)!,(gripped.state as Combatant[])[0],gripped.state as Combatant[],{pushLog:e=>lines.push(e.detail??''),spawnFloat:ignore,spawnVfx:ignore,spawnSaveOverlay:ignore,spawnDefenseOverlay:ignore,spawnImmunityOverlay:ignore,focusActionAndReturn:ignore,showResultBanner:ignore});
+ assert.match(lines[0],/^Foe: .*(Grabbed|Restrained)$/);
 }
