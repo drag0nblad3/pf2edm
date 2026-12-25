@@ -4,6 +4,7 @@ import {talismanActivationLabel} from './talismanStock';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision, StateChange } from '../core/contracts';
 import {publishedReactionLabel} from './publishedReactions';
+import {WOUNDED_RAGE,woundedRageLabel} from './rage';
 import {INSTANT_BACKUP} from '../combat/loadedShot';
 import {FAKE_OUT} from './attackAid';
 import {SAVE_REROLLS} from './nativeSaveResponses';
@@ -98,6 +99,7 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
  if(choice.actionId==='actions:KyKXp599tK9BgodC'){
   try{const parts=JSON.parse(choice.id);const w=state.find(a=>a.id===choice.reactorId)?.weapons.find(w=>w.id===parts[3]);if(w)return base+' — '+w.name;}catch{}
  }
+ if(choice.actionId===WOUNDED_RAGE)return woundedRageLabel(state.find(a=>a.id===choice.reactorId),choice.id);
  if(choice.actionId===INSTANT_BACKUP||choice.actionId===FAKE_OUT){
   try{const id=JSON.parse(choice.id)[3],w=state.find(a=>a.id===choice.reactorId)?.weapons.find(x=>x.id===id);if(w)return base+' '+w.name;}catch{}
  }

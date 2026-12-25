@@ -45,7 +45,6 @@ const settleSaocAstrology=(conditions:Combatant['conditions'])=>conditions.flatM
 export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit=false):Combatant{
  let next=expireGunslingerOpeningMove(actor);
  if(next.lastRaiseShieldAction||next.combatAssessmentOffer)next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
- if(next.quickTemperAvailable)next={...next,quickTemperAvailable:false};
  if(paid&&(next.lastActionStrike||next.strikeBeforeThisAction))next={...next,strikeBeforeThisAction:next.lastActionStrike,lastActionStrike:undefined};
  if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
  if(paid&&next.conditions?.some(c=>c.name==='Saoc Astrology'))next={...next,conditions:settleSaocAstrology(next.conditions)};

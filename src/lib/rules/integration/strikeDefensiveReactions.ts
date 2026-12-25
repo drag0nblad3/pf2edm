@@ -15,6 +15,7 @@ import {SCARS_OF_STEEL,scarsOfSteelEligible,scarsOfSteelPayment} from './scarsOf
 import {isPublishedReaction,mayHavePublishedReaction,publishedReactionActions,publishedReactionChanges} from './publishedReactions';
 import {L4_DEFENSIVE_REACTION_ACTIONS,l4DamageReactionResistance,l4DefensiveReactionPayment,useEmergencyTarge,useFarabellusFlip,useHitTheDirt} from './l4DefensiveReactions';
 import {DEFLECT_PROJECTILE,deflectProjectileEligible,deflectProjectilePayment} from './deflectProjectile';
+import {WOUNDED_RAGE,WOUNDED_RAGE_WINDOW,woundedRageChoices,woundedRageChange} from './rage';
 import {INSTANT_BACKUP,MISFIRE_WINDOW,misfireChoices,backupChange} from './weaponMisfire';
 import {ATTACK_AID_WINDOW,FAKE_OUT,attackAidChoices,settleAttackAid} from './attackAid';
 import {EXPLOIT_BLUNDER,EXPLOIT_BLUNDER_WINDOW,exploitBlunderCandidates,exploitBlunderChange} from './exploitBlunder';
@@ -71,6 +72,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(trigger.data.window===YOURE_NEXT_WINDOW)return youreNextCandidates(state,trigger,geometry.tileMap);
  if(trigger.data.window===RAPID_RESPONSE_WINDOW)return rapidResponseCandidates(state,trigger,geometry);
  if(trigger.data.window===CLEVER_GAMBIT_WINDOW)return cleverGambitCandidates(state,trigger,geometry);
+ if(trigger.data.window===WOUNDED_RAGE_WINDOW)return woundedRageChoices(state,trigger);
  if(trigger.data.window===MISFIRE_WINDOW)return misfireChoices(state,trigger,geometry);
  if(trigger.data.window===ATTACK_AID_WINDOW)return attackAidChoices(state,trigger);
  if(trigger.data.window===EXPLOIT_BLUNDER_WINDOW)return exploitBlunderCandidates(state,trigger,geometry);
@@ -216,6 +218,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
   if(!random)throw Error('Missing champion reaction RNG');
   return {status:'finished',changes:[championReactionChange(state,choice,trigger,geometry,random)],events:[],trace:[]};
  }
+ if(choice.actionId===WOUNDED_RAGE)return {status:'finished',changes:[woundedRageChange(choice)],events:[],trace:[]};
  if(choice.actionId===INSTANT_BACKUP)return {status:'finished',changes:[backupChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===FAKE_OUT){
   if(!random)throw Error('Missing Aid RNG');

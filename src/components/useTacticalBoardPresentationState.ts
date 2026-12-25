@@ -48,7 +48,6 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const reachSpellActive=spellshapeKind(spellshapeActive)==='reach',widenSpellActive=spellshapeKind(spellshapeActive)==='widen';
   const setReachSpellActive=(active:boolean)=>setSpellshapeActive(active?'reach':null);
   const setWidenSpellActive=(active:boolean)=>setSpellshapeActive(active?'widen':null);
-  const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean}|null>(null);
   const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null;infusion?:InfusionPick}|null>(null);
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
   const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
@@ -173,8 +172,8 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
     repositionDraft, setRepositionDraft, repositionAim, setRepositionAim, moveMode, setMoveModeRaw,
     nonlethalStrikes, setNonlethalStrikes, moveAssurance, setMoveAssurance, setMoveMode, chargeDraft,
     setChargeDraft, reloadMoveChoice, setReloadMoveChoice, actionTab, setActionTab, spellshapeActive,
-    setSpellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setWidenSpellActive, rageChoice,
-    setRageChoice, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, runicTargetId,
+    setSpellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setWidenSpellActive,
+    blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, runicTargetId,
     setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, storedLightSources, storedDarknessZones,
     setLightSources, lightSources, darknessZones, setDarknessZones, objectiveProgress, setObjectiveProgress,
     completedObjectiveIds, setCompletedObjectiveIds, hazardsDisabled, setHazardsDisabled, viewportRef, tilePx,

@@ -24,6 +24,12 @@ export interface L4ActionSpec {
  * The board offers every row that is not `triggered` from the feat's own button.
  */
 export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
+  // Barbarian
+  { id: 'class-features:WZUCvxqbigXos1L9', name: 'Rage', target: 'self', traits: ['barbarian', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:00OnDt8UEMwfoYWH', name: 'Ghost Wrangler', target: 'self', traits: ['barbarian', 'divine', 'rage'] },
+  { id: 'feats:E6fkmjX6b8Nz5B0y', name: 'Creature Comforts', target: 'self', traits: ['barbarian', 'druid'], cost: 0, triggered: true },
+  // Investigator
+  { id: 'feats:3geVePXUZELDVQZG', name: 'Strategic Repose', target: 'self', traits: ['investigator'], cost: 0 },
   // Guardian
   { id: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance', target: 'self', traits: ['guardian', 'stance'] },
   { id: 'feats:sMKUJQ29CYYoB7b0:cover', feat: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance (cover an ally)', target: 'creature', ally: true, traits: ['guardian'], cost: 0, triggered: true },

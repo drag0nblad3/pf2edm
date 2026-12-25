@@ -1,3 +1,4 @@
+import {WOUNDED_RAGE_CHANGE,applyWoundedRage} from './rage';
 import {STRIKE_MISFIRE,applyMisfire,applyBackup} from './weaponMisfire';
 import {CRACK_SHOT} from '../combat/loadedShot';
 import {ATTACK_AID,applyAttackAid} from './attackAid';
@@ -215,6 +216,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    return state.map(c=>c.id===a.id?spendCombatReaction(c,{id:'strike',traits:['attack']}):c);
  }
  if(change.type===STRIKE_MISFIRE)return applyMisfire(state,change,geometry);
+ if(change.type===WOUNDED_RAGE_CHANGE)return applyWoundedRage(state,change,geometry?.nowSeconds);
  if(change.type==='strike.instant-backup')return applyBackup(state,change);
  if(change.type===ATTACK_AID)return applyAttackAid(state,change);
  if(change.type==='strike.turn-source-use'){

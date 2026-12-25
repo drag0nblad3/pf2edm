@@ -31,7 +31,7 @@ import { tickConditionDurations } from '../src/lib/combatEngine';
 import { computeMAP, evaluateDegreeOfSuccess } from '../src/lib/pf2eRules';
 const base = { id:'hero', name:'Hero', side:'pc', actionsRemaining:3, reactionAvailable:true, conditions:[],
   shieldHeld:true, shield:{name:'Steel shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},
-  quickTemperAvailable:true, quickenedAction:true } as unknown as Combatant;
+  quickenedAction:true } as unknown as Combatant;
 const request=shieldRequest('tx','hero');
 const initial=initialCombatantSnapshot([base]);
 const preview=previewBasicAction(initial,request);
@@ -42,7 +42,6 @@ const done=executeBasicAction(initial,request,0);
 assert.equal(done.revision,1);
 assert.equal(done.state[0].actionsRemaining,2);
 assert.equal(done.state[0].quickenedAction,true);
-assert.equal(done.state[0].quickTemperAvailable,false);
 assert.equal(done.state[0].reactionAvailable,true);
 assert.equal(done.receipts.length,1);
 import {CONDITION_TRANSITION} from '../src/lib/rules/integration/conditionTransitionDefinitions';

@@ -1,5 +1,6 @@
 import {INITIATIVE_DEEDS,initiativeDeedOptions} from './gunslingerInitiativeDeeds';
 import type {WeaponAttack,Combatant,CombatEncounterData,GridTile,MapLightSource} from '../../../types/pf2e';
+import {QUICK_TEMPERED,quickTemperedOptions,quickTemperedRage} from './rage';
 import {designateRangerPrey} from '../../playerRules';
 import {FAVORED_PREY_OPTIONS} from '../../favoredPreyOptions';
 import {getTargetVisibilityState} from '../combat/visibility';
@@ -8,7 +9,7 @@ import {getTargetVisibilityState} from '../combat/visibility';
  * player chooses them in the start-of-combat prompt; the choices are recorded
  * in the encounter-start evidence as sorted "key:characterId" entries and
  * replayed with the seed. Add a new initiative trigger as a profile here. */
-type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null}[];weapons?:readonly WeaponAttack[];daily?:{classFeatureDailyUses?:readonly string[]}};
+type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null}[];weapons?:readonly WeaponAttack[];subclass?:string;specials?:readonly string[];daily?:{classFeatureDailyUses?:readonly string[]}};
 export interface InitiativeFreeActionProfile {
  key:string;
  label:string;
@@ -52,7 +53,9 @@ const favoredPreyTraits=(pc:SheetLike)=>{const extra=pc.feats?.find(f=>f.categor
 /** Exploration activities whose initiative roll is Stealth. */
 const STEALTH_ACTIVITIES:ReadonlySet<string>=new Set(['Avoid Notice','Follow the Expert']);
 const deedOwner=(pc:SheetLike)=>({...pc,side:'pc' as const}) as unknown as Parameters<typeof initiativeDeedOptions>[0];
-export const INITIATIVE_FREE_ACTIONS:readonly InitiativeFreeActionProfile[]=[
+let table:readonly InitiativeFreeActionProfile[]|undefined;
+/** Built at first use, because the profiles come from modules that import each other. */
+export const initiativeFreeActions=():readonly InitiativeFreeActionProfile[]=>table??=[
  {key:FAVORED_PREY,label:'Favored Prey',owns:pc=>ownsFeat(pc,'favored prey',4,['ranger'])&&!!favoredPreyTraits(pc),
   target:(pc,traits)=>!!favoredPreyTraits(pc)?.some(t=>traits.some(x=>x.trim().toLowerCase()===t)),
   summary:pc=>'Hunt Prey as a free action against a visible '+(pc.feats?.find(f=>f.name.trim().toLowerCase()==='favored prey')?.extra??'').toLowerCase()+' enemy.'},
@@ -69,6 +72,8 @@ export const INITIATIVE_FREE_ACTIONS:readonly InitiativeFreeActionProfile[]=[
  ...INITIATIVE_DEEDS.map((deed):InitiativeFreeActionProfile=>({key:deed.key,label:deed.label,summary:()=>deed.summary,
   options:pc=>initiativeDeedOptions(deedOwner(pc),deed),
   owns:pc=>(!deed.stealth||STEALTH_ACTIVITIES.has(pc.explorationActivity??''))&&initiativeDeedOptions(deedOwner(pc),deed).length>0})),
+ {key:QUICK_TEMPERED,label:'Quick-Tempered',summary:()=>'Rage as a free action. Not while Encumbered or in heavy armor.',
+  options:pc=>quickTemperedOptions(pc),owns:pc=>quickTemperedOptions(pc).length>0},
 ];
 /** The warning needs a Perception, Stealth or Survival initiative roll. */
 function scoutsWarningStatistic(pc:SheetLike){
@@ -79,12 +84,12 @@ export const initiativeActionEntry=(key:string,characterId:string,targetIndex?:n
 export function chosenInitiativeTarget(entries:readonly string[]|undefined,key:string,pc:SheetLike):number|undefined{
  const prefix=key+':'+pc.id+'@',entry=entries?.find(e=>e.startsWith(prefix));
  const idx=entry?Number(entry.slice(prefix.length)):NaN;
- return Number.isSafeInteger(idx)&&idx>=0&&INITIATIVE_FREE_ACTIONS.find(p=>p.key===key)?.owns(pc)?idx:undefined;
+ return Number.isSafeInteger(idx)&&idx>=0&&initiativeFreeActions().find(p=>p.key===key)?.owns(pc)?idx:undefined;
 }
 /** After placement: Favored Prey designates the chosen enemy if it is of the
  * chosen category and the ranger can see it (not hidden or undetected). */
 export function applyFavoredPrey(combatants:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,lightSources:readonly MapLightSource[],logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{
- const profile=INITIATIVE_FREE_ACTIONS.find(p=>p.key===FAVORED_PREY)!;
+ const profile=initiativeFreeActions().find(p=>p.key===FAVORED_PREY)!;
  let next=combatants;
  for(const pc of party){
   const idx=chosenInitiativeTarget(entries,FAVORED_PREY,pc);
@@ -100,14 +105,14 @@ export function applyFavoredPrey(combatants:Combatant[],party:readonly SheetLike
 }
 /** The option (a weapon to draw) this character's owned action was given, if any. */
 export function chosenInitiativeOption(entries:readonly string[]|undefined,pc:SheetLike):{key:string;option:string}|undefined{
- for(const {key,options,owns} of INITIATIVE_FREE_ACTIONS){
+ for(const {key,options,owns} of initiativeFreeActions()){
   if(!options)continue;
   const prefix=key+':'+pc.id+'@',entry=entries?.find(e=>e.startsWith(prefix));
   if(entry&&owns(pc))return {key,option:entry.slice(prefix.length)};
  }
 }
 export function initiativeActionsFor(party:readonly SheetLike[]):{pc:SheetLike;profile:InitiativeFreeActionProfile}[]{
- return party.flatMap(pc=>INITIATIVE_FREE_ACTIONS.filter(p=>p.owns(pc)).map(profile=>({pc,profile})));
+ return party.flatMap(pc=>initiativeFreeActions().filter(p=>p.owns(pc)).map(profile=>({pc,profile})));
 }
 /** Canonical evidence form: sorted unique entries of owned actions, omitted when empty. */
 export function initiativeActionsEvidence(entries:readonly string[]):{initiativeActions?:readonly string[]}{
@@ -115,12 +120,12 @@ export function initiativeActionsEvidence(entries:readonly string[]):{initiative
  return sorted.length?{initiativeActions:sorted}:{};
 }
 export function chosenInitiativeAction(entries:readonly string[]|undefined,key:string,pc:SheetLike):boolean{
- return !!entries?.includes(initiativeActionEntry(key,pc.id))&&!!INITIATIVE_FREE_ACTIONS.find(p=>p.key===key)?.owns(pc);
+ return !!entries?.includes(initiativeActionEntry(key,pc.id))&&!!initiativeFreeActions().find(p=>p.key===key)?.owns(pc);
 }
 /** Circumstance bonus to this character's own initiative roll from chosen
  * free actions (its own Swaggering Initiative, an ally's Scout's Warning). */
 export function chosenInitiativeCircumstance(party:readonly SheetLike[],entries:readonly string[]|undefined,pc:SheetLike):number{
- const own=Math.max(0,...INITIATIVE_FREE_ACTIONS.filter(p=>p.bonus&&chosenInitiativeAction(entries,p.key,pc)).map(p=>p.bonus!));
+ const own=Math.max(0,...initiativeFreeActions().filter(p=>p.bonus&&chosenInitiativeAction(entries,p.key,pc)).map(p=>p.bonus!));
  const warned=Math.max(0,...party.filter(ally=>ally.id!==pc.id&&chosenInitiativeAction(entries,SCOUTS_WARNING,ally)).map(ally=>ally.explorationActivity==='Scout'?2:1));
  return Math.max(own,warned);
 }
@@ -134,6 +139,16 @@ export function applyHappenedBefore(combatants:Combatant[],party:readonly SheetL
   return {...c,...(c.firstTurnStarted?{quickenedAction:true}:{reactionAvailable:false}),daily:{...c.daily,classFeatureDailyUses:[...c.daily?.classFeatureDailyUses??[],HAPPENED_BEFORE_SOURCE]},
    conditions:[...c.conditions,{name:'Quickened' as const,value:1,extraActions:['recall-knowledge','step'],sourceId:c.id,durationRounds:1,expiresOnId:c.id,expiresAt:'end' as const}]};
  });
+}
+/** After ordering: a barbarian who chose Quick-Tempered enters the chosen rage. */
+export function applyQuickTempered(combatants:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{
+ return party.reduce((state,pc)=>{
+  const choice=chosenInitiativeOption(entries,pc),actor=state.find(c=>c.id==='comb-pc-'+pc.id);
+  if(choice?.key!==QUICK_TEMPERED||!actor)return state;
+  const raged=quickTemperedRage(state,actor.id,choice.option);
+  logs.push({actorName:actor.name,summary:'Quick-Tempered',detail:raged?.detail??'Not used: '+actor.name+' cannot Rage as a free action now.'});
+  return raged?.state??state;
+ },combatants);
 }
 /** After ordering: a swaggering swashbuckler who acts first gains panache. */
 export function applySwaggeringPanache(combatants:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{

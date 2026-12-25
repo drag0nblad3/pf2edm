@@ -3941,7 +3941,7 @@
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/initiativeFreeActions.ts",
-      "symbol": "INITIATIVE_FREE_ACTIONS"
+      "symbol": "initiativeFreeActions"
     },
     "testCandidate": "tests/rules-atomic-strike.test.ts",
     "integrationEvidence": [

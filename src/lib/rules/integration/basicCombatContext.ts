@@ -158,6 +158,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         facts['trait.canProduceRequiredSound']=!!a&&!cannotAct(a);
       }
       if(d.traits.action?.some(t=>t.id==='flourish'))facts['trait.flourishAvailable']=!!a&&!a.flourishUsed;
+      if(a&&d.traits.action?.some(t=>t.id==='rage'))facts['trait.raging']=hasCondition(a,'Raging');
       if(typeof r.choices?.mode==='string')facts['l4.mode']=r.choices.mode;
       if(a?.psychicPsyche?.activeTurns===2&&a.psychicPsyche.unleashedAtActions===a.actionsRemaining)facts['l4.afterUnleash']=true;
     }

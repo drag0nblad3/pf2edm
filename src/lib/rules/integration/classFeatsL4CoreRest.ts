@@ -18,7 +18,6 @@ export const CORE_REST_FEAT_SPECS = {
   // Barbarian (3 unique)
   oversizedThrow: { id: 'feats:tIE2umG4rQOxm8D8', name: 'Oversized Throw', level: 4, classes: ['barbarian'] },
   woundedRage: { id: 'feats:CLKlavik0540j5bl', name: 'Wounded Rage', level: 4, classes: ['barbarian'] },
-  ghostWrangler: { id: 'feats:00OnDt8UEMwfoYWH', name: 'Ghost Wrangler', level: 4, classes: ['barbarian'] },
   // Bard (8 unique)
   bestialSnarling: { id: 'feats:nCmsylaV144Pr4TZ', name: 'Bestial Snarling', level: 2, classes: ['bard'] },
   doubleTake: { id: 'feats:Zgau1J17u6WOzNfV', name: 'Double Take', level: 2, classes: ['bard'] },
@@ -82,11 +81,6 @@ export function ownsCoreRestFeat(actor: Partial<Combatant>, key: CoreRestFeatKey
 }
 
 // --- Alchemist ---
-// --- Barbarian ---
-export function ghostWranglerHasGhostTouch(actor: Combatant): boolean {
-  return ownsCoreRestFeat(actor, 'ghostWrangler');
-}
-
 // --- Bard ---
 export function ritualResearcherCircumstanceBonus(actor: Combatant): number {
   return ownsCoreRestFeat(actor, 'ritualResearcher') ? 2 : 0;
