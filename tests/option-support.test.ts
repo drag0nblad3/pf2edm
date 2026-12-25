@@ -48,6 +48,8 @@ const expected: [SupportKind, string, SupportStatus][] = [
   ['feature', 'Staff Nexus', 'none'],
 ];
 for (const [kind, name, status] of expected) assert.equal(optionSupport(kind, name), status, `${kind} ${name}`);
+assert.ok(optionSupport('item', 'Healing Potion (Minor)'));
+assert.equal(optionSupport('item', 'Minor Healing Potion'), optionSupport('item', 'Healing Potion (Minor)'));
 assert.equal(optionSupport('feat', 'A Feat Someone Made Up'), undefined);
 
 const dot = renderToStaticMarkup(createElement(SupportDot, {kind: 'spell', name: 'Water Breathing'}));

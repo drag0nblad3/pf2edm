@@ -34,7 +34,9 @@ export function installOptionSupport(data: SupportData) {
 /** Undefined when the option is not in the catalog (a table of its own, or something a player typed). */
 export function optionSupport(kind: SupportKind, name: string): SupportStatus | undefined {
   const key = normalizeRulesName(name), at = (n: string) => table.get(kind + '|' + n);
-  return at(key) ?? at(key.replace(/\s*\([^)]*\)\s*$/, ''));
+  // Supplies are also sold as "Minor Healing Potion", printed as "Healing Potion (Minor)".
+  const tiered = key.replace(/^(minor|lesser|moderate|greater|major|true|supreme) (.+)$/, '$2 ($1)');
+  return at(key) ?? at(tiered) ?? at(key.replace(/\s*\([^)]*\)\s*$/, ''));
 }
 /** The mark and a space, for the text of an <option>; empty when the status is unknown. */
 export function supportMark(kind: SupportKind, name: string): string {
