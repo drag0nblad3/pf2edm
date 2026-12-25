@@ -382,5 +382,11 @@ const withFeat = (c: Combatant, name: string): Combatant => ({ ...c, feats: [...
   let year = fixed.state; for (let round = 1; round < 9; round++) year = endTurn(year, 'hero', round);
   assert.equal(year[0].temporaryTerrain?.length, 1);
 }
+// Figment: The Tangible Dream casts its Create a Diversion from 60 feet.
+{
+  const me = psychic('The Tangible Dream'), fooled = cast([me, creature({ x: 16 })], 'Figment (Psi)', ['foe'], { d20: 19 });
+  assert.ok(fooled.me.conditions.some((c) => c.name === 'Hidden' || c.affectedIds?.includes('foe')), JSON.stringify(fooled.me.conditions));
+  assert.throws(() => cast([me, creature({ x: 18 })], 'Figment (Psi)', ['foe'], { d20: 19 }));
+}
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');

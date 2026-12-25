@@ -16,7 +16,7 @@ const amps:Record<string,string>={
  'telekinetic projectile':'Increase damage by the amp heightening; push the target 5 feet on a hit or 10 feet on a critical hit.',
  'telekinetic rend':'Resolve the two damage areas and their amped damage and critical-failure effects.',
  'detect magic':'Apply the defensive bonus against detected magical sources.',
- guidance:'Reaction: when an eligible ally narrowly fails a check, apply the bonus and immunity.',
+ guidance:'You are asked when an ally in range misses by a point on a Strike or a save. For a skill check or a spell attack, add the +1 yourself.',
  'glimpse weakness':'Increase the next eligible allied Strike’s precision damage to the amped amount.',
  frostbite:'Apply the amped damage and temporary HP; respect the energy-alternation rule.',
  ignition:'Apply increased range, damage, splash and persistent damage; respect energy alternation.',
