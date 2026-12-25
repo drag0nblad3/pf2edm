@@ -52,3 +52,33 @@ export function actFromReflection<T extends Combatant>(c:T):T{
  const real=mirrorSettleSpace(c);
  return real?endReflection({...c,...real}):c;
 }
+/** Adept Benefit (Mirror) (L7 Thaumaturge, class-features:AEibGHmDzLiqGR0F):
+ * when an enemy adjacent to one of your mirror spaces damages you while Mirror's Reflection
+ * is active, shattering that image ends Mirror's Reflection (establishing the other space as
+ * your real position) and deals min(2 + floor(level/2), incomingDamage) slashing damage to
+ * all other creatures in a 5-foot emanation around the shattered space. */
+export const MIRROR_ADEPT_ID='class-features:AEibGHmDzLiqGR0F';
+export function ownsMirrorAdept(c:Pick<Combatant,'level'|'feats'>):boolean{
+ return (c.level??0)>=7&&!!c.feats?.some(f=>f.publishedFeatSourceId===MIRROR_ADEPT_ID||f.name.trim().toLowerCase()==='adept benefit (mirror)');
+}
+export function mirrorShatterDamage(level:number,incomingDamage:number):number{
+ return Math.min(2+Math.floor(Math.max(1,level)/2),Math.max(0,Math.floor(incomingDamage)));
+}
+/** Shatter the chosen mirror space ('self' = current position, 'reflection' = mirrorSpace).
+ * Returns the updated combatants with Mirror's Reflection ended, the real position established,
+ * and the list of creature IDs caught in the 5-foot emanation around the shattered space. */
+export function planMirrorShatter(state:readonly Combatant[],actorId:string,shattered:'self'|'reflection',incomingDamage:number):{
+ ok:true;damage:number;origin:Spot;targetIds:string[];updatedActor:Combatant;
+}|{ok:false;reason:string}{
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||!ownsMirrorAdept(actor))return {ok:false,reason:'Adept Benefit (Mirror) required'};
+ const other=mirrorSpace(actor);
+ if(!other)return {ok:false,reason:"Mirror's Reflection is not active"};
+ const damage=mirrorShatterDamage(actor.level,incomingDamage);
+ if(damage<=0)return {ok:false,reason:'Triggering attack dealt no damage'};
+ const origin:Spot=shattered==='self'?{x:actor.x,y:actor.y,zFt:actor.zFt??0}:other;
+ const survivor:Spot=shattered==='self'?other:{x:actor.x,y:actor.y,zFt:actor.zFt??0};
+ const targetIds=state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&Math.max(Math.abs(c.x-origin.x),Math.abs(c.y-origin.y))<=1&&Math.abs((c.zFt??0)-origin.zFt)<=5).map(c=>c.id);
+ const updatedActor=endReflection({...actor,x:survivor.x,y:survivor.y,zFt:survivor.zFt});
+ return {ok:true,damage,origin,targetIds,updatedActor};
+}
