@@ -28,6 +28,7 @@ export function SustainedGiftControls({context}:{context:TacticalBoardViewContex
    if(move)return canPay(a,1,id)&&(id==='stride'||id==='step'||id==='leap'||a.alternateSpeeds?.[id as 'fly'])?button(move.label,()=>{setActionTab('move');if(move.mode)setMoveMode(move.mode);}):null;
    if(id==='shove'||id==='grapple')return button((id==='shove'?'Shove ':'Grapple ')+(foe?.name??'(select a foe)'),()=>handleTacticalSkill(id),!foe);
    if(id==='recall-knowledge')return button('Recall Knowledge: '+(foe?.name??'(select a foe)'),()=>handleSecretCombatCheck('recall'),!foe);
+   if(id==='strike')return button('Strike',()=>setActionTab('strikes'));
    const label=id.endsWith('toxic-prophecy')?'Toxic Prophecy':id.endsWith('burst')?'Choose the burst':'Change shape';
    return button(label,()=>{handleSharedFeatAction({name:gift.name,publishedFeatSourceId:gift.sourceId},a,context);});
   })}
