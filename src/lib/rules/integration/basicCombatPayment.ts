@@ -26,6 +26,7 @@ import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
 import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
 import {STRIKE} from './atomicStrike';
+import {DEATH_BLAST} from './deathBlast';
 import {KIP_UP,kipUpSource} from './basicCombatRegistry';
 import {openingMoveProfile,openingMoveReady} from './gunslingerOpeningMove';
 import {CONSUME_THRALL} from './dailyOwnedResources';
@@ -40,6 +41,8 @@ export function payment(state: readonly Combatant[], actor: Combatant,actionId:s
   return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
 }
 export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
+    // The dead act no more; what their death does costs nothing and has its own checks.
+    if(action.definition.id===DEATH_BLAST)return [];
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
     const id=action.definition.id;
@@ -78,6 +81,7 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     return errors;
 }
 export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,nowSeconds?:number):readonly StateChange[]{
+    if(action.definition.id===DEATH_BLAST)return [];
     if((familiarFree.includes(action.definition.id)||openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id===INDEPENDENT_FAMILIAR||action.definition.id===CONSUME_THRALL||action.definition.id===ASK_THE_BONES||action.definition.id===QUICK_SHAPE||isTurnStartFreeAction(action.definition.id)||isDeclaredFreeAction(action.definition.id)||action.definition.id==='basic:release-grip'||action.definition.id===RELEASE_ITEM||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
     const actor = actorFor(state, action.context.actorId);
     if(action.definition.id===TWISTING_TREE_REGRIP&&action.costs.length===0&&actor&&twistingTreeRegripOwner(actor))return [];
