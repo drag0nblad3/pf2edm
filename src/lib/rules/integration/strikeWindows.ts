@@ -71,7 +71,7 @@ const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometr
 };
 const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
-import {finishDamageAndSplash,settleDamageWindows,finishAllyAttackResponse,youreNextWindow} from './strikeDamageWindows';
+import {finishDamageAndSplash,sacrificeWindow,strikeDamageLeft,settleDamageWindows,finishAllyAttackResponse,youreNextWindow} from './strikeDamageWindows';
 function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean,skipAffixed=false,fanBlock=false,flashyDodge=false,deflectProjectile=false,l4AcBonus=0):PhaseResult{
  if(!skipAffixed&&!input.activity){const trigger=event(input,'check.before',{window:AFFIXED_WEAPON_WINDOW,weaponId:input.weaponId});if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'affixed-weapon-activation',input,dodge,reactionPaid,fanBlock,...(flashyDodge?{flashyDodge}:{}),...(deflectProjectile?{deflectProjectile}:{}),...(l4AcBonus?{l4AcBonus}:{})}),changes:[],events:[],trace:[]};}
  const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,fanBlock,...(flashyDodge?{flashyDodge}:{}),...(deflectProjectile?{deflectProjectile}:{}),...(l4AcBonus?{l4AcBonus}:{}),...(input.retreatStep?{retreatStep:input.retreatStep}:{}),...(input.sharedAllyId?{sharedAllyId:input.sharedAllyId}:{}),...(input.expendSlot?{expendSlot:input.expendSlot}:{}),...(input.pressMove!==undefined?{pressMove:input.pressMove}:{}),deferCheck:true,reactionPaid,movementReaction:input.movementReaction,nonlethal:input.nonlethal,damageTypeChoice:input.damageTypeChoice,...(input.criticalChoice!==undefined?{criticalChoice:input.criticalChoice}:{}),individualDamageWindow:!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true),...(input.activity?{combination:input.activity.combination,mapOverride:input.activity.map,deferMap:input.activity.deferMap,attackBonusMod:input.activity.penalty,...(input.activity.circumstanceAttackBonus||input.activity.attackModifiers?.length?{checkContributions:{modifiers:[...(input.activity.circumstanceAttackBonus?[{source:'Beast’s Charge',type:'circumstance' as const,value:input.activity.circumstanceAttackBonus}]:[]),...(input.activity.attackModifiers??[])]}}:{}),activityOffGuard:input.activity.offGuard===true,...(input.activity.presetNatural!==undefined?{presetNatural:input.activity.presetNatural}:{}),sharedDamageRolls:input.activity.sharedDamageRolls,ignoreLesserCoverActorId:input.activity.ignoreLesserCoverActorId,damageContributions:input.activity.damageContributions}:{})});
@@ -290,7 +290,10 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   if(paid.length>1||paid.some(c=>c.data.eventId!==trigger.id||c.data.targetId!==phase.plan.targetId))throw Error('Invalid Protector sacrifice response');
   const amount=Number(paid[0]?.data.amount??0);
   const plan=amount>0?{...phase.plan,sacrifice:{casterId:paid[0].entityId,amount}}:phase.plan;
-  return finishDamageAndSplash(state,phase.input,plan,geometry,random,[],[],true);
+  // The blow may still drop the target: its own last defence follows, on what is left.
+  const next=event(phase.input,'damage.before',{window:'ferocity',amount:strikeDamageLeft(state,plan,geometry),critical:plan.critical,nonlethal:plan.nonlethal===true});
+  if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};
+  return finishDamageAndSplash(state,phase.input,plan,geometry,random);
  }
  if(phase.kind==='redirect'&&trigger.data.window==='redirect'){
   const paid=reactionChanges.filter(c=>c.type==='strike.redirect-recipient');
@@ -412,7 +415,8 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const protectedMount=protector?.mountedOnId===t.id&&reactionChanges.some(c=>c.entityId===protector.id&&c.type==='strike.shield');
  const damageAccepted=protectedMount||reactionChanges.some(c=>c.entityId===t.id&&(c.type==='strike.shield'||c.type==='strike.magic-shield'));
  // Keep original packets: settle IWR once, then apply hardness.
- if(!damageAccepted){const mitigated=resolveCombatDamageMitigation(state,t,strikeDamageInput(plan,geometry.nowSeconds,geometry.tileMap));
+ if(!damageAccepted){const redirect=sacrificeWindow(state,phase.input,plan,geometry);if(redirect)return redirect;
+   const mitigated=resolveCombatDamageMitigation(state,t,strikeDamageInput(plan,geometry.nowSeconds,geometry.tileMap));
    const next=event(phase.input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
    if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};
  }
@@ -423,6 +427,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const hardness=protectedMount?shieldBlockHardness(protector!,attack):damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
  const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
  const blocked={...plan,...block};
+ const redirect=sacrificeWindow(state,phase.input,blocked,geometry);if(redirect)return redirect;
  // A blow that still lands after the block can be answered without a reaction.
  if(damageAccepted&&mayChooseSurvival(t)){
   const amount=applyCombatDamage([...state],strikeDamageInput(blocked,geometry.nowSeconds,geometry.tileMap),blocked.turnOwnerId,()=>1).damage;
