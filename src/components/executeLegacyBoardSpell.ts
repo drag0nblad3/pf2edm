@@ -32,7 +32,7 @@ import {devotionFeatsFor,mercyConditions,securityAllies} from '../lib/rules/inte
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {directedChannelAvailable,wideHarmAvailable,withDirectedChannel,WIDE_HARM,type ChannelShape} from '../lib/rules/integration/primitiveSpellRecipients';
 import {compiledAllySpellRequest,compiledEmanationSpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,spellBonusTypeOptions,withBonusType} from '../lib/rules/integration/atomicSpellEffect';
-import {shapeSpell,spellshapeKind,spellshapeCost,isNativeOnlySpellshape,GRASPING_SPIRITS_FT} from '../lib/rules/integration/spellshapes';
+import {expandingApparition,shapeSpell,spellshapeKind,spellshapeCost,isNativeOnlySpellshape,GRASPING_SPIRITS_FT} from '../lib/rules/integration/spellshapes';
 import {inTuneAllies,snowdriftTargets} from '../lib/rules/integration/spellshapeRiders';
 import type {ActionRequest} from '../lib/rules/core/contracts';
 import type {StrikeGeometry} from '../lib/rules/integration/atomicStrike';
@@ -375,8 +375,9 @@ export function executeLegacyBoardSpell(ports:Ports,
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
     }
     // Paid auras publish the cast and the board's aura authority together. Fights with regeneration keep no such authority: Bless and Bane fall back to their condition markers there.
-    const auraReview=paidAuraReview(spell),auraGround=auraReview?boardStrikeGeometry():undefined;
-    if(auraReview&&castChoice&&castPlan?.ok&&auraGround?.strike&&!auraGround.strike.regeneration?.grants.length&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&!selection?.weaponId&&!selection?.targetIds&&!selection?.areaAims&&!selection?.areaExcludedIds&&!selection?.deliveryId&&!selection?.gusting&&!selection?.gustingAfter&&!selection?.lingering){
+    const expander=expandingApparition(activeCombatant,spell,spellshapeActive),auraReview=paidAuraReview(spell,expander),auraGround=auraReview?boardStrikeGeometry():undefined;
+    if(auraReview&&widenSpellActive&&!expander){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This spellshape cannot expand the emanation of this spell now.'});return;}
+    if(auraReview&&castChoice&&castPlan?.ok&&auraGround?.strike&&!auraGround.strike.regeneration?.grants.length&&(expander||!spellshapeActive)&&!bloodMagicSelection&&!selection?.weaponId&&!selection?.targetIds&&!selection?.areaAims&&!selection?.areaExcludedIds&&!selection?.deliveryId&&!selection?.gusting&&!selection?.gustingAfter&&!selection?.lingering){
       const result=executeReviewedPaidAuraCast({snapshot:combatantSnapshot,authority:reviewedAuras},combatantSnapshot.revision,'board:paid-aura:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},auraReview,auraGround,atomicRandom(),selection?.counteractGroupId);
       if(result.status==='rejected'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cast refused: '+result.reason});return;}
       ++pilotSequence.current;castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);setCombatantSnapshot(result.value.snapshot);setReviewedAuras(result.value.authority);

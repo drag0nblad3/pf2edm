@@ -1,3 +1,4 @@
+import {expandedEmanation} from './spellshapes';
 import {spellReachFt} from '../combat/distortionLens';
 import {deliveryFamiliar,deliveryRoute} from './spellDelivery';
 import {primitiveSpellRow} from './primitiveSpellProfile';
@@ -49,7 +50,7 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
       };
     }
     const { actionCost } = pendingSpellCast;
-    const spell=widenSpellActive?applyWidenSpell(pendingSpellCast.spell):pendingSpellCast.spell;
+    const spell=widenSpellActive?applyWidenSpell(expandedEmanation(activeCombatant,pendingSpellCast.spell)):pendingSpellCast.spell;
     const lower = spell.name.toLowerCase();
     const courier=!spell.itemActivation&&!reachSpellActive&&!widenSpellActive&&combatants.some(c=>!c.mergedFamiliar&&c.spellDelivery&&c.masterCombatantId===activeCombatant.id)
       ?deliveryFamiliar(combatants,activeCombatant,primitiveSpellRow(spell,activeCombatant,actionCost,programChoice)):undefined;

@@ -244,6 +244,7 @@ assert.equal(resolveExplorationCheck(h,[{...afflicted,persistentConditions:[{nam
 
 import './session-illumination.cases';
 import './session-oils.cases';
+import './lock-shots.cases';
 
 const contortRoot=classifyImportedFeat('Acrobat Dedication','Archetype',2);
 const contortFeat=classifyImportedFeat('Contortionist','Archetype',4);

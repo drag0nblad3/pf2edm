@@ -34,16 +34,26 @@ export type AuraMechanics=Omit<SaveMechanics,'actions'|'traits'|'magical'|'frequ
  /** Whoever rids itself of this condition is immune as after a success. */
  recovered?:string;
 };
-export interface SaveAura {id:string;parentId:string;name:string;text:string;level:number;traits:readonly string[];magical:boolean;mechanics:AuraMechanics}
-/** Auras that call for a save, by creature. */
-export const compiledSaveAuras:ReadonlyMap<string,readonly SaveAura[]>=new Map([...embeddedEntries].flatMap(([parentId,entries])=>{
- const auras=entries.flatMap(entry=>{
+/** What a creature's death does to whoever stands around it. */
+export type DeathMechanics=Omit<AuraMechanics,'on'|'family'|'recovered'>&{
+ /** Healing for those that void energy restores, in place of the damage. */
+ restores?:string;
+};
+interface PassiveSave<M> {id:string;parentId:string;name:string;text:string;level:number;traits:readonly string[];magical:boolean;mechanics:M}
+export type SaveAura=PassiveSave<AuraMechanics>;
+export type DeathBlast=PassiveSave<DeathMechanics>;
+const passiveSaves=<M>(type:'save.aura'|'save.death'):ReadonlyMap<string,readonly PassiveSave<M>[]>=>new Map([...embeddedEntries].flatMap(([parentId,entries])=>{
+ const found=entries.flatMap(entry=>{
   const action=entry.actions[0],effect=action?.effects[0];
-  if(effect?.type!=='save.aura')return [];
+  if(effect?.type!==type)return [];
   const root=byId.get(parentId),own=root?.abilities.filter(a=>a.name===action.source.name)??[];
-  if(!root||own.length!==1)throw Error('Save aura without its creature: '+entry.sourceId);
+  if(!root||own.length!==1)throw Error('Passive save without its creature: '+entry.sourceId);
   const traits=(action.traits.action??[]).map(t=>t.id).filter(t=>t!=='aura');
-  return [{id:entry.sourceId,parentId,name:action.source.name,text:own[0].text,level:root.level,traits,magical:traits.some(t=>magic.includes(t)),mechanics:effect.data as unknown as AuraMechanics}];
+  return [{id:entry.sourceId,parentId,name:action.source.name,text:own[0].text,level:root.level,traits,magical:traits.some(t=>magic.includes(t)),mechanics:effect.data as unknown as M}];
  });
- return auras.length?[[parentId,auras] as const]:[];
+ return found.length?[[parentId,found] as const]:[];
 }));
+/** Auras that call for a save, by creature. */
+export const compiledSaveAuras=passiveSaves<AuraMechanics>('save.aura');
+/** Death blasts, by creature. */
+export const compiledDeathBlasts=passiveSaves<DeathMechanics>('save.death');

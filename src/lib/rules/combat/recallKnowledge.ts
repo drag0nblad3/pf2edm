@@ -1,5 +1,5 @@
 import {serpentineAdvice} from '../integration/sustainedGifts';
-import {relinquishedLoreBonus} from '../../animistPractices';
+import {dedicatedLore,relinquishedLoreBonus} from '../../animistPractices';
 import {strategistOffGuard} from '../integration/marshalFollowups';
 import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
@@ -121,6 +121,7 @@ function assuredRecallTotal(actor:Combatant,rank:number|undefined){
 function recallLores(actor:Combatant){
  const gossip=ownedArchetypeGrant(actor,'gossipLore'),loremaster=ownedArchetypeGrant(actor,'loremaster');
  return combatTemporaryLores(actor).filter(l=>{
+  if(dedicatedLore(actor,l))return false;
   const subject=normalizeLoreSubject(l.name);
   return subject==='gossip'?!!gossip:subject==='loremaster'?!!loremaster:true;
  }).map(l=>{

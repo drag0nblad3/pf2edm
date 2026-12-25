@@ -15,7 +15,7 @@ import {combatReactionEligible} from '../src/lib/rules/integration/combatReactio
 import {applyCombatActionDebit,planCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
 import {CHANGE_SHAPE,BILE_BURST,GARDEN_PULSE,TOXIC_PROPHECY,mirrorCount,openGift} from '../src/lib/rules/integration/sustainedGifts';
 import {compiledSustainChoices,dismissSustainChoices,planLiveCompiledSustain,planNativeEffectLifecycle,planSustainCondition,sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
-import {battleFormChoices} from '../src/lib/rules/integration/battleFormState';
+import {battleFormChoices,OWN_SHAPE} from '../src/lib/rules/integration/battleFormState';
 import {ordinaryAthleticsRequest} from '../src/lib/rules/integration/ordinaryAthleticsActions';
 import {moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
@@ -26,6 +26,14 @@ import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {withSpellshape} from '../src/lib/rules/integration/compiledSpellRequests';
 import type {SpellshapeChoice} from '../src/lib/rules/integration/spellshapes';
+import {dedicatedLore} from '../src/lib/animistPractices';
+import {expandedEmanation,expandingApparition} from '../src/lib/rules/integration/spellshapes';
+import {auraSummary,executeReviewedPaidAuraCast} from '../src/lib/rules/integration/reviewedAuraCast';
+import {paidAuraReview} from '../src/lib/rules/integration/compiledSpellAuras';
+import {reviewedAuraRadius} from '../src/lib/rules/integration/reviewedAuraMembership';
+import {settleReviewedAuraBoundary} from '../src/lib/rules/integration/reviewedAuraBoundary';
+import {restoredBoardPaidAuras} from '../src/lib/rules/integration/boardPaidAuraCheckpoint';
+import type {ReviewedAuraEncounter} from '../src/lib/rules/integration/reviewedAuraTransactions';
 import type {CharacterSheet,CombatEncounterData,Combatant,ImportedFeat} from '../src/types/pf2e';
 
 // Animist practices, feats and vessel spells, played from builder sheets.
@@ -54,9 +62,9 @@ function play(b:Board,state:Combatant[],request:Parameters<typeof previewBasicAc
  if(preview.route!=='resolver'||!preview.result.allowed){if(process.env.WHY)console.log(request.actionId,JSON.stringify(preview).slice(0,400));return undefined;}
  return dispatchCombatAction(start,request,0,b.geometry,{next:()=>roll}).snapshot.state as Combatant[];
 }
-function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2|3,roll=.5,pool?:string,rank?:number,shape?:SpellshapeChoice,nowSeconds=b.g.nowSeconds){
+function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2|3,roll=.5,pool?:string,rank?:number,shape?:SpellshapeChoice,nowSeconds=b.g.nowSeconds,shapeChoice?:string){
  const chosen=option(who(state,b.caster.id),name,pool);assert.ok(chosen,name+' is known');
- const choice=requiresPrimitiveDirectionChoice(chosen.spell)?primitiveCastChoices(chosen.spell)![0].key:undefined;
+ const choice=shapeChoice??(requiresPrimitiveDirectionChoice(chosen.spell)?primitiveCastChoices(chosen.spell)![0].key:undefined);
  const plain=compiledEffectSpellRequest('cast:'+name+roll,{actorId:b.caster.id,optionKey:chosen.key,rank:rank??chosen.defaultRank??chosen.spell.rank,actionCost,...(choice?{programChoice:choice}:{})},target),request=shape?withSpellshape(plain,shape):plain,g={...b.g,nowSeconds,round:1+(nowSeconds-b.g.nowSeconds)/6};
  const start=initialCombatantSnapshot(state);
  const preview=previewCompiledEffectSpell(start,request,g);if(!preview.allowed){if(process.env.WHY)console.log(name,JSON.stringify(preview).slice(0,500));return undefined;}
@@ -208,11 +216,25 @@ const move=(b:Board,state:Combatant[],mode:'stride'|'step'|'leap',x:number,y:num
  assert.ok(!who(move(b,moved,'stride',2,4)!,id).temporaryTerrain?.some(t=>t.cells.some(c=>c.x===2)),'only the free movement');
 }
 { // Devouring Dark Form: a tentacle, and a Grapple with it 10 feet away on a Sustain.
- const b=vessel('Lurker in Devouring Dark',3),id=b.caster.id,state=cast(b,b.state,'Devouring Dark Form',id,1)!;
+ const b=vessel('Lurker in Devouring Dark',3),id=b.caster.id,known=option(b.caster,'Devouring Dark Form'),as=(from:Combatant[],programChoice:string)=>cast(b,from,'Devouring Dark Form',id,1,.5,undefined,undefined,undefined,undefined,programChoice)!,state=as(b.state,OWN_SHAPE);
+ assert.deepEqual(battleFormChoices(known.spell)!.map(c=>c.key),[OWN_SHAPE,'shark']);
+ assert.equal(cast(b,b.state,'Devouring Dark Form',id,1),undefined,'the caster chooses');
  assert.ok(who(state,id).weapons.some(w=>w.name==='Tentacle'&&w.reachFt===10));assert.equal(gift(state,b),undefined,'not when cast');
  const held=play(b,sustain(b,state),ordinaryAthleticsRequest('grab',id,b.foe.id,'grapple'),.95)!;
  assert.equal(who(held,id).actionsRemaining,1,'only the Sustain');
  assert.ok(who(held,b.foe.id).conditions.some(c=>c.name==='Grabbed'||c.name==='Restrained'));
+ // As a shark, a Strike with its jaws on every Sustain, at the usual multiple attack penalty.
+ const shark=as(state.map(c=>c.id===id?{...c,focusPointsCurrent:1,actionsRemaining:3}:c),'shark'),jaws=who(shark,id).weapons;
+ assert.deepEqual(jaws.map(w=>w.name),['Jaws']);assert.equal(gift(shark,b),undefined,'not when cast');
+ assert.equal(compiledSustainChoices(shark,id).length,0,'the tentacle version ended');
+ let on=fresh(b,roundOn(b,shark)).map(c=>c.id===b.foe.id?{...c,x:2,y:1}:c);const hp=who(on,b.foe.id).currentHp;
+ for(const n of [1,2]){
+  on=play(b,sustain(b,on),strikeRequest('jaws'+n,id,b.foe.id,jaws[0].id),.9)!;
+  assert.equal(who(on,id).actionsRemaining,3-n,'only the Sustain');assert.equal(who(on,id).attacksThisTurn,n);assert.equal(gift(on,b),undefined);
+ }
+ assert.ok(who(on,b.foe.id).currentHp<hp);
+ const [end]=dismissSustainChoices(on,id),back=who(planNativeEffectLifecycle(on.map(c=>c.id===id?{...c,actionsRemaining:1}:c),id,id,id,end.name,end.applicationId,'dismiss')!,id);
+ assert.deepEqual(back.weapons.map(w=>w.id),b.caster.weapons.map(w=>w.id),'without the tentacle');
 }
 { // Darkened Forest Form: another shape on each Sustain, for as long as the spell lasts.
  const b=vessel('Stalker in Darkened Boughs',8),id=b.caster.id,known=option(b.caster,'Darkened Forest Form'),forms=battleFormChoices(known.spell)!;
@@ -221,6 +243,7 @@ const move=(b:Board,state:Combatant[],mode:'stride'|'step'|'leap',x:number,y:num
  const state=done.snapshot.state as Combatant[],first=who(state,id).battleForm!;
  const shift=(from:Combatant[],mode:string)=>play(b,from,l4ClassFeatRequest('shift',id,CHANGE_SHAPE,[],{mode}));
  assert.equal(shift(state,forms[1].key),undefined,'only with a Sustain');
+ assert.ok(shift(sustain(b,fresh(b,state)),forms[1].key),'also in the turn it is cast');
  const next=shift(sustain(b,fresh(b,roundOn(b,state))),forms[1].key)!,me=who(next,id);
  assert.equal(me.battleForm!.form,forms[1].key);assert.equal(me.battleForm!.applicationId,first.applicationId);assert.equal(me.actionsRemaining,2);
  const [end]=dismissSustainChoices(next,id),back=who(planNativeEffectLifecycle(next,id,id,id,end.name,end.applicationId,'dismiss')!,id);
@@ -244,6 +267,41 @@ const move=(b:Board,state:Combatant[],mode:'stride'|'step'|'leap',x:number,y:num
  for(const [primary,name] of [['Witness to Ancient Battles','Embodiment of Battle'],['Crafter in the Vault','Traveling Workshop']] as const){
   const b=vessel(primary),state=cast(b,b.state,name,b.caster.id,1);assert.ok(state,name);assert.ok(sustain(b,fresh(b,roundOn(b,state!))),name+' goes on');
  }
+}
+
+// Spiritual Expansion Spell: the primary apparition holds a lasting emanation wider, and keeps its vessel spell and Lores while it does.
+{
+ const b=setup('Seer',{feats:['Spiritual Expansion Spell','Circle of Spirits'],primary:'Custodian of Groves and Gardens'}),primary=b.caster.animistApparitions![0];
+ const bless=resolveSpellEntry('Bless',1,'divine',4)!;
+ const caster:Combatant={...b.caster,lores:[...b.caster.lores!,{name:'Farming Lore',modifier:9,profRank:4}],spellcasters:b.caster.spellcasters!.map(s=>s.castingType==='prepared'?{...s,castingType:'spontaneous' as const,slotsMax:{1:3},slotsUsed:{},spells:[bless]}:s)};
+ const friend:Combatant={...caster,id:'friend',name:'Friend',sourceCharacterId:undefined,x:5,y:1,spellcasters:[],focusSpells:[]};
+ let value:ReviewedAuraEncounter={snapshot:initialCombatantSnapshot([caster,friend,{...b.foe,x:9,y:9}]),authority:{groups:[],applications:[],nowSeconds:b.g.nowSeconds}};
+ const me=()=>who(value.snapshot.state,caster.id),choice=option(caster,'Bless'),selection={actorId:caster.id,optionKey:choice.key,rank:1,actionCost:2 as const},die={next:():number=>{throw Error('no die');}};
+ const vessel=()=>{const o=option(me(),"Garden of Healing");return planCastResources(me(),{actorId:caster.id,optionKey:o.key,rank:o.defaultRank??o.spell.rank});};
+ assert.equal(expandingApparition(caster,choice.spell,'widen'),primary);assert.equal(expandedEmanation(caster,choice.spell).areaRadiusFt,20);
+ assert.equal(expandingApparition({...caster,feats:[feat('Widen Spell')]},choice.spell,'widen'),undefined,'Widen Spell alone does not');
+ assert.ok(vessel().ok);
+ const castBless=(id:string,by?:string)=>executeReviewedPaidAuraCast(value,value.snapshot.revision,id,selection,paidAuraReview(choice.spell,by)!,b.geometry,die);
+ assert.equal(castBless('wrong',caster.animistApparitions![1]).status,'rejected','only the primary');
+ const done=castBless('bless',primary);assert.equal(done.status,'completed',JSON.stringify('reason' in done?done.reason:''));
+ value=done.value;
+ assert.match(auraSummary(paidAuraReview(choice.spell,primary)!,value),/Custodian of Groves and Gardens is dedicated.*20-ft aura/);
+ assert.equal(me().actionsRemaining,0,'the shape costs an action');
+ assert.equal(reviewedAuraRadius(value.authority.applications[0].application),20);
+ assert.ok(who(value.snapshot.state,'friend').compiledEffects?.modifiers.length,'20 feet reaches the friend');
+ assert.deepEqual(vessel(),{ok:false,reason:'dedicated-apparition'});
+ assert.equal(expandingApparition(me(),choice.spell,'widen'),undefined,'it is already dedicated');
+ // A saved fight restores the same emanation and dedication.
+ assert.deepEqual(restoredBoardPaidAuras(value.snapshot,encounter,1,b.g.nowSeconds).applications,value.authority.applications);
+ // The Lores it lends go; the character's own stay.
+ const lent=me().lores!.filter(l=>l.fromApparition);assert.ok(lent.length>1);
+ assert.ok(lent.some(l=>dedicatedLore(me(),l))&&lent.some(l=>!dedicatedLore(me(),l)),'the other apparition still helps');
+ assert.equal(dedicatedLore(me(),{name:'Farming Lore'}),false);
+ // The spell ends: everything is back.
+ const ended=settleReviewedAuraBoundary(value.snapshot.state,encounter,new Map(),value.authority,{kind:'time',nowSeconds:b.g.nowSeconds+60});
+ value={snapshot:{...value.snapshot,state:ended.actors},authority:ended.authority};
+ assert.equal(value.authority.applications.length,0);assert.ok(vessel().ok);assert.ok(!me().lores!.some(l=>dedicatedLore(me(),l)));
+ assert.equal(me().sourceScopedEffects,caster.sourceScopedEffects);
 }
 
 // Daily preparations: other apparitions bring their Lores, spells and vessel spell, and yesterday's leave.

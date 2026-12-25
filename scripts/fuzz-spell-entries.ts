@@ -28,6 +28,7 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile,SpellEntry} from '../src/types/pf2e';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import {plain,type EntryOverrides,type SourceDoc} from './compile-entries';
+import {battleFormChoices,OWN_SHAPE} from '../src/lib/rules/integration/battleFormState';
 import {body as fighter,isPublished,optionsAt,ownShape,publishedChanges,publishedExpected,type Option} from './fuzz-published-rules';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
 
@@ -176,7 +177,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    if(!option)throw Error('the spell cannot be chosen');
    if(String(effectChoices(option.spell.compiledEffect)?.map(c=>c.key)??'')!==String(options.map(o=>o.key)))throw Error('the caster is offered other choices');
    const mode=resolveCastVariant(option.spell,price as 1|2|3,level),chosenSpell=mode.ok?mode.spell:option.spell;
-   const cast=(from:ReturnType<typeof initialCombatantSnapshot>,name:string)=>{const choice={actorId:owner.id,optionKey:option.key,rank:cantrip?option.defaultRank??0:rank,actionCost:price as 1|2|3,...(picked.key&&!unpicked?{programChoice:picked.key}:unpicked&&roll(2)?{programChoice:'nothing the spell lists'}:{})},request=around?compiledAllySpellRequest(name,choice,from.state,chosenSpell,geometry):compiledEffectSpellRequest(name,choice,max>1?[before.id,...others2.map(o=>o.id)]:before.id);if(!request)throw Error('nobody to cast it on');return executeCompiledEffectSpell(from,request,from.revision,geometry,random,chosenSpell);};
+   const cast=(from:ReturnType<typeof initialCombatantSnapshot>,name:string)=>{const choice={actorId:owner.id,optionKey:option.key,rank:cantrip?option.defaultRank??0:rank,actionCost:price as 1|2|3,...(battleFormChoices(chosenSpell)?{programChoice:OWN_SHAPE}:{}),...(picked.key&&!unpicked?{programChoice:picked.key}:unpicked&&roll(2)?{programChoice:'nothing the spell lists'}:{})},request=around?compiledAllySpellRequest(name,choice,from.state,chosenSpell,geometry):compiledEffectSpellRequest(name,choice,max>1?[before.id,...others2.map(o=>o.id)]:before.id);if(!request)throw Error('nobody to cast it on');return executeCompiledEffectSpell(from,request,from.revision,geometry,random,chosenSpell);};
    const start=initialCombatantSnapshot([owner,ally,...others2,...bystanders]),result=cast(start,id),find=(state:readonly Combatant[],who:string)=>state.find(c=>c.id===who)!;
    if((result.status==='completed')!==legal)throw Error(legal?'a legal cast was refused: '+JSON.stringify('issues' in result?result.issues:result.status):'an illegal cast went through');
    for(const [is,name] of [[actions<price,'too few actions'],[far,'too far'],[crowd,'too many targets'],[perAction&&price!==count,'targets for other actions'],[count>1,'several targets'],[spent,'nothing left'],[top,'rank 10 slot'],[!fits,'wrong kind of creature'],[unpicked,'no choice made'],[unknown,'unknown armor']] as const)if(is)seen.add(name);
