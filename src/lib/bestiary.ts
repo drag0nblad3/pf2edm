@@ -6,6 +6,7 @@ import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
 import raw from '../data/compendium/creatures.json';
 import {embeddedEntries} from './rules/imports/compiledEntries';
+import {compiledAttachedYoung} from './rules/imports/compiledCreatureStrikes';
 import {standaloneThrownProfile} from './rules/integration/standaloneThrownProfiles';
 import physicalModes from '../data/compendium/runtime-monster-physical-modes.json';
 import reloadCatalog from '../data/compendium/runtime-monster-reload.json';
@@ -29,6 +30,12 @@ const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
  const thrown=standaloneThrownProfile(c.id);
  const strikes=reviewed&&!c.strikes.some(w=>w.id===reviewed.thrown.id)?[...c.strikes,reviewed.thrown as Strike]:[...c.strikes];
  if(thrown&&!strikes.some(w=>w.id===thrown.id))strikes.push(thrown as Strike);
+ // A Strike without damage of its own comes from the ability that says what it leaves.
+ const young=compiledAttachedYoung.get(c.id);
+ if(young&&!strikes.some(w=>w.id===young.weapon.id)){
+  const die=/^(\d+)d(\d+)$/.exec(young.bleed)!;
+  strikes.push({...young.weapon,damageDice:0,damageDie:Number(die[2]),damageBonus:0,damageType:'bleed',isRanged:true,reachFt:5,reload:0,traits:[],damageComponents:[{formula:young.bleed,type:'bleed',category:'persistent'}],attackEffects:[]} as unknown as Strike);
+ }
  // The compact importer defers broad defenses. Recover only unconditional
  // critical-hit immunity from the pinned facts for this exact source.
  const facts=creatureSourceFacts[c.id];
@@ -36,7 +43,7 @@ const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
   'type' in row&&row.type==='critical-hits'&&Object.entries(row).every(([key,value])=>
    key==='type'||(['exceptions','doubleVs'].includes(key)&&Array.isArray(value)&&!value.length)));
  const immunities=immune?[...new Set([...c.immunities,'critical-hits'])]:c.immunities;
- return {...c,...facts,immunities,strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:thrown?c.notes.filter(n=>n!=='Unsupported strike: '+thrown.name):c.notes};
+ return {...c,...facts,immunities,strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:c.notes.filter(n=>n!=='Unsupported strike: '+thrown?.name&&n!=='Unsupported strike: '+young?.weapon.name)};
 });
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}
