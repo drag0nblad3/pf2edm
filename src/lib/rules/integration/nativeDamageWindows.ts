@@ -5,6 +5,7 @@ import type {DieRoller} from '../resolution/checks';
 import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactionEligibility';
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,applyUnexpectedShiftPayment,resilientChassisEligible,payResilientChassis,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
+import {PROTECTORS_SACRIFICE,applySacrificePayment,sacrificeCasters,sacrificePayment} from './protectorsSacrifice';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
 import {survivalActionId,survivalChoices} from '../effects/survivalReaction';
@@ -67,7 +68,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    if(!fortuneAvailable||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)return false;
    return postCheck(target,check,['fortune:hero-point'])==='fortune:hero-point';
   },
-  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean}){
+  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean}):{state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}}{
    const amount=mitigatedAmount??packets.reduce((n,p)=>n+p.amount,0);
    if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid damage response amount');
    let working=[...state],phaseFamiliarResistance:number|undefined,magicShieldHardness:number|undefined;
@@ -115,12 +116,22 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    // Only owners that pass lethality also apply the accepted reaction to the damage.
    const after=working.find(c=>c.id===targetId);
    // After a magical Shield Block only what still gets through counts.
-   const left=Math.max(0,amount-(magicShieldHardness??0)),survival=lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined&&after?survivalChoices(after,left,lethality.critical===true,lethality.nonlethal===true):[];
+   let left=Math.max(0,amount-(magicShieldHardness??0)),sacrifice:{casterId:string;amount:number}|undefined;
+   // Protector's Sacrifice: another creature takes part of what is left on itself.
+   if(lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined)for(const casterId of sacrificeCasters(working,targetId,left)){
+    if(!offer('damage',casterId,PROTECTORS_SACRIFICE,targetId,'damage.before',{window:'protectors-sacrifice',amount:left,label}))continue;
+    const eventId=prefix+':damage-window:'+(offset+index-1),choice={id:JSON.stringify([eventId,casterId,PROTECTORS_SACRIFICE]),eventId,reactorId:casterId,actionId:PROTECTORS_SACRIFICE};
+    const paid=sacrificePayment(working,choice,{id:eventId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'damage.before',data:{window:'protectors-sacrifice',amount:left}},roll(20));
+    working=applySacrificePayment(working,paid);
+    if(Number(paid.data.amount)>0){sacrifice={casterId,amount:Number(paid.data.amount)};left-=sacrifice.amount;}
+    break;
+   }
+   const survival=lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined&&after?survivalChoices(after,left,lethality.critical===true,lethality.nonlethal===true):[];
    if(survival.length){
     const chosen=offerMany('damage',after!.id,survival.map(survivalActionId),targetId,'damage.before',{window:'ferocity',amount:left,critical:lethality!.critical===true,nonlethal:lethality!.nonlethal===true,label});
-    if(chosen)return {state:working,packets,magicShieldHardness,orcFerocity:survival.find(c=>survivalActionId(c)===chosen)!};
+    if(chosen)return {state:working,packets,magicShieldHardness,...(sacrifice?{sacrifice}:{}),orcFerocity:survival.find(c=>survivalActionId(c)===chosen)!};
    }
-   return {state:working,packets,phaseFamiliarResistance,magicShieldHardness};
+   return {state:working,packets,phaseFamiliarResistance,magicShieldHardness,...(sacrifice?{sacrifice}:{})};
   },
   /** One optional third-party reaction on the same ordered decision tape
    * (e.g. Emotional Push after a failed save). True when accepted. */

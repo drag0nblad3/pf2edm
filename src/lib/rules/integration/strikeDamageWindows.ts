@@ -22,7 +22,7 @@ import {finisherIds,planFinisherAftermath} from './swashbucklerFinishers';
 import {applyStrikeChange} from './strikeChanges';
 
 export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[],skipSacrifice=false):PhaseResult{
- if(!skipSacrifice&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&input.targetId===plan.targetId&&!plan.splashFollowup&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&!plan.persistent.length&&!plan.orcFerocity&&!plan.nonlethal&&!plan.blockHardness&&!plan.magicShieldHardness&&!plan.phaseFamiliarResistance&&!plan.damageSource?.physicalDefenseAlternative){
+ if(!skipSacrifice&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&input.targetId===plan.targetId&&!plan.splashFollowup&&!plan.boneArmor&&!plan.orcFerocity&&!plan.nonlethal&&!plan.blockHardness&&!plan.magicShieldHardness&&!plan.phaseFamiliarResistance&&!plan.damageSource?.physicalDefenseAlternative){
    const defender=target(state,plan.targetId);
    if(defender){
      const mitigated=resolveCombatDamageMitigation(state,defender,strikeDamageInput(plan,geometry.nowSeconds));
