@@ -1,9 +1,11 @@
 import type {TransactionReceipt} from '../core/transactions';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
-import type {Combatant,DamagePacket,GridTile} from '../../../types/pf2e';
+import type {Combatant,ConditionName,DamagePacket,GridTile} from '../../../types/pf2e';
 import type {CombatDamageInput} from './combatDamageInput';
 import {isValidScopedEffect,refreshScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
-import type {DurationEvent} from '../effects/durations';
+import {startTurnSustainClock,type DurationEvent} from '../effects/durations';
+import {equalJson} from '../core/predicates';
+import type {Json} from '../core/contracts';
 import {getTileElevationFt,withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 
@@ -13,12 +15,18 @@ const TREE=TIMBER_SENTINEL+':tree',ORDINARY=TIMBER_SENTINEL+':ordinary',GROWN='g
 export const SPELL_TREE_CHANGE='primitive.native-guardian-tree';
 /** A living tree of the kineticist, or of a spell. */
 const living=(sourceId:string)=>sourceId===TREE||sourceId.startsWith(GROWN);
-export type TimberTree={id:string;x:number;y:number;zFt:number;hp:number;maxHp:number;soil:boolean;encounterId:string};
+export type TimberTree={id:string;x:number;y:number;zFt:number;hp:number;maxHp:number;soil:boolean;encounterId:string;
+ /** An animated tree that Strikes while its caster Sustains it (animatedTreeStrike.ts), rather than guarding its neighbours. */
+ strike?:TreeStrike&{/** The turn whose Strike comes with the cast, until it is made. */free?:string}};
+/** `dc` is its caster's spell DC: its AC, and 10 more than its attack modifier. */
+export interface TreeStrike {name:string;dc:number;formula:string;types:string[];reachFt:number}
+const validStrike=(s:TimberTree['strike'])=>!!s&&typeof s==='object'&&Object.keys(s).every(k=>['name','dc','formula','types','reachFt','free'].includes(k))&&typeof s.name==='string'&&!!s.name&&Number.isSafeInteger(s.dc)&&s.dc>10&&
+ /^[1-9]\d?d(4|6|8|10|12)$/.test(s.formula)&&Array.isArray(s.types)&&s.types.length>0&&s.types.every(t=>typeof t==='string')&&Number.isSafeInteger(s.reachFt)&&s.reachFt>0&&(s.free===undefined||typeof s.free==='string');
 function parseTree(row:SourceScopedEffect):TimberTree|undefined{
  if(!isValidScopedEffect(row)||!living(row.sourceId)&&row.sourceId!==ORDINARY||row.ownerId!==row.targetId)return;
  try{
   const t=JSON.parse(row.option) as TimberTree;
-  if(!t||Object.keys(t).length!==8||typeof t.id!=='string'||!t.id.startsWith('timber:')||!Number.isSafeInteger(t.x)||!Number.isSafeInteger(t.y)||!Number.isFinite(t.zFt)||!Number.isSafeInteger(t.hp)||!Number.isSafeInteger(t.maxHp)||t.hp<1||t.hp>t.maxHp||t.maxHp<10||t.maxHp>100||t.maxHp%10!==0||typeof t.soil!=='boolean'||typeof t.encounterId!=='string'||!t.encounterId)return;
+  if(!t||Object.keys(t).length!==(t.strike===undefined?8:9)||t.strike!==undefined&&!validStrike(t.strike)||typeof t.id!=='string'||!t.id.startsWith('timber:')||!Number.isSafeInteger(t.x)||!Number.isSafeInteger(t.y)||!Number.isFinite(t.zFt)||!Number.isSafeInteger(t.hp)||!Number.isSafeInteger(t.maxHp)||t.hp<1||t.hp>t.maxHp||t.maxHp<10||t.maxHp>100||t.maxHp%10!==0||typeof t.soil!=='boolean'||typeof t.encounterId!=='string'||!t.encounterId)return;
   if(living(row.sourceId)&&(row.duration.kind!=='turns'||row.duration.actorId!==row.ownerId||row.duration.boundary!=='start'||row.duration.remaining<1||row.duration.remaining>10))return;
   if(row.sourceId===ORDINARY&&(row.duration.kind!=='encounter'||row.duration.encounterId!==t.encounterId))return;
   return t;
@@ -29,7 +37,7 @@ export function timberTrees(state:readonly Combatant[]){
   const tree=parseTree(row);return tree&&row.ownerId===owner.id?[{owner,row,tree,ordinary:row.sourceId===ORDINARY}]:[];
  }));
 }
-const ordinaryRow=(owner:Combatant,tree:TimberTree,effects:readonly SourceScopedEffect[])=>refreshScopedEffect(effects,{ownerId:owner.id,targetId:owner.id,sourceId:ORDINARY,option:JSON.stringify(tree)},{kind:'encounter',encounterId:tree.encounterId});
+const ordinaryRow=(owner:Combatant,{strike:_animated,...tree}:TimberTree,effects:readonly SourceScopedEffect[])=>refreshScopedEffect(effects,{ownerId:owner.id,targetId:owner.id,sourceId:ORDINARY,option:JSON.stringify(tree)},{kind:'encounter',encounterId:tree.encounterId});
 export function placeTimberTree(owner:Combatant,tree:TimberTree,nowSeconds?:number):Combatant{
  let effects=(owner.sourceScopedEffects??[]).filter(e=>e.sourceId!==TREE);
  for(const old of timberTrees([owner]))if(old.row.sourceId===TREE)effects=ordinaryRow(owner,old.tree,effects);
@@ -42,6 +50,24 @@ export const groundTree=(transactionId:string,at:{x:number;y:number},hp:number,g
 };
 /** A spell's tree stands beside any other; casting it again grows one more. */
 export const placeSpellTree=(owner:Combatant,tree:TimberTree,spellId:string,nowSeconds?:number):Combatant=>({...owner,sourceScopedEffects:refreshScopedEffect(owner.sourceScopedEffects??[],{ownerId:owner.id,targetId:owner.id,sourceId:GROWN+spellId.slice('spells:'.length)+':'+tree.id,option:JSON.stringify(tree)},{kind:'turns',actorId:owner.id,boundary:'start',remaining:10,...(nowSeconds!==undefined?{elapsedExpiresAtSeconds:nowSeconds+60}:{})})});
+/** Keeps a caster's animated tree: its clock is the caster's to Sustain. */
+export const sustainTree=(owner:Combatant,tree:TimberTree):Combatant=>{
+ const clock=startTurnSustainClock(owner.id,10);
+ return {...owner,conditions:[...owner.conditions,{name:tree.strike!.name as ConditionName,sourceId:owner.id,applicationId:tree.id,sustainSourceKind:'spell',sustainClock:clock,durationRounds:clock.remainingEnds,expiresOnId:owner.id,expiresAt:'end',dismissibleBy:'source'}]};
+};
+export const replaceTree=(owner:Combatant,row:SourceScopedEffect,tree:TimberTree):Combatant=>({...owner,sourceScopedEffects:refreshScopedEffect((owner.sourceScopedEffects??[]).filter(e=>e.id!==row.id),{ownerId:owner.id,targetId:owner.id,sourceId:row.sourceId,option:JSON.stringify(tree)},row.duration)});
+/** An animated tree and the spell its caster Sustains end together. */
+export function settleSustainedTrees(state:Combatant[]):Combatant[]{
+ return state.map(owner=>{
+  const trees=owner.sourceScopedEffects?.length?timberTrees([owner]).filter(t=>t.tree.strike&&!t.ordinary):[],held=owner.conditions.filter(c=>c.applicationId?.startsWith('timber:'));
+  if(!trees.length&&!held.length)return owner;
+  const lapsed=trees.filter(t=>!held.some(c=>c.applicationId===t.tree.id)),gone=held.filter(c=>!trees.some(t=>t.tree.id===c.applicationId));
+  if(!lapsed.length&&!gone.length)return owner;
+  let effects=owner.sourceScopedEffects??[];
+  for(const {row,tree} of lapsed){effects=effects.filter(e=>e.id!==row.id);if(tree.soil)effects=ordinaryRow(owner,tree,effects);}
+  return {...owner,sourceScopedEffects:effects,conditions:owner.conditions.filter(c=>!gone.includes(c))};
+ });
+}
 /** At natural expiry, a surviving tree in soil becomes ordinary. It no longer
  * intercepts damage and is only an encounter-scoped visual object. */
 export function expireTimberTree(actor:Combatant,event:DurationEvent):Combatant{
@@ -63,7 +89,7 @@ export function timberInterception(state:readonly Combatant[],target:Combatant,i
  const total=packets.reduce((n,p)=>n+p.amount,0);
  if(!Number.isSafeInteger(total)||total<1)return;
  const entry=timberTrees(state).find(({owner,row,tree,ordinary})=>{
-  if(ordinary||owner.side!==target.side||row.duration.kind!=='turns'||row.duration.elapsedExpiresAtSeconds!==undefined&&e.nowSeconds!==undefined&&e.nowSeconds>=row.duration.elapsedExpiresAtSeconds)return false;
+  if(ordinary||tree.strike||owner.side!==target.side||row.duration.kind!=='turns'||row.duration.elapsedExpiresAtSeconds!==undefined&&e.nowSeconds!==undefined&&e.nowSeconds>=row.duration.elapsedExpiresAtSeconds)return false;
   const point={...target,x:tree.x,y:tree.y,zFt:tree.zFt,size:'Medium' as const,spaceSquares:1};
   return withinCreatureReach(target,point,5)&&!checkCreatureLine(target,point,tiles,5,true).blocked;
  });
@@ -97,6 +123,8 @@ export function timberTreeCheckpointIssue(actor:Combatant):string|undefined{
  if(entries.some(t=>t.row.sourceId===TREE)&&(actor.className!=='Kineticist'||actor.side!=='pc'||actor.masterCombatantId||actor.feats?.filter(f=>f.category==='Class'&&f.publishedFeatSourceId===lookupCompendiumFeat('Timber Sentinel')?.sourceId).length!==1||entries.some(t=>t.row.sourceId===TREE&&t.tree.maxHp!==10*Math.ceil(actor.level/2))))return 'Protector tree requires an independent kineticist owner';
 }
 
+/** What the cast gave an animated tree, without what it has done since. */
+export const strikeOf=({strike}:TimberTree):TreeStrike|undefined=>{if(!strike)return;const {free:_used,...given}=strike;return given;};
 /** Bind every surviving tree to the completed, source-owned creation receipt.
  * HP is upper bounded here; the resolver's exact transition replay validates
  * individual damage and replacement events independently. */
@@ -110,7 +138,7 @@ export function validateTimberTreeHistory(state:readonly Combatant[],receipts:re
   const grant=receipt?.changes.filter(c=>c.type==='impulse.tree');
   const grown=receipt?.changes.filter(c=>c.type===SPELL_TREE_CHANGE);
   if(receipt?.status==='completed'&&receipt.request.actorId===owner.id&&grown?.length===1&&grown[0].entityId===owner.id&&grown[0].source.kind==='spell'&&(row.sourceId===ORDINARY||row.sourceId===GROWN+grown[0].source.id.slice('spells:'.length)+':'+tree.id)&&
-   grown[0].data.x===tree.x&&grown[0].data.y===tree.y&&grown[0].data.hp===tree.maxHp)continue;
+   grown[0].data.x===tree.x&&grown[0].data.y===tree.y&&grown[0].data.hp===tree.maxHp&&(row.sourceId===ORDINARY||equalJson(grown[0].data.strike??null,(strikeOf(tree)??null) as Json)))continue;
   if(!receipt||receipt.status!=='completed'||receipt.request.actorId!==owner.id||receipt.request.actionId!==TIMBER_SENTINEL||receipt.request.targetIds.length||
    receipt.request.choices?.aimX!==tree.x||receipt.request.choices?.aimY!==tree.y||grant?.length!==1||grant[0].entityId!==owner.id||grant[0].source.id!==TIMBER_SENTINEL||
    grant[0].source.origin!==lookupCompendiumFeat('Timber Sentinel')?.sourceId||grant[0].data.hp!==tree.maxHp||grant[0].data.x!==tree.x||grant[0].data.y!==tree.y)throw Error('Protector tree lacks completed creation authority');

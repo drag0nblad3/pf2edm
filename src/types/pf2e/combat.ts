@@ -306,6 +306,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** Ends as the creature leaves the lasting area whose id is `applicationId`, or as that area ends. */
+  endsOutsideArea?: true;
   /** Cannot be reduced while the escape-bound condition of the same application holds. */
   lockedByHold?: true;
   /** Ends as soon as the creature regains a Hit Point. */

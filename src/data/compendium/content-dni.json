@@ -20274,6 +20274,34 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Wards an item against magical detection such as Locate, which has no use in play."
+    },
+    {
+      "id": "spells:idcBYnj4DUHL0IJt",
+      "name": "Weave Wood",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-25: weaves mundane objects over a minute. No campaign scene asks for one, and ordinary items are bought or found. No replacement."
+    },
+    {
+      "id": "spells:dileJ0Yxqg76LMvu",
+      "name": "One with Plants",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: stationary merging with or turning into a plant, the same exclusion as One with Stone (spells:vh1RpbWfqdNC4L3P). No replacement."
+    },
+    {
+      "id": "spells:7Ahssy0KDLzcQ2Ex",
+      "name": "Reed Whistle",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: one Point Out with a bonus to Seek the same creature. Point Out and Seek play without it, and placed encounters rarely hide a creature long enough to matter. No replacement."
+    },
+    {
+      "id": "spells:BX5UIAUarWG43Fg2",
+      "name": "Root Reading",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: senses unnoticed creatures and old tracks. Placed encounters begin with every creature known, and tracking is not a modeled scene. Seek plays without it. No replacement."
     }
   ],
   "clauseExclusions": [
