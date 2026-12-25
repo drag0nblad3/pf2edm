@@ -92,7 +92,7 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
       if(['heal','harm','lay on hands'].includes(lower)) {
         if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
       } else {
-        if (mode === 'ally' && (c.side==='enemy')!==(activeCombatant.side==='enemy')) return false;
+        if (mode === 'ally' && !spell.anyCreature && (c.side==='enemy')!==(activeCombatant.side==='enemy')) return false;
         if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       }
       if(delivering)return !!courier&&pendingSpellCast.deliveryId===courier.id&&!!deliveryRoute(combatants,activeCombatant,courier,c,encounter,tileMap);

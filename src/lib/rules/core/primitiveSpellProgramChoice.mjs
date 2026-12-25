@@ -33,3 +33,5 @@ export function primitiveRankTargetMaximum(row,rank){
  }
  return rank>=row.baseRank?row.targetRanks[String(rank)]:undefined;
 }
+/** @param {{rangeFt:number;farther?:{rank:number;rangeFt:number}}} row @param {number} rank */
+export const deliveryRangeFt=(row,rank)=>row.farther&&rank>=row.farther.rank?row.farther.rangeFt:row.rangeFt;

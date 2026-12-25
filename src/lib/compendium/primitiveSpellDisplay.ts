@@ -9,7 +9,7 @@ import {projectConditionTiming} from './primitiveConditionTiming';
 import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
-import {primitiveProgramChoices,primitiveRankTargetMaximum} from '../rules/core/primitiveSpellProgramChoice.mjs';
+import {primitiveProgramChoices,primitiveRankTargetMaximum,deliveryRangeFt} from '../rules/core/primitiveSpellProgramChoice.mjs';
 import programs from '../../data/compendium/primitive-spell-actions.json';
 import {atCost} from './actionCasts';
 import {psiFormOf,psiCantripName,isPsiProgram} from './psiForms';
@@ -136,13 +136,13 @@ export function requiresPrimitiveDirectionChoice(spell:ChoiceSpell):boolean{retu
 /** What a spell's compiled entry lets its caster pick: a battle form or one of its benefits. */
 export const publishedCastChoices=(spell:ChoiceSpell)=>battleFormChoices(spell)??effectChoices(spell.compiledEffect);
 export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell)||!!directionRow(spell)||!!orderRow(spell)||!!publishedCastChoices(spell);}
-export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
+export function primitiveCastChoices(spell:ChoiceSpell,casterLevel=1):{key:string;sourceLabel:string}[]|undefined{
  if(directionRow(spell))return FORCED_DIRECTION_CHOICES.map(({key,sourceLabel})=>({key,sourceLabel}));
  if(orderRow(spell))return COMMAND_CHOICES.map(c=>({...c}));
  const published=publishedCastChoices(spell);
  if(published)return published;
- // A cantrip's variants are the same at every rank; its programs start at rank 1.
- const row=choiceRow(spell),choices=row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
+ // A cantrip rises with its caster, and a higher rank can add variants.
+ const row=choiceRow(spell),choices=row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0,Math.ceil(casterLevel/2)):spell.rank!);
  return spell.sustainedRepeat?.choice!==undefined?choices?.filter(c=>c.key===spell.sustainedRepeat!.choice):choices;
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
@@ -171,7 +171,7 @@ export function projectOwnedPsiCantrip(spell:SpellEntry,hit:CompendiumSpell,rank
  // Its save waits for the creature to try the forbidden action.
  if(isForbiddenThought(row.sourceId))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:row.rangeFt,saveType:undefined,damageFormula:undefined,damageType:undefined,damageComponents:undefined};
  // A plain benefit has no table to show; its program states all of it.
- if(!row.area&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':row.target==='ally'?'singleAlly':'singleEnemy',rangeFt:row.rangeFt};
+ if(!row.area&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':['ally','creature'].includes(row.target)?'singleAlly':'singleEnemy',rangeFt:row.rangeFt,...(row.target==='creature'?{anyCreature:true as const}:{})};
  const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);
  return projected!==spell&&!projected.manualOnly?projected:undefined;
 }
@@ -218,7 +218,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
  }
 
- if(direct?.linkedCondition&&!direct.focus&&direct.cantrip===!!spell.isCantrip&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===direct.rangeFt+' feet'&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&Array.isArray(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,healFormula:undefined,conditionApplied:undefined,targetCount:undefined};
+ if((direct?.linkedCondition||direct?.delivery)&&!direct.focus&&direct.cantrip===!!spell.isCantrip&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&Array.isArray(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:deliveryRangeFt(direct,rank),healFormula:undefined,conditionApplied:undefined,targetCount:undefined};
  if(direct&&choiceRow(spell)===direct&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&primitiveProgramChoices(direct,rank)){
   const max=primitiveRankTargetMaximum(direct,rank);
   if(max)return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,...(max>1?{targetCount:{min:1,max}}:{targetCount:undefined})};

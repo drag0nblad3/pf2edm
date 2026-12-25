@@ -1,3 +1,6 @@
+import {failed} from './ampedGuidance';
+import type {OfferGuidance} from './boardCheckActions';
+import type {NumericModifier} from '../resolution/modifiers';
 import {giftPaying} from './sustainedGifts';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {settleAncestryRecallRewards} from './ancestryRecallRewards';
@@ -25,6 +28,7 @@ import { clearBardComposition } from './bardComposition';
 import { rollSpellDisruption } from './spellDisruption';
 
 interface BoardSecretContext {
+  offerGuidance?: OfferGuidance;
   preciseSight?:(actor:Combatant,target:Combatant)=>boolean;
   canSeeTarget?:(actor:Combatant,target:Combatant)=>boolean;
   activeCombatant: Combatant | null | undefined;
@@ -47,7 +51,7 @@ interface BoardSecretContext {
 }
 
 /** Recall Knowledge and secret visibility checks retain separate player and GM detail. */
-export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombatant, activeActionsRemaining, encounterClock,turnOwnerId,recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom }: BoardSecretContext) {
+export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,settle)=>settle(),preciseSight,canSeeTarget,activeCombatant, activeActionsRemaining, encounterClock,turnOwnerId,recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom }: BoardSecretContext) {
   /** Known Weaknesses: the Recall Knowledge check is over (or skipped), so Devise a Stratagem rolls its d20. */
   const finishStratagem=(targetId:string,degree?:DegreeOfSuccess,toldIds:readonly string[]=[])=>{
     if(!activeCombatant)return;
@@ -111,14 +115,20 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     if(!offer&&!free&&!automatic&&!inspection)spendActions(activeCombatant.id,1,0,'recall-knowledge');
     playSfx('click');
 
-    const res = resolveOrganizedPlayRecallKnowledge(
-      activeCombatant,
-      target,
-      primaryQuestion,
-      bonusQuestion,
-      currentSkill,
-      fortune,undefined,training
-    );
+    // The same dice settle the check again when an ally's Guidance is added.
+    const dice:number[]=[];
+    const recall=(option:RecallSkillOption)=>{
+      let index=0;
+      return resolveOrganizedPlayRecallKnowledge(activeCombatant,target,primaryQuestion,bonusQuestion,option,fortune,
+        {roll:()=>dice[index++]??=rollD20(),next:Math.random,factId:n=>`rk-${Date.now()}-${n}-${Math.random().toString(36).slice(2,6)}`},training);
+    };
+    const guidedSkill=(bonus:NumericModifier)=>getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap,clueBonus,bonus).find(option=>option.id===skillOption.id)??currentSkill;
+    const first=recall(currentSkill);
+    offerGuidance(activeCombatant,{label:`Recall Knowledge: ${currentSkill.label}`,secret:true},
+      bonus=>!!first.settledDegree&&failed(first.settledDegree)&&recall(guidedSkill(bonus)).settledDegree!==first.settledDegree,
+      bonus=>settleRecall(bonus?recall(guidedSkill(bonus)):first));
+    function settleRecall(res:typeof first){
+    if(!activeCombatant||!target||!currentSkill)return;
 
     setCombatants((prev) =>
       offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const rewarded=settleAncestryRecallRewards(c,target,currentSkill.id,res.settledDegree,encounterClock);const next=res.settledDegree?consumeSkillStratagem(rewarded,target.id):rewarded;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):inspection?spendInspection(next,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
@@ -146,6 +156,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       isSecret: true,
       gmDetail: res.gmDetail,
     });
+    }
   };
 
   /**
@@ -190,7 +201,10 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       spendActions(activeCombatant.id, 1,0,'hide');
       playSfx('click');
       const natural = fixed===undefined?rollD20():10;
-      const {conditions,checks,hiddenFrom}=resolveCombatHide(combatants,activeCombatant,shelterFrom,natural,fixed,encounterClock);
+      const hide=(bonus?:NumericModifier)=>resolveCombatHide(combatants,activeCombatant,shelterFrom,natural,fixed,encounterClock,bonus);
+      const plain=hide().checks;
+      offerGuidance(activeCombatant,{label:'Hide',secret:true},bonus=>fixed===undefined&&hide(bonus).checks.some((c,i)=>failed(plain[i].degree)&&c.degree!==plain[i].degree),bonus=>{
+      const {conditions,checks,hiddenFrom}=hide(bonus);
       const rolls=checks.map(({observer,natural,modifier,total,dc,degree})=>`${observer.name}: ${fixed===undefined?formatSecretRollText({natural,modifier,total,dc,degree}):'Assurance '+fixed+' vs DC '+dc+' → '+degree}`);
       setCombatants((prev) => prev.map((c) => c.id === activeCombatant.id ? { ...c, conditions } : c));
       pushLog({
@@ -200,6 +214,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
         detail: 'You duck low into cover/shadow, unsure whether every sentry lost track of you.',
         isSecret: true,
         gmDetail: `${rolls.join(' · ')} (hidden from ${hiddenFrom} of ${observers.length})`,
+      });
       });
       return;
     }
@@ -219,24 +234,30 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
           !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked;
         return detectionFor(c.conditions,activeCombatant.id)!=='observed';
       });
-      let revealed = 0;
-      const seekRolls: string[] = [];
       // RAW: one secret Perception roll, separately compared to each DC.
       const natural=rollD20();
-      for (const foe of hiddenFoes) {
+      const look=(foe:Combatant,bonus?:NumericModifier)=>{
         const sought={distanceFt:creatureDistanceFt(activeCombatant,foe),state:detectionFor(foe.conditions,activeCombatant.id),traits:foe.traits};
         const imprecise=impreciseArchetypeSense(activeCombatant,foe,tileMap);
         const onlyImprecise=preciseSight?.(activeCombatant,foe)===false;
-        if(onlyImprecise&&!imprecise&&(activeCombatant.conditions.some(c=>c.name==='Deafened')||checkCreatureLine(activeCombatant,foe,tileMap,15).blocked))continue;
+        if(onlyImprecise&&!imprecise&&(activeCombatant.conditions.some(c=>c.name==='Deafened')||checkCreatureLine(activeCombatant,foe,tileMap,15).blocked))return;
         const clue=seekLead&&foe.id===seekLead.id?seekClue:0;
+        const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise,clue,encounterClock,bonus).total,total=natural+modifier;
+        const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth',encounterClock):5);
+        return {onlyImprecise,clue,modifier,total,dc,degree:evaluateDegreeOfSuccess(natural,total,dc)};
+      };
+      offerGuidance(activeCombatant,{label:'Seek',secret:true},bonus=>hiddenFoes.some(foe=>{const plain=look(foe);return !!plain&&failed(plain.degree)&&look(foe,bonus)?.degree!==plain.degree;}),bonus=>{
+      let revealed = 0;
+      const seekRolls: string[] = [];
+      for (const foe of hiddenFoes) {
+        const seen=look(foe,bonus);
+        if(!seen)continue;
+        const {onlyImprecise,clue,modifier,total,dc,degree}=seen;
         if(clue&&seekHelper&&encounterClock){
           setCombatants(prev=>prev.map(c=>c.id===seekHelper.id?spendClueIn(c,activeCombatant,foe,encounterClock,tileMap):c));
           pushLog({actorName:seekHelper.name,side:'pc',action:'Clue In (Reaction)',detail:activeCombatant.name+' receives investigation assistance on Seek.'});
         }
-        const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise,clue,encounterClock).total,total=natural+modifier;
         const dark=!!invisibleState(foe);
-        const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth',encounterClock):5);
-        const degree=evaluateDegreeOfSuccess(natural,total,dc);
         seekRolls.push(`${foe.name}: ${formatSecretRollText({natural,modifier,total,dc,degree})}`);
         if (dark) {
           if (degree === 'success' || degree === 'criticalSuccess') {
@@ -264,6 +285,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
         detail: revealed > 0 ? `Pinpointed ${revealed} foe(s) for yourself; allies still need to find them.` : 'You scan the chamber carefully; nothing new reveals itself.',
         isSecret: true,
         gmDetail: seekRolls.length > 0 ? seekRolls.join(' · ') : 'No hidden foes on the map; nothing to find.',
+      });
       });
     }
   };

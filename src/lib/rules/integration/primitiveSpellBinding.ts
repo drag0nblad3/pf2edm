@@ -1,3 +1,7 @@
+import {SEND_ITEM_LEAF} from './thoughtfulGift';
+import {tetheredCreature} from './astralTether';
+import {warpedCaster,warpedState,type WarpPoint} from './warpSpace';
+import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {spellReachFt} from '../combat/distortionLens';
 import {channelersStanceHealingBonus} from './classFeatsL4NonCoreCasters';
 import {movementAllowanceFt} from '../combat/reachability';
@@ -43,7 +47,8 @@ import {maneuverDefenseDC} from '../combat/statistics';
 import {isRecord} from '../core/predicates';
 import {itemActivationTraits} from '../spellcasting/itemSpellActivation';
 import {repeatTraits} from './spellDisruption';
-import {SUSTAINED_REPEAT_CHANGE,applySustainedRepeat,heldRepeatTarget,sustainedRepeatChange} from './sustainedRepeat';
+import { SUSTAINED_REPEAT_CHANGE, applySustainedRepeat, heldRepeatTarget, sustainedRepeatChange, repeatCastId } from './sustainedRepeat';
+import {FLANKING_ILLUSION_LEAF,FLANKING_ILLUSION_CHANGE,MAGIC_SENSE_LEAF,MAGIC_SENSE_CHANGE,COMMUNICATE_LEAF,COMMUNICATE_CHANGE,SEND_ITEM_CHANGE,nativeSendItem,nativeFlankingIllusion,nativeMagicSense,nativeCommunicate,disbeliefMark,alreadyDisbelieves,type IllusionChoice} from './nativePsychicLeaves';
 import {wieldedDamageTypes} from './weaponStrikeProgram';
 import {itemSpellAttack,itemSpellDC} from './itemSpellStatistics';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
@@ -77,7 +82,7 @@ import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
 import {getTargetVisibilityState} from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
-import {validateSpellPoint} from './spellTargeting';
+import {validateSpellPoint,validateSpellReach} from './spellTargeting';
 import {primitiveLinkedRecipient} from './primitiveSpellRecipients';
 export {primitiveEmanationTargets,primitiveLinkedRecipient} from './primitiveSpellRecipients';
 import {blessAttackModifiers} from './combatReadProjection';
@@ -149,12 +154,12 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
   const foe=state.find(a=>a.id===profile.chosenFoeId);
   if(!foe||foe.defeated||(foe.side==='enemy')===(caster.side==='enemy')||!validateSpellPoint(caster,foe,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Choose an enemy in range';
  }
- if(profile.row.linkedCondition&&profile.row.targetText==='1 ally and 1 enemy'&&target.id===caster.id)return 'Requires an ally other than the caster';
+ if((profile.row.delivery||profile.row.linkedCondition&&profile.row.targetText==='1 ally and 1 enemy')&&target.id===caster.id)return 'Requires an ally other than the caster';
  if(profile.linkedRecipient&&primitiveLinkedRecipient(state,caster.id,profile)?.id!==target.id)return 'Requires owned linked recipient';
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
  if('weaponEcho' in profile.row&&profile.row.weaponEcho===true&&!spell.sustainedRepeat){const types=wieldedDamageTypes(caster);if(!types.length||profile.programChoice!=='spirit'&&!types.includes(profile.programChoice!))return 'You have no weapon of that damage type';}
  if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
- if((caster.side!=='pc'&&!plan.publishedStatistic)||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area||profile.spellEffectCounteract?false:profile.row.target==='enemy'?((target.side==='enemy')===(caster.side==='enemy'))||caster.id===target.id:target.side!==caster.side)||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,spellReachFt(state,caster,target,spell,profile.rangeFt),g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if((caster.side!=='pc'&&!plan.publishedStatistic)||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area||profile.spellEffectCounteract?false:profile.row.target==='enemy'?((target.side==='enemy')===(caster.side==='enemy'))||caster.id===target.id:profile.row.target==='creature'?caster.id===target.id:target.side!==caster.side)||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellReach(spell,caster,target,spellReachFt(state,caster,target,spell,profile.rangeFt),g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if('livingRecipientOnly' in profile.row&&profile.row.livingRecipientOnly===true&&!isLiving(target))return 'Requires living recipient for the implemented spell profile';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!(spell.damageType==='vitality'?canReceiveVitalDamage('vitality',target):receivesVoidHealing(target)))return 'Requires undead or void-healing recipient';
  if(profile.row.targetText==='1 creature with a land Speed greater than yours'&&movementAllowanceFt(target,state,'stride',undefined,5,g.nowSeconds)<=movementAllowanceFt(caster,state,'stride',undefined,5,g.nowSeconds))return 'Requires a target faster than the caster';
@@ -193,7 +198,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(saveType&&!g.outcomeWindows&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true,spell:true}))return 'Save response needs reaction windows';
 }
 /** The compiled ActionResolver owns payment and publication. */
-export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0,chosen:{bonusType?:string;aim?:{x:number;y:number};grantedMove?:GrantedMove}={}){
+export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0,chosen:{bonusType?:string;aim?:{x:number;y:number};grantedMove?:GrantedMove;illusion?:IllusionChoice;warpFrom?:WarpPoint;tether?:boolean;sendItem?:string}={}){
  const {row,rank,steps}=profile,spell=plan.spell;
  const statistic=spell.itemActivation?undefined:ownedSpellStatistic(owner,plan);
  const castDC=spell.itemActivation?itemSpellDC(spell,owner,row.target==='enemy'||!!profile.area&&!profile.vitality):statistic?.spellDC!==undefined?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
@@ -204,6 +209,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const action:PrimitiveActionReview['action']={id:actionId,source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.publication},traits:{spell:traits.map(id=>({id})),action:traits.map(id=>({id}))},target:{kind:profile.areaTerrain||profile.area||profile.emanation?'area':'creature',min:profile.minTargets,max:profile.maxTargets,...(profile.multiArea?{groups:profile.multiArea.keys.map(key=>({key,min:0,max:128})),groupOverlap:profile.multiArea.overlap}:{})},costs:[{id:actionId+':actions',resource:'actions',amount:profile.cost}]};
  const lookup=(id:string)=>rules.action(id);
  const eligible=(state:readonly Combatant[],originId:string,targetId:string)=>{
+  state=warpedState(state,owner.id,chosen.warpFrom,g.tileMap);
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   return !!origin&&!!target&&!primitiveSpellIssue(state,origin,target,spell,plan,profile,g,deliveryId);
  };
@@ -212,7 +218,10 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
   const against=defense&&maneuverDefenseDC(target,defense==='trip'||defense==='disarm'?'reflex':'fortitude',defense);
-  const ac=against!==undefined?{ac:against,circumstanceBonus:0}:spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock,rangeMode==='ranged',armedDefenseModifiers(target,'targeted-spell'),offGuard);
+  const ac=against!==undefined?{ac:against,circumstanceBonus:0}:
+   // Cover is measured from a warped square; flanking still needs the caster beside the target.
+   chosen.warpFrom?spellAttackAC(target,warpedCaster(origin,chosen.warpFrom,g.tileMap),[...warpedState(state,origin.id,chosen.warpFrom,g.tileMap)],g.tileMap,spell,effectClock,true,armedDefenseModifiers(target,'targeted-spell'),offGuard||rangeMode==='melee'&&isOffGuardAgainst(target,origin,[...state],true).offGuard):
+   spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock,rangeMode==='ranged',armedDefenseModifiers(target,'targeted-spell'),offGuard);
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,...(sc.ability?{attribute:sc.ability}:{}),ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock,extra:[...elementalResonanceModifiers(origin,state,traits,g.tileMap),...blessAttackModifiers(state,origin,g.tileMap)]}};
  },g);
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
@@ -248,7 +257,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':living,...(profile.row.areaBreathingOnly===true&&recipientBreathing(actor)!==undefined?{'composition:recipient-breathes':recipientBreathing(actor)!}:{}),'composition:recipient-undead':undead,...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side,'composition:recipient-self':recipient===origin}},selectors:[],knownOptions:[],completeTraits:[]};
  });
  const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area,undefined,profile.area?.type==='burst'?chosen.aim:undefined);
- const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible);
+ // Astral Tether: the amp's benefit goes to the tethered creature.
+ const tethered=chosen.tether?tetheredCreature:undefined;
+ const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible,tethered);
  const stabilize=nativePrimitiveStabilize(lookup,eligible);
  const illumination=nativePrimitiveIllumination(lookup,eligible);
  const armedBonus=nativePrimitiveArmedCheckBonus(lookup,eligible);
@@ -311,10 +322,19 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('movement.forced',movement.contract);
  native.register('vitality.temporary-hp',temporaryHp.contract);
  native.register('vitality.stabilize',stabilize.contract);
- const diversion=visualDiversionBinding(2,profile.row.rangeFt);
+ // The transaction that casts it names this casting of the figment, for whoever disbelieves it.
+ const figment=(v:{action:{context:{targetIds:readonly string[];instance?:{rootId:string}}}})=>repeatCastId(spell,v.action.context.instance!.rootId,v.action.context.targetIds[0]);
+ let castId='';
+ const illusion=nativeFlankingIllusion(lookup,g,profile.rangeFt,chosen.illusion,()=>castId),sense=nativeMagicSense(lookup,g,tethered),words=nativeCommunicate(lookup),sending=nativeSendItem(lookup,chosen.sendItem);
+ native.register(FLANKING_ILLUSION_LEAF,{...illusion.contract,handler:{...illusion.contract.handler,begin(state,v,random){castId=figment(v);return illusion.contract.handler.begin(state,v,random);}}});
+ native.register(MAGIC_SENSE_LEAF,sense.contract);
+ native.register(COMMUNICATE_LEAF,words.contract);
+ native.register(SEND_ITEM_LEAF,sending.contract);
+ const diverts=chosen.illusion?.divert!==false;
+ const diversion=visualDiversionBinding(2,profile.row.rangeFt,(id,actor,target,degree)=>degree==='failure'||degree==='criticalFailure'?{id,type:'ancestry.condition',entityId:target.id,source:{id:row.sourceId,kind:'spell',name:row.name},data:{condition:JSON.parse(JSON.stringify(disbeliefMark(actor.id,castId)))}}:undefined);
  native.register('check.skill-diversion',{maxPlanOccurrences:1,bind(op){return 'skillDiversion' in row&&row.skillDiversion===true&&op.scope==='action'&&op.data.mode==='visual'&&op.data.circumstanceBonus===2?{ok:true,data:op.data}:{ok:false,reason:'Requires reviewed illusion diversion'};},handler:{type:'primitive.native-skill-diversion',
-  validate(state,v){const c=v.action.context;return c.instance&&c.targetIds.length===1&&c.targetIds.every(id=>eligible(state,c.actorId,id))&&!diversion.admit(state,c,g)?[]:[{code:'diversion-target',ruleId:v.effect.id,message:'Choose an opponent able to see the illusion'}];},
-  begin(state,v,random){return resolvePaidSkillDefenseChild(state,v.action.context.instance!,diversion,v.action.context.targetIds,g,random,v.occurrenceId+':diversion');}
+  validate(state,v){const c=v.action.context;if(!diverts)return [];if(c.instance&&c.targetIds.some(id=>alreadyDisbelieves(state,id,figment(v))))return [{code:'diversion-disbelieved',ruleId:v.effect.id,message:'That creature disbelieves the figment'}];return c.instance&&c.targetIds.length===1&&c.targetIds.every(id=>eligible(state,c.actorId,id))&&!diversion.admit(state,c,g)?[]:[{code:'diversion-target',ruleId:v.effect.id,message:'Choose an opponent able to see the illusion'}];},
+  begin(state,v,random){if(!diverts)return {status:'continue',changes:[],events:[],trace:[]};castId=figment(v);return resolvePaidSkillDefenseChild(state,v.action.context.instance!,diversion,v.action.context.targetIds,g,random,v.occurrenceId+':diversion');}
  }});
 
  native.register('effect.illumination',illumination.contract);
@@ -370,12 +390,12 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   }
  });
  // A spell whose Sustain repeats the attack stays with its caster, hit or miss.
- const repeatTail:EffectDefinition|undefined='sustainRepeat' in row&&attackProducers.length===1?
-  {id:'sustained-repeat',type:SUSTAINED_REPEAT_CHANGE,scope:'target',data:{},when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:undefined;
+ const repeatTail:EffectDefinition|undefined='sustainRepeat' in row&&(attackProducers.length===1||'skillDiversion' in row)?
+  {id:'sustained-repeat',type:SUSTAINED_REPEAT_CHANGE,scope:'target',data:{},...(attackProducers.length?{when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:{})}:undefined;
  if(repeatTail)native.effects.register({type:repeatTail.type,targetScoped:true,
   validate(_state,v){return v.effect.id===repeatTail.id?[]:[{code:'sustained-repeat-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
   begin(state,v){
-   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&sustainedRepeatChange(caster,v.targetId,row,spell,spell.rank,plan.casterIndex,profile.programChoice,v.occurrenceId,v.action.definition.source);
+   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&!caster.conditions.some(c=>c.carriesFromId===v.targetId&&c.applicationId?.includes(v.action.context.instance!.rootId))&&sustainedRepeatChange(caster,v.targetId,row,spell,spell.rank,plan.casterIndex,profile.programChoice,v.occurrenceId,v.action.definition.source);
    return {status:'continue',changes:change?[change]:[],events:[],trace:[]};
   }
  });
@@ -409,6 +429,10 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case NATIVE_AFFLICTION_CHANGE:return affliction.mutate(state,change);
    case NATIVE_IMPALEMENT_CHANGE:return impalement.mutate(state,change);
    case FORBIDDEN_LOCK_CHANGE:return forbidden.mutate(state,change);
+   case FLANKING_ILLUSION_CHANGE:return illusion.mutate(state,change);
+   case MAGIC_SENSE_CHANGE:return sense.mutate(state,change);
+   case COMMUNICATE_CHANGE:return words.mutate(state,change);
+   case SEND_ITEM_CHANGE:return sending.mutate(state,change);
    case GRANTED_MOVE_CHANGE:return grantedMove.mutate(state,change);
    case NATIVE_MANEUVER_CHANGE:return spellManeuver.mutate(state,change);
    case NATIVE_LODGED_PROJECTILE_CHANGE:return lodgedProjectile.mutate(state,change);

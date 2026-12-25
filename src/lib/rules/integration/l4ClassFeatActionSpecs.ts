@@ -58,6 +58,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // Core L1-L4
   { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'self', traits: ['arcane', 'manipulate', 'wizard'] },
   { id: 'feats:3CPKbiweBRzXAJA9:sustain', feat: 'feats:3CPKbiweBRzXAJA9', name: 'Sustain Spell Protection Array', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:sM3nmDi3PHWI64SH', name: 'Astral Tether', target: 'creature', ally: true, traits: ['occult', 'psychic'] },
   { id: 'feats:N8mhYbr5xBI8jydb', name: 'Violent Unleash', target: 'self', traits: ['mindshift', 'occult', 'psychic'] },
   { id: 'feats:ZHPSASbvbbshq1zG', name: 'Leading Dance', target: 'creature', traits: ['bravado', 'move', 'swashbuckler'] },
   { id: 'feats:nCmsylaV144Pr4TZ', name: 'Bestial Snarling', target: 'self', traits: ['auditory', 'bard', 'emotion', 'fear', 'mental'] },
