@@ -2,7 +2,9 @@ import {isDirgeHarm} from '../spellcasting/necromancerAcquisition';
 import {lowerCommandOrder} from '../effects/commandedTurn';
 import {lowerChosenDirection} from '../../compendium/primitiveDirectionChoice';
 import {hasPrimitiveOwnedConditionTiming} from '../../compendium/primitiveConditionTiming';
-import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import type {CombatEncounterData,Combatant,SpellEntry} from '../../../types/pf2e';
+import {dealtDamageThisTurn} from '../combat/dealtDamage';
+import {castsDivineSpells} from '../spellcasting/castTradition';
 import {selectPrimitiveSpellProgram,primitiveRankTargetMaximum} from '../core/primitiveSpellProgramChoice.mjs';
 import {isJson,isRecord,equalJson} from '../core/predicates';
 import {inscriptionOf,withInscriptionRider} from '../effects/inscribedItems';
@@ -33,7 +35,18 @@ const fortuneRow=(row:{profiles:unknown},name:string)=>Object.values(row.profile
  * duration; a program with an effect that states none is not run. */
 const withDuration=(steps:unknown,seconds:number):unknown=>Array.isArray(steps)&&steps.every(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.duration))&&seconds%60===0?
  steps.map(s=>({...s,input:{...s.input,duration:{value:seconds/60,unit:'minute'}}})):undefined;
-export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,programChoice?:string):ReturnType<typeof publishedSpellRow>{
+/** Whom the cast is aimed at and where, for a program the game picks by what they are. */
+export interface CastAbout {readonly target?:Combatant;readonly encounter?:Pick<CombatEncounterData,'enemies'>}
+/** Which of its two programs a cast uses, when nobody chooses. */
+function decidedChoice(row:Record<string,unknown>|undefined,caster:Combatant,{target,encounter}:CastAbout):string|undefined{
+ const choice=row?.castChoice;
+ if(!isRecord(choice)||!choice.decidedBy||!Array.isArray(choice.alternatives))return;
+ const met=choice.decidedBy==='dealt-damage'?dealtDamageThisTurn(caster):!!target&&castsDivineSpells(target,encounter);
+ return (choice.alternatives[met?1:0] as {key:string}).key;
+}
+export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,programChoice?:string,about:CastAbout={}):ReturnType<typeof publishedSpellRow>{
+ const decided=decidedChoice(rows.find(r=>r.sourceId===spell.publishedSpellSourceId) as Record<string,unknown>|undefined,caster,about);
+ if(decided){if(programChoice!==undefined)return;programChoice=decided;}
  const {energyShift:to,shiftedFrom:from}=spell;
  if(!to&&!from)return publishedSpellRow(spell,caster,cost,programChoice);
  // The published program, dealing the energy its psychic gave it.
@@ -120,7 +133,7 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  // A devotion touch row is the reviewed execution; the generic conversion's manual flag does not apply.
  }else if(spell.manualOnly&&!touch||spell.saveOutcomes)return;
  const linkedRecipient='linkedRecipient' in row&&row.linkedRecipient==='eidolon'?'eidolon' as const:undefined;
- const nativeOnly=!!psiForm||!!activation||row.linkedCondition===true||'skillDiversion' in row&&row.skillDiversion===true||'directCondition' in row&&row.directCondition===true||'spellEffectCounteract' in row&&row.spellEffectCounteract===true||touch||!!multiArea||innate||('selfHealing' in row&&row.selfHealing===true)||'legacy' in row&&row.legacy===true||row.areaUndeadOnly===true||row.areaLivingOnly===true||row.areaBreathingOnly===true||row.areaTraitPersistent===true||row.allDegreeImmunity===true||hasPrimitiveOwnedConditionTiming(steps)||areaTerrain||row.areaConditionOnly===true||row.areaRecipients==='enemies'||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||!!spellManeuverOf(steps)||isForbiddenThought(row.sourceId)||hasPrimitiveForcedMovement(steps)||hasKindOnlyDamage(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||saveProgram&&hasPrimitiveTimedPenalty(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
+ const nativeOnly=!!psiForm||!!row.castChoice?.decidedBy||!!activation||row.linkedCondition===true||'skillDiversion' in row&&row.skillDiversion===true||'directCondition' in row&&row.directCondition===true||'spellEffectCounteract' in row&&row.spellEffectCounteract===true||touch||!!multiArea||innate||('selfHealing' in row&&row.selfHealing===true)||'legacy' in row&&row.legacy===true||row.areaUndeadOnly===true||row.areaLivingOnly===true||row.areaBreathingOnly===true||row.areaTraitPersistent===true||row.allDegreeImmunity===true||hasPrimitiveOwnedConditionTiming(steps)||areaTerrain||row.areaConditionOnly===true||row.areaRecipients==='enemies'||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||!!spellManeuverOf(steps)||isForbiddenThought(row.sourceId)||hasPrimitiveForcedMovement(steps)||hasKindOnlyDamage(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||saveProgram&&hasPrimitiveTimedPenalty(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void',castigation:undefined as 'holy'|'unholy'|undefined,touch}:undefined;
  const emanation=!!vitality&&cost===3;

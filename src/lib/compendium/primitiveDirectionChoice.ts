@@ -33,12 +33,15 @@ export function lowerChosenDirection(steps:unknown,key:string|undefined):unknown
   if(!isRecord(step))return [step];
   if(step.primitive==='movement.forced'&&isRecord(step.input)&&step.input.direction==='chosen'){
    if(choice.none)return [];
-   const feet=typeof step.input.feet==='number'&&choice.capFt!==undefined?Math.min(step.input.feet,choice.capFt):step.input.feet;
-   return [{...step,input:{recipient:step.input.recipient,direction:'away',feet,...(choice.vector?{vector:[...choice.vector]}:{})}}];
+   const upTo=(feet:unknown)=>typeof feet==='number'&&choice.capFt!==undefined?Math.min(feet,choice.capFt):feet;
+   const feet=upTo(step.input.feet),waterFeet=upTo(step.input.waterFeet);
+   return [{...step,input:{recipient:step.input.recipient,direction:'away',feet,...(choice.vector?{vector:[...choice.vector]}:{}),...(waterFeet===undefined||waterFeet===feet?{}:{waterFeet})}}];
   }
   if(step.primitive==='composition.branch'&&isRecord(step.input)){
-   const input=step.input;
-   return [{...step,input:{...input,...(Array.isArray(input.then)?{then:lower(input.then)}:{}),...(isRecord(input.branches)?{branches:Object.fromEntries(Object.entries(input.branches).map(([d,b])=>[d,Array.isArray(b)?lower(b):b]))}:{})}}];
+   const input=step.input,then=Array.isArray(input.then)?lower(input.then):undefined;
+   // A result that only moves its creature has nothing left for "no push".
+   if(then&&!then.length)return [];
+   return [{...step,input:{...input,...(then?{then}:{}),...(isRecord(input.branches)?{branches:Object.fromEntries(Object.entries(input.branches).map(([d,b])=>[d,Array.isArray(b)?lower(b):b]))}:{})}}];
   }
   return [step];
  });

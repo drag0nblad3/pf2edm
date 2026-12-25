@@ -50,6 +50,7 @@ export function ownedPreparedCasts(actor:Combatant,g:StrikeGeometry){
  const adjustment=projection.template==='weak'?-2:projection.template==='elite'?2:0,all=creatureCastings(root.id);
  return creatureSpells(root.id,actor.level).flatMap(({fact:f,spell,selfOnly})=>{
   const owned=actor.abilities?.filter(a=>a.name===f.name)??[],alike=all.filter(o=>o.name===f.name&&o.kind===f.kind);
+  if(f.tradition==='divine'&&actor.conditions.some(c=>c.name==='No Divine Spells'))return [];
   // A save spell the creature already uses as an ability of its own is not offered twice.
   if(!owned.length||!projection.effective.abilities.some(a=>a.name===f.name)||f.kind==='innate'&&!spell.isCantrip&&!owned.some(a=>a.type==='manual')||isDniMonsterAbility(root.id,owned[0]))return [];
   // Use the published entry's printed DC/attack and actual casting attribute.

@@ -14,7 +14,7 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
-import {checkEach,degreeOf,drawnAlong,isKind,penaltiesOf,published,tallOf} from './fuzz-spell-saves';
+import {checkEach,spanForCaster,spanOf,degreeOf,drawnAlong,isKind,penaltiesOf,published,tallOf} from './fuzz-spell-saves';
 
 const words=(html:string)=>html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
 /** "When you Cast the Spell and the first time you Sustain it each turn (on subsequent rounds), each creature in the area…" */
@@ -72,7 +72,7 @@ function checkRepeated(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tri
      if(c.x!==at.get(c.id)||c.y!==20)throw Error(when+': '+labels[degree]+' left '+c.id+' at '+c.x+','+c.y+', published '+at.get(c.id));
      const met=asked&&inside({x:from.get(c.id)!}),lost=met?costs(c):0;
      if(health-c.currentHp!==lost)throw Error(when+': '+labels[degree]+' cost '+c.id+' '+(health-c.currentHp)+' HP, published '+lost);
-     const has=c.conditions.map(x=>x.name+(x.value??'')+'/'+x.durationRounds+(x.escapeBound?' or an Escape at '+x.spellDC:'')).sort(),want=met?Object.entries(outcome.conditions).map(([n,v])=>n+v+(outcome.held?.includes(n)?' or an Escape at '+dc:'')).sort():[];
+     const has=c.conditions.map(x=>x.name+(x.value??'')+'/'+spanOf(c,x,meId)+(x.escapeBound?' or an Escape at '+x.spellDC:'')).sort(),want=met?Object.entries(outcome.conditions).map(([n,v])=>n+(c.id===meId?spanForCaster(v):v)+(outcome.held?.includes(n)?' or an Escape at '+dc:'')).sort():[];
      if(show(has)!==show(want))throw Error(when+': '+labels[degree]+' gave '+c.id+' '+show(has)+', published '+show(want));
      // Two weaknesses of one type are the greater of them, so a second like the first adds nothing.
      const held=[...new Set(penaltiesOf(c,meId))],due=met?outcome.penalties:[];

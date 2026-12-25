@@ -40,7 +40,7 @@ export interface SpellSaveOutcomeCondition {
   expiresAt?: 'start' | 'end';
 }
 /** Fixed radial displacement; arbitrary destination choice is a separate activity. */
-export interface SpellForcedMovement { direction:'away'|'toward'; feet:number; /** A caster-chosen grid direction (away only). */ vector?:readonly [number,number]; /** Toward the center of the area instead of the caster. */ center?:true }
+export interface SpellForcedMovement { direction:'away'|'toward'; feet:number; /** A caster-chosen grid direction (away only). */ vector?:readonly [number,number]; /** Toward the center of the area instead of the caster. */ center?:true; /** Up to this far instead while it is moved through water. */ waterFeet?:number }
 export interface SpellSaveOutcome {
   damageMultiplier: 0 | 0.5 | 1 | 2;
   conditions: SpellSaveOutcomeCondition[];
@@ -110,7 +110,7 @@ export interface SpellEntry {
   /** Fixed-rank spell produced by a reviewed item activation (not Cast a Spell). */
   itemActivation?: {equipmentId:string;useId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'|'ally'|'enemy'|'area'|'utility';mode?:'innate-cantrip'|'spellheart';seconds?:number};
   /** Repeats a sustained spell already cast, for the Sustain action alone. */
-  sustainedRepeat?: {applicationId:string;/** Absent when each Sustain may choose anew. */choice?:string};
+  sustainedRepeat?: {applicationId:string;/** Absent when each Sustain may choose anew. */choice?:string;/** The traits of repeating it, when that is an action of its own and not Sustain. */ownTraits?:readonly string[]};
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
   compiledEffect?: CompiledEffectDefinition;
   id: string;

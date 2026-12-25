@@ -551,6 +551,10 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
    reword('the choices',/<li>\s*<strong>\w+<\/strong>.*?<\/li>/s,'');
    for(const id of Object.keys(base.overlays))caught('damage of a choice',s=>{const p=Object.values(s.overlays[id].system.damage)[0] as {formula:string};p.formula=p.formula.replace(/^\d+/,(n:string)=>String(Number(n)+1));});
   }
+  if(/as determined by the GM|if it can cast divine spells|increase the damage dice from this spell/.test(text))for(const [id,own] of Object.entries(base.overlays as Record<string,{system:SourceDoc['system']}>))for(const part of Object.keys(own.system.damage??{}))
+   caught('damage of a case',s=>{const p=s.overlays[id].system.damage[part];p.formula=p.formula.replace(/d\d+/,'d20');});
+  reword('no more divine spells',/, and can't cast divine spells for 1 round/,'');
+  reword('who is stupefied',/if the target can cast divine spells, /,'');
   reword('persistent rise',/(persistent fire damage a creature takes on a critical failure increases by) 1d4/,'$1 2d4');
   if(base.heightening?.area)caught('wider area',s=>{s.heightening.area+=5;});
   // Each count of actions has numbers of its own, and the text has to agree with them.

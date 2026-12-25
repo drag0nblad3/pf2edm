@@ -1,3 +1,4 @@
+import {noteDealtDamage} from '../combat/dealtDamage';
 import {isDismissing} from '../combat/eidolonTether';
 import {markSplit} from './creatureSplit';
 import {answerWeakness} from './weaknessAnswer';
@@ -409,6 +410,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
  if(source&&extra?.strikeWeaponId&&extra.strike===true)updatedList=updatedList.map(c=>c.id===source.id?consumeAttackRetaliation(c,extra.strikeWeaponId!,targetId):c);
  if(dmg>0&&source&&(extra?.strike===true||extra?.physicalAttack===true))updatedList=updatedList.map(c=>c.id===targetId?recordAttackRetaliation(c,source.id,turnOwnerId):c);
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?recordEncounterDamageSource({...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]},source.id,dmg):c);
+ if(dmg>0&&source&&(extra?.strike===true||extra?.spell===true))updatedList=noteDealtDamage(updatedList,source.id,target,turnOwnerId);
  let persistentRecovery:DamageTransition['persistentRecovery'];
  if(extra?.persistentRecovery?.length){
    // Only the settled, source-matched tick can end a condition. A higher

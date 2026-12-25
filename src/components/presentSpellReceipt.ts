@@ -49,7 +49,7 @@ function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor
             if(immune)spawnImmunityOverlay(target);
             if(degree)spawnSaveOverlay(target,degree);
             for(const condition of names)spawnFloat(target.x,target.y,condition,'condition');
-            summaries.push(target.name+': '+(immune?'immune':heal?'restored '+Number(heal.data.restored)+' HP':degree?degreeLabel(degree)+(damage?' · '+Number(damage.data.amount)+' damage':''):damage?Number(damage.data.amount)+' '+String(damage.data.damageType)+' damage':'no effect')+(names.length?' · '+names.join(', '):'')+(moved?' · moved '+moved+' ft':''));
+            summaries.push(target.name+': '+(immune?'immune':heal?'restored '+Number(heal.data.restored)+' HP':degree?degreeLabel(degree)+(damage?' · '+Number(damage.data.amount)+' damage':''):damage?Number(damage.data.amount)+' '+String(damage.data.damageType)+' damage':names.length?'':'no effect')+(names.length?(immune||heal||degree||damage?' · ':'')+names.join(', '):'')+(moved?' · moved '+moved+' ft':''));
           }
           const detail=summaries.join('; ');
           pushLog({actorName:actor.name,side:actor.side,action:name,detail});

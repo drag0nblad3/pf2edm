@@ -247,6 +247,10 @@ import {primitiveEmanationTargets} from '../src/lib/rules/integration/primitiveS
 import './rules-atomic-strike.primitive-spell-advanced.cases';
 import './rules-atomic-strike.primitive-spell-linked-lifetimes.cases';
 
+import './rules-atomic-strike.tidal-surge.cases';
+import './rules-atomic-strike.decided-spells.cases';
+import './rules-atomic-strike.quickening-spell.cases';
+import './rules-atomic-strike.repeated-attacks.cases';
 import './rules-atomic-strike.primitive-spell-vitality.cases';
 import './rules-atomic-strike.vitality-riders.cases';
 

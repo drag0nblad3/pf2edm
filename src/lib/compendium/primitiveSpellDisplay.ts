@@ -76,7 +76,7 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  const row=atCost(programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src),hit.a);
  const profile=row&&(row.profiles as Record<string,unknown>)[String(rank)];
  const steps=shownProgram(profile);
- if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)&&!spellManeuverOf(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||(hit.tg??'')!==row.targetText||hit.rm!==('legacy' in row&&row.legacy===true?0:1))return spell;
+ if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)&&!spellManeuverOf(steps)||hit.a!==String(row.cost)||(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||(hit.tg??'')!==row.targetText||hit.rm!==('legacy' in row&&row.legacy===true?0:1))return spell;
  const max=primitiveTargetMaximum(row,rank),several=row.exactTargets;
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:several||max>1?'multiEnemy':'singleEnemy',...(several?{targetCount:{min:several,max:several}}:max>1?{targetCount:{min:1,max}}:{}),rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
@@ -105,7 +105,7 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
  return actionTargetsRow(spell)&&typeof spell.actions==='number'&&[1,2,3].includes(spell.actions)?spell.actions:undefined;
 }
 function choiceRow(spell:ChoiceSpell){
- return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&(!spell.isCantrip||(r.target==='enemy'||!!r.multiArea)&&r.cantrip));
+ return programs.records.find(r=>r.castChoice&&!r.castChoice.decidedBy&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&(!spell.isCantrip||(r.target==='enemy'||!!r.multiArea)&&r.cantrip));
 }
 /** The program shown for a spell cast with a choice: the first, as its choices reach and save alike. */
 const shownProgram=(profile:unknown):unknown=>isRecord(profile)&&isRecord(profile.alternatives)?Object.values(profile.alternatives)[0]:profile;
@@ -146,7 +146,8 @@ export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:
  return spell.sustainedRepeat?.choice!==undefined?choices?.filter(c=>c.key===spell.sustainedRepeat!.choice):choices;
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
- const row=choiceRow(spell);return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;
+ const row=choiceRow(spell)??programs.records.find(r=>r.directCondition&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom');
+ return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;
 }
 /** One casting that makes a separate spell attack against each of a few creatures. */
 export function reviewedPrimitiveAttackMaximum(spell:ChoiceSpell):number|undefined{
@@ -193,7 +194,10 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  if(counteract&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!hit.sv&&!hit.atk&&hit.a===String(counteract.cost)&&hit.rng===counteract.rangeFt+' feet'&&hit.tg===counteract.targetText&&(counteract.traditions as readonly string[]).includes(spell.tradition))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:counteract.rangeFt,description:spell.description+'\nOrdinary creature spell effects with recorded original rank and DC only. Player casting controls still select an enemy and default to the highest-rank effect; unattended magic items and multi-component applications remain unavailable.'};
  const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
- if(direct&&'directCondition' in direct&&direct.directCondition===true&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===direct.rangeText&&hit.tg===direct.targetText&&('linkedRecipient' in direct||(direct.traditions as readonly string[]).includes(spell.tradition))&&Array.isArray(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,conditionApplied:undefined};
+ if(direct&&'directCondition' in direct&&direct.directCondition===true&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===(direct.rangeText??direct.rangeFt+' feet')&&hit.tg===direct.targetText&&('linkedRecipient' in direct||(direct.traditions as readonly string[]).includes(spell.tradition))&&Array.isArray(directSteps)){
+  const max=primitiveRankTargetMaximum(direct,rank)??1;
+  return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,conditionApplied:undefined,...(max>1?{targetCount:{min:1,max}}:{})};
+ }
 
  // Instantaneous ally healing is projected from the exact reviewed program;
  // manual secondary clauses must remain visible and must not imply completion.
@@ -324,6 +328,8 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const conditionResults=new Map<string,GrantedCondition>();
   for(const leaf of input.then){
    const move=projectedMovement(leaf);if(move){outcome.forcedMovement=move;continue;}
+   // Which way it goes is chosen with the cast.
+   if(row.directionChoice&&isRecord(leaf)&&leaf.primitive==='movement.forced')continue;
    // Native-only properties are not flattened into a legacy condition table.
    if(row.sourceId==='spells:PVXqMko4yGgw90uo'&&isRecord(leaf)&&leaf.primitive==='effect.timed-property'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.property==='reactions-prohibited'&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&leaf.input.duration.value===10)continue;
    // A weakness beside basic damage still has its own entry in the older display owner.

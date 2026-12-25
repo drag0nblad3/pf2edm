@@ -1,3 +1,4 @@
+import {repeatReady} from './repeatedCast';
 import type {PsychicPsycheState} from '../integration/psychicPsyche';
 import {arcaneSensePool,arcaneSenseSpell} from './arcaneSense';
 import {dragonArcanaAccess} from './dragonArcana';
@@ -104,15 +105,15 @@ export function focusPointsAvailableForSpell(pc:CasterLike,spell:SpellEntry):num
  if(!Number.isSafeInteger(total)||total<0)return 0;
  return Math.max(0,total-(pc.daily?.graveFocusRestricted&&!(pc.className==='Necromancer'&&isGraveSpell(spell)&&pc.focusSpells?.some(s=>s.isFocus&&!s.isCantrip&&s.publishedSpellSourceId===spell.publishedSpellSourceId))?1:0)-(restrictedFocusExcluded(pc.daily,spell)?1:0));
 }
-/** One for each sustained spell whose attack the caster can repeat. */
+/** One for each lasting spell whose attack the caster can repeat. */
 function sustainedRepeatOptions(pc:CasterLike,offered:readonly CastOption[]):CastOption[]{
  return (pc.conditions??[]).flatMap(c=>{
   const r=c.repeatCast,sc=r&&pc.spellcasters?.[r.casterIndex];
-  if(!r||!sc||!c.applicationId||r.targetId!==undefined&&c.sustainClock?.remainingEnds!==1)return [];
+  if(!r||!sc||!c.applicationId||!repeatReady(c))return [];
   // A psychic's amp is no published spell of its own: read it as the psychic casts it.
   const spell=offered.find(o=>o.psiAmp&&o.spell.publishedSpellSourceId===r.sourceId)?.spell??resolveSpellEntry(c.name,r.rank,r.tradition,pc.level);
   if(spell.publishedSpellSourceId!==r.sourceId)return [];
-  return [{key:'repeat:'+c.applicationId,kind:'repeat' as const,casterIndex:r.casterIndex,spell:{...spell,id:spell.id+'-repeat',actions:1 as const,sustainedRepeat:{applicationId:c.applicationId,...(r.targetId===undefined?{choice:r.choice}:{})}},ranks:[],defaultRank:r.rank,remaining:Infinity,usable:true}];
+  return [{key:'repeat:'+c.applicationId,kind:'repeat' as const,casterIndex:r.casterIndex,spell:{...spell,id:spell.id+'-repeat',actions:1 as const,sustainedRepeat:{applicationId:c.applicationId,...(r.targetId===undefined&&r.choice!==undefined?{choice:r.choice}:{}),...(r.casts?{ownTraits:r.casts.traits}:{})}},ranks:[],defaultRank:r.rank,remaining:Infinity,usable:true}];
  });
 }
 /** Shared identity of the existing caster-local daily expenditure counter. */

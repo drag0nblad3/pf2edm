@@ -18,7 +18,7 @@ import {person,type ReactionResult} from './fuzz-reaction-entries';
 import {checkHoldingAreaEntry,holdsInArea} from './fuzz-holding-areas';
 import {checkMovedAreaEntry,movesArea} from './fuzz-moved-areas';
 import {checkRepeatedAreaEntry,repeatsArea} from './fuzz-repeated-areas';
-import {degreeOf,penaltiesOf,published,type PublishedRank} from './fuzz-spell-saves';
+import {degreeOf,penaltiesOf,published,type PublishedRank,spanForCaster,spanOf} from './fuzz-spell-saves';
 
 type Moment='enter'|'start'|'end';
 interface Timing {on:Moment[];initial:boolean;once?:'turn'|'round'|'entry';enemies:boolean;apart:boolean;difficult:boolean;hides:boolean;/** Who shrugs it off, by a damage type. */spares?:string;rounds:number;sustained:boolean;brief:boolean}
@@ -116,7 +116,7 @@ function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
     for(const c of now){
      const met=expected.filter(id=>id===c.id).length;
      if(health-c.currentHp!==met*(lingers??dealt))throw Error(text+': '+labels[degree]+' cost '+c.id+' '+(health-c.currentHp)+' HP, published '+met*(lingers??dealt));
-     const has=Object.fromEntries(c.conditions.map(x=>[x.name,(x.value??'')+(when.brief?'':'/'+(x.durationRounds??''))])),want=met&&!lingers?Object.fromEntries(Object.entries(outcome.conditions).map(([n,v])=>[n,when.brief?v.split('/')[0]:v])):{};
+     const has=Object.fromEntries(c.conditions.map(x=>[x.name,(x.value??'')+(when.brief?'':'/'+(spanOf(c,x,meId)??''))])),want=met&&!lingers?Object.fromEntries(Object.entries(outcome.conditions).map(([n,v])=>[n,when.brief?v.split('/')[0]:c.id===meId?spanForCaster(v):v])):{};
      if(show(has)!==show(want))throw Error(text+': '+labels[degree]+' gave '+c.id+' '+show(has)+', published '+show(want));
      const slowed=ENTANGLES.exec(doc.system.description.value);
      for(const x of slowed?c.conditions:[])if(x.spellDC!==dc||!x.escapeBound||(x.name==='Immobilized'?undefined:-Number(slowed![1]))!==x.conditionSpeedPenaltyFt)throw Error(text+': '+x.name+' is not what an Escape against '+dc+' ends');else if((x.name!=='Immobilized')!==!!x.endsOutsideArea)throw Error(text+': '+x.name+' does not end as published');
