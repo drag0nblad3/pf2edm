@@ -19,6 +19,8 @@ export interface StrikeSeries {
 /** A Stride that ends in one of the creature's own melee Strikes. */
 export interface StrideStrike {
  sourceId:string;name:string;weapon:string;
+ /** The text leaves the Strike open; this is its strongest. */
+ any?:true;
  /** Circumstance bonus to that Strike's damage. */
  damageBonus?:number;
  /** A hit pushes the target straight away, without a check. */
@@ -41,7 +43,7 @@ export interface Guard {sourceId:string;name:string;ac:number;reflex?:true;/** I
 /** Extra damage on every Strike from a holy spell until the end of its next turn. */
 export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string;/** What the Strikes gain with it. */traits:readonly string[]}
 /** A save against damage for whoever lands a critical hit with a short weapon. */
-export interface CriticalRecoil {sourceId:string;name:string;trigger:readonly string[];save:'fortitude'|'reflex'|'will';dc:number;formula:string;type:string;/** On a critical failure. */persistent?:{formula:string;type:string}}
+export interface CriticalRecoil {sourceId:string;name:string;/** After any such damage by an adjacent attacker, without a reaction. */always?:true;trigger:readonly string[];save:'fortitude'|'reflex'|'will';dc:number;formula:string;type:string;/** On a critical failure. */persistent?:{formula:string;type:string}}
 /** Cover for an ally in its reach against one attack; more when it already stood in the way. */
 export interface Interpose {sourceId:string;name:string;ac:number;greaterAc:number}
 /** On its guild's business, a bonus to weapon attacks and their damage. */

@@ -343,8 +343,12 @@ export const publishedStrideStrike=(d:SourceDoc)=>{const s=textOf(d);return {str
 export function checkStrideStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedStrideStrike(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],published=lookupCreature(root),gap=placementGap(root);
  if(!published||gap)return {...none(),gaps:[gap??'creature is not in the runtime bestiary']};
- const {brute,geometry,foe}=board(root),rows=published.strikes.filter(s=>!s.isRanged&&s.name.toLowerCase().replace(/s$/,'')===expect.strike?.replace(/s$/,'')),weapon=brute.weapons.find(w=>w.id===rows[0]?.id);
+ const mean=(f:string)=>[...f.replace(/\s/g,'').matchAll(/([+-]?)(\d+)(?:d(\d+))?/g)].reduce((n,[,sign,a,b])=>n+(sign==='-'?-1:1)*Number(a)*(b?(Number(b)+1)/2:1),0);
+ // An open "makes a Strike" is its strongest one in melee.
+ const strength=(s:typeof published.strikes[number])=>(s.damageComponents??[]).reduce((n,c)=>n+mean(c.formula),0),open=expect.strike?undefined:published.strikes.filter(s=>!s.isRanged&&!s.traits.some(t=>/^(thrown|range)/.test(t))).sort((a,b)=>strength(b)-strength(a))[0];
+ const {brute,geometry,foe}=board(root),rows=open?[open]:published.strikes.filter(s=>!s.isRanged&&s.name.toLowerCase().replace(/s$/,'')===expect.strike?.replace(/s$/,'')),weapon=brute.weapons.find(w=>w.id===rows[0]?.id);
  if(rows.length!==1||!weapon)return {...none(),gaps:['a named Strike is not in the stat block']};
+ if(strikeWeaponEffectIssue(brute,weapon))return {...none(),gaps:['a Strike it makes is not native']};
  const failures:string[]=[],seen=new Set<string>(),share=.5;
  let accepted=0;
  for(let trial=0;trial<trials;trial++){
@@ -500,25 +504,25 @@ export function checkDutyEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  return {...none(),trials,accepted,gaps:failures.length||seen.size===3?[]:['not every case was exercised'],failures};
 }
 /** Biomineralize: a basic save for whoever lands a critical hit with a short weapon. */
-export const publishedRecoil=(d:SourceDoc)=>{const s=textOf(d),m=/dealing @Damage\[(\d+)d(\d+)\[(\w+)\]\]/.exec(s),c=/@Check\[(\w+)\|dc:(\d+)\|basic/.exec(s),p=/@Damage\[([\dd]+)\[persistent,(\w+)\]\] damage on a critical failure/.exec(s);return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3],save:String(c?.[1]),dc:Number(c?.[2]),bleed:p?p[1]+' '+p[2]:undefined,types:/deals (\w+) or (\w+) damage/.exec(s)?.slice(1)};};
+export const publishedRecoil=(d:SourceDoc)=>{const s=textOf(d),m=/deal(?:ing|s) @Damage\[(\d+)d(\d+)\[(\w+)\]\]/.exec(s),c=/@Check\[(\w+)\|dc:(\d+)\|basic/.exec(s),p=/@Damage\[([\dd]+)\[persistent,(\w+)\]\] damage on a critical failure/.exec(s);return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3],save:String(c?.[1]),dc:Number(c?.[2]),bleed:p?p[1]+' '+p[2]:undefined,types:/deals (\w+) or (\w+) damage/.exec(s)?.slice(1),always:/^Each time an adjacent creature/.test(s)};};
 export function checkRecoilEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48,expect=publishedRecoil(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
  if(gap)return {...none(),gaps:[gap]};
  const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>();
  let accepted=0;
  for(let trial=0;trial<trials;trial++){
-  const way=['answers','answers','answers','reach weapon','long unarmed','bludgeoning','ordinary hit','no reaction'][trial%8],label=entry.sourceId+' #'+trial+' '+way+': ',degree=Math.floor(trial/8)%4;
+  const way=expect.always?['answers','ordinary hit','no reaction','bludgeoning','stands off','kills'][trial%6]:['answers','answers','answers','reach weapon','long unarmed','bludgeoning','ordinary hit','no reaction'][trial%8],label=entry.sourceId+' #'+trial+' '+way+': ',degree=Math.floor(trial/(expect.always?6:8))%4;
   try{
    // Every d20 shows 11 and every other die its middle; the bonuses decide the rest.
-   const share=.5,natural=11,traits=way==='reach weapon'?['reach']:way==='long unarmed'?['unarmed','reach']:trial%2?['unarmed']:[],blade={...brute.weapons.find(w=>!w.isRanged)!,id:'blade',name:'Blade',damageType:way==='bludgeoning'?'bludgeoning':expect.types![trial%2],damageComponents:undefined,attackEffects:[],traits,propertyRunes:[],reachFt:traits.includes('reach')?10:5,attackBonus:brute.ac-natural+(way==='ordinary hit'?2:12)};
-   const save=expect.dc-natural+[-12,-3,3,12][degree],slayer={...foe(0,20),weapons:[blade],actionsRemaining:3,immunities:[],saves:{fortitude:0,reflex:0,will:0,[expect.save]:save}} as unknown as Combatant,dragon={...brute,currentHp:4000,maxHp:4000,reactionAvailable:way!=='no reaction',conditions:[]} as Combatant;
+   const share=.5,natural=11,traits=way==='reach weapon'||way==='stands off'?['reach']:way==='long unarmed'?['unarmed','reach']:trial%2?['unarmed']:[],blade={...brute.weapons.find(w=>!w.isRanged)!,id:'blade',name:'Blade',damageType:way==='bludgeoning'?'bludgeoning':expect.types![trial%2],damageComponents:undefined,attackEffects:[],traits,propertyRunes:[],reachFt:traits.includes('reach')?10:5,attackBonus:brute.ac-natural+(way==='ordinary hit'?2:12)};
+   const near=foe(0,20),save=expect.dc-natural+[-12,-3,3,12][degree],slayer={...near,...(way==='stands off'?{x:near.x+Math.sign(near.x-brute.x),y:near.y+Math.sign(near.y-brute.y)}:{}),weapons:[blade],actionsRemaining:3,immunities:[],saves:{fortitude:0,reflex:0,will:0,[expect.save]:save}} as unknown as Combatant,dragon={...brute,currentHp:way==='kills'?1:4000,maxHp:4000,reactionAvailable:way!=='no reaction',conditions:[]} as Combatant;
    const run=dispatchCombatAction(initialCombatantSnapshot([dragon,slayer]),strikeRequest('cut-'+trial,slayer.id,dragon.id,'blade'),0,geometry(1,slayer.id),{next:()=>share});
    if(!settled(run))throw Error('the attack did not settle: '+refusal(run));
-   const after=(id:string)=>run.snapshot.state.find(c=>c.id===id)!,lost=5000-after(slayer.id).currentHp,on=way==='answers'||way==='long unarmed',attack=run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
+   const after=(id:string)=>run.snapshot.state.find(c=>c.id===id)!,lost=5000-after(slayer.id).currentHp,on=expect.always?!['bludgeoning','stands off'].includes(way):way==='answers'||way==='long unarmed',attack=run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
    if(attack!==(way==='ordinary hit'?'success':'criticalSuccess'))throw Error('the attack was a '+attack);
    const total=expect.count*(Math.floor(share*expect.sides)+1),want=on?[total*2,total,Math.floor(total/2),0][degree]:0;
    if(lost!==want)throw Error('dealt '+lost+', published '+want);
-   if(after(dragon.id).reactionAvailable!==(way!=='no reaction'&&!on))throw Error(on?'cost no reaction':'spent its reaction');
+   if(way!=='kills'&&after(dragon.id).reactionAvailable!==(way!=='no reaction'&&(expect.always||!on)))throw Error(on?'cost no reaction':'spent its reaction');
    const bleeds=after(slayer.id).conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType).join();
    if(bleeds!==(on&&degree===0?expect.bleed??'':''))throw Error('left '+(bleeds||'no persistent damage'));
    seen.add(way+(on?degree:''));accepted++;

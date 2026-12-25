@@ -158,6 +158,18 @@ export function readAfterHolyCast(text:string,rules:readonly unknown[]):{formula
  const said=/^After the ([\w' -]+) casts a holy spell, (?:their|its) Strikes deal an additional (\d)(d\d+) ([a-z]+) damage and gain the ([a-z]+ and [a-z]+) traits\. These benefits last until the end of the \1['’]s next turn\.$/.exec(text.replace(/\s+/g,' ').trim()),dice=rules.filter(r=>(r as {key?:unknown}).key==='DamageDice') as {diceNumber?:unknown;dieSize?:unknown;damageType?:unknown}[];
  return said&&dice.length===1&&dice[0].diceNumber===Number(said[2])&&dice[0].dieSize===said[3]&&dice[0].damageType===said[4]?{formula:said[2]+said[3],type:said[4],traits:said[5].split(' and ')}:undefined;
 }
+/** "The lion Strides and makes a Strike at the end of that movement": with whichever
+ * of its melee Strikes deals the most damage. `strikes` are its own, by average damage. */
+export function readPounce(text:string,strikes:readonly {name:string;average:number}[]):{weapon:string;any:true;unplayed:string[]}|undefined{
+ const said=/^The [\w ]+ Strides (?:and|and then) makes a (talon )?Strike(?: at the end of that movement)?\. (If (?:the [\w ]+|it) began this action Hidden, (?:it|they) remains? hidden until after (?:this ability['’]s Strike|the ability['’]s Strike|the attack|the Strike)\.)$/.exec(text.replace(/\s+/g,' ').trim());
+ const own=strikes.filter(s=>!said?.[1]||s.name.toLowerCase()===said[1].trim()),best=[...own].sort((a,b)=>b.average-a.average)[0];
+ return said&&best&&strikes.filter(s=>s.name===best.name).length===1?{weapon:best.name,any:true,unplayed:[said[2]]}:undefined;
+}
+/** "Each time an adjacent creature deals slashing or piercing damage to the brimorak, the attacker is sprayed with …" */
+export function readWoundSpray(text:string):{always:true;trigger:string[];save:string;dc:number;formula:string;type:string}|undefined{
+ const said=/^Each time an adjacent creature deals ([a-z]+) or ([a-z]+) damage to the ([\w -]+), the attacker is sprayed with the \3['’]s [\w ]+, which deals @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage \(@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\] save\)\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{always:true,trigger:[said[1],said[2]],save:said[6],dc:Number(said[7]),formula:said[4],type:said[5]}:undefined;
+}
 /** "Strides and then makes a shield bash Strike. If the attack hits, the target is pushed 10 feet." */
 export function readStrideStrike(text:string,strikes:readonly string[],rules:readonly unknown[]=[]):{weapon:string;damageBonus?:number;pushFt?:number}|undefined{
  const said=new RegExp('^(?:'+who+") Strides(?: or Climbs)?(?:,| and|,? and then|, then) makes? an? ([\\w ]+?) Strike(?: with a \\+(\\d) circumstance bonus to damage)?\\.(?: If the (?:attack|[Ss]trike) hits, (?:the target is pushed|(?:the|an?) [\\w' -]+? automatically pushes the target) (\\d+) feet\\.)?$").exec(text.replace(/\s+/g,' ').trim());

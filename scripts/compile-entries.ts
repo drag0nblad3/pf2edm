@@ -33,7 +33,7 @@ import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuver
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
 import {readDeathBlast} from './entry-death-blast';
-import {readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readTrail,readAttachedYoung,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
+import {readPounce,readWoundSpray,readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readTrail,readAttachedYoung,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -373,6 +373,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const scurry=(turnly||oncePer('round'))&&!flurry&&!afterCast?readStrideStrike(text.replace(/^Effect /,''),(root?.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name),published):undefined;
  const series=bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrikeSeries(text,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published):undefined;
  const stride=scurry??(!series&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrideStrike(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name),published):undefined);
+ const average=(i:SourceDoc)=>Object.values((i.system.damageRolls??{}) as Record<string,{damage?:string}>).reduce((n,r)=>{const m=/^(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?$/.exec(r.damage??'');return n+(m?Number(m[1])*(Number(m[2])+1)/2+Number((m[3]??'')+(m[4]??0)):0);},0);
+ const pounce=!stride&&!series&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1&&!rules.length?readPounce(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>({name:i.name,average:average(i)}))):undefined;
+ const spray=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length&&!traitIds.length?readWoundSpray(text):undefined;
  const melee=(root?.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name);
  const focused=!series&&!stride&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readFocusedStrike(text,melee):undefined;
  const long=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1?readLongStrike(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>i.name),published):undefined;
@@ -397,6 +400,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(stride){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/stride-strike',type:'strike.stride-strike',data:{...stride,...(scurry?{cost:1,oncePerTurn:true}:{})}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification,...(/ or Climbs/.test(text)?[notPlayed+'It can Climb instead of Striding.']:[]));
+ }else if(pounce){
+  const {unplayed,...data}=pounce;
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/stride-strike',type:'strike.stride-strike',data:{...data,cost:1}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(spray){
+  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:1,max:1,kind:'triggering-creature'},effects:[{id:d.id+'/recoil',type:'strike.critical-recoil',data:{...spray}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'Damage from a spell or anything else that is not a Strike.');
  }else if(focused){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/focused',type:'strike.focused',data:{...focused}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
