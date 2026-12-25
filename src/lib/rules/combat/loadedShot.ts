@@ -15,7 +15,7 @@ export const POUR_BOMB='activity:pour-bomb' as const;
 
 /** The weapon as it is for the shot a bomb was poured into. */
 export function projectBombMix(actor:Combatant):Combatant{
- return actor.weapons.some(w=>w.bombMix)?{...actor,weapons:actor.weapons.map(w=>w.bombMix?
+ return actor.weapons?.some(w=>w.bombMix)?{...actor,weapons:actor.weapons.map(w=>w.bombMix?
   {...w,damageType:w.bombMix.damageType,traits:w.traits.filter(t=>!/^(?:versatile\b|concussive$)/i.test(t.trim()))}:w)}:actor;
 }
 export const bombMixDamage=(weapon:WeaponAttack)=>weapon.bombMix?[{category:'persistent' as const,damageType:weapon.bombMix.damageType,formula:weapon.bombMix.dice+'d6'}]:[];
