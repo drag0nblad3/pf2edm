@@ -1,3 +1,4 @@
+import {WARP_STEP} from '../combat/warpStep';
 import {tacticalSpellCounteract} from './spellEffectCounteract';
 import {primitiveCastChoices} from '../../compendium/primitiveSpellDisplay';
 import {LIGHT_SOURCE,illuminationGrant} from './illumination';
@@ -83,6 +84,7 @@ function* plannedCasts(snapshot:RuleSnapshot<Combatant[]>,actor:Combatant,id:str
  }
  function* castsAtCost(row:Row,spell:SpellEntry,cost:1|2|3,programChoice:string|undefined):Generator<Omit<PlannedCast,'cost'>>{
   const profile=primitiveSpellRow(spell,actor,cost,programChoice);
+  if(spell.publishedSpellSourceId===WARP_STEP)return;
   if(!profile&&!spell.compiledEffect&&!hasSelfConditionSpellSource(spell)||profile?.linkedRecipient||profile?.secondaryRecipientId||profile?.multiArea)return;
   const selection={actorId:actor.id,optionKey:row.optionKey,rank:row.spell.rank,actionCost:cost,...(programChoice?{programChoice}:{})};
   const target=(ids:string|readonly string[])=>compiledEffectSpellRequest(id,selection,ids);

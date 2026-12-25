@@ -79,8 +79,10 @@ export function severalTargetSpellCases(){
  const reaper=table('Bard',[rip]),torn=cast(reaper,'Rip the Spirit',5,['foe'],2);
  assert.equal(torn.status,'completed',torn.why);
  assert.equal(torn.find(reaper[0].id).actionsRemaining,1);
- // A tradition that lacks the spell, or a rank below its own, has no program to cast.
- assert.equal(resolveSpellEntry('Psychic Outburst',5,'arcane',level).manualOnly,true);
+ // Like any other spell, one that a class grants from another tradition's list plays: The Oscillating Wave
+ // and the Flames mystery both grant Blazing Bolt. A rank below the spell's own has no program to cast.
+ assert.deepEqual((['arcane','occult','divine'] as const).map(t=>{const bolt=resolveSpellEntry('Blazing Bolt',2,t,level);return [bolt.manualOnly,availableCastCosts(bolt,level)];}),Array(3).fill([false,[1,2,3]]));
+ assert.equal(resolveSpellEntry('Psychic Outburst',4,'occult',level).manualOnly,true);
  assert.equal(resolveSpellEntry('Qi Blast',1,'focus',3,true).manualOnly,true);
  assert.deepEqual(probeCasterSpells(reaper[0],undefined,o=>o.spell.name===rip.name).map(p=>p.issues),[[]]);
  // The headless probe casts them the same way.

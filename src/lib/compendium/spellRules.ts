@@ -12,14 +12,15 @@ import { type CompendiumSpell, lookupCompendiumSpell, spellFromCompendium, hasRe
 import { loadResolvedRulesCache } from './resolvedCache';
 import {linkSpellAcquisition} from './spellIdentity';
 
-/** A spell its caster can cast with several counts of actions, each with its own program. */
+/** A spell its caster can cast with several counts of actions, each with its own program.
+ * The caster's tradition need not list it, because classes grant spells from other lists; who may have it is settled when it is acquired. */
 function actionCastSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank:number):SpellEntry|undefined{
   const row=hit&&programs.records.find(r=>r.sourceId===hit.sourceId&&r.actionCasts);
-  if(!hit||!row||isInnate||isFocus!==row.focus||!isFocus&&!row.traditions.includes(tradition)||rank===0!==row.cantrip||!Object.hasOwn(row.profiles,String(effectiveRank)))return;
+  if(!hit||!row||isInnate||isFocus!==row.focus||rank===0!==row.cantrip||!Object.hasOwn(row.profiles,String(effectiveRank)))return;
   const identity={id:`${tradition}-${rank}-${hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_')}`,name:hit.n,rank:isFocus&&rank!==0?effectiveRank:rank,tradition:isFocus?'focus' as const:tradition,isFocus,isCantrip:row.cantrip,isInnate:false};
   const casts=row.actionCasts!.map(cast=>{const at=spellAtCost(hit,cast,effectiveRank);return projectPrimitiveSaveSpell(spellFromCompendium(at,identity,effectiveRank),at,effectiveRank);});
   if(casts.some(c=>c.manualOnly||!c.saveOutcomes&&!c.isSpellAttack))return;
-  const variants=casts.map(({actions,targetType,targetCount,rangeFt,areaRadiusFt,saveType,isSpellAttack,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})=>JSON.parse(JSON.stringify({actions,targetType,targetCount,rangeFt,areaRadiusFt,saveType,...(isSpellAttack?{isSpellAttack}:{}),damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})) as SpellCastVariant);
+  const variants=casts.map(({actions,targetType,targetCount,rangeFt,areaRadiusFt,isSpellAttack,saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})=>JSON.parse(JSON.stringify({actions,targetType,targetCount,rangeFt,areaRadiusFt,...(isSpellAttack?{isSpellAttack}:{}),saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})) as SpellCastVariant);
   return {...casts[0],actions:'variable',traits:hit.t,castVariants:{rank:effectiveRank,variants}};
 }
 /**
@@ -41,7 +42,7 @@ export function resolveSpellEntry(
   const timedRank=rank===0||isFocus?Math.max(1,rank,Math.ceil(casterLevel/2)):rank;
   const timed=compiledTimedSpell(hit,rank,tradition,isFocus,isInnate,timedRank)??basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate,timedRank);
   if(timed)return timed;
-  const shape=compiledFormSpell(hit,rank,tradition,isFocus,isInnate)??compiledAuraSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
+  const shape=compiledFormSpell(hit,rank,tradition,isFocus,isInnate,timedRank)??compiledAuraSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
   if(shape)return shape;
   const counted=actionCastSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
   if(counted)return counted;
@@ -201,6 +202,9 @@ function resolveSpellDisplay(
   }
   if (norm === 'daze') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1, onCriticalFailureOnly: true }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
+  }
+  if (norm === 'warp step') {
+    return { ...base, actions: 2, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Warp Step', value: 5, durationRounds: 1, expiresAt: 'end' }, description: compendiumHit?.d ?? '+5-foot status bonus to Speed until the end of your turn, then Stride twice.' };
   }
   if (norm === 'shield') {
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Magic Shield', value:5*Math.max(1,Math.ceil(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Raises a magical ward (+1 circumstance AC until your next turn); permits Shield Block.' };
@@ -380,12 +384,6 @@ function resolveSpellDisplay(
   }
   if (norm === 'force bolt') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit focus shard dealing force damage.' };
-  }
-  if (norm === 'boost eidolon') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Boosted', durationRounds: 1 }, description: 'Summoner Focus Cantrip: Eidolon’s Strikes gain +2 status bonus damage per weapon die for 1 round.' };
-  }
-  if (norm === 'reinforce eidolon') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Reinforced', value:Math.max(1,Math.floor(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Eidolon gains +1 status bonus to AC and saves and resistance to all damage for 1 round.' };
   }
   if (norm === 'summon animal') {
     return { ...base, actions: 3, targetType: 'utility', rangeFt: 30, summonSubtype: 'animal', description: `3◆ Conjures a Rank ${effRank} Animal Minion onto the Flip-Mat (2 immediate actions; Sustain 1◆ each turn).` };

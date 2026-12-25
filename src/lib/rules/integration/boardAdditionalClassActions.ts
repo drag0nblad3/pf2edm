@@ -22,14 +22,14 @@ type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encoun
 type Choose=(title:string,labels:readonly string[],onPick:(index:number)=>void)=>void;
 /** Actions from the shared class feat table: ask for every open choice (which
  * version, whom, how), then dispatch. One legal answer is not a choice. */
-function handleSharedFeatAction(feat:ImportedFeat,actor:Combatant,{boardStrikeGeometry,selectedTarget,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}:Ports):boolean{
+export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedFeatSourceId'>,actor:Combatant,{boardStrikeGeometry,selectedTarget,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}:Ports):boolean{
     const name=feat.name.trim().toLowerCase();
     const specs=L4_CLASS_FEAT_ACTION_SPECS.filter(s=>!s.triggered&&(feat.publishedFeatSourceId?l4ActionFeatId(s)===feat.publishedFeatSourceId:!s.feat&&s.name.toLowerCase()===name));
     if(!specs.length)return false;
     const geometry=boardStrikeGeometry(),g=geometry.strike;
     const choose:Choose=(title,labels,onPick)=>labels.length===1||!setBoardChoice?onPick(0):setBoardChoice({title,options:labels.map(label=>({label})),onPick});
     const refuse=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:feat.name,detail});
-    const issueFor=(s:L4ActionSpec,targetId?:string)=>l4ActionNeedsSquare(s.id)?undefined:l4ActionIssue(state,actor.id,s.id,targetId,l4ActionModes(state,actor.id,s.id,targetId,g)[0]?.key,g);
+    const issueFor=(s:L4ActionSpec,targetId?:string)=>l4ActionNeedsSquare(s.id)&&s.target==='self'?undefined:l4ActionIssue(state,actor.id,s.id,targetId,l4ActionModes(state,actor.id,s.id,targetId,g)[0]?.key,g);
     const targetsFor=(s:L4ActionSpec)=>s.target==='self'?[]:l4ActionTargets(state,actor.id,s.id,g);
     const cost=(s:L4ActionSpec)=>s.cost??1;
     const open=specs.filter(s=>cost(s)<=actor.actionsRemaining&&(s.target==='self'?!issueFor(s):targetsFor(s).length>0));
@@ -40,8 +40,8 @@ function handleSharedFeatAction(feat:ImportedFeat,actor:Combatant,{boardStrikeGe
     }
     choose(feat.name,open.map(s=>s.name+(cost(s)?' ('+'◆'.repeat(cost(s))+')':' (free)')),v=>{
       const spec=open[v],targets=targetsFor(spec);
-      if(l4ActionNeedsSquare(spec.id)){startAreaAim({kind:'class-feat-burst',actionId:spec.id});return;}
       const send=(target?:Combatant)=>{
+        if(l4ActionNeedsSquare(spec.id)){startAreaAim(target?{kind:'granted-move',actionId:spec.id,targetId:target.id}:{kind:'class-feat-burst',actionId:spec.id});return;}
         const modes=l4ActionModes(state,actor.id,spec.id,target?.id,g);
         const dispatch=(mode?:string)=>{
           const issue=l4ActionIssue(state,actor.id,spec.id,target?.id,mode,g);

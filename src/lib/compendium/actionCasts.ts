@@ -33,6 +33,7 @@ function damageOf(steps:unknown):{f:string;t:string}[]{
 }
 /** The published spell as it reads for one count of actions, at one rank. */
 export function spellAtCost(hit:CompendiumSpell,cast:ActionCast,rank:number):CompendiumSpell{
- const {hi:_h,dm:_d,ar:_a,rng:_r,tg:_t,...spell}=hit,damage=damageOf(cast.profiles[String(rank)]);
- return {...spell,a:String(cast.cost),t:cast.traits,...(cast.area?{ar:{t:cast.area.type,v:cast.area.value}}:{}),...(!cast.area||cast.area.type==='burst'?{rng:cast.rangeFt+' feet'}:{}),...(cast.targetText?{tg:cast.targetText}:{}),...(damage.length?{dm:damage}:{})};
+ const {hi:_h,dm:_d,ar:_a,rng:_r,tg:_t,...spell}=hit,steps=cast.profiles[String(rank)],damage=damageOf(steps);
+ const attack=Array.isArray(steps)&&steps.some(s=>isRecord(s)&&isRecord(s.input)&&s.input.kind==='attack');
+ return {...spell,...(attack?{atk:1}:{}),a:String(cast.cost),t:cast.traits,...(cast.area?{ar:{t:cast.area.type,v:cast.area.value}}:{}),...(!cast.area||cast.area.type==='burst'?{rng:cast.rangeFt+' feet'}:{}),...(cast.targetText?{tg:cast.targetText}:{}),...(damage.length?{dm:damage}:{})};
 }

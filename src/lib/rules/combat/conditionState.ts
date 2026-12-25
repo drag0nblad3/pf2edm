@@ -46,6 +46,8 @@ export function getConditionValue(c: Combatant, name: ConditionName): number {
   return Math.max(name==='Encumbered'&&activeDeadweight(c.conditions)?1:0,...matching.map(cond=>cond.value??1));
 }
 
+/** A creature benefits from only one of the pair: the newer replaces the older. */
+const DISPLACES: Partial<Record<ConditionInstance['name'], ConditionInstance['name']>> = { Boosted: 'Reinforced', Reinforced: 'Boosted' };
 export function addOrUpdateCondition(
   conditions: ConditionInstance[],
   incoming: ConditionInstance,
@@ -76,7 +78,8 @@ export function addOrUpdateCondition(
   // Different sources or recovery DCs occupy independent Sickened slots.
   if(incoming.name==='Sickened'&&existing&&typeof effectiveValue==='number'&&(existing.value??1)>effectiveValue)return conditions;
   if(effectiveValue===0)return conditions;
-  const next = conditions.filter((c) => !sameSlot(c));
+  const displaced = DISPLACES[incoming.name];
+  const next = conditions.filter((c) => !sameSlot(c) && c.name !== displaced);
   if (existing && incoming.refreshValue!=='replace' && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,

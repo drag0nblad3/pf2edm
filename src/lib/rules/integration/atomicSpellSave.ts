@@ -1,3 +1,4 @@
+import {castsThisTurn} from './constructCompanion';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {planHostileSaveActionExpiry,applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
 import {checkCreatureLine as classFeatAuraLine} from '../combat/visibility';
@@ -94,7 +95,7 @@ function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionS
  const castingIssue=spellCastingIssue(caster,spell,g.tileMap);if(castingIssue)return castingIssue;
  try{combatEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(g.reviewedAuras&&state.some(c=>boneArmorTemplate(c)!==undefined)&&(spell.damageType==='bludgeoning'||spell.damageComponents?.some(c=>c.type==='bludgeoning')))return 'Aura-aware nested damage retaliation not migrated';
- if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
+ if(!castsThisTurn(caster,g.turnOwnerId))return 'Linked or off-turn casting not migrated';
  if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell,caster.level))||(area?!['aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType)||!reviewedAtomicDirectSaveSource(spell,caster.level):!['singleEnemy','multiEnemy'].includes(spell.targetType))||(spell.targetType==='multiEnemy'&&(!spell.targetCount||!reviewedAtomicDirectSaveSource(spell,caster.level)))||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
  const name=spell.name.toLowerCase();
  if(['heal','harm','lay on hands','heal animal','shield','guidance','bless','bane','sure strike','true strike','runic weapon','magic weapon','force barrage','magic missile','force bolt','soothe','hydraulic push'].includes(name)||name.includes('eidolon'))return 'Special spell handler not migrated';
@@ -182,7 +183,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...auraSaveModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around)};
+         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...auraSaveModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around,g.tileMap)};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc),channelersStanceDamageBonus(caster,spell,plan,spell.rank)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{

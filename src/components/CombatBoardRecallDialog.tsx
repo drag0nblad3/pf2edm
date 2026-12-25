@@ -1,3 +1,4 @@
+import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import {clueInOptions} from '../lib/rules/integration/investigatorLead';
 import {inspectionAvailable} from '../lib/rules/integration/investigatorInspection';
 import {trainingAvailable} from '../lib/rules/combat/recallKnowledge';
@@ -23,7 +24,7 @@ export function CombatBoardRecallDialog({context}: {context:TacticalBoardViewCon
             target={rkTarget}
             assessmentBonus={activeCombatant.combatAssessmentOffer?.bonus}
             freeCheck={recallSelection?.hunterId===activeCombatant.id}
-            ordinaryAvailable={activeActionsRemaining>0||!!activeCombatant.combatAssessmentOffer||recallSelection?.hunterId===activeCombatant.id}
+            ordinaryAvailable={activeActionsRemaining>0||!!giftPaying(activeCombatant,'recall-knowledge')||!!activeCombatant.combatAssessmentOffer||recallSelection?.hunterId===activeCombatant.id}
             allowTraining={!activeCombatant.combatAssessmentOffer&&!recallSelection?.hunterId&&activeActionsRemaining>0&&turnOwner?.id===activeCombatant.id&&trainingAvailable(activeCombatant)&&context.canSeeTarget(activeCombatant,rkTarget)}
             allowInspection={!activeCombatant.combatAssessmentOffer&&!recallSelection&&turnOwner?.id===activeCombatant.id&&inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})}
             automaticOptionIds={!activeCombatant.combatAssessmentOffer&&!recallSelection&&turnOwner?.id===activeCombatant.id?automaticRecallOptions(activeCombatant,rkTarget,{encounterId:encounter.id,round}).map(o=>o.id):[]}

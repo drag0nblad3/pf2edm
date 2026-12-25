@@ -1,3 +1,5 @@
+import {runningSpellRank} from './liveEffectRules';
+import {EMBODIMENT} from '../integration/sustainedGifts';
 import {classGrantInventory,classHasGrantedSource} from './classGrantInventory';
 import type { Combatant } from '../../../types/pf2e';
 import type { RuleSource } from '../core/contracts';
@@ -100,9 +102,10 @@ export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
    const archetype=(archetypeKey?ownedArchetypeGrant(actor,archetypeKey):undefined)??(binding.id==='reaction:reactive-shield'?ownedArchetypeGrant(actor,'lastwall'):undefined);
    const flag=!scopedId&&'flag' in binding&&actor[binding.flag]===true;
    const inherited=expanded.find(g=>g.sourceId===classTargets[binding.id]);
-   if(!feat&&!flag&&!inherited&&!archetype)continue;
+   const lent=binding.id==='reaction:reactive-strike'&&runningSpellRank(actor,EMBODIMENT)!==undefined;
+   if(!feat&&!flag&&!inherited&&!archetype&&!lent)continue;
    const record=feat&&catalog.records.find(r=>scopedId?r.id===scopedId:canonical(r.name)===canonical(feat.name)&&(!feat.sourceBook||feat.sourceBook===r.publication.title));
-   const source:RuleSource=inherited?inherited.source:archetype?{id:archetype.sourceId,kind:'feat',name:archetype.feat.name,edition:'remaster'}:record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
+   const source:RuleSource=lent&&!feat&&!flag&&!inherited&&!archetype?{id:EMBODIMENT,kind:'spell',name:'Embodiment of Battle',edition:'remaster'}:inherited?inherited.source:archetype?{id:archetype.sourceId,kind:'feat',name:archetype.feat.name,edition:'remaster'}:record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
     {id:feat?(feat.sourceLink?.documentId??feat.publishedFeatSourceId??feat.id):'legacy:'+binding.id,kind:'feat',name:feat?.name??binding.names[0]};
    grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),...(!feat&&archetype&&scopedId?{grantedSourceId:scopedId}:{}),...(inherited?{grantPath:[...new Set(inherited.paths.flat())]}:{}),...(!inherited&&!feat&&archetype?.recharge?{recharge:archetype.recharge}:{}),provenance:inherited?'class-progression':feat||archetype?'acquired-feat':'legacy-capability'});
  }

@@ -8,6 +8,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {applyLegacyMovementPlacement} from '../combat/legacyBoardMovement';
 import {cannotAct,reconcileReachBoundConditions} from '../combat/conditionState';
 import {combatLightsForState} from './wispAbilities';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 
 export const PASSAGE_OF_LINES='actions:BfC5pWAns8PNewW3';
@@ -30,11 +31,27 @@ export function safeDelegatedMove(state:readonly Combatant[],actorId:string,mode
  }))return;
  return plan;
 }
+const strideCells=(state:readonly Combatant[],a:Combatant,g:StrikeGeometry,mode:'stride'|'step'='stride')=>
+ [...computeReachableCells(a,g.encounter,g.tileMap,[...state],mode)].map(([key,cell])=>{const [x,y]=key.split(',').map(Number);return {x,y,zFt:getTileElevationFt(x,y,g.tileMap),path:cell.path};});
+/** Everywhere this creature could Stride without a reaction interrupting it. */
+export const safeMoveOptions=(state:readonly Combatant[],id:string,g:StrikeGeometry):Route[]=>{
+ const a=state.find(c=>c.id===id);
+ return a&&!a.defeated?strideCells(state,a,g).flatMap(p=>safeDelegatedMove(state,id,'stride',p.x,p.y,g,p.path)??[]):[];
+};
+/** Everywhere an ally could go when another creature's action has them spend a reaction to Stride (or Step). */
+export function grantedMoveOptions(state:readonly Combatant[],recipientId:string,g:StrikeGeometry,mode:'stride'|'step'='stride'):Route[]{
+ const a=state.find(c=>c.id===recipientId);
+ if(!a||a.defeated||!combatReactionEligible(a,{id:'basic:'+mode,traits:['move']}))return [];
+ return strideCells(state,a,g,mode).flatMap(p=>safeDelegatedMove(state,recipientId,mode,p.x,p.y,g,p.path)??[]);
+}
+export function projectGrantedMove(state:readonly Combatant[],recipientId:string,x:number,y:number,g:StrikeGeometry,mode:'stride'|'step'='stride'):Combatant[]|undefined{
+ const route=grantedMoveOptions(state,recipientId,g,mode).find(p=>p.x===x&&p.y===y);
+ return route&&projectGroundMove(state.map(a=>a.id===recipientId?spendCombatReaction(a,{id:'basic:'+mode,traits:['move']}):a),recipientId,route,{encounter:g.encounter,tileMap:g.tileMap,strike:g});
+}
 export function gatherStrideOptions(state:readonly Combatant[],commanderId:string,recipientId:string,g:StrikeGeometry):Route[]{
  const commander=state.find(c=>c.id===commanderId),a=state.find(c=>c.id===recipientId);
  if(!commander||!a||a.defeated)return [];
- const cells=computeReachableCells(a,g.encounter,g.tileMap,[...state],'stride');
- const reachable=[...cells].map(([key,cell])=>{const [x,y]=key.split(',').map(Number);return {x,y,zFt:getTileElevationFt(x,y,g.tileMap),path:cell.path};});
+ const reachable=strideCells(state,a,g);
  const distance=(p:{x:number;y:number;zFt:number})=>commander.id===a.id?0:creatureDistanceFt(commander,{...a,...p});
  // Do not replace "as close as possible" with merely "closer". Calculate
  // the minimum across all reachable endpoints, including unsupported routes.

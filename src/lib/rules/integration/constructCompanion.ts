@@ -237,6 +237,10 @@ export function constructDebitAllowed(state:readonly Combatant[],a:Combatant,cos
   cost===0&&(kind==='strike'||paidMovement&&kind==='stride')&&a.actionsRemaining===0;
 }
 /** A commanded minion acts during its owner's turn but spends its own pool. */
+/** Whether a caster's own turn is running. An eidolon that learned spells casts on its summoner's; other linked creatures do not cast. */
+export function castsThisTurn(a:Combatant,turnOwnerId:string|undefined){
+ return a.companionKind==='eidolon'?!!a.spellcasters?.length&&actsOnOwnerTurn(a,turnOwnerId):!a.masterCombatantId&&!a.companionKind&&a.id===turnOwnerId;
+}
 export function actsOnOwnerTurn(a:Combatant,turnOwnerId:string|undefined){
  if(isPrototypeConstruct(a))return a.masterCombatantId===turnOwnerId&&(a.commandedThisTurn===true||autonomousConstructAction(a));
  return turnOwnerId!==undefined&&turnOwnerId===(a.companionKind==='eidolon'?a.masterCombatantId:a.id);

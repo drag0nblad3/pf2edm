@@ -1,21 +1,22 @@
 import type {Combatant,ConditionInstance,SpellEntry,WeaponAttack} from '../../../types/pf2e';
 import type {RuleSource} from '../core/contracts';
+import {startTurnSustainClock} from '../effects/durations';
 import {getTileElevationFt} from '../combat/gridGeometry';
 import {resizeAnchor,type SizeGeometry} from '../combat/sizeEffects';
 import {compiledMutagen} from '../effects/compiledMutagens';
 import {resolveSpellDC} from './spellChecks';
-import {grantCombatTemporaryHp} from './combatTemporaryHp';
+import {grantCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import {beforeBattleForm,battleFormRank,formPrefix,formsOf,replaced,type BattleFormState,type Form,type FormRank,type Replaced} from './battleFormState';
 
 export interface BattleFormCast {readonly source:RuleSource;readonly form:Form;readonly at:FormRank;readonly rank:number;readonly casterIndex?:number;readonly condition:ConditionInstance}
 /** The form a cast takes, or undefined when the choice is missing or not its own. */
 export function battleFormCast(spell:SpellEntry,caster:Combatant,rank:number,choice:string|undefined,casterIndex?:number):BattleFormCast|undefined{
- const data=formsOf(spell.publishedSpellSourceId);
+ const data=formsOf(spell.publishedSpellSourceId,rank);
  if(!data||spell.name!==data.action.source.name||spell.manualOnly||spell.actions!==data.action.costs[0].amount||spell.targetType!=='self'||spell.rangeFt!==0)return;
  const form=data.forms.length===1?choice===undefined?data.forms[0]:undefined:data.forms.find(f=>f.key===choice),at=form?.ranks.filter(r=>r.rank<=rank).at(-1);
  // A breath needs the spell DC of the entry it was cast from.
  if(at?.breath&&(casterIndex===undefined||!caster.spellcasters?.[casterIndex]))return;
- return form&&at?{source:data.action.source,form,at,rank,...(casterIndex===undefined?{}:{casterIndex}),condition:{name:'Battle Form',note:form.name,sourceId:caster.id,durationRounds:data.seconds/6,expiresOnId:caster.id,expiresAt:'start',dismissibleBy:'source'}}:undefined;
+ return form&&at?{source:data.action.source,form,at,rank,...(casterIndex===undefined?{}:{casterIndex}),condition:{name:'Battle Form',note:form.name,sourceId:caster.id,expiresOnId:caster.id,...(data.sustained?{durationRounds:2,expiresAt:'end' as const,sustainClock:startTurnSustainClock(caster.id,data.seconds/6),sustainSourceKind:'spell' as const}:{durationRounds:data.seconds/6,expiresAt:'start' as const}),dismissibleBy:'source'}}:undefined;
 }
 /** Another polymorph on the same creature would have to be counteracted first. */
 const polymorphs=new Set(['Battle Form','Enlarged','Shrunken','Pest Form','Mortal Shape','Phantom Visage','Oni Form']);
@@ -72,6 +73,14 @@ export function enterBattleForm(state:readonly Combatant[],casterId:string,cast:
   conditions:[...actor.conditions.filter(c=>c.name!=='Shield Raised'),condition],
   battleForm:{sourceId:cast.source.id,form:form.key,rank:cast.rank,applicationId:condition.applicationId,hands:form.hands,...(at.breath?{casterIndex}:{}),...(matched?{matched:true as const}:{}),...kept,before}};
  return state.map(c=>c.id!==casterId?c:at.temporaryHp?grantCombatTemporaryHp(next,at.temporaryHp,formPrefix+condition.applicationId,at.temporaryHp>next.tempHp,{name:condition.name,sourceId:condition.sourceId,applicationId:condition.applicationId}):next);
+}
+/** Another shape of the same spell, for as long as the spell already lasts, or why not. */
+export function changeBattleForm(state:readonly Combatant[],actorId:string,key:string,geometry:SizeGeometry):Combatant[]|string{
+ const actor=state.find(c=>c.id===actorId),saved=actor?.battleForm,mark=actor?.conditions.find(c=>c.name==='Battle Form'&&c.applicationId===saved?.applicationId),data=formsOf(saved?.sourceId,saved?.rank);
+ const form=data?.forms.find(f=>f.key===key),at=form?.ranks.filter(r=>r.rank<=saved!.rank).at(-1);
+ if(!actor||!saved||!mark||!data||!form||!at||key===saved.form)return 'Choose another shape the spell offers';
+ const own=state.map(c=>c.id===actorId?reconcileCombatTemporaryHp(beforeBattleForm(c)):c),cast:BattleFormCast={source:data.action.source,form,at,rank:saved.rank,...(saved.casterIndex===undefined?{}:{casterIndex:saved.casterIndex}),condition:{...mark,note:form.name}};
+ return battleFormIssue(own,own.find(c=>c.id===actorId)!,cast,geometry)??enterBattleForm(own,actorId,cast,cast.condition,geometry);
 }
 /** A saved form must be the one its spell gives this creature. */
 export function battleFormCheckpointIssue(actor:Combatant):string|undefined{

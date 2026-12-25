@@ -1,3 +1,4 @@
+import {hero} from './support/castingBoard';
 import {heldItemVulnerability,itemProvocationWillDefenseModifiers} from '../src/lib/rules/integration/heldItemVulnerability';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -168,6 +169,13 @@ console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurren
  const helped=[{...saved.by('scared'),conditions:[]},{...saved.by('friend'),reactionAvailable:true}] as Combatant[];
  for(const state of [helped,[scared,{...friend,x:9,y:9}],[scared,{...friend,reactionAvailable:false}],[scared,{...friend,feats:[]}],[{...scared,feats:[disgrace],reactionAvailable:true}]] as Combatant[][])
   assert.deepEqual(cast(state,['scared'],[5,15],again).seen,[]);
+ // Amped Guidance keeps the die: +1, offered only when that turns the result, for a Focus Point.
+ const seer=(over:Partial<Combatant>={}):Combatant=>({...hero('Psychic',4,{subclassName:'The Infinite Eye',selectedCantrips:[],selectedRank1Spells:[],selectedRank2Spells:[]}),id:'seer',x:9,y:9,...over}),guide=(id:string)=>id==='reaction:amped-guidance';
+ const guided=cast([scared,seer()],['scared'],[9],guide);
+ assert.deepEqual([guided.seen.length,guided.fear('scared'),guided.by('seer').reactionAvailable,guided.by('seer').focusPointsCurrent],[1,1,false,seer().focusPointsCurrent!-1]);
+ assert.equal(cast([scared,seer()],['scared'],[9],()=>false).fear('scared'),2);
+ assert.deepEqual(cast([scared,seer()],['scared'],[5],guide).seen,[],'+1 would not be enough');
+ for(const over of [{focusPointsCurrent:0},{reactionAvailable:false},{playerSubclass:'The Silent Whisper'}])assert.deepEqual(cast([scared,seer(over)],['scared'],[9],guide).seen,[]);
  // One reaction helps one of two creatures that failed in the same cast.
  const second={...scared,id:'second',x:2,y:2},both=cast([scared,second,friend],['scared','second'],[5,15,5,15],again);
  assert.equal(both.seen.length,1);assert.deepEqual([both.fear('scared'),both.fear('second')].sort(),[1,2]);

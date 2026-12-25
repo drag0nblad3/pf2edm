@@ -1,3 +1,4 @@
+import {lensDistanceFt} from '../combat/distortionLens';
 import {compiledSoundSuppressed} from '../effects/compiledEffects';
 import {aquaticRangeIncrement} from '../combat/waterMovement';
 import {planCombatActionDebit} from './combatActionDebit';
@@ -43,8 +44,9 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  const range=weapon.isRanged?rangedStrikeLimit(weapon,aquaticRangeIncrement(attacker,target,effectiveIncrement,tileMap)):fixedStrikeRange(weapon);
  if(range&&'issue' in range)return reject('range-profile',range.issue);
  const max=fixedMeleeRangeFt??range?.limitFt??meleeReachFt(attacker,weapon)+meleeReachBonusFt;
- if(weapon.isRanged||fixedMeleeRangeFt!==undefined?distance>max:!withinCreatureReach(attacker,target,max))return reject('range',target.name+' is out of reach/range ('+distance+' ft vs '+max+' ft).');
- if(checkCreatureLine(attacker,target,tileMap,max,!weapon.isRanged).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
+ const shot=weapon.isRanged?distance+lensDistanceFt(state,attacker,target):distance;
+ if(weapon.isRanged||fixedMeleeRangeFt!==undefined?shot>max:!withinCreatureReach(attacker,target,max))return reject('range',target.name+' is out of reach/range ('+shot+' ft vs '+max+' ft).');
+ if(checkCreatureLine(attacker,target,tileMap,max+distance-shot,!weapon.isRanged).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
  return {allowed:true,distance};
 }
 /** Preselected check contributions are scoped to this Strike by its action owner.

@@ -132,7 +132,7 @@ console.log('Native Phase Familiar reaction, event-local protection and replay p
 {
  const shielded:Combatant={...hero,conditions:[{name:'Magic Shield',value:5}],reactionAvailable:true};
  const state=[enemy,shielded];
- assert.deepEqual(damageReactionCandidate(state,shielded.id,true),{kind:'magic-shield-block',reactorId:shielded.id});
+ assert.deepEqual(damageReactionCandidate(state,shielded.id,true),{kind:'magic-shield-block',reactorId:shielded.id,blocks:[{reactorId:shielded.id,layers:1,hardness:5,actionId:'reaction:magic-shield-block'}]});
  assert.equal(damageReactionCandidate(state,shielded.id,false),undefined);
  assert.equal(damageReactionCandidate(state,shielded.id,true,0),undefined);
  assert.equal(damageReactionCandidate([enemy,{...shielded,reactionAvailable:false}],shielded.id,true),undefined);

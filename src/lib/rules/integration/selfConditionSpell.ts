@@ -9,6 +9,9 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {hasCondition,removeCondition} from '../combat/conditionState';
 import {effectiveSpellRank} from './spellChecks';
 import {SHIELDS_OF_THE_SPIRIT,SPIRIT_SHIELDS_MARKER,COMPANION_SPIRIT_SHIELD,spiritShieldDice} from '../combat/spiritShields';
+import {WARP_STEP,warpStepGrant} from '../combat/warpStep';
+import {LAYERED_SHIELD} from './magicShieldBlock';
+import {startTurnSustainClock} from '../effects/durations';
 import {isShieldBroken} from '../combat/armorClass';
 
 /** Finite, source-bound self marker consumed by an existing native mechanic.
@@ -31,7 +34,7 @@ export const SELF_CONDITION_CHANGE='spell.self-condition';
 const shieldSource='spells:TVKNbcgTee19PXZR';
 const hasteSource='spells:o6YCGx4lycsYpww4';
 export function hasSelfConditionSpellSource(spell:SpellEntry):boolean{
- return isBattleFormSpell(spell)||spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT||spell.publishedSpellSourceId===hasteSource&&spell.rank===3;
+ return isBattleFormSpell(spell)||spell.publishedSpellSourceId===WARP_STEP||spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT||spell.publishedSpellSourceId===hasteSource&&spell.rank===3;
 }
 /** Pinned Player Core, archive revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
  * Shield: +1 circumstance AC through the existing Magic Shield marker,
@@ -51,8 +54,17 @@ export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,compa
  }
  if(spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT)return spiritShieldsBinding(spell,actor,companionId);
  if(companionId!==undefined)return;
- if(!hasSelfConditionSpellSource(spell)||spell.name!=='Shield'||!spell.isCantrip||spell.manualOnly||
-   spell.actions!==1||spell.targetType!=='self'||spell.rangeFt!==0||spell.castVariants||spell.compiledEffect||
+ // The Speed bonus lasts the turn; the two Strides follow as their caster's next moves.
+ if(spell.publishedSpellSourceId===WARP_STEP){
+  const speed=spell.conditionApplied;
+  if(spell.manualOnly||!spell.isCantrip||spell.actions!==1&&spell.actions!==2||spell.targetType!=='self'||speed?.name!=='Warp Step'||!speed.value)return;
+  const grant=warpStepGrant(actor.id,speed.value);
+  return {source:{id:WARP_STEP,kind:'spell',name:spell.name},condition:grant.speed,prohibited:[],also:[grant.strides]};
+ }
+ // The Tangible Dream's shield may guard an ally instead; its amp has three layers.
+ const amped=spell.name==='Shield (Amp)',lent=spell.targetType==='singleAlly'&&spell.rangeFt===30;
+ if(!hasSelfConditionSpellSource(spell)||spell.name!=='Shield'&&!amped||!spell.isCantrip||spell.manualOnly||
+   spell.actions!==1||(lent?!recipientId:amped||spell.targetType!=='self'||spell.rangeFt!==0)||spell.castVariants||spell.compiledEffect||
    spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.healFormula||
    spell.persistentDamage||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype||
    spell.conditionApplied&&spell.conditionApplied.name!=='Magic Shield')return;
@@ -60,7 +72,8 @@ export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,compa
  if(traits.join('|')!=='cantrip|concentrate|force')return;
  const rank=effectiveSpellRank(spell,actor.level);
  if(!Number.isSafeInteger(rank)||rank<1||rank>10)return;
- return {source:{id:shieldSource,kind:'spell',name:spell.name},
+ return {source:{id:shieldSource,kind:'spell',name:spell.name},...(lent?{recipientId}:{}),
+  ...(amped?{also:[{name:LAYERED_SHIELD,value:3,durationRounds:2,expiresOnId:actor.id,expiresAt:'end' as const,sustainClock:startTurnSustainClock(actor.id,10),sustainSourceKind:'spell' as const,sustainBenefit:'raise-shield' as const}]}:{}),
   condition:{name:'Magic Shield',value:5+5*Math.floor((rank-1)/2),durationRounds:1,expiresOnId:actor.id,expiresAt:'start'},
   prohibited:['Shield Spell Immunity']};
 }
@@ -86,7 +99,6 @@ function read(state:readonly Combatant[],v:EffectInvocation,binding:SelfConditio
  const recipient=state.find(c=>c.id===(binding.recipientId??context.actorId));
  if(!instance||v.targetId!==undefined||context.targetIds.length!==1||context.targetIds[0]!==recipient?.id||!recipient||recipient.defeated||recipient.mergedFamiliar||recipient.side!==actor?.side||
    !actor||actor.defeated||actor.masterCombatantId||actor.companionKind||
-   state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
    v.effect.type!==SELF_CONDITION_GRANT||Object.keys(v.effect.data).length!==0||
    binding.condition.expiresOnId!==actor.id||binding.prohibited.some(n=>hasCondition(actor,n)))
   throw Error('Self condition cast unavailable');
@@ -109,7 +121,9 @@ export function applySelfConditionSpellGrant(state:readonly Combatant[],change:S
  if(!equalJson(json(change),json(expected)))throw Error('Invalid self condition receipt');
  if(binding.form)return enterBattleForm(state,change.entityId,binding.form.cast,{...binding.condition,applicationId:String(change.data.applicationId)},binding.form.geometry);
  // Replace this singleton marker; the spell cannot stack with itself.
- const without=binding.recipientId?state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(x=>x.name!==binding.condition.name||x.sourceId!==v.action.context.actorId)}:c):state.map(c=>c.id===change.entityId?{...c,conditions:(binding.also??[]).reduce((list,x)=>removeCondition(list,x.name),removeCondition(c.conditions,binding.condition.name))}:c);
+ // A shield is one barrier whoever raised it.
+ const replaced=(x:ConditionInstance)=>binding.source.id===shieldSource?x.name===binding.condition.name||x.name===LAYERED_SHIELD:x.name===binding.condition.name&&x.sourceId===v.action.context.actorId;
+ const without=binding.recipientId?state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(x=>!replaced(x))}:c):state.map(c=>c.id===change.entityId?{...c,conditions:(binding.also??[]).reduce((list,x)=>removeCondition(list,x.name),removeCondition(c.conditions,binding.condition.name))}:c);
  const applicationId=String(change.data.applicationId);
  const granted=settleCombatConditionGrants(without,change.entityId,[binding.condition,...(binding.also??[])],{sourceId:v.action.context.actorId,applicationId});
  const companion=binding.companion;

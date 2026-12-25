@@ -1,3 +1,4 @@
+import { shiftSpellEnergy } from './spellEnergy';
 import {isPlayedFromEntry} from '../../compendium/compiledSpells';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
@@ -295,6 +296,7 @@ export function signatureMinimumRank(spell:SpellEntry):number{
 }
 
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
+ if(spell.shiftedFrom&&spell.energyShift)return shiftSpellEnergy(heightenSpell(spell.shiftedFrom,rank),spell.energyShift);
  const result=preserveAcquiredSpellIdentity(spell,heightenSpellDisplay(spell,rank));
  // Rank projection cannot turn an acquisition with unresolved casting
  // restrictions into an executable ordinary spell.
@@ -315,6 +317,11 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
   }
   const hit = lookupCompendiumSpell(spell.name);
   if (!hit) return { ...spell, rank };
+  // Each count of actions has its own program, and each of those heightens.
+  if (spell.castVariants && spell.ruleStatus === 'resolved') {
+    const scaled = resolveSpellEntry(spell.name, rank, spell.tradition, rank * 2, spell.isFocus, spell.isInnate);
+    if (scaled.castVariants) return { ...scaled, id: spell.id, innateUsesPerDay: spell.innateUsesPerDay };
+  }
   const h = projectPrimitiveSaveSpell(spellFromCompendium(
     hit,
     {

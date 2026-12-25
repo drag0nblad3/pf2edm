@@ -71,7 +71,7 @@ function circumstances(p:unknown):readonly string[]|undefined{
 }
 /** A Speed in feet, the land Speed, or feet with the land Speed as limit or minimum. */
 export function baseSpeed({value,predicate}:Rule):{feet:number|'land-speed';atMost?:'land-speed';atLeast?:'land-speed'}|undefined{
- const land='@actor.system.movement.speeds.land.value',most=/^min\((\d+),(.+)\)$/.exec(String(value)),least=/^max\((\d+),(.+)\)$/.exec(String(value));
+ const land='@actor.system.movement.speeds.land.value',most=/^min\((\d+),(.+)\)$/.exec(String(value).replace(/^min\((@[^,]+), ?(\d+)\)$/,'min($2,$1)')),least=/^max\((\d+),(.+)\)$/.exec(String(value));
  if(predicate!==undefined)return;
  if(least)return least[2]===land?{feet:Number(least[1]),atLeast:'land-speed'}:undefined;
  return typeof value==='number'?{feet:value}:value===land?{feet:'land-speed'}:most?.[2]===land?{feet:Number(most[1]),atMost:'land-speed'}:undefined;

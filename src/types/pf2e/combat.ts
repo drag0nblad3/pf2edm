@@ -110,6 +110,7 @@ export type ConditionName =
   | 'Anointed'
   | 'Unimpeded'
   | 'Turn Start Trigger'
+  | 'Sustained Gift'
   | 'Blinded'
   | 'Confused'
   | 'Controlled'
@@ -152,6 +153,9 @@ export type ConditionName =
   | 'Guidance Armed'
   | 'Runic Weapon'
   | 'Magic Shield'
+  | 'Layered Shield'
+  | 'Warp Step'
+  | 'Warped Strides'
   | 'Shields of the Spirit'
   | 'Spirit Shield'
   | 'Illumination'
@@ -183,12 +187,21 @@ export type ConditionName =
   | 'Magic Hide'
   | 'Thermal Stasis'
   | 'Daze Weakness'
+  | 'Glimpse Weakness'
+  | 'Forbidden Thought'
+  | 'Homing Beacon'
+  | 'Mental Balm'
+  | 'Psychic Rapport'
+  | 'Forbidden Thought (Amp)'
+  | 'Glimpse Weakness (Amp)'
+  | 'Phased Cover'
   | 'Calculate Threats'
   | 'Fade Into Daydreams'
   | 'Recall the Teachings'
   | 'Restore the Mind'
   | 'Restore the Mind Immunity'
   | 'Reinforced'
+  | 'Unfettered'
   | 'Enlarged'
   | 'Shrunken'
   | 'Arcane Cascade'
@@ -286,7 +299,7 @@ export interface ConditionInstance {
   /** Its caster's Hit Points pass to the holder at the start of the caster's turns. */
   painLink?: true;
   /** The spell attack its holder repeats by Sustaining this effect. */
-  repeatCast?: {sourceId:string;rank:number;casterIndex:number;choice:string;tradition:import('./spells').SpellEntry['tradition']};
+  repeatCast?: {/** The one creature a Sustain may affect again, once a round, with any choice. */targetId?:string;sourceId:string;rank:number;casterIndex:number;choice:string;tradition:import('./spells').SpellEntry['tradition']};
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
@@ -439,7 +452,7 @@ export interface ConditionInstance {
   /** Source declaration: successful renewal triggers the witch hex patron benefit. */
   sustainPatronTrigger?: true;
   /** Optional additional effect resolved by a source adapter, not a plain renewal. */
-  sustainBenefit?: 'refresh-temporary-hp';
+  sustainBenefit?: 'refresh-temporary-hp'|'raise-shield';
   /** Existing source-specific projection for witch hexes. */
   hexSustainRemaining?: number;
   hexSustainedThisTurn?: boolean;

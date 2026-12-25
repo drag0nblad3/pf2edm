@@ -3,6 +3,7 @@ import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {ancestryFlight} from '../lib/rules/combat/ancestryFlight';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import type {Combatant} from '../types/pf2e';
+import {isWarpedMove,warpStepSpeed} from '../lib/rules/combat/warpStep';
 import {horizontalLeapDistance} from '../lib/rules/combat/jumping';
 /** Player-facing movement and skill descriptions. No rule settlement. */
 export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
@@ -16,7 +17,7 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
     {
       mode: 'stride',
       label: 'Stride',
-      shortDesc: `${activeCombatant?.speedFt ?? 25} ft`,
+      shortDesc: activeCombatant&&isWarpedMove(activeCombatant,'stride')?`${activeCombatant.speedFt+warpStepSpeed(activeCombatant.conditions).reduce((best,m)=>Math.max(best,m.value),0)} ft · Warp Step (free)`:`${activeCombatant?.speedFt ?? 25} ft`,
       rules: `Move up to your Speed (${activeCombatant?.speedFt ?? 25} ft). Difficult terrain and +2.5 ft step-ups cost 10 ft per square. Triggers Reactive Strike if leaving a threatened square.`,
     },
     {

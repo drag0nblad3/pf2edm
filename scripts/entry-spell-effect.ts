@@ -10,11 +10,12 @@ import {baseSpeed,canonical,mentions,unstated,variantHolds,variantRules,type Lin
 /** Who receives it. `count` is how many creatures the caster may pick, or
  * 'actions' for one for each action spent. 'allies' is everyone on the caster's
  * side in an emanation; `withSelf` says whether the caster is among them. */
-interface Recipient {readonly target:'self'|'creature'|'allies';readonly only?:'living'|'undead';readonly count?:number|'actions';readonly withSelf?:boolean}
+interface Recipient {readonly target:'self'|'creature'|'allies';readonly only?:'living'|'undead'|'eidolon';readonly count?:number|'actions';readonly withSelf?:boolean}
 /** Who may receive it, as the Target line prints it. */
 const recipients:Readonly<Record<string,Recipient>>={
  '':{target:'self'},'1 creature':{target:'creature'},'1 willing creature':{target:'creature'},'you or 1 ally':{target:'creature'},
  '1 living creature':{target:'creature',only:'living'},'1 living creature touched':{target:'creature',only:'living'},'1 willing living creature':{target:'creature',only:'living'},
+ 'your eidolon':{target:'creature',only:'eidolon'},
  '1 willing undead creature':{target:'creature',only:'undead'},
 };
 const numbers=['one','two','three','four','five','six','seven','eight','nine','ten'];
@@ -87,6 +88,8 @@ export interface SpellRank {readonly rank:number;readonly seconds:number;readonl
 function rankHolds(p:unknown,rank:number):boolean|undefined{
  if(!p||typeof p!=='object'||Object.keys(p).length!==1)return;
  const [op,args]=Object.entries(p)[0] as [string,unknown[]];
+ // A focus spell is cast at half its caster's level, so a level says the rank.
+ if(Array.isArray(args)&&args[0]==='self:level'&&op==='gte'&&typeof args[1]==='number'&&args[1]%2===1)return rank>=(args[1]+1)/2;
  if(!Array.isArray(args)||!['parent:level','{item|level}'].includes(String(args[0]))||typeof args[1]!=='number')return;
  return op==='gte'?rank>=args[1]:op==='lt'?rank<args[1]:op==='lte'?rank<=args[1]:op==='gt'?rank>args[1]:undefined;
 }
@@ -212,6 +215,8 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
  return ranks.length?{ranks,unarmored,unplayed,differs:[...differs]}:{refused:'no rank settled'};
 }
 
+/** Marks a running spell whose benefit the engine plays itself. */
+export const SPELL_PRESENCE='SpellPresence';
 export type SpellGrant={readonly [key:string]:Json};
 const saves=['fortitude','reflex','will'];
 /** One rule as grants the live spell-effect owner knows, or undefined.
@@ -223,7 +228,7 @@ export function grantsOf({predicate,fromEquipment,...rule}:Readonly<Record<strin
  if(key==='Sense')return predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&rule.selector==='darkvision'?[{kind:'sense',sense:'darkvision'}]:undefined;
  if(key==='BaseSpeed'){
   const speed=baseSpeed({value,predicate});
-  return speed&&!speed.atMost&&['climb','swim','fly'].includes(String(rule.selector))?[{kind:'speed',movement:String(rule.selector),...speed}]:undefined;
+  return speed&&(!speed.atMost||typeof speed.feet==='number')&&['climb','swim','fly'].includes(String(rule.selector))?[{kind:'speed',movement:String(rule.selector),...speed}]:undefined;
  }
  if(typeof value!=='number')return;
  if(key==='DexterityModifierCap')return predicate===undefined&&rule.selector===undefined&&value>=0?[{kind:'dexterity-cap',value}]:undefined;
@@ -243,6 +248,8 @@ const checks=[...saves,...saves.map(s=>s+'-dc'),'saving-throw','perception','acr
 /** Whether every fact a predicate asks for is one those readers can know. */
 const knowable=(p:unknown):boolean=>typeof p==='string'?/^(?:action|item:trait|inflicts):[a-z-]+$|^(?:unarmed|item:category:unarmed|check:type:saving-throw)$/.test(p):
  Array.isArray(p)?p.every(knowable):!!p&&typeof p==='object'&&Object.entries(p).every(([op,x])=>['or','and','not','nor'].includes(op)&&knowable(x));
+/** Statistics the readers of running spells' plain modifiers add. */
+const running=['weapon-attack-roll','unarmed-attack-roll','weapon-damage','unarmed-damage','spell-attack','spell-dc'];
 /** The parts of an altered weapon the granted-Strike owner reads. */
 const alters=['traits','damage-dice-faces','runes-potency','runes-striking'];
 /** Whether the readers that play owned feats' rules, or the owners of granted
@@ -255,25 +262,35 @@ function playedAsPublished(rule:Rule):boolean{
  if(key==='BaseSpeed')return ['climb','swim','fly'].includes(to[0])&&/^(?:floor|round)\(@actor\.system\.movement\.speeds\.land\.value\/2\)$/.test(String(value));
  if(key==='FlatModifier'){
   if(type==='proficiency')return value==='@actor.level'&&predicate!==undefined&&to.every(s=>checks.includes(s));
-  return typeof value==='number'&&(type==='status'||type==='circumstance')&&(predicate!==undefined&&to.every(s=>checks.includes(s))||to.every(s=>s==='damage'));
+  return typeof value==='number'&&(type==='status'||type==='circumstance')&&(predicate!==undefined&&to.every(s=>checks.includes(s))||to.every(s=>s==='damage')||type==='status'&&predicate===undefined&&to.every(s=>running.includes(s)));
  }
  if(key==='DamageDice')return typeof rule.diceNumber==='number'&&/^d(?:4|6|8|10|12)$/.test(String(rule.dieSize))&&typeof rule.damageType==='string'&&(rule.category===undefined||rule.category==='persistent')&&/^(?:[a-z-]+-)?(?:strike-)?damage$/.test(to[0]);
  if(key==='Strike')return rule.fist===true||rule.category==='unarmed'&&!rule.range;
  return key==='TempHP'&&rule.events===undefined&&(typeof value==='number'||value==='@actor.level');
 }
+/** The effect with only what its caster keeps their own shape for: forms offered beside it belong to the battle forms. */
+export function withoutForms<T extends LinkedSource>(effect:T):T{
+ const rules=(effect.system.rules??[]) as Rule[],set=rules.find(r=>r.key==='ChoiceSet'),option=set?.rollOption;
+ if(!rules.some(r=>r.key==='BattleForm')||!Array.isArray(set?.choices)||typeof option!=='string')return effect;
+ const [own]=set.choices as {value:string}[],mine=JSON.stringify([option+':'+own.value]);
+ return {...effect,system:{...effect.system,rules:rules.filter(r=>JSON.stringify(r.predicate)===mine).map(({predicate:_,...r})=>r)}};
+}
 /** The whole benefit as one effect of the spell's own cast, or why not. What a
  * reviewer must accept by name is in `differs`. */
-export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[]):{data:SpellGrant;unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
+export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[],native=false):{data:SpellGrant;unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
+ // What the engine plays itself needs no reading: only who carries the spell, and for how long.
+ if(native)spell={...spell,system:{...spell.system,area:null,range:{value:''},target:{value:''},defense:null,damage:{},duration:{...spell.system.duration,value:/^\d+ \w+/.exec(String(spell.system.duration?.value))?.[0]}}};
  const {system}=spell,recipient=recipientOf(system,text);
  if(!recipient)return {refused:'target or range'};
  if(system.publication?.remaster!==true)return {refused:'not a Remaster spell'};
  // One hex a turn, and what a new one ends, belong to the hexes' own live owner.
  if(system.traits?.value?.includes('hex'))return {refused:'hex'};
- if(system.defense||Object.keys(system.damage??{}).length||(system.traits?.value??[]).some((t:string)=>t==='attack'||t==='polymorph'))return {refused:'does more than grant a benefit'};
+ if(system.defense||Object.keys(system.damage??{}).length||(system.traits?.value??[]).some((t:string)=>t==='attack'||t==='polymorph'&&!native))return {refused:'does more than grant a benefit'};
  const read=readSpellEffect(spell,effect,text,accepted);
  if('refused' in read)return read;
  // Vitality heals only the living, and void only those it can heal.
  const heals=system.traits.value.includes('vitality')?'living':system.traits.value.includes('void')?'void-healing':'any',ranks:Json[]=[],differs=new Set(read.differs);
+ const presence:SpellGrant[]=native?[{kind:'rule',rule:{key:SPELL_PRESENCE}}]:[];
  const give=(rules:readonly Settled[])=>rules.flatMap(({raw,rule,said}):SpellGrant[]=>{
   const grants=grantsOf(rule)??(playedAsPublished(raw)?[{kind:'rule',rule:raw as Json}]:undefined);
   if(grants)return grants.map(g=>g.kind==='fast-healing'?{...g,heals:recipient.only??heals}:g);
@@ -281,7 +298,8 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
   return [];
  });
  for(const {rank,seconds:length,rules,choices,reach} of read.ranks)
-  ranks.push({rank,seconds:length,...(length===seconds.preparation?{untilPreparations:true}:{}),...(reach?{reach:{...reach}}:{}),grants:[...give(rules),...(read.unarmored?[{kind:'armor-proficiency',proficiency:'unarmored'}]:[])],...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)}))}:{})});
+  // A pick whose own rule nobody plays is not offered.
+  ranks.push({rank,seconds:length,...(length===seconds.preparation?{untilPreparations:true}:{}),...(reach?{reach:{...reach}}:{}),grants:[...presence,...give(rules),...(read.unarmored?[{kind:'armor-proficiency',proficiency:'unarmored'}]:[])],...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)})).filter(c=>c.grants.length||rules.length)}:{})});
  if(ranks.some(r=>{const at=r as unknown as {grants:[];choices?:{grants:[]}[]};return !at.grants.length&&!at.choices||at.choices?.some(c=>!c.grants.length&&!at.grants.length);}))return {refused:'grants nothing: '+[...differs].join(' ')};
  // The primitive spell programs already play a spell that only gives temporary Hit Points.
  if(ranks.every(r=>JSON.stringify(r).split('"kind":').slice(1).every(g=>g.startsWith('"rule","rule":{"key":"TempHP"'))))return {refused:'only temporary Hit Points'};

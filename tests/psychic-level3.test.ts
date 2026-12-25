@@ -44,7 +44,7 @@ for(const [name,mind] of Object.entries(PSYCHIC_SUBCONSCIOUS)){
   const options=buildCastOptions(sheet);
   assert.ok(options.find(o=>o.spell.name==='Fear')?.ranks.some(r=>r.rank===2));
   for(const psi of PSYCHIC_MINDS['The Distant Grasp'].psi)
-    assert.ok(options.find(o=>o.psiAmp&&o.spell.name.toLowerCase()===psi.toLowerCase()+' (amp)')?.spell.manualOnly);
+    assert.ok(options.some(o=>o.psiAmp&&o.spell.name.toLowerCase()===psi.toLowerCase()+' (amp)'));
 }
 
 import {canUnleashPsyche,unleashPsyche,startPsychicTurn,recordPsychicCast,closePsychicWindow,reconcilePsychicUnconscious,psycheDamageBonus} from '../src/lib/rules/integration/psychicPsyche';
@@ -80,7 +80,7 @@ import {planCastResources} from '../src/lib/rules/integration/spellCastResources
 for(const [subclassName,mind] of Object.entries(PSYCHIC_MINDS)){
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),subclassName,selectedFeats:[]});
  const opts=buildCastOptions(sheet);
- assert.equal(opts.filter(o=>o.psiAmp).length,3);
+ assert.equal(new Set(opts.filter(o=>o.psiAmp).map(o=>o.spell.name)).size,3);
  for(const name of mind.psi){
   const opt=opts.find(o=>o.psiAmp&&o.spell.name===name+' (Amp)')!;
   assert.ok(opt);
@@ -133,7 +133,8 @@ assert.equal(thermalOptions.length,2);
 assert.equal(thermalOptions[0].spell.manualOnly,false);
 assert.equal(thermalOptions[0].spell.conditionApplied,undefined);
 assert.equal(thermalOptions[0].spell.publishedSpellSourceId,'spells:dhpXpzt7TCm8TbHM');
-assert.equal(thermalOptions[1].spell.conditionApplied?.durationRounds,10);
+assert.equal(thermalOptions[1].spell.manualOnly,false);
+assert.equal(thermalOptions[1].spell.publishedSpellSourceId,'spells:dhpXpzt7TCm8TbHM#amp');
 const warded={...actor,conditions:[{name:'Thermal Stasis' as const,value:4}]};
 assert.equal(resolveDamagePackets(warded,[{amount:8,type:'fire'}]).total,4);
 assert.equal(resolveDamagePackets(warded,[{amount:8,type:'cold'}]).total,4);

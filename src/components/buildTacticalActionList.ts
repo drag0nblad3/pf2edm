@@ -25,6 +25,7 @@ const OWN_CONTROL = new Set<string | undefined>([
   RISKY_RELOAD, ALCHEMICAL_SHOT, // Strike tab
   'feats:nA1yG3NJFK6pFE0a', // Tap into Blood (Tactics tab)
   'feats:bCizH4ByTwbLcYA1', // One for All (Tactics tab)
+  'feats:xlparPCGhkgjdhx2', 'feats:qmx8QwVepqI9FqiD', 'feats:RonS3ZJs4poFTckH', // Defend Summoner, Tandem Movement, Shrink Down (with the eidolon)
 ]);
 export const hasOwnControl = (feat: { publishedFeatSourceId?: string }) => OWN_CONTROL.has(feat.publishedFeatSourceId);
 export function buildTacticalActionList(activeCombatant:Combatant|undefined,activeActionsRemaining:number,actionQuery:ActionListQuery,pinnedActions:Record<string,string[]>,setPinnedActions:React.Dispatch<React.SetStateAction<Record<string,string[]>>>){

@@ -1,5 +1,6 @@
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import { scoundrelStepOptions, settleScoundrelStep } from '../lib/rules/integration/groundMovement';
+import {BoardChoiceSquares} from './BoardChoiceSquares';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}) {
@@ -10,7 +11,8 @@ export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}
       <div className="w-full max-w-sm max-h-[70dvh] overflow-auto rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/70 p-4 space-y-2">
         <h2 className="text-sm font-bold text-[#E5B85C]">{boardChoice.title}</h2>
         {boardChoice.text&&<p className="text-xs text-[#F3F4F6]">{boardChoice.text}</p>}
-        {boardChoice.options.map((o,i)=><button key={i} type="button" className="w-full min-h-[44px] rounded px-3 py-2 border border-white/15 bg-[#11141B] text-left text-xs text-white" onClick={()=>{setBoardChoice(null);boardChoice.onPick(i);}}>{o.label}</button>)}
+        <BoardChoiceSquares choice={boardChoice} viewer={context.activeCombatant} combatants={storedCombatants} onPick={i=>{setBoardChoice(null);boardChoice.onPick(i);}}/>
+        {boardChoice.options.map((o,i)=>o.square?null:<button key={i} type="button" className="w-full min-h-[44px] rounded px-3 py-2 border border-white/15 bg-[#11141B] text-left text-xs text-white" onClick={()=>{setBoardChoice(null);boardChoice.onPick(i);}}>{o.label}</button>)}
         <button type="button" className="w-full rounded px-3 py-2 bg-white/10 text-sm text-white" onClick={()=>setBoardChoice(null)}>Cancel</button>
       </div>
     </div>}
