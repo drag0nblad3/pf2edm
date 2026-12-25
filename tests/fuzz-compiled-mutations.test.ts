@@ -569,6 +569,15 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
    reword('push of one count',/pushed 10 feet away from you \(or 20/,'pushed 15 feet away from you (or 20');
    reword('worse condition',/\{Sickened 2\}/,'{Sickened 3}');
   }
+  if(base.duration.sustained&&!base.area){
+   reword('hold on reactions',/ can(?:'t| not) use reactions/,' grins');
+   reword('slowness that lasts',/(\{Slowed 1\})/,'$1 for 1 round');
+   reword('encumbrance that lasts',/encumbered for the duration of the spell|(?<=Failure<\/strong> The target is )encumbered(?= and has weakness 2)/,'fine');
+   reword('weakness that lasts',/(<strong>Failure<\/strong>.*?)weakness 2/,'$1weakness 4');
+   if(base.duration.value==='1 minute')caught('longest time',s=>{s.duration.value='10 minutes';});
+  }
+  reword('movement to the center',/moves 15 feet toward/,'moves 10 feet toward');
+  if(base.area?.type==='cylinder')caught('height',s=>{s.range.value=s.range.value.replace(/\d+(?=-foot tall)/,(n:string)=>String(Number(n)-10));});
   reword('push',/pushed 5 feet/,'pushed 10 feet');
   reword('targets',/up to (?:five|10) creatures/,'up to 3 creatures');
   reword('recipients',/\b(?:all enemies|[Ee]nemies|[Ee]ach enemy) in the area/g,'creatures in the area');

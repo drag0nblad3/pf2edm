@@ -276,6 +276,8 @@ export type ConditionName =
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** The spell its caster Sustains to keep it, by name. */
+  sustainedSpell?: string;
   /** Legacy ancestry effect choice payload (preserved for existing conditions). */
   note?: string;
   /** Spell ward that makes attackers attempt a save before attacking its holder (Sanctuary). */

@@ -34,7 +34,7 @@ export function renewConditionSustain(c:ConditionInstance,sourceId:string):Condi
 }
 
 export interface SustainConditionChoice {
- targetId:string;targetName:string;name:ConditionName;applicationId:string|null;key:string;patronTrigger:boolean;spell:boolean;
+ targetId:string;targetName:string;name:ConditionName;/** What the buttons call it: its spell, or else the condition. */label:string;applicationId:string|null;key:string;patronTrigger:boolean;spell:boolean;
 }
 type SustainPredicate=(c:ConditionInstance)=>boolean;
 export const canRenewSustainCondition:SustainPredicate=c=>!c.auraSustain&&(!c.sustainBenefit||c.sustainBenefit==='refresh-temporary-hp'&&Number.isSafeInteger(c.value)&&c.value!>0)&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
@@ -56,7 +56,7 @@ export function sustainConditionChoices(state:readonly Combatant[],sourceId:stri
    if(seen.has(key))return [];
    seen.add(key);
    const targets=application?state.filter(a=>!a.defeated&&a.conditions.some(k=>sameSustainApplication(k,sourceId,application)&&renewConditionSustain(k,sourceId)!==null)): [target];
-   return [{targetId:target.id,targetName:targets.length>1?`${targets.length} targets`:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:c.sustainPatronTrigger===true||c.hexSustainRemaining!==undefined,spell:isSustainedSpellCondition(c)}];
+   return [{targetId:target.id,targetName:targets.length>1?`${targets.length} targets`:target.name,name:c.name,label:c.sustainedSpell??c.name,applicationId:c.applicationId??null,key,patronTrigger:c.sustainPatronTrigger===true||c.hexSustainRemaining!==undefined,spell:isSustainedSpellCondition(c)}];
   });
  });
 }
@@ -164,7 +164,7 @@ export function dismissSustainChoices(state:readonly Combatant[],sourceId:string
   const key=group?(whole?JSON.stringify(['dismiss',sourceId,group]):JSON.stringify(['dismiss-recipient',target.id,c.sourceId,group])):selectionKey(target.id,c.name,c.applicationId);
   if(seen.has(key))return [];
   seen.add(key);
-  return [{targetId:target.id,targetName:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:false,spell:isSustainedSpellCondition(c)}];
+  return [{targetId:target.id,targetName:target.name,name:c.name,label:c.sustainedSpell??c.name,applicationId:c.applicationId??null,key,patronTrigger:false,spell:isSustainedSpellCondition(c)}];
  }));
 }
 /** A completed or disrupted paid action spends exactly one action. A

@@ -30,7 +30,7 @@ const sharedEnds:Record<string,string>={'end-of-turn':'until the end of your tur
 
 function condition(c:Data):string{
  const rounds=c.durationRounds??c.rounds;
- const lasting=c.durationDie?'for 1d'+c.durationDie+' rounds':
+ const lasting=c.sustainRounds?'while sustained'+(c.sustainRounds<100?', up to '+spanText(c.sustainRounds*6):''):c.durationDie?'for 1d'+c.durationDie+' rounds':
   rounds===1&&c.expiresOn?'until the '+c.expiresAt+' of '+(c.expiresOn==='caster'?'the user’s':'its')+' next turn':
   rounds?'for '+spanText(rounds*6)+(rounds>1&&c.expiresOn==='caster'&&c.expiresAt!=='start'?' (user’s turn)':''):
   c.until?sharedEnds[c.until]:c.oneRound?'for 1 round':c.untilEndOfAttackerNextTurn?'until the end of your next turn':'';
@@ -190,7 +190,7 @@ const grants:Record<string,(g:Data)=>string|string[]>={
 };
 /** A penalty or weakness that a failed save leaves for a while. */
 const penalty=(p:Data)=>(p.kind==='weakness'?'weakness '+(p.value==='level'?'equal to the caster’s level':p.value==='half-level'?'equal to half the caster’s level':p.value)+' to '+words(p.damageType):amount(p.type,p.value)+' to '+p.selector)+' '+
- (p.until.rounds?'for '+spanText(p.until.rounds*6):p.until.turn==='recipient-start'?'until the start of its next turn':'until the end of the user’s next turn');
+ (p.until.sustained?'while sustained'+(p.until.sustained<100?', up to '+spanText(p.until.sustained*6):''):p.until.rounds?'for '+spanText(p.until.rounds*6):p.until.turn==='recipient-start'?'until the start of its next turn':'until the end of the user’s next turn');
 const penaltyLines=(r:Data):string[]=>Object.keys(degrees).filter(k=>r.penalties?.[k]?.length).map(k=>upper(degrees[k])+': '+r.penalties[k].map(penalty).join(', '));
 const grantLines=(gs:readonly Data[]):string[]=>[...new Set(gs.flatMap(g=>(grants[g.kind]??(()=>upper(words(g.kind))))(g)))];
 
@@ -229,13 +229,13 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'save.aura':d=>['Aura '+d.radiusFt+' ft, on '+list(d.on.map((o:string)=>o==='enter'?'entering':o+'ing a turn there'),'or'),...saveLines(d)],
  'spell.save':(d,rank)=>{
   const r=atRank(d.ranks,rank),target=d.target.kind==='area'?{...d.target,sizeFt:r.sizeFt??d.target.rangeFt}:d.target;
-  return ['Rank '+r.rank,choiceLine(d),...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapeLines(r),d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
+  return ['Rank '+r.rank,choiceLine(d),...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapeLines(r),d.draws&&'Those nearer to the center move first',d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
  },
  'spell.area':(d,rank)=>{
   const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);
   return ['Rank '+r.rank+' · stays '+(d.sustained?'while sustained, up to ':'')+spanText(d.rounds*6),choiceLine(d),...leaves(d),when.length>0&&'Saves when a creature '+list(when,'or')+(d.once?', '+({turn:'once per turn',round:'once per round',entry:'entering counts once per round'} as Record<string,string>)[d.once]:''),...moveLines(d.moves),d.repeats&&'Everyone in it saves again the first time each round you Sustain it, '+(d.repeats==='soon'?'even in the round you cast it':'from your next turn on'),
-   ...saveLines({save:d.save,target:{...d.target,sizeFt:r.sizeFt},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),...escapeLines(r),...(r.again?['Once it has moved, instead',...outcomes(r.again,r.damage)]:[]),
-   r.lingers&&r.lingers.formula+' '+r.lingers.type+' damage to a creature that '+(d.lingering==='end-turn'?'ends':'starts')+' its turn there',d.unlessImmune&&'No effect on creatures immune to '+d.unlessImmune+' damage',d.entangles&&'Whoever fails has -'+d.entangles+' ft Speed until it leaves the area. An Escape against the spell DC ends it, and Immobilized',d.grips&&'It holds whoever it grabs or restrains until it ends or they Escape against the spell DC',r.squeezes&&'The first time each round you Sustain it, '+r.squeezes.Grabbed.formula+' '+r.squeezes.Grabbed.type+' damage to each creature it has Grabbed and '+r.squeezes.Restrained.formula+' to each it has Restrained',d.excludeCaster&&'Not you',d.basic&&!r.damage.length&&'Basic save'];
+   ...saveLines({save:d.save,target:{...d.target,sizeFt:r.sizeFt},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),...escapeLines(r),d.draws&&'Those nearer to the center move first',...(r.again?['Once it has moved, instead',...outcomes(r.again,r.damage)]:[]),
+   r.lingers&&r.lingers.formula+' '+r.lingers.type+' damage to a creature that '+(d.lingering==='end-turn'?'ends':'starts')+' its turn there',d.unlessImmune&&'No effect on creatures immune to '+d.unlessImmune+' damage',d.entangles&&'Whoever fails has -'+d.entangles+' ft Speed until it leaves the area. An Escape against the spell DC ends it, and Immobilized',d.grips&&'It holds whoever it grabs or restrains until it ends or they Escape against the spell DC',r.squeezes&&'The first time each round you Sustain it, '+r.squeezes.Grabbed.formula+' '+r.squeezes.Grabbed.type+' damage to each creature it has Grabbed and '+r.squeezes.Restrained.formula+' '+r.squeezes.Restrained.type+' to each it has Restrained',d.excludeCaster&&'Not you',d.basic&&!r.damage.length&&'Basic save'];
  },
  'spell.ground':(d,rank)=>{
   const r=atRank(d.ranks,rank);
