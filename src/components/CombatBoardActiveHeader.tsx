@@ -27,6 +27,7 @@ import { ownedPsycheAction, canUsePsycheAction, restoreMindEligible } from '../l
 import { canUnleashPsyche, unleashPsyche } from '../lib/rules/integration/psychicPsyche';
 import {sustainTerrainRequest} from '../lib/rules/integration/terrainSustain';
 import {SustainTerrainButtons} from './SustainTerrainButtons';
+import {AnimatedTreeButtons} from './AnimatedTreeButtons';
 import { summonSustainReady, sustainConditionChoices, planSustainCondition, dismissSustainChoices, planNativeEffectLifecycle, compiledSustainChoices, planLiveCompiledSustain, eligibleAuraSustain } from '../lib/rules/integration/combatSustain';
 import { medicineChoices, knownKineticElements, blastDamageTypes } from '../lib/playerRules';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
@@ -36,7 +37,7 @@ import { buildCombatantInspect } from './InspectOverlay';
 import { CombatAvatarThumb } from './CombatBoardTokens';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewContext}) {
-  const { encounter, tryNativeAbility, inspect, longPressProps, restored, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, lightSources, darknessZones, centerCameraOn, pendingSpellCast, pendingReaction, pendingHeroReroll, showAdjudicate, setShowAdjudicate, battleOutcome, turnOwner, checkpointBlocked, linkedCompanions, activeCombatant, activeActionsRemaining, canPay, selectedTarget, pushLog, boardStrikeGeometry, startAreaAim, dispatchBoardTransaction, spendActions, sustainAura, canSustainAura, cackleAura, handleDragonbloodBreath, handlePsiBurst, handlePsycheAction, castElementalBlast, handleClassFeat, canRetch, retch, handleEndTurn } = context;
+  const { encounter, tryNativeAbility, tryAnimatedTree, inspect, longPressProps, restored, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, lightSources, darknessZones, centerCameraOn, pendingSpellCast, pendingReaction, pendingHeroReroll, showAdjudicate, setShowAdjudicate, battleOutcome, turnOwner, checkpointBlocked, linkedCompanions, activeCombatant, activeActionsRemaining, canPay, selectedTarget, pushLog, boardStrikeGeometry, startAreaAim, dispatchBoardTransaction, spendActions, sustainAura, canSustainAura, cackleAura, handleDragonbloodBreath, handlePsiBurst, handlePsycheAction, castElementalBlast, handleClassFeat, canRetch, retch, handleEndTurn } = context;
   if(!activeCombatant)return null;
   return (<>
               {/* Compact Active PC Header + Inline End Turn & Adjudicate */}
@@ -128,6 +129,7 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                       setCombatants(prev=>{const next=planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'puppet',fam.id,undefined,natural);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Patron’s Puppet',detail:result.disrupted?'Hex disrupted; Focus Point spent.':fam.name+' gains two minion actions.'});
                     }}>Patron’s Puppet · {fam.name} (free, 1 FP)</button>)}
+                    <AnimatedTreeButtons combatants={combatants} caster={activeCombatant} strike={boardStrikeGeometry().strike} disabled={!turnOwner||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll||!!pendingSpellCast} onStrike={tryAnimatedTree}/>
                     <SustainTerrainButtons combatants={combatants} encounter={encounter} caster={activeCombatant} disabled={!turnOwner||!canPay(activeCombatant,1)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll||!!pendingSpellCast} onAim={startAreaAim} onSustain={id=>dispatchBoardTransaction(sustainTerrainRequest('board:sustain-zone:'+(++pilotSequence.current),activeCombatant.id,id),boardStrikeGeometry())}/>
                     {compiledSustainChoices(combatants,activeCombatant.id).map(choice=><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planLiveCompiledSustain(combatants,activeCombatant.id,turnOwner.id,choice)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
