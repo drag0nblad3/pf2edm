@@ -1,6 +1,7 @@
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import {DESPERATE_PRAYER_TRIGGER} from './desperatePrayer';
 import {EVEN_THE_ODDS_TRIGGER} from './evenTheOdds';
+import {RELINQUISH_CONTROL,ownsPracticeFeat} from '../../animistPractices';
 
 /** Shared "Trigger: you begin your turn" support for free actions and
  * reactions. A source registers a profile; when its condition holds as the
@@ -17,7 +18,8 @@ export interface TurnStartTriggerProfile {
  eligible(actor:Combatant,state:readonly Combatant[]):boolean;
 }
 // Lazily read so content modules can import the helpers below.
-const profiles=():readonly TurnStartTriggerProfile[]=>[DESPERATE_PRAYER_TRIGGER,EVEN_THE_ODDS_TRIGGER];
+const profiles=():readonly TurnStartTriggerProfile[]=>[DESPERATE_PRAYER_TRIGGER,EVEN_THE_ODDS_TRIGGER,
+ {sourceId:RELINQUISH_CONTROL,actionId:RELINQUISH_CONTROL,eligible:a=>ownsPracticeFeat(a,'relinquishControl')}];
 export function turnStartTriggerConditions(actor:Combatant,round:number,state:readonly Combatant[]=[actor]):ConditionInstance[]{
  return profiles().filter(p=>p.eligible(actor,state)).map(p=>({name:TURN_START_TRIGGER,sourceId:p.sourceId,applicationId:'turn-start:'+round,firstActionWindow:{phase:'active',condition:TURN_START_TRIGGER}}));
 }

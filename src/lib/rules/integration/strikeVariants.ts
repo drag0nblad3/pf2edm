@@ -40,6 +40,9 @@ export interface StrikeVariant {
  weapon?(weapon:WeaponAttack):WeaponAttack;
  /** Conditions placed on the target by a hit (critical when the Strike crits). */
  onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string,weapon?:WeaponAttack):ConditionInstance[];
+ /** What the target does about it before the roll: AC for this attack, and conditions it takes on hit or miss. */
+ targetAC?(target:Combatant,hasCover:boolean):NumericModifier[];
+ targetTakes?(target:Combatant):ConditionInstance[];
  /** Roll the attack twice and keep the better result. */
  rollTwice?:true;
  /** Reach for this one Strike, when the feat sets it. */

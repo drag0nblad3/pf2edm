@@ -1,4 +1,6 @@
-import type { Combatant } from '../../../types/pf2e';
+import type { Combatant, SpellEntry } from '../../../types/pf2e';
+import type { CastKind } from '../spellcasting/castOptions';
+import { isApparitionCast } from '../../animistPractices';
 import { isDniFeat } from '../../compendium/contentDni';
 import { grantCombatTemporaryHp } from './combatTemporaryHp';
 import { replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
@@ -86,16 +88,24 @@ export function channelersStanceStatusBonus(actor: Combatant, spellRank: number)
   return spellRank;
 }
 
-/** Active Channeler's Stance bonus on apparition/vessel spells with energy damage. */
-export function channelersStanceActiveSpellDamageBonus(
+const inChannelersStance = (actor: Combatant): boolean => actor.stanceState?.active?.id === NONCORE_CASTER_FEAT_SPECS.channelersStance.id;
+const ENERGY: ReadonlySet<string> = new Set(['acid', 'cold', 'electricity', 'fire', 'force', 'sonic', 'vitality', 'void']);
+/** Channeler's Stance: energy damage of an apparition or vessel spell, cast or Sustained. */
+export function channelersStanceDamageBonus(
   actor: Combatant,
-  traits: readonly string[] | undefined,
+  spell: SpellEntry,
+  cast: { castKind: CastKind; casterIndex: number },
   spellRank: number,
 ): number {
-  if (actor.stanceState?.active?.id !== NONCORE_CASTER_FEAT_SPECS.channelersStance.id) return 0;
-  const norm = (traits ?? []).map((t) => t.trim().toLowerCase());
-  if (!norm.includes('apparition') && !norm.includes('vessel')) return 0;
-  return channelersStanceStatusBonus(actor, spellRank);
+  const types = [spell.damageType, spell.persistentDamage?.type, ...(spell.damageComponents ?? []).map((d) => d.type)];
+  return inChannelersStance(actor) && types.some((t) => !!t && ENERGY.has(t.toLowerCase())) && isApparitionCast(actor, { kind: cast.castKind, casterIndex: cast.casterIndex, spell })
+    ? channelersStanceStatusBonus(actor, spellRank)
+    : 0;
+}
+/** Channeler's Stance: the first healing of any vitality or void spell that is cast, not Sustained. */
+export function channelersStanceHealingBonus(actor: Combatant, spell: Pick<SpellEntry, 'traits' | 'sustainedRepeat'>, spellRank: number): number {
+  const heals = !spell.sustainedRepeat && spell.traits?.some((t) => ['vitality', 'void'].includes(t.trim().toLowerCase()));
+  return heals && inChannelersStance(actor) ? channelersStanceStatusBonus(actor, spellRank) : 0;
 }
 
 // --- Summoner ---

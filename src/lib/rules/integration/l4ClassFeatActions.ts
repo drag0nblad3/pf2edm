@@ -1,4 +1,9 @@
 import {heldBy} from './conditionDependencies';
+import { CREATURE_COMFORTS, answerConditionResponse } from './conditionResponses';
+import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
+import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
+import { consumeTurnStartTrigger, turnStartTriggerOpen } from './turnStartTriggers';
+import { RAGE, enterRage, rageIssue, rageOptions } from './rage';
 import { HAFT_STRIKER_STANCE, hasStrikingHaft } from './haftStriker';
 import { BORN_TO_THE_TREES } from './treeAdaptation';
 import { RAVEL_OF_THORNS, growStanceTerrain } from './auraStanceTerrain';
@@ -491,6 +496,14 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(healed.state, r.actor.id, (c) => ({ ...c, daily: { ...c.daily, actionReadyAt: { ...c.daily?.actionReadyAt, [id]: Number.MAX_SAFE_INTEGER } } }));
     },
   },
+  [RELINQUISH_CONTROL]: {
+    run(r) {
+      need(ownsPracticeFeat(r.actor, 'relinquishControl'), 'Relinquish Control is not acquired');
+      need(turnStartTriggerOpen(r.actor, RELINQUISH_CONTROL, r.g.turnOwnerId), 'Relinquish Control is only possible as your turn begins');
+      r.note({ detail: 'Until the start of your next turn, your apparition guards your will and limits what you can do' });
+      return patch(r.state, r.actor.id, (c) => ({ ...consumeTurnStartTrigger(c, RELINQUISH_CONTROL), sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, RELINQUISH_CONTROL, { targetId: c.id, option: 'active', duration: turns(c.id, 'start', 1) }) }));
+    },
+  },
   [NONCORE_CASTER_FEAT_SPECS.channelersStance.id]: {
     run(r) {
       need(ownsNonCoreCasterFeat(r.actor, 'channelersStance'), "Channeler's Stance is not acquired");
@@ -542,7 +555,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(ownsNonCoreMartialFeat(r.actor, 'ostentatiousReload'), 'Ostentatious Reload is not acquired');
       const pistols = r.actor.weapons.filter((w) => w.group === 'firearm' && (w.attackHands ?? w.handsRequired ?? 1) === 1 && (r.actor.heldWeaponHands?.[w.id] ?? 0) > 0);
       need(pistols.length === 2, 'Wield two one-handed firearms');
-      const empty = pistols.filter((w) => w.loaded === false && w.reload > 0);
+      const empty = pistols.filter((w) => w.loaded === false && w.reload > 0 && !w.jammed);
       need(empty.length, 'Both firearms are loaded');
       const dc = levelBasedDC(r.actor.level) - 2, natural = r.roll(20), total = natural + getEffectiveSkill(r.actor, 'performance'), degree = evaluateCheckDegree(natural, total, dc);
       r.note({ detail: `Performance ${total} vs DC ${dc}`, degree });
@@ -556,6 +569,42 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const dropped = degree === 'criticalFailure' ? pistols.map((w) => w.id) : [choose('drop', pistols, 'Drop')];
       r.note({ detail: `Drops ${pistols.filter((w) => dropped.includes(w.id)).map((w) => w.name).join(' and ')}` });
       return patch(r.state, r.actor.id, (c) => pistols.filter((w) => dropped.includes(w.id)).reduce((a, w) => ({ ...a, ...equipWeapon(a, w, false)! }), c));
+    },
+  },
+  [RAGE]: {
+    modes: (r) => (rageIssue(r.actor) ? [] : rageOptions(r.actor)),
+    run(r) {
+      const issue = rageIssue(r.actor);
+      need(!issue, issue ?? '');
+      const raged = enterRage(r.state, r.actor.id, r.mode, r.g.nowSeconds);
+      r.note({ detail: raged.detail });
+      return raged.state;
+    },
+  },
+  [GHOST_WRANGLER_SOURCE]: {
+    run(r) {
+      need(acquiredClassFeat(r.actor, 'barbarian', 'ghost wrangler', 4), 'Ghost Wrangler is not acquired');
+      need(hasCondition(r.actor, 'Raging'), 'You must be raging');
+      r.note({ detail: 'Until the start of your next turn, your fists have ghost touch and your Strength-based checks work on incorporeal creatures' });
+      return patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, GHOST_WRANGLER_SOURCE, { targetId: c.id, option: 'fists', duration: turns(c.id, 'start', 1) }) }));
+    },
+  },
+  [CREATURE_COMFORTS]: {
+    modes: () => [{ key: 'use', label: 'Use the reaction' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const calmer = answerConditionResponse(r.actor, CREATURE_COMFORTS, r.mode === 'use');
+      need(calmer, 'Creature Comforts answers becoming frightened while under a morph or polymorph effect');
+      r.note({ detail: r.mode === 'skip' ? 'Reaction kept' : getConditionValue(calmer!, 'Frightened') ? `Frightened is now ${getConditionValue(calmer!, 'Frightened')}` : 'No longer frightened' });
+      return patch(r.state, r.actor.id, () => calmer!);
+    },
+  },
+  [STRATEGIC_REPOSE]: {
+    modes: (r) => [strategicReposeChosen(r.actor) ? { key: 'precision', label: 'Strategic strike deals ordinary precision damage' } : { key: 'vitality', label: 'Strategic strike deals vitality damage' }],
+    run(r) {
+      need(acquiredClassFeat(r.actor, 'investigator', 'strategic repose', 4), 'Strategic Repose is not acquired');
+      const vitality = r.mode === 'vitality';
+      r.note({ detail: vitality ? 'Strategic strike deals vitality damage until you change it' : 'Strategic strike deals ordinary precision damage' });
+      return patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, STRATEGIC_REPOSE, vitality ? { targetId: c.id, option: 'vitality', duration: { kind: 'daily-preparations', actorId: c.id } } : undefined) }));
     },
   },
   [THOUSAND_VISIONS_SOURCE]: {

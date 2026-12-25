@@ -23,9 +23,10 @@ export function TacticalInitiativeChoices({props,render}:{props:TacticalCombatBo
  });
  const [picks,setPicks]=useState<ReadonlySet<string>>(()=>new Set());
  const [actionPicks,setActionPicks]=useState<ReadonlySet<string>>(()=>new Set());
- // Targeted free actions (Favored Prey): one chosen enemy per character, or none.
- const [actionTargets,setActionTargets]=useState<Readonly<Record<string,number>>>({});
- const targetEntries=Object.entries(actionTargets).filter(([,idx])=>idx>=0).map(([key,idx])=>key+'@'+idx);
+ // Free actions with a choice of their own (Favored Prey's enemy, the weapon a
+ // gunslinger draws): the chosen option per character, or none.
+ const [actionTargets,setActionTargets]=useState<Readonly<Record<string,string>>>({});
+ const targetEntries=Object.entries(actionTargets).filter(([,option])=>option!=='').map(([key,option])=>key+'@'+option);
  const [leads,setLeads]=useState<Readonly<Record<string,number>>>(()=>Object.fromEntries(investigators.map(pc=>[pc.id,-1])));
  if(chosen!==undefined)return <>{render(chosen.afterYou,chosen.leads,chosen.initiativeActions)}</>;
  return <section className="rounded-xl border border-amber-500/40 bg-[#1A1F2B] p-4 space-y-3">
@@ -34,11 +35,13 @@ export function TacticalInitiativeChoices({props,render}:{props:TacticalCombatBo
    <input type="checkbox" checked={picks.has(pc.id)} onChange={e=>setPicks(prev=>{const next=new Set(prev);if(e.target.checked)next.add(pc.id);else next.delete(pc.id);return next;})}/>
    <span><span className="font-semibold text-white">{pc.name}: After You.</span> Don't roll initiative. Go last and gain panache.</span>
   </label>)}
-  {freeActions.map(({pc,profile})=>{const entry=initiativeActionEntry(profile.key,pc.id);if(profile.target)return <label key={entry} className="flex flex-col gap-1 text-sm text-slate-200">
+  {freeActions.map(({pc,profile})=>{const entry=initiativeActionEntry(profile.key,pc.id);const enemyName=(e:typeof enemies[number]['e'],idx:number)=>e.name+(enemies.filter(x=>x.e.name===e.name).length>1?' #'+(enemies.filter(x=>x.e.name===e.name).findIndex(x=>x.idx===idx)+1):'');
+   const options=profile.options?.(pc)??(profile.target?enemies.filter(({e})=>profile.target!(pc,e.traits??[])).map(({e,idx})=>({id:String(idx),label:enemyName(e,idx)})):undefined);
+   if(options)return <label key={entry} className="flex flex-col gap-1 text-sm text-slate-200">
    <span><span className="font-semibold text-white">{pc.name}: {profile.label}.</span> {profile.summary(pc)}</span>
-   <select className="rounded bg-[#11141B] border border-white/15 px-2 py-1.5 text-xs" value={actionTargets[entry]??-1} onChange={e=>setActionTargets(prev=>({...prev,[entry]:Number(e.target.value)}))}>
-    <option value={-1}>Don't use</option>
-    {enemies.filter(({e})=>profile.target!(pc,e.traits??[])).map(({e,idx})=><option key={idx} value={idx}>{e.name}{enemies.filter(x=>x.e.name===e.name).length>1?' #'+(enemies.filter(x=>x.e.name===e.name).findIndex(x=>x.idx===idx)+1):''}</option>)}
+   <select className="rounded bg-[#11141B] border border-white/15 px-2 py-1.5 text-xs" value={actionTargets[entry]??''} onChange={e=>setActionTargets(prev=>({...prev,[entry]:e.target.value}))}>
+    <option value="">Don't use</option>
+    {options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
    </select>
   </label>;return <label key={entry} className="flex items-start gap-2 text-sm text-slate-200">
    <input type="checkbox" checked={actionPicks.has(entry)} onChange={e=>setActionPicks(prev=>{const next=new Set(prev);if(e.target.checked)next.add(entry);else next.delete(entry);return next;})}/>

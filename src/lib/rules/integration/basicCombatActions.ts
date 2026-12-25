@@ -10,7 +10,7 @@ import {strikeSplashHistoryIssue} from './strikeSplashHistory';
 export {weaponParryRequest} from './weaponParryAction';
 import {GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, HYDRAULIC_DEFLECTION, CEREMONY_OF_PROTECTION, WATCHFUL_GAZE, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, HOWLING_ASPECT, WARPED_REFLECTION, ONI_FORM, RADIANT_CIRCUITRY, CRYSTAL_LUMINESCENCE, EMIT_DEFENSIVE_ODOR, SUDDEN_TERROR, TERRIFYING_CROAK, PLAY_DEAD, DECOMPOSE, ASK_THE_BONES, DANCE_OF_THE_MOUSEDEER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest, hydraulicDeflectionRequest, ceremonyOfProtectionRequest, watchfulGazeRequest, invigoratingMelodyRequest, planeSteppingDashRequest, elementalAssaultRequest, howlingAspectRequest, warpedReflectionRequest, oniFormRequest, radiantCircuitryRequest, crystalLuminescenceRequest, emitDefensiveOdorRequest, suddenTerrorRequest, terrifyingCroakRequest, playDeadRequest, decomposeRequest, askTheBonesRequest, danceOfTheMousedeerRequest} from './ancestryActions';
 import { SUDDEN_CHARGE, BEAST_CHARGE, DEFENSIVE_ADVANCE,type ChargeSelection } from './suddenCharge';
-import { RUNNING_RELOAD } from './runningReload';
+import { RUNNING_RELOAD,TOUCH_AND_GO } from './runningReload';
 import { QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW } from './quickDraw';
 import {type EquipmentActionId, type EquipmentSelection} from './equipmentActions';
 import { isFreeStrikeFollowup } from './strikeFollowupDefinitions';
@@ -211,10 +211,18 @@ export function brandishingDrawRequest(id:string,actorId:string,targetId:string,
  return {id,actorId,actionId:BRANDISHING_DRAW,targetIds:[targetId],choices:{weaponId,...(finisher?{finisher}:{}),...(retreatStep?{retreatStep}:{})}};
 }
 
+/** Risky Reload and Alchemical Shot: an Interact on the gun, then its Strike. */
+export function gunGambleRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,bombId?:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(bombId?{bombId}:{})}};
+}
 export function quickShotRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:QUICK_SHOT,targetIds:[targetId],choices:{weaponId}};
 }
 
+/** Touch and Go: `to` is the optional Step. */
+export function touchAndGoRequest(id:string,actorId:string,weaponId:string,switchForm:boolean,to?:{x:number;y:number}):ActionRequest{
+ return {id,actorId,actionId:TOUCH_AND_GO,targetIds:[],choices:{weaponId,switchForm,...(to?{mode:'step',x:to.x,y:to.y}:{mode:'stay'})}};
+}
 export function runningReloadRequest(id:string,actorId:string,weaponId:string,mode:GroundMoveMode,x:number,y:number):ActionRequest{
  return {id,actorId,actionId:RUNNING_RELOAD,targetIds:[],choices:{weaponId,mode,x,y}};
 }
