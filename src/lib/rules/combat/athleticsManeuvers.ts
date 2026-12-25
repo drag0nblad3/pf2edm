@@ -1,3 +1,4 @@
+import {heldBy} from '../integration/conditionDependencies';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {bullyingStaffSizeLimit} from '../integration/staffAcrobat';
 import {deadweightSizeLimit} from '../integration/deadweightMutagenRules';
@@ -29,7 +30,7 @@ export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|
  return maneuverSizeRank(target,action)-maneuverSizeRank(actor,action)<=Math.max(athleticsTargetSizeLimit(actor),deadweightSizeLimit(actor.conditions??[],action),bullyingStaffSizeLimit(actor,action));
 }
 export function heldByGrappler(target:Pick<Combatant,'conditions'>,actorId:string){
- return target.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===actorId);
+ return target.conditions.filter(c=>heldBy(c,actorId));
 }
 export function tripOutcome(degree:DegreeOfSuccess):{target:ConditionInstance[];self:ConditionInstance[];damageDie:0|6}{
  const row=ATHLETICS_MANEUVER_OUTCOMES.trip;

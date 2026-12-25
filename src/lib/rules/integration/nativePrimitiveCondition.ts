@@ -57,8 +57,10 @@ function withOriginClassDC(v:unknown,state:readonly Combatant[],originId:string)
  const dc=state.find(a=>a.id===originId)?.classDC;
  return validDC(dc)?{...v,recoveryDC:dc}:undefined;
 }
+/** What a spell can hold a creature with until it Escapes. */
+const HOLDS=['Immobilized','Grabbed','Restrained'];
 function policy(v:unknown){
- const escapeSpeed=isRecord(v)&&validDC(v.escapeDC)&&v.recipient==='recipient'&&['Escape-bound Speed Penalty','Immobilized'].includes(String(v.name))&&v.value===null&&(typeof v.conditionSpeedPenaltyFt==='number'&&[-5,-10,-15,-20,-25,-30].includes(v.conditionSpeedPenaltyFt)||v.name==='Immobilized'&&!Object.hasOwn(v,'conditionSpeedPenaltyFt'))&&turnTemplate(v.duration)&&v.lifetime===undefined&&v.automaticRetch===undefined;
+ const escapeSpeed=isRecord(v)&&validDC(v.escapeDC)&&v.recipient==='recipient'&&['Escape-bound Speed Penalty',...HOLDS].includes(String(v.name))&&v.value===null&&(typeof v.conditionSpeedPenaltyFt==='number'&&[-5,-10,-15,-20,-25,-30].includes(v.conditionSpeedPenaltyFt)||HOLDS.includes(String(v.name))&&!Object.hasOwn(v,'conditionSpeedPenaltyFt'))&&turnTemplate(v.duration)&&v.lifetime===undefined&&v.automaticRetch===undefined;
  if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[]),...(Object.hasOwn(v,'interactRecovery')?['interactRecovery']:[]),...(Object.hasOwn(v,'conditionValueMode')?['conditionValueMode']:[]),...(Object.hasOwn(v,'conditionSpeedPenaltyFt')?['conditionSpeedPenaltyFt']:[]),...(Object.hasOwn(v,'automaticRetch')?['automaticRetch']:[]),...(Object.hasOwn(v,'escapeDC')?['escapeDC']:[])])||
   isCommandedCondition(String(v.name))&&(v.conditionId!==commandedConditionId(String(v.name))||v.recipient!=='recipient'||![1,3].includes(Number(v.value))||v.duration!==undefined||v.lifetime!==undefined||v.carryHpLoss!==undefined)||
   Object.hasOwn(v,'escapeDC')&&!escapeSpeed||v.name==='Escape-bound Speed Penalty'&&!escapeSpeed||

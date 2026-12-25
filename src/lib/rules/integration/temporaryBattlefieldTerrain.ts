@@ -77,7 +77,7 @@ const types=['acid','bludgeoning','cold','electricity','fire','force','mental','
 const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn','sustain'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
 const validBalance=(b:TerrainBalancePolicy|undefined)=>!b||isRecord(b)&&Object.keys(b).length===2&&b.statistic==='reflex'&&b.alternativeSkill==='acrobatics';
 const validWindow=(w:unknown)=>exactKeys(w,['remainingEnds','spent'])&&isRecord(w)&&(w.remainingEnds===1||w.remainingEnds===2)&&typeof w.spent==='boolean';
-const validContact=(c:SpellAreaBinding|undefined,sourceId?:string)=>c===undefined||exactKeys(c,['entry','rank'])&&(sourceId===undefined||c.entry===sourceId)&&!!boundSpellArea(c);
+const validContact=(c:SpellAreaBinding|undefined,sourceId?:string)=>c===undefined||exactKeys(c,['entry','rank',...(c.choice!==undefined?['choice']:[])])&&(sourceId===undefined||c.entry===sourceId)&&!!boundSpellArea(c);
 /** What a spell's own area deals to whoever is there, without a save. */
 export const contactDamage=(area:ReturnType<typeof boundSpellArea>):TerrainDamagePolicy|undefined=>area?.data.lingering&&area.rank.lingers?{formula:area.rank.lingers.formula,type:area.rank.lingers.type,trigger:area.data.lingering}:undefined;
 const sameDamage=(a:TerrainDamagePolicy|undefined,b:TerrainDamagePolicy|undefined)=>!a===!b&&(!a||!b||!a.save&&a.formula===b.formula&&a.type===b.type&&a.trigger===b.trigger);
@@ -116,7 +116,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
  if(policy.anchor==='cast-area'&&'owner' in policy.duration&&policy.duration.owner!=='origin')throw Error('Area clock requires origin or separately reviewed recipient');
  // Cast on the owner's turn: the window runs to the end of their next turn, and this round's repeat is the cast itself.
- const sustain:TerrainSustainWindow|undefined=policy.sustained===true?{remainingEnds:2,spent:!areaMoves(policy)?.soon}:undefined;
+ const sustain:TerrainSustainWindow|undefined=policy.sustained===true?{remainingEnds:2,spent:!(areaMoves(policy)?.soon||policy.contact&&boundSpellArea(policy.contact)?.data.repeats==='soon')}:undefined;
  if(policy.sustained!==undefined&&policy.sustained!==true||policy.anchor!=='cast-area'&&sustain||!validSustain({...policy,sustain})||sustain&&context.clock.kind==='combat'&&context.clock.turnOwnerId!==context.originId)throw Error('Invalid sustained terrain policy');
  const lowered=lowerReviewedDuration(policy.duration,{roundPolicy:'origin-start-or-elapsed'});
  if(!lowered.ok)throw Error(lowered.reason);

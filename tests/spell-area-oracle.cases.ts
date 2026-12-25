@@ -8,7 +8,7 @@ import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 
 export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  const areas=docs.filter(d=>d.type==='spell'&&['spell.area','spell.ground'].includes(findCompiledEntry(d.id)?.actions[0]?.effects[0]?.type??'')),names=areas.map(d=>d.name).sort();
- assert.deepEqual(names,['500 Toads','Acid Storm','Ancestral Winds','Ash Cloud','Conjured Clockwork','Diamond Dust','Dust Storm','Freezing Rain','Frozen Fog','Ice Storm','Invoke Spirits','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Phantom Orchestra','Rouse Skeletons','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger']);
+ assert.deepEqual(names,['500 Toads','Acid Storm','Ancestral Winds','Ash Cloud','Circle of Weakness','Conjured Clockwork','Diamond Dust','Dust Storm','Fiendish Rift','Freezing Rain','Frozen Fog','Ice Storm','Invoke Spirits','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Phantom Orchestra','Rouse Skeletons','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger']);
  // Certification has already played each spell unchanged.
  const run=(name:string,edit:(d:SourceDoc)=>void,trials=16)=>{
   const doc=structuredClone(areas.find(d=>d.name===name)!),was=JSON.stringify(doc);edit(doc);
@@ -47,5 +47,11 @@ export function spellAreaOracleCases(docs:readonly SourceDoc[]){
   ['Invoke Spirits',/, except that critically failing doesn't make them flee/,''],['Invoke Spirits',/within the range of the spell/,'in any direction'],
   ['Frozen Fog',/up to 10 feet/,'up to 15 feet'],
  ] as const)assert.notEqual(run(name,says(from,to),48),'',name+' '+from);
+ // One that asks again when Sustained: when, whom it hurts more, what each choice does, and what an Escape ends.
+ for(const [name,from,to] of [
+  ['Fiendish Rift',/ on subsequent rounds/,''],['Circle of Weakness',/Sustain it each turn/,'Sustain it each turn on subsequent rounds'],
+  ['Fiendish Rift',/the holy trait/,'the unholy trait'],['Fiendish Rift',/@Damage\[10\[/,'@Damage[15['],['Fiendish Rift',/ or until it Escapes/,''],['Fiendish Rift',/\.Restrained\]/,'.Grabbed]'],
+  ['Circle of Weakness',/, or sonic/,', sonic, or vitality'],['Circle of Weakness',/acid, cold/,'cold, acid'],['Circle of Weakness',/the weakness is doubled/,'the creature frowns'],['Circle of Weakness',/a success increases by 1/,'a success increases by 2'],['Circle of Weakness',/ or until they \[\[\/act escape\]\]/,''],
+ ] as const)assert.notEqual(run(name,says(from,to),32),'',name+' '+from);
  assert.notEqual(run('Phantom Orchestra',d=>{(Object.values(d.system.damage)[0] as {formula:string}).formula='9d6';}),'');
 }

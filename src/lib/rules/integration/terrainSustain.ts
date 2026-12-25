@@ -65,8 +65,12 @@ export function moveTerrain(state:readonly Combatant[],g:Pick<GroundGeometry,'en
  const cells=[...getBurstCells(to.x,to.y,area.rank.sizeFt,g.encounter,g.tileMap)].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});
  return cells.length?{to:{x:to.x,y:to.y},cells:terrainGround(cells,g.tileMap)}:'The area cannot be moved there';
 }
+/** An area whose Sustain asks everyone in it for a new save. */
+export const repeats=(grant:TemporaryTerrainGrant)=>!!grant.contact&&!!boundSpellArea(grant.contact)?.data.repeats;
 /** A legal Sustain of this area: where it goes and whether it asks its save. */
 function chosen(state:readonly Combatant[],g:GroundGeometry,grant:TemporaryTerrainGrant,to:unknown,asks:unknown):{move?:TerrainMove;asks:boolean}|string{
+ // There is nothing to choose in one that asks again where it is.
+ if(repeats(grant))return to===undefined&&(asks===undefined||asks===true)?{asks:true}:'Everyone in it attempts its save';
  if(to===undefined&&asks===undefined)return grant.place&&!grant.sustain?'Choose where it moves':{asks:false};
  const rule=areaMoves(grant)?.asks;
  if(!isRecord(to)||Object.keys(to).length!==2||typeof to.x!=='number'||typeof to.y!=='number'||asks!==undefined&&asks!==true)return 'Choose where it moves';

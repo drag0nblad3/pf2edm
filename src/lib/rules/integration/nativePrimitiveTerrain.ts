@@ -22,10 +22,10 @@ const sustainedClock=(d:Record<string,unknown>)=>exact(d.duration,['sustained','
  d.anchor==='cast-area'&&d.difficult===false&&d.balance===undefined&&isRecord(d.damage)&&d.damage.trigger==='sustain'&&isRecord(d.damage.save);
 /** The area of a spell whose entry says who meets it: that entry owns every rule of the contact. */
 function contactPolicy(d:Record<string,unknown>):TemporaryTerrainPolicy|undefined{
- const c=d.contact,area=isRecord(c)&&exact(c,['entry','rank'])&&typeof c.entry==='string'&&typeof c.rank==='number'?boundSpellArea({entry:c.entry,rank:c.rank}):undefined;
+ const c=d.contact,binding=isRecord(c)&&exact(c,['entry','rank',...(c.choice!==undefined?['choice']:[])])&&typeof c.entry==='string'&&typeof c.rank==='number'&&(c.choice===undefined||typeof c.choice==='string')?{entry:c.entry,rank:c.rank,...(c.choice!==undefined?{choice:c.choice}:{})}:undefined,area=binding&&boundSpellArea(binding);
  if(!area||!exact(d,['anchor','difficult','contact','duration',...(area.data.concealment?['concealment']:[])])||d.anchor!=='cast-area'||d.difficult!==(area.data.difficult===true)||area.data.concealment&&d.concealment!==true||
   !equalJson(json(d.duration),{...(area.data.sustained?{sustained:true}:{}),value:area.data.rounds,unit:'round'}))return;
- return {anchor:'cast-area',difficult:d.difficult===true,...(area.data.concealment?{concealment:true as const}:{}),contact:{entry:(c as {entry:string}).entry,rank:(c as {rank:number}).rank},...(contactDamage(area)?{damage:contactDamage(area)}:{}),duration:{value:area.data.rounds,unit:'round'},...(area.data.sustained?{sustained:true as const}:{})};
+ return {anchor:'cast-area',difficult:d.difficult===true,...(area.data.concealment?{concealment:true as const}:{}),contact:binding!,...(contactDamage(area)?{damage:contactDamage(area)}:{}),duration:{value:area.data.rounds,unit:'round'},...(area.data.sustained?{sustained:true as const}:{})};
 }
 function policy(d:unknown):TemporaryTerrainPolicy|undefined{
  if(isRecord(d)&&d.contact!==undefined)return contactPolicy(d);

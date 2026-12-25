@@ -15,6 +15,8 @@ export interface SpellSaveOutcomeCondition {
   /** What it is instead for a creature that already has the condition. */
   ifAlready?: 'Immobilized';
   magicalSleep?:true;
+  /** An Escape against the spell's DC ends it early. */
+  untilEscape?: true;
   value?: number;
   /** Optional rank-scaled value; mutually exclusive with a fixed value. */
   valuePerRank?: number;

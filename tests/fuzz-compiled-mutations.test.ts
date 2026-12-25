@@ -542,6 +542,15 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
    reword('first stage',/at stage 1/,'at stage 3');
   }
   reword('ground',/ and on solid ground/,'');
+  reword('damage to one kind',/8d10 vitality damage to undead|@item\.rank\+1|8d4(?= void damage to living)/,'9d6');
+  reword('which kind',/undead creatures|living creatures(?=\. Each)/,'holy creatures');
+  reword('silver',/is silver damage/,'is cold');
+  reword('blindness that stays',/(Blinded\]) (?:permanently|by the darkness for an unlimited duration)/,'$1 for 1 round');
+  if(/are chosen when you Cast the Spell/.test(text)){
+   reword('one choice’s result',/(<strong>\w+<\/strong> \w+ damage, and .*?)1d?4?/,'$19');
+   reword('the choices',/<li>\s*<strong>\w+<\/strong>.*?<\/li>/s,'');
+   for(const id of Object.keys(base.overlays))caught('damage of a choice',s=>{const p=Object.values(s.overlays[id].system.damage)[0] as {formula:string};p.formula=p.formula.replace(/^\d+/,(n:string)=>String(Number(n)+1));});
+  }
   reword('persistent rise',/(persistent fire damage a creature takes on a critical failure increases by) 1d4/,'$1 2d4');
   if(base.heightening?.area)caught('wider area',s=>{s.heightening.area+=5;});
   // Each count of actions has numbers of its own, and the text has to agree with them.

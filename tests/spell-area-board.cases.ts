@@ -19,13 +19,13 @@ import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/type
 export function spellAreaBoardCases(){
  const encounter={id:'areas',name:'Areas',gridWidth:40,gridHeight:20,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map();
  const strike={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600};
- const cast=(name:string,rank:number,tradition:'arcane'|'primal'|'focus',foe:Partial<Combatant>={})=>{
+ const cast=(name:string,rank:number,tradition:'arcane'|'primal'|'divine'|'focus',foe:Partial<Combatant>={},choice?:string)=>{
   const focus=tradition==='focus',spell=resolveSpellEntry(name,rank,tradition,rank*2-1,focus)!;
   assert.equal(spell.manualOnly,false,name);
   const caster=person({id:'caster',name:'Kyra',side:'pc',level:rank*2-1,x:2,y:10,actionsRemaining:3,freeHands:2,focusPointsCurrent:focus?1:0,focusPointsMax:focus?1:0,focusSpells:focus?[spell]:[],
    spellcasters:[{name:'Test',tradition:focus?'arcane':tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile]} as Partial<Combatant>);
   const people=[caster,person({id:'foe',name:'Foe',side:'enemy',level:1,x:20,y:10,currentHp:500,maxHp:500,saves:{fortitude:0,reflex:0,will:0},...foe} as Partial<Combatant>)],option=buildCastOptions(caster).find(o=>o.spell.name===name)!,start=initialCombatantSnapshot(people);
-  const request=compiledAreaSpellRequest('cast',{actorId:'caster',optionKey:option.key,rank,actionCost:Number(spell.actions) as 2},{x:14,y:10},people,option.spell,strike as never)!;
+  const request=compiledAreaSpellRequest('cast',{actorId:'caster',optionKey:option.key,rank,actionCost:Number(spell.actions) as 2,...(choice?{programChoice:choice}:{})},{x:14,y:10},people,option.spell,strike as never)!;
   const done=executeCompiledEffectSpell(start,request,start.revision,strike as never,{next:()=>.4},option.spell);
   assert.equal(done.status,'completed',name+JSON.stringify(done));
   return done.snapshot;
@@ -86,6 +86,18 @@ export function spellAreaBoardCases(){
  assert.deepEqual(aimed(rain,{x:18,y:10}).targetIds,[]);assert.deepEqual(aimed(rain,{x:18,y:10},true).targetIds,['foe']);
  assert.equal((sustain(rain,aimed(rain,{x:18,y:10}).sustain!.choice).snapshot.state as Combatant[])[1].currentHp,500);
  assert.ok((sustain(rain,aimed(rain,{x:18,y:10},true).sustain!.choice).snapshot.state as Combatant[])[1].currentHp<500);
+ // Circle of Weakness is Sustained where it is, already in the round it is cast, once; the weakness chosen is the one it makes.
+ const ring=cast('Circle of Weakness',5,'focus',{x:14} as never,'cold'),circled=ring.state as Combatant[],asked=sustain(circled,{});
+ assert.deepEqual(draws(circled),['Circle of Weakness · Sustain']);assert.equal(sustainableTerrain(circled,encounter,'caster').length,1);
+ assert.deepEqual([...new Set(circled[1].compiledEffects!.damageDefenses!.map(m=>m.member.damageType))],['cold']);
+ const twice=asked.snapshot.state as Combatant[];
+ assert.ok(twice[1].compiledEffects!.damageDefenses!.length>circled[1].compiledEffects!.damageDefenses!.length);assert.deepEqual(sustainableTerrain(twice,encounter,'caster'),[]);
+ validateCombatTerrainHistory(circled,ring.receipts,encounter);
+ assert.throws(()=>validateCombatTerrainHistory(circled.map(c=>c.temporaryTerrain?{...c,temporaryTerrain:c.temporaryTerrain.map(z=>({...z,contact:{...z.contact!,choice:'fire'}}))}:c),ring.receipts,encounter));
+ // Fiendish Rift waits for the next round. Its hold is the spell's: the caster may walk off, and the held creature may not.
+ const rift=cast('Fiendish Rift',7,'divine',{x:14,traits:['humanoid','holy']} as never).state as Combatant[];
+ assert.deepEqual(sustainableTerrain(rift,encounter,'caster'),[]);assert.equal(rift[1].conditions.map(c=>c.name).join(),'Restrained');
+ assert.equal(rift[1].conditions[0].spellDC,30);
  // Frozen Fog keeps going by itself; it can already drift in the round it is cast, and a saved fight holds that move.
  const fogged=cast('Frozen Fog',6,'primal'),fog=fogged.state as Combatant[],drift=aimed(fog,{x:16,y:10});
  assert.deepEqual(drift.sustain?.choice,{to:{x:16,y:10}});

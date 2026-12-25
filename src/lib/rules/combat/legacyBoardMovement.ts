@@ -1,3 +1,4 @@
+import {heldBy} from '../integration/conditionDependencies';
 import {endReflection} from '../effects/mirrorSelf';
 import {dropLapsedCover} from '../integration/priorityClassDefenses';
 import {reconcileWaterbound} from '../integration/monsterWaterbound';
@@ -31,11 +32,11 @@ function placeMover(combatants: Combatant[], activeCombatant: Combatant, x: numb
           return { ...(voluntaryPath&&c.id===activeCombatant.id?endReflection(c):c), x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
-        if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {
+        if (c.conditions.some((k) => heldBy(k,activeCombatant.id))) {
           return {
             ...c,
             conditions: c.conditions.filter(
-              (k) => !((k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)
+              (k) => !(heldBy(k,activeCombatant.id))
             ),
           };
         }
@@ -104,7 +105,7 @@ export const applyForcedMovementPlacement=applyNonTraversalPlacement;
 export function forcedDescentPoint(state:readonly Combatant[],target:Combatant,feet:number,encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):ForcedMovementPoint|undefined{
  if(!Number.isFinite(feet)||feet<=0||!Number.isFinite(target.zFt)||target.defeated||target.mergedFamiliar||target.masterCombatantId||target.mountedOnId||target.mountedRiderId||clingingFollowers(target,state).length||
  target.conditions.some(c=>['Climbing','Grabbed','Restrained','Immobilized','Petrified'].includes(c.name))||
- state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===target.id)))return;
+ state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||c.conditions.some(k=>heldBy(k,target.id))))return;
  const ground=getTileElevationFt(target.x,target.y,tiles);
  if(target.zFt<=ground||occupiedSquareKeys(target).some(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)!==ground||tile?.terrain==='wall'||tile?.terrain==='hazard'||tile?.terrain==='water';}))return;
  const next={...target,zFt:Math.max(ground,target.zFt-feet)};
@@ -119,7 +120,7 @@ export function levelForcedStepOptions(state:readonly Combatant[],target:Combata
  if(target.defeated||forcedMovementPermission(state,target).status!=='allowed'||
     target.conditions.some(c=>c.name==='Petrified')||
     state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||
-       c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===target.id)))return [];
+       c.conditions.some(k=>heldBy(k,target.id))))return [];
  const options:ForcedMovementPoint[]=[];
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
   if(!dx&&!dy)continue;

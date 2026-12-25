@@ -25,7 +25,7 @@ export function spanText(seconds:number):string{
 const degrees:Record<string,string>={criticalSuccess:'critical success',success:'success',failure:'failure',criticalFailure:'critical failure'};
 const step=(from:string,to:string)=>'a '+degrees[from]+' becomes a '+degrees[to];
 const amount=(type:string,value:number)=>signed(value)+' '+(type==='untyped'?'':type+' ')+(value<0?'penalty':'bonus');
-const damage=(ds:readonly {formula:string;type:string}[])=>ds.map(d=>d.formula+' '+d.type).join(' + ');
+const damage=(ds:readonly {formula:string;type:string;material?:string;recipientTrait?:string}[])=>ds.map(d=>d.formula+' '+d.type+(d.material?' (counts as '+d.material+')':'')+(d.recipientTrait?' to '+d.recipientTrait+' creatures':'')).join(' + ');
 const sharedEnds:Record<string,string>={'end-of-turn':'until the end of your turn','end-of-next-turn':'until the end of your next turn','own-turn-end':'until the end of its turn','thrower-turn-start':'until the start of your next turn'};
 
 function condition(c:Data):string{
@@ -34,8 +34,8 @@ function condition(c:Data):string{
   rounds===1&&c.expiresOn?'until the '+c.expiresAt+' of '+(c.expiresOn==='caster'?'the user’s':'its')+' next turn':
   rounds?'for '+spanText(rounds*6)+(rounds>1&&c.expiresOn==='caster'&&c.expiresAt!=='start'?' (user’s turn)':''):
   c.until?sharedEnds[c.until]:c.oneRound?'for 1 round':c.untilEndOfAttackerNextTurn?'until the end of your next turn':'';
- const bound=c.while??c.expiresWhileCondition;
- return [c.name+(c.value?' '+c.value:''),lasting,bound&&'while '+bound,c.whileInAura&&'while in the aura'+(c.lingersRounds?' and '+spanText(c.lingersRounds*6)+' after':'')].filter(Boolean).join(' ')+(c.ifAlready?' ('+c.ifAlready+' instead if it already is)':'')+
+ const bound=c.while??c.expiresWhileCondition,permanent=['Blinded','Deafened','Dazzled'].includes(c.name)&&!lasting&&!bound&&!c.whileInAura&&!c.held&&!c.expiresWithPersistentType;
+ return [c.name+(c.value?' '+c.value:''),lasting,bound&&'while '+bound,c.whileInAura&&'while in the aura'+(c.lingersRounds?' and '+spanText(c.lingersRounds*6)+' after':''),permanent&&'permanently'].filter(Boolean).join(' ')+(c.ifAlready?' ('+c.ifAlready+' instead if it already is)':'')+
   (c.compelledApproach?' and must move closer'+(c.compelledApproach.avoidWater?', though not into water':'')+(c.compelledApproach.endsWhenAttacked?', off-guard, until attacked by it':''):'')+
   (c.critFailureDurationRounds?' ('+spanText(c.critFailureDurationRounds*6)+' on a critical failure)':'')+
   (c.traits?' ('+c.traits.join(', ')+')':'')+(c.onlyTraits?' ('+list(c.onlyTraits)+' only)':'');
@@ -210,6 +210,9 @@ const afflictionLines=(d:Data):Lines=>['A failed save starts '+d.name+' ('+list(
  d.save[0].toUpperCase()+d.save.slice(1)+' save each stage',d.bleedHoldsSickened&&'Sickened can’t go below 1 while that bleeding lasts',d.immuneSeconds&&'A critical success makes the creature immune to '+d.name+' for '+spanText(d.immuneSeconds),
  d.immune&&'Immune: '+list([...d.immune.traits.map((t:string)=>'creatures with the '+t+' trait'),...d.immune.creatures.map((c:string)=>c+'s')],'and')];
 
+const choiceLine=(d:Data):string|false=>!!d.choice&&'If you choose '+d.choice.label.toLowerCase()+' as you cast it';
+const escapeLines=(r:Data):string[]=>Object.keys(degrees).filter(k=>r.escapes?.[k]?.length).map(k=>upper(degrees[k])+': can Escape to end '+list(r.escapes[k]));
+
 /** Each effect type the compiler can emit, in the reader's words. */
 export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'item.spell':d=>['Casts '+d.spell+(d.rank?' at rank '+d.rank:'')+(d.on==='wearer'?' on yourself':''),
@@ -225,13 +228,12 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'save.aura':d=>['Aura '+d.radiusFt+' ft, on '+list(d.on.map((o:string)=>o==='enter'?'entering':o+'ing a turn there'),'or'),...saveLines(d)],
  'spell.save':(d,rank)=>{
   const r=atRank(d.ranks,rank),target=d.target.kind==='area'?{...d.target,sizeFt:r.sizeFt??d.target.rangeFt}:d.target;
-  const escapes=Object.keys(degrees).filter(k=>r.escapes?.[k]?.length).map(k=>upper(degrees[k])+': can Escape to end '+list(r.escapes[k]));
-  return ['Rank '+r.rank,...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapes,d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
+  return ['Rank '+r.rank,choiceLine(d),...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes}),...penaltyLines(r),...escapeLines(r),d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
  },
  'spell.area':(d,rank)=>{
   const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);
-  return ['Rank '+r.rank+' · stays '+(d.sustained?'while sustained, up to ':'')+spanText(d.rounds*6),...leaves(d),when.length>0&&'Saves when a creature '+list(when,'or')+(d.once?', '+({turn:'once per turn',round:'once per round',entry:'entering counts once per round'} as Record<string,string>)[d.once]:''),...moveLines(d.moves),
-   ...saveLines({save:d.save,target:{...d.target,sizeFt:r.sizeFt},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),...(r.again?['Once it has moved, instead',...outcomes(r.again,r.damage)]:[]),
+  return ['Rank '+r.rank+' · stays '+(d.sustained?'while sustained, up to ':'')+spanText(d.rounds*6),choiceLine(d),...leaves(d),when.length>0&&'Saves when a creature '+list(when,'or')+(d.once?', '+({turn:'once per turn',round:'once per round',entry:'entering counts once per round'} as Record<string,string>)[d.once]:''),...moveLines(d.moves),d.repeats&&'Everyone in it saves again the first time each round you Sustain it, '+(d.repeats==='soon'?'even in the round you cast it':'from your next turn on'),
+   ...saveLines({save:d.save,target:{...d.target,sizeFt:r.sizeFt},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),...escapeLines(r),...(r.again?['Once it has moved, instead',...outcomes(r.again,r.damage)]:[]),
    r.lingers&&r.lingers.formula+' '+r.lingers.type+' damage to a creature that '+(d.lingering==='end-turn'?'ends':'starts')+' its turn there',d.unlessImmune&&'No effect on creatures immune to '+d.unlessImmune+' damage',d.excludeCaster&&'Not you',d.basic&&!r.damage.length&&'Basic save'];
  },
  'spell.ground':(d,rank)=>{

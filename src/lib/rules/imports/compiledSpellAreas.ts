@@ -17,8 +17,10 @@ export interface SpellArea {
  readonly difficult?:true;readonly concealment?:true;
  /** Damage without a save, `lingers` of each rank, for whoever is there at that moment. */readonly lingering?:'start-turn'|'end-turn';
  /** Leaves alone who is immune to this damage type. */readonly unlessImmune?:string;
+ /** Sustaining it asks everyone inside again, the first time each round; `soon` in the round it is cast, too. */readonly repeats?:'soon'|'later';
  readonly moves?:AreaMoves;
- readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;readonly damage:readonly {readonly formula:string;readonly type:string}[];readonly outcomes:SpellSaveOutcomes;
+ /** What its caster chose, where the entry has an action for each choice. */readonly choice?:{readonly key:string;readonly label:string};
+ readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;readonly damage:readonly {readonly formula:string;readonly type:string;/** Dealt to such creatures only. */readonly recipientTrait?:string}[];/** Conditions of a result that an Escape against the spell's DC ends. */readonly escapes?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly string[]>>>;readonly outcomes:SpellSaveOutcomes;
   readonly penalties?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly SavePenalty[]>>>;readonly lingers?:{readonly formula:string;readonly type:string};/** The results of a save asked when it moves, if they differ. */readonly again?:SpellSaveOutcomes}[];
 }
 /** What Sustaining the spell does to its area, the first time each round (scripts/entry-area-moves.ts). */
@@ -30,13 +32,13 @@ export interface AreaMoves {
  /** Already in the round it's cast. */readonly soon?:true;
 }
 /** Which spell and rank a lasting area on the board belongs to. */
-export interface SpellAreaBinding {readonly entry:string;readonly rank:number}
-export function spellAreaOf(sourceId:string|undefined){
- const action=findCompiledEntry(sourceId)?.actions[0],effect=action?.effects[0];
+export interface SpellAreaBinding {readonly entry:string;readonly rank:number;/** What its caster chose. */readonly choice?:string}
+export function spellAreaOf(sourceId:string|undefined,choice?:string){
+ const action=findCompiledEntry(sourceId)?.actions.find(a=>(a.effects[0]?.data as {choice?:{key?:string}}|undefined)?.choice?.key===choice),effect=action?.effects[0];
  return action&&effect?.type==='spell.area'?{name:action.source.name,traits:(action.traits.action??[]).map(t=>t.id),data:effect.data as Json as unknown as SpellArea}:undefined;
 }
 /** The area a binding names, or undefined when no entry has that rank. */
 export function boundSpellArea(binding:SpellAreaBinding){
- const area=spellAreaOf(binding.entry),rank=area?.data.ranks.find(r=>r.rank===binding.rank);
+ const area=spellAreaOf(binding.entry,binding.choice),rank=area?.data.ranks.find(r=>r.rank===binding.rank);
  return area&&rank?{...area,rank}:undefined;
 }

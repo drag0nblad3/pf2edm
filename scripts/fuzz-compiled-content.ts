@@ -50,7 +50,7 @@ import {checkSpellAreaEntry} from './fuzz-spell-areas';
 import {checkSpellAuraEntry} from './fuzz-spell-auras';
 import {checkSpellEntry} from './fuzz-spell-entries';
 import {checkFormEntry} from './fuzz-battle-forms';
-import {countedDocs,checkSpellSaveEntry} from './fuzz-spell-saves';
+import {chosenDocs,countedDocs,checkSpellSaveEntry} from './fuzz-spell-saves';
 import {checkLastingTalisman} from './fuzz-lasting-talisman-entries';
 import {weaponTalismanEffects} from '../src/lib/rules/effects/compiledTalismans';
 import {checkMovementTalisman,checkSurvivalTalisman} from './fuzz-armor-talisman-entries';
@@ -95,9 +95,10 @@ export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
   const published=pool.id.endsWith('/frequency')?system.frequency?.max??(/<strong>Frequency<\/strong> once per day/.test(String(system.description?.value))?1:undefined):system.uses?.max;
   if(pool.max!==published)fail('pool size is not the published one');
  }
- // A spell cast with a choice of actions is held to what each count publishes.
- const counts=doc.type==='spell'&&entry.actions.length>1?countedDocs(doc):[];
- if(counts.length&&counts.length!==entry.actions.length)fail('it can be cast with other counts of actions');
+ // A spell cast with a choice of actions is held to what each count publishes, and one
+ // with a choice of what it does to what each choice publishes.
+ const counts=doc.type==='spell'&&entry.actions.length>1?chosenDocs(doc)?.map(c=>c.doc)??countedDocs(doc):[];
+ if(counts.length&&counts.length!==entry.actions.length)fail('it can be cast in other ways');
  for(const [i,action] of entry.actions.entries()){
   const system=(counts[i]??doc).system,kind=system.actionType?.value,use=kind===undefined&&(doc.type==='consumable'||doc.type==='ammo')?publishedUse(system,action.effects[0]?.type==='save.activity'):undefined,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
   if(spent('reaction')!==(use?.reaction??(kind==='reaction'?1:0)))fail('reaction cost differs from the source');

@@ -3440,6 +3440,27 @@
     "If you Cast this Spell outdoors, you can create two nonoverlapping clouds instead of one.",
     "As normal, if a Large or larger creature is in both clouds, it still only takes the initial damage once and the continuing damage once per turn."
    ]
+  },
+  "spells:fwPNYmpOyzRehEY4": {
+   "flavor": [
+    "Winning magical combat often requires exploiting weakness.",
+    "You evoke a circle of floating inscriptions that creates and amplifies energy-based weaknesses on creatures inside the circle."
+   ]
+  },
+  "spells:a3aQxCpoj1q1NQxC": {
+   "unplayed": [
+    "If the globe overlaps with an area of magical darkness, sunburst attempts to counteract the darkness effect."
+   ]
+  },
+  "spells:Shiuhdb2nO6Qgk3k": {
+   "unplayed": [
+    "If the globe overlaps with an area of magical darkness, moonburst attempts to counteract the darkness effect."
+   ]
+  },
+  "spells:0jadeyQIItIuRgeH": {
+   "unplayed": [
+    "If the globe overlaps with an area of magical light or affects a creature affected by magical light, eclipse burst attempts to counteract the light effect."
+   ]
   }
  }
 }

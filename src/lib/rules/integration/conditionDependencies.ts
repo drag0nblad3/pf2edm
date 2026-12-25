@@ -33,10 +33,12 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
  return next.length===conditions.length?conditions:next;
 }
 
+/** Whether this creature itself has that one in its grip. What a spell or snare it made holds with is not its hands. */
+export const heldBy=(c:Pick<ConditionInstance,'name'|'sourceId'|'escapeBound'>,id:string|undefined):boolean=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===id&&!c.escapeBound;
 /** Rider data must belong to an actual positive, source-owned Sickened grant. */
 export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
  if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty'){
-  const held=['Immobilized','Restrained','Slowed','Item Effect','Persistent Damage'].includes(c.name),timed=Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt;
+  const held=['Immobilized','Grabbed','Restrained','Slowed','Item Effect','Persistent Damage'].includes(c.name),timed=Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt;
   return c.escapeBound===true&&(held||c.name==='Escape-bound Speed Penalty')&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&c.automaticRetch===undefined&&
    // A hold with no Speed penalty of its own may last until the Escape, and so may a slower Speed.
    (timed||c.durationRounds===undefined)&&([-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)||held&&c.conditionSpeedPenaltyFt===undefined);
