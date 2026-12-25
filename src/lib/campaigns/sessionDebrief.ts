@@ -5,7 +5,7 @@ import {settleNarrativeFlags} from './campaignNarrative';
 import type { ResolvedReflection } from '../storyChoices';
 import type { XpLedgerEntry, SavedSessionProgress } from './sessionProgress';
 
-interface SessionDebriefContext {
+export interface SessionDebriefContext {
   campaign: CampaignState;
   session: SessionModule;
   party: CharacterSheet[];
@@ -53,7 +53,8 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
     const milestone = usesMilestoneAdvancement(campaign);
     const earnedXpFinal = milestone ? totalEarnedXp : session.advancementXp ?? (totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward);
 
-    const ties=settleNarrativeFlags(campaign,sessionFlags,party.map(p=>p.id)).ties;
+    const earnedFlags = debrief.setsFlag ? [...new Set([...sessionFlags, debrief.setsFlag])] : sessionFlags;
+    const ties=settleNarrativeFlags(campaign,earnedFlags,party.map(p=>p.id)).ties;
     const perCharacterDeltas: PerCharacterSessionDelta[] = party.map((pc) => {
       const nextXp = pc.xp + earnedXpFinal;
       const newLevel = milestone ? Math.max(pc.level,milestoneLevel(campaign,session.sessionNumber)) : Math.min(20,pc.level + (nextXp >= 1000 ? 1 : 0));
@@ -95,11 +96,11 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
       partyNames: party.map((p) => p.name),
       visitedNodes,
       skippedLeads,
-      flagsEarned: sessionFlags.filter((f) => !campaign.worldFlags.includes(f)),
+      flagsEarned: earnedFlags.filter((f) => !campaign.worldFlags.includes(f)),
       noticedSeeds,
       missedSeeds,
       adjudicationNotes,
-      chronicleSummary: debrief.baseSummary,
+      chronicleSummary: debrief.chronicleSummary ?? debrief.baseSummary,
       perCharacterDeltas,
       storyChoices,
       reflectionQuestion: reflection.question,

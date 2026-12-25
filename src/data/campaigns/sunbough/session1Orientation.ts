@@ -227,7 +227,6 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               id: 'opt-sense-tunde-worry',
               label: '[Sense Motive] Watch Tunde’s glance at the folded wax note tucked under his cuff.',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 15,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -574,7 +573,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           label: 'Examine the East Bathhouse Drain Grates',
           description:
             'Listen at the archway leading to the steaming East Bathhouse and study the tracks on the wet tiles.',
-          skill: 'perception',
+          checkAction: 'seek',
           dc: 14,
           timeMinutes: 10,
           setFlagOnSuccess: 's1_dorm_bath_inspected',
@@ -727,7 +726,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           label: 'Watch What the Gremlins Are Hoarding on the Platforms',
           description:
             'Observe the pugwampis’ antics from the doorway shadow to learn what they actually want—and why they came here.',
-          skill: 'perception',
+          checkAction: 'seek',
           dc: 13,
           timeMinutes: 10,
           setFlagOnSuccess: 's1_barn_bait_found',
@@ -844,7 +843,6 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               id: 'opt-barn-sense-fear',
               label: '[Sense Motive] Study why four chaotic gremlins are huddled indoors instead of causing mischief outside.',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 14,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -868,6 +866,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               skill: 'deception',
               dc: 15,
               checkAction: 'lie',
+              isSecret: true,
               setsFlag: 's1_gremlins_rattled',
               nextTurnId: 'turn-rattled',
               outcomes: {
@@ -1130,7 +1129,6 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           skill: 'society',
           dc: 14,
           timeMinutes: 20,
-          checkAction: 'make-impression-negotiation',
           setFlagOnSuccess: 's1_market_ink_secured',
           goldFoundGp: 6,
           outcomes: {

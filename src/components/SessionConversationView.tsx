@@ -166,7 +166,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                             .includes(opt.requiresTraitOrBgKeyword.toLowerCase());
                         const check = dialogueCheck(opt);
                         const mod = check?.modifier ?? 0;
-                        const skillLabel = check?.label ?? opt.skill ?? (opt.checkAction==='sense-motive'?'Perception · Sense Motive':undefined);
+                        const skillLabel = check?.label ?? opt.skill ?? (opt.checkAction==='sense-motive'?'Perception · Sense Motive':opt.checkAction==='seek'?'Perception · Seek':undefined);
                         const checked = !!(opt.skill || opt.checkAction || opt.isSecret || opt.dc!==undefined);
                         const unavailable = !actor || (checked && !check);
 

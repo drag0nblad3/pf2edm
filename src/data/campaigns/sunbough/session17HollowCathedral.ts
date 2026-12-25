@@ -27,8 +27,10 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
   subtitle: 'Book 5, Act I Finale · Arch-Lich Dwandor, Soul-Cage Page & Rite of the Crimson Gate',
   golarionRegion: 'The Cathedral of the Hollow & Crimson Monolith Ring',
   levelRange: { min: 15, max: 16 },
-  advancementXp: 1000,
+  advancementXp: 500,
   downtimeDays: 7,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Warder-Chief Mponda, Instructor Izenna & Master Tahenka',
   summary:
     'Storm the black-stone Cathedral of the Hollow beside the Crimson Gate: outwit or shatter twin demiliches Murad & Spira, free ghost scholar Cantor Tollven from the Entropy Choir, navigate the Flensing Chute crypt and Quelaunt laboratory, confront or bargain with Marshal Taonor atop undead dragon Cinder-Eater, defeat Arch-Lich Dwandor beneath his Darkside Mirror, destroy his hidden soul-cage page inside the Grimoire of Unknown Necessities, and weave the Level 8 Rite of the Crimson Gate to cross onto the red sands of Akitra at Level 16!',
@@ -98,7 +100,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
       title: 'Cathedral Entryway (A2): Murad & Spira’s Test for the Faithful',
       location: 'Cathedral of the Hollow · Entry Vestibule (A2)',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
-      narration:
+      introNarration:
         'Heavy bronze doors groan open onto a vaulted ossuary vestibule. Two jeweled skulls—**Murad and Spira**—orbit a floating censer of ash, their voices chiming in eerie unison as they bar entry to the **Cathedral of the Hollow**.',
       startTurnId: 'turn-s17-a2-1',
       returnNodeId: 's17-a2-combat',
@@ -113,7 +115,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
             {
               id: 'opt-s17-a2-cipher',
               label: '[Perception DC 34] Spot the hidden velvet alcoves behind the demiliches before answering.',
-              skill: 'perception',
+              checkAction: 'seek',
               dc: 34,
               isSecret: true,
               stayOnTurn: true,
@@ -160,6 +162,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
     's17-a2-combat': {
       id: 's17-a2-combat',
       type: 'combat',
+      victoryFlag: 's17_a2_combat_won',
       allowPostCombatRecovery: true,
       title: 'Entryway Clash (A2): Twin Demiliches Murad & Spira',
       location: 'Cathedral of the Hollow · Entry Vestibule (A2)',
@@ -171,6 +174,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
     's17-a3-choir-combat': {
       id: 's17-a3-choir-combat',
       type: 'combat',
+      victoryFlag: 's17_a3_choir_combat_won',
       allowPostCombatRecovery: true,
       title: 'Cathedral Choir (A3): Cantor Tollven & The Entropy Choir',
       location: 'Cathedral of the Hollow · Nave & Choir (A3)',
@@ -182,6 +186,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
     's17-a4-crypt-combat': {
       id: 's17-a4-crypt-combat',
       type: 'combat',
+      victoryFlag: 's17_a4_crypt_combat_won',
       allowPostCombatRecovery: true,
       title: 'Cathedral Crypt (A4): Spawn of Taonor & Flensing Chute',
       location: 'Cathedral of the Hollow · Crypt & Spiral Stair (A4)',
@@ -193,6 +198,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
     's17-a6-quelaunt-combat': {
       id: 's17-a6-quelaunt-combat',
       type: 'combat',
+      victoryFlag: 's17_a6_quelaunt_combat_won',
       allowPostCombatRecovery: true,
       title: 'Exploration of Emptiness (A6): Void-Sculptor Quelaunt',
       location: 'Cathedral of the Hollow · North Vivisection Wing (A6)',
@@ -207,7 +213,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
       title: 'Inner Sanctum (A7): Marshal Taonor & Undead Dragon Cinder-Eater',
       location: 'Cathedral of the Hollow · Upper Sanctum (A7)',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.cathedralUpperTowers.url,
-      narration:
+      introNarration:
         'Ascending the spiral stair brings you face-to-face with **Marshal Taonor**, an undead champion clutching the rune-carved greatsword *Spell-Cleaver* atop the skeletal drake **Cinder-Eater**. Behind them, the iron door to Dwandor’s Arcanum hums with a lethal *Deathly Dream* ward.',
       startTurnId: 'turn-s17-a7-1',
       returnNodeId: 's17-a7-combat',
@@ -252,6 +258,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
     's17-a7-combat': {
       id: 's17-a7-combat',
       type: 'combat',
+      victoryFlag: 's17_a7_combat_won',
       allowPostCombatRecovery: true,
       title: 'Inner Sanctum Clash (A7): Marshal Taonor & Cinder-Eater',
       location: 'Cathedral of the Hollow · Upper Sanctum (A7)',
@@ -263,6 +270,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
     's17-a8-dwandor-combat': {
       id: 's17-a8-dwandor-combat',
       type: 'combat',
+      victoryFlag: 's17_a8_dwandor_combat_won',
       allowPostCombatRecovery: true,
       title: 'Spire Arcanum (A8): Arch-Lich Dwandor & Darkside Mirror',
       location: 'Cathedral of the Hollow · Spire Arcanum (A8)',
@@ -277,7 +285,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
       title: 'The Grimoire’s Hidden Page & The Rite of the Crimson Gate',
       location: 'Crimson Monolith Ring (A1)',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.cathedralOfTheHollow.url,
-      narration:
+      introNarration:
         'With **Arch-Lich Dwandor’s** bony frame reduced to swirling ash and **Cantor Tollven’s** ghostly chains finally shattered, only the heavy leather **Grimoire of Unknown Necessities** hums upon the black-iron lectern. Below in the highland dawn, **Warder-Chief Mponda**, **Izenna**, and **Tahenka** await beside the six pulsing red monoliths of the **Crimson Gate**.',
       startTurnId: 'turn-s17-gate-1',
       returnNodeId: 's17-debrief',
@@ -332,14 +340,18 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
       type: 'debrief',
       title: 'Session 17 Complete — Beyond the Crimson Gate (Level 16!)',
       location: 'Akitra (The Red Horizon) · Hall of Clarity Threshold',
-      xpAward: 1000,
-      gpAward: 7500,
+      xpAward: 500,
+      // 7500 gp for the party of four.
+      goldAwardPerPc: 1875,
       reputationAward: 6,
+      factionAffected: 'Grand Archive',
       setsFlag: 's17_cathedral_cleared',
-      narration:
+      baseSummary:
         'You have cleansed the **Cathedral of the Hollow**, broken **Arch-Lich Dwandor’s** soul-cage, honored **Warder-Chief Mponda’s** pact, and stepped through the **Crimson Gate** at **Level 16**!\n\nInstantly your breath thins in crisp, chill air while every footstep springs lightly in **one-third gravity**. Ahead rises a gleaming red-stone observatory humming with psychic force-wards—the **Hall of Clarity**, where the floating **Mind-Sages of Ashoka** await your arrival in **Session 18**!',
       chronicleSummary:
         'Completed Session 17 (Cathedral of the Hollow & Opening the Gate): overcame twin demiliches Murad & Spira, freed Cantor Tollven, resolved Marshal Taonor & Cinder-Eater, destroyed Arch-Lich Dwandor and his hidden grimoire soul-cage page, cast the Rite of the Crimson Gate, and arrived on Akitra at Level 16.',
+      nextArcTeaser:
+        'Next in Chapter 18 (Hall of Clarity & the Selda Feud): find your footing in Akitra’s thin air, and secure Sand-Skimmers from a frontier town split by a feud.',
     },
   },
 };

@@ -48,6 +48,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-minor-antidote-vial',
         name: 'Minor Antidote Vial',
         gpValue: 3,
         description: 'Recovered from the bathhouse emergency shelf after driving out the vermin.',
@@ -109,6 +110,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-tarnished-silver-handbell',
         name: 'Tarnished Silver Handbell',
         gpValue: 4,
         description: 'A Sunbough watch-bell the gremlins tried to bury under grain sacks.',
@@ -156,6 +158,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-vial-of-scarlet-cap-ritual-oil',
         name: 'Vial of Scarlet-Cap Ritual Oil',
         gpValue: 12,
         description: 'Luminous botanical oil prized by Cascade Weaver alchemists.',
@@ -210,6 +213,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-etched-brass-snare-chime',
         name: 'Etched Brass Snare-Chime',
         gpValue: 15,
         description: 'A strange dwarven-style brass token stamped with subterranean tunnel marks.',
@@ -271,6 +275,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-spiced-ginger-honey-elixirs-2',
         name: 'Spiced Ginger & Honey Elixirs (2)',
         gpValue: 10,
         description: 'Gratefully gifted by the dining hall cooks for saving the noon meal.',
@@ -325,6 +330,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-torn-subterranean-survey-sketch',
         name: 'Torn Subterranean Survey Sketch',
         gpValue: 14,
         description: 'A charcoal map scrap hinting at old flooded cellars beneath the archives.',
@@ -373,6 +379,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-starday-laurel-ribbon-prize-purse',
         name: 'Starday Laurel Ribbon & Prize Purse',
         gpValue: 20,
         description: 'Woven gold-and-emerald ribbon honoring victory in the Sparring Field.',
@@ -442,6 +449,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-iridescent-carapace-amber-gland',
         name: 'Iridescent Carapace & Amber Gland',
         gpValue: 25,
         description: 'Rare alchemical trophy and proof the insects were driven up from below.',
@@ -491,6 +499,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-sealed-sunbough-archive-satchel',
         name: 'Sealed Sunbough Archive Satchel',
         gpValue: 18,
         description: 'Stolen college ink flasks and an engraved copper vault key.',
@@ -539,6 +548,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-annotated-campus-foundation-ledger',
         name: 'Annotated Campus Foundation Ledger',
         gpValue: 24,
         description: 'Detailed notes exposing every hidden breach beneath Tireless Auditorium and Spire Dormitory.',
@@ -587,6 +597,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-earth-shapers-basalt-signet-spellbook',
         name: 'Earth-Shaper’s Basalt Signet & Spellbook',
         gpValue: 45,
         description: 'A runed stone signet and treatise on subterranean earth magic recovered from the mastermind’s desk.',
@@ -642,6 +653,7 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
+        id: 'loot-collegium-commendation-medallion',
         name: 'Collegium Commendation Medallion',
         gpValue: 40,
         description: 'Awarded by the Council of Five Houses for defending Welcome Walk.',

@@ -35,6 +35,8 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
   levelRange: { min: 11, max: 12 },
   advancementXp: 1000,
   downtimeDays: 14,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Father Heverin Dagamba & High Sun-Warden Oyambe',
   summary:
     'Ride forty storm-whipped miles to the cliff-top port of Julara, rally four oppressed factions beneath the Hall of the Watchful Ibex to rekindle Father Heverin Dagamba’s Oathbow, storm the Julara Alehouse alongside the Savanna Scale-Lords, race the 12-Hour Sacrifice Clock through the Smuggler Caves to uncover Instructor Koride’s secret letters and defeat Ajban Kimora, free Kolnaka, and return to Sunbough at Level 12!',
@@ -101,6 +103,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
     's11-storm-ride-ambush': {
       id: 's11-storm-ride-ambush',
       type: 'combat',
+      victoryFlag: 's11_storm_ride_ambush_won',
       title: 'The 40-Mile Storm Road: Deluge-Stalker Fey Ambush',
       location: 'Flooded Coastal Road to Julara (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.delugeStalkerAmbush),
@@ -115,7 +118,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Trader’s Landing Gates: The Knights’ Toll Shakedown',
       location: 'Julara Cliff-Town · Southern Causeway Gate',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.jularaTownOverview.url,
-      narration:
+      introNarration:
         'Through sheets of silver rain rise the three waterfall-split plateaus of **Julara**—**Trader’s Landing**, **The Granaries**, and **The Claw**! At the timber causeway gate, four surly **Knights of the Squall** toll-thugs lean beneath a soaked awning, shaking down salt-fishers for double silver while glaring suspiciously at your travel-stained party.',
       startTurnId: 'turn-s11-gate-1',
       returnNodeId: 's11-julara-hub',
@@ -251,7 +254,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       type: 'conversation',
       title: 'Iron-Tail Forge: Zihara & Ukuyo’s Hidden Armory',
       location: 'Julara · The Granaries · Iron-Tail Forge',
-      narration:
+      introNarration:
         'Behind banking forge embers, tireless married blacksmiths **Zihara** and **Ukuyo Iron-Tail** pry up hearth flagstones revealing forty oil-wrapped boarding axes and steel spears! "If we get these across the canyon to Father Heverin’s cellar before sunrise, every fisher in Julara will stand up—but Knights patrol both the stone causeway AND the cliff-walk!"',
       startTurnId: 'turn-s11-it-1',
       returnNodeId: 's11-julara-hub',
@@ -332,7 +335,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       type: 'conversation',
       title: 'Sea-Drake Coil: Grinning Lexa & The Third Current Guild',
       location: 'Julara · The Claw · Sea-Drake Coil Hideout',
-      narration:
+      introNarration:
         'Down a lantern-lit alley painted with leaping blue eels sits **Grinning Lexa**, razor-sharp leader of Julara’s **Third Current** thieves’ guild, balancing a silver dagger on one fingertip while a dozen roof-runners watch from the beams. She hates Ajban Kimora’s cult for choking Julara’s harbor trade—yet never backs outsiders for free.',
       startTurnId: 'turn-s11-lexa-1',
       returnNodeId: 's11-julara-hub',
@@ -377,7 +380,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
             {
               id: 'opt-s11-lexa-sense',
               label: '[Sense Motive] Read what Lexa really cares about behind her breezy rogue persona.',
-              skill: 'perception',
               dc: 25,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -414,7 +416,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       type: 'conversation',
       title: 'Shuttered Watchhouse: Captain Eight Briar-Rains’s Sky-Fear Curse',
       location: 'Julara · The Granaries · Old Watchhouse',
-      narration:
+      introNarration:
         'Inside a tightly boarded cellar lit by a single hooded lantern sits **Captain Eight Briar-Rains**—once Julara’s bravest guard commander, now trembling violently whenever wind rattles the shutters. Three months ago, **Ajban Kimora’s** shadowed dagger left a pale crescent scar on the captain’s forearm, afflicting him with a crippling magical **sky-fear curse** that leaves him paralyzed under open clouds.',
       startTurnId: 'turn-s11-cap-1',
       returnNodeId: 's11-julara-hub',
@@ -432,7 +434,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               skill: 'occultism',
               dc: 26,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               setsFlag: 's11_sky_curse_diagnosed',
               outcomes: {
@@ -499,7 +500,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       type: 'conversation',
       title: 'Julara Alehouse Side-Porch: Imara Hearthstone',
       location: 'Julara · The Claw · Alehouse Kitchen Porch',
-      narration:
+      introNarration:
         'Slipping behind the palm-ringed **Julara Alehouse**, you find formidable tavern keeper **Imara Hearthstone** hauling empty ale casks through the rain. The Knights of the Squall seized her taproom as their fortress weeks ago, yet she stays to protect her staff and secretly slip crumbs down the cellar grate.',
       startTurnId: 'turn-s11-imara-1',
       returnNodeId: 's11-julara-hub',
@@ -540,7 +541,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
             {
               id: 'opt-s11-imara-sense',
               label: '[Sense Motive] Ask quietly what strange guests or noises Imara has noticed around her northeast storeroom trapdoor.',
-              skill: 'perception',
               dc: 25,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -579,7 +579,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Dawn at the Watchful Ibex: Heverin’s Oathbow & Allied Arrival',
       location: 'Julara · Hall of the Watchful Ibex · Sunrise',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.jularaTownOverview.url,
-      narration:
+      introNarration:
         'Gray dawn breaks across Julara’s cliffs as armed smiths, rooftop Third Current archers, Captain Briar-Rains’s reinstated watch, and Imara’s regulars pack the Hall of the Watchful Ibex! *(If you endorsed **Prodigy Vesk** in Session 9, booming war-horns echo across the southern ridge as **Scout-Leader Krezak** marches forty **Savanna Scale-Lords** warriors straight onto Trader’s Landing to seal off Julara’s streets! And if you exchanged **A Gift Foretold** with Elder Zirra, a hooded Scale-Kin courier presses a radiant amber healing talisman into your hands—the prophecy fulfilled!)*\n\nAt the center of the hall stands **Father Heverin Dagamba**, staring in awe at the resurrected town he thought lost forever.',
       startTurnId: 'turn-s11-dawn-1',
       returnNodeId: 's11-alehouse-combat',
@@ -656,6 +656,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
     's11-alehouse-combat': {
       id: 's11-alehouse-combat',
       type: 'combat',
+      victoryFlag: 's11_alehouse_combat_won',
       title: 'Julara Alehouse (D1): Storming the Taproom Garrison',
       location: 'Julara Alehouse Taproom (30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.jularaAlehouseBattle),
@@ -669,7 +670,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Alehouse Storeroom (D4): The Disguised Jorogumo & Stinger Ward',
       location: 'Julara Alehouse · Northeast Storeroom (30×20)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.jularaAlehouse.url,
-      narration:
+      introNarration:
         'With the taproom cleared, you push into the dim northeast storeroom where an iron ring marks the **warded cellar trapdoor** leading down into the **Smuggler Caves**. Blocking the barrels stands a pale, impeccably poised woman wiping a wineglass—yet beneath her silk sleeve glints eightfold arachnid grace: **Mirei**, a disguised **Jorogumo** hired by Ajban Kimora to guard the trapdoor!',
       startTurnId: 'turn-s11-joro-1',
       returnNodeId: 's11-jorogumo-combat',
@@ -688,7 +689,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               dc: 27,
               setsFlag: 's11_jorogumo_bypassed',
               concludesConversation: true,
-              nextNodeId: 's11-smuggler-caves-entry',
               outcomes: {
                 criticalSuccess:
                   'Mirei smiles smoothly, taps three runes around the cellar ring to disable the **Stinger Ward** completely, and slips through the back window into the rain: "Give Ajban my regards—tell him his ritual bell sounds tedious anyway!" (Full 80 XP Peaceful Bypass + Stinger Ward Disarmed!)',
@@ -705,7 +705,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               dc: 27,
               setsFlag: 's11_jorogumo_bypassed',
               concludesConversation: true,
-              nextNodeId: 's11-smuggler-caves-entry',
               outcomes: {
                 success:
                   'Mirei blinks all eight unseen eyes, tosses the trapdoor key at your boots, and melts cleanly into the storm mist! (Full 80 XP Bypass!)',
@@ -719,7 +718,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               skill: 'occultism',
               dc: 25,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               outcomes: {
                 success:
@@ -746,6 +744,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
     's11-jorogumo-combat': {
       id: 's11-jorogumo-combat',
       type: 'combat',
+      victoryFlag: 's11_jorogumo_combat_won',
       title: 'Alehouse Storeroom (D4): Mirei the Jorogumo',
       location: 'Julara Alehouse Storeroom (30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.alehouseJorogumo),
@@ -760,7 +759,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Smuggler Caves (E1–E3): The 12-Hour Sacrifice Clock',
       location: 'Smuggler Caves Beneath Julara Alehouse (36×24)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.smugglerCaves.url,
-      narration:
+      introNarration:
         'Disarming the **Stinger Ward** on the cellar trapdoor, you descend wet sandstone steps into the echoing **Smuggler Caves (E1–E8)**! Far deeper inside the red-rock passages, a bone-deep bronze bell tolls once—marking the live **12-Hour Sacrifice Clock**! Every twelve hours wasted costs another Kituva captive’s life and empowers **Ajban Kimora** and **Keshra the Veiled** (+1/+2 saves, AC, and attacks/DCs). Ahead lie the **Cult Barracks (E4)**, the **Warped Door Swarm (E5)**, **Planning Cave E6**, and the roaring **Sacrifice Cave (E7)**!',
       startTurnId: 'turn-s11-cave-1',
       returnNodeId: 's11-barracks-combat',
@@ -789,7 +788,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
             {
               id: 'opt-s11-cave-listen',
               label: '[Perception] Listen down the branching red-rock passages to map the patrol cadence inside E4 and E5.',
-              skill: 'perception',
               dc: 26,
               isSecret: true,
               checkAction: 'seek',
@@ -832,6 +830,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
     's11-barracks-combat': {
       id: 's11-barracks-combat',
       type: 'combat',
+      victoryFlag: 's11_barracks_combat_won',
       title: 'Smuggler Caves (E4): Cult Barracks & Pool',
       location: 'Smuggler Caves · Area E4 (36×24)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.smugglerCultBarracks),
@@ -842,6 +841,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
     's11-warped-door-combat': {
       id: 's11-warped-door-combat',
       type: 'combat',
+      victoryFlag: 's11_warped_door_combat_won',
       title: 'Smuggler Caves (E5): Warped Door & Veil-Weaver Spider-Servitors',
       location: 'Smuggler Caves · Area E5 (36×24)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.warpedDoorSpiderSwarm),
@@ -856,7 +856,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Planning Cave (E6): Instructor Koride’s Secret Letters!',
       location: 'Smuggler Caves · Ajban Kimora’s Study (Area E6, 36×24)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.smugglerCaves.url,
-      narration:
+      introNarration:
         'Just short of the echoing Sacrifice Cave stands **Planning Cave E6**—Ajban Kimora’s war-room cluttered with maps of Kituva, the Vacant Eye, and Kafira. Tucked inside a black-lacquered strongbox sits a tied ribbon of **undated parchment letters** written in an unmistakably sharp, precise hand you recognize instantly from two entire books on Sunbough Campus: **Instructor Koride!**',
       startTurnId: 'turn-s11-e6-1',
       returnNodeId: 's11-sacrifice-parley',
@@ -874,7 +874,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               skill: 'society',
               dc: 26,
               isSecret: true,
-              checkAction: 'recall-knowledge',
               stayOnTurn: true,
               setsFlag: 's11_koride_letters_analyzed',
               outcomes: {
@@ -909,7 +908,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
             {
               id: 'opt-s11-e6-map-ajban-weakness',
               label: '[Perception / Seek] Scan Ajban’s war-table maps of Sacrifice Cave E7 for choke points, altar traps, or Vault E8’s lock mechanism!',
-              skill: 'perception',
               dc: 26,
               isSecret: true,
               checkAction: 'seek',
@@ -934,7 +932,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Sacrifice Cave (E7): Ajban Kimora’s Hostage Bluff',
       location: 'Smuggler Caves · Sacrifice Cave (36×24)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.smugglerCaves.url,
-      narration:
+      introNarration:
         'Beside a four-faced obsidian altar stands **Ajban Kimora**—masked champion of the **Knights of the Squall**—flanked by black-veiled high priestess **Keshra the Veiled** and a hulking **Four-Faced Cult Enforcer**. Behind heavy iron bars in **Locked Vault E8** stands **Kolnaka** alongside the surviving Kituva villagers! Seeing you burst in, Ajban raises a jagged poisoned dagger toward the vault bars with a cruel sneer!',
       startTurnId: 'turn-s11-ajban-1',
       returnNodeId: 's11-sacrifice-combat',
@@ -949,7 +947,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
             {
               id: 'opt-s11-ajban-sense',
               label: '[Sense Motive] Pierce Ajban Kimora’s desperate hostage bluff—can Keshra actually flood Vault E8 from here?!',
-              skill: 'perception',
               dc: 27,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1010,6 +1007,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
     's11-sacrifice-combat': {
       id: 's11-sacrifice-combat',
       type: 'combat',
+      victoryFlag: 's11_sacrifice_combat_won',
       title: 'Book 3 Climax: Ajban Kimora & Keshra the Veiled',
       location: 'Smuggler Caves · Sacrifice Cave (E7, 36×24)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.sacrificeCaveClimax),
@@ -1024,7 +1022,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Vault E8 Unlocked — Kolnaka Freed & Julara Liberated!',
       location: 'Smuggler Caves Vault (E8) → Julara Cliff-Top Celebration',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.jularaTownOverview.url,
-      narration:
+      introNarration:
         'As **Ajban Kimora’s** black mask shatters across the cavern floor, the **12-Hour Sacrifice Clock halts forever**! Turning the iron key in **Vault E8**, you swing the heavy door open into the arms of **Kolnaka** and the weeping Kituva survivors! Emerging onto Julara’s rain-washed plaza beneath a breaking rainbow, you are lifted shoulder-high by **Father Heverin Dagamba**, **Imara Hearthstone**, **Zihara & Ukuyo Iron-Tail**, **Grinning Lexa**, **Captain Eight Briar-Rains**, **Gully**, and **Scout-Leader Krezak’s** Scale-Kin warriors!',
       startTurnId: 'turn-s11-lib-1',
       returnNodeId: 's11-homecoming-koride',
@@ -1110,7 +1108,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Sunbough Homecoming: Confronting Instructor Koride',
       location: 'The Sunbough Collegium · High Sun-Warden’s Council Chamber',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
-      narration:
+      introNarration:
         'Back beneath the sunlit emerald boughs of the **Sunbough Collegium**, **High Sun-Warden Oyambe** and **Lore-Keeper Tunde Osei** greet your triumphant class—including grinning new initiate **Prodigy Vesk**! Then the doors close quietly, and you lay the **undated Caustic Egg letters** from Planning Cave E6 across the mahogany table directly in front of **Instructor Koride**.\n\nKoride doesn’t even blink. Her manicured hand rests calmly beside the parchment, offering razor-sharp plausible deniability.',
       startTurnId: 'turn-s11-kor-1',
       returnNodeId: 's11-debrief',
@@ -1125,7 +1123,6 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
             {
               id: 'opt-s11-kor-sense',
               label: '[Sense Motive] Watch Koride’s eyes and Oyambe’s quiet reaction—how much truth sits inside her smooth defense?',
-              skill: 'perception',
               dc: 27,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1203,13 +1200,17 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Book 3 Complete — Howl of the Endless Tempest Cleared (Level 12)!',
       location: 'The Sunbough Collegium · Welcome Walk & Faculty Courtyard',
       xpAward: 1000,
-      gpAward: 2200,
+      // 2200 gp for the party of four.
+      goldAwardPerPc: 550,
       reputationAward: 6,
+      factionAffected: 'Grand Archive',
       setsFlag: 's11_book3_complete',
-      narration:
+      baseSummary:
         'You have completed **Book 3: *Howl of the Endless Tempest*** and ascended to **Level 12**! From your first days as Lore-Speaker faculty mentoring Onyija, Iboka, Fardren & Seloza, and Jumino, to awakening Cloud Dragon Ixama’s forgotten treaty at Red-Silt, allying with the Savanna Scale-Lords, liberating the Prison of the Vacant Eye, and leading Julara’s four-faction sunrise uprising to save Kolnaka—your cohort now stands as renowned wardens of the entire riverlands.\n\nYet Instructor Koride’s secret Caustic Egg letters—and an urgent envoy seal arriving from a distant highland citadel—already beckon toward **Book 4: *Secrets of the Sun-Temple***!',
       chronicleSummary:
         'Completed Book 3 Finale (Julara’s Plight & Smuggler Caves): united Julara’s four factions and redeemed Father Heverin’s Oathbow, stormed the Alehouse, halted the 12-Hour Sacrifice Clock to defeat Ajban Kimora and rescue Kolnaka, uncovered Instructor Koride’s secret Caustic Egg letters, and returned to Sunbough at Level 12.',
+      nextArcTeaser:
+        'Next in Chapter 12 (Words for the Dead): High Sun-Warden Oyambe asks you to lead six Sunbough teachers on an embassy to Sol-King Wakena’s Temple-City of Mzala.',
     },
   },
 };

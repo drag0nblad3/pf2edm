@@ -186,7 +186,6 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               id: 'opt-s6-sense-sefu',
               label: '[Sense Motive] Read the quiet, worried glances passing between Sefu, Tunde, and Bell-Captain Ayo.',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 21,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -602,7 +601,6 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               skill: 'crafting',
               dc: 21,
               isSecret: true,
-              checkAction: 'sense-motive',
               setsFlag: 's6_uba_calmed',
               nextTurnId: 'turn-uba-resolution',
               outcomes: {
@@ -968,7 +966,6 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               skill: 'nature',
               dc: 20,
               isSecret: true,
-              checkAction: 'sense-motive',
               stayOnTurn: true,
               setsFlag: 's6_drake_motive_read',
               outcomes: {
@@ -1291,7 +1288,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           label: 'Check the Reed Stilts for Snare Wires & Poison Caltrops',
           description:
             'Scan the damp planks leading toward Dragonfly Bridge.',
-          skill: 'perception',
+          checkAction: 'seek',
           dc: 20,
           timeMinutes: 5,
           setFlagOnSuccess: 's6_swamp_traps_spotted',
@@ -1377,7 +1374,6 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               id: 'opt-vesper-sense-motive',
               label: '[Sense Motive] Study Vesper-Scale’s mirror-preening and side-glances to gauge her real loyalty to Lady Frog-Foot.',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 20,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1555,7 +1551,6 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               id: 'opt-kriki-sense-motive',
               label: '[Sense Motive] Look past her defiant glare—is she protecting her patron out of loyalty, or terrified of what the snakes will do next?',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 21,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1795,7 +1790,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               id: 'opt-gona-spot-assassin',
               label: '[Perception/Alertness] Spot the glint of poisoned steel along the thatched eaves and shove Woodcarver Gona behind his solid oak workbench!',
               topicTag: 'Protect Witness',
-              skill: 'perception',
+              checkAction: 'seek',
               dc: 22,
               isSecret: true,
               setsFlag: 's6_gona_shielded',
@@ -1931,13 +1926,17 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       title: 'All Ten Commissions Resolved — Level 7 Reached!',
       location: 'The Sunbough Collegium · Council of Five Houses',
       xpAward: 1000,
-      gpAward: 450,
+      // 450 gp for the party of four.
+      goldAwardPerPc: 112.5,
       reputationAward: 4,
+      factionAffected: 'Grand Archive',
       setsFlag: 's6_chapter2b_done',
-      narration:
+      baseSummary:
         'Every single civic commission across Kafira’s concentric canals has been answered! From Furnace-Pot Uba’s cliffside kiln and Cascade Falls’ relocated Jungle Drakes to Kriki’s stunning sworn confession and the assassin’s **Serpent-Knot Writ** naming **"Salathar the Mirror-Tongue,"** the whole conspiracy now stands exposed.\n\n**High Chronicler Sefu**, **Lore-Keeper Tunde Osei**, and **Bell-Captain Ayo** commend your cohort to **Level 7**—equipping you for tomorrow night’s decisive infiltration of **Magistrate-Mayor Asani’s Flooded Manor**!',
       chronicleSummary:
         'Completed Book 2, Chapter 2B (Trials of Kafira): resolved Furnace-Pot Uba’s Fiery Debt, relocated Cascade Falls’ Jungle Drakes, arrested Lady Frog-Foot (Kriki) in Thieves’ Swamp, rescued Woodcarver Gona, recovered the Flooded Manor key, and advanced to Level 7.',
+      nextArcTeaser:
+        'Next in Chapter 7 (The Flooded Manor & Graduation): the writ names Salathar the Mirror-Tongue, and the trail ends at Magistrate-Mayor Asani’s flooded canal estate.',
     },
   },
 };

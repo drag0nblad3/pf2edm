@@ -1,7 +1,8 @@
 import type { DegreeOfSuccess } from '../../../types/pf2e';
 import { evaluateDegreeOfSuccess } from '../../../lib/pf2eRules';
-import type { AdventurePathSubsystem } from '../../../lib/campaigns/apFramework/types';
+import type { AdventurePathSubsystem, SubsystemActionResult } from '../../../lib/campaigns/apFramework/types';
 import type {
+  AcademyChronicleEntry,
   AcademiaSubsystemAction,
   AcademyBranchId,
   AcademyBranchSpec,
@@ -19,6 +20,29 @@ import type {
   PeerStudentSpec,
   SunboughApState,
 } from './types';
+
+/** Next chronicle entry number. The log is newest-first and trimmed, so its length can't number entries. */
+export function nextLogSerial(state: SunboughApState): number {
+  return state.log.reduce((max, entry) => Math.max(max, Number(/-(\d+)$/.exec(entry.id)?.[1] ?? 0)), 0) + 1;
+}
+
+/** The chronicle log with a new entry in front, trimmed to `limit` entries. */
+export function withLogEntry(
+  state: SunboughApState,
+  entry: AcademyChronicleEntry,
+  limit: number,
+): readonly AcademyChronicleEntry[] {
+  return [entry, ...state.log].slice(0, limit);
+}
+
+/** The month after the current one, rolling into the next academic year after month 12. */
+export function nextAcademicMonth(
+  state: SunboughApState,
+): Pick<SunboughApState, 'academicYear' | 'academicMonth'> {
+  return state.academicMonth >= 12
+    ? { academicYear: state.academicYear + 1, academicMonth: 1 }
+    : { academicYear: state.academicYear, academicMonth: state.academicMonth + 1 };
+}
 
 /** PF2e GM Core standard DC by level (0–20). */
 export const STANDARD_DC_BY_LEVEL: readonly number[] = [
@@ -569,7 +593,7 @@ export const academiaSubsystem: AdventurePathSubsystem<
     }
     return { ok: true };
   },
-  applyAction(state, action) {
+  applyAction(state, action): SubsystemActionResult<SunboughApState> {
     if (action.type === 'ENROLL_BRANCHES') {
       const current = ensureCharacterAcademia(state, action.characterId);
       const updated: CharacterAcademiaRecord = {
@@ -585,10 +609,7 @@ export const academiaSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           characters: { ...state.characters, [action.characterId]: updated },
-          log: [
-            { id: `enroll-${state.log.length + 1}`, month: state.academicMonth, category: 'academia', summary },
-            ...state.log,
-          ].slice(0, 40),
+          log: withLogEntry(state, { id: `enroll-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary }, 40),
         },
         logEntry: summary,
       };
@@ -611,10 +632,7 @@ export const academiaSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           characters: { ...state.characters, [action.characterId]: withMilestones },
-          log: [
-            { id: `perq-${state.log.length + 1}`, month: state.academicMonth, category: 'academia', summary },
-            ...state.log,
-          ].slice(0, 40),
+          log: withLogEntry(state, { id: `perq-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary }, 40),
         },
         worldFlagsAdded: ['sunbough_perquisite_complete'],
         logEntry: summary,
@@ -649,10 +667,7 @@ export const academiaSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           characters: { ...state.characters, [action.characterId]: next },
-          log: [
-            { id: `star-${state.log.length + 1}`, month: state.academicMonth, category: 'academia', summary },
-            ...state.log,
-          ].slice(0, 40),
+          log: withLogEntry(state, { id: `star-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary }, 40),
         },
         logEntry: summary,
       };
@@ -673,10 +688,7 @@ export const academiaSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           characters: { ...state.characters, [action.characterId]: next },
-          log: [
-            { id: `fatigue-${state.log.length + 1}`, month: state.academicMonth, category: 'academia', summary },
-            ...state.log,
-          ].slice(0, 40),
+          log: withLogEntry(state, { id: `fatigue-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary }, 40),
         },
         logEntry: summary,
       };
@@ -697,10 +709,7 @@ export const academiaSubsystem: AdventurePathSubsystem<
           state: {
             ...state,
             characters: { ...state.characters, [action.characterId]: recovered },
-            log: [
-              { id: `remedial-${state.log.length + 1}`, month: state.academicMonth, category: 'academia', summary },
-              ...state.log,
-            ].slice(0, 40),
+            log: withLogEntry(state, { id: `remedial-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary }, 40),
           },
           logEntry: summary,
         };
@@ -741,16 +750,13 @@ export const academiaSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           characters: { ...state.characters, [action.characterId]: next },
-          log: [
-            {
-              id: `study-${state.log.length + 1}`,
+          log: withLogEntry(state, {
+              id: `study-${nextLogSerial(state)}`,
               month: state.academicMonth,
               category: 'academia',
               summary,
               degree: outcome.degree,
-            },
-            ...state.log,
-          ].slice(0, 40),
+            }, 40),
         },
         logEntry: summary,
       };
@@ -794,10 +800,7 @@ export const academiaSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           characters: { ...state.characters, [action.characterId]: next },
-          log: [
-            { id: `cram-${state.log.length + 1}`, month: state.academicMonth, category: 'academia', summary },
-            ...state.log,
-          ].slice(0, 40),
+          log: withLogEntry(state, { id: `cram-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary }, 40),
         },
         logEntry: summary,
       };
@@ -819,10 +822,7 @@ export const academiaSubsystem: AdventurePathSubsystem<
       state: {
         ...state,
         characters: { ...state.characters, [action.characterId]: next },
-        log: [
-          { id: `research-${state.log.length + 1}`, month: state.academicMonth, category: 'academia', summary, degree },
-          ...state.log,
-        ].slice(0, 40),
+        log: withLogEntry(state, { id: `research-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary, degree }, 40),
       },
       logEntry: summary,
     };
@@ -853,7 +853,7 @@ export const peerBondsSubsystem: AdventurePathSubsystem<
     if (!spec) return { ok: false, reason: `Unknown peer student "${action.peerId}".` };
     return { ok: true };
   },
-  applyAction(state, action) {
+  applyAction(state, action): SubsystemActionResult<SunboughApState> {
     const spec = PEER_STUDENTS.find((p) => p.id === action.peerId)!;
     const current = state.peers[spec.id] ?? {
       peerId: spec.id,
@@ -882,10 +882,7 @@ export const peerBondsSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           peers: { ...state.peers, [spec.id]: updated },
-          log: [
-            { id: `peer-${state.log.length + 1}`, month: state.academicMonth, category: 'peer', summary },
-            ...state.log,
-          ].slice(0, 40),
+          log: withLogEntry(state, { id: `peer-${nextLogSerial(state)}`, month: state.academicMonth, category: 'peer', summary }, 40),
         },
         worldFlagsAdded: unlocked ? [`peer_friend_${spec.id}`] : undefined,
         logEntry: summary,
@@ -923,10 +920,7 @@ export const peerBondsSubsystem: AdventurePathSubsystem<
       state: {
         ...state,
         peers: { ...state.peers, [spec.id]: updated },
-        log: [
-          { id: `favor-${state.log.length + 1}`, month: state.academicMonth, category: 'peer', summary, degree },
-          ...state.log,
-        ].slice(0, 40),
+        log: withLogEntry(state, { id: `favor-${nextLogSerial(state)}`, month: state.academicMonth, category: 'peer', summary, degree }, 40),
       },
       worldFlagsAdded: unlocked ? [`peer_friend_${spec.id}`] : undefined,
       xpAwarded: succeeded ? 30 : 0,
@@ -961,11 +955,9 @@ export const campusLifeSubsystem: AdventurePathSubsystem<
     }
     return { ok: true };
   },
-  applyAction(state, action) {
+  applyAction(state, action): SubsystemActionResult<SunboughApState> {
     if (action.type === 'ADVANCE_TERM_MONTH') {
-      const nextMonth = state.academicMonth + 1;
-      const wrappedYear = nextMonth > 12 ? state.academicYear + 1 : state.academicYear;
-      const normalizedMonth = nextMonth > 12 ? 1 : nextMonth;
+      const { academicYear: wrappedYear, academicMonth: normalizedMonth } = nextAcademicMonth(state);
       const stipendTotal = Math.max(1, action.partySize) * state.monthlyStipendGp;
       const nextCharacters: Record<string, CharacterAcademiaRecord> = {};
       for (const [id, rec] of Object.entries(state.characters)) {
@@ -983,10 +975,7 @@ export const campusLifeSubsystem: AdventurePathSubsystem<
           academicYear: wrappedYear,
           academicMonth: normalizedMonth,
           characters: nextCharacters,
-          log: [
-            { id: `month-${state.log.length + 1}`, month: normalizedMonth, category: 'campus', summary },
-            ...state.log,
-          ].slice(0, 40),
+          log: withLogEntry(state, { id: `month-${nextLogSerial(state)}`, month: normalizedMonth, category: 'campus', summary }, 40),
         },
         goldDeltaGp: stipendTotal,
         logEntry: summary,
@@ -1001,10 +990,7 @@ export const campusLifeSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           quartermasterCreditGp: remaining,
-          log: [
-            { id: `qm-${state.log.length + 1}`, month: state.academicMonth, category: 'campus', summary },
-            ...state.log,
-          ].slice(0, 40),
+          log: withLogEntry(state, { id: `qm-${nextLogSerial(state)}`, month: state.academicMonth, category: 'campus', summary }, 40),
         },
         logEntry: summary,
       };
@@ -1028,10 +1014,7 @@ export const campusLifeSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           characters: { ...state.characters, [action.characterId]: updated },
-          log: [
-            { id: `mask-${state.log.length + 1}`, month: state.academicMonth, category: 'mask', summary },
-            ...state.log,
-          ].slice(0, 40),
+          log: withLogEntry(state, { id: `mask-${nextLogSerial(state)}`, month: state.academicMonth, category: 'mask', summary }, 40),
         },
         worldFlagsAdded: ['sunbough_mask_crafted'],
         logEntry: summary,
@@ -1055,10 +1038,7 @@ export const campusLifeSubsystem: AdventurePathSubsystem<
       state: {
         ...state,
         characters: { ...state.characters, [action.characterId]: updated },
-        log: [
-          { id: `mask-act-${state.log.length + 1}`, month: state.academicMonth, category: 'mask', summary },
-          ...state.log,
-        ].slice(0, 40),
+        log: withLogEntry(state, { id: `mask-act-${nextLogSerial(state)}`, month: state.academicMonth, category: 'mask', summary }, 40),
       },
       logEntry: summary,
     };
@@ -1297,7 +1277,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
     }
     return { ok: true };
   },
-  applyAction(state, action) {
+  applyAction(state, action): SubsystemActionResult<SunboughApState> {
     const b3 = ensureBook3State(state);
 
     if (action.type === 'INDUCT_BOOK3_FACULTY') {
@@ -1321,10 +1301,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
           monthlyStipendGp: Math.max(state.monthlyStipendGp, 12),
           characters: nextCharacters,
           book3: nextB3,
-          log: [
-            { id: `b3-induct-${state.log.length + 1}`, month: state.academicMonth, category: 'expedition', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-induct-${nextLogSerial(state)}`, month: state.academicMonth, category: 'expedition', summary }, 60),
         },
         worldFlagsAdded: ['s8_faculty_inducted'],
         logEntry: summary,
@@ -1345,10 +1322,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book3: { ...b3, completedTeacherArcs, appraisalPoints },
-          log: [
-            { id: `b3-arc-${state.log.length + 1}`, month: state.academicMonth, category: 'expedition', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-arc-${nextLogSerial(state)}`, month: state.academicMonth, category: 'expedition', summary }, 60),
         },
         worldFlagsAdded: [`s8_arc_${action.arcId.replace(/-/g, '_')}`],
         logEntry: summary,
@@ -1365,10 +1339,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book3: { ...b3, ibokaDecision: action.decision },
-          log: [
-            { id: `b3-iboka-${state.log.length + 1}`, month: state.academicMonth, category: 'expedition', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-iboka-${nextLogSerial(state)}`, month: state.academicMonth, category: 'expedition', summary }, 60),
         },
         worldFlagsAdded: [
           action.decision === 'rejoined-expedition' ? 's8_iboka_joined_expedition' : 's8_iboka_stayed_in_kituva',
@@ -1388,10 +1359,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book3: { ...b3, ixamaRelicsFound },
-          log: [
-            { id: `b3-relic-${state.log.length + 1}`, month: state.academicMonth, category: 'expedition', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-relic-${nextLogSerial(state)}`, month: state.academicMonth, category: 'expedition', summary }, 60),
         },
         worldFlagsAdded: [`s8_relic_${action.relicId.replace(/-/g, '_')}`],
         logEntry: summary,
@@ -1408,10 +1376,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book3: { ...b3, ixamaOutcome: action.outcome },
-          log: [
-            { id: `b3-ixama-${state.log.length + 1}`, month: state.academicMonth, category: 'expedition', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-ixama-${nextLogSerial(state)}`, month: state.academicMonth, category: 'expedition', summary }, 60),
         },
         worldFlagsAdded: [action.outcome === 'pacified' ? 's8_ixama_pacified' : 's8_ixama_slain'],
         logEntry: summary,
@@ -1443,7 +1408,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
           ok: true,
           state: {
             ...state,
-            academicMonth: state.academicMonth + 1,
+            ...nextAcademicMonth(state),
             characters: { ...state.characters, [action.characterId]: updatedChar },
             book3: {
               ...b3,
@@ -1451,10 +1416,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
               practicalResearchSitesCompleted: sites,
               dragonDiscipleInsightUnlocked: unlockedDragonDisciple,
             },
-            log: [
-              { id: `b3-pr-${state.log.length + 1}`, month: state.academicMonth + 1, category: 'expedition', summary, degree },
-              ...state.log,
-            ].slice(0, 60),
+            log: withLogEntry(state, { id: `b3-pr-${nextLogSerial(state)}`, month: nextAcademicMonth(state).academicMonth, category: 'expedition', summary, degree }, 60),
           },
           worldFlagsAdded: unlockedDragonDisciple ? ['s8_dragon_disciple_unlocked'] : undefined,
           logEntry: summary,
@@ -1471,16 +1433,13 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         ok: true,
         state: {
           ...state,
-          academicMonth: state.academicMonth + 1,
+          ...nextAcademicMonth(state),
           book3: {
             ...b3,
             downtimeMonthsCompleted: nextMonths,
             kituvaRestorationPoints: nextPts,
           },
-          log: [
-            { id: `b3-kituva-${state.log.length + 1}`, month: state.academicMonth + 1, category: 'expedition', summary, degree },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-kituva-${nextLogSerial(state)}`, month: nextAcademicMonth(state).academicMonth, category: 'expedition', summary, degree }, 60),
         },
         worldFlagsAdded: nextPts >= 5 ? ['s8_kituva_fortified'] : nextPts >= 3 ? ['s8_kituva_restored'] : undefined,
         logEntry: summary,
@@ -1506,10 +1465,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book3: nextB3,
-          log: [
-            { id: `b3-scale-${state.log.length + 1}`, month: state.academicMonth, category: 'expedition', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-scale-${nextLogSerial(state)}`, month: state.academicMonth, category: 'expedition', summary }, 60),
         },
         worldFlagsAdded: flags.length ? flags : undefined,
         logEntry: summary,
@@ -1536,10 +1492,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book3: nextB3,
-          log: [
-            { id: `b3-eye-${state.log.length + 1}`, month: state.academicMonth, category: 'expedition', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-eye-${nextLogSerial(state)}`, month: state.academicMonth, category: 'expedition', summary }, 60),
         },
         worldFlagsAdded: flags.length ? flags : undefined,
         logEntry: summary,
@@ -1562,10 +1515,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book3: { ...b3, jularaRecruitedFactions },
-          log: [
-            { id: `b3-julara-${state.log.length + 1}`, month: state.academicMonth, category: 'rebellion', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-julara-${nextLogSerial(state)}`, month: state.academicMonth, category: 'rebellion', summary }, 60),
         },
         worldFlagsAdded: flags,
         logEntry: summary,
@@ -1579,10 +1529,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book3: { ...b3, heverinRedeemed: true },
-          log: [
-            { id: `b3-heverin-${state.log.length + 1}`, month: state.academicMonth, category: 'rebellion', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-heverin-${nextLogSerial(state)}`, month: state.academicMonth, category: 'rebellion', summary }, 60),
         },
         worldFlagsAdded: ['s11_heverin_redeemed'],
         logEntry: summary,
@@ -1598,10 +1545,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         state: {
           ...state,
           book3: { ...b3, sacrificeClockHours: nextHours },
-          log: [
-            { id: `b3-clock-${state.log.length + 1}`, month: state.academicMonth, category: 'rebellion', summary },
-            ...state.log,
-          ].slice(0, 60),
+          log: withLogEntry(state, { id: `b3-clock-${nextLogSerial(state)}`, month: state.academicMonth, category: 'rebellion', summary }, 60),
         },
         logEntry: summary,
       };
@@ -1622,10 +1566,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
       state: {
         ...state,
         book3: nextB3,
-        log: [
-          { id: `b3-stop-${state.log.length + 1}`, month: state.academicMonth, category: 'rebellion', summary },
-          ...state.log,
-        ].slice(0, 60),
+        log: withLogEntry(state, { id: `b3-stop-${nextLogSerial(state)}`, month: state.academicMonth, category: 'rebellion', summary }, 60),
       },
       worldFlagsAdded: [
         's11_ajban_defeated',

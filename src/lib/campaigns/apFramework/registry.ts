@@ -140,8 +140,8 @@ export function isValidBackupApModuleState(
   if (!isPlainObject(raw)) return false;
   const module = getAdventurePathModule(campaignDefinitionId);
   if (!module?.stateLifecycle) return true;
-  if (module.stateLifecycle.validateState(raw)) return true;
   const isCurrentSchema = raw.schemaVersion === module.stateLifecycle.schemaVersion;
+  if (module.stateLifecycle.validateState(raw)) return true;
   if (!isCurrentSchema && module.stateLifecycle.migrateState) {
     try {
       return module.stateLifecycle.validateState(module.stateLifecycle.migrateState(raw));

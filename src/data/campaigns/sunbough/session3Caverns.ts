@@ -765,7 +765,6 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
               id: 'opt-maren-sense-motive',
               label: '[Sense Motive] Watch Maren’s stance and notice they left the spring water pure and fed Bracken fresh berries.',
               topicTag: 'Sense Motive',
-              skill: 'perception',
               dc: 17,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -1054,6 +1053,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       baseSummary:
         'You have completed Book 1 of Canopy of a Thousand Voices! From your opening interview under the banyan arcade and Storage Barn parley to the Starday construct bouts, Spirit-Mask Carving Night with all nine Spire Dormitory peers, the confrontation with Maren Stonevein beneath the Tree-Stump Library, and the heroic defense of Welcome Walk, your cohort has earned full Attendant rank and Level 4 standing. Return to the Sunbough Campus Hub to advance your Branch levels, log your Spirit Masks, and prepare for civic missions across Kafira in Book 2.',
       xpAward: 560,
+      setsFlag: 'sunbough_caverns_cleared',
       goldAwardPerPc: 35,
       reputationAward: 8,
       factionAffected: 'Grand Archive',

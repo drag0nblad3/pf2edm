@@ -39,7 +39,7 @@ const validUndeadContext=(h:ExplorationHotspot)=>{
   (context.controllerLevel===undefined||Number.isSafeInteger(context.controllerLevel)&&context.controllerLevel>=-1)&&
   !h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell;
 };
-const perceptionAction=(action:ExplorationHotspot['checkAction'])=>action==='sense-motive'||action==='detect-shapechanged-disguise';
+const perceptionAction=(action:ExplorationHotspot['checkAction'])=>action==='sense-motive'||action==='seek'||action==='detect-shapechanged-disguise';
 const mindlessElemental=(h:ExplorationHotspot)=>h.targetTraits?.some(t=>t.trim().toLowerCase()==='elemental')&&h.targetTraits.some(t=>t.trim().toLowerCase()==='mindless');
 const validElementalContext=(h:ExplorationHotspot)=>{
  const social=['make-impression','make-impression-noble','make-impression-negotiation','request','request-negotiation'].includes(h.checkAction??'');
@@ -52,7 +52,7 @@ const validElementalContext=(h:ExplorationHotspot)=>{
 const elementalCommunication=(actor:CharacterSheet,h:ExplorationHotspot)=>!h.elementalEmpathy||voiceAllowsMindlessSocial({...actor,side:'pc',playerSpecials:actor.specials,kineticAuraActive:true},h.targetTraits,h.checkAction,h.elementalEmpathy.simpleRequest===true);
 const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&validElementalContext(h)&&
  (h.checkAction!=='conceal-object-passive'||h.isSecret===true&&typeof h.concealObject?.small==='boolean'&&typeof h.concealObject?.lightBulkOrLess==='boolean')&&(perceptionAction(h.checkAction)
- ? h.skill===undefined&&h.isSecret===true&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
+ ? h.skill===undefined&&(h.isSecret===true||h.checkAction==='seek')&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
   (h.checkAction!=='recall-knowledge-creature'||h.isSecret===true&&!!h.targetTraits?.length)&&(h.checkAction!=='decipher-writing-numerical'||h.isSecret===true)&&(!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple','recall-knowledge-ancient-history','recall-knowledge-faith-tenets','recall-knowledge-oddity','recall-knowledge-local-rumor','recall-knowledge-forensic'].includes(baseAuthoredSkillAction(h.checkAction)!)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell));
@@ -131,7 +131,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     const investigation=authoredInvestigationModifiers(actor,hotspot.investigationTopicId);
     const creatureRecall=hotspot.checkAction==='recall-knowledge-creature'?archetypeCheckModifiers({...actor,side:'pc'},'recall-knowledge',{target:hotspot.targetTraits}):[];
     if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor)||!elementalCommunication(actor,hotspot))continue;
-    if(hotspot.checkAction==='sense-motive'||hotspot.checkAction==='detect-shapechanged-disguise'){
+    if(hotspot.checkAction==='sense-motive'||hotspot.checkAction==='seek'||hotspot.checkAction==='detect-shapechanged-disguise'){
       const modifier=challengePerceptionModifier(actor,hotspot.checkAction,[...investigation,...ancestrySocialModifiers(actor,'perception',hotspot.checkAction,hotspot.targetTraits,hotspot.socialContext)],false,hotspot.targetTraits);
       if(validDc(hotspot.dc)&&Number.isSafeInteger(modifier))checks.push({actor,label:hotspot.checkAction==='sense-motive'?'Perception · Sense Motive':'Perception · Seek',modifier,dc:hotspot.dc});
       continue;

@@ -31,6 +31,8 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
   levelRange: { min: 16, max: 17 },
   advancementXp: 1000,
   downtimeDays: 7,
+  authoredBy: 'builtin',
+  createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Fourteen Inquiries & An End to Echoes (Mind-Sages of Ashoka)',
   summary:
     'Adapt to Akitra’s thin air and one-third gravity inside the warded Hall of Clarity, rescuing the floating Mind-Sages of Ashoka from Bythos Aeons, a Hatred Time-Stalker, Marut Wardens, and a Three-Headed Time-Ravager. After learning of the First Sun-Mage’s 250-year duel with the Sovereign of Biting Swarms, brave the red dunes to frontier town Selda, investigate all three districts for airship intel, and resolve the explosive feud between Boss Skartik Split-Tooth and sniper Tan-Takna—by storming either stronghold OR brokering a masterstroke Truce—to claim Sand-Skimmers at Level 17!',
@@ -100,7 +102,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
       title: 'Hall of Clarity (B1): Mind-Sages of Ashoka & Red-Planet Gravity',
       location: 'Akitra · Hall of Clarity Contemplative Sanctuary (B1)',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.hallOfClarity.url,
-      narration:
+      introNarration:
         'Warm psychic chords ripple through your minds as eight floating, luminous-brained scholars hover behind translucent force-wards. Their spokesperson—**Fourteen Inquiries**—bows telepathically while your lungs adjust to **Akitra’s Thin Atmosphere** (Master Athletics delays fatigue 24h; Legendary is immune) and **One-Third Gravity** (triple jumps & thrown range, +5 Bulk, half fall damage).',
       startTurnId: 'turn-s18-b1-1',
       returnNodeId: 's18-b2-bythos-combat',
@@ -146,6 +148,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
     's18-b2-bythos-combat': {
       id: 's18-b2-bythos-combat',
       type: 'combat',
+      victoryFlag: 's18_b2_bythos_combat_won',
       allowPostCombatRecovery: true,
       title: 'Hall of Clarity (B2): Twin Bythos Temporal Aeons',
       location: 'Hall of Clarity · Main Passageway (B2)',
@@ -157,6 +160,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
     's18-b3-hatred-combat': {
       id: 's18-b3-hatred-combat',
       type: 'combat',
+      victoryFlag: 's18_b3_hatred_combat_won',
       allowPostCombatRecovery: true,
       title: 'Hall of Clarity (B3): Hatred Time-Stalker',
       location: 'Hall of Clarity · West Wing & Storage Vault (B3–B4)',
@@ -168,6 +172,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
     's18-b5-maruts-combat': {
       id: 's18-b5-maruts-combat',
       type: 'combat',
+      victoryFlag: 's18_b5_maruts_combat_won',
       allowPostCombatRecovery: true,
       title: 'Gardens of Enlightenment (B5): Three Marut Wardens',
       location: 'Hall of Clarity · Telepathic Gardens (B5)',
@@ -179,6 +184,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
     's18-b6-ravager-combat': {
       id: 's18-b6-ravager-combat',
       type: 'combat',
+      victoryFlag: 's18_b6_ravager_combat_won',
       allowPostCombatRecovery: true,
       title: 'Overward Drop (B6): Three-Headed Time-Ravager',
       location: 'Hall of Clarity · Entryway (B6)',
@@ -193,7 +199,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
       title: 'Peace Returns: An End to Echoes’ Revelation',
       location: 'Hall of Clarity · Gardens of Enlightenment',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.hallOfClarity.url,
-      narration:
+      introNarration:
         'With the Time-Ravager banished and the Overward restored, elder Mind-Sage **An End to Echoes** drifts down amid glowing memory-motes—presenting your cohort with a **Greater Choker of Elocution** and **Gold Nodule Aeon Stones** attuned to Akitran trade tongues.',
       startTurnId: 'turn-s18-echoes-1',
       returnNodeId: 's18-road-crawler-combat',
@@ -230,6 +236,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
     's18-road-crawler-combat': {
       id: 's18-road-crawler-combat',
       type: 'combat',
+      victoryFlag: 's18_road_crawler_combat_won',
       allowPostCombatRecovery: true,
       title: 'Road to Selda: Great Grit-Stalker Ambush',
       location: 'Ochre Caravan Track North of Selda',
@@ -244,7 +251,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
       title: 'Frontier Town of Selda: Three-District Intel & The Crime Feud',
       location: 'Selda · Cantina Row & Red-Sand Trade Bazaar',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.skartikCantina.url,
-      narration:
+      introNarration:
         'Dust swirls through the rust-red awnings of **Selda**. Rumors across the Industrial Foundry, Dust-Terrace Residential Ward, and Trade Bazaar point to a single truth: **The Mandibles of Ruin** launches from the Chitin Hivelands in roughly fourteen days—and only one crime lord in town, **Boss Skartik Split-Tooth**, owns fast **Sand-Skimmers**. Yet Skartik demands you eliminate her rogue ex-sniper **Tan-Takna**—whose hiveless courier slips you a counter-offer the moment you leave the cantina!',
       startTurnId: 'turn-s18-selda-1',
       returnNodeId: 's18-tan-takna-combat',
@@ -317,6 +324,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
     's18-tan-takna-combat': {
       id: 's18-tan-takna-combat',
       type: 'combat',
+      victoryFlag: 's18_tan_takna_combat_won',
       allowPostCombatRecovery: true,
       title: 'Selda Feud (Route A): Tan-Takna’s Fortified Ridge Camp',
       location: 'Sandstone Sniper Mesa Above Selda',
@@ -328,6 +336,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
     's18-skartik-combat': {
       id: 's18-skartik-combat',
       type: 'combat',
+      victoryFlag: 's18_skartik_combat_won',
       allowPostCombatRecovery: true,
       title: 'Selda Feud (Route B): Raid on Boss Skartik’s Cantina',
       location: 'Selda · Skartik’s Cantina & Garage (C1–C6)',
@@ -342,13 +351,17 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
       title: 'Session 18 Complete — Sand-Skimmers Fueled for the Red Waste (Level 17!)',
       location: 'Selda Southern Gate · Red-Sand Launch Track',
       xpAward: 1000,
-      gpAward: 10000,
+      // 10000 gp for the party of four.
+      goldAwardPerPc: 2500,
       reputationAward: 6,
+      factionAffected: 'Grand Archive',
       setsFlag: 's18_sand_skimmers_secured',
-      narration:
+      baseSummary:
         'You have conquered the **Hall of Clarity**, freed **An End to Echoes** and the **Mind-Sages of Ashoka**, mastered Akitra’s low-gravity desert, uncovered vital intelligence across **Selda**, and secured **four tuned Sand-Skimmers** with **14 days of fuel**—ascending to **Level 17**!\n\nOn the crimson horizon ahead, dust plumes mark the four lethal desert legs leading to **The Mandibles of Ruin**—where **The First Sun-Mage** awaits rescue in **Session 19’s Book 5 Finale**!',
       chronicleSummary:
         'Completed Session 18 (Hall of Clarity & the Selda Feud): adapted to Akitra’s thin air and 1/3 gravity, cleared Bythos Aeons, Hatred Time-Stalker, Marut Wardens, and Three-Headed Time-Ravager to free An End to Echoes, survived the Great Grit-Stalker, investigated Selda’s three districts, resolved the Skartik/Tan-Takna feud for four Sand-Skimmers, and reached Level 17.',
+      nextArcTeaser:
+        'Next in Chapter 19 (Red-Sand Pursuit & The Mandibles of Ruin): race across the Red Waste to board the crimson warship and rescue the First Sun-Mage.',
     },
   },
 };

@@ -91,7 +91,7 @@ function runBook2Tests() {
     }
     const compiled = compileEncounterSpec(spec);
     assert.ok(compiled.backgroundMapUrl?.startsWith('/assets/aistudio/'), `Missing map URL on ${spec.id}`);
-    usedMapUrls.add(compiled.backgroundMapUrl);
+    usedMapUrls.add(compiled.backgroundMapUrl!);
     assert.equal(compiled.gridWidth, spec.gridWidth);
     assert.equal(compiled.gridHeight, spec.gridHeight);
     assert.ok(compiled.enemies.length >= 1, `Encounter "${spec.id}" must spawn enemies`);
@@ -156,7 +156,7 @@ function runBook2Tests() {
           node.encounter.backgroundMapUrl?.startsWith('/assets/aistudio/'),
           `Combat node "${node.id}" missing bundled map URL`,
         );
-        usedMapUrls.add(node.encounter.backgroundMapUrl);
+        usedMapUrls.add(node.encounter.backgroundMapUrl!);
       }
       if ((node.type === 'hub' || node.type === 'exploration') && node.mapConfig) {
         assert.ok(

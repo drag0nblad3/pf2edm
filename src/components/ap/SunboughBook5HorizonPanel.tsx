@@ -48,11 +48,11 @@ function skillMod(pc: CharacterSheet | undefined, skill: string): number {
   if (!pc) return 24;
   const key = skill.toLowerCase().replace(/\s+/g, '') as SkillKey;
   const direct = pc.skills[key];
-  if (direct && typeof direct.total === 'number') return direct.total;
-  const lore = pc.loreSkills?.find((l) =>
+  if (direct && typeof direct.modifier === 'number') return direct.modifier;
+  const lore = pc.lores?.find((l) =>
     l.name.toLowerCase().includes(skill.toLowerCase()),
   );
-  if (lore && typeof lore.total === 'number') return lore.total;
+  if (lore && typeof lore.modifier === 'number') return lore.modifier;
   return Math.max(20, pc.level + 9);
 }
 
