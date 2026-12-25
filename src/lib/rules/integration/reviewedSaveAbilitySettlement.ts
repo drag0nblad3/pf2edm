@@ -59,6 +59,8 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],give
  if(base.length>1)outcome.packets=scaleAbilityDamage(base,d.outcomes[degree].damageMultiplier);
  const hasFloor=Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.conditionFloor));
  if(hasFloor||outcome.conditions.some(c=>c.compelledApproach||c.name==='Charmed'||c.magicalSleep))outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));
+ const escapeDC=!isOwnedSaveAbility(d)?d.escapeDC:undefined;
+ if(escapeDC)outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Immobilized'?{escapeBound:true as const,spellDC:escapeDC}:{spellDC:d.dc,lockedByHold:true as const})}));
  outcome.conditions=withMentalEffectSave(outcome.conditions,d.dc,d.save,d.traits);
  // A creature ability's effect counteracts at its creature's level and its own DC.
  const level=state.find(c=>c.id===r.actorId)?.level;

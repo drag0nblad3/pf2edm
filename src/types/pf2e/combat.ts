@@ -298,6 +298,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** Cannot be reduced while the escape-bound condition of the same application holds. */
+  lockedByHold?: true;
   /** Ends as soon as the creature regains a Hit Point. */
   endsWhenHealed?: true;
   /** Extra persistent bleed damage each time, and a harder flat check to end it. */

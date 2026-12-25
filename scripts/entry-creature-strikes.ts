@@ -105,6 +105,16 @@ export function readLongStrike(text:string,strikes:readonly string[],rules:reado
  if(rules.length&&(rules.length!==3||reach.key!=='ItemAlteration'||reach.property!=='traits'||reach.value!=='reach-'+said?.[3]||dice.key!=='DamageDice'||dice.damageType!==said?.[6]||''+dice.diceNumber+dice.dieSize!==said?.[5]))return;
  return said&&weapon&&Number(said[3])%5===0?{weapon,reachFt:Number(said[3]),through:{trait:said[4],formula:said[5],type:said[6]}}:undefined;
 }
+/** "Trigger The dragon is critically hit by a melee weapon without reach or an unarmed attack that deals slashing or piercing damage … dealing 5d6 piercing damage (basic Reflex save)." */
+export function readCriticalRecoil(text:string):{trigger:string[];save:string;dc:number;formula:string;type:string;persistent?:{formula:string;type:string}}|undefined{
+ const said=/^Trigger The ([\w -]+) is critically hit by a melee weapon without reach or an unarmed attack that deals ([a-z]+) or ([a-z]+) damage Effect (?:[^.@\d]+\. )?The [\w ]+ impales the triggering creature, dealing @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage \(@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\] save\)\.(?: The triggering creature also takes @Damage\[(\d+d\d+)\[persistent,([a-z]+)\]\] damage on a critical failure\.)?(?: Regardless of the outcome, the [\w ]+ crumbles to dust\.)?$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{trigger:[said[2],said[3]],save:said[6],dc:Number(said[7]),formula:said[4],type:said[5],...(said[8]?{persistent:{formula:said[8],type:said[9]}}:{})}:undefined;
+}
+/** "When the coarti takes damage from their holy weakness …, but their Despairing Shriek recharges." */
+export function readWeaknessAnswer(text:string,abilities:readonly string[]):{weakness:string;bleed:string;ability:string}|undefined{
+ const said=/^When the ([\w -]+) takes damage from their (holy|unholy) weakness, [^.@\d]+\. They take @Damage\[(\d+d\d+)\[persistent,bleed\]\] damage and are Dazzled as long as the persistent damage continues, but their ([\w ]+) recharges\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said&&abilities.filter(a=>a===said[4]).length===1?{weakness:said[2],bleed:said[3],ability:said[4]}:undefined;
+}
 /** Oozes: what cuts them in two, and the Hit Points they need for it. */
 export function readSplit(text:string):{types:string[];minHp:number}|undefined{
  const s=text.replace(/\s+/g,' ').trim(),alike='it splits into two identical (?:oozes|slimes),? (?:each )?with half the original[\'’]s (?:HP|Hit Points)\\. One [\\w ]+ is in the same space as the original, and the other (?:is|appears) in an adjacent,? unoccupied space\\. If no adjacent space is unoccupied, ';

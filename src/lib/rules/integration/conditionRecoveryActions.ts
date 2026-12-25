@@ -44,10 +44,13 @@ export function planRetch(state:readonly Combatant[],actorId:string,turnOwnerId:
  return {state:next,degree:result.degree,remaining:result.remaining,dc:result.dc};
 }
 
+/** "Can't reduce its sickened condition until it Escapes." */
+const heldTogether=(c:ConditionInstance,all:readonly ConditionInstance[])=>c.lockedByHold===true&&all.some(h=>h!==c&&h.escapeBound===true&&h.sourceId===c.sourceId&&h.applicationId===c.applicationId);
 /** Pure Retch outcome; the action owner pays exactly once. */
 export function settleRetch(actor:Combatant,natural:number,floor=0){
  if(!Number.isInteger(natural)||natural<1||natural>20)return null;
- const effects:ConditionEffect[]=actor.conditions.flatMap((c,index)=>c.name==='Sickened'&&!c.afflictionGrant?.recoveryLocked?[{
+ const locked=(c:ConditionInstance)=>!!c.afflictionGrant?.recoveryLocked||heldTogether(c,actor.conditions);
+ const effects:ConditionEffect[]=actor.conditions.flatMap((c,index)=>c.name==='Sickened'&&!locked(c)?[{
    id:String(index),sourceId:c.sourceId??'legacy',name:'sickened',value:c.value??1,duration:{kind:'until-removed' as const},
    ...(Number.isSafeInteger(c.spellDC)&&c.spellDC!>0?{recoveryDC:c.spellDC}:{})
  }]:[]);
@@ -64,9 +67,9 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
  const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc,undefined,[...recoveryTreatmentModifiers(actor,'Sickened'),...ancestrySickenedRecoveryModifiers(actor)]);
  const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor,ancestrySickenedRecoveryBonus(actor));
  const byIndex=new Map(recovered.map(e=>[e.id,e.value]));
- const remaining=Math.max(0,...recovered.map(e=>e.value??0),...actor.conditions.filter(c=>c.name==='Sickened'&&c.afflictionGrant?.recoveryLocked).map(c=>c.value??1));
+ const remaining=Math.max(0,...recovered.map(e=>e.value??0),...actor.conditions.filter(c=>c.name==='Sickened'&&locked(c)).map(c=>c.value??1));
  const conditions=actor.conditions.flatMap((k,index)=>{
-   if(k.name!=='Sickened'||k.afflictionGrant?.recoveryLocked)return [k];
+   if(k.name!=='Sickened'||locked(k))return [k];
    const value=byIndex.get(String(index));
    return value?[{...k,value}]:[];
  });
