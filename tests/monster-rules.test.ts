@@ -359,3 +359,4 @@ import {isAirborne} from '../src/lib/rules/combat/groundContact';
  assert.equal(detectionFor(sneaked.snapshot.state[0].conditions,observer.id),'undetected');
  console.log('Actual Shadow Hide and half-speed flight Sneak, paid native actions and AI passed.');
 }
+import './monster-rules.death-blasts-and-engulf.cases';
