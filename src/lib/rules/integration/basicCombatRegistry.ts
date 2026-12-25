@@ -55,6 +55,7 @@ import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
 import {suplexDefinition} from './wrestlerSuplex';
 import {scoutsChargeDefinition} from './scoutsCharge';
 import {underhandedAssaultDefinition} from './underhandedAssault';
+import {trailStrideDefinition} from './trailStride';
 import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, authoredScurryDefinition, defensiveAdvanceDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
 import { partingShotDefinition } from './partingShot';
@@ -317,6 +318,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(suddenChargeDefinition);
  registry.registerAction(authoredChargeDefinition);
  registry.registerAction(authoredScurryDefinition);
+ registry.registerAction(trailStrideDefinition);
  registry.registerAction(defensiveAdvanceDefinition);
  registry.registerAction(beastChargeDefinition);
  registry.registerAction(scoutsChargeDefinition);
