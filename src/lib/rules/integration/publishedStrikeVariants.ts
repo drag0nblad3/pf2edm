@@ -1,3 +1,4 @@
+import {cannotAct} from '../combat/conditionState';
 import {everstandGrip,isShieldAttachment} from '../../playerRules';
 import {MEGATON_STRIKE,WUKONG_EXTENSION,wieldedInnovation} from './inventorInnovation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
@@ -21,7 +22,7 @@ interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -31,6 +32,8 @@ const targetIs=(t:Combatant,trait:string)=>!!t.traits?.some(x=>x.trim().toLowerC
 const untilYourNextTurn=(a:Combatant)=>({durationRounds:1,expiresOnId:a.id,expiresAt:'start' as const});
 const megatonWeapon=(a:Combatant,_t:Combatant,w:WeaponAttack)=>a.weaponInnovation?wieldedInnovation(a)?.id===w.id?undefined:'Strike with your weapon innovation':
  !w.isRanged&&unarmed(w)?undefined:'Strike with a melee unarmed attack';
+/** An enemy ducks out of suppressive fire unless shooting is all it can do; one that cannot act never does. */
+const ducks=(t:Combatant)=>!cannotAct(t)&&t.weapons.some(w=>!w.isRanged);
 const formFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack,types:readonly string[])=>{
  const last=a.lastActionStrike,used=last&&a.weapons.find(x=>x.id===last.weaponId),deals=(x:WeaponAttack|undefined)=>!!x&&unarmed(x)&&types.includes(x.damageType.toLowerCase());
  return !a.battleForm?'You must be in a battle form':!last?.hit||last.targetId!==t.id||!deals(used)?'Your last action must be a Strike that dealt '+types.join(' or ')+' damage to this creature':deals(w)?undefined:'Use an unarmed attack that deals '+types.join(' or ')+' damage';
@@ -72,6 +75,11 @@ const rows:readonly PublishedStrike[]=[
   rest:{version:version?'Unstable: one more damage die, then a flat check':'Megaton Strike',...(version?{unstable:true as const}:{}),damage:a=>({extraDice:(a.level>=18?3:a.level>=10?2:1)+(version?1:0)})}})),
  {id:WUKONG_EXTENSION,name:'Wukong Extension',cost:1,traits:['inventor','manipulate','unstable'],needs:(a,_t,w)=>w.isRanged||wieldedInnovation(a)?.id!==w.id?'Strike with your melee weapon innovation':undefined,rest:{reachFt:30,unstable:true}},
  {id:'feats:3y459uK2qfWtS9q4',name:'Everstand Strike',cost:1,traits:['champion','fighter','press'],needs:(a,_t,w)=>!everstandGrip(a)?'Hold your shield in two hands':!isShieldAttachment(w)?'Strike with your shield':undefined,rest:{raisesShield:true}},
+ // Gunslinger: the target decides to duck before the roll.
+ {id:'feats:IzkL60LlKzbKIhY1',name:'Cover Fire',cost:1,traits:['gunslinger'],needs:(_a,_t,w)=>w.isRanged&&(w.group==='firearm'||w.group==='crossbow')?undefined:'Cover Fire uses a firearm or crossbow',
+  rest:{oncePerTurn:true,attackModifiers:(_a,t)=>ducks(t)?[]:[{source:'Cover Fire (target stays up)',type:'circumstance',value:1}],
+   targetAC:(t,hasCover)=>ducks(t)?[{source:'Cover Fire (ducks)',type:'circumstance',value:hasCover?4:2}]:[],
+   targetTakes:t=>ducks(t)?[{name:'Cover Fire',sourceId:'cover-fire',durationRounds:1,expiresOnId:t.id,expiresAt:'end',checkModifiers:[{kind:'check',selector:'attack',type:'circumstance',value:-2,only:'ranged'}]}]:[]}},
  // Follow-ups in a battle form: the same foe, right after a Strike that hurt it.
  {id:'feats:OIrBqz2nIdyu5NKR',name:'Brutal Crush',cost:1,traits:['barbarian','druid','mental'],needs:(a,t,w)=>formFollowUp(a,t,w,['bludgeoning']),
   rest:{onHit:(a,critical)=>[{name:'Stupefied',value:critical?3:2,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]}},

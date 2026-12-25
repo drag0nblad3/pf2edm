@@ -1,3 +1,4 @@
+import {GHOST_WRANGLER_SOURCE} from './classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {bullyingStaffSizeLimit} from '../integration/staffAcrobat';
 import {deadweightSizeLimit} from '../integration/deadweightMutagenRules';
@@ -25,8 +26,13 @@ export function maneuverSizeRank(actor:Partial<Combatant>,action?:string):number
   ownsReviewedClassFeat(actor,{source:'feats:BrBDJxzIUFpmCG1V',name:'Larger Than Life (Guardian)',className:'guardian',level:1},true);
  return larger?Math.min(5,rank+1):rank;
 }
+const incorporeal=(c:Partial<Combatant>)=>!!c.traits?.some(t=>t.trim().toLowerCase()==='incorporeal');
+/** Strength-based checks do not cross between corporeal and incorporeal
+ * creatures. Ghost Wrangler lets its user reach across for a round. */
+export const strengthReaches=(actor:Partial<Combatant>,target:Partial<Combatant>)=>incorporeal(actor)===incorporeal(target)||
+ !!actor.sourceScopedEffects?.some(e=>e.sourceId===GHOST_WRANGLER_SOURCE&&e.ownerId===actor.id);
 export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>&Partial<Combatant>,target:Pick<Combatant,'size'>&Partial<Combatant>,action?:string){
- return maneuverSizeRank(target,action)-maneuverSizeRank(actor,action)<=Math.max(athleticsTargetSizeLimit(actor),deadweightSizeLimit(actor.conditions??[],action),bullyingStaffSizeLimit(actor,action));
+ return strengthReaches(actor,target)&&maneuverSizeRank(target,action)-maneuverSizeRank(actor,action)<=Math.max(athleticsTargetSizeLimit(actor),deadweightSizeLimit(actor.conditions??[],action),bullyingStaffSizeLimit(actor,action));
 }
 export function heldByGrappler(target:Pick<Combatant,'conditions'>,actorId:string){
  return target.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===actorId);

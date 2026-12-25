@@ -1,3 +1,4 @@
+import {channelersStanceDamageBonus,channelersStanceHealingBonus} from '../lib/rules/integration/classFeatsL4NonCoreCasters';
 import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {gustingSaveSpellRequest} from '../lib/rules/integration/atomicSpellSave';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
@@ -25,7 +26,7 @@ import {devotionFeatsFor,mercyConditions,securityAllies} from '../lib/rules/inte
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {directedChannelAvailable,wideHarmAvailable,withDirectedChannel,WIDE_HARM,type ChannelShape} from '../lib/rules/integration/primitiveSpellRecipients';
 import {compiledAllySpellRequest,compiledEmanationSpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,spellBonusTypeOptions,withBonusType} from '../lib/rules/integration/atomicSpellEffect';
-import {shapeSpell,spellshapeKind,spellshapeCost,isNativeOnlySpellshape} from '../lib/rules/integration/spellshapes';
+import {shapeSpell,spellshapeKind,spellshapeCost,isNativeOnlySpellshape,GRASPING_SPIRITS_FT} from '../lib/rules/integration/spellshapes';
 import {inTuneAllies,snowdriftTargets} from '../lib/rules/integration/spellshapeRiders';
 import type {ActionRequest} from '../lib/rules/core/contracts';
 import type {StrikeGeometry} from '../lib/rules/integration/atomicStrike';
@@ -65,7 +66,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"|"setBoardChoice"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>;recastSpell:(spell:SpellEntry,cost:1|2|3,target?:Combatant|null,tile?:{x:number;y:number}|null,selection?:CastPicksSelection)=>void};
 /** Player picks gathered before the cast is dispatched (asked one at a time). */
-export type CastPicks={bonusType?:string;shapeCreature?:string;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
+export type CastPicks={bonusType?:string;shapeCreature?:string;graspFeet?:number;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
 type CastPicksSelection=Parameters<typeof executeLegacyBoardSpell>[5];
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
@@ -84,7 +85,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;
     // A chosen spellshape is paid with the cast it shapes (one more action).
-    if (!canPay(activeCombatant,cost+spellshapeCost(spellshapeActive))) return;
+    if (!canPay(activeCombatant,cost+spellshapeCost(spellshapeActive),'cast-a-spell')) return;
     // A temporary-rune program's cast choice is the weapon picked on the board.
     const weaponPick=!!castChoiceRef.current&&requiresPrimitiveWeaponChoice(spell);
     const castChoice=weaponPick&&selection?.weaponId?{...castChoiceRef.current!,programChoice:selection.weaponId}:castChoiceRef.current;
@@ -214,7 +215,8 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(['heal companion','magic hide'].includes(lowerSpellName)&&(!spell.isFocus||!chosenTarget||chosenTarget.defeated||chosenTarget.side!==activeCombatant.side||chosenTarget.companionKind!=='animal_companion'||chosenTarget.masterCombatantId!==activeCombatant.id)){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose your own living animal companion.'});return;
     }
-    const damagePotency=Math.max(potency,witchConditionValue(activeCombatant,'Stoke the Heart'),psychicDamage);
+    const stanceCast=castPlan?.ok?{castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex}:undefined;
+    const damagePotency=Math.max(potency,stanceCast?channelersStanceDamageBonus(activeCombatant,spell,stanceCast,spell.rank):0,witchConditionValue(activeCombatant,'Stoke the Heart'),psychicDamage);
     if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal_companion'||chosenTarget.traits?.includes('animal'))))return;
     if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&creatureDistanceFt(activeCombatant,c)<=spell.rangeFt&&!checkCreatureLine(activeCombatant,c,tileMap).blocked))return;
     if(!spell.manualOnly&&lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
@@ -232,6 +234,12 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     // Snowdrift Spell: the player picks which affected creature on the ground the snow piles around.
     const snowOn=(request:ActionRequest):ActionRequest|undefined=>{
+      if(shapeKind==='grasping-spirits'){
+        // The caster decides how far a failed save drags the creature.
+        const target=combatantSnapshot.state.find(a=>a.id===request.targetIds[0]),far=target?Math.min(GRASPING_SPIRITS_FT,creatureDistanceFt(activeCombatant,target)-5):0;
+        if(picks.graspFeet===undefined&&far>5){ask('Grasping Spirits Spell: on a failed save',Array.from({length:Math.floor(far/5)},(_,i)=>{const feet=(Math.floor(far/5)-i)*5;return {label:'Pull it '+feet+' feet toward you',value:feet};}),graspFeet=>({graspFeet}));return undefined;}
+        return picks.graspFeet?withSpellshape(request,`grasping-spirits:${picks.graspFeet}`):request;
+      }
       if(shapeKind!=='snowdrift')return request;
       const targets=snowdriftTargets(combatantSnapshot.state,request.targetIds),id=picks.shapeCreature??(targets.length===1?targets[0].id:undefined);
       if(id!==undefined)return withSpellshape(request,`snowdrift:${id}`);
@@ -461,7 +469,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     if(!castPlan&&witchHex(spell))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,hexCastThisTurn:true}:c));
 
-    spendActions(activeCombatant.id, cost+spellshapeCost(spellshapeActive),0,'ordinary',true);
+    spendActions(activeCombatant.id, cost+spellshapeCost(spellshapeActive),0,'cast-a-spell',true);
     if(composition)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,compositionUsedThisTurn:true}:c));
     setReachSpellActive(false);
 
@@ -549,7 +557,7 @@ export function executeLegacyBoardSpell(ports:Ports,
 
     if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile))return;
 
-    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
+    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency:Math.max(potency,channelersStanceHealingBonus(activeCombatant,spell,spell.rank)),damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
 
     if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady,directedCone,origin:tunedFrom}))return;
 

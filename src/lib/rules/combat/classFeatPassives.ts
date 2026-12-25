@@ -298,3 +298,9 @@ export function classFeatSpatialSaveModifiers(state:readonly Combatant[],recipie
  }
  return out;
 }
+/** Ghost Wrangler: marks its user until the start of their next turn. */
+export const GHOST_WRANGLER_SOURCE='feats:00OnDt8UEMwfoYWH';
+/** Strategic Repose: the investigator's standing choice of what strategic strike deals. */
+export const STRATEGIC_REPOSE='feats:3geVePXUZELDVQZG';
+export const strategicReposeChosen=(actor:Pick<Combatant,'id'|'className'|'level'|'feats'|'side'>&Partial<Pick<Combatant,'sourceScopedEffects'>>)=>
+ !!actor.sourceScopedEffects?.some(e=>e.sourceId===STRATEGIC_REPOSE&&e.ownerId===actor.id)&&ownsReviewedClassFeat(actor,{source:STRATEGIC_REPOSE,name:'Strategic Repose',className:'investigator',level:4},true);

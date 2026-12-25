@@ -46,9 +46,9 @@ import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcer
 
 import {costs,actionId,isAreaRequest,targetPlan,selectionFor,gustingActionId,gustingChoiceFor,shapedActionId,spellshapeFor} from './atomicSpellSaveRequest';
 import {effectiveSpellRank as castRank} from './spellChecks';
-import {shapeSpell,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP,spellshapeKind,spellshapeCost,type SpellshapeChoice} from './spellshapes';
-import {planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,SPELLSHAPE_RIDER} from './spellshapeRiders';
-import {channelersStanceActiveSpellDamageBonus} from './classFeatsL4NonCoreCasters';
+import {shapeSpell,spellshapeAction,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP,spellshapeKind,spellshapeCost,type SpellshapeChoice} from './spellshapes';
+import {planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,SPELLSHAPE_RIDER} from './spellshapeRiders';
+import {channelersStanceDamageBonus} from './classFeatsL4NonCoreCasters';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 const source:RuleSource={id:'spell:direct-save',kind:'spell',name:'Cast a Spell (direct save pilot)'};
 const registry=new RuleRegistry();
@@ -114,7 +114,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const gusting=gustingChoiceFor(request);
  const shape=spellshapeFor(request);
  const shapeActions=gusting?1:shape?spellshapeCost(request.choices?.spellshape):0;
- const shapeDebit=shapeActions&&selection?planCombatActionDebit(snapshot.state,request.actorId,1):undefined;
+ const shapeDebit=shapeActions&&selection?planCombatActionDebit(snapshot.state,request.actorId,1,0,shape?spellshapeAction(shape,snapshot.state.find(a=>a.id===request.actorId)).id:'ordinary'):undefined;
  const preCast=shapeDebit?applyCombatActionDebit(snapshot.state,shapeDebit):snapshot.state;
  const plan=selection&&(!shapeActions||shapeDebit)?planSpellCastDebit(preCast,selection):undefined;
  const spell=plan?.ok?plan.spell:undefined;
@@ -184,7 +184,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
          }
          return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...auraSaveModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around)};
        },
-       rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc),channelersStanceActiveSpellDamageBonus(caster,(cast??spell).traits,spell.rank)),caster,spell.rank),
+       rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc),channelersStanceDamageBonus(caster,spell,plan,spell.rank)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
          const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},saveResponseData(result),fortuneEnabled),cast??spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
          return windows?windows.record(recipient.id,run):run();
@@ -225,7 +225,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
      if(shape&&change.type===SPELLSHAPE_DEBIT){
        if(change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Invalid spellshape debit');
-       return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1));
+       return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1),g);
      }
      if(gusting&&change.type==='spell.gusting-debit'){
        const debit=planCombatActionDebit(state,request.actorId,1);
@@ -272,8 +272,9 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    },
    settleLifecycle:(state,_request,output,context)=>{
      const riders=shape&&spell&&context.status==='completed'?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,actorFor(context.snapshot.state,request.actorId)?.level??1),output.events,g):[];
+     const grasp=shape==='grasping-spirits'&&spell&&plan?.ok&&context.status==='completed'?planGraspingSpirits(state,request,spell,actorFor(state,request.actorId)?.spellcasters?.[plan.casterIndex],context.random):undefined;
      const flight=gusting?.order==='after'&&context.status==='completed'?planGustingFlight(state,request,gusting,g,context.random):undefined;
-     return {changes:[...riders,...(flight?.outcome.changes??[])],events:flight?.outcome.events??[],trace:flight?.outcome.trace??[]};
+     return {changes:[...riders,...(grasp?.changes??[]),...(flight?.outcome.changes??[])],events:[...(grasp?.events??[]),...(flight?.outcome.events??[])],trace:flight?.outcome.trace??[]};
    },
    resolve:(state,_action,random)=>run(state,random),
    resolvePhased:(state,_action,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),

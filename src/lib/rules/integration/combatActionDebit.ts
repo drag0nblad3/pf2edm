@@ -6,6 +6,7 @@ import {hasDurationStun,liveQuickenedActions} from '../combat/conditionState';
 import {actionBreaksBoundDetection,breakBoundDetection} from '../combat/stealthDetection';
 import {closePsychicWindow} from './psychicPsyche';
 import type { Combatant } from '../../../types/pf2e';
+import {relinquishedActionIssue} from '../../animistPractices';
 import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
 
 export interface CombatActionDebit {
@@ -21,7 +22,7 @@ function quickenedFor(actor:Combatant,weaponId?:string):readonly string[]|null{
  * the shared mount/eidolon group, but only when the caller authorizes it. */
 export function planCombatActionDebit(state:readonly Combatant[],actorId:string,cost:number,addAttacks=0,kind:PlayerActionKind='ordinary',weaponId?:string):CombatActionDebit|null{
  const actor=state.find(c=>c.id===actorId);
- if(!actor||hasDurationStun(actor)||!constructDebitAllowed(state,actor,cost,kind)||!Number.isSafeInteger(addAttacks)||addAttacks<0)return null;
+ if(!actor||hasDurationStun(actor)||!constructDebitAllowed(state,actor,cost,kind)||cost>0&&relinquishedActionIssue(actor,kind)||!Number.isSafeInteger(addAttacks)||addAttacks<0)return null;
  const linked=actor.side==='enemy'&&actor.mountedRiderId&&actor.masterCombatantId===actor.mountedRiderId;
  if(linked&&!state.some(c=>c.id===actor.masterCombatantId&&c.side==='enemy'&&c.mountedOnId===actor.id&&!c.defeated))return null;
  const ownerId=linked||actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id;
@@ -45,7 +46,6 @@ const settleSaocAstrology=(conditions:Combatant['conditions'])=>conditions.flatM
 export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit=false):Combatant{
  let next=expireGunslingerOpeningMove(actor);
  if(next.lastRaiseShieldAction||next.combatAssessmentOffer)next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
- if(next.quickTemperAvailable)next={...next,quickTemperAvailable:false};
  if(paid&&(next.lastActionStrike||next.strikeBeforeThisAction))next={...next,strikeBeforeThisAction:next.lastActionStrike,lastActionStrike:undefined};
  if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
  if(paid&&next.conditions?.some(c=>c.name==='Saoc Astrology'))next={...next,conditions:settleSaocAstrology(next.conditions)};

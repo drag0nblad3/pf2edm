@@ -14,7 +14,7 @@ import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
-import {athleticsTargetSizeAllowed,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
+import {athleticsTargetSizeAllowed,strengthReaches,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
 import {classFeatHarderFall,classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../combat/classFeatPassives';
 import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {sneakAttackProfile} from './sneakAttack';
@@ -98,7 +98,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
  combatActionRestrictions(actor,tacticalSkillAction(kind)).length)return;
  if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return;
- if(kind!=='disarm'&&!athleticsTargetSizeAllowed(actor,target,kind))return;
+ if(kind==='disarm'?!strengthReaches(actor,target):!athleticsTargetSizeAllowed(actor,target,kind))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
  if(kind==='shove')try{if(shoveMovement(state,actor.id,target.id,criticalShoveFt(actor),g).status==='manual')return;}catch{return;}
  // Preserve the existing interactive reroll, Aid and damage-reaction routes for PCs
