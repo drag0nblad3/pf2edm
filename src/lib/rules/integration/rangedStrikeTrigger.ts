@@ -4,10 +4,13 @@ import type {EventResolution,RuleEvent,Json} from '../core/contracts';
 import {applyChanges,type MutationPort} from '../core/transactions';
 import {createManipulateReactionDriver,rangedAttackThreats,manipulateThreats,rootReactionWindowsEnabled,rootManipulateReactionIssue} from './manipulateReactionDriver';
 import {STRIKE,strikePilotIssues} from './atomicStrike';
+import {strikeVariant} from './strikeVariants';
 import type {GroundGeometry} from './groundMovement';
 import {shotIgnoresReactions} from './feintAttackEffects';
 import {nativeRegenerationIssue,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 
+/** A Strike of its own, plain or as a feat makes it. */
+export const rootStrike=(id:string)=>id===STRIKE||!!strikeVariant(id);
 const empty=():EventResolution=>({status:'continue',changes:[],events:[],trace:[]});
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 /** The ordinary Strike owner pays once before the trigger. Reaction damage
@@ -33,7 +36,7 @@ export function createRangedStrikeStart(geometry:GroundGeometry|undefined,mutate
   const working=applyChanges([...state],result.changes??[],mutate,new Set());
   const c=action.context,actor=working.find(a=>a.id===c.actorId);
   if(root)return !actor||actor.defeated||actor.currentHp<=0||!root(working,action)?{...result,status:'disrupted'}:result;
-  if(!actor||actor.defeated||!strikeGeometry||strikePilotIssues(working,c.actorId,c.targetIds[0],String(c.facts['strike.weaponId']),strikeGeometry,'ordinary',0,false,STRIKE).length)return {...result,status:'disrupted'};
+  if(!actor||actor.defeated||!strikeGeometry||strikePilotIssues(working,c.actorId,c.targetIds[0],String(c.facts['strike.weaponId']),strikeGeometry,'ordinary',0,false,c.actionId).length)return {...result,status:'disrupted'};
   return result;
  }
  const onStart:ResolverPorts<Combatant[]>['onStart']=(state,action,_event,random)=>{
@@ -45,7 +48,7 @@ export function createRangedStrikeStart(geometry:GroundGeometry|undefined,mutate
    const issue=rootManipulateReactionIssue(state,actor,geometry);
    if(issue)throw Error(issue);
   }else{
-   if(!enabled||c.actionId!==STRIKE||!actor.weapons.some(w=>w.id===c.facts['strike.weaponId']&&w.isRanged&&!shotIgnoresReactions(actor,c.targetIds[0],w))||!rangedAttackThreats(state,actor,geometry).length)return empty();
+   if(!enabled||!rootStrike(c.actionId)||!actor.weapons.some(w=>w.id===c.facts['strike.weaponId']&&w.isRanged&&!shotIgnoresReactions(actor,c.targetIds[0],w))||!rangedAttackThreats(state,actor,geometry).length)return empty();
   }
   if(!c.instance)throw Error('Missing root reaction instance');
   const event:RuleEvent={id:c.instance.id+(root?':manipulate-trigger':':ranged-trigger'),type:root?'action.started':'check.before',transactionId:c.instance.rootId,actorId:c.actorId,actionId:c.actionId,targetIds:c.targetIds,instance:c.instance,data:{window:root?'equipment-manipulate':'ranged-attack'}};
@@ -55,7 +58,7 @@ export function createRangedStrikeStart(geometry:GroundGeometry|undefined,mutate
  const resumeStart:NonNullable<ResolverPorts<Combatant[]>['resumeStart']>=(state,action,value,decision,random)=>{
   const saved=value as unknown as {kind:string;actionId?:string;inner:Json;regenerationKey?:string};
   const root=Object.hasOwn(manipulate,action.context.actionId);
-  if(!enabled||saved?.regenerationKey!==regenerationKey|| (root?saved?.kind!=='root-manipulate-v1'||saved.actionId!==action.context.actionId:action.context.actionId!==STRIKE||saved?.kind!=='ranged-attack-v1'))throw Error('Invalid root reaction continuation');
+  if(!enabled||saved?.regenerationKey!==regenerationKey|| (root?saved?.kind!=='root-manipulate-v1'||saved.actionId!==action.context.actionId:!rootStrike(action.context.actionId)||saved?.kind!=='ranged-attack-v1'))throw Error('Invalid root reaction continuation');
   const issue=nativeRegenerationIssue(state,g?.encounter.id,g?.regeneration);if(issue)throw Error(issue);
   return settle(state,action,driver.resume(state,action,saved.inner,decision,random).resolution as EventResolution);
  };

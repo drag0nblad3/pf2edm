@@ -24,6 +24,12 @@ export interface L4ActionSpec {
  * The board offers every row that is not `triggered` from the feat's own button.
  */
 export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
+  // Barbarian
+  { id: 'class-features:WZUCvxqbigXos1L9', name: 'Rage', target: 'self', traits: ['barbarian', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:00OnDt8UEMwfoYWH', name: 'Ghost Wrangler', target: 'self', traits: ['barbarian', 'divine', 'rage'] },
+  { id: 'feats:E6fkmjX6b8Nz5B0y', name: 'Creature Comforts', target: 'self', traits: ['barbarian', 'druid'], cost: 0, triggered: true },
+  // Investigator
+  { id: 'feats:3geVePXUZELDVQZG', name: 'Strategic Repose', target: 'self', traits: ['investigator'], cost: 0 },
   // Guardian
   { id: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance', target: 'self', traits: ['guardian', 'stance'] },
   { id: 'feats:sMKUJQ29CYYoB7b0:cover', feat: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance (cover an ally)', target: 'creature', ally: true, traits: ['guardian'], cost: 0, triggered: true },
@@ -70,6 +76,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:cZa6br5C3Iyzqqi9:dismiss', feat: 'feats:cZa6br5C3Iyzqqi9', name: 'Dismiss Hardwood Armor', target: 'self', traits: ['concentrate'] },
   // Other books: alchemist, animist, commander, exemplar, gunslinger, inventor, rogue
   { id: 'feats:vEpM7qYZmBiwBiNT', name: 'Fermenting Liquors', target: 'creature', ally: true, traits: ['alchemist', 'healing', 'manipulate'] },
+  { id: 'feats:Gw8tjM91F6i3fOnR', name: 'Relinquish Control', target: 'self', traits: ['animist', 'apparition'], cost: 0 },
   { id: 'feats:oLE64eHT9sB82lTP', name: "Channeler's Stance", target: 'self', traits: ['animist', 'stance'] },
   { id: 'feats:vgR68JyGFRCcTSew', name: 'Channeled Protection', target: 'self', traits: ['animist', 'apparition', 'aura'] },
   { id: 'feats:9L0iFYeSCMvrzme4', name: 'Banner Twirl', target: 'self', traits: ['brandish', 'commander', 'manipulate'] },

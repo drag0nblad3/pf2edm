@@ -1,4 +1,4 @@
-import {ownsShamanPractice,shamanEnhancedFamiliar} from './animistShaman';
+import {ownsSpiritFamiliar,shamanEnhancedFamiliar} from './animistPractices';
 import {isDniFeat} from './compendium/contentDni';
 import {createPrototypeConstruct,validConstructChoice,projectedConstructStage,type ConstructStage,type ConstructBreakthrough,type ConstructRevolution} from './rules/integration/constructCompanion';
 import {rescaledCompanionHp,recoverCompanionHp} from './campaigns/companionVitality';
@@ -458,7 +458,7 @@ export function faithfulSteedTrait(owner:{className:string;level:number;feats:re
  return owner.sanctification==='Holy'?'holy':owner.sanctification==='Unholy'?'unholy':undefined;
 }
 export function ownsClassFamiliarGrant(className:string,level:number,feats:readonly ImportedFeat[]):boolean{
- return !!specializedFamiliarGrant({className,level,feats:[...feats]})||ownsShamanPractice(className,level,feats)||['wizard','magus','sorcerer','thaumaturge'].includes(className.trim().toLowerCase())&&!isDniFeat('Familiar',sharedFamiliarSource)&&
+ return !!specializedFamiliarGrant({className,level,feats:[...feats]})||ownsSpiritFamiliar(className,level,feats)||['wizard','magus','sorcerer','thaumaturge'].includes(className.trim().toLowerCase())&&!isDniFeat('Familiar',sharedFamiliarSource)&&
  feats.some(f=>f.name.trim().toLowerCase()==='familiar'&&f.level>=1&&f.level<=level&&!!f.slot&&
  (f.category==='Class'||f.category==='Feature'&&f.slot==='Thesis grant')&&
  (!f.publishedFeatSourceId||f.publishedFeatSourceId===sharedFamiliarSource)&&(!f.sourceLink||f.sourceLink.documentId===sharedFamiliarSource));
@@ -510,7 +510,7 @@ export function reconcileClassFamiliarGrant(pc:CharacterSheet):CharacterSheet{
   if(existing.length)return pc;
   const id='comp-fam-class-'+pc.id;
   if(pc.companions?.some(c=>c.id===id))return pc;
-  return {...pc,companions:[...(pc.companions??[]),projectClassFamiliarProfile({...createFamiliar(pc.level,pc.ac),id,...(ownsShamanPractice(pc.className,pc.level,pc.feats)?{subtype:'Spirit'}:{})},pc.className,pc.level,pc.feats)]};
+  return {...pc,companions:[...(pc.companions??[]),projectClassFamiliarProfile({...createFamiliar(pc.level,pc.ac),id,...(ownsSpiritFamiliar(pc.className,pc.level,pc.feats)?{subtype:'Spirit'}:{})},pc.className,pc.level,pc.feats)]};
  }
  const ancGrant=ancestryFamiliarGrant(pc.ancestry,pc.heritage,pc.level,pc.feats);
  if(!ancGrant||existing.length)return pc;

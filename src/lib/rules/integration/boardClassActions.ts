@@ -1,3 +1,4 @@
+import {relinquishedActionIssue} from '../../animistPractices';
 import type {InfusionPick} from './weaponInfusion';
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
@@ -17,8 +18,7 @@ import {isFreshProduceFeat} from './nativeFreshProduce';
 import {isOceansBalmFeat} from './nativeOceansBalm';
 import {saveImpulseKinds,saveImpulseDefinition,type SaveImpulseKind} from './kineticistSaveImpulses';
 import type {PlayerSaveChoice} from './playerSaveAbilities';
-import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
-import {applyCombatHealing} from './combatHealing';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {stumblingFeintAvailable} from './monkSkillPrelude';
 import {stunningBlowsAvailable} from './stunningBlows';
 import {investigationCheckModifier} from './investigatorLead';
@@ -31,7 +31,7 @@ import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellsha
 import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
 import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from './battleMedicinePlan';
 import {createBoardBlast} from './boardElementalBlast';
-import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
+import {expireCombatTemporaryHp} from './combatTemporaryHp';
 import {exploitRequest} from './thaumaturgeActions';
 import {isClassStance,stanceStrikeProblem} from '../../earlyClassFeatures';
 import {classStanceRequest} from './classStanceActions';
@@ -52,8 +52,8 @@ import {hasActionGrant} from '../imports/actionGrants';
 import {shortBattleMedicineImmunity} from '../exploration/medicineFeats';
 import {resolveScopedModifier} from '../imports/scopedModifiers';
 import {SUDDEN_CHARGE} from './suddenCharge';
-import {recordedDragonRageType,hasMomentOfClarity,canQuickTemper,elementalRageChoices,hasBarbarianFeat,canSecondWind,applyRageFatigue,shakeItOffReduction,lowerFrightened,superstitionRageHealing} from '../../playerRules';
-import {rageInstinctText,hasDedicationBlast} from './dedicationCombatEffects';
+import {hasMomentOfClarity,hasBarbarianFeat,applyRageFatigue,shakeItOffReduction,lowerFrightened } from '../../playerRules';
+import {hasDedicationBlast} from './dedicationCombatEffects';
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
 import {extravagantParryRequest} from './basicCombatRegistry';
@@ -102,7 +102,6 @@ type StrikeOptions = {
       onAttackRoll?:()=>void;
     };
 type BlastChoice = {actorId:string;channel:boolean;targetId:string|null;infusion?:InfusionPick};
-type RageChoice = {actorId:string;free:boolean};
 type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat};
 type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
 export interface BoardClassContext {
@@ -124,7 +123,6 @@ export interface BoardClassContext {
   darknessZones: DarknessZone[];
   applyDamageToCombatant: (id: string, damage: number, type: string, crit?: boolean, source?: string, extra?: {magical?:boolean;attackerId?:string;criticalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];physicalAttack?:boolean;strike?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext}) => number;
   pushLog: PushLog;
-  setRageChoice: (choice: RageChoice | null) => void;
   pendingHeroReroll: PendingHeroReroll | null;
   initiateSpellCast: (spell: SpellEntry | CastOption, actionOverride?: 1|2|3, slotRank?:number) => void;
   selectedTarget: Combatant | null | undefined;
@@ -155,29 +153,9 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',cast_down:'cast-down',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations'};
-export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',grasping_spirits_spell:'grasping-spirits',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',cast_down:'cast-down',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations'};
+export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
-  const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
-    const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
-    const instinct=rageInstinctText(actor);
-    if(mode==='spirit'&&!/spirit/i.test(instinct)||mode==='dragon'&&(!damageType||damageType!==recordedDragonRageType(instinct))||mode==='giant'||mode==='elemental'&&(!damageType||!elementalRageChoices(actor).includes(damageType))||mode!=='elemental'&&elementalRageChoices(actor).length>0||secondWind&&!canSecondWind(actor))return;
-    const rageTemp=(actor.rageTempCooldown??0)>0&&!secondWind?0:Math.max(0,actor.level+(actor.conMod??0));
-    const healing=superstitionRageHealing(actor,rageTemp);
-    if(!free)spendActions(actor.id,1);
-    setCombatants(prev=>{
-      const healed=healing>0?applyCombatHealing(prev,actor.id,healing).state:prev;
-      return healed.map(c=>{
-      if(c.id!==actor.id)return c;
-      const raging={name:'Raging' as const,durationRounds:10,expiresAt:'start' as const};
-      const accept=rageTemp>0&&rageTemp>=c.tempHp;
-      const granted=applyCombatConditionGrants(c,[raging],undefined,undefined,false,nowSeconds);
-      const next=accept?{...grantCombatTemporaryHp(granted,rageTemp,'rage:'+c.id,true,{name:raging.name}),rageTempHp:true}:granted;
-      return {...next,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,rageSecondWind:secondWind,superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown};
-      });
-    });
-    setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'+(healing?' Superstitious Resilience heals '+healing+' HP.':'')});
-  };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number,useMedicineAssurance=false) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -528,13 +506,6 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       setMoveMode('sudden_charge');
       return;
     }
-    if(key==='rage'){
-      if(cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging')||hasCondition(activeCombatant,'Fatigued')||!activeCombatant.quickTemperAvailable&&!canPay(activeCombatant,1))return;
-      const instinct=rageInstinctText(activeCombatant).toLowerCase();
-      if(instinct.includes('spirit')||recordedDragonRageType(instinct)||canSecondWind(activeCombatant)||elementalRageChoices(activeCombatant).length>1)setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
-      else {const element=elementalRageChoices(activeCombatant)[0];startRage(element?'elemental':'normal',element,!!activeCombatant.quickTemperAvailable);}
-      return;
-    }
     if(key==='class_stance'){
       // Monk stances and Arcane Cascade: 1 action, stance trait, mutually exclusive, until the encounter ends.
       const stance=feat.name;
@@ -562,7 +533,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       const choose=(mode:SpellshapeMode)=>{
         const name=spellshapeName(mode),kind=spellshapeKind(mode)!,cost=spellshapeCost(mode);
         const healing=mode==='restorative-strike';
-        if(!canPay(activeCombatant,healing?2:1+cost)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind)).length)return;
+        if(!canPay(activeCombatant,healing?2:1+cost,'cast-a-spell')||relinquishedActionIssue(activeCombatant,'spellshape',spellshapeAction(kind,activeCombatant).traits)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind,activeCombatant)).length)return;
         const curse=cost||healing?undefined:curseboundProblem(activeCombatant);
         if(curse){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:curse+'.'});return;}
         setSpellshapeActive(mode);
@@ -747,5 +718,5 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: cr.notes });
     }
   };
-  return { castElementalBlast, startRage, handleClassFeat };
+  return { castElementalBlast, handleClassFeat };
 }

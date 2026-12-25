@@ -1,3 +1,4 @@
+import {projectBombMix} from '../combat/loadedShot';
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
 import {projectWeaponCoatings} from '../effects/compiledCoatings';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -42,7 +43,7 @@ export const blessAttackModifiers=(state:readonly Combatant[],caster:Combatant,t
  !hasCondition(caster,'Blessed')&&hasCondition(withAuras(state,caster,tileMap),'Blessed')?[{source:'Blessed',type:'status',value:1}]:[];
 /** Everything a Strike reads: runes and coatings on the weapon, Runic Weapon, and the auras. */
 export function projectStrikeState(state:readonly Combatant[],tileMap:Map<string,GridTile>):Combatant[]{
- return projectAffixedWeaponRunes(state).map(c=>{
+ return projectAffixedWeaponRunes(state).map(projectBombMix).map(c=>{
   const runic=c.conditions.filter(k=>k.name==='Runic Weapon'&&k.weaponId&&!isAffixedMarker(k));
   const armed=runic.length?{...c,weapons:c.weapons.map(w=>{const own=runic.filter(k=>k.weaponId===w.id);return own.length?effectiveRunicWeapon(w,Math.max(...own.map(k=>k.value??1))):w;})}:c;
   return withAuras(state,armed,tileMap);

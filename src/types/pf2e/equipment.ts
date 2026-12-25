@@ -55,6 +55,12 @@ export interface WeaponAttack {
   reachFt: number;
   reload: number; // 0, 1, or 2
   loaded?: boolean;
+  /** Misfired: it cannot fire or be reloaded until an Interact clears it. */
+  jammed?: true;
+  /** Combination weapons: the form it is not in now (see combinationWeapons.ts). */
+  otherForm?:Pick<WeaponAttack,'group'|'isRanged'|'rangeIncrementFt'|'reachFt'|'reload'|'damageDie'|'damageType'|'traits'|'attackAttribute'|'attackBonus'|'damageBonus'>;
+  /** An alchemical bomb poured into the loaded shot (Alchemical Shot). */
+  bombMix?: { name: string; damageType: string; dice: number };
   /** An injury poison applied to this weapon (or its ammunition): the poison's
    * equipment id and any additive mixed into it. Spent by the next Strike that
    * hits, or wasted on a critical failure. */

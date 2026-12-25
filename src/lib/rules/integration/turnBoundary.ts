@@ -1,3 +1,4 @@
+import {settleRottingRage} from './rage';
 import {actFromReflection,mirrorSpace} from '../effects/mirrorSelf';
 import {reconcileCreatedShield} from '../effects/createdArmor';
 import {reconcileApproachGrants} from './approachCompulsionLifecycle';
@@ -195,7 +196,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const crossedState=skippedPrimaryIds.reduce((state,id)=>{
        const ids=[id,...state.filter(c=>c.masterCombatantId===id).map(c=>c.id)];
        return advanceLiveThralls(terrainBoundary(terrainBoundary(advanceInactiveTurnDurations(state,id,sizeGeometry),ids,'start'),ids,'end'),id,auraGeometry?.encounter.id??encounterId);
-      },regrown(terrainBoundary(endTick.combatants,[...endingUnitIds],'end')));
+      },regrown(terrainBoundary(settleRottingRage(endTick.combatants,endingUnitIds),[...endingUnitIds],'end')));
       const now=wrapped?encounterRoundSeconds(encounterStartSeconds,round+1):undefined;
       const timedState=now===undefined?crossedState:crossedState.map(c=>advanceCombatOwnedEffects(c,{kind:'time',nowSeconds:now}));
       // A recipient's start occurs after the previous owner's end and any
@@ -238,7 +239,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         const image=c.id===nextActor.id?undefined:mirrorSpace(c);
         if(image&&creatureDistanceFt(nextActor,{...c,...image})<creatureDistanceFt(nextActor,c))c=actFromReflection(c);
         if(c.side!=='pc')return c.id===nextActor.id&&c.lastRideFt?{...c,lastRideFt:0}:c;
-        if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,chargeStrike:undefined,quickTemperAvailable:false});
+        if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,chargeStrike:undefined});
         c=reconcilePsychicUnconscious(c);
         if(c.id===nextActor.id)c=startPsychicTurn(c.lastRideFt?{...c,lastRideFt:0}:c);
         const before=prev.find(p=>p.id===c.id);

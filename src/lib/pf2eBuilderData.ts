@@ -5,7 +5,7 @@ import {cannyAcumenChoice,cannyRankFloor,type CannyStatistic} from './generalPro
 import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
 import {linkInvestigatorMethodologyGrant} from './compendium/investigatorMethodologyGrants';
 import {projectPirateTrainingChoice} from './pirateTraining';
-import {shamanEnhancedFamiliar} from './animistShaman';
+import {shamanEnhancedFamiliar} from './animistPractices';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
 import {applyNativeChampionDeity,championStartingWeaponAllowed} from './rules/progression/championDeity';
 import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';

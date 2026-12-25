@@ -1,3 +1,4 @@
+import {relinquishedSaveModifiers} from '../../animistPractices';
 import {esotericWardenBonusLeaf} from './priorityClassDefenses';
 import {originScopedCheckModifiers} from './combatConditionModifiers';
 import {auraSaveModifiers,type BannerGeometry} from './commanderBannerAura';
@@ -102,7 +103,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
  function run(state:readonly Combatant[],v:EffectInvocation,rng:RandomSource,decisions:readonly DamageDecision[]):{resolution:{status:'continue';outcome:typeof degrees[number];changes:StateChange[];trace:[];events:RuleEvent[]}}{
    const {data,origin,recipient,instance,authority,originId}=invoke(state,v);
    if(explicitEffectTraitImmunities(recipient,data.traits,actionEffectTargeting(v.action.definition),origin).length)throw Error('Immune recipient reached native save');
-   const baseExtra=[...(authority.extra??[]),...(sourceAuthority.kind==='actor'?auraSaveModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
+   const baseExtra=[...(authority.extra??[]),...relinquishedSaveModifiers(recipient,v.action.definition.effects),...(sourceAuthority.kind==='actor'?auraSaveModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
    const roll=dieRollerFromRandom(rng),enabled=authority.responseWindows===true;
    const windows=enabled?createDamageWindows({id:instance.rootId,actorId:originId,actionId:instance.actionId,targetIds:[recipient.id]},decisions,0,undefined,v.occurrenceId):undefined;
    const responseContext:SaveResponseContext={save:data.statistic,traits:data.traits,magical:data.kind==='spell'||data.traits.includes('magical'),...(data.kind==='spell'?{spell:true}:data.kind==='environment'&&data.traits.includes('haunt')?{sourceKind:'haunt' as const}:{})};

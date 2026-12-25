@@ -7,7 +7,7 @@ import {lookupCompendiumSpell,listCompendiumSpells,normalizeRulesName} from './p
 import {resolveSpellEntry} from './pf2eCompendium';
 import {ensurePreparedSlots} from './rules/spellcasting/preparation';
 import {reducedPreparedCapacity} from './reducedPreparedCasting';
-import {ownsClassChoice} from './rules/imports/classChoiceAuthority';
+import {APPARITION_POOL,ownsPracticeFeat} from './animistPractices';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {isDniSpell} from './compendium/contentDni';
 
@@ -47,7 +47,7 @@ function apparitionFeatSpells(level:number,feats:readonly ImportedFeat[]):SpellE
  * existing spells, signature selections, slots and spent resources intact. */
 export function reconcileAnimistFeatRepertoire(pc:CharacterSheet):CharacterSheet{
  if(pc.className!=='Animist'||pc.source!=='builder'||!validApparitions(pc.level,pc.animistApparitions))return pc;
- const pool=pc.spellcasters.filter(s=>s.name==='Apparition (Divine)'&&s.castingSource==='class'&&s.castingType==='spontaneous');
+ const pool=pc.spellcasters.filter(s=>s.name===APPARITION_POOL&&s.castingSource==='class'&&s.castingType==='spontaneous');
  if(pool.length!==1)return pc;
  const additions=apparitionFeatSpells(pc.level,pc.feats).filter(s=>!pool[0].spells.some(old=>old.publishedSpellSourceId===s.publishedSpellSourceId||normalizeRulesName(old.name)===normalizeRulesName(s.name)));
  if(!additions.length)return pc;
@@ -60,7 +60,7 @@ export function apparitionSpellPool(ids:readonly string[],level:number,wis:numbe
  if(spells.some(s=>!s))return;
  const unique=[...new Map([...(spells as SpellEntry[]),...apparitionFeatSpells(level,feats)].map(s=>[s.publishedSpellSourceId,s])).values()];
  const slotsMax=apparitionCapacity(level);
- return {castingSource:'class',name:'Apparition (Divine)',tradition:'divine',castingType:'spontaneous',ability:'wis',
+ return {castingSource:'class',name:APPARITION_POOL,tradition:'divine',castingType:'spontaneous',ability:'wis',
   proficiencyRank:rank,attackBonus:wis+level+rank,spellDC:10+wis+level+rank,slotsMax,
   slotsUsed:Object.fromEntries(Object.keys(slotsMax).map(r=>[r,0])),spells:unique,signatureSpells:unique.filter(s=>s.rank>0).map(s=>s.name)};
 }
@@ -71,9 +71,9 @@ export function primaryVessel(ids:readonly string[],level:number):SpellEntry|und
  return spell.publishedSpellSourceId===v.sourceId?spell:undefined;
 }
 export function animistFocusCapacity(feats:readonly ImportedFeat[],ids:readonly string[],level:number,focusSpellCount=1){
- const liturgist=ownsClassChoice({id:'animist-focus-capacity',className:'Animist',level,feats},{className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',choiceId:'class-features:Zz7FPvmAaOpebHbu',action:{id:'feats:M8jbV0il124Ve5oV',cost:1}});
+ const circle=ownsPracticeFeat({className:'Animist',level,feats},'circleOfSpirits');
  // Circle of Spirits substitutes the larger of attuned apparitions and focus spells.
- return Math.max(1,Math.min(3,Math.max(focusSpellCount,liturgist?ids.length:ids.length-1)));
+ return Math.max(1,Math.min(3,Math.max(focusSpellCount,circle?ids.length:ids.length-1)));
 }
 const fields=['selectedCantrips','selectedRank1Spells','selectedRank2Spells','selectedRank3Spells','selectedRank4Spells','selectedRank5Spells'] as const;
 function divineChoices(names:readonly string[],rank:number,level:number,feats:readonly ImportedFeat[]=[]){

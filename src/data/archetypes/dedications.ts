@@ -283,7 +283,7 @@ export const DEDICATIONS: DedicationDefinition[] = [
     name: 'Barbarian Dedication', foundryId: 'WVU0c8rgcpGSRqSi', source: PC2, level: 2, group: 'class', className: 'Barbarian',
     summary: 'Trained in Athletics and barbarian class DC; use Rage (–1 AC while raging); choose an instinct (anathema only).',
     skills: [{ kind: 'train', skill: 'athletics' }], classDC: ['str'], grants: ['Rage'],
-    option: { label: 'Instinct', choices: opt(['Animal Instinct', 'Dragon Instinct', 'Elemental Instinct', 'Fury Instinct', 'Giant Instinct', 'Spirit Instinct', 'Superstition Instinct', 'Decay Instinct']) },
+    option: { label: 'Instinct', choices: opt(['Animal Instinct', 'Dragon Instinct', 'Elemental Instinct', 'Fury Instinct', 'Giant Instinct', 'Spirit Instinct', 'Superstition Instinct', 'Decay Instinct', 'Ligneous Instinct']) },
     manual: ['–1 penalty to AC while raging (dedication Rage).'],
   },
   {
