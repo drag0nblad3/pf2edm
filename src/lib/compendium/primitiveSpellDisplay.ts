@@ -1,3 +1,4 @@
+import {isForbiddenThought} from '../rules/spellcasting/forbiddenThought';
 import {spellManeuverOf} from '../rules/spellcasting/spellManeuver';
 import {effectChoices} from '../rules/effects/compiledEffects';
 import {battleFormChoices} from '../rules/integration/battleFormState';
@@ -149,6 +150,8 @@ export function primitiveTargetMaximum(row:unknown,rank:number):number{
 export function projectOwnedPsiCantrip(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&isPsiProgram(r));
  if(!row||!Object.hasOwn(row.profiles,String(rank)))return;
+ // Its save waits for the creature to try the forbidden action.
+ if(isForbiddenThought(row.sourceId))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:row.rangeFt,saveType:undefined,damageFormula:undefined,damageType:undefined,damageComponents:undefined};
  // A plain benefit has no table to show; its program states all of it.
  if(!row.area&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':row.target==='ally'?'singleAlly':'singleEnemy',rangeFt:row.rangeFt};
  const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);

@@ -176,6 +176,8 @@ export type ConditionName =
   | 'Thermal Stasis'
   | 'Daze Weakness'
   | 'Glimpse Weakness'
+  | 'Forbidden Thought'
+  | 'Forbidden Thought (Amp)'
   | 'Glimpse Weakness (Amp)'
   | 'Phased Cover'
   | 'Calculate Threats'

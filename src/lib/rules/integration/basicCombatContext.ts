@@ -51,6 +51,7 @@ import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {SUSTAIN_TERRAIN} from './terrainSustain';
 import {isApplyPoison} from './injuryPoison';
 import {snareFacts} from './snares';
+import {SURMOUNT} from '../spellcasting/forbiddenThought';
 import {ACTIVATE_AFFIXED} from './affixedArmorActivation';
 import {isApplyCoating} from './itemCoating';
 import {isAmmunitionActivation} from './ammunitionActivation';
@@ -107,6 +108,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===TERRAIN_CONSUMABLE&&typeof r.choices?.itemId==='string'&&typeof r.choices.x==='number'&&typeof r.choices.y==='number'){facts['terrain-dose.item']=r.choices.itemId;facts['terrain-dose.x']=r.choices.x;facts['terrain-dose.y']=r.choices.y;}
     if(d.id===CHANGE_CREATURE_FORM&&typeof r.choices?.form==='string'&&typeof r.choices.size==='string'){facts['shape.form']=r.choices.form;facts['shape.size']=r.choices.size;}
     if(d.id===MOUNT&&typeof r.choices?.down==='boolean')facts.down=r.choices.down;
+    if(d.id===SURMOUNT&&typeof r.choices?.applicationId==='string')facts['lock.applicationId']=r.choices.applicationId;
     if(d.id===RECOVER_CONDITION_INTERACT&&typeof r.choices?.applicationId==='string')facts['condition.interactApplicationId']=r.choices.applicationId;
     if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;
     if(isBespellAction(d.id)){facts['bespell.weaponId']=r.choices?.weaponId??null;facts['bespell.damageType']=r.choices?.damageType??null;}

@@ -1,3 +1,4 @@
+import {attemptedAction,lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
 import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
@@ -258,7 +259,9 @@ function useTacticalBoardController({
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return false;
     const expected=combatantSnapshot.revision;
-    const result=dispatchCombatAction(combatantSnapshot,request,expected,geometry,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    // A foe surmounts a forbidden thought first; its turn then goes on.
+    const lock=lockBefore(combatantSnapshot.state.find(c=>c.id===request.actorId&&c.side==='enemy'),attemptedAction(request),turnOwner?.id,request.id+':surmount');
+    const result=dispatchCombatAction(combatantSnapshot,lock??request,expected,geometry,new SeededRandom(Math.floor(Math.random()*0x100000000)));
     if(result.route.route!=='resolver'||!['completed','pending','disrupted'].includes(result.route.result.status)){
       pushLog({actorName:'Rules engine',side:'system',action:'Action rejected',detail:result.route.route==='resolver'&&result.route.result.status==='rejected'?result.route.result.issues.map(i=>i.message).join('; '):'Action was not committed.'});
       return false;
@@ -687,7 +690,7 @@ function useTacticalBoardController({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
-  const {tryFireSpellgun,tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc,setBoardChoice,enemyBattleMemoryRef});
+  const {tryFireSpellgun,tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility}=createNativeDamageRoutes({dispatchBoardTransaction,activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc,setBoardChoice,enemyBattleMemoryRef});
   const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;

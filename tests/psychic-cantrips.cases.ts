@@ -8,6 +8,7 @@ import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
 import { primitiveSpellRow } from '../src/lib/rules/integration/primitiveSpellProfile';
 import { compiledEffectSpellRequest } from '../src/lib/rules/integration/compiledSpellRequests';
 import { executeCompiledEffectSpell } from '../src/lib/rules/integration/atomicSpellEffect';
+import { attemptedAction, forbiddenThoughts, lockBefore } from '../src/lib/rules/spellcasting/forbiddenThought';
 import { buildCastOptions } from '../src/lib/spellcasting';
 
 const psychic = (mind: string, level = 4, over: Partial<Combatant> = {}) => hero('Psychic', level, { subclassName: mind, selectedCantrips: [], selectedRank1Spells: [], selectedRank2Spells: [] }, over);
@@ -231,6 +232,26 @@ const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
   let lapsed = state;
   for (const id of ['hero', 'foe', 'other']) lapsed = endTurn(lapsed, id, 2);
   assert.deepEqual([repeats(lapsed[0]), speed(lapsed)], [0, speed([me, foe, other])]);
+}
+// Forbidden Thought: the foe surmounts the lock only when it tries the forbidden action on its next turn.
+{
+  const me = psychic('The Silent Whisper'), foe = creature({ x: 8, speedFt: 25 });
+  const lock = (name: string, choice = 'strike') => cast([me, foe], name, ['foe'], { choice });
+  const held = lock('Forbidden Thought');
+  assert.deepEqual([held.lost('foe'), forbiddenThoughts(held.at('foe')).map((c) => [c.note, c.value])], [0, [['strike', 3]]]);
+  assert.throws(() => cast([{ ...held.me, actionsRemaining: 3 }, held.at('foe')], 'Forbidden Thought', ['foe'], { choice: 'stride' }), /Forbidden Thought/, 'immune for a minute');
+  const theirs = endTurn(held.state, 'hero'), attempt = (state: Combatant[], actionId: string) => lockBefore(state[1], attemptedAction({ actionId }), 'foe', 'surmount');
+  assert.deepEqual([attempt(theirs, 'basic:stride'), attempt(theirs, 'spell:direct-save:2'), attempt(theirs, 'basic:step')], [undefined, undefined, undefined]);
+  const surmount = (name: string, d20: number) => { const s = endTurn(lock(name).state, 'hero'); return act(s, attempt(s, 'basic:strike')!, { d20 }); };
+  const [fumbled, failed, saved, aced] = [2, 9, 16, 20].map((d) => surmount('Forbidden Thought', d));
+  // Every die reads the same fraction as the d20, so compare against the dice themselves.
+  const dice = (d20: number) => 3 * Math.ceil(((d20 - 0.5) / 20) * 6);
+  assert.deepEqual([fumbled, failed, saved, aced].map((r) => r.lost('foe')), [2 * dice(2), dice(9), Math.floor(dice(16) / 2), 0]);
+  assert.deepEqual([failed.at('foe').actionsRemaining, attempt(failed.state, 'basic:strike'), failed.at('foe').conditions], [foe.actionsRemaining, undefined, []]);
+  const amped = surmount('Forbidden Thought (Amp)', 9);
+  assert.equal(amped.at('foe').actionsRemaining, 2, 'Stunned 1 takes an action at once on its own turn');
+  assert.deepEqual(surmount('Forbidden Thought (Amp)', 16).at('foe').actionsRemaining, 3);
+  assert.equal(attempt(endTurn(theirs, 'foe'), 'basic:strike'), undefined, 'the lock is gone after its next turn');
 }
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');

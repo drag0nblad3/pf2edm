@@ -105,6 +105,7 @@ import { dockhandBottleDrawDefinition } from './dockhandBottle';
 import { dockhandSwigDefinition,dockhandLooseSwigDefinition } from './dockhandSwig';
 import { applyPoisonDefinition, poisonWeaponDefinition } from './injuryPoison';
 import {snareDefinitions} from './snares';
+import {surmountDefinition} from './forbiddenThoughtLock';
 import {activateAffixedDefinition} from './affixedArmorActivation';
 import { applyCoatingDefinitions } from './itemCoating';
 import { activateAmmunitionDefinitions } from './ammunitionActivation';
@@ -416,6 +417,7 @@ export function getBasicCombatRegistry():RuleRegistry{
 
  registry.registerAction(terrainConsumableDefinition);
  for(const d of snareDefinitions)registry.registerAction(d);
+ registry.registerAction(surmountDefinition);
  for(const def of l4ClassFeatActionDefinitions)registry.registerAction(def);
  basicRegistry=registry;
  return registry;

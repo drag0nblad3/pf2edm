@@ -20,6 +20,9 @@ const gripped=vector=>{
 };
 const phased={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:phased-cover',name:'Phased Cover',value:1,duration:{value:1,unit:'round'}}};
 const phaseBolt=(row,change)=>ranks(r=>{const steps=structuredClone(row.profiles[String(r)]);change?.(steps,r);const b=branchesOf(steps);for(const d of ['success','criticalSuccess'])b[d].push(structuredClone(phased));return steps;});
+const LOCKED=[['strike','Strike'],['stride','Stride'],['cast-a-spell','Cast a Spell']];
+const forbids=()=>({target:'enemy',castChoice:{alternatives:LOCKED.map(([key,sourceLabel])=>({key,sourceLabel}))},variantRanges:Object.fromEntries(LOCKED.map(([key])=>[key,30])),
+ profiles:ranks(r=>({alternatives:Object.fromEntries(LOCKED.map(([action])=>[action,[{primitive:'effect.forbidden-action',input:{recipient:'recipient',action,dice:r+1}}]]))}))});
 /** One entry per form: the conscious mind, the sentences it rests on, and the row it makes of the ordinary program. */
 const FORMS=[
  {spell:'Telekinetic Projectile',form:'Psi',mind:'The Distant Grasp',says:['Increase the range of telekinetic projectile to 60 feet'],
@@ -67,6 +70,8 @@ const UNIQUE=[
  {spell:'Telekinetic Rend',says:['your choice of 1d6 bludgeoning or 1d6 slashing damage to all creatures in the area, with a basic Fortitude save','takes damage only once','The damage increases by 1d6'],
   row:()=>({target:'area',area:{type:'burst',value:5},multiArea:{keys:REND.slice(0,2),overlap:'disjoint',minimum:1},castChoice:{alternatives:[{key:'bludgeoning',sourceLabel:'Bludgeoning'},{key:'slashing',sourceLabel:'Slashing'}]},
    profiles:ranks(r=>({alternatives:Object.fromEntries(['bludgeoning','slashing'].map(type=>[type,bursts(REND.slice(0,2),[rendDice(r)],[type],'fortitude')]))}))})},
+ {spell:'Forbidden Thought',says:['Choose "Strike," "Stride," "Cast a Spell,"','If the creature attempts that action on its next turn, it must surmount your lock to do so, causing it to take 2d6 mental damage (with a basic Will save). The target is then temporarily immune for 1 minute','The damage increases by 1d6'],
+  row:()=>forbids()},
  {spell:'Glimpse Weakness',says:["The first ally that hits the target with a successful Strike deals additional precision damage equal to 1 + this spell's rank, and then the spell ends"],
   row:()=>({target:'enemy',profiles:ranks(r=>mark('Glimpse Weakness',1+r))})},
 ];
@@ -78,6 +83,7 @@ FORMS.push(
  {spell:'Telekinetic Rend',form:'Amp',mind:'The Distant Grasp',says:['The bursts deal 1d6 bludgeoning damage and 1d6 slashing damage, instead of the usual damage. A creature that critically fails its save is also Stunned','Both types of damage increase by 1d6 instead of just one. Add a third non-overlapping 5-foot burst to the area'],
   row:()=>({multiArea:{keys:REND,overlap:'disjoint',minimum:1},multiAreaRankCounts:Object.fromEntries(Array.from({length:10},(_,i)=>[String(i+1),i+1>=3?3:2])),castChoice:undefined,
    profiles:ranks(r=>bursts(r>=3?REND:REND.slice(0,2),[rendDice(r),rendDice(r)],['bludgeoning','slashing'],'fortitude',[stunned]))})},
+ {spell:'Forbidden Thought',form:'Amp',mind:'The Silent Whisper',says:["If the target fails its save, it's also Stunned"],row:()=>forbids()},
  {spell:'Glimpse Weakness',form:'Amp',mind:'The Infinite Eye',says:['The additional precision damage is 1d4+1','The additional precision damage increases by 1d4+1'],
   row:()=>({profiles:ranks(r=>mark('Glimpse Weakness (Amp)',1+Math.floor((r-1)/2)))})},
 );

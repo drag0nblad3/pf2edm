@@ -1,6 +1,7 @@
 import {resumeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import {routeForceFling} from '../lib/rules/integration/nativeForceFling';
 import {routeThunderousStrike} from '../lib/rules/integration/magusThunderousStrike';
+import {attemptedAction,lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
 import type {ActionRequest} from '../lib/rules/core/contracts';
 import {routeForceFang} from '../lib/rules/integration/magusForceFang';
 import type {CastSelection} from '../lib/rules/integration/spellCastResources';
@@ -25,6 +26,8 @@ import {counteractDoseChoices} from '../lib/rules/integration/conditionCounterac
 import type {EnemyBattleMemory} from '../lib/rules/combat/enemyBattleMemory';
 import type {BoardChoice} from './useTacticalBoardPresentationState';
 interface Ports {
+ /** Commits an ordinary action of the creature whose turn it is. */
+ dispatchBoardTransaction?:(request:ActionRequest,geometry:GroundGeometry)=>boolean;
  activeCombatant:Combatant|null|undefined;turnOwner:Combatant|undefined;
  combatantSnapshot:RuleSnapshot<Combatant[]>;boardStrikeGeometry:()=>GroundGeometry;
  blocked:()=>boolean;pilotSequence:{current:number};pilotBusyRef:{current:boolean};pilotOwnerRef:{current:string|undefined};
@@ -35,7 +38,7 @@ interface Ports {
  /** What the enemies have seen of the party so far. */
  enemyBattleMemoryRef?:{readonly current:EnemyBattleMemory};
 }
-export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc,setBoardChoice,enemyBattleMemoryRef}:Ports){
+export function createNativeDamageRoutes({dispatchBoardTransaction,activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc,setBoardChoice,enemyBattleMemoryRef}:Ports){
   const publishNativeActivity=(result:import('../lib/rules/core/resolverContracts').ExecutionResult<Combatant[]>)=>{
     if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){setPilotError('Native activity was not committed.');return false;}
     pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');setSpellshapeActive(null);
@@ -139,6 +142,9 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     const id='board:monster-ability:'+(pilotSequence.current+1);
     const request=chooseNativeEnemyActivity(combatantSnapshot,activeCombatant.id,id,g,{memory:enemyBattleMemoryRef?.current});
     if(!request)return false;
+    // A forbidden thought is surmounted first; the foe's turn then goes on.
+    const lock=lockBefore(activeCombatant,attemptedAction(request),g.turnOwnerId,id+':surmount');
+    if(lock&&dispatchBoardTransaction)return dispatchBoardTransaction(lock,boardStrikeGeometry());
     ++pilotSequence.current;
     const native=routeNativeDamageRequest(combatantSnapshot,request,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
     if(native?.route.kind!=='native')return false;

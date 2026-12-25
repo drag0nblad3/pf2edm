@@ -136449,6 +136449,390 @@
    }
   },
   {
+   "sourceId": "spells:lpoWfblSMLcJfxsZ",
+   "sourceFingerprint": "aaded2d76ba2138bb74acf53ee1305f344789f7c7c50c6c94a028ccdb0b77eba",
+   "name": "Forbidden Thought",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "manipulate",
+    "mental",
+    "psychic"
+   ],
+   "traditions": [],
+   "targetText": "1 creature",
+   "target": "enemy",
+   "castChoice": {
+    "alternatives": [
+     {
+      "key": "strike",
+      "sourceLabel": "Strike"
+     },
+     {
+      "key": "stride",
+      "sourceLabel": "Stride"
+     },
+     {
+      "key": "cast-a-spell",
+      "sourceLabel": "Cast a Spell"
+     }
+    ]
+   },
+   "variantRanges": {
+    "strike": 30,
+    "stride": 30,
+    "cast-a-spell": 30
+   },
+   "profiles": {
+    "1": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 2
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 2
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 2
+        }
+       }
+      ]
+     }
+    },
+    "2": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 3
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 3
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 3
+        }
+       }
+      ]
+     }
+    },
+    "3": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 4
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 4
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 4
+        }
+       }
+      ]
+     }
+    },
+    "4": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 5
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 5
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 5
+        }
+       }
+      ]
+     }
+    },
+    "5": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 6
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 6
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 6
+        }
+       }
+      ]
+     }
+    },
+    "6": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 7
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 7
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 7
+        }
+       }
+      ]
+     }
+    },
+    "7": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 8
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 8
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 8
+        }
+       }
+      ]
+     }
+    },
+    "8": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 9
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 9
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 9
+        }
+       }
+      ]
+     }
+    },
+    "9": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 10
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 10
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 10
+        }
+       }
+      ]
+     }
+    },
+    "10": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 11
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 11
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 11
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
    "sourceId": "spells:cNnHV97gPqxJ3Rrr",
    "sourceFingerprint": "228beb5dbe257ab797e09c5af77aac758f247f675cf988c35c83a10712814010",
    "name": "Glimpse Weakness",
@@ -214191,6 +214575,391 @@
     "10": 3
    },
    "psiText": "The bursts deal 1d6 bludgeoning damage and 1d6 slashing damage, instead of the usual damage. A creature that critically fails its save is also Stunned. Both types of damage increase by 1d6 instead of just one. Add a third non-overlapping 5-foot burst to the area."
+  },
+  {
+   "sourceId": "spells:lpoWfblSMLcJfxsZ#amp",
+   "sourceFingerprint": "aaded2d76ba2138bb74acf53ee1305f344789f7c7c50c6c94a028ccdb0b77eba",
+   "name": "Forbidden Thought (Amp)",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "manipulate",
+    "mental",
+    "psychic"
+   ],
+   "traditions": [],
+   "targetText": "1 creature",
+   "target": "enemy",
+   "castChoice": {
+    "alternatives": [
+     {
+      "key": "strike",
+      "sourceLabel": "Strike"
+     },
+     {
+      "key": "stride",
+      "sourceLabel": "Stride"
+     },
+     {
+      "key": "cast-a-spell",
+      "sourceLabel": "Cast a Spell"
+     }
+    ]
+   },
+   "variantRanges": {
+    "strike": 30,
+    "stride": 30,
+    "cast-a-spell": 30
+   },
+   "profiles": {
+    "1": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 2
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 2
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 2
+        }
+       }
+      ]
+     }
+    },
+    "2": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 3
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 3
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 3
+        }
+       }
+      ]
+     }
+    },
+    "3": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 4
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 4
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 4
+        }
+       }
+      ]
+     }
+    },
+    "4": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 5
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 5
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 5
+        }
+       }
+      ]
+     }
+    },
+    "5": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 6
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 6
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 6
+        }
+       }
+      ]
+     }
+    },
+    "6": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 7
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 7
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 7
+        }
+       }
+      ]
+     }
+    },
+    "7": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 8
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 8
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 8
+        }
+       }
+      ]
+     }
+    },
+    "8": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 9
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 9
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 9
+        }
+       }
+      ]
+     }
+    },
+    "9": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 10
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 10
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 10
+        }
+       }
+      ]
+     }
+    },
+    "10": {
+     "alternatives": {
+      "strike": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "strike",
+         "dice": 11
+        }
+       }
+      ],
+      "stride": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "stride",
+         "dice": 11
+        }
+       }
+      ],
+      "cast-a-spell": [
+       {
+        "primitive": "effect.forbidden-action",
+        "input": {
+         "recipient": "recipient",
+         "action": "cast-a-spell",
+         "dice": 11
+        }
+       }
+      ]
+     }
+    }
+   },
+   "psiText": "If the target fails its save, it's also Stunned."
   },
   {
    "sourceId": "spells:cNnHV97gPqxJ3Rrr#amp",

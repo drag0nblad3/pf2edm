@@ -14,6 +14,8 @@ import {compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREME
 import {spellConditionIdentities} from './spellConditionIdentities';
 import {nativePrimitiveImpalement,NATIVE_IMPALEMENT_CHANGE,type NativeImpalementReview} from './nativePrimitiveImpalement';
 import {spellManeuverOf} from '../spellcasting/spellManeuver';
+import {FORBIDDEN_LOCK_CHANGE,immuneToForbiddenThought,nativePrimitiveForbiddenThought} from './forbiddenThoughtLock';
+import {isForbiddenThought} from '../spellcasting/forbiddenThought';
 import {nativePrimitiveManeuver,NATIVE_MANEUVER_CHANGE} from './nativePrimitiveManeuver';
 import {nativePrimitiveLodgedProjectile,NATIVE_LODGED_PROJECTILE_CHANGE,type NativeLodgedProjectileReview} from './nativePrimitiveLodgedProjectile';
 import {spellConditionIdentities as ids} from './spellConditionIdentities';
@@ -154,6 +156,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.row.targetText==='1 creature of Medium size or smaller'&&creatureSizeRank(target.size)>creatureSizeRank('Medium'))return 'Requires a Medium or smaller creature';
  const held=heldRepeatTarget(caster,spell);
  if(held!==undefined&&held!==target.id)return 'Only the creature this spell already holds';
+ if(isForbiddenThought(profile.row.sourceId)&&immuneToForbiddenThought(target,caster.id,g.encounter.id))return 'Temporarily immune to Forbidden Thought';
  const maneuver=spellManeuverOf(profile.steps);
  if(maneuver&&!target.saves)return 'Target save statistics unavailable';
  if(maneuver&&maneuver!=='disarm'&&!athleticsTargetSizeAllowed(caster,target,maneuver))return 'The target is more than one size larger than you';
@@ -254,6 +257,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const recurring=nativePrimitiveRecurringHealing(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area);
  const impalement=nativePrimitiveImpalement(lookup,eligible,g);
+ const forbidden=nativePrimitiveForbiddenThought(lookup,eligible,()=>castDC,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const spellManeuver=nativePrimitiveManeuver(lookup,eligible);
  const lodgedProjectile=nativePrimitiveLodgedProjectile(lookup,eligible);
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps),false,g.nowSeconds,(state,recipient,grant)=>grant.name==='Invisible'?{...grant,affectedIds:state.filter(observer=>observer.id!==recipient.id&&!observer.defeated&&!checkCreatureLine(observer,recipient,g.tileMap).blocked&&getTargetVisibilityState(observer,recipient,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden').map(a=>a.id)}:grant);
@@ -281,6 +285,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('vitality.healing',healing.contract);
  native.register('condition.apply',condition.contract);
  native.register('condition.impalement',impalement.contract);
+ native.register('effect.forbidden-action',forbidden.contract);
  native.register('maneuver.outcome',spellManeuver.contract);
  native.register('condition.lodged-projectile',lodgedProjectile.contract);
  native.register('check.save',save);
@@ -385,6 +390,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-healing':return healing.mutate(state,change);
    case 'primitive.native-condition':return condition.mutate(state,change);
    case NATIVE_IMPALEMENT_CHANGE:return impalement.mutate(state,change);
+   case FORBIDDEN_LOCK_CHANGE:return forbidden.mutate(state,change);
    case NATIVE_MANEUVER_CHANGE:return spellManeuver.mutate(state,change);
    case NATIVE_LODGED_PROJECTILE_CHANGE:return lodgedProjectile.mutate(state,change);
    case 'primitive.native-forced-movement':return movement.mutate(state,change);
