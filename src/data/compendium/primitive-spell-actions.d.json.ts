@@ -8,7 +8,7 @@ interface Step {
 }
 
 /** What a spell does when it is cast with one count of actions. */
-export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'area' | 'areaConditionOnly' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks' | 'exactTargets'>>;
+export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'sharedTargets' | 'area' | 'areaConditionOnly' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks' | 'exactTargets'>>;
 
 export interface Program {
   /** The caster chooses how many actions to spend; the row itself shows the first count. */
@@ -58,6 +58,8 @@ export interface Program {
   name: string;
   /** The cast picks what the target is ordered to do. */
   orderChoice?: 'command';
+  /** What a conscious mind says about this psi form of the cantrip. */
+  psiText?: string;
   publication: string;
   rangeFt: number;
   rangeText?: string;
@@ -67,7 +69,7 @@ export interface Program {
   skillDiversion?: boolean;
   sourceFingerprint: string;
   /** Each Sustain repeats the attack, for up to this many rounds. */
-  sustainRepeat?: { rounds: number; };
+  sustainRepeat?: { rounds: number; holdsTarget?: boolean; };
   sourceId: string;
   spellEffectCounteract?: boolean;
   sustainedArea?: boolean;

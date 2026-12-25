@@ -10,6 +10,7 @@ import {FAKE_OUT} from './attackAid';
 import {SAVE_REROLLS} from './nativeSaveResponses';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
+ 'actions:iwB73FV58uphEdtt':'Surprising Anatomy',
  'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',
  'reaction:avenging-bite':'Retaliate — Strike the attacker',
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
@@ -34,6 +35,7 @@ const labels:Record<string,string>={
  'reaction:farabellus-flip':'Farabellus Flip (+2 AC vs melee Strike)',
  'reaction:hit-the-dirt':'Hit the Dirt! (+2 AC vs ranged Strike)',
  'reaction:deflecting-wave':'Deflecting Wave (resist bludgeoning/slashing/acid/fire)',
+ 'feats:3EtlXNK4vc44R3Gm':'Reactive Dismissal (your eidolon takes less damage and unmanifests)',
  'reaction:void-siphon':'Void Siphon (resist void damage)',
  'reaction:emergency-targe':'Emergency Targe (Raise a Shield)',
  'reaction:charmed-life':'Charmed Life (+2 save)',
@@ -44,6 +46,8 @@ const labels:Record<string,string>={
  'reaction:sweeping-fan-block':'Sweeping Fan Block (+2 circumstance AC)',
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',
+ 'reaction:magic-shield-block:2':'Shield spell — Block, breaking two layers',
+ 'reaction:magic-shield-block:3':'Shield spell — Block, breaking three layers',
  'reaction:lifelink':'Lifelink (take all damage)',
  'reaction:phase-familiar':'Phase Familiar',
  'reaction:unexpected-shift':'Unexpected Shift — DC 16 flat check to resist this damage',
@@ -56,6 +60,7 @@ const labels:Record<string,string>={
  'fortune:hero-point':'Spend Hero Point — reroll',
  'fortune:bit-of-luck':'Bit of Luck — roll twice, keep higher',
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
+ 'reaction:amped-guidance':'Guidance (Amp) (reaction, 1 Focus Point) — +1 turns this failure',
  'reaction:recognize-spell':'Recognize Spell — secret check',
  'reaction:stalwart-song':'Stalwart Song',
  'reaction:youre-next':"You're Next — Demoralize",

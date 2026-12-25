@@ -13,6 +13,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
+import {SPELL_MANEUVERS,type SpellManeuver} from '../spellcasting/spellManeuver';
 import {hasCondition,removeCondition} from '../combat/conditionState';
 
 const type='primitive.native-spell-attack';
@@ -24,11 +25,11 @@ export interface NativeSpellAttackReview {ordinarySpellAttack:true;castRank:numb
 export interface NativeSpellAttackAuthority {
  ordinaryRollAuthorized:true;attackBonus:number;attribute?:AttributeKey;ac:number;circumstanceBonus:number;context?:SpellAttackContext;
 }
-type Authorize=(state:readonly Combatant[],origin:Combatant,target:Combatant,source:RuleSource,rangeMode:'ranged'|'melee')=>NativeSpellAttackAuthority|undefined;
+type Authorize=(state:readonly Combatant[],origin:Combatant,target:Combatant,source:RuleSource,rangeMode:'ranged'|'melee',offGuard:boolean,defense?:SpellManeuver)=>NativeSpellAttackAuthority|undefined;
 function policy(x:unknown){
  const volley=isRecord(x)&&x.volley===true;
- if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC',...(volley?['volley']:[])])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||(x.rangeMode!=='ranged'&&x.rangeMode!=='melee')||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
- return {rank:x.rank,traits:x.traits as string[],rangeMode:x.rangeMode as 'ranged'|'melee',reduceCircumstanceAC:x.reduceCircumstanceAC,...(volley?{volley:true as const}:{})};
+ if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC',...(volley?['volley']:[]),...(isRecord(x)?['offGuard','defense'].filter(k=>Object.hasOwn(x,k)):[])])||x.defense!==undefined&&!SPELL_MANEUVERS.includes(x.defense as SpellManeuver)||x.offGuard!==undefined&&x.offGuard!==true||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||(x.rangeMode!=='ranged'&&x.rangeMode!=='melee')||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
+ return {rank:x.rank,traits:x.traits as string[],rangeMode:x.rangeMode as 'ranged'|'melee',reduceCircumstanceAC:x.reduceCircumstanceAC,offGuard:x.offGuard===true,defense:x.defense as SpellManeuver|undefined,...(volley?{volley:true as const}:{})};
 }
 export const HERO_POINT='fortune:hero-point';
 const heroPointAvailable=(a:Combatant)=>a.side==='pc'&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
@@ -46,17 +47,17 @@ function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation[
 /** Native check leaf: no spell identities, damage, conditions, or branch
  * execution. EffectRegistry owns outcomes and all dependent leaves. */
 export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|undefined,authorize:Authorize,defended?:Parameters<typeof settleVesselDefense>[5]):{contract:PrimitiveNativeContract<Combatant[],NativeSpellAttackReview>;mutate:MutationPort<Combatant[]>}{
- function scope(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string,rangeMode:'ranged'|'melee'){
+ function scope(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string,rangeMode:'ranged'|'melee',offGuard:boolean,defense?:SpellManeuver){
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   if(!origin||!target||origin.defeated||target.defeated||origin.id===target.id||new Set(state.map(a=>a.id)).size!==state.length)throw Error('Invalid attack recipient');
-  const authority=authorize(state,origin,target,action.source,rangeMode);
+  const authority=authorize(state,origin,target,action.source,rangeMode,offGuard,defense);
   if(!authority?.ordinaryRollAuthorized||![authority.attackBonus,authority.ac,authority.circumstanceBonus].every(Number.isSafeInteger)||authority.circumstanceBonus<0||!planCombatActionDebit(state,originId,0,1,'ordinary'))throw Error('Missing native attack authority');
   return {origin,target,authority};
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,instance=v.action.context.instance,registered=lookup(action.id),data=policy(v.effect.data);
   if(!instance||instance.mode!=='ordinary'||!data||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!v.action.context.targetIds.includes(v.targetId))throw Error('Unbound attack invocation');
-  return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode),data,instance};
+  return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode,data.offGuard,data.defense),data,instance};
  }
  /** The settled roll, after what surrounds the target (Trickster's Mirrors) had its say. */
  function finish(state:readonly Combatant[],v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,origin:Combatant,target:Combatant,result:ReturnType<typeof settle>['result'],heroPoint:boolean,events:RuleEvent[],die:DieRoller){
@@ -104,7 +105,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    return finish(state,v,instance,origin,target,result,true,[event],die);
   }
  },bind(op,review,authority){
-  if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'&&!(review.action.source.kind==='feat'&&authority.featSpellAttack===true)||!exact(op.data,['rangeMode','reduceCircumstanceAC',...(op.data.volley===true?['volley']:[])]))return {ok:false,reason:'Ordinary spell attack authority required'};
+  if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'&&!(review.action.source.kind==='feat'&&authority.featSpellAttack===true)||!exact(op.data,['rangeMode','reduceCircumstanceAC',...['offGuard','defense'].filter(k=>Object.hasOwn(op.data,k)),...(op.data.volley===true?['volley']:[])]))return {ok:false,reason:'Ordinary spell attack authority required'};
   // Several attacks in one cast say when the multiple attack penalty rises.
   if(review.action.target.max>1!==(op.data.volley===true))return {ok:false,reason:'Several attacks need one volley'};
   const data={rank:authority.castRank,traits:(review.action.traits.spell??[]).map(t=>t.id),...op.data};
@@ -116,7 +117,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
   const data=effect&&policy(effect.data);
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,d.targetId])+':attack')throw Error('Unbound attack receipt');
-  scope(state,action,change.entityId,String(d.targetId),data.rangeMode);
+  scope(state,action,change.entityId,String(d.targetId),data.rangeMode,data.offGuard,data.defense);
   const debit=planCombatActionDebit(state,change.entityId,0,1,'ordinary');
   if(!debit)throw Error('Missing attack MAP debit');
   const attacker=state.find(a=>a.id===change.entityId)!;

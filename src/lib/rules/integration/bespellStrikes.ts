@@ -7,6 +7,7 @@ import type {StrikeDamageContributions} from './strikeContributions';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {cannotAct} from '../combat/conditionState';
 import {weaponReady} from '../../playerRules';
+import {PSI_STRIKES,justUnleashed} from './psychicPsyche';
 import {lookupCreature} from '../../bestiary';
 
 /** Bespell Strikes (PC1 oracle/sorcerer/wizard L4, feats:tWBK7Zbt80JlPryC; free, once per
@@ -21,11 +22,13 @@ export const BESPELL_STRIKES_CHANGE='feat.bespell-strikes';
 type Row={actionId:string;source:{id:string;kind:'feat';name:string};classes:readonly string[];
  /** Minimum level (default 4). */level?:number;
  /** Always this type, whatever the spell dealt. */type?:string;
- /** Extra damage formula (default 1d6). */formula?:string};
+ /** Extra damage formula (default 1d6). */formula?:string;
+ /** Any spell will do, cantrips included, and so will unleashing the psyche; the extra damage then lasts as long as the psyche. */psyche?:true};
 const rows:readonly Row[]=[
  {actionId:BESPELL_STRIKES,source:{id:'feats:tWBK7Zbt80JlPryC',kind:'feat',name:'Bespell Strikes'},classes:['oracle','sorcerer','wizard']},
  {actionId:'feat:apparitions-enhancement',source:{id:'feats:yxqNBGvFkwi3pLVD',kind:'feat',name:"Apparition's Enhancement"},classes:['animist'],type:'spirit'},
  {actionId:'feat:divine-weapon',source:{id:'feats:Trj5azJlaOk5jgBi',kind:'feat',name:'Divine Weapon'},classes:['cleric'],level:6,type:'spirit',formula:'1d4'},
+ {actionId:'feat:psi-strikes',source:{id:PSI_STRIKES,kind:'feat',name:'Psi Strikes'},classes:['psychic'],type:'force',psyche:true},
 ];
 const bySource=(id:string)=>rows.find(r=>r.source.id===id);
 export const isBespellAction=(actionId:string)=>rows.some(r=>r.actionId===actionId);
@@ -45,7 +48,8 @@ export function bespellIssue(a:Combatant|undefined,weaponId:unknown,damageType:u
  if(turnOwnerId!==a.id||cannotAct(a))return name+' is used on your own turn';
  if(a.turnSourceUses?.includes(row.source.id))return name+' was already used this turn';
  const recent=a.mostRecentAction;
- if(recent?.kind!=='spell-cast'||recent.cantrip)return 'Your most recent action must be casting a non-cantrip spell';
+ if(row.psyche){if(recent?.kind!=='spell-cast'&&!justUnleashed(a))return 'Your most recent action must be to Cast a Spell or Unleash Psyche';}
+ else if(recent?.kind!=='spell-cast'||recent.cantrip)return 'Your most recent action must be casting a non-cantrip spell';
  const w=a.weapons.find(x=>x.id===weaponId);
  if(!w||!weaponReady(a,w))return 'Choose a weapon you are wielding or an unarmed attack';
  if(typeof damageType!=='string'||!bespellDamageTypes(a,row).includes(damageType))return 'Choose one of the spell\'s damage types';
@@ -72,7 +76,7 @@ export function createBespellStrikesHandler(turnOwnerId?:string):EffectHandler<C
 export function applyBespellStrikes(state:readonly Combatant[],change:StateChange):Combatant[]{
  const a=state.find(c=>c.id===change.entityId),{weaponId,damageType}=change.data,row=bySource(change.source.id);
  if(!a||!row||typeof weaponId!=='string'||typeof damageType!=='string'||a.turnSourceUses?.includes(row.source.id)||!owns(a,row))throw Error('Invalid Bespell Strikes');
- const mark:ConditionInstance={name:'Bespelled Strikes',weaponId,damageType,sourceId:a.id,durationRounds:1,expiresAt:'end',expiresOnId:a.id,applicationId:row.source.id};
+ const mark:ConditionInstance={name:'Bespelled Strikes',weaponId,damageType,sourceId:a.id,...(row.psyche&&a.psychicPsyche?.activeTurns?{durationRounds:a.psychicPsyche.activeTurns,expiresAt:'start' as const}:{durationRounds:1,expiresAt:'end' as const}),expiresOnId:a.id,applicationId:row.source.id};
  return state.map(c=>c.id!==a.id?c:{...c,turnSourceUses:[...c.turnSourceUses??[],row.source.id],conditions:[...c.conditions.filter(k=>k.name!=='Bespelled Strikes'),mark]});
 }
 /** The same ability printed on a creature, with its own dice. */

@@ -1,3 +1,4 @@
+import {spellReachFt} from '../combat/distortionLens';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
 import {getAreaCoverBonus} from '../../combatEngine';
 import {isAirborne} from '../combat/groundContact';
@@ -56,7 +57,7 @@ export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string
  if(spell.targetType!=='singleEnemy'||choice.targetIds.length!==1)return fail('Single hostile target required');
  const target=state.find(c=>c.id===choice.targetIds[0]);
  if(!target||target.mergedFamiliar||target.defeated||target.id===caster.id||(target.side==='enemy')===(caster.side==='enemy'))return fail('Invalid hostile target');
- const result=validateSpellPoint(caster,target,spell.rangeFt,encounter,tileMap);
+ const result=validateSpellPoint(caster,target,spellReachFt(state,caster,target,spell,spell.rangeFt),encounter,tileMap);
  return result.ok?{ok:true,plan:{targets:[{id:target.id,coverBonus:0}]}}:fail(result.reason);
 }
 

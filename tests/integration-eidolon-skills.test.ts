@@ -18,6 +18,8 @@ function checkpoint(state:Combatant[]):EncounterCheckpoint{
 for(const preset of EIDOLON_PRESETS){
  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',3),subclassName:preset.subtype,attachCompanion:true,companionKind:'eidolon'});
  const comp=base.companions!.find(c=>c.kind==='eidolon')!,id='comb-comp-'+comp.id;
+ // The eidolon shares its summoner's proficiencies and uses its own attributes.
+ const bare=initializeCombatants([{...base,equipment:[],wornItemRules:[]}],encounter,[]).find(c=>c.id===id)!;
  for(const item of relevant){
   const sheet=setWornItemRule({...base,passiveItemBase:'pathbuilder-skill-perception-v1',equipment:[item.name],wornItemRules:[]},item.id,true);
   const expected=expectedSharedEidolonSkills([sheet]);
@@ -27,7 +29,7 @@ for(const preset of EIDOLON_PRESETS){
   assert.equal(sharedEidolonSkillIssue(actor,expected),undefined);
   const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),undefined,expectedEidolonArmor([sheet])).snapshot.state.find(c=>c.id===id)!;
   for(const k of selectors){
-   const baseValue=k==='perception'?comp.perception:comp.skills[k]!;
+   const baseValue=k==='perception'?comp.perception:bare.skills![k]!;
    const included=Math.max(0,...item.modifiers.filter(m=>m.selector===k&&!('actions' in m&&m.actions)&&!('auditory' in m&&m.auditory)&&!('visual' in m&&m.visual)&&!('target' in m&&m.target)&&!('targetTraitsAny' in m&&m.targetTraitsAny)).map(m=>m.value));
    assert.equal(actor.wornSkillState!.included[k],included);
    assert.equal(k==='perception'?actor.perception:actor.skills[k],baseValue+included);

@@ -82,7 +82,8 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  const origin=actors.find(a=>a.id===application.originId)!,recipient=actors.find(a=>a.id===application.recipientId)!;
  const ownAnimal=definition.source.id===MAGIC_HIDE_SOURCE&&recipient.masterCombatantId===origin.id&&recipient.companionKind==='animal_companion'&&recipient.side===origin.side;
  if(origin.defeated&&!(application.allowDefeatedOrigin&&definition.members.every(m=>m.kind==='damage-defense'||m.kind==='modifier'&&m.value<0))||recipient.defeated||origin.masterCombatantId||definition.source.id===MAGIC_HIDE_SOURCE&&!ownAnimal)throw Error('Unsupported activation recipient or origin');
- if(definition.recipient&&!(definition.recipient==='living'?isLiving(recipient):recipient.traits?.some(t=>t.toLowerCase()==='undead')))throw Error(definition.source.name+' requires '+(definition.recipient==='living'?'a living':'an undead')+' recipient');
+ if(definition.recipient==='eidolon'){if(recipient.companionKind!=='eidolon'||recipient.masterCombatantId!==origin.id)throw Error(definition.source.name+' requires your eidolon');}
+ else if(definition.recipient&&!(definition.recipient==='living'?isLiving(recipient):recipient.traits?.some(t=>t.toLowerCase()==='undead')))throw Error(definition.source.name+' requires '+(definition.recipient==='living'?'a living':'an undead')+' recipient');
  // What competes with worn armor and its runes needs to know them.
  const touches=(selectors:readonly string[])=>definition.members.some(m=>m.kind==='modifier'&&(m.type==='item'||[DEXTERITY_CAP,UNARMORED_DEFENSE].includes(m.selectors[0]))&&m.selectors.some(s=>selectors.includes(s)));
  if(touches(['ac',DEXTERITY_CAP,UNARMORED_DEFENSE])&&(actorVerifiedArmorClassBasis(recipient)?.unarmoredRank===undefined||recipient.battleForm)||touches(['fortitude','reflex','will'])&&!recipient.wornSaveAcquisition&&actorVerifiedArmorClassBasis(recipient)?.resilient===undefined)throw Error(definition.source.name+' requires verified armor and saving throws');
@@ -130,6 +131,8 @@ const granted=({id,compiledEffects}:Granted,selector:string,nowSeconds=0)=>id?li
 export const liveGrantedSpeed=(actor:Granted,mode:GrantedMovement,nowSeconds?:number):number|undefined=>Math.max(0,...granted(actor,baseSpeedSelector(mode),nowSeconds))||undefined;
 /** Whether a live spell makes this Speed equal to the land Speed. */
 export const liveSpeedEqualsLand=(actor:Granted,mode:GrantedMovement,nowSeconds?:number):boolean=>granted(actor,landSpeedShareSelector(mode),nowSeconds).length>0;
+/** The most feet a live spell's share of the land Speed may give. */
+export const liveSpeedShareCap=(actor:Granted,mode:GrantedMovement,nowSeconds?:number):number=>Math.max(...granted(actor,landSpeedShareSelector(mode),nowSeconds).map(v=>v>1?v:Infinity));
 export const hasLiveDarkvision=(actor:Granted):boolean=>granted(actor,DARKVISION_GRANT).length>0;
 /** What live spells do to Armor Class beside a plain bonus: the most Dexterity
  * may add, whose proficiency counts, and whether an item bonus must compete

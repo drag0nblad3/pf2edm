@@ -1,3 +1,5 @@
+import {ownsEidolonFeature} from './eidolonFeatures';
+import {actsOnOwnerTurn} from './constructCompanion';
 import {compiledFocusedStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
 import {UNSTABLE_EFFECT} from './inventorInnovation';
 import {unstableReady} from './inventorUnstable';
@@ -12,6 +14,7 @@ import {strikeRangeIncrement} from '../../playerRules';
 import {farThrowPenalty} from '../combat/levelSixClassFeats';
 import {normalizeTraits} from '../traits/traitRegistry';
 
+export const FURIOUS_STRIKE='actions:06frwOOuo4HJtivl',TENDRIL_STRIKE='actions:YpuEmI1fJBZD3kMc';
 /** Single-target Strike variants declared as data: a feat that is "make a
  * Strike" with an ownership/requirement check, optional attack or damage
  * contributions and on-hit target conditions. The Strike itself (MAP,
@@ -47,6 +50,8 @@ export interface StrikeVariant {
  rollTwice?:true;
  /** Reach for this one Strike, when the feat sets it. */
  reachFt?:number;
+ /** Reach beyond the weapon's own, for this one Strike. */
+ extraReachFt?:number;
  /** A hit also raises the attacker's shield. */
  raisesShield?:true;
  /** An inventor's unstable action: the flat check follows the Strike. */
@@ -57,6 +62,8 @@ export interface StrikeVariant {
  lowersOwn?:ConditionInstance['name'];
  /** A hit offers a free Recall Knowledge about the target, with +2 on a critical hit. */
  recalls?:true;
+ /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
+ snapsAllyOut?:true;
  /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
  boardKey?:string;
  /** Extra damage of a hit only. */
@@ -137,7 +144,15 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  {id:LONG_STRIKE,source:{id:LONG_STRIKE,kind:'creature',name:'Long Strike'},cost:1,traits:[],reachFt:10,
   issue:(a,_t,w)=>{const rule=longStrikeRule(a);return !rule||rule.reachFt!==10||w.name!==rule.weapon||w.isRanged||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;}},
  ...PUBLISHED_STRIKE_VARIANTS,
+ // The starting activity of two eidolon types.
+ {id:FURIOUS_STRIKE,source:{id:FURIOUS_STRIKE,kind:'class',name:'Furious Strike'},cost:2,traits:['attack','eidolon'],attacks:2,
+  issue:(a,_t,w)=>!ownsEidolonFeature(a,'class-features:IwkAP2FBiU63aUgb')?'Furious Strike belongs to an anger phantom':w.isRanged?'Furious Strike is a melee Strike':undefined,
+  damage:a=>{const extra=(a.level??1)>=18?3:(a.level??1)>=10?2:1;return {extraDice:extra,damageModifiers:[{source:'Furious Strike',type:'circumstance',value:extra}]};}},
+ {id:TENDRIL_STRIKE,source:{id:TENDRIL_STRIKE,kind:'class',name:'Tendril Strike'},cost:1,traits:['attack','eidolon'],extraReachFt:5,
+  issue:(a,_t,w)=>!ownsEidolonFeature(a,'class-features:lfwdsx5uJTNw6rF3')?'Tendril Strike belongs to a plant eidolon':w.isRanged?'Tendril Strike is a melee Strike':undefined},
 ];
+/** Strikes an eidolon has from its own type, for its command strip. */
+export const eidolonStrikes=(actor:Combatant)=>STRIKE_VARIANTS.filter(v=>(v.id===FURIOUS_STRIKE&&ownsEidolonFeature(actor,'class-features:IwkAP2FBiU63aUgb'))||(v.id===TENDRIL_STRIKE&&ownsEidolonFeature(actor,'class-features:lfwdsx5uJTNw6rF3')));
 /** Willing creatures a Restorative Strike hit on this foe can also heal. */
 export const restorativeAllies=(state:readonly Combatant[],attacker:Combatant,target:Combatant)=>{
  const energy=attacker.conditions.find(c=>c.name==='Restorative Strike')?.damageType;
@@ -157,7 +172,7 @@ export const strikeVariantsOf=(feat:{combatActionKey?:string;publishedFeatSource
 export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined,paid=false):string|undefined{
  const v=strikeVariant(id);
  if(!v)return;
- if(mode!=='ordinary'||turnOwnerId!==attacker.id)return v.source.name+' is an action on your own turn';
+ if(mode!=='ordinary'||!actsOnOwnerTurn(attacker,turnOwnerId))return v.source.name+' is an action on your own turn';
  if(v.flourish&&attacker.flourishUsed)return 'Flourish already used this turn';
  if(v.traits.includes('press')&&attacker.attacksThisTurn<1)return v.source.name+' needs an earlier attack this turn';
  if(v.unstable&&!unstableReady(attacker))return 'Your innovation cannot take an unstable action now';

@@ -1,3 +1,4 @@
+import {lensDistanceFt} from './distortionLens';
 import {compelledStride} from './compelledMovement';
 import {npcPocketGrip,publishedNpcDoseStockValid} from '../integration/publishedNpcDoses';
 import {smokeBallRadius} from '../integration/terrainConsumableSources';
@@ -685,7 +686,7 @@ export function decideEnemyAction(
   if (rangedWeapon && !rangedNeedsReload && canAttack) {
     const losTarget = pickTarget(sortedByDist.filter(
       (pc) =>
-        creatureDistanceFt(enemy,pc) <= rangedMaxRangeFt &&
+        creatureDistanceFt(enemy,pc)+lensDistanceFt(allCombatants,enemy,pc) <= rangedMaxRangeFt &&
         !checkCreatureLine(enemy,pc,tileMap).blocked
     ));
     if (losTarget) {

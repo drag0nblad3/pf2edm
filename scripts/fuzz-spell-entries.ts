@@ -56,7 +56,7 @@ function pinned(option:Option,rank:number,land:number):{table:Table;healing:numb
   }
   if(isPublished(rule))continue;
   // Sight and light have no value, and a bare name grants nothing; what light a spell gives off or trait it adds to Strikes is listed as not played.
-  if(rule.key==='TokenLight'||rule.key==='AdjustStrike'||rule.key==='RollOption'&&!(rule as {toggleable?:unknown}).toggleable)continue;
+  if(rule.key==='TokenLight'||rule.key==='AdjustStrike'||rule.key==='ActorTraits'||rule.key==='RollOption'&&!(rule as {toggleable?:unknown}).toggleable)continue;
   // Armor Class as a whole is worked out from the gear worn, in `defenses`.
   if(rule.key==='DexterityModifierCap')continue;
   if(rule.key==='Sense'){if(rule.predicate!==undefined||!['darkvision','greater-darkvision'].includes(String(rule.selector)))return;best('darkvision',1);continue;}
@@ -139,20 +139,24 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
  // How many the text lets the caster pick at a rank, or the emanation that reaches every ally.
  const most=(rank:number)=>[...[/^(?:U|u)p to (\d+) /.exec(wanted)?.[1]].filter(n=>n!==undefined).map(Number),...[...words.matchAll(/Heightened \((\d)\w\w\) You can target up to (\d+)/g)].filter(m=>rank>=Number(m[1])).map(m=>Number(m[2]))].at(-1)??1;
  const around=system.area&&!native?Number(system.area.value):0,meToo=/\b[Yy]ou and (?:all|any|your) allies in the area/.test(words),held=system.duration.sustained===true;
- const only=/\b(living|undead)\b/.exec(wanted)?.[1],healed=only==='undead'?'undead':traits.includes('vitality')?'living':'any';
+ const only=/\b(living|undead)\b/.exec(wanted)?.[1],bond=wanted==='your eidolon'?{id:'comb-comp-bond',companionKind:'eidolon' as const,masterCombatantId:'comb-pc-caster'}:undefined,healed=only==='undead'?'undead':traits.includes('vitality')?'living':'any';
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
  const failures:string[]=[],seen=new Set<string>();
  // Healing over time asks for a target it can heal, or the action would be spent for nothing.
  const healsOnly=(effect.system.rules as PinnedRule[]).every(r=>r.key==='FastHealing');
  // A 10th-rank slot holds only a 10th-rank spell; a focus spell has no slot.
- const choices=optionsAt(effect,10);
+ // A new size for a creature is listed as not played, so no caster is offered it.
+ const offered=(rank:number)=>optionsAt(effect,rank).filter(o=>!o.rules.some(r=>r.key==='CreatureSize')),choices=offered(10);
  // A spell that competes with worn armor is cast in all kinds of it.
  const armored=(effect.system.rules as PinnedRule[]).some(r=>r.key==='DexterityModifierCap'||r.key==='FlatModifier'&&r.type==='item');
  const open10=focus||cantrip||base===10;
  let ran=0,accepted=0;
  for(let trial=0;trial<trials&&!(stopAtFirst&&failures.length);trial++){
-  const rank=base+trial%(11-base),level=rank*2-1,toSelf=!wanted&&!around&&rank<others,reach=toSelf?0:around?around:!wanted||system.range.value==='touch'?5:parseInt(system.range.value,10),roll=(n:number)=>Math.floor(random.next()*n);
-  const max=perAction?3:most(rank),count=max>1&&roll(4)?1+Math.floor(trial/7)%Math.min(max,6):1,crowd=max>1&&!perAction&&!roll(8),price=perAction?roll(4)?count:1+roll(3):cost,actions=roll(6)?3:roll(price),far=!toSelf&&!roll(6),undead=!roll(only==='undead'?1.2:4),spent=!cantrip&&!roll(8),land=[15,25,40,70][roll(4)],id='cast-'+trial,options=optionsAt(effect,rank),picked=options[Math.floor(trial/(11-base))%options.length],unpicked=!!picked.key&&!roll(8);
+  const rank=base+trial%(11-base),options=offered(rank);
+  // The pinned rules leave nothing to pick at this rank, so an entry that offers something is wrong.
+  if(!options.length){failures.push(entry.sourceId+' #'+trial+' rank '+rank+': the pinned rules offer no choice');continue;}
+  const level=rank*2-1,toSelf=!wanted&&!around&&rank<others,reach=toSelf?0:around?around:!wanted||system.range.value==='touch'?5:parseInt(system.range.value,10),roll=(n:number)=>Math.floor(random.next()*n);
+  const max=perAction?3:most(rank),count=max>1&&roll(4)?1+Math.floor(trial/7)%Math.min(max,6):1,crowd=max>1&&!perAction&&!roll(8),price=perAction?roll(4)?count:1+roll(3):cost,actions=roll(6)?3:roll(price),far=!toSelf&&!roll(6),undead=!roll(only==='undead'?1.2:4),spent=!cantrip&&!roll(8),land=[15,25,40,70][roll(4)],id='cast-'+trial,picked=options[Math.floor(trial/(11-base))%options.length],unpicked=!!picked.key&&!roll(8);
   const worn:Gear={dexterity:roll(8),rank:roll(2)?4:2,unarmored:roll(2)?4:2,item:0,potency:roll(4),resilient:roll(4) as Gear['resilient'],proven:roll(2)===0,cap:5,...[{},{cap:99},{item:2,cap:3},{item:6,cap:0}][roll(4)]},unknown=armored&&!roll(8),garb=(id:string)=>!armored?{}:unknown?{...geared(id,level,worn),armorClassBasis:undefined}:geared(id,level,worn);
   const label=entry.sourceId+' #'+trial+' rank '+rank+', '+actions+' actions'+(far?', far':'')+(max>1?', '+count+(crowd?' and too many':'')+' targets for '+price:'')+(undead?', undead':'')+(spent?', nothing left to cast with':'')+(picked.key?', '+picked.key:'')+(unpicked?' not chosen':'')+(armored?', '+(unknown?'unknown armor':JSON.stringify(worn)):'');
   try{
@@ -163,7 +167,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    const caster=(over:Partial<Combatant>)=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:0,y:2,speedFt:land,actionsRemaining:actions,freeHands:2,attacksThisTurn:0,...dressed('caster'),
     spellcasters:[{name:'Fuzz',tradition:tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus||cantrip?{}:{[rank]:2},slotsUsed:spent&&!focus?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],
     focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],...over});
-   const body=undead?{traits:['undead']}:{},owner=caster(toSelf?body:{}),ally=person({...dressed('ally'),id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,speedFt:land,...(toSelf?{}:body)});
+   const body=undead?{traits:['undead']}:{},owner=caster(toSelf?body:{}),ally=person({...dressed('ally'),id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,speedFt:land,...(toSelf?{}:body),...bond});
    const others2=Array.from({length:crowd?max:count-1},(_,i)=>person({...fighter(level),id:'comb-pc-more'+i,sourceCharacterId:'more'+i,side:'pc',level,x:1+i%8,y:i<8?1:3,speedFt:land,...body}));
    // Around the caster stand an ally's animal companion, a foe, and an ally just outside.
    const bystanders=around?[person({...fighter(level),id:'comb-comp-wolf',name:'Wolf',side:'pc',level,x:2,y:3,speedFt:land,companionKind:'animal_companion',masterCombatantId:'comb-pc-ally'}),person({...fighter(level),id:'foe',side:'enemy',level,x:2,y:1,speedFt:land}),person({...fighter(level),id:'comb-pc-outside',sourceCharacterId:'outside',side:'pc',level,x:around/5+1,y:4,speedFt:land})]:[];
@@ -236,7 +240,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    if(twice.compiledEffects?.groups.length!==1||wrong.length)throw Error('a second cast stacked: '+wrong.join('; '));
    // A benefit with time left goes on after the fight; healing over time does not yet.
    if(!want.healing&&!held){
-    const party=[{id:'caster'},{id:'ally'}],key=after.sourceCharacterId!,left=(now:number)=>restorePortableCompiledEffects(collectPortableCompiledEffects(party,state,encounter.id,606),party,key,now);
+    const party=bond?[{id:'caster',companions:[{id:'bond',kind:'eidolon' as const}]}]:[{id:'caster'},{id:'ally'}],key=bond?'companion:bond':after.sourceCharacterId!,left=(now:number)=>restorePortableCompiledEffects(collectPortableCompiledEffects(party,state,encounter.id,606),party,key,now);
     const later=length>6?left(600+length-1):undefined;
     if(length>6&&(!later||differs(reconcileMutagenWeapons({...after,compiledEffects:later}),want.table,{nowSeconds:600+length-1}).length))throw Error('lost at the end of the fight');
     if(later)defends({...after,compiledEffects:later},true,{nowSeconds:600+length-1});

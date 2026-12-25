@@ -375,6 +375,8 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const bard = actor({ className: 'Bard', feats: [social('feats:0HoViOwAXOAb6uBy', 'Misdirecting Composition', 4)], mostRecentAction: { ...slotCast, composition: true } });
   const beside = { ...foe, x: 5, y: 7, perception: 6 }, reach = { ...ally, weapons: [{ ...pistol('sword', true), group: 'sword', isRanged: false, reload: 0 }] as Combatant['weapons'] };
   const misdirect = { style: 'feats:0HoViOwAXOAb6uBy', allyId: 'ally' };
+  const trained = (deception: 0 | 2, performance: 0 | 2) => ({ ...bard, skillRanks: { ...bard.skillRanks, deception, performance } });
+  assert.deepEqual([trained(0, 2), trained(2, 0)].map((b) => attempt([b, beside, reach], feintRequest, misdirect, 12).revision > 0), [true, false], 'training in Performance is what counts');
   const opened = attempt([bard, beside, reach], feintRequest, misdirect, 12).state;
   assert.deepEqual([feintAttackOffGuard(opened[1], opened[2], true), feintAttackOffGuard(opened[1], opened[0], true)], [true, false], 'the ally gets the opening');
   assert.equal(attempt([{ ...bard, mostRecentAction: slotCast }, beside, reach], feintRequest, misdirect, 12).revision, 0, 'only right after a composition');
