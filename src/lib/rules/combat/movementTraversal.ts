@@ -10,6 +10,7 @@ import {derivedSpeedFraction} from './derivedSpeeds';
 import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldTerrain';
+import {lensPassage} from './distortionLens';
 import {waterFootprint,canUseSwim} from './waterMovement';
 import {constructClimbSpeed} from '../integration/constructCompanion';
 import {timedConsumableClimbSpeed,timedConsumableStepIntoDifficult} from '../integration/timedConsumableEffects';
@@ -17,7 +18,7 @@ import {ancestryClimbSpeed,smokeThroughBamboo} from '../../ancestryMovement';
 import {ignoresMonsterTerrain,waterAuraDifficultKeys} from '../integration/monsterTerrain';
 import {hamperingStanceDifficultKeys} from './hamperingStanceTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
-import {movingFootprint,getTileElevationFt,type MovingFootprint} from './gridGeometry';
+import {movingFootprint,getTileElevationFt,tileKey,type MovingFootprint} from './gridGeometry';
 import {hasCondition} from './conditionState';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {conditionTerrain} from '../effects/movement';
@@ -39,6 +40,8 @@ export interface MovementTraversalProfile {
  rugged:boolean;
  waterSprintSurface?:boolean;
  temporaryDifficult?:ReadonlySet<string>;
+ /** An allied lens: the first stretch through it costs nothing. */
+ free?:ReadonlySet<string>;
  /** Only opposing earth-aura owners; absent when there are none. */
  earthAuraState?:readonly Combatant[];
  footprint:MovingFootprint;
@@ -48,15 +51,16 @@ export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementM
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
  const baseDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
  const hampering=!flying&&state&&tiles?hamperingStanceDifficultKeys(actor,state,tiles):undefined;
- const temporaryDifficult=hampering?.size?new Set([...(baseDifficult??[]),...hampering]):baseDifficult;
+ const lens=lensPassage(state,actor),slowed=[...(hampering??[]),...(!flying&&lens?lens.slow:[])];
+ const temporaryDifficult=slowed.length?new Set([...(baseDifficult??[]),...slowed]):baseDifficult;
  const footprint=movingFootprint(actor),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
- return {mode,flying,blind,temporaryDifficult,footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
+ return {mode,flying,blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 type Point={x:number;y:number};
 /** Single terrain-cost primitive shared by search and live square traversal.
  * Occupancy/line/effect legality is handled by the caller. The diagonal and
  * once-per-move Rugged Travel allowance are explicit path state. */
-export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMap:Map<string,GridTile>,profile:MovementTraversalProfile,diagonalCount:number,ruggedUsed:boolean,enemyAtNext=false){
+export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMap:Map<string,GridTile>,profile:MovementTraversalProfile,diagonalCount:number,ruggedUsed:boolean,enemyAtNext=false,lensUsed=false){
  const dx=to.x-from.x,dy=to.y-from.y;
  if(Math.max(Math.abs(dx),Math.abs(dy))!==1)return;
  const previous=profile.footprint.keysAt(from.x,from.y);
@@ -98,5 +102,6 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  }
  // A route that claims the skating bonus may not cross ground that costs more.
  if(actor.conditions.some(c=>c.name==='Item Coating'&&(c.value??0)>0&&coatingSpeedModifiers([c]).length>0)&&(cost>(isDiag&&nextDiagCount%2===0?10:5)||tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='greater_difficult')))return;
- return {cost,diagonalCount:nextDiagCount,ruggedUsed,dropFt:!flying&&!nativeClimb&&down<=-5?Math.abs(down):0};
+ const at=tileKey(to.x,to.y),free=!!profile.free?.has(at)&&!lensUsed,left=!!profile.free?.has(tileKey(from.x,from.y))&&!profile.free.has(at);
+ return {cost:free?0:cost,diagonalCount:free?diagonalCount:nextDiagCount,ruggedUsed,lensUsed:lensUsed||left,dropFt:!flying&&!nativeClimb&&down<=-5?Math.abs(down):0};
 }

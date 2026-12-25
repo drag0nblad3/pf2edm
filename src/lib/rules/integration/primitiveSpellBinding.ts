@@ -1,3 +1,4 @@
+import {spellReachFt} from '../combat/distortionLens';
 import {movementAllowanceFt} from '../combat/reachability';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {checkCreatureLine} from '../combat/visibility';
@@ -147,7 +148,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
  if('weaponEcho' in profile.row&&profile.row.weaponEcho===true&&!spell.sustainedRepeat){const types=wieldedDamageTypes(caster);if(!types.length||profile.programChoice!=='spirit'&&!types.includes(profile.programChoice!))return 'You have no weapon of that damage type';}
  if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
- if((caster.side!=='pc'&&!plan.publishedStatistic)||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area||profile.spellEffectCounteract?false:profile.row.target==='enemy'?((target.side==='enemy')===(caster.side==='enemy'))||caster.id===target.id:target.side!==caster.side)||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if((caster.side!=='pc'&&!plan.publishedStatistic)||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area||profile.spellEffectCounteract?false:profile.row.target==='enemy'?((target.side==='enemy')===(caster.side==='enemy'))||caster.id===target.id:target.side!==caster.side)||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,spellReachFt(state,caster,target,spell,profile.rangeFt),g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if('livingRecipientOnly' in profile.row&&profile.row.livingRecipientOnly===true&&!isLiving(target))return 'Requires living recipient for the implemented spell profile';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!(spell.damageType==='vitality'?canReceiveVitalDamage('vitality',target):receivesVoidHealing(target)))return 'Requires undead or void-healing recipient';
  if(profile.row.targetText==='1 creature with a land Speed greater than yours'&&movementAllowanceFt(target,state,'stride',undefined,5,g.nowSeconds)<=movementAllowanceFt(caster,state,'stride',undefined,5,g.nowSeconds))return 'Requires a target faster than the caster';

@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
 import { planSustainCondition } from '../src/lib/rules/integration/combatSustain';
-import { initialCombatantSnapshot, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, moveRequest, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { act, cast, creature, encounter, endTurn, geometry, hero, rolls, strike, tileMap } from './support/castingBoard';
-import { movementAllowanceFt } from '../src/lib/rules/combat/reachability';
+import { computeReachableCells, movementAllowanceFt } from '../src/lib/rules/combat/reachability';
 import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
 import { primitiveSpellRow } from '../src/lib/rules/integration/primitiveSpellProfile';
 import { compiledEffectSpellRequest } from '../src/lib/rules/integration/compiledSpellRequests';
 import { executeCompiledEffectSpell } from '../src/lib/rules/integration/atomicSpellEffect';
 import { attemptedAction, forbiddenThoughts, lockBefore } from '../src/lib/rules/spellcasting/forbiddenThought';
 import { getTargetVisibilityState } from '../src/lib/combatEngine';
-import { getEffectiveSkill, resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
+import { getEffectiveAttackBonus, getEffectiveSkill, resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
 import { withAncestralMind } from '../src/lib/rules/spellcasting/psychicCantrips';
 import { buildCastOptions } from '../src/lib/spellcasting';
+import { sustainableTerrain, sustainTerrainRequest } from '../src/lib/rules/integration/terrainSustain';
 
 const psychic = (mind: string, level = 4, over: Partial<Combatant> = {}) => hero('Psychic', level, { subclassName: mind, selectedCantrips: [], selectedRank1Spells: [], selectedRank2Spells: [] }, over);
 const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
@@ -339,6 +340,47 @@ const withFeat = (c: Combatant, name: string): Combatant => ({ ...c, feats: [...
   const [, changed] = withAncestralMind({ className: 'Psychic', heritage: 'Seer Elf', feats }, [own, innate]);
   assert.deepEqual([changed.tradition, changed.ability, changed.spellDC], ['occult', 'int', 20]);
   assert.equal(withAncestralMind({ className: 'Psychic', heritage: 'Seer Elf', feats: [] }, [own, innate])[1], innate);
+}
+// Distortion Lens: shots through it reach farther for allies and less far for enemies.
+{
+  const bow = { id: 'bow', name: 'Bow', attackBonus: 10, damageDice: 1, damageDie: 6, damageBonus: 0, damageType: 'piercing', traits: [], isRanged: true, rangeIncrementFt: 20, reachFt: 5, propertyRunes: [], potencyBonus: 0, reload: 0, category: 'martial', group: 'bow', loaded: true } as unknown as Combatant['weapons'][number];
+  const me = psychic('The Unbound Step'), archer = creature({ id: 'archer', side: 'pc', name: 'Archer', x: 5, y: 7, speedFt: 25, weapons: [bow] }), foe = creature({ x: 11, y: 7, speedFt: 25, weapons: [bow] });
+  const laid = cast([me, archer, foe], 'Distortion Lens', [], { aims: [{ x: 8, y: 8 }] }), zone = laid.me.temporaryTerrain![0];
+  assert.deepEqual([zone.cells.length, zone.lens, zone.place, fp(laid.me)], [4, { ft: 10 }, { x: 8, y: 8 }, fp(me)]);
+  const penalty = (state: Combatant[], from: string, to: string) => getEffectiveAttackBonus(state.find((c) => c.id === from)!, bow, state.find((c) => c.id === to)!, 0, { tileMap, combatants: state }).modifierTrace.find((t) => t.modifier.source === 'Range')?.modifier.value ?? 0;
+  const open = [me, archer, foe];
+  assert.deepEqual([penalty(open, 'archer', 'foe'), penalty(laid.state, 'archer', 'foe')], [-2, 0]);
+  assert.deepEqual([penalty(open, 'foe', 'archer'), penalty(laid.state, 'foe', 'archer')], [-2, -2], '40 feet is still the second increment');
+  const near = (x: number, state = laid.state) => state.map((c) => (c.id === 'foe' ? { ...c, x } : c));
+  assert.deepEqual([penalty(near(10), 'foe', 'archer'), penalty(near(9), 'foe', 'archer'), penalty(near(8), 'foe', 'archer')], [-2, -2, 0], 'an enemy in the lens shoots as usual');
+  assert.equal(penalty(near(9).map((c) => (c.id === 'archer' ? { ...c, y: 12 } : c)), 'foe', 'archer'), -4, 'aslant through a corner of it');
+  const shot = (state: Combatant[], from: string, to: string) => act(state, strikeRequest('shot', from, to, 'bow'), { d20: 20, turnOwnerId: from }).lost(to) > 0;
+  const long = open.map((c) => (c.id === 'foe' ? { ...c, x: 5, y: 7 } : c.id === 'archer' ? { ...c, x: 23, y: 7 } : c)).map((c) => ({ ...c, weapons: [{ ...bow, rangeIncrementFt: 15 }] }));
+  const lens = cast([me, ...long.slice(1)], 'Distortion Lens', [], { aims: [{ x: 8, y: 8 }] }).state;
+  assert.ok(shot([lens[0], { ...lens[1], weapons: long[1].weapons }, lens[2]], 'archer', 'foe'), '90 feet counts as 80');
+  assert.throws(() => shot([lens[0], lens[1], { ...lens[2], weapons: long[2].weapons }], 'foe', 'archer'));
+  assert.ok(shot([{ ...lens[0], temporaryTerrain: undefined }, lens[1], { ...lens[2], weapons: long[2].weapons }], 'foe', 'archer'));
+  // Sustained, it goes where its caster wants; another lens replaces it.
+  assert.equal(sustainableTerrain(laid.state, encounter, 'hero').length, 1);
+  const moved = act(laid.state, sustainTerrainRequest('keep', 'hero', zone.id, { to: { x: 6, y: 9 } }));
+  assert.deepEqual([moved.at('hero').temporaryTerrain![0].place, sustainableTerrain(moved.state, encounter, 'hero').length], [{ x: 6, y: 9 }, 0]);
+  assert.throws(() => act(laid.state, sustainTerrainRequest('far', 'hero', zone.id, { to: { x: 20, y: 9 } })));
+  assert.deepEqual(cast(laid.state, 'Distortion Lens', [], { aims: [{ x: 9, y: 4 }] }).me.temporaryTerrain!.map((z) => z.place), [{ x: 9, y: 4 }]);
+  const kept = endTurn(endTurn(laid.state, 'hero'), 'foe');
+  assert.equal(kept[0].temporaryTerrain!.length, 1);
+  assert.equal(endTurn(kept, 'hero')[0].temporaryTerrain, undefined, 'it ends unless Sustained');
+  // Amped, it stays put: allies slip through it and enemies slog.
+  const fixed = cast([me, archer, foe], 'Distortion Lens (Amp)', [], { aims: [{ x: 8, y: 8 }] });
+  assert.deepEqual([fixed.me.temporaryTerrain![0].lens, sustainableTerrain(fixed.state, encounter, 'hero').length, fp(fixed.me)], [{ ft: 10, fixed: true }, 0, fp(me) - 1]);
+  const reach = (id: string, state = fixed.state) => computeReachableCells(state.find((c) => c.id === id)!, encounter, tileMap, state, 'stride');
+  assert.deepEqual([reach('archer').get('9,7')?.cost, reach('archer', open).get('9,7')?.cost], [10, 20]);
+  assert.deepEqual([reach('foe').get('8,7')?.cost, reach('foe', open).get('8,7')?.cost], [20, 15]);
+  const through = act(fixed.state, moveRequest('through', 'archer', 'stride', 12, 8), { turnOwnerId: 'archer' });
+  assert.deepEqual([through.at('archer').x, reach('archer', open).has('12,8')], [12, false]);
+  const inside = act(fixed.state.map((c) => (c.id === 'archer' ? { ...c, x: 6 } : c)), moveRequest('in', 'archer', 'stride', 7, 7), { turnOwnerId: 'archer' });
+  assert.equal(inside.at('archer').x, 7, 'a move that ends in the lens');
+  let year = fixed.state; for (let round = 1; round < 9; round++) year = endTurn(year, 'hero', round);
+  assert.equal(year[0].temporaryTerrain?.length, 1);
 }
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');

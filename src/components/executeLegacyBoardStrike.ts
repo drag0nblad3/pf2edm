@@ -274,7 +274,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     }
     const aidRes=resolvePreparedAid(attacker,undefined,{targetId:target.id,action:'strike'});
     const atkRes=getEffectiveAttackBonus(attacker,weapon,target,options?.mapOverride,{
-      tileMap,
+      tileMap,combatants,
       ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options?.nonlethal,
       ...(useInt?{attackAttributeOverride:'int' as const}:{}),
       extraModifiers:[...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),...taunt.modifiers,{source:'Prepared Aid',type:'circumstance',value:aidRes.value},{source:'Activity attack modifier',type:'untyped',value:options?.attackBonusMod??0}],

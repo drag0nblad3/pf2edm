@@ -73,5 +73,5 @@ export function act(state: Combatant[], request: ActionRequest, o: { d20?: numbe
   return { snapshot: done.snapshot, state: next, me: at(request.actorId), at, lost: (id: string) => state.find((c) => c.id === id)!.currentHp - at(id).currentHp };
 }
 /** End one creature's turn; the next in the list starts theirs. */
-export const endTurn = (state: Combatant[], ownerId: string, round = 1) => settleTurnBoundary(state, ownerId, round, new Set([ownerId]), { sizeGeometry: { encounter, tileMap }, encounterId: encounter.id }).state;
+export const endTurn = (state: Combatant[], ownerId: string, round = 1) => settleTurnBoundary(state, ownerId, round, new Set([ownerId]), { sizeGeometry: { encounter, tileMap }, auraGeometry: { encounter, lightSources: [], darknessZones: [] }, encounterId: encounter.id }).state;
 export const strike = (state: Combatant[], actorId: string, weaponId: string, targetId: string, d20 = 12) => act(state, strikeRequest('strike:' + actorId, actorId, targetId, weaponId), { d20 });

@@ -1,3 +1,4 @@
+import {spellReachFt} from '../combat/distortionLens';
 import {reviewedPrimitiveAllyMaximum,reviewedPrimitiveActionTargetCount,reviewedPrimitiveAttackMaximum} from '../../compendium/primitiveSpellDisplay';
 import { isSizeSpell } from '../combat/sizeEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -35,7 +36,7 @@ export function resolveSpellTargetSelection<T extends Actor>(caster:Actor,spell:
    if(target.mergedFamiliar||target.defeated)return 'invalid-target';
    const sameFaction=(caster.side==='enemy')===(target.side==='enemy');
    if(spell.targetType==='singleAlly'?!sameFaction:target.id===caster.id||sameFaction)return 'invalid-target';
-   const point=validateSpellPoint(caster,target,rangeFt,encounter,tileMap);
+   const point=validateSpellPoint(caster,target,spellReachFt(actors,caster,target,spell,rangeFt),encounter,tileMap);
    return point.ok?undefined:point.reason;
  },...(rule.pairwiseWithinFt===undefined?{}:{compatible:(a:T,b:T)=>creatureDistanceFt(a,b)<=rule.pairwiseWithinFt!})});
 }

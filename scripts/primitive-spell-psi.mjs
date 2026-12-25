@@ -65,6 +65,8 @@ const bursts=(keys,formulas,types,statistic,criticalFailure=[])=>[{primitive:'ch
   {primitive:'composition.branch',input:{on:'save-degree-'+k,branches:Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([degree,multiplier])=>[degree,multiplier?[
    {primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',...(types.length>1?{types}:{type:types[0]}),multiplier,valueBinding:'prior-shared-roll'},recipientGroup:k},
    ...(multiplier===2?criticalFailure.map(leaf=>({...structuredClone(leaf),recipientGroup:k})):[])]:[]]))}}])];
+/** A lens of warped space: ten feet of range at first, five more every three ranks. */
+const lens=fixed=>({profiles:ranks(r=>[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:false,lens:{ft:10+5*Math.floor((r-1)/3),...(fixed?{fixed:true}:{})},duration:{...(fixed?{}:{sustained:true}),value:10,unit:'round'}}}])});
 const REND=['burst-1','burst-2','burst-3'],rendDice=r=>1+Math.floor((r-1)/2)+'d6';
 const stunned={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:dfCMdR4wnpbYNTix',name:'Stunned',value:1}};
 /** Cantrips only psychics have: the spell itself, and what of its text the program was read from. */
@@ -74,6 +76,8 @@ const UNIQUE=[
    profiles:ranks(r=>({alternatives:Object.fromEntries(['bludgeoning','slashing'].map(type=>[type,bursts(REND.slice(0,2),[rendDice(r)],[type],'fortitude')]))}))})},
  {spell:'Forbidden Thought',says:['Choose "Strike," "Stride," "Cast a Spell,"','If the creature attempts that action on its next turn, it must surmount your lock to do so, causing it to take 2d6 mental damage (with a basic Will save). The target is then temporarily immune for 1 minute','The damage increases by 1d6'],
   row:()=>forbids()},
+ {spell:'Distortion Lens',says:["If your or an ally's ranged attack passes through the lens, the attack gains an additional 10 feet of range","if an enemy's ranged attack would pass through the lens, it requires an additional 10 feet of range","an enemy whose space overlaps the lens doesn't reduce the range of its ranged attacks",'The first time each round you Sustain the Spell, you can choose to relocate it','by an additional 5 feet'],
+  row:()=>({target:'area',area:{type:'burst',value:5},areaTerrain:true,...lens()})},
  {spell:'Glimpse Weakness',says:["The first ally that hits the target with a successful Strike deals additional precision damage equal to 1 + this spell's rank, and then the spell ends"],
   row:()=>({target:'enemy',profiles:ranks(r=>mark('Glimpse Weakness',1+r))})},
 ];
@@ -86,6 +90,7 @@ FORMS.push(
   row:()=>({multiArea:{keys:REND,overlap:'disjoint',minimum:1},multiAreaRankCounts:Object.fromEntries(Array.from({length:10},(_,i)=>[String(i+1),i+1>=3?3:2])),castChoice:undefined,
    profiles:ranks(r=>bursts(r>=3?REND:REND.slice(0,2),[rendDice(r),rendDice(r)],['bludgeoning','slashing'],'fortitude',[stunned]))})},
  {spell:'Forbidden Thought',form:'Amp',mind:'The Silent Whisper',says:["If the target fails its save, it's also Stunned"],row:()=>forbids()},
+ {spell:'Distortion Lens',form:'Amp',mind:'The Unbound Step',says:['The duration of the spell becomes 1 minute, but you cannot Sustain the spell to reposition the lens',"Once during a Medium or smaller ally's move action, the ally can move into and out of the lens's area without those spaces counting against the total distance moved",'the lens is difficult terrain for your enemies'],row:()=>lens(true)},
  {spell:'Glimpse Weakness',form:'Amp',mind:'The Infinite Eye',says:['The additional precision damage is 1d4+1','The additional precision damage increases by 1d4+1'],
   row:()=>({profiles:ranks(r=>mark('Glimpse Weakness (Amp)',1+Math.floor((r-1)/2)))})},
 );

@@ -12,6 +12,7 @@
  * critical hits, Knockdowns, and checkpoint replay), then naturally re-plans
  * on the remaining actions.
  */
+import {lensDistanceFt} from './distortionLens';
 import type {
   Combatant,
   CombatEncounterData,
@@ -903,7 +904,8 @@ function generateCandidateSteps(
       const rangedSteps: CandidateStep[] = [];
       for (const pc of sortedByDist) {
         const d = creatureDistanceFt(actor, pc);
-        if (d > limitFt || checkCreatureLine(actor, pc, tileMap).blocked) continue;
+        const shot = d + lensDistanceFt(virtualCombatants, actor, pc);
+        if (shot > limitFt || checkCreatureLine(actor, pc, tileMap).blocked) continue;
         const appraisal = evaluateTargetTacticalBonus(
           actor,
           pc,
@@ -940,7 +942,7 @@ function generateCandidateSteps(
           state.debuffedTargetIds.has(pc.id)
             ? Math.max(5.5, baseDebuffSynergy) * Math.max(0.5, weights.saveAndDamageReasoning)
             : 0;
-        const rangePenalty = d > rangedPreferredFt ? -4 : 0;
+        const rangePenalty = shot > rangedPreferredFt ? -4 : 0;
         const strikeValue =
           (13.5 + targetScore + wEval.scoreDelta * 0.65 + debuffSynergy + rangePenalty) * mapMult -
           provokePenalty;

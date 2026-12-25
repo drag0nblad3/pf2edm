@@ -1,3 +1,4 @@
+import {lensDistanceFt} from './distortionLens';
 import {treeSkillModifiers} from '../integration/treeAdaptation';
 import {ammunitionAttackModifiers} from '../effects/compiledAmmunition';
 import {formModifiers,isBattleFormWeapon} from '../integration/battleFormState';
@@ -374,11 +375,11 @@ export function getEffectiveAttackBonus(
     candidates.push({source:'Guidance',type:'status',value:1});
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
-    const dist=creatureDistanceFt(attacker,target);
+    const dist=creatureDistanceFt(attacker,target),shot=Math.max(0,dist+lensDistanceFt(opts?.combatants,attacker,target));
     const ordinaryIncrement=strikeRangeIncrement(attacker,weapon);
     const rangeIncrement=opts?.tileMap?aquaticRangeIncrement(attacker,target,ordinaryIncrement,opts.tileMap,weapon):ordinaryIncrement;
     if(rangeIncrement){
-      const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
+      const increments=Math.max(0,Math.ceil(shot/rangeIncrement)-1);
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
       if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:farThrowPenalty(attacker,weapon,increments)});
     }

@@ -136833,6 +136833,202 @@
    }
   },
   {
+   "sourceId": "spells:WOM9alxiTdp0HEVD",
+   "sourceFingerprint": "d16ba1be81267f81f042a40e6e586665f5424ca34a86482163b9ed364d99aec0",
+   "name": "Distortion Lens",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 0,
+   "cost": 1,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "psychic"
+   ],
+   "traditions": [],
+   "targetText": "",
+   "target": "area",
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "areaTerrain": true,
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 15
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 15
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 15
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 20
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 20
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 20
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 25
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
    "sourceId": "spells:cNnHV97gPqxJ3Rrr",
    "sourceFingerprint": "228beb5dbe257ab797e09c5af77aac758f247f675cf988c35c83a10712814010",
    "name": "Glimpse Weakness",
@@ -215070,6 +215266,203 @@
     }
    },
    "psiText": "If the target fails its save, it's also Stunned."
+  },
+  {
+   "sourceId": "spells:WOM9alxiTdp0HEVD#amp",
+   "sourceFingerprint": "d16ba1be81267f81f042a40e6e586665f5424ca34a86482163b9ed364d99aec0",
+   "name": "Distortion Lens (Amp)",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 0,
+   "cost": 1,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "psychic"
+   ],
+   "traditions": [],
+   "targetText": "",
+   "target": "area",
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "areaTerrain": true,
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 10,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 10,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 10,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 15,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 15,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 15,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 20,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 20,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 20,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "lens": {
+        "ft": 25,
+        "fixed": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "psiText": "The duration of the spell becomes 1 minute, but you cannot Sustain the spell to reposition the lens. Once during a Medium or smaller ally's move action, the ally can move into and out of the lens's area without those spaces counting against the total distance moved. the lens is difficult terrain for your enemies."
   },
   {
    "sourceId": "spells:cNnHV97gPqxJ3Rrr#amp",

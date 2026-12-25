@@ -48,6 +48,13 @@ export const sourceContracts={
     !exact(i.contact,['entry','rank'])||typeof i.contact.entry!=='string'||!i.contact.entry.startsWith('spells:')||!pos(i.contact.rank)||i.contact.rank>10)return issue('Expected a spell area placed by its cast, with its entry and finite duration');
    return {scope:'action',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority','original-save-dc']};
   }
+  // Warped space: it stretches or shortens ranged attacks, and its amp fixes it in place.
+  if(i.lens!==undefined){
+   const l=i.lens;
+   if(!exact(i,['anchor','difficult','duration','lens'])||i.anchor!=='cast-area'||i.difficult!==false||!exact(l,['ft'],['fixed'])||!pos(l.ft)||l.ft%5||l.fixed!==undefined&&l.fixed!==true||
+    !exact(clock,['value','unit'],['sustained'])||clock.unit!=='round'||clock.value!==10||(clock.sustained===true)===(l.fixed===true))return issue('Expected a lens placed by its cast, Sustained or fixed in place');
+   return {scope:'action',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority']};
+  }
   const next=exact(clock,['boundary','owner','turn'])&&['start','end'].includes(clock.boundary)&&['origin','recipient'].includes(clock.owner)&&clock.turn==='next'&&(i.anchor==='target-space'||clock.owner==='origin');
   const rounds=exact(clock,['value','unit'])&&clock.unit==='round'&&pos(clock.value)&&clock.value<=600;
   // A sustained cast area (Animated Assault): its only trigger is the caster's Sustain, capped at the spell's rounds.

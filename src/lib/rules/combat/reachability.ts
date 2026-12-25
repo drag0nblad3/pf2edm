@@ -256,7 +256,7 @@ export function computeReachableCells(
   }
 
   // The unused terrain allowance is part of path state, not a persistent resource.
-  const stateKey=(key:string,diag:number,enemy?:string,ruggedUsed=false)=>key+'|'+diag%2+'|'+ruggedUsed+'|'+(enemy??'');
+  const stateKey=(key:string,diag:number,enemy?:string,ruggedUsed=false,lensUsed=false)=>key+'|'+diag%2+'|'+ruggedUsed+'|'+lensUsed+'|'+(enemy??'');
   const visited=new Map<string,number>();
   const bestCost = new Map<string, number>();
   const passedEnemy = new Map<string, string | undefined>();
@@ -273,8 +273,8 @@ export function computeReachableCells(
   // They may still choose that square, or draw a route across it.
   const avoid=exactPath||mode==='fly'||flightSneak||isAirborne(actor)?undefined:knownSnareKeys(allCombatants,encounter.id,actor);
 
-  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number; ruggedUsed:boolean }> = [
-    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0, ruggedUsed:false },
+  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number; ruggedUsed:boolean; lensUsed:boolean }> = [
+    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0, ruggedUsed:false, lensUsed:false },
   ];
 
   const dirs = [
@@ -286,7 +286,7 @@ export function computeReachableCells(
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
     if(curr.path.length>1&&avoid?.size&&profile.footprint.keysAt(curr.x,curr.y).some(k=>avoid.has(k)))continue;
-    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed,curr.ruggedUsed)))continue;
+    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed,curr.ruggedUsed,curr.lensUsed)))continue;
 
     for (const [dx, dy] of dirs) {
       const nx = curr.x + dx;
@@ -302,7 +302,7 @@ export function computeReachableCells(
       if(followerIds.size&&!clingingStepFits(actor,{x:curr.x,y:curr.y,zFt:getTileElevationFt(curr.x,curr.y,tileMap)},{x:nx,y:ny,zFt:nextElev},allCombatants,encounter,tileMap))continue;
       if((horizontalFlightOnly||flightSneak)&&((mode!=='fly'&&!flightSneak)||!horizontalFlightStepFits(actor,nx,ny,tileMap)))continue;
       const sprintSurface=sprintRank>=6&&(sprintRank===8||!!exactPath)&&waterSprintSurfaceStep(actor,tileMap,exactPath??[...curr.path,nk],curr.path.length,maxCost,initialDiagonalCount);
-      const step=movementTraversalStep(actor,curr,next,tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble&&!scamperUnderfoot(actor));
+      const step=movementTraversalStep(actor,curr,next,tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble&&!scamperUnderfoot(actor),curr.lensUsed);
       if(!step)continue;
       // Check each traversed footprint so a safe final anchor cannot conceal
       // a route through an obvious hazard or a falling edge.
@@ -311,17 +311,17 @@ export function computeReachableCells(
         return (tile?.terrain==='hazard'&&tile.hazardKind!=='trap')||
           (approach.compelledApproach!.avoidWater&&tile?.terrain==='water'&&!['none','amphibious','water'].includes(actor.aquaticBreathing??'air')&&!timedConsumableWaterBreathing(actor.conditions));
       })))continue;
-      const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed}=step;
+      const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed,lensUsed}=step;
       const nextCost = curr.cost + moveCost;
       if (nextCost > maxCost) continue;
 
       const carryEnemy=curr.enemyPassed??enemyIdAtNext;
-      const key=stateKey(nk,nextDiagCount,carryEnemy,ruggedUsed);
+      const key=stateKey(nk,nextDiagCount,carryEnemy,ruggedUsed,lensUsed);
       if(nextCost>=(visited.get(key)??Infinity))continue;
       visited.set(key,nextCost);
       const dropFt=Math.max(curr.dropFt,step.dropFt);
       const path=[...curr.path,nk];
-      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt,ruggedUsed});
+      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt,ruggedUsed,lensUsed});
       if((mode!=='tumble'||carryEnemy)&&nextCost<(bestCost.get(nk)??Infinity)){
         bestCost.set(nk,nextCost);passedEnemy.set(nk,carryEnemy);
         if(dropFt)maxDropMap.set(nk,dropFt);else maxDropMap.delete(nk);
