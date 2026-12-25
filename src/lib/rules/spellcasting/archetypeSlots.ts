@@ -11,7 +11,7 @@ import {reviewedCastingDedication} from './archetypeDedicationAcquisition';
 import {getArchetypeSlotsForRankAtLevel} from '../../pf2eClassProgression';
 
 type Skills=Partial<Record<SkillKey,number>>;
-const skillForTradition:Partial<Record<SpellcasterProfile['tradition'],SkillKey>>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
+export const skillForTradition:Partial<Record<SpellcasterProfile['tradition'],SkillKey>>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
 const breadth:Readonly<Record<string,string>>={Bard:'Occult Breadth',Cleric:'Divine Breadth',Druid:'Primal Breadth',Oracle:'Mysterious Breadth',Sorcerer:'Bloodline Breadth',Witch:"Patron's Breadth",Wizard:'Arcane Breadth'};
 const reviewed=new Set(['Animist','Bard','Cleric','Druid','Magus','Necromancer','Oracle','Psychic','Sorcerer','Witch','Wizard','Eldritch Archer','Rivethun Involutionist']);
 function acquired(feats:readonly ImportedFeat[],name:string,level:number){

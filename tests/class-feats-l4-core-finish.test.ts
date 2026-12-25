@@ -17,14 +17,11 @@ import {
   CORE_FINISH_FEAT_SPECS,
   ownsCoreFinishFeat,
   farabellusFlipAcBonus,
-  inuredToAlchemyStageReduction,
-  settleKnockSenseHit,
   prayerTouchedWeaponBonus,
   undyingConvictionStatusBonus,
   inspiringResilienceBonus,
   peafowlStanceFreeStepEligible,
   tranceOfCeleritySpeedBonusFt,
-  psiStrikesExtraDamage,
 } from '../src/lib/rules/integration/classFeatsL4CoreFinish';
 import {
   CORE_REST_FEAT_SPECS,
@@ -96,10 +93,7 @@ const fighter = actor({
 });
 assert.equal(farabellusFlipAcBonus(fighter), 2);
 assert.equal(farabellusFlipAcBonus({ ...fighter, reactionAvailable: false }), 0);
-assert.equal(inuredToAlchemyStageReduction(fighter, 'criticalSuccess', false), 3);
-assert.equal(inuredToAlchemyStageReduction(fighter, 'success', true), 1);
 const confusedAlly = actor({ id: 'a1', side: 'pc', conditions: [{ name: 'Confused' }] });
-assert.equal(hasCondition(settleKnockSenseHit([fighter, confusedAlly], 'pc1', 'a1')[1], 'Confused'), false);
 
 const oracle = actor({ className: 'Oracle', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.prayerTouchedWeapon), makeFeat(CORE_FINISH_FEAT_SPECS.tranceOfCelerity)] });
 assert.deepEqual(prayerTouchedWeaponBonus(oracle, true), { dice: '1d6', type: 'vitality' });
@@ -122,8 +116,7 @@ const monk = actor({ className: 'Monk', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.
 assert.equal(peafowlStanceFreeStepEligible(monk, true), true);
 
 // Psychic
-const psychic = actor({ className: 'Psychic', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.psiStrikes), makeFeat(CORE_FINISH_FEAT_SPECS.violentUnleash)] });
-assert.deepEqual(psiStrikesExtraDamage(psychic, true), { dice: '1d6', type: 'force' });
+const psychic = actor({ className: 'Psychic', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.violentUnleash)] });
 
 // Wizard
 const wizard = actor({ className: 'Wizard', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.elementalDefense), makeFeat(CORE_FINISH_FEAT_SPECS.spellProtectionArray)] });

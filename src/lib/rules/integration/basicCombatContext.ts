@@ -1,4 +1,6 @@
+import {justUnleashed} from './psychicPsyche';
 import {MANEUVER_FLURRY} from './maneuverFlurry';
+import {strikeIntoManeuver} from './strikeIntoManeuver';
 import {wornUseActionIds} from './wornUses';
 import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
 import {DIVERSION_THEN_SNEAK} from './diversionThenSneak';
@@ -50,6 +52,7 @@ import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {SUSTAIN_TERRAIN} from './terrainSustain';
 import {isApplyPoison} from './injuryPoison';
 import {snareFacts} from './snares';
+import {SURMOUNT} from '../spellcasting/forbiddenThought';
 import {ACTIVATE_AFFIXED} from './affixedArmorActivation';
 import {isApplyCoating} from './itemCoating';
 import {isAmmunitionActivation} from './ammunitionActivation';
@@ -107,6 +110,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===TERRAIN_CONSUMABLE&&typeof r.choices?.itemId==='string'&&typeof r.choices.x==='number'&&typeof r.choices.y==='number'){facts['terrain-dose.item']=r.choices.itemId;facts['terrain-dose.x']=r.choices.x;facts['terrain-dose.y']=r.choices.y;}
     if(d.id===CHANGE_CREATURE_FORM&&typeof r.choices?.form==='string'&&typeof r.choices.size==='string'){facts['shape.form']=r.choices.form;facts['shape.size']=r.choices.size;}
     if(d.id===MOUNT&&typeof r.choices?.down==='boolean')facts.down=r.choices.down;
+    if(d.id===SURMOUNT&&typeof r.choices?.applicationId==='string')facts['lock.applicationId']=r.choices.applicationId;
     if(d.id===RECOVER_CONDITION_INTERACT&&typeof r.choices?.applicationId==='string')facts['condition.interactApplicationId']=r.choices.applicationId;
     if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;
     if(isBespellAction(d.id)){facts['bespell.weaponId']=r.choices?.weaponId??null;facts['bespell.damageType']=r.choices?.damageType??null;}
@@ -161,7 +165,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(d.traits.action?.some(t=>t.id==='flourish'))facts['trait.flourishAvailable']=!!a&&!a.flourishUsed;
       if(a&&d.traits.action?.some(t=>t.id==='rage'))facts['trait.raging']=hasCondition(a,'Raging');
       if(typeof r.choices?.mode==='string')facts['l4.mode']=r.choices.mode;
-      if(a?.psychicPsyche?.activeTurns===2&&a.psychicPsyche.unleashedAtActions===a.actionsRemaining)facts['l4.afterUnleash']=true;
+      if(a&&justUnleashed(a))facts['l4.afterUnleash']=true;
     }
     if(wornUseActionIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='auditory')){const user=actorFor(state,r.actorId);facts['trait.canProduceRequiredSound']=!!user&&!cannotAct(user);}
     if(d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM||d.id===CRASH_AGAINST_ME){
@@ -295,6 +299,12 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===TRAIL_STRIDE||d.id===AUTHORED_CHARGE||d.id===AUTHORED_SCURRY||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
+    if(strikeIntoManeuver(d.id)){
+      if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+      facts['activity.attempt']=r.choices?.attempt!==false;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }

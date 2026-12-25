@@ -56,6 +56,7 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  eidolonBuild?: import('./eidolonPresets').EidolonBuild;
   dragonBreathChoice?: import('./rules/integration/eidolonBreathChoice').DragonBreathChoice;
   /** Ordered five initial tactic IDs, then two at level 7. */
   commanderTacticIds?: string[];

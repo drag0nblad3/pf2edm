@@ -1,4 +1,5 @@
 import {ChampionChoiceFields} from './ChampionChoiceFields';
+import {EidolonBuildFields} from './EidolonBuildFields';
 import {DragonBreathChoiceFields} from './DragonBreathChoiceFields';
 import {TaggedClassChoiceFields} from './TaggedClassChoiceFields';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
@@ -61,6 +62,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                       setDraft((prev) => ({
                         ...prev,
                         subclassName: sub,
+                        eidolonBuild: undefined,
                         druidExploredOrder: sub===prev.druidExploredOrder?undefined:prev.druidExploredOrder,
                         keyAbility:selectedClass.name==='Rogue'&&!rogueKeyAbilities(sub).includes(prev.keyAbility)?'dex':prev.keyAbility,
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
@@ -88,6 +90,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                 </div>
                 <ChampionChoiceFields draft={draft} setDraft={setDraft}/>
                 <TaggedClassChoiceFields draft={draft} setDraft={setDraft}/>
+                <EidolonBuildFields draft={draft} setDraft={setDraft}/>
                 <DragonBreathChoiceFields draft={draft} setDraft={setDraft}/>
                 {selectedClass.name==='Bard'&&draft.level>=2&&draft.selectedFeats.some(n=>canonicalFeatName(n)==='multifarious muse')&&<div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Multifarious Muse</label>

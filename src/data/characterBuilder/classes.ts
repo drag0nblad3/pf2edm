@@ -264,7 +264,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Summoner',
     hpPerLevel: 10,
     keyAbilities: ['cha'],
-    subclasses: ['Dragon Eidolon', 'Beast Eidolon', 'Angel Eidolon', 'Devotion Phantom', 'Construct Eidolon'],
+    subclasses: ['Dragon Eidolon', 'Beast Eidolon', 'Angel Eidolon', 'Devotion Phantom', 'Construct Eidolon', 'Aberrant Eidolon', 'Anger Phantom', 'Demon Eidolon', 'Elemental Eidolon', 'Fey Eidolon', 'Ooze Eidolon', 'Plant Eidolon', 'Psychopomp Eidolon', 'Undead Eidolon'],
     subclassLabel: 'Eidolon',
     perceptionRank: 2,
     saves: { fortitude: 4, reflex: 2, will: 4 },

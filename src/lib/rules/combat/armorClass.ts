@@ -155,10 +155,12 @@ export function getEffectiveAC(
   const composed=target.battleForm?undefined:stagedEquipmentArmorClass(target,allowed,opts?.modifierAdjustments,worn,live);
   const resolved=composed??stackModifiers(allowed,opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
-  const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
+  const gained=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
+  // A psi phase bolt sends part of the target's cover or shield out of phase.
+  const phased=Math.min(gained,Math.max(0,...target.conditions.filter(c=>c.name==='Phased Cover').map(c=>c.value??1))),circumstanceBonus=gained-phased;
   const baseAC=composed?.base??target.ac;
-  const breakdown=[`Base ${baseAC}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {ac:baseAC+resolved.total,isOffGuard,flanked,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
+  const breakdown=[`Base ${baseAC}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`),...(phased?[`-${phased} Phased Cover`]:[])];
+  return {ac:baseAC+resolved.total-phased,isOffGuard,flanked,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */

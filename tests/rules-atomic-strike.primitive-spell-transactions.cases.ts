@@ -13,7 +13,7 @@ import {readFileSync as readPrimitiveArchive} from 'node:fs';
 import {createHash as primitiveSourceHash} from 'node:crypto';
 const archiveById=new Map(readPrimitiveArchive(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const row=JSON.parse(line);return [row.id,row];}));
 for(const row of primitiveSpellData.records){
- const original=archiveById.get(row.sourceId);assert.ok(original,row.name);
+ const original=archiveById.get(row.sourceId.split('#')[0]);assert.ok(original,row.name);
  assert.equal(primitiveSourceHash('sha256').update(JSON.stringify(original)).digest('hex'),row.sourceFingerprint,row.name);
 }
 for(const [name,rank,tradition,focus,cost] of [['Force Bolt',1,'focus',true,1],['Divine Lance',0,'divine',false,2],['Phase Bolt',0,'arcane',false,2],['Murder of Crows',2,'occult',false,2]] as const){

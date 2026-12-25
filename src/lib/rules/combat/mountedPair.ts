@@ -1,11 +1,14 @@
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {independentRideMount} from '../integration/creatureForms';
 import {panic} from '../integration/mountCommand';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {canPlaceFootprint,creatureSizeRank,footprintWidth,getTileElevationFt} from './gridGeometry';
 
+/** An animal companion, or an eidolon whose summoner has Steed Form. */
+export const bodyToRide=(r:Combatant,m:Combatant)=>m.companionKind==='animal_companion'||m.companionKind==='eidolon'&&acquiredClassFeat(r,'summoner','steed form',2);
 export function rideable(r:Combatant,m:Combatant){
  return r.id!==m.id&&!r.sourceEnemyId&&!r.masterCombatantId&&!r.companionKind&&r.side==='pc'&&m.side===r.side&&
-  m.companionKind==='animal_companion'&&m.masterCombatantId===r.id&&!m.sourceCharacterId&&!m.isSummoned&&
+  bodyToRide(r,m)&&m.masterCombatantId===r.id&&!m.sourceCharacterId&&!m.isSummoned&&
   !r.mountedOnId&&!r.mountedRiderId&&!m.mountedOnId&&!m.mountedRiderId&&creatureSizeRank(m.size)>creatureSizeRank(r.size)&&
   ![r,m].some(c=>c.defeated||c.currentHp<=0||c.conditions.some(k=>['Prone','Unconscious','Dying'].includes(k.name)));
 }
@@ -57,7 +60,7 @@ export function reconcileMounts(state:Combatant[],before:readonly Combatant[]){
   const m=state.find(c=>c.id===r.mountedOnId);
   const old=before.find(c=>c.id===r.id);
   const displaced=old?.mountedOnId===r.mountedOnId&&(old.x!==r.x||old.y!==r.y||old.zFt!==r.zFt);
-  const separated=!m||m.mountedRiderId!==r.id||m.sourceCharacterId||(!independentRidePair(r,m)&&((m.side!==r.side||m.side==='pc'&&m.companionKind!=='animal_companion'||m.side==='enemy'&&(!r.sourceEnemyId||!m.sourceEnemyId))||m.masterCombatantId!==r.id))||
+  const separated=!m||m.mountedRiderId!==r.id||m.sourceCharacterId||(!independentRidePair(r,m)&&((m.side!==r.side||m.side==='pc'&&!bodyToRide(r,m)||m.side==='enemy'&&(!r.sourceEnemyId||!m.sourceEnemyId))||m.masterCombatantId!==r.id))||
    creatureSizeRank(m.size)<=creatureSizeRank(r.size)||displaced&&(r.x!==m.x||r.y!==m.y||r.zFt!==m.zFt);
   const fallen=!separated&&[r,m!].some(c=>c.defeated||c.currentHp<=0||c.conditions.some(k=>k.name==='Prone'||k.name==='Unconscious'));
   if(separated||fallen){

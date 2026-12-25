@@ -4,7 +4,8 @@ import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisitio
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import {targetDistanceFact} from './wornRules';
 import {activeWornSource,aidsWearer,guardsWearer,wornCatalog,wornItem,wornMatches,wornResonance,wornRevision,type WornCatalogItem} from './wornCatalog';
-import {EIDOLON_PRESETS} from '../../pf2eCompanions';
+import {ALL_SKILLS} from '../../pf2eRules';
+import {eidolonBaseStatistics} from '../../eidolonPresets';
 import {armorSpellheart} from '../effects/spellhearts';
 import {confirmedEidolonInvestment} from './eidolonInvestmentSource';
 import {sharedEidolonResilient} from './eidolonEquipment';
@@ -174,9 +175,10 @@ export function projectWornSkillState(pc:CharacterSheet):WornSkillState|undefine
  return {sourceIds:active.map(i=>i.id),included,revision:wornRevision};
 }
 
+const sharedSkillSelectors:readonly Selector[]=[...ALL_SKILLS.map(k=>k.key),'perception'];
 /** Shared invested skill bonuses are derived independently from the owner's
  * current inventory, not from the combatant or the owner's projected totals.
- * Only the four native preset statistics with known unmodified bases qualify. */
+ * Only native preset statistics with a known unmodified base qualify. */
 export function expectedSharedEidolonSkills(party:readonly CharacterSheet[]):ReadonlyMap<string,WornSkillState>{
  const result=new Map<string,WornSkillState>(),owners=new Map<string,number>(),companions=new Map<string,number>();
  for(const pc of party){owners.set(pc.id,(owners.get(pc.id)??0)+1);for(const c of pc.companions??[])companions.set(c.id,(companions.get(c.id)??0)+1);}
@@ -185,12 +187,10 @@ export function expectedSharedEidolonSkills(party:readonly CharacterSheet[]):Rea
     pc.passiveItemBase!=='pathbuilder-skill-perception-v1'||!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)continue;
   const linked=(pc.companions??[]).filter(c=>c.kind==='eidolon');
   if(linked.length!==1)continue;
-  const comp=linked[0],preset=EIDOLON_PRESETS.find(p=>p.subtype===comp.subtype);
-  if(!comp.id||companions.get(comp.id)!==1||!preset||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1')continue;
-  const def=pc.level+(pc.level>=11?4:2);
-  if(comp.perception!==preset.wisMod+pc.level+(pc.level>=3?4:2)||comp.skills.athletics!==preset.strMod+def||
-    comp.skills.acrobatics!==preset.dexMod+def||comp.skills.intimidation!==2+def)continue;
-  const selectors=['perception','athletics','acrobatics','intimidation'] as const;
+  const comp=linked[0],stats=eidolonBaseStatistics(comp,pc.level);
+  if(!comp.id||companions.get(comp.id)!==1||!stats||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1')continue;
+  if(comp.perception!==stats.perception)continue;
+  const selectors=sharedSkillSelectors;
   const active=activeWornItems(pc).active.filter(i=>i.invested&&i.modifiers.some(m=>m.selector==='perception-dc'||selectors.includes(m.selector as typeof selectors[number])));
   if(!active.length)continue;
   const included:WornSkillState['included']={};
@@ -256,7 +256,7 @@ export function sharedEidolonSkillIssue(actor:SkillOwner,expected?:ReadonlyMap<s
     new Set(s.sourceIds).size!==s.sourceIds.length||!s.included)return 'Invalid shared skill ownership';
  const items=s.sourceIds.map(id=>activeWornSource(id));
  if(items.some(i=>!i?.invested||!i.modifiers.length))return 'Invalid shared invested skill source';
- const selectors=['perception','athletics','acrobatics','intimidation'] as const;
+ const selectors=sharedSkillSelectors;
  if(Object.keys(s.included).length!==selectors.length||selectors.some(k=>s.included[k]!==stackModifiers(wornCandidates(items as WornCatalogItem[],k)).total))return 'Invalid shared skill subtotal';
  if(expected){
   const t=expected.get(actor.id);

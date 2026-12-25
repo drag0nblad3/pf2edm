@@ -1,3 +1,4 @@
+import {lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
 import {areaCatches} from '../lib/rules/combat/areaGeometry';
 import {ENEMY_PACE_SCALE,isEnemyPace,readMapPreference} from '../lib/battleMapPreferences';
 import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
@@ -379,6 +380,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if (decision.type === 'ability' && decision.abilityIndex !== undefined) {
       const ab = activeCombatant.abilities?.[decision.abilityIndex];
       if (ab) {
+        const lock=ab.type==='spell'?lockBefore(activeCombatant,'cast-a-spell',activeCombatant.id,'board:surmount:'+(++pilotSequence.current)):undefined;
+        if(lock){if(!dispatchBoardTransaction(lock,boardStrikeGeometry()))handleEndTurn();return;}
         if(ab.type==='spell'&&ab.spell?.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId){handleEndTurn();return;}
         const cost = typeof ab.actions === 'number' ? ab.actions : 2;
         const monsterSpellPlan=ab.type==='spell'&&ab.spell?planMonsterSpellTargets(activeCombatant,ab.spell,combatants,encounter,tileMap):undefined;

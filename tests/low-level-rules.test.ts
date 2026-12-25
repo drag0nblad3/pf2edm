@@ -14,7 +14,9 @@ assert.notEqual(spell('Bane').manualOnly,true);
 assert.equal(spell('Bane').areaRadiusFt,10);
 assert.equal(spell('Counter Performance').actions,'reaction');
 assert.equal(spell('Heal Animal').actions,'variable');
-assert.equal(spell('Reinforce Eidolon',0,5).conditionApplied?.name,'Reinforced');
+// Reinforce Eidolon is a paid native program (summoner-l4.cases.ts) rather than a legacy condition marker.
+assert.equal(spell('Reinforce Eidolon',0,5).conditionApplied,undefined);
+assert.equal(spell('Reinforce Eidolon',0,5).manualOnly,false);
 assert.notEqual(spell('Guidance',0).manualOnly,true);
 // Bless is now a paid native aura rather than a legacy condition marker.
 const blessing=resolveSpellEntry('Bless',1,'divine',1);

@@ -9,10 +9,10 @@ import { spellEffectImmunity } from '../lib/rules/integration/spellDisruption';
 import { applyBardCompositionCondition, lingeringCompositionOutcome } from '../lib/rules/integration/bardComposition';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-type Ports=Pick<TacticalBoardViewContext,"encounter"|"tileMap"|"lightSources"|"darknessZones"|"pushLog"|"setCombatants"|"combatants"|"turnOwner"|"spawnVfx"|"spawnFloat"|"showResultBanner">;
+type Ports=Pick<TacticalBoardViewContext,"encounter"|"tileMap"|"lightSources"|"darknessZones"|"pushLog"|"setCombatants"|"combatants"|"spawnVfx"|"spawnFloat"|"showResultBanner">;
 /** Called only after the parent cast commits costs and disruption checks. True means handled. */
 export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{lowerSpellName:string;effectiveRange:number;composition:boolean;lingeringReady:boolean;directedCone?:{aim:{x:number;y:number};lengthFt:number};origin?:Combatant}):boolean {
-  const {encounter,tileMap,lightSources,darknessZones,pushLog,setCombatants,combatants,turnOwner,spawnVfx,spawnFloat,showResultBanner}=ports;
+  const {encounter,tileMap,lightSources,darknessZones,pushLog,setCombatants,combatants,spawnVfx,spawnFloat,showResultBanner}=ports;
   const {lowerSpellName,composition,lingeringReady,directedCone}=details;
   // In Tune: a composition spreads from an ally instead of the bard.
   const center=details.origin??activeCombatant;
@@ -31,17 +31,11 @@ export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spe
           setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:[...c.conditions.filter(k=>k.name!=='Thermal Stasis'||k.sourceId!==activeCombatant.id),condition]}:c));
           pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains fire and cold resistance '+condition.value+'.'});return true;
         }
-        const isEidolonSpell = lowerSpellName.includes('eidolon');
-        const linkedEidolon = isEidolonSpell
-          ? combatants.find((c) => c.masterCombatantId === turnOwner?.id && c.companionKind === 'eidolon' && !c.defeated)
-          : undefined;
         const emanationCells =
           spell.targetType === 'emanation'
             ? directedCone?getConeCells(center.x,center.y,directedCone.aim.x,directedCone.aim.y,directedCone.lengthFt,encounter,tileMap,center.size,center.spaceSquares):getEmanationCells(center.x, center.y, effectiveRange, encounter, tileMap, true, center.size,center.spaceSquares)
             : null;
-        const candidateTargets = linkedEidolon
-          ? [linkedEidolon]
-          : emanationCells
+        const candidateTargets = emanationCells
           ? combatants.filter((c) => c.side === 'pc' && !c.defeated && areaCatches({shape:directedCone?'cone':'emanation',sizeFt:directedCone?.lengthFt??effectiveRange,origin:center,aim:directedCone?.aim??center,floorFt:center.zFt,cells:emanationCells},c,combatants))
           : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
         const targets=composition?candidateTargets.filter(c=>creatureDistanceFt(center,c)<=effectiveRange&&!checkCreatureLine(center,c,tileMap).blocked&&!spellEffectImmunity(c,spell,activeCombatant).length):candidateTargets;
@@ -57,7 +51,7 @@ export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spe
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? composition?{...c,conditions:applyBardCompositionCondition(c.conditions,activeCombatant.id,appliedCondition)}:applyCombatConditionGrants(isEidolonSpell?{...c,conditions:c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced')}:c,[{...spell.conditionApplied!,sourceId:activeCombatant.id,...(isEidolonSpell||lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{})}])
+              ? composition?{...c,conditions:applyBardCompositionCondition(c.conditions,activeCombatant.id,appliedCondition)}:applyCombatConditionGrants(c,[{...spell.conditionApplied!,sourceId:activeCombatant.id,...(lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{})}])
               : c
           )
         );

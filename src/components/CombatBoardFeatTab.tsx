@@ -42,7 +42,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             <PartingShotControls key={'parting-shot:'+activeCombatant.id} context={context}/>
                             <MoveActivityControls context={context}/>
                             <ManeuverFlurryControls context={context}/>
-                            <ScoutsChargeControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
+                            <ScoutsChargeControls key={'scouts:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <UnderhandedAssaultControls key={'ua:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <FanDancerFeintControls key={'fan-feint:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <WingBounceControls key={'wing-bounce:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>

@@ -3,7 +3,7 @@ import {buck} from './buck';
 import {commandAnimal,trainedRider} from './mountCommand';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {landingSquare,ridingFeat} from './mountedCombat';
-import {joinPair,rideable,compelledRideable,independentRidePair} from '../combat/mountedPair';
+import {bodyToRide,joinPair,rideable,compelledRideable,independentRidePair} from '../combat/mountedPair';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -34,7 +34,7 @@ function withinMountRange(a:Combatant,m:Combatant,state:readonly Combatant[],g:S
 export function mountPlan(state:readonly Combatant[],actor:string,target:string,down:unknown,g?:StrikeGeometry){
  const a=state.find(c=>c.id===actor),m=state.find(c=>c.id===target);
  if(!g||!a||!m||a===m||a.id!==g.turnOwnerId||a.side!=='pc'||a.masterCombatantId||a.companionKind||
-    m.sourceCharacterId||m.isSummoned||(!independentRidePair(a,m)&&(m.side!==a.side||m.masterCombatantId!==actor||m.companionKind!=='animal_companion'))||
+    m.sourceCharacterId||m.isSummoned||(!independentRidePair(a,m)&&(m.side!==a.side||m.masterCombatantId!==actor||!bodyToRide(a,m)))||
     a.mountedRiderId||m.mountedOnId||a.defeated||a.currentHp<=0||cannotAct(a)||hasCondition(a,'Confused')||
     hasCondition(a,'Controlled')||hasCondition(a,'Prone')||combatActionRestrictions(a,{id:MOUNT,traits:['move']}).length)return;
  if(down===true){

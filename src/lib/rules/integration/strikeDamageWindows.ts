@@ -74,7 +74,7 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
 }
 export function dutifulRetaliationWindow(state:readonly Combatant[],input:StrikeInput,amount:RuleEvent['data'][string],geometry:StrikeGeometry):RuleEvent|undefined{
  if(!geometry.defensiveWindows||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.regeneration?.grants.length||input.instance.mode!=='ordinary'||input.instance.actionId!==STRIKE||input.activity)return;
- const trigger=event(input,'damage.after',{window:'dutiful-retaliation',responsePolicy:'first-accepted',amount});
+ const trigger=event(input,'damage.after',{window:target(state,input.targetId)?.companionKind==='eidolon'?'surprising-anatomy':'dutiful-retaliation',responsePolicy:'first-accepted',amount});
  return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
 }
 /** Windows that answer a finished Strike with a weapon, inside or outside a larger activity. */

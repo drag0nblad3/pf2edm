@@ -93,10 +93,14 @@ const persistentSpeed=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&
 // A source-reviewed Speed penalty lasts exactly as long as this persistent damage (Acid Grip).
 const validPersistent=(v:unknown):v is PersistentDamageComponent=>persistentPacket(v)||exact(v,['formula','type','persistentMultiplier'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&(v.persistentMultiplier===.5||v.persistentMultiplier===2)||exact(v,['formula','type','speedPenaltyFt'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&persistentSpeed(v.speedPenaltyFt);
 const conditionLifetime=(v:unknown):v is {effectId:string;name:ConditionName}=>exact(v,['effectId','name'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.name)&&v.name!=='Persistent Damage';
+/** Splash of the same hit: added after a critical hit doubles the rest. */
+const undoubled=(v:unknown):v is {amount:number;type:string}[]=>Array.isArray(v)&&v.length===1&&exact(v[0],['amount','type'])&&Number.isSafeInteger(v[0].amount)&&Number(v[0].amount)>0&&damageTypes.includes(String(v[0].type));
+/** Resistance (or Hardness) to a type that the damage ignores up to a value. */
+const bypassed=(v:unknown):v is {type:string;value:number}=>exact(v,['type','value'])&&damageTypes.includes(String(v.type))&&Number.isSafeInteger(v.value)&&Number(v.value)>0;
 function groupedPolicy(v:unknown){
- if(!exact(v,['recipient','packets','persistent','multiplier','rounding','magical',...(isRecord(v)&&Object.hasOwn(v,'repeat')?['repeat']:[]),...(isRecord(v)&&Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(isRecord(v)&&Object.hasOwn(v,'materials')?['materials']:[])])||v.recipient!=='recipient'||!Array.isArray(v.packets)||(!v.packets.length&&(!Array.isArray(v.persistent)||!v.persistent.length||v.multiplier!==1))||v.packets.length>8||!v.packets.every(validImmediate)||v.packets.some(p=>p.recipientTrait!==undefined)&&(!v.packets.some(validPacket)||v.repeat!==undefined)||!Array.isArray(v.persistent)||v.persistent.length>8||!v.persistent.every(validPersistent)||
+ if(!exact(v,['recipient','packets','persistent','multiplier','rounding','magical',...(isRecord(v)&&Object.hasOwn(v,'repeat')?['repeat']:[]),...(isRecord(v)&&Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(isRecord(v)&&Object.hasOwn(v,'materials')?['materials']:[]),...(isRecord(v)&&Object.hasOwn(v,'unscaled')?['unscaled']:[]),...(isRecord(v)&&Object.hasOwn(v,'bypass')?['bypass']:[])])||v.unscaled!==undefined&&!undoubled(v.unscaled)||v.bypass!==undefined&&!bypassed(v.bypass)||v.recipient!=='recipient'||!Array.isArray(v.packets)||(!v.packets.length&&(!Array.isArray(v.persistent)||!v.persistent.length||v.multiplier!==1))||v.packets.length>8||!v.packets.every(validImmediate)||v.packets.some(p=>p.recipientTrait!==undefined)&&(!v.packets.some(validPacket)||v.repeat!==undefined)||!Array.isArray(v.persistent)||v.persistent.length>8||!v.persistent.every(validPersistent)||
   v.materials!==undefined&&(!Array.isArray(v.materials)||v.materials.length!==1||v.materials[0]!=='silver'||v.packets.length!==1||!validPacket(v.packets[0])||v.persistent.length||v.repeat!==undefined)||new Set(v.persistent.map(p=>p.type)).size!==v.persistent.length||v.lifetime!==undefined&&(!conditionLifetime(v.lifetime)||!v.persistent.length||v.repeat!==undefined)||!([.5,1,2] as unknown[]).includes(v.multiplier)||!['whole-roll','per-type'].includes(String(v.rounding))||typeof v.magical!=='boolean'||v.repeat!==undefined&&(v.repeat!=='allocated-units'||v.packets.length!==1||v.multiplier!==1||v.persistent.length))return;
- return {packets:v.packets,persistent:v.persistent,damageType:(v.packets[0]??v.persistent[0]).type,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:v.rounding as 'whole-roll'|'per-type',allocated:v.repeat==='allocated-units',shared:false,materials:v.materials as readonly string[]|undefined,lifetime:conditionLifetime(v.lifetime)?v.lifetime:undefined};
+ return {packets:v.packets,persistent:v.persistent,damageType:(v.packets[0]??v.persistent[0]).type,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:v.rounding as 'whole-roll'|'per-type',allocated:v.repeat==='allocated-units',shared:false,materials:v.materials as readonly string[]|undefined,lifetime:conditionLifetime(v.lifetime)?v.lifetime:undefined,unscaled:undoubled(v.unscaled)?v.unscaled:undefined,bypass:bypassed(v.bypass)?v.bypass:undefined};
 }
 type SharedPersistentPacket=PersistentDamageComponent&{recipientAnyTraits?:string[]};
 const traitSet=(v:unknown):v is string[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(t=>typeof t==='string'&&/^[a-z][a-z0-9-]*$/.test(t))&&new Set(v).size===v.length;
@@ -110,12 +114,12 @@ export function activePersistent(packets:readonly SharedPersistentPacket[],recip
 }
 const sharedTypes=(v:unknown):v is string[]=>Array.isArray(v)&&v.length>1&&v.length<=SHARED_AMOUNTS.length&&v.every(t=>damageTypes.includes(String(t)))&&new Set(v).size===v.length;
 function singlePolicy(v:unknown){
- if(exact(v,['recipient','damageType','magical','multiplier','shared',...(isRecord(v)&&Object.hasOwn(v,'persistent')?['persistent']:[])])&&v.recipient==='recipient'&&v.shared===true&&damageTypes.includes(String(v.damageType))&&typeof v.magical==='boolean'&&[.5,1,2].includes(Number(v.multiplier))&&typeof v.multiplier==='number'&&(v.persistent===undefined||sharedPersistent(v.persistent)))return {packets:[{formula:'0',type:v.damageType as string}],persistent:(v.persistent??[]) as SharedPersistentPacket[],damageType:v.damageType as string,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:undefined,allocated:false,shared:true,materials:undefined,lifetime:undefined};
+ if(exact(v,['recipient','damageType','magical','multiplier','shared',...(isRecord(v)&&Object.hasOwn(v,'persistent')?['persistent']:[])])&&v.recipient==='recipient'&&v.shared===true&&damageTypes.includes(String(v.damageType))&&typeof v.magical==='boolean'&&[.5,1,2].includes(Number(v.multiplier))&&typeof v.multiplier==='number'&&(v.persistent===undefined||sharedPersistent(v.persistent)))return {packets:[{formula:'0',type:v.damageType as string}],persistent:(v.persistent??[]) as SharedPersistentPacket[],damageType:v.damageType as string,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:undefined,allocated:false,shared:true,materials:undefined,lifetime:undefined,unscaled:undefined,bypass:undefined};
  if(isRecord(v)&&Object.hasOwn(v,'packets'))return groupedPolicy(v);
  if(!exact(v,['recipient','formula','damageType','magical','degree',...(isRecord(v)&&Object.hasOwn(v,'multiplier')?['multiplier']:[])])||v.recipient!=='recipient'||!literal(v.formula)||
   !damageTypes.includes(String(v.damageType))||typeof v.magical!=='boolean'||
   !(v.degree===null||degrees.includes(v.degree as DegreeOfSuccess))||v.multiplier!==undefined&&(v.multiplier!==2||v.degree!==null))return;
- return {packets:[{formula:v.formula,type:v.damageType as string}],persistent:[],damageType:v.damageType as string,magical:v.magical,degree:v.degree as DegreeOfSuccess|null,multiplier:v.multiplier===2?2 as const:1 as const,rounding:undefined,allocated:false,shared:false,materials:undefined,lifetime:undefined};
+ return {packets:[{formula:v.formula,type:v.damageType as string}],persistent:[],damageType:v.damageType as string,magical:v.magical,degree:v.degree as DegreeOfSuccess|null,multiplier:v.multiplier===2?2 as const:1 as const,rounding:undefined,allocated:false,shared:false,materials:undefined,lifetime:undefined,unscaled:undefined,bypass:undefined};
 }
 function policy(v:unknown){
  if(!isRecord(v)||v.shared!==true||!Object.hasOwn(v,'damageTypes'))return singlePolicy(v);
@@ -192,6 +196,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const includedStatus=bonus?Math.max(bonus.amount,burnItSpellBonus(origin,bonus.rank,rolled)):0;
   const base=action.source.kind==='hazard'?previous:applyTargetScopedDamageModifiers(previous,origin,recipientId,includedStatus);
   const packets=data.rounding?scaleDamageRoll(base.map((p,i)=>({...p,source:String(i)})),data.multiplier,data.rounding).components.map(({type,amount})=>({type,amount})).filter(p=>p.amount>0):data.degree===null?scaleSpellDamagePackets(base,data.multiplier):scaleBasicPackets(base,data.degree);
+  for(const extra of data.unscaled??[]){const same=packets.find(p=>p.type===extra.type);if(same)same.amount+=extra.amount;else packets.push({...extra});}
   const scaled=packets.reduce((sum,p)=>sum+p.amount,0);
   const lifetime=data.lifetime;
   const parentId=lifetime?JSON.stringify([transactionId,lifetime.effectId,recipientId]):undefined;
@@ -202,7 +207,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    ...(authority.regeneration?{regeneration:authority.regeneration}:{}),
    ...(windows?{protectDamage:(s:readonly Combatant[],p:import('../../../types/pf2e').DamagePacket[],d:DieRoller,mitigated?:number,lethality?:{critical?:boolean;nonlethal?:boolean})=>windows.protect(s,recipientId,data.magical,p,action.source.name,d,mitigated,lethality)}:{}),
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',...(action.source.kind==='spell'?{spellSourceId:action.source.id}:{}),
-   damageSource:{magical:data.magical,ghostTouch:false,directEffectTraits:traits,...(data.materials?{materials:data.materials,explicitMaterialDamage:true as const}:{})}},recorded);
+   damageSource:{magical:data.magical,ghostTouch:false,directEffectTraits:traits,...(data.materials?{materials:data.materials,explicitMaterialDamage:true as const}:{}),...(data.bypass?{resistanceBypass:data.bypass}:{})}},recorded);
   const after=result.state.find(a=>a.id===recipientId);
   if(!after)throw Error('Missing native damage recipient after settlement');
   const hpLost=Math.max(0,recipient.currentHp-after.currentHp);
@@ -257,7 +262,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
     return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid shared damage policy'};
    }
    if(Object.hasOwn(d,'packets')){
-    if(prior||!exact(d,['recipient','packets','persistent','multiplier','rounding',...(Object.hasOwn(d,'repeat')?['repeat']:[]),...(Object.hasOwn(d,'materials')?['materials']:[]),...(Object.hasOwn(d,'lifetimeBinding')?['lifetimeBinding','producerId']:[])])||Object.hasOwn(d,'repeat')&&authority.allocatedDamage!==true)return {ok:false,reason:'Grouped damage requires explicit scaling'};
+    if(prior||!exact(d,['recipient','packets','persistent','multiplier','rounding',...(Object.hasOwn(d,'repeat')?['repeat']:[]),...(Object.hasOwn(d,'materials')?['materials']:[]),...(Object.hasOwn(d,'unscaled')?['unscaled']:[]),...(Object.hasOwn(d,'bypass')?['bypass']:[]),...(Object.hasOwn(d,'lifetimeBinding')?['lifetimeBinding','producerId']:[])])||Object.hasOwn(d,'repeat')&&authority.allocatedDamage!==true)return {ok:false,reason:'Grouped damage requires explicit scaling'};
     const {lifetimeBinding:link,producerId,...packets}=d;
     let lifetime:{effectId:string;name:Json}|undefined;
     if(link!==undefined){

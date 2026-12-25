@@ -205,7 +205,7 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
                 <strong>{abilityDraft?.label}{context.areaAim?.around?' · surrounds you':' · Tap or drag to aim'}</strong>
                 {context.areaAim&&<span className="w-full text-[#D1D5DB]">{context.areaAim.summary}</span>}
                 {abilityDraft&&!abilityDraft.issue&&!(context.areaAim?.sustain&&!context.areaAim.sustain.choice.asks)&&<span>{reachedText(combatants,activeCombatant,abilityDraft.targetIds??[])}</span>}
-                {context.areaAim?.canFixFirst&&<button type="button" onClick={()=>setAbilityAimDraft({...abilityAimDraft,first:abilityAimDraft.aim??undefined,aim:null})} className="px-2 py-2 rounded bg-white/10">Fix this cone</button>}
+                {context.areaAim?.canFixFirst&&<button type="button" onClick={()=>setAbilityAimDraft({...abilityAimDraft,first:abilityAimDraft.aim??undefined,aim:null})} className="px-2 py-2 rounded bg-white/10">{abilityAimDraft.ability?.kind==='tandem-move'?'Fix this square':'Fix this cone'}</button>}
                 {!!abilityAimDraft.path?.length&&<button type="button" onClick={()=>setAbilityAimDraft({...abilityAimDraft,path:[],aim:null})} className="px-2 py-2 rounded bg-white/10">Redraw path</button>}
                 {abilityDraft&&<BoardActionConfirm draft={abilityDraft} onConfirm={confirmAbilityAim} verb="Confirm ability"/>}
                 <button type="button" onClick={()=>setAbilityAimDraft(null)} className="px-2 py-2 rounded bg-white/10">Cancel</button>

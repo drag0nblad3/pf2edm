@@ -2,7 +2,9 @@ import type {InfusionPick} from '../lib/rules/integration/weaponInfusion';
 import {extendsRange,spellshapeKind} from '../lib/rules/integration/spellshapes';
 import type {AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-export type BoardChoice={title:string;text?:string;options:readonly {label:string}[];onPick:(index:number)=>void};
+/** A square the option stands for; options of one group are drawn on one small map. */
+export type BoardChoiceSquare={x:number;y:number;group:string};
+export type BoardChoice={title:string;text?:string;options:readonly {label:string;square?:BoardChoiceSquare}[];onPick:(index:number)=>void};
 import type { CombatEncounterData, CombatLogEntry, SkillKey, ConditionName, DarknessZone, FloatingText, ImportedFeat, MapLightSource, PendingHeroReroll, PendingReaction, SpellEntry } from '../types/pf2e';
 import { partyTriggeredTrapKeys, projectVisibleTiles } from '../lib/rules/integration/mapHazardKnowledge';
 import { readMapPreference, writeMapPreference, isMapLayerPreference } from '../lib/battleMapPreferences';

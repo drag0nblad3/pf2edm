@@ -10,11 +10,12 @@ import {baseSpeed,canonical,mentions,unstated,variantHolds,variantRules,type Lin
 /** Who receives it. `count` is how many creatures the caster may pick, or
  * 'actions' for one for each action spent. 'allies' is everyone on the caster's
  * side in an emanation; `withSelf` says whether the caster is among them. */
-interface Recipient {readonly target:'self'|'creature'|'allies';readonly only?:'living'|'undead';readonly count?:number|'actions';readonly withSelf?:boolean}
+interface Recipient {readonly target:'self'|'creature'|'allies';readonly only?:'living'|'undead'|'eidolon';readonly count?:number|'actions';readonly withSelf?:boolean}
 /** Who may receive it, as the Target line prints it. */
 const recipients:Readonly<Record<string,Recipient>>={
  '':{target:'self'},'1 creature':{target:'creature'},'1 willing creature':{target:'creature'},'you or 1 ally':{target:'creature'},
  '1 living creature':{target:'creature',only:'living'},'1 living creature touched':{target:'creature',only:'living'},'1 willing living creature':{target:'creature',only:'living'},
+ 'your eidolon':{target:'creature',only:'eidolon'},
  '1 willing undead creature':{target:'creature',only:'undead'},
 };
 const numbers=['one','two','three','four','five','six','seven','eight','nine','ten'];
@@ -87,6 +88,8 @@ export interface SpellRank {readonly rank:number;readonly seconds:number;readonl
 function rankHolds(p:unknown,rank:number):boolean|undefined{
  if(!p||typeof p!=='object'||Object.keys(p).length!==1)return;
  const [op,args]=Object.entries(p)[0] as [string,unknown[]];
+ // A focus spell is cast at half its caster's level, so a level says the rank.
+ if(Array.isArray(args)&&args[0]==='self:level'&&op==='gte'&&typeof args[1]==='number'&&args[1]%2===1)return rank>=(args[1]+1)/2;
  if(!Array.isArray(args)||!['parent:level','{item|level}'].includes(String(args[0]))||typeof args[1]!=='number')return;
  return op==='gte'?rank>=args[1]:op==='lt'?rank<args[1]:op==='lte'?rank<=args[1]:op==='gt'?rank>args[1]:undefined;
 }
@@ -225,7 +228,7 @@ export function grantsOf({predicate,fromEquipment,...rule}:Readonly<Record<strin
  if(key==='Sense')return predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&rule.selector==='darkvision'?[{kind:'sense',sense:'darkvision'}]:undefined;
  if(key==='BaseSpeed'){
   const speed=baseSpeed({value,predicate});
-  return speed&&!speed.atMost&&['climb','swim','fly'].includes(String(rule.selector))?[{kind:'speed',movement:String(rule.selector),...speed}]:undefined;
+  return speed&&(!speed.atMost||typeof speed.feet==='number')&&['climb','swim','fly'].includes(String(rule.selector))?[{kind:'speed',movement:String(rule.selector),...speed}]:undefined;
  }
  if(typeof value!=='number')return;
  if(key==='DexterityModifierCap')return predicate===undefined&&rule.selector===undefined&&value>=0?[{kind:'dexterity-cap',value}]:undefined;
@@ -295,7 +298,8 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
   return [];
  });
  for(const {rank,seconds:length,rules,choices,reach} of read.ranks)
-  ranks.push({rank,seconds:length,...(length===seconds.preparation?{untilPreparations:true}:{}),...(reach?{reach:{...reach}}:{}),grants:[...presence,...give(rules),...(read.unarmored?[{kind:'armor-proficiency',proficiency:'unarmored'}]:[])],...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)}))}:{})});
+  // A pick whose own rule nobody plays is not offered.
+  ranks.push({rank,seconds:length,...(length===seconds.preparation?{untilPreparations:true}:{}),...(reach?{reach:{...reach}}:{}),grants:[...presence,...give(rules),...(read.unarmored?[{kind:'armor-proficiency',proficiency:'unarmored'}]:[])],...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)})).filter(c=>c.grants.length||rules.length)}:{})});
  if(ranks.some(r=>{const at=r as unknown as {grants:[];choices?:{grants:[]}[]};return !at.grants.length&&!at.choices||at.choices?.some(c=>!c.grants.length&&!at.grants.length);}))return {refused:'grants nothing: '+[...differs].join(' ')};
  // The primitive spell programs already play a spell that only gives temporary Hit Points.
  if(ranks.every(r=>JSON.stringify(r).split('"kind":').slice(1).every(g=>g.startsWith('"rule","rule":{"key":"TempHP"'))))return {refused:'only temporary Hit Points'};

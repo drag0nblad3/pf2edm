@@ -1,3 +1,5 @@
+import {isForbiddenThought} from '../rules/spellcasting/forbiddenThought';
+import {spellManeuverOf} from '../rules/spellcasting/spellManeuver';
 import {effectChoices} from '../rules/effects/compiledEffects';
 import {battleFormChoices} from '../rules/integration/battleFormState';
 import {FORCED_DIRECTION_CHOICES} from './primitiveDirectionChoice';
@@ -10,6 +12,7 @@ import {isRecord} from '../rules/core/predicates';
 import {primitiveProgramChoices,primitiveRankTargetMaximum} from '../rules/core/primitiveSpellProgramChoice.mjs';
 import programs from '../../data/compendium/primitive-spell-actions.json';
 import {atCost} from './actionCasts';
+import {psiFormOf,psiCantripName,isPsiProgram} from './psiForms';
 import {isDniSpell} from './contentDni';
 /** Casting mode is an acquisition/resource concern, not a different save
  * program. Limit this bridge to the ordinary fixed-cost published save
@@ -71,9 +74,9 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  const row=atCost(programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src),hit.a);
  const profile=row&&(row.profiles as Record<string,unknown>)[String(rank)];
  const steps=isRecord(profile)&&isRecord(profile.alternatives)?Object.values(profile.alternatives)[0]:profile;
- if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||(hit.tg??'')!==row.targetText||hit.rm!==('legacy' in row&&row.legacy===true?0:1))return spell;
- const several=row.exactTargets;
- return {...spell,manualOnly:false,isSpellAttack:true,targetType:several?'multiEnemy':'singleEnemy',...(several?{targetCount:{min:several,max:several}}:{}),rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+ if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)&&!spellManeuverOf(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||(hit.tg??'')!==row.targetText||hit.rm!==('legacy' in row&&row.legacy===true?0:1))return spell;
+ const max=primitiveTargetMaximum(row,rank),several=row.exactTargets;
+ return {...spell,manualOnly:false,isSpellAttack:true,targetType:several||max>1?'multiEnemy':'singleEnemy',...(several?{targetCount:{min:several,max:several}}:max>1?{targetCount:{min:1,max}}:{}),rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
 /** Whom an area leaves out although they stand in it. */
 export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groundedOnly:boolean;livingOnly:boolean}{
@@ -96,7 +99,7 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
  return actionTargetsRow(spell)&&typeof spell.actions==='number'&&[1,2,3].includes(spell.actions)?spell.actions:undefined;
 }
 function choiceRow(spell:ChoiceSpell){
- return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||r.target==='enemy'&&r.cantrip));
+ return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||(r.target==='enemy'||!!r.multiArea)&&r.cantrip));
 }
 export function allowsPrimitiveSpellEffectChoice(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'spellEffectCounteract' in r&&r.spellEffectCounteract===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
@@ -132,10 +135,16 @@ export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:
  if(published)return published;
  // A cantrip's variants are the same at every rank; its programs start at rank 1.
  const row=choiceRow(spell),choices=row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
- return spell.sustainedRepeat?choices?.filter(c=>c.key===spell.sustainedRepeat!.choice):choices;
+ return spell.sustainedRepeat?.choice!==undefined?choices?.filter(c=>c.key===spell.sustainedRepeat!.choice):choices;
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
  const row=choiceRow(spell);return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;
+}
+/** One casting that makes a separate spell attack against each of a few creatures. */
+export function reviewedPrimitiveAttackMaximum(spell:ChoiceSpell):number|undefined{
+ // One ray for each action spent: the count belongs to the cast at that cost.
+ const rays=programs.records.find(r=>r.actionCasts&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom');
+ const row=rays?atCost(rays,spell.actions):choiceRow(spell);return row?.traits.includes('attack')?primitiveTargetMaximum(row,spell.rank??1):undefined;
 }
 export function primitiveTargetMaximum(row:unknown,rank:number):number{
  if(!isRecord(row))return 1;
@@ -145,20 +154,15 @@ export function primitiveTargetMaximum(row:unknown,rank:number):number{
  const h=row.targetHeightening;
  return typeof h.rank==='number'&&typeof h.max==='number'&&rank>=h.rank?h.max:1;
 }
-/** Project a class-owned ordinary attack, without admitting its amp or a new picker entry. */
-export function projectOwnedPsiAttack(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
- const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.cantrip&&!r.focus&&r.traditions.length===0&&(r.traits as readonly string[]).includes('psychic'));
- if(!row)return;
- const projected=primitiveGroupedAttackDisplay(spell,hit,rank);
- return projected!==spell&&!projected.manualOnly?projected:undefined;
-}
-/** Class-granted traditionless cantrips are projected only after the caller
- * has matched the actor's class acquisition schedule. This is not a picker. */
-export function projectOwnedPsiDefense(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
- const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.cantrip&&!r.focus&&r.traditions.length===0&&(r.traits as readonly string[]).includes('psychic'));
- if(!row)return;
- const steps=(row.profiles as Record<string,unknown>)[String(rank)];
- if(!hasPrimitiveTimedDefense(steps)&&!(row.target==='area'&&row.areaRecipients==='enemies'&&Array.isArray(steps)))return;
+/** Project a class-owned cantrip, or a psi form of one, only after the caller has
+ * matched the actor's class acquisition schedule. This is not a picker. */
+export function projectOwnedPsiCantrip(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
+ const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&isPsiProgram(r));
+ if(!row||!Object.hasOwn(row.profiles,String(rank)))return;
+ // Its save waits for the creature to try the forbidden action.
+ if(isForbiddenThought(row.sourceId))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:row.rangeFt,saveType:undefined,damageFormula:undefined,damageType:undefined,damageComponents:undefined};
+ // A plain benefit has no table to show; its program states all of it.
+ if(!row.area&&!hit.sv&&!hit.atk&&!row.castChoice)return {...spell,manualOnly:false,targetType:row.target==='self'?'self':row.target==='ally'?'singleAlly':'singleEnemy',rangeFt:row.rangeFt};
  const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);
  return projected!==spell&&!projected.manualOnly?projected:undefined;
 }
@@ -167,6 +171,13 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'] as const
  * save-table shape. Leave already-reviewed legacy tables intact and refuse
  * unknown leaves rather than quietly advertise a partial legacy cast. */
 export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number,ownedGrantedCantrip=false):SpellEntry{
+ if(psiFormOf(hit.sourceId)==='beacon'){
+  // The Homing Beacon amp is the psi cantrip with one more mark, so its table reads the same.
+  const plain=programs.records.find(r=>r.name===psiCantripName(hit.n)+' (Psi)')??programs.records.find(r=>r.name===psiCantripName(hit.n)&&isPsiProgram(r));
+  if(!plain)return spell;
+  const as={...spell,name:plain.name,publishedSpellSourceId:plain.sourceId},shown=projectPrimitiveSaveSpell(as,{...hit,n:plain.name,sourceId:plain.sourceId},rank,ownedGrantedCantrip);
+  return shown===as?spell:{...shown,name:spell.name,publishedSpellSourceId:spell.publishedSpellSourceId};
+ }
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  const diversion=programs.records.find(r=>'skillDiversion' in r&&r.skillDiversion===true&&r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src);
  if(diversion&&!spell.isInnate&&spell.ruleStatus!=='custom'&&hit.a===String(diversion.cost)&&hit.t.includes('cantrip')&&(diversion.traditions as readonly string[]).includes(spell.tradition))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:diversion.rangeFt};
@@ -174,7 +185,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  if(counteract&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!hit.sv&&!hit.atk&&hit.a===String(counteract.cost)&&hit.rng===counteract.rangeFt+' feet'&&hit.tg===counteract.targetText&&(counteract.traditions as readonly string[]).includes(spell.tradition))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:counteract.rangeFt,description:spell.description+'\nOrdinary creature spell effects with recorded original rank and DC only. Player casting controls still select an enemy and default to the highest-rank effect; unattended magic items and multi-component applications remain unavailable.'};
  const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
- if(direct&&'directCondition' in direct&&direct.directCondition===true&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===direct.rangeText&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&Array.isArray(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,conditionApplied:undefined};
+ if(direct&&'directCondition' in direct&&direct.directCondition===true&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===direct.rangeText&&hit.tg===direct.targetText&&('linkedRecipient' in direct||(direct.traditions as readonly string[]).includes(spell.tradition))&&Array.isArray(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,conditionApplied:undefined};
 
  // Instantaneous ally healing is projected from the exact reviewed program;
  // manual secondary clauses must remain visible and must not imply completion.
@@ -202,7 +213,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  }
  if(direct&&(!direct.cantrip||direct.focus||direct.traditions.length>0||ownedGrantedCantrip)&&direct.cantrip===!!spell.isCantrip&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&(hit.rng??'')===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&(hit.tg??'')===direct.targetText&&Array.isArray(directSteps)&&(directSteps.length===1&&(hasPrimitiveTemporaryHp(directSteps)||hasPrimitiveTimedDefense(directSteps)||hasPrimitiveRecurringHealing(directSteps))||directSteps.length===2&&directSteps.every(step=>isRecord(step)&&['effect.damage-defense','effect.recurring-healing'].includes(String(step.primitive)))&&hasPrimitiveTimedDefense(directSteps)&&hasPrimitiveRecurringHealing(directSteps)))return {...spell,manualOnly:false,targetType:direct.target==='self'||'linkedRecipient' in direct?'self':'singleAlly',rangeFt:direct.rangeFt,...(direct.manualFollowups?{description:spell.description+'\nManual adjudication: '+direct.manualFollowups.join(' ')}:{}),...(hasPrimitiveRecurringHealing(directSteps)?{conditionApplied:undefined,...(direct.castTraits?{traits:[...new Set([...direct.traits,...direct.castTraits])]}:{})}: {})};
  const ground=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&'areaTerrain' in r&&r.areaTerrain===true);
- if(ground&&ground.area&&Object.hasOwn(placed,ground.area.type)&&hit.rm===('legacy' in ground&&ground.legacy===true?0:1)&&(!hit.sv||'delayedAreaSaves' in ground&&ground.delayedAreaSaves===true||'manualAreaSaves' in ground&&ground.manualAreaSaves===true)&&!hit.atk&&!spell.isInnate&&spell.ruleStatus!=='custom'&&ground.focus===!!spell.isFocus&&ground.cantrip===!!spell.isCantrip&&hit.r===ground.baseRank&&hit.a===String(ground.cost)&&(ground.areaSquare===true?!hit.ar:hit.ar?.t===ground.area.type&&hit.ar.v===ground.area.value)&&(hit.rng??'')===(ground.area.type==='burst'?ground.rangeFt+' feet':'')&&(hit.tg??'')===ground.targetText&&(ground.focus||(ground.traditions as readonly string[]).includes(spell.tradition))&&Object.hasOwn(ground.profiles,String(rank)))return {...spell,manualOnly:false,targetType:placed[ground.area.type as keyof typeof placed],rangeFt:ground.rangeFt,areaRadiusFt:ground.area.value,...(ground.areaSquare?{areaSquare:true as const}:{}),saveType:undefined,saveOutcomes:undefined,damageFormula:undefined,damageType:undefined,damageComponents:undefined,conditionApplied:undefined,...(ground.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+ground.manualFollowups.join(' ')}:{})};
+ if(ground&&ground.area&&Object.hasOwn(placed,ground.area.type)&&hit.rm===('legacy' in ground&&ground.legacy===true?0:1)&&(!hit.sv||'delayedAreaSaves' in ground&&ground.delayedAreaSaves===true||'manualAreaSaves' in ground&&ground.manualAreaSaves===true)&&!hit.atk&&!spell.isInnate&&spell.ruleStatus!=='custom'&&ground.focus===!!spell.isFocus&&ground.cantrip===!!spell.isCantrip&&hit.r===ground.baseRank&&hit.a===String(ground.cost)&&(ground.areaSquare===true?!hit.ar:hit.ar?.t===ground.area.type&&hit.ar.v===ground.area.value)&&(hit.rng??'')===(ground.area.type==='burst'?ground.rangeFt+' feet':'')&&(hit.tg??'')===ground.targetText&&(ground.focus||ownedGrantedCantrip||(ground.traditions as readonly string[]).includes(spell.tradition))&&Object.hasOwn(ground.profiles,String(rank)))return {...spell,manualOnly:false,targetType:placed[ground.area.type as keyof typeof placed],rangeFt:ground.rangeFt,areaRadiusFt:ground.area.value,...(ground.areaSquare?{areaSquare:true as const}:{}),saveType:undefined,saveOutcomes:undefined,damageFormula:undefined,damageType:undefined,damageComponents:undefined,conditionApplied:undefined,...(ground.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+ground.manualFollowups.join(' ')}:{})};
  // Four contiguous squares (Grease) have no source area template: terrain, a
  // save, then a degree table of condition leaves on each creature in the squares.
  const squares=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&'contiguousSquares' in r&&r.contiguousSquares===4);
@@ -239,7 +250,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const wrapper=steps[1],living=steps.length===2&&isRecord(wrapper)&&wrapper.primitive==='composition.branch'&&isRecord(wrapper.input)&&isRecord(wrapper.input.when)&&
    isRecord(wrapper.input.when.recipient)&&(wrapper.input.when.recipient.trait==='living'||row.areaBreathingOnly===true&&wrapper.input.when.recipient.trait==='breathes'||row.areaUndeadOnly===true&&wrapper.input.when.recipient.trait==='undead-trait')&&Object.keys(wrapper.input.when.recipient).length===1&&Array.isArray(wrapper.input.then)&&wrapper.input.then.length===2&&wrapper.input.otherwise===undefined;
   const branch=living?(wrapper.input as {then:unknown[]}).then[1]:steps[row.areaTerrain?3:2];
-  if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!=='save-degree'||!isRecord(branch.input.branches))return spell;
+  if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!==(row.multiArea&&row.cantrip?'save-degree-'+row.multiArea.keys[0]:'save-degree')||!isRecord(branch.input.branches))return spell;
   for(const degree of degrees){
    const leaves=branch.input.branches[degree];
    if(!Array.isArray(leaves))return spell;
@@ -307,7 +318,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    // Native-only properties are not flattened into a legacy condition table.
    if(row.sourceId==='spells:PVXqMko4yGgw90uo'&&isRecord(leaf)&&leaf.primitive==='effect.timed-property'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.property==='reactions-prohibited'&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&leaf.input.duration.value===10)continue;
    // A weakness beside basic damage still has its own entry in the older display owner.
-   if(timedPenalty(leaf)&&(leaf as {primitive:string}).primitive!=='effect.damage-defense')continue;
+   if(timedPenalty(leaf)&&(ownedGrantedCantrip||(leaf as {primitive:string}).primitive!=='effect.damage-defense'))continue;
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
    const c=leaf.input,d=c.duration;
    const timing=row.allDegreeImmunity&&d===null?{}:projectConditionTiming(d);if(!timing)return spell;

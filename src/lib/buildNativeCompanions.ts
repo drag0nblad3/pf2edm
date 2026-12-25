@@ -50,7 +50,7 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
   }else if (attachCompanion&&cls.name!=='Wizard'&&!(cls.name==='Ranger'&&lvl<=3&&companionKind==='animal_companion')) {
     if (companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
-      const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
+      const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName,draft.eidolonBuild);
       if(eidolon) companions.push(eidolon.subtype==='Dragon Eidolon'?{...eidolon,dragonBreathChoice:draft.dragonBreathChoice===undefined?{...defaultDragonBreath}:validDragonBreathChoice(draft.dragonBreathChoice)?{...draft.dragonBreathChoice}:undefined}:eidolon);
     } else if (companionKind === 'familiar') {
       const familiar=createFamiliar(lvl, ac, draft.companionName || 'Pip');

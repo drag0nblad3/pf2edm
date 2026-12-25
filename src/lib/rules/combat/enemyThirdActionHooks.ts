@@ -15,7 +15,7 @@ import { availableHands } from '../../playerEquipmentRules';
 import { resolveCombatSkillCheck } from './statistics';
 import { hasCondition } from './conditionState';
 import { isOffGuardAgainst } from './defensiveGeometry';
-import { athleticsTargetSizeAllowed } from './athleticsManeuvers';
+import { athleticsTargetSizeAllowed, targetHasDisarmableWeapon } from './athleticsManeuvers';
 import {
   getEffectiveFactsForEnemy,
   getKnownHazardKeysForEnemy,
@@ -63,10 +63,6 @@ function bestMeleeReachFt(actor: Combatant): number {
   const melee = actor.weapons.filter((w) => !w.isRanged);
   if (melee.length === 0) return meleeReachFt(actor);
   return Math.max(...melee.map((w) => meleeReachFt(actor, w)));
-}
-
-function targetHasDisarmableWeapon(target: Combatant): boolean {
-  return target.weapons.some((w) => !w.traits.some((t) => t.trim().toLowerCase() === 'unarmed'));
 }
 
 function hasAnyObservedDefenseKnowledge(ctx: EnemyThirdActionHookContext, pc: Combatant): boolean {

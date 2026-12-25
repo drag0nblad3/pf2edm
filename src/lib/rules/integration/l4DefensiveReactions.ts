@@ -18,6 +18,7 @@ export const L4_DEFENSIVE_REACTION_SPECS = {
   voidSiphon: { id: 'feats:Uiabur0YPdwoZmVH', name: 'Void Siphon (Necromancer)', level: 4, classes: ['necromancer'], traits: ['necromancer'] },
   inspiringResilience: { id: 'feats:AbsqV1P8OAhChcRl', name: 'Inspiring Resilience', level: 4, classes: ['bard', 'champion'], traits: ['bard', 'champion', 'emotion', 'mental'] },
   emergencyTarge: { id: 'feats:uY03kVQBA81gbTj9', name: 'Emergency Targe', level: 4, classes: ['magus'], traits: ['magus'] },
+  reactiveDismissal: { id: 'feats:3EtlXNK4vc44R3Gm', name: 'Reactive Dismissal', level: 4, classes: ['summoner'], traits: ['summoner'] },
 } as const satisfies Record<string, DefensiveReactionSpec>;
 
 export type L4DefensiveReactionKey = keyof typeof L4_DEFENSIVE_REACTION_SPECS;
@@ -114,6 +115,7 @@ export const L4_DEFENSIVE_REACTION_ACTIONS = {
   deflectingWave: 'reaction:deflecting-wave',
   voidSiphon: 'reaction:void-siphon',
   emergencyTarge: 'reaction:emergency-targe',
+  reactiveDismissal: 'feats:3EtlXNK4vc44R3Gm',
 } as const;
 
 export type L4StrikeReactionKey = keyof typeof L4_DEFENSIVE_REACTION_ACTIONS;
