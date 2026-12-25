@@ -4,6 +4,9 @@
 // nothing with scripts/extract-prose-ir.mjs. One die value is fixed per trial,
 // so each roll, and with it the exact damage and recharge, is known beforehand.
 import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
+import {planExpelWater,waterInLungs,drowningGrant} from '../src/lib/rules/integration/waterInLungs';
+import {reconcileAquaticBreath,settleAquaticBreathTurn} from '../src/lib/rules/integration/aquaticBreath';
+import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
@@ -23,6 +26,8 @@ export interface PublishedSave {
  /** What a failure adds for creatures with this trait. */
  /** What a failure does lasts until an Escape against this DC. */
  escapeDC?:number;
+ /** Water in the lungs of whoever cannot breathe it. */
+ drowns?:true;
  sacred?:{trait:string;conditions:Readonly<Record<string,string>>};
  save:'fortitude'|'reflex'|'will';dc:number;shape?:string;feet:number;range?:number;
  /** One list of damage, or one for each action a troop may spend. */
@@ -111,7 +116,7 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
  const small=/segments, this area decreases to a @Template\[(?:type:)?\w+\|distance:(\d+)/.exec(text),spared=/\b[Nn]on-([a-z]+)\b(?= creature| within| in)/.exec(text);
  return {save:check[1] as PublishedSave['save'],dc:Number(dc[1]),...(template?{shape:template[1]}:{}),feet:Number(template?.[2]??0),...(range?{range:Number(range[1])}:held||/an adjacent creature/.test(text)?{range:5}:{}),damage,degrees,
   ...(wait?{wait}:{}),...(immune?{immuneSeconds:Number(immune[1])*(immune[2]==='hour'?3600:60)}:{}),immuneAfter,enemiesOnly:/\b(?:each enemy|enemies|enemy creatures)\b/i.test(text),
-  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{}),...(held?{held}:{}),...(stays?{stays}:{}),...(kind?{sacred:{trait:kind[1].toLowerCase(),conditions:conditionsIn(kind[2])}}:{}),...(web?{escapeDC:Number(web[2])}:{}),...(exposes?{exposes}:{}),...(beside?{exposesAll:true as const}:{})};
+  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{}),...(held?{held}:{}),...(stays?{stays}:{}),...(kind?{sacred:{trait:kind[1].toLowerCase(),conditions:conditionsIn(kind[2])}}:{}),...(web?{escapeDC:Number(web[2])}:{}),...(/fill the lungs of (?:a creature|all creatures)\b[^.]*can.t breathe water/.test(text)?{drowns:true as const}:{}),...(exposes?{exposes}:{}),...(beside?{exposesAll:true as const}:{})};
 }
 /** The save's degree by the core rules. */
 const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
@@ -137,7 +142,7 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
   // Cones and lines leave from the middle of a large creature's side.
   row0=20+Math.floor(width/2),visual=area&&traits.includes('visual'),failures:string[]=[],seen=new Set<number>();
  // Creatures the text, or the effect's own sense, leaves out.
- const misses=[...(visual?['blind']:[]),...(area&&traits.includes('auditory')?['deaf']:[]),...(expect.living?['undead','construct']:[]),...(expect.grounded?['flying']:[]),...(expect.spares?['kin']:[]),...(expect.held?['free','held by another']:[]),...(expect.held==='grabbed'?['restrained']:[])],kinTrait=!!expect.spares&&!!row.traits.includes(expect.spares);
+ const misses=[...(expect.drowns?['breathes water','needs no air','already drowning']:[]),...(visual?['blind']:[]),...(area&&traits.includes('auditory')?['deaf']:[]),...(expect.living?['undead','construct']:[]),...(expect.grounded?['flying']:[]),...(expect.spares?['kin']:[]),...(expect.held?['free','held by another']:[]),...(expect.held==='grabbed'?['restrained']:[])],kinTrait=!!expect.spares&&!!row.traits.includes(expect.spares);
  let ran=0,accepted=0;
  // Past the usual count only until every degree was seen, whatever the seed.
  for(let trial=0;trial<trials||seen.size<4&&trial<trials*6;trial++){
@@ -158,6 +163,7 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
   const target=kin?{...kin,saves}:person({id:'target',name:'Target',side:'pc',x,y:row0,level:higher?origin.level+1:origin.level,currentHp:5000,maxHp:5000,saves,
    ...(weak?{weaknesses:[{type:weak,value:5}]}:{}),...(miss==='blind'||miss==='deaf'||miss==='flying'?{conditions:[{name:{blind:'Blinded',deaf:'Deafened',flying:'Flying'}[miss]}]}:{}),
    ...(hold.length?{conditions:hold}:{}),
+   ...(expect.drowns?{aquaticBreathing:miss==='breathes water'?'water':miss==='needs no air'?'none':'air',playerAttributes:{con:3},...(miss==='already drowning'?{conditions:[drowningGrant('other','other',20,[],1)]}:{})}:{}),
    ...(miss==='undead'||miss==='construct'?{traits:[miss]}:miss==='kin'&&kinTrait?{traits:[expect.spares!]}:{})} as unknown as Partial<Combatant>);
   // Every other target has the trait that a failure adds something for, and some of those cannot be frightened.
   const sacred=!!expect.sacred&&trial%2===0,brave=sacred&&trial%8>=6;
@@ -198,6 +204,23 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
     const stuck=own.find(c=>c.name==='Immobilized')!,retch=(c:Combatant)=>settleRetch(c,20);
     if(stuck.spellDC!==expect.escapeDC||!stuck.escapeBound||retch({...now,saves:{fortitude:90,reflex:0,will:0}} as Combatant)!==null)throw Error('Escape DC '+stuck.spellDC+', or it can already Retch');
     if(retch({...now,saves:{fortitude:90,reflex:0,will:0},conditions:now.conditions.filter(c=>c!==stuck)} as Combatant)?.remaining!==0)throw Error('free of the web, it cannot Retch');
+   }
+   const water=own.find(c=>c.name==='Drowning');
+   if(!!water!==(!!expect.drowns&&degree<2))throw Error(degreeNames[degree]+(water?' filled its lungs':' left its lungs clear'));
+   if(water){
+    const air=now.aquaticBreath?.remaining,out=now.conditions.some(c=>c.name==='Unconscious');
+    if(water.spellDC!==expect.dc||out!==(degree===0)||air!==(degree?8:0))throw Error(degreeNames[degree]+' left it '+air+' rounds of air'+(out?', unconscious':''));
+    if(degree){
+     const mine=state.map(c=>c.id==='target'?{...c,actionsRemaining:2}:c),me=mine.find(c=>c.id==='target')!,breathe=(c:Combatant)=>reconcileAquaticBreath(c,tileMap);
+     for(const [id,kind] of [['stride','move'],['strike','attack'],['demoralize','mental'],['reaction','']])if(!combatActionRestrictions(me,{id,traits:[kind]}).length)throw Error('drowning, it may still '+id);
+     const higherBy=traits.includes('incapacitation')&&higher?1:0;
+     for(const roll of [2,10,19]){
+      const said=planExpelWater(mine,'target','target',roll,breathe),out=Math.min(3,degreeOf(roll,roll+bonus,expect.dc)+higherBy),one=said?.state.find(c=>c.id==='target');
+      if(said?.degree!==degreeNames[out]||one?.actionsRemaining!==1||!one.conditions.some(c=>c.name==='Drowning')!==(out>=2)||!one.aquaticBreath!==(out>=2))throw Error('a '+roll+' to expel the water gave '+said?.degree);
+     }
+    }
+    const still=settleAquaticBreathTurn(now,tileMap,sides=>Math.min(sides,natural)),next=degreeOf(natural,natural+bonus,20);
+    if(degree?still.actor.aquaticBreath?.remaining!==7:next>=2?!!waterInLungs(still.actor)||still.actor.conditions.some(c=>c.name==='Unconscious'):!waterInLungs(still.actor)||still.actor.defeated!==(next===0))throw Error('its turn ended wrongly while drowning');
    }
    const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
    if(show(burning)!==show(table.persistent))throw Error(degreeNames[degree]+' left persistent '+show(burning)+', published '+show(table.persistent));

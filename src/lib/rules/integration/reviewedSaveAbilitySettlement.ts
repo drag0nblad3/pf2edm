@@ -17,6 +17,8 @@ import {applyLiveCompiledEffect} from './liveCompiledEffects';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {settleExposure,exposureCheck} from './strikeAffliction';
+import {fillLungs} from './aquaticBreath';
+import {drowningGrant} from './waterInLungs';
 import {spendNextSave,nextSaveModifiers} from './monsterHunter';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {auraSaveModifiers} from './commanderBannerAura';
@@ -68,6 +70,9 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],give
  outcome.conditions=outcome.conditions.map(c=>withinAura(c,d,r,state.find(a=>a.id===targetId)));
  const escapeDC=!isOwnedSaveAbility(d)?d.escapeDC:undefined;
  if(escapeDC)outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Immobilized'?{escapeBound:true as const,spellDC:escapeDC}:{spellDC:d.dc,lockedByHold:true as const})}));
+ // The water is a state of the creature's breath, set once the save has settled.
+ const drowns=outcome.conditions.some(c=>c.name==='Drowning');
+ if(drowns)outcome.conditions=outcome.conditions.filter(c=>c.name!=='Drowning');
  outcome.conditions=withMentalEffectSave(outcome.conditions,d.dc,d.save,d.traits);
  // A creature ability's effect counteracts at its creature's level and its own DC.
  const level=state.find(c=>c.id===r.actorId)?.level;
@@ -80,6 +85,7 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],give
  let next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
    id:JSON.stringify([r.id,p.definition.source.id,targetId]),originId:r.actorId,recipientId:targetId,encounterId:g.encounter.id,turnOwnerId:r.actorId
  }):transition.state;
+ if(drowns&&!recipient?.defeated)next=next.map(c=>c.id===targetId?fillLungs(c,drowningGrant(r.actorId,r.id,d.dc,d.traits,level!),degree==='criticalFailure'):c);
  if(d.immunity?.degrees.includes(degree)&&!recipient?.defeated){
   const policy=d.immunity,now=g.nowSeconds!;
   next=next.map(c=>c.id===targetId?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],{sourceId:saveAbilityKey(d),scope:policy.scope},targetId,r.actorId,{kind:'elapsed',expiresAtSeconds:now+policy.seconds},{encounterId:g.encounter.id,nowSeconds:now})}:c);
