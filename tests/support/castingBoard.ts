@@ -19,7 +19,7 @@ export const encounter: CombatEncounterData = {
   terrainTiles: [], pcSpawns: [{ x: 5, y: 5 }], ambientLight: 'bright', enemies: [],
 };
 export const geometry = (turnOwnerId: string, round = 1, defensiveWindows = false): GroundGeometry => ({
-  encounter, tileMap, movementConsequences: { encounterLevel: 2, hazardsDisabled: false, turnOwnerId }, strike: { encounter, tileMap, lightSources: [], darknessZones: [], turnOwnerId, round, nowSeconds: 1000 + round * 6, ...(defensiveWindows ? { defensiveWindows } : {}) },
+  encounter, tileMap, movementConsequences: { encounterLevel: 2, hazardsDisabled: false, turnOwnerId }, strike: { encounter, tileMap, lightSources: [], darknessZones: [], turnOwnerId, round, nowSeconds: 1000 + round * 6, ...(defensiveWindows ? { defensiveWindows, outcomeWindows: true } : {}) },
 });
 /** A builder-made character standing at 5,5 with a full turn and no Hero Points to spend. */
 export function hero(className: string, level: number, draft: Record<string, unknown> = {}, over: Partial<Combatant> = {}): Combatant {
@@ -42,7 +42,7 @@ export const creature = (over: Partial<Combatant> = {}): Combatant => ({
 export const rolls = (...d20: number[]) => { let i = 0; return { next: () => (d20[Math.min(i++, d20.length - 1)] - 0.5) / 20 }; };
 
 /** Cast an option of the first combatant and return the settled board. */
-export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[]; shape?: string; shift?: 'fire' | 'cold' } = {}) {
+export function cast(state: Combatant[], spellName: string, targetIds: string[], o: { d20?: number | number[]; choice?: string; cost?: number; round?: number; aims?: { x: number; y: number }[]; shape?: string; choices?: ActionRequest['choices']; shift?: 'fire' | 'cold' } = {}) {
   const caster = state[0], option = buildCastOptions(caster as never).find((x) => x.spell.name === spellName && (!o.shift || x.spell.energyShift === o.shift));
   assert.ok(option?.usable, `${spellName} is not offered`);
   const payer = caster.masterCombatantId ?? caster.id, g = geometry(payer, o.round).strike!, start = initialCombatantSnapshot(state), actionCost = (o.cost ?? option.spell.actions) as 1 | 2 | 3;
@@ -51,7 +51,7 @@ export function cast(state: Combatant[], spellName: string, targetIds: string[],
   assert.ok(variant.ok, `${spellName} cannot be cast with ${actionCost} actions`);
   const request = o.aims ? (o.aims.length === 1 ? compiledAreaSpellRequest('cast:' + spellName, selection, o.aims[0], state, option.spell, g) : compiledMultiAreaSpellRequest('cast:' + spellName, selection, o.aims, state, option.spell, g)) : compiledEffectSpellRequest('cast:' + spellName, selection, targetIds.length === 1 ? targetIds[0] : targetIds);
   assert.ok(request, `${spellName}: no such placement`);
-  const shaped = o.shape ? { ...request, choices: { ...request.choices, spellshape: o.shape } } : request;
+  const shaped = { ...request, choices: { ...request.choices, ...(o.shape ? { spellshape: o.shape } : {}), ...o.choices } };
   const done = executeCompiledEffectSpell(start, shaped, 0, g, rolls(...[o.d20 ?? 12].flat()), variant.spell);
   assert.equal(done.status, 'completed', `${spellName}: ${JSON.stringify((done as { issues?: unknown }).issues ?? done.snapshot.pending)}`);
   const next = done.snapshot.state, me = next.find((c) => c.id === caster.id)!;

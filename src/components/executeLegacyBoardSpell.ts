@@ -41,6 +41,7 @@ import { playSfx } from '../lib/sfx';
 import { recordPsychicCast, psycheDamageBonus } from '../lib/rules/integration/psychicPsyche';
 import {sereneSpellDamageFormula} from '../lib/rules/integration/sereneMutagenRules';
 import { vitalSpellMode, rollSpellDamagePackets, scaleSpellAttackPackets, addSpellStatusDamage, sorcerousPotency, isLiving } from '../lib/spellEffects';
+import {grantedMoveChoices,grantsMove,type GrantedMove} from '../lib/rules/integration/nativePrimitiveGrantedMove';
 import {bloodMagicChoices,bloodMagicEligible,bloodMoveOptions,type BloodMove} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank, resolveSpellAttackRoll, resolveSpellSave, resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
@@ -65,7 +66,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"|"setBoardChoice"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>;recastSpell:(spell:SpellEntry,cost:1|2|3,target?:Combatant|null,tile?:{x:number;y:number}|null,selection?:CastPicksSelection)=>void};
 /** Player picks gathered before the cast is dispatched (asked one at a time). */
-export type CastPicks={bonusType?:string;shapeCreature?:string;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
+export type CastPicks={grantedMove?:GrantedMove|null;bonusType?:string;shapeCreature?:string;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:ChannelShape|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
 type CastPicksSelection=Parameters<typeof executeLegacyBoardSpell>[5];
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
@@ -390,7 +391,11 @@ export function executeLegacyBoardSpell(ports:Ports,
        const options=[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...(devotionKinds.includes('cruelty')?[{label:'Cruelty (2 actions): enfeeble on a failed save',value:{kind:'cruelty' as const}}]:[]),...mercy.map(condition=>({label:'Mercy (2 actions): also counteract '+condition,value:{kind:'mercy' as const,condition}}))];
        if(options.length>1){ask(spell.name,options,devotionFeat=>({devotionFeat}));return;}
       }
-      const devoted=castigated&&picks.devotionFeat?{...castigated,choices:{...castigated.choices,devotionFeat:picks.devotionFeat}}:castigated;
+      // The target may spend its reaction to move at once: the player picks where, or keeps the reaction.
+      const squares=castigated&&geometry&&grantsMove(primitiveProfile.steps)&&primitiveTarget&&picks.grantedMove===undefined?grantedMoveChoices(combatantSnapshot.state,primitiveTarget.id,geometry):[];
+      if(squares.length){ask(spell.name,[{label:primitiveTarget!.name+' keeps their reaction',value:null as GrantedMove|null},...squares.map(m=>({label:(m.mode==='step'?'Step':'Stride')+' to '+m.x+','+m.y,value:m as GrantedMove|null}))],grantedMove=>({grantedMove}));return;}
+      const directed=castigated&&picks.grantedMove?{...castigated,choices:{...castigated.choices,grantedMove:{...picks.grantedMove}}}:castigated;
+      const devoted=directed&&picks.devotionFeat?{...directed,choices:{...directed.choices,devotionFeat:picks.devotionFeat}}:directed;
       const snowed=devoted&&snowOn(devoted);
       if(devoted&&!snowed)return;
       const request=snowed&&geometry?typedBonus(snowed,geometry):snowed;

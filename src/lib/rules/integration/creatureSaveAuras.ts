@@ -115,7 +115,7 @@ export function settleAuraContact(state:readonly Combatant[],contact:AuraContact
  const {aura:d,ownerId,recipientId}=contact,origin=state.find(c=>c.id===ownerId)!,target=state.find(c=>c.id===recipientId)!;
  const context={save:d.save,traits:d.traits,magical:d.magical,turnOwnerId:g.turnOwnerId,...(d.source.kind==='spell'?{spell:true}:{})},clock=combatEffectClock(state,g);
  const cover=d.save==='reflex'&&d.source.kind!=='spell'?getAreaCoverBonus(target,origin.x,origin.y,g.tileMap):0;
- const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveAbilitySave(state,d,origin,subject,natural,cover,extra,g,clock),natural,dc:d.dc}),roll,windows,!!windows,state);
+ const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveAbilitySave(state,d,origin,subject,natural,cover,extra,g,clock),natural,dc:d.dc}),roll,windows,!!windows,state,g.tileMap);
  const paid=applyNativeSaveResponses(state,recipientId,context,saveResponseData(check),!!windows);
  const base=shared?shared.map(p=>({...p})):d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
  const result=settleReviewedSaveAbilityOutcome(paid,d,{id,actorId:ownerId,actionId:d.id,targetIds:[]},recipientId,check.degree,base,g,roll,windows);

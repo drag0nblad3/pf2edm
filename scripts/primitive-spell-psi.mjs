@@ -54,6 +54,8 @@ const FORMS=[
  {spell:'Phase Bolt',form:'Amp',mind:'The Unbound Step',says:['The target is Off-Guard against the attack',"the bolt ignores an amount of Hardness or resistance to piercing damage equal to half the spell's rank","The bolt's damage increases by 2d4 instead of 1d4"],
   row:row=>({profiles:phaseBolt(row,(steps,r)=>{steps[0].input.offGuard=true;const b=branchesOf(steps),bypass=Math.floor(r/2);
    for(const [d,m] of [['success',1],['criticalSuccess',2]])b[d]=[packets([{formula:2*r+1+'d4',type:'piercing'}],m,bypass?{bypass:{type:'piercing',value:bypass}}:{})];})})},
+ {spell:'Message',form:'Amp',mind:'The Silent Whisper',says:['Your message spell can travel up to 120 feet','The target of the message can immediately spend its reaction to Step or Stride'],
+  row:()=>({target:'ally',targetText:'1 ally',rangeFt:120,profiles:ranks(()=>[{primitive:'movement.granted-reaction',input:{recipient:'recipient'}}])})},
  {spell:'Guidance',form:'Psi',mind:'The Infinite Eye',says:['The range of guidance increases to 120 feet'],row:()=>({rangeFt:120})},
 ];
 const mark=(name,value)=>[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:'+name.toLowerCase().replace(/[()]/g,'').replace(/ /g,'-'),name,value,duration:{value:10,unit:'round'}}}];

@@ -329,7 +329,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g),(subject,natural,extra)=>{
           if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...auraSaveModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
           return resolveAbilitySave(state,d,origin,subject,natural,recipient.coverBonus,extra,g,effectClock);
-        },roll,windows,fortuneEnabled,around)};
+        },roll,windows,fortuneEnabled,around,g.tileMap)};
       },
       rollDamage:roll=>{
         const packets=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));

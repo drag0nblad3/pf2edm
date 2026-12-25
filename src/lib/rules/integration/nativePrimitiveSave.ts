@@ -125,7 +125,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
     if(adjusted.eligibility==='unknown')throw Error('Unresolved class ability incapacitation');
     return {...check,...adjusted};
    })();return {...r,natural,dc:authority.dc};};
-   const result=resolveNativeSaveResponses(recipient,responseContext,(subject,natural,extra)=>resolve(subject,natural,extra),roll,windows,enabled,state);
+   const result=resolveNativeSaveResponses(recipient,responseContext,(subject,natural,extra)=>resolve(subject,natural,extra),roll,windows,enabled,state,sourceAuthority.kind==='actor'?sourceAuthority.bannerGeometry?.tileMap:undefined);
    windows?.finish();
    const natural=result.natural,responses:Record<string,Json>={...saveResponseData(result),...(!environmental&&(nextSaveModifiers(recipient,originId).length||esotericWardenBonusLeaf(recipient,originId,'save'))?{nextSaveSpentAgainst:originId}:{})};
    if(!Number.isSafeInteger(result.rollTotal)||!degrees.includes(result.degree))throw Error('Unresolved native save');

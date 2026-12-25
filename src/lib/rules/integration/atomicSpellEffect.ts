@@ -13,6 +13,7 @@ import {resolveCombatSkillCheck} from '../combat/statistics';
 import {isBardComposition,clearBardComposition,lingeringCompositionOutcome} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
+import {grantedMoveChoice,grantsMove} from './nativePrimitiveGrantedMove';
 import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitiveEmanationTargets,supportsNativeSpellAttackWard} from './primitiveSpellBinding';
 import {compiledAllyTargets,withDirectedChannel} from './primitiveSpellRecipients';
 import {compiledAllyArea} from '../../compendium/compiledSpells';
@@ -149,7 +150,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const allyArea=!profile&&!marker?compiledAllyArea(spell):undefined,several=!profile&&!marker&&!!definition&&(!!allyArea||!!spell?.targetCount);
  const registry=profile?new RuleRegistry():several?(shapeActions&&selection?shapedSeveralRegistry(selection.actionCost):severalRegistry):marker?(devotion&&selection?devotionConditionRegistry(selection.actionCost):conditionRegistry):compiledRegistry;
  const mixed=mixedDamageTypes(profile?.steps),bonusType=mixed.length===1||owner?.side!=='pc'?mixed[0]:mixed.find(t=>t===request.choices?.bonusType);
- const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,shapeActions+(devotion?1:0),{bonusType,...(isRecord(aim)?{aim:{x:Number(aim.x),y:Number(aim.y)}}:{})}):undefined;
+ const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,shapeActions+(devotion?1:0),{bonusType,...(isRecord(aim)?{aim:{x:Number(aim.x),y:Number(aim.y)}}:{}),grantedMove:grantedMoveChoice(request.choices?.grantedMove)}):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds};
  const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
@@ -169,6 +170,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }
   if(request.choices?.castigation!==undefined&&(request.choices.castigation!==true||!castigation||!primitive))return 'Divine Castigation unavailable';
   if(request.choices?.bonusType!==undefined&&!mixed.includes(String(request.choices.bonusType)))return 'Invalid damage type for the bonus';
+  if(request.choices?.grantedMove!==undefined&&(!grantsMove(profile?.steps)||!grantedMoveChoice(request.choices.grantedMove)))return 'Invalid square for the target to move to';
   if(mixed.length&&!bonusType&&owner&&profile&&spellStatusBonus(state,owner,spell,plan,profile.rank,profile.row.traits,g.tileMap)>0)return 'Choose the damage type that gets the bonus';
   {const issue=devotionFeatIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.devotionFeat,selection.actionCost)??(devotion&&!planCombatActionDebit(state,request.actorId,selection.actionCost+1)?'Not enough actions for the 2-action devotion cast':undefined);if(issue)return issue;}
   {const issue=communalHealingIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.communalHealingId,profile?.rangeFt??0,!!primitive&&!profile?.area&&!profile?.emanation);if(issue)return issue;}

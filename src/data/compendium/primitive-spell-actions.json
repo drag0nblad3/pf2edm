@@ -202564,6 +202564,116 @@
    "psiText": "The target is Off-Guard against the attack. the bolt ignores an amount of Hardness or resistance to piercing damage equal to half the spell's rank. The bolt's damage increases by 2d4 instead of 1d4."
   },
   {
+   "sourceId": "spells:vLzFcIaSXs7YTIqJ#amp",
+   "sourceFingerprint": "9edbcc7feb659f96c5db0fc9a756a5d1704caf08d28a9a57c0cbfe0c7455dc45",
+   "name": "Message (Amp)",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 0,
+   "cost": 1,
+   "rangeFt": 120,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "auditory",
+    "cantrip",
+    "concentrate",
+    "illusion",
+    "linguistic",
+    "mental",
+    "subtle"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "targetText": "1 ally",
+   "target": "ally",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "movement.granted-reaction",
+      "input": {
+       "recipient": "recipient"
+      }
+     }
+    ]
+   },
+   "psiText": "Your message spell can travel up to 120 feet. The target of the message can immediately spend its reaction to Step or Stride."
+  },
+  {
    "sourceId": "spells:izcxFQFwf3woCnFs#psi",
    "sourceFingerprint": "631ee968faeb921594745fd9f17b4f25704332582689c79ceccaa2b6e1f9bd6d",
    "name": "Guidance (Psi)",

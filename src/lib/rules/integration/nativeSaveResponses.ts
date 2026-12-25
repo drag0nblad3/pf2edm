@@ -1,3 +1,4 @@
+import {AMPED_GUIDANCE,ampedGuidanceBonus,ampedGuidanceCasters,payAmpedGuidance} from './ampedGuidance';
 import {spendNextSave} from './monsterHunter';
 import {canRecognizeSpell,resolveSpellRecognition,RECOGNIZE_SPELL,type SpellRecognitionContext} from './spellRecognition';
 import {rootMagicSaveBonus,spendRootMagicWard} from '../exploration/rootMagic';
@@ -8,7 +9,7 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import {hasActionGrant} from '../imports/actionGrants';
 import {grantTemporaryPanache} from './swashbucklerReactions';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
-import type {Combatant,DegreeOfSuccess,SaveKey} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess,GridTile,SaveKey} from '../../../types/pf2e';
 import type {Json} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {DieRoller} from '../resolution/checks';
@@ -42,6 +43,8 @@ export interface SaveResponseReceipt {
  ancestrySaveLuck?:AncestryLuckName;
  ancestryFirstDegree?:DegreeOfSuccess;
  saveReroll?:{reactorId:string;feat:string;first:DegreeOfSuccess};
+ /** The psychic whose amped Guidance turned the final result. */
+ ampedGuidance?:string;
 }
 /** Reactions that reroll a failed save with +1 circumstance. `ally`: used by
  * someone within 30 feet of the creature that failed, which is then immune to
@@ -127,7 +130,9 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  resolve:(actor:Combatant,natural:number,extra:readonly NumericModifier[])=>C,roll:DieRoller,
  windows:ReturnType<typeof createDamageWindows>|undefined,enabled:boolean,
  /** The creatures as they are now: allies whose reaction can reroll the save. */
- around:readonly Combatant[]=[]):C&SaveResponseReceipt{
+ around:readonly Combatant[]=[],
+ /** Walls between them; without a board no ally's spell is offered. */
+ tileMap?:ReadonlyMap<string,GridTile>):C&SaveResponseReceipt{
  let actor=target;
  const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
  const ward=rootMagicSaveBonus(actor,rootMagicKind(context));
@@ -178,35 +183,43 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
    actor=paid.actor;extra.push(paid.modifier);receipt.ancestrySaveReaction=reaction;
   }
  }
+ /** Last of all, an ally's amped Guidance may lift the result that stands. */
+ const settled=(check:C,used:readonly NumericModifier[]=extra):C&{ampedGuidance?:string}=>{
+  if(!enabled||!windows||!tileMap||check.degree!=='failure'&&check.degree!=='criticalFailure')return check;
+  const lifted=resolve(actor,check.natural,[...used,ampedGuidanceBonus]);
+  if(degrees.indexOf(lifted.degree)>=degrees.indexOf(check.degree))return check;
+  const caster=ampedGuidanceCasters(around.map(a=>a.id===actor.id?actor:a),actor.id,tileMap).find(c=>windows.chooseSaveReroll(c,actor,check,AMPED_GUIDANCE));
+  return caster?{...lifted,ampedGuidance:caster.id}:check;
+ };
  // Bit of Luck is elected before the first die, not as an after-roll
  // reroll. It is exclusive with all later fortune choices.
  if(enabled&&windows&&compiledBitOfLuckAvailable(actor)&&windows.chooseSaveFortuneBeforeRoll(actor,'fortune:bit-of-luck')){
   const first=roll(20),second=roll(20);
-  return {...resolve(actor,Math.max(first,second),extra),...receipt,bitOfLuckSpent:true};
+  return {...settled(resolve(actor,Math.max(first,second),extra)),...receipt,bitOfLuckSpent:true};
  }
  const first=resolve(actor,roll(20),extra);
  if(!enabled||!windows)return {...first,...receipt};
  const luck=luckOptions(actor,context,first.degree);
  const selected=windows.chooseSaveAfterRoll(actor,first,[...(canHero(actor)?[heroId]:[]),...luck.map(luckId)]);
- if(selected===heroId)return {...resolve(actor,roll(20),extra),...receipt,heroPointSpent:true};
+ if(selected===heroId)return {...settled(resolve(actor,roll(20),extra)),...receipt,heroPointSpent:true};
  const selectedLuck=luck.find(n=>luckId(n)===selected);
  if(!selectedLuck){
   // One fortune effect at most: the first reroll taken closes the rest.
   for(const {reactor,feat} of saveRerolls(around.map(a=>a.id===actor.id?actor:a),actor.id,context,first.degree)){
    if(!windows.chooseSaveReroll(reactor,actor,first,rerollId(feat)))continue;
-   const again=resolve(actor,roll(20),[...extra,{source:feat.id,type:'circumstance',value:1}]);
+   const used:NumericModifier[]=[...extra,{source:feat.id,type:'circumstance',value:1}],again=resolve(actor,roll(20),used);
    const kept=feat.keepsHigher&&degrees.indexOf(again.degree)>degrees.indexOf(first.degree)?first:feat.keepsHigher&&again.degree===first.degree&&again.rollTotal<first.rollTotal?first:again;
-   return {...kept,...receipt,saveReroll:{reactorId:reactor.id,feat:feat.id,first:first.degree}};
+   return {...settled(kept,kept===first?extra:used),...receipt,saveReroll:{reactorId:reactor.id,feat:feat.id,first:first.degree}};
   }
-  return {...first,...receipt};
+  return {...settled(first),...receipt};
  }
  const second=resolve(actor,roll(20),extra);
  const kept=selectAncestryLuckRoll(selectedLuck,first.natural,second.natural,n=>n===first.natural?first.degree:second.degree);
- return {...(kept===first.natural?first:second),...receipt,ancestrySaveLuck:selectedLuck,ancestryFirstDegree:first.degree};
+ return {...settled(kept===first.natural?first:second),...receipt,ancestrySaveLuck:selectedLuck,ancestryFirstDegree:first.degree};
 }
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
- return {...charmed,...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...charmed,...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -229,6 +242,10 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
   const chosen=degree&&saveRerolls(state,targetId,context,degree).find(r=>r.reactor.id===again.reactorId&&r.feat.id===again.feat);
   if(!enabled||!chosen||spentBefore||bit!==undefined||hero!==undefined||luck!==undefined)throw Error('Invalid save reroll receipt');
   state=paySaveReroll(state,targetId,chosen.reactor.id,chosen.feat);
+ }
+ if(data.ampedGuidance!==undefined){
+  if(!enabled)throw Error('Invalid amped Guidance receipt');
+  state=payAmpedGuidance(state,data.ampedGuidance,targetId);
  }
  const root=data.rootMagicSpent;
  if(root!==undefined){

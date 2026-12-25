@@ -10,6 +10,7 @@ import {SWEEPING_FAN_BLOCK,sweepingFanBlockEligible,sweepingFanBlockPayment} fro
 import {lifelinkOwner} from './damageReactionEligibility';
 import {INEVITABLE_RETURN,deathPlacementCandidates,deathPlacementChange} from './ownedDeathReaction';
 import {FLASHY_DODGE,flashyDodgeEligible,flashyDodgePayment} from './swashbucklerReactions';
+import {AMPED_GUIDANCE,ampedGuidanceCasters,ampedGuidancePayment} from './ampedGuidance';
 import {GUARDIANS_DEFLECTION,guardiansDeflectionEligible,guardiansDeflectionPayment} from './guardiansDeflection';
 import {SCARS_OF_STEEL,scarsOfSteelEligible,scarsOfSteelPayment} from './scarsOfSteel';
 import {isPublishedReaction,mayHavePublishedReaction,publishedReactionActions,publishedReactionChanges} from './publishedReactions';
@@ -76,6 +77,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(trigger.data.window==='redirect')return [...guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry),...speakerPrivilegeCandidates(state,trigger)];
  if(trigger.data.window==='protectors-sacrifice')return sacrificeCandidates(state,trigger);
  if(trigger.data.window===CHAMPION_WINDOW)return championStrikeCandidates(state,trigger,geometry);
+ if(trigger.data.window==='amped-guidance')return geometry.outcomeWindows?ampedGuidanceCasters(state,a.id,geometry.tileMap).map(c=>({id:JSON.stringify([trigger.id,c.id,'amped-guidance']),eventId:trigger.id,reactorId:c.id,actionId:AMPED_GUIDANCE})):[];
  // A Hero Point is a fortune decision, not a reaction expenditure.
  if(trigger.data.window==='hero'){
    if(!geometry.outcomeWindows||a.side!=='pc'||trigger.data.fortune===true)return [];
@@ -241,6 +243,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(trigger.data.window==='hero'&&typeof trigger.data.weaponId==='string'&&choice.actionId.startsWith('spells:')){
    return {status:'finished',changes:[change(choice.id+':spend','strike.focus-reroll',t.id,{spellId:choice.actionId,weaponId:trigger.data.weaponId,eventId:trigger.id})],events:[],trace:[]};
  }
+ if(choice.actionId===AMPED_GUIDANCE)return {status:'finished',changes:[ampedGuidancePayment(choice.id+':spend',choice.reactorId,trigger.actorId,trigger.id)],events:[],trace:[]};
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
  const defense=entryDefensePayment(t,choice,trigger);
  if(defense)return {status:'finished',changes:[defense],events:[],trace:[]};

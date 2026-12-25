@@ -136,7 +136,7 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
   const target=working.find(a=>a.id===hit.recipientId);
   if(!target||target.defeated||terrainContactImmune(target,hit))continue;
   const {statistic,dc}=hit.save!,traits=hit.sourceTraits??[],context={save:statistic,traits,magical:true,spell:!traits.includes('impulse')};
-  const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveRolledEffectSave(subject,statistic,natural,dc,traits,extra,undefined,{damaging:true,magical:true,effectClock:{nowSeconds}}),natural,dc}),roll,windows,strike.outcomeWindows===true,working);
+  const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveRolledEffectSave(subject,statistic,natural,dc,traits,extra,undefined,{damaging:true,magical:true,effectClock:{nowSeconds}}),natural,dc}),roll,windows,strike.outcomeWindows===true,working,strike.tileMap);
   working=[...applyNativeSaveResponses(working,target.id,context,saveResponseData(check),strike.outcomeWindows===true)];
   emit('check.degree',target.id,{label,natural:check.natural,total:check.rollTotal,dc,saveType:statistic,degree:check.degree,grantId:grant.id});
   const multiplier=basicSaveMultiplier(check.degree,target,statistic),amount=multiplier===0?0:scaleDamage(shared,multiplier);

@@ -1,3 +1,5 @@
+import {ampedGuidanceBonus,ampedGuidanceCasters} from './ampedGuidance';
+import type {NumericModifier} from '../resolution/modifiers';
 import {STRIKE_MARK_SPENT,strikeMarkId,strikeTargetMarks} from './strikeTargetMarks';
 import {activeClassStance,stanceCriticalConditions} from '../../earlyClassFeatures';
 import {swordAndPistolOpening} from './feintAttackEffects';
@@ -323,6 +325,8 @@ export interface PendingStrikeCheck {
  damageContributions?:StrikeDamageContributions;
  sharedDamageRolls?:readonly number[];
  previousMovementEvidence?:import('./previousActionEvidence').PreviousMovementEvidence;
+ /** What a further +1 status bonus would add, when an ally could still grant one. */
+ statusLift?:number;
  nonlethal?:boolean;
  damageTypeChoice?:string;
  /** Where the shooter centers a blast, chosen once the Strike has hit. */
@@ -445,7 +449,7 @@ export function resolvePilotStrike(
  const map=mode==='reaction'&&!actsOnOwnerTurn(attacker,geometry.turnOwnerId)?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const lizard=draftAssist(readState,attacker.id,target);
-  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{defense:acInfo,tileMap:geometry.tileMap,combatants:readState,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(
+  const attackBonus=(late:readonly NumericModifier[]=[])=>getEffectiveAttackBonus(attacker,weapon,target,map,{defense:acInfo,tileMap:geometry.tileMap,combatants:readState,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(
     attacker,
     target,
     weapon,
@@ -463,8 +467,10 @@ export function resolvePilotStrike(
     {source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},
     {source:"Hunter's Aim",type:'circumstance',value:aim?2:0},
     {source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},
-    ...nextAttackModifiers(target,attacker,state)
+    ...nextAttackModifiers(target,attacker,state),
+    ...late
   ]}).bonus;
+ const bonus=attackBonus(),statusLift=attacker.side==='pc'&&geometry.outcomeWindows&&mode!=='subordinate'&&ampedGuidanceCasters(state,attacker.id,geometry.tileMap).length?attackBonus([ampedGuidanceBonus])-bonus:0;
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
@@ -487,6 +493,7 @@ export function resolvePilotStrike(
    bonus,
    ac,
    circumstanceAC:acInfo.circumstanceBonus,
+   ...(statusLift>0?{statusLift}:{}),
    ...(options.sharedDamageRolls?{sharedDamageRolls:[...options.sharedDamageRolls]}:{}),
    natural:check.nat,
    ...(weaponCriticalOn19(weapon)||ownedCriticalOn19(attacker,weapon)?{criticalOn19:true as const}:{}),

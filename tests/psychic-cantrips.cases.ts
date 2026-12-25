@@ -253,5 +253,37 @@ const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
   assert.deepEqual(surmount('Forbidden Thought (Amp)', 16).at('foe').actionsRemaining, 3);
   assert.equal(attempt(endTurn(theirs, 'foe'), 'basic:strike'), undefined, 'the lock is gone after its next turn');
 }
+// Message amp: the target moves at once with its reaction, or keeps both.
+{
+  const me = psychic('The Silent Whisper'), ally = creature({ id: 'ally', side: 'pc', name: 'Ally', x: 8, speedFt: 25 });
+  const moved = cast([me, ally], 'Message (Amp)', ['ally'], { choices: { grantedMove: { mode: 'stride', x: 11, y: 5 } } });
+  assert.deepEqual([moved.at('ally').x, moved.at('ally').reactionAvailable, fp(moved.me)], [11, false, fp(me) - 1]);
+  const stepped = cast([me, ally], 'Message (Amp)', ['ally'], { choices: { grantedMove: { mode: 'step', x: 9, y: 5 } } });
+  assert.deepEqual([stepped.at('ally').x, stepped.at('ally').reactionAvailable], [9, false]);
+  const stayed = cast([me, ally], 'Message (Amp)', ['ally']);
+  assert.deepEqual([stayed.at('ally').x, stayed.at('ally').reactionAvailable], [8, true]);
+  assert.throws(() => cast([me, ally], 'Message (Amp)', ['ally'], { choices: { grantedMove: { mode: 'stride', x: 20, y: 5 } } }), /cannot safely/);
+  assert.throws(() => cast([me, { ...ally, reactionAvailable: false }], 'Message (Amp)', ['ally'], { choices: { grantedMove: { mode: 'step', x: 9, y: 5 } } }), /cannot safely/);
+}
+// Guidance amp: the psychic's reaction turns an ally's near miss, and nothing else.
+{
+  const seer = { ...psychic('The Infinite Eye'), y: 9 }, ally = { ...hero('Fighter', 4), id: 'ally', name: 'Ally' }, weapon = ally.weapons.find((w) => !w.isRanged)!;
+  const strikeWith = (state: Combatant[], ac: number, d20: number, yes = true) => {
+    const offered: string[] = [];
+    const done = act([...state, creature({ x: 6, ac })], strikeRequest('hit', 'ally', 'foe', weapon.id), { d20, windows: true, answer: (c) => { offered.push(...c.map((x) => (x as unknown as { actionId: string }).actionId)); return yes ? c[0].id : null; } });
+    return { ...done, offered };
+  };
+  const ac = 10 + weapon.attackBonus + 1;
+  const turned = strikeWith([seer, ally], ac, 10);
+  assert.deepEqual(turned.offered, ['reaction:amped-guidance']);
+  assert.ok(turned.lost('foe') > 0);
+  assert.deepEqual([turned.at('hero').reactionAvailable, fp(turned.at('hero'))], [false, fp(seer) - 1]);
+  const kept = strikeWith([seer, ally], ac, 10, false);
+  assert.deepEqual([kept.lost('foe'), kept.at('hero').reactionAvailable, fp(kept.at('hero'))], [0, true, fp(seer)]);
+  assert.deepEqual(strikeWith([seer, ally], ac, 8).offered, [], '+1 would not be enough');
+  assert.deepEqual(strikeWith([{ ...seer, focusPointsCurrent: 0 }, ally], ac, 10).offered, []);
+  const sung = { ...ally, conditions: [{ name: 'Courageous' as const, value: 1 }] };
+  assert.deepEqual(strikeWith([seer, sung], ac + 1, 10).offered, [], 'status bonuses do not add up');
+}
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');
