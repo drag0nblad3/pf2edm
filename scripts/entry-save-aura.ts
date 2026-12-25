@@ -20,6 +20,16 @@ const WHO='((?:living )?(?:non-?[a-z]+ )?(?:creatures?|enem(?:y|ies)|opponents?|
 const moments=(text:string):AuraMoment[]=>[...(/\b(?:enter|moves? into)/.test(text)?['enter' as const]:[]),...(/\b(?:start|begin)/.test(text)?['start' as const]:[]),...(/\bend(?:s|ing)\b/.test(text)?['end' as const]:[])];
 const LINK=/@UUID\[[^\]]*\](?:\{[^}]*\})?/.source,SPAN='(?:1 minute|10 minutes|1 hour|24 hours|1 day)';
 
+/** Two auras whose results outlast or follow the aura itself. */
+function readHoldingAura(text:string,radiusFt:number):SaveAura|undefined{
+ const none={damageMultiplier:0,conditions:[]},mechanics=(save:string,dc:string,failure:object[],criticalFailure:object[],seconds:number,degrees:string[])=>
+  ({save,dc:Number(dc),damage:[],outcomes:{criticalSuccess:none,success:none,failure:{damageMultiplier:0,conditions:failure},criticalFailure:{damageMultiplier:0,conditions:criticalFailure}},immunity:{seconds,scope:'same-caster',degrees}});
+ const every=['criticalSuccess','success','failure','criticalFailure'];
+ const heavy=/^A creature that enters the [\w ]+ must attempt a @Check\[(\w+)\|dc:(\d+)\] save\. It is then temporarily immune for (\d+) minutes\. Success The creature is unaffected\. Failure The creature is encumbered while it remains in the area\. If the creature is already encumbered, it is Immobilized while it remains within the aura\. Critical Failure As failure, but the effect persists for (\d+) rounds after leaving the aura\.$/.exec(text);
+ if(heavy){const held={name:'Encumbered',whileInAura:true,ifAlready:'Immobilized'};return {on:['enter'],radiusFt,mechanics:mechanics(heavy[1],heavy[2],[held],[{...held,lingersRounds:Number(heavy[4])}],Number(heavy[3])*60,every),unplayed:[]};}
+ const lure=/^The [\w ]+ constantly produces [^.]+\. Each creature within the emanation must succeed a @Check\[(\w+)\|dc:(\d+)\] save or become Fascinated with the ([\w ]+) and compelled to move toward it on the creature['’]s turn\. Creatures fascinated this way are also Off-Guard\. If the \3 attacks, the fascinated condition ends only for the creature that is attacked\. On a successful save, a creature is temporarily immune to [\w ]+ for 24 hours\.$/.exec(text);
+ if(lure){const drawn={name:'Fascinated',compelledApproach:{avoidWater:false,endsWhenAttacked:true}};return {on:['enter','start'],radiusFt,mechanics:mechanics(lure[1],lure[2],[drawn],[drawn],86400,every.slice(0,2)),unplayed:[]};}
+}
 export function readSaveAura(item:any,root:SourceDoc|undefined,flavor:readonly string[]=[],omitted:readonly string[]=[]):Read{
  const sys=item.system??{},printed:string[]=sys.traits?.value??[];
  if(item.type!=='action'||sys.actionType?.value!=='passive'||!printed.includes('aura'))return {reason:'not-an-aura'};
@@ -35,6 +45,8 @@ export function readSaveAura(item:any,root:SourceDoc|undefined,flavor:readonly s
  if(!lead||Number(lead[1])!==drawn.radius||Number(lead[1])%5)return {reason:'unread-radius'};
  lines[0]=lines[0].slice(lead[0].length);
  if(!lines[0])lines.shift();
+ const holding=readHoldingAura(lines.join(' ').replace(/@UUID\[[^\]]*\.([A-Za-z -]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).replace(/\s+/g,' ').trim(),drawn.radius);
+ if(holding&&!unplayed.length)return holding;
  const T='@Template[emanation|distance:'+lead[1]+']',C='@Check\\[[^\\]]*\\]';
  // "DC 23 Will", and then the family's own text about "a Will save".
  const alone=new RegExp('^('+C+')(?: save)?(?:\\.\\s*|$)').exec(lines[0]??'');
