@@ -23,6 +23,7 @@ export {battleMedicineRequest} from './nativeBattleMedicine';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import {pairedActionId, type PairedActivityId} from './pairedActivities';
+import {isCreatureStrikeActivity} from './publishedStrikeSeries';
 import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import type { RandomSource, ReactionDecision } from '../core/contracts';
@@ -66,13 +67,17 @@ export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number
 /** A zero-cost triggered action may not trust a mutable last-hit flag alone. */
 export function immediateNativeFollowupHit(snapshot:CombatantSnapshot){
  const r=snapshot.receipts.at(-1);
- if(snapshot.pending||!r||r.revision!==snapshot.revision||r.status!=='completed'||r.request.actionId!==STRIKE||r.request.targetIds.length!==1)return;
- const {actorId,targetIds,choices,id}=r.request,targetId=targetIds[0],weaponId=choices?.weaponId;
- if(typeof weaponId!=='string')return;
+ if(snapshot.pending||!r||r.revision!==snapshot.revision||r.status!=='completed')return;
+ // Several Strikes in one activity: the free maneuver answers the last of them.
+ const activity=isCreatureStrikeActivity(r.request.actionId);
+ if(!activity&&(r.request.actionId!==STRIKE||r.request.targetIds.length!==1))return;
+ const {actorId,id}=r.request,last=activity?r.changes.filter(c=>c.type==='strike.check'&&c.entityId===actorId).at(-1)?.data:undefined;
+ const targetId=activity?last?.targetId:r.request.targetIds[0],weaponId=activity?last?.weaponId:r.request.choices?.weaponId;
+ if(typeof weaponId!=='string'||typeof targetId!=='string')return;
  const a=snapshot.state.find(c=>c.id===actorId);
  if(a?.side!=='enemy'||a.lastStrikeHit?.targetId!==targetId||a.lastStrikeHit.weaponId!==weaponId)return;
- const checks=r.changes.filter(c=>c.type==='strike.check'&&c.entityId===actorId);
- const hits=r.events.filter(v=>v.type==='check.after'&&v.data.kind==='attack'&&v.actorId===actorId&&v.transactionId===id&&v.actionId===STRIKE);
+ const checks=r.changes.filter(c=>c.type==='strike.check'&&c.entityId===actorId).slice(activity?-1:0);
+ const hits=r.events.filter(v=>v.type==='check.after'&&v.data.kind==='attack'&&v.actorId===actorId&&v.transactionId===id&&(activity?v.instance?.mode==='subordinate':v.actionId===STRIKE)).slice(activity?-1:0);
  if(checks.length!==1||hits.length!==1)return;
  const c=checks[0].data,h=hits[0];
  if(c.ordinary!==true||c.hit!==true||c.weaponId!==weaponId||c.targetId!==targetId||!['success','criticalSuccess'].includes(String(c.degree))||h.data.degree!==c.degree||h.data.weaponId!==weaponId||h.targetIds.length!==1||h.targetIds[0]!==targetId||h.data.natural!==c.nat||h.data.total!==c.total)return;

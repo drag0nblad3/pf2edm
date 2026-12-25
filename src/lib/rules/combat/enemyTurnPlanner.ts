@@ -789,11 +789,11 @@ function generateCandidateSteps(
     const pack = reviewedPackAttack(actor);
     const meleeSteps: CandidateStep[] = [];
     for (const pc of sortedByDist) {
-      const legalWeapons = meleeWeapons.filter(
+      const legalWeapons = byWorthInReach(meleeWeapons.filter(
         (w) =>
           withinCreatureReach(actor, pc, meleeReachFt(actor, w)) &&
           !checkCreatureLine(actor, pc, tileMap).blocked,
-      );
+      ));
       if (legalWeapons.length === 0) continue;
 
       const appraisal = evaluateTargetTacticalBonus(
@@ -1182,6 +1182,13 @@ function bestContinuationScore(
     if (total > best) best = total;
   }
   return best;
+}
+
+/** Best first among Strikes that all reach the target: once it is in reach,
+ * extra reach is worth nothing, so damage breaks a tie on the attack bonus. */
+export function byWorthInReach(weapons: WeaponAttack[]): WeaponAttack[] {
+  const average = (w: WeaponAttack) => (w.damageDice * (w.damageDie + 1)) / 2 + w.damageBonus;
+  return [...weapons].sort((a, b) => b.attackBonus - a.attackBonus || average(b) - average(a));
 }
 
 /**

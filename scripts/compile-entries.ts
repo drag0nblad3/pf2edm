@@ -31,7 +31,7 @@ import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
 import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
-import {readAfterCast,readCriticalRecharge,readSpellSlots,readStrikeSeries} from './entry-creature-strikes';
+import {readAfterCast,readAfterHolyCast,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -364,6 +364,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const turnly=root?.type==='npc'&&!override&&!traitIds.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===2&&actions[0].costs[0].amount===1&&resources.length===1&&resources[0].max===1&&resources[0].recovery.kind==='turn'&&JSON.stringify(unresolved)===JSON.stringify(pair);
  const flurry=turnly?readStrikeSeries(text.replace(/^Effect /,''),(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>i.name)):undefined,afterCast=turnly?readAfterCast(text,published):undefined;
  const series=bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrikeSeries(text,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published):undefined;
+ const stride=!series&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrideStrike(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name),published):undefined;
+ const holyCast=root?.type==='npc'&&!override&&activation==='passive'&&!actions.length&&!resources.length&&!rules.length?readAfterHolyCast(text,published):undefined;
  const recharge=bare&&activation==='passive'&&!actions.length?readCriticalRecharge(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name),published,readSpellSlots(root.items??[])):undefined;
  if(flurry||afterCast){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:flurry?2:1,kind:'hostile-creature'},effects:[flurry?{id:d.id+'/strikes',type:'strike.series',data:{...flurry,cost:1,oncePerTurn:true} as unknown as Readonly<Record<string,Json>>}:{id:d.id+'/after-cast',type:'strike.after-cast',data:{formula:afterCast!.formula,type:afterCast!.type}}]};
@@ -371,6 +373,12 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(series){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:series.weapons.length,kind:'hostile-creature'},effects:[{id:d.id+'/strikes',type:'strike.series',data:{...series}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(stride){
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/stride-strike',type:'strike.stride-strike',data:{...stride}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(holyCast){
+  actions.push({id:d.id+'/action',source,traits:{action:[...new Set(traitIds)].sort().map(id=>({id}))},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/after-holy-cast',type:'strike.after-holy-cast',data:{formula:holyCast.formula,type:holyCast.type}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'The Strikes gain the '+holyCast.traits+' traits.');
  }else if(recharge){
   actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/recharge',type:'strike.critical-recharge',data:{ability:recharge.ability,...(recharge.slots?{slots:recharge.slots as unknown as Json}:{})}}]});
   unresolved.splice(0,unresolved.length,awaitingVerification,...recharge.unplayed.map(c=>notPlayed+c));
@@ -624,7 +632,7 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
-const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','strike.after-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 /** A maneuver plays when one of the creature's melee Strikes lists it. */

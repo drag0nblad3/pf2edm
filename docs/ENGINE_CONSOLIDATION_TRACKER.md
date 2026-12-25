@@ -127,6 +127,14 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - **Left out:** Tumbling Lumber does not flatten difficult terrain yet.
 - **Wood kineticist next:** Weapon Infusion, Safe Elements (whole text), Born to the Trees, Command Elemental, Extended Kinesis, Kinetic Activation.
 
+**Session enemies, Sessions 6–7 (user, 2026-12-24).** Placed creatures only; see [Campaign enemy completion](SESSION_ENEMY_COMPLETION.md).
+- **Checkpoint 1.** Both solo bosses were broken. The golem's Fist was refused (`consecrated-fists` had no owner), and the elite krooth's Jaws were refused (`poison-tooth`), so it only used its Tail. `integration/afterHolyCast.ts` plays "after it casts a holy spell, its Strikes deal …" from a compiled entry (`strike.after-holy-cast`).
+- "Strides and makes a … Strike", with a damage bonus and a push on a hit, compiles to `strike.stride-strike` (Shield Push, Massive Rush) and runs in the authored charge.
+- A free Grab, Knockdown or Push now answers the last hit of an activity made of several Strikes. The planner offered it and the resolver refused it, which ended the creature's turn.
+- Among melee Strikes that all reach the target, damage breaks a tie on the attack bonus (`byWorthInReach`); extra reach used to.
+- **Left out:** the divine and holy traits of Consecrated Fists; Blade Brake against a push on a hit; Aquatic Ambush (no placed creature starts hidden in water); Rampage (nothing makes the golem uncontrollable).
+- **Next:** Focused Assault, Quick Capture and Swallow Whole (flytraps), Split and Tag Team (string slimes).
+
 **Finished 2.4 (2026-12-23)** on `claude/project-thread-7wisz8` ([#1256](https://github.com/drag0nblad3/pf2edm/pull/1256)).
 - **Worth, not order.** `combat/activityUtility.ts` puts any activity on one scale, the creature's own best Strike: damage and conditions by save outcome, foes caught, allies caught. `choosePublishedMonsterSave` ranks every legal aim (now also between two foes) and adds the Strikes the leftover actions allow. A creature that does more with Strikes alone keeps Striking. `evaluateAbilityTacticalScore` uses the same scale. Before this the first listed ability was used at its first aim, and never after a Strike.
 - **Witnessed facts only.** Foes' saves, AC, Hit Points, resistances and immunities never enter the score; what the creature saw them shrug off does (`enemyBattleMemory`). Mindless creatures take the first usable activity.
