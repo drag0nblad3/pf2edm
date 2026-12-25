@@ -10,7 +10,9 @@ import {lookupEquipment,lookupEquipmentSourceMechanics} from './equipmentCompend
 import {recordedActorAttribute} from './rules/combat/actorAttributes';
 import {collectShieldWeaponAdjustments} from './rules/integration/equipmentModeState';
 import {bestialWeaponAvailable} from './rules/integration/bestialRage';
-import {ammunitionThaumaturgy} from './rules/integration/thaumaturge';
+import {ammunitionThaumaturgy,implementHeld} from './rules/integration/thaumaturge';
+import {haftReady} from './rules/integration/haftStriker';
+import {ownsScrollThaumaturgy} from './rules/spellcasting/itemActivators';
 import {normalizeTraits,hasTrait} from './rules/traits/traitRegistry';
 import type {NumericModifier} from './rules/resolution/modifiers';
 export function weaponHands(w:WeaponAttack):0|1|2{
@@ -88,8 +90,12 @@ export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:b
  return {heldWeaponHands,shieldHeld,freeHands:2-used};
 }
 type HandState=Pick<Combatant,'heldWeaponHands'|'heldItemHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>&Partial<Pick<Combatant,'conditions'|'mountedOnId'|'carriedItems'>>;
-export function occupiedItemHands(actor:Pick<Combatant,'heldItemHands'>):number{
- return Object.values(actor.heldItemHands??{}).reduce((n,h)=>n+h,0);
+const scrollLink=(actor:Partial<Combatant>,itemId:string)=>{const link=actor.carriedItems?.find(i=>i.id===itemId);return !!link?.consumableId&&link.hands===1&&actor.consumables?.find(c=>c.id===link.consumableId)?.category==='scroll';};
+/** Scroll Thaumaturgy: the hand that holds an implement can also hold one scroll. */
+export const scrollSharesImplementHand=(actor:Partial<Combatant>,itemId:string):boolean=>implementHeld(actor)&&ownsScrollThaumaturgy(actor)&&scrollLink(actor,itemId);
+export function occupiedItemHands(actor:Pick<Combatant,'heldItemHands'>&Partial<Combatant>):number{
+ const held=Object.entries(actor.heldItemHands??{});
+ return held.reduce((n,[,h])=>n+h,0)-(held.some(([id])=>scrollSharesImplementHand(actor,id))?1:0);
 }
 export function availableHands(actor:HandState):number{
  if(!actor.heldWeaponHands)return actor.freeHands??2;
@@ -111,6 +117,7 @@ export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:next})};
 }
 export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'playerSubclass'|'playerSpecials'|'conditions'|'beastkinForm'>>,w:WeaponAttack){
+ if(w.haftOf&&!haftReady(actor,w))return false;
  if(w.requiresStance&&isClassStance(w.requiresStance)&&activeClassStance(actor)!==w.requiresStance)return false;
  if(w.requiresBeastkinHybrid&&actor.beastkinForm!=='hybrid')return false;
  if(!bestialWeaponAvailable(actor,w)||!mutagenWeaponAvailable(actor.conditions??[],w))return false;

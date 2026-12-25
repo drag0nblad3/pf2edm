@@ -1,4 +1,5 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {haftPair} from './haftStriker';
 import {spiritWarriorFist} from '../traits/weaponParry';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {canDualWield} from '../../playerRules';
@@ -25,6 +26,7 @@ function singleHand(actor:Combatant,w:WeaponAttack):'shield'|'weapon'|undefined{
 }
 export function pairedMeleeHands(actor:Combatant,first:WeaponAttack,second:WeaponAttack):boolean{
  if(first.id===second.id)return false;
+ if(haftPair(actor,first,second))return weaponReady(actor,first)&&weaponReady(actor,second);
  const a=singleHand(actor,first),b=singleHand(actor,second);
  if(!a||!b)return false;
  if(a==='shield'||b==='shield')return a!==b&&Object.values(actor.heldWeaponHands??{}).reduce((sum,n)=>sum+n,0)===1;

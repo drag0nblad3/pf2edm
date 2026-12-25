@@ -1,3 +1,4 @@
+import {ownCasting} from '../spellcasting/itemActivators';
 import {beforeBattleForm} from './battleFormState';
 import {completedVictoryObjective} from '../combat/encounterOutcome';
 import {withoutUnattendedItemLinks} from './unattendedItems';
@@ -125,7 +126,7 @@ export function settleEncounter({ party, combatants:fought, initialRestrictedAut
         if (c.spellcasters) {
           const expected=initialRestrictedAuthority.get(c.id);
           const settled=settledParty.get(c.sourceCharacterId);
-          spellcastersByPc[c.sourceCharacterId]=c.spellcasters.map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
+          spellcastersByPc[c.sourceCharacterId]=ownCasting(c.spellcasters).map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
         }
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
         const daily=settleAdvancedAlchemy(settleMonsterHunterDaily(c,combatants),c.consumables);

@@ -1,3 +1,4 @@
+import {treeSkillModifiers} from '../integration/treeAdaptation';
 import {ammunitionAttackModifiers} from '../effects/compiledAmmunition';
 import {formModifiers,isBattleFormWeapon} from '../integration/battleFormState';
 import {constantSaveDegree} from '../imports/creatureConstants';
@@ -134,6 +135,7 @@ export function resolveCombatSkillCheck(
     ...(action?raisedShieldSkillCandidates(c,skill,actionScope??action):[]),
     ...(action||actionScope?ancestryConditionSkillModifiers(c,skill,c.conditions):[]),
     ...ancestrySkillActionModifiers(c,skill,actionScope??action),
+    ...treeSkillModifiers(c,skill,actionScope??action),
     ...creatureSkillModifiers(c,skill,action||actionScope?target?.traits:undefined),
     ...(action?strixDefenderCheckModifiers(c,skill,target?.traits):[]),
     ...(action?armorSkillCandidates(coveringArmor(c),c.playerAttributes?.str,skill,tenaciousActive(c),{inWater:['swim','basic:swim'].includes(actionScope??action??'')}):[]),

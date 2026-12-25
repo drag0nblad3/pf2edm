@@ -208,7 +208,10 @@ function sensedVisibilityState(
     const check=targetingRequirement({detection,concealed,area:false,guessedSpace:true}).check;
     return timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden');
   };
-  const hiddenDC=dc('hidden',false),concealedDC=dc('observed',true);
+  const senseAllies=attacker.side===target.side&&attacker.id!==target.id&&!attacker.defeated&&!target.defeated&&(attacker.level??0)>=5&&
+    !!attacker.feats?.some(f=>f.publishedFeatSourceId==='feats:m5JYglEObpWC3dhP'||f.name.trim().toLowerCase()==='sense allies')&&
+    creatureDistanceFt(attacker,target)<=60;
+  const hiddenDC=(senseAllies?Math.min(dc('hidden',false),5):dc('hidden',false)) as TargetingFlatDC,concealedDC=dc('observed',true);
   if(attacker.id!==target.id&&(attacker.burrowDepthFt||target.burrowDepthFt))return {state:'hidden',flatCheckDC:hiddenDC,reason:'Underground'};
   const internal=interiorLine(attacker,target);
   if(attacker.id!==target.id&&internal!==undefined)return internal?{state:'observed',flatCheckDC:0}:{state:'hidden',flatCheckDC:hiddenDC,reason:'Separate physical interior'};
@@ -225,7 +228,9 @@ function sensedVisibilityState(
   const independent=detectionFor(target.conditions,attacker.id);
   const unseen=seeWisp?(independent==='observed'?null:independent):unseenStateFor(target,attacker);
   if (unseen === 'undetected') {
-    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
+    return senseAllies
+      ? { state: 'hidden', flatCheckDC: hiddenDC, reason: `Sense Allies: ally is Hidden instead of Undetected (DC ${hiddenDC} flat check)` }
+      : { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
   }
   if (hasCondition(attacker, 'Blinded')&&!nonvisualPrecise) {
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Attacker is Blinded (everything is hidden; DC ${hiddenDC} flat check)` };

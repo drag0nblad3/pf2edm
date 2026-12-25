@@ -97,6 +97,12 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
   for (const s of pc.specials ?? []) owned.add(normalizeRulesName(s));
   for (const s of extraOwned) owned.add(normalizeRulesName(s));
   if (pc.subclass) owned.add(normalizeRulesName(pc.subclass));
+  if (pc.className?.trim().toLowerCase() === 'cleric') {
+    owned.add('divine font');
+    const font = pc.spellcasters?.find((s) => s.fontSpell)?.fontSpell;
+    if (font === 'harm' || pc.sanctification === 'Unholy') owned.add('harmful font');
+    else owned.add('healing font');
+  }
   const skills: Partial<Record<SkillKey, ProficiencyRank>> = {};
   for (const [k, v] of Object.entries(pc.skills ?? {})) skills[k as SkillKey] = v.profRank;
   const knownSpells = new Set<string>();
@@ -184,6 +190,7 @@ export type FeatKind = 'class' | 'ancestry' | 'skill' | 'general' | 'archetype' 
 const additionalFeats:Readonly<Record<string,{name:string;level:number;dedication:string}>>={
  'feats:sjChYEuEWPqndCSK':{name:'Dual-Weapon Reload',level:4,dedication:'Dual-Weapon Warrior Dedication'},
  'feats:dF1HR6TqyMz03o6F':{name:'Combat Grab',level:4,dedication:'Wrestler Dedication'},
+ 'feats:w0nSRBNwexM5Dh0D':{name:'Whirling Throw',level:6,dedication:'Wrestler Dedication'},
 };
 /** The archetype route is shown to a character who has the dedication for it. */
 function additionalForOwner(f:CompendiumFeat,ctx?:CharacterFilterContext|null):CompendiumFeat{

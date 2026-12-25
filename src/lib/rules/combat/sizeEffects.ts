@@ -6,11 +6,12 @@ import { canPlaceFootprint, creatureSizeRank, footprintWidth, getTileElevationFt
 import { ownedWeaponReachFloor } from '../integration/weaponStepRules';
 export type SizeSpellMode='Large'|'Huge'|'Tiny';
 export type SizeGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
-type SizeOwner=Pick<Combatant,'size'|'conditions'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'|'id'|'className'|'playerSubclass'|'weapons'>>;
+type SizeOwner=Pick<Combatant,'size'|'conditions'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'|'id'|'className'|'playerSubclass'|'weapons'|'stanceState'>>;
 export const sizeEffect=(actor:SizeOwner)=>actor.conditions?.find(c=>!!c.sizeChange&&(c.name==='Enlarged'||c.name==='Shrunken'));
 export function meleeReachFt(actor:SizeOwner,weapon?:Pick<WeaponAttack,'reachFt'|'isRanged'>&Partial<Pick<WeaponAttack,'id'|'handsRequired'|'damageDie'|'traits'|'equipmentSourceId'|'group'|'weaponCategory'>>):number{
   const effect=sizeEffect(actor);
-  const floor=weapon&&!weapon.isRanged?Math.max(ownedWeaponReachFloor(actor,weapon)??0,twistingTreeReach(actor,weapon)??0):undefined;
+  const stretchingReach=actor.stanceState?.active?.id==='feats:1yXmi6vKae6J1A0L'&&weapon&&!weapon.isRanged&&(weapon.handsRequired??1)===2&&(weapon.reachFt??5)<=5&&!weapon.traits?.some(t=>t.trim().toLowerCase()==='reach')?10:0;
+  const floor=weapon&&!weapon.isRanged?Math.max(ownedWeaponReachFloor(actor,weapon)??0,twistingTreeReach(actor,weapon)??0,stretchingReach):undefined;
   const natural=weapon?.reachFt??(actor.size==='Tiny'?0:5);
   const base=Math.max(natural,floor??0);
   if(weapon?.isRanged)return natural;

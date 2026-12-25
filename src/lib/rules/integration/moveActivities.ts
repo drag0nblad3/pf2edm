@@ -26,6 +26,8 @@ import { LONG_JUMP, runUpJumpCells } from './runUpJump';
 import { DIRTY_TRICK, ownsDirtyTrick } from './socialSkillActions';
 import { createStrikeWindows } from './strikeWindows';
 import { projectAdjacentSwap } from './delegatedTacticMovement';
+import { checkCreatureLine } from '../combat/visibility';
+import { grantCombatTemporaryHp } from './combatTemporaryHp';
 import { isLiving } from '../../spellEffects';
 import { stanceStrikeProblem } from '../../earlyClassFeatures';
 
@@ -62,6 +64,10 @@ export interface MoveActivity {
   fires?: true;
   /** Recharges Spellstrike. */
   recharges?: true;
+  /** Strike happens before the move (e.g. Skirmish Strike). */
+  strikeFirst?: true;
+  /** On a damaging melee Strike against an enemy, allies within 60 ft who saw it gain Cha mod temp HP until start of next turn. */
+  rallyTempHp?: true;
   text: string;
 }
 export const MOVE_ACTIVITY = 'activity.move-attack';
@@ -102,6 +108,15 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:qpoE2KhsPbF1ZDsx', name: 'Ravenous Charge', classes: [], level: 4, cost: 2, traits: ['archetype'],
     moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'grapple-bite' },
     text: 'Stride, then you may Grapple a living creature in reach. If that succeeds, Strike it with your jaws.' },
+  { id: 'feats:4I1Kq53Qfzrrmg2E', name: 'Skirmish Strike (Step, then Strike)', featName: 'Skirmish Strike', classes: ['ranger', 'rogue'], level: 6, cost: 1, traits: ['flourish'],
+    moves: [{ kind: 'step', label: 'Step' }], then: { kind: 'strike' },
+    text: 'Step and then Strike.' },
+  { id: 'feats:4I1Kq53Qfzrrmg2E:strike-step', feat: 'feats:4I1Kq53Qfzrrmg2E', name: 'Skirmish Strike (Strike, then Step)', featName: 'Skirmish Strike', classes: ['ranger', 'rogue'], level: 6, cost: 1, traits: ['flourish'],
+    moves: [{ kind: 'step', label: 'Step' }], then: { kind: 'strike' }, strikeFirst: true,
+    text: 'Strike and then Step.' },
+  { id: 'feats:df4cBV3qZn3qNUmP', name: 'Rallying Charge (Marshal)', classes: [], level: 6, cost: 2, traits: ['archetype', 'visual'],
+    moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'strike', melee: true }, rallyTempHp: true,
+    text: 'Stride and make a melee Strike. If it damages an enemy, allies within 60 feet who saw you hit gain temporary HP equal to your Charisma modifier until the start of your next turn.' },
 ];
 export const moveActivity = (id: string) => MOVE_ACTIVITIES.find((a) => a.id === id);
 export const ownsMoveActivity = (a: Combatant, row: MoveActivity) => row.classes.length === 0 ? ownsPublishedFeat(a, row.feat ?? row.id) : row.classes.some((c) => acquiredClassFeat(a, c, (row.featName ?? row.name).toLowerCase(), row.level));
@@ -236,7 +251,7 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
     projected = swapped;
   }
   // With a check still to roll, the end of the Stride is not known: the Strike is tested again there.
-  const issue = s.strike && !route.foes.length ? strikeIssue(projected, s, row, g) : undefined;
+  const issue = s.strike && !route.foes.length ? strikeIssue(row.strikeFirst ? state : projected, s, row, g) : undefined;
   return issue ? no(issue) : { ok: true, moves, projected };
 }
 function tradePlaces(state: readonly Combatant[], s: MoveActivitySelection, g: GroundGeometry): Combatant[] | undefined {
@@ -258,13 +273,14 @@ function maneuverIssue(state: readonly Combatant[], s: MoveActivitySelection): s
   if (a.finisherUsed || combatActionRestrictions(a, { id: s.maneuver!.actionId, traits: ['attack'] }).length) return 'You cannot make that attack now';
   return undefined;
 }
-/** Every Strike the player could make from the end of this route. */
+/** Every Strike the player could make from the end of this route (or start for strikeFirst). */
 export function moveActivityStrikes(state: readonly Combatant[], s: MoveActivitySelection, g: GroundGeometry) {
   const row = moveActivity(s.actionId), plan = planMoveActivity(state, { ...s, strike: undefined }, g);
   if (!row || !plan.ok || row.then.kind !== 'strike') return [];
-  const actor = plan.projected.find((c) => c.id === s.actorId)!;
-  return plan.projected.filter((t) => t.side === 'enemy' && !t.defeated).flatMap((t) => actor.weapons
-    .filter((w) => !strikeIssue(plan.projected, { ...s, strike: { targetId: t.id, weaponId: w.id } }, row, g))
+  const strikeState = row.strikeFirst ? state : plan.projected;
+  const actor = strikeState.find((c) => c.id === s.actorId)!;
+  return strikeState.filter((t) => t.side === 'enemy' && !t.defeated).flatMap((t) => actor.weapons
+    .filter((w) => !strikeIssue(strikeState, { ...s, strike: { targetId: t.id, weaponId: w.id } }, row, g))
     .map((w) => ({ targetId: t.id, weaponId: w.id, label: `${w.name} at ${t.name}` })));
 }
 export function moveActivityRequest(id: string, s: MoveActivitySelection): ActionRequest {
@@ -288,12 +304,21 @@ export function applyMoveRider(state: readonly Combatant[], change: StateChange,
     if (!swapped) throw Error('Invalid Interpose receipt');
     return swapped;
   }
+  if (phase === 'rally' && row?.rallyTempHp && actor && g && typeof change.data.amount === 'number' && Number.isSafeInteger(change.data.amount) && change.data.amount > 0) {
+    const amount = change.data.amount;
+    return state.map((c) => {
+      if (c.id === actor.id || c.side !== actor.side || c.defeated || c.mergedFamiliar) return c;
+      if (c.conditions.some((x) => x.name === 'Unconscious' || x.name === 'Blinded')) return c;
+      if (creatureDistanceFt(actor, c) > 60 || checkCreatureLine(c, actor, g.tileMap).blocked) return c;
+      return grantCombatTemporaryHp(c, amount, row.id, amount > c.tempHp, undefined, actor.id);
+    });
+  }
   if (!row || !actor || (phase !== 'start' && phase !== 'end')) throw Error('Invalid move activity rider');
   if (phase === 'end') return passing(state, actor.id).map((c) => { if (c.id !== actor.id) return c; const { activityLeap: _, ...rest } = c; return rest; });
   return ridden(state, actor.id, row).map((c) => c.id !== actor.id ? c : { ...c, ...(row.recharges ? { spellstrikeSpent: false } : {}), ...(row.fires ? { weapons: c.weapons.map((w) => (w.id === firearmId && w.reload > 0 ? { ...w, loaded: false } : w)) } : {}) });
 }
 const hasRider = (row: MoveActivity) => !!(row.leap || row.ghostly || row.recharges || row.fires);
-type Saved = SequentialContinuation & { kind: 'move-activity-v1'; selection: MoveActivitySelection; route: string[]; move?: Move };
+type Saved = SequentialContinuation & { kind: 'move-activity-v1'; selection: MoveActivitySelection; route: string[]; move?: Move; rallyHit?: boolean };
 type Ports = ReturnType<EffectRegistry<Combatant[]>['ports']>;
 export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate: MutationPort<Combatant[]>, movement: EffectHandler<Combatant[]>,
   lookup: (id: string) => ActionDefinition | undefined, ports: () => Ports): EffectHandler<Combatant[]> {
@@ -310,7 +335,11 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
     const s = select(i), p = s ? planMoveActivity(state, s, g) : no('Choose where to move');
     return p.ok ? undefined : p.reason;
   };
-  const steps = (s: MoveActivitySelection) => moveActivity(s.actionId)?.then.kind === 'nothing' ? ['move'] : moveActivity(s.actionId)?.then.kind === 'grapple-bite' ? ['move', 'maneuver', 'bite'] : s.swapWithId ? ['move', 'swap', 'strike'] : s.maneuver ? ['move', 'maneuver', 'move'] : ['move', 'strike'];
+  const steps = (s: MoveActivitySelection) => moveActivity(s.actionId)?.then.kind === 'nothing' ? ['move']
+    : moveActivity(s.actionId)?.then.kind === 'grapple-bite' ? ['move', 'maneuver', 'bite']
+    : moveActivity(s.actionId)?.strikeFirst ? ['strike', 'move']
+    : s.swapWithId ? ['move', 'swap', 'strike']
+    : s.maneuver ? ['move', 'maneuver', 'move'] : ['move', 'strike'];
   const program = (s: MoveActivitySelection) => ({ id: s.actionId, mapTiming: 'sequential' as const,
     steps: steps(s).map((step) => ({ actionId: step === 'strike' || step === 'bite' ? STRIKE : step === 'swap' ? SWAP : step === 'maneuver' ? s.maneuver?.actionId ?? GRAPPLE : s.move === 'leap' ? 'basic:leap' : s.move === 'long-jump' ? LONG_JUMP : s.move === 'step' ? 'basic:step' : 'basic:stride', optional: true })) });
   function run(state: readonly Combatant[], i: EffectInvocation, saved: Saved, random: RandomSource, response?: ReactionDecision): EventResolution {
@@ -346,6 +375,12 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
       return { changes: [{ id: parent.id + ':barrel', type: BARREL_CHANGE, entityId: actor.id, source, data: { throughIds: passed } }], events };
     };
     const rider = (phase: 'start' | 'end'): StateChange => ({ id: parent.id + ':rider-' + phase, type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase, ...(s.firearmId ? { firearmId: s.firearmId } : {}) } });
+    const markRally = (working: readonly Combatant[], res: EventResolution): EventResolution => {
+      if (row.rallyTempHp && res.events?.some((e) => e.type === 'damage.after' && e.actorId === s.actorId && typeof e.data.amount === 'number' && e.data.amount > 0 && e.targetIds.some((tid) => working.find((c) => c.id === tid)?.side === 'enemy'))) {
+        saved.rallyHit = true;
+      }
+      return res;
+    };
     return runSequentialActivity<Combatant[], Saved>(state as Combatant[], saved, {
       mutate,
       initialize(working) {
@@ -363,7 +398,7 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
         if (step === 'maneuver' && !s.maneuver) return 'skip';
         if (step === 'maneuver') return effects.effectSupport!(working, invocation(json([parent.id, index]), index).action).length ? 'skip' : 'ready';
         if (s.move === 'long-jump') return 'ready';
-        const part = s.move === 'barrel' ? (saved.route.length > 1 ? saved.route : undefined) : halves(s)[index === 0 ? 0 : 1];
+        const part = s.move === 'barrel' ? (saved.route.length > 1 ? saved.route : undefined) : row.strikeFirst ? s.path : halves(s)[index === 0 ? 0 : 1];
         if (!part) return 'skip';
         const to = point(part.at(-1)!), actor = working.find((c) => c.id === s.actorId);
         if (!actor || tileKey(actor.x, actor.y) !== part[0]) return 'interrupt';
@@ -377,20 +412,26 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
         if (step === 'swap') return { status: 'continue', changes: [{ id: parent.id + ':rider-swap', type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase: 'swap', swapWithId: s.swapWithId! } }], events: [], trace: [] };
         if (step === 'strike' || step === 'bite') {
           const instance: ActionInstance = { id, rootId: parent.rootId, parentId: parent.id, actorId: s.actorId, actionId: STRIKE, mode: 'subordinate' };
-          return windows.begin(working, i.action, { instance, ...(step === 'bite' ? { targetId: s.maneuver!.targetId, weaponId: jaws(working.find((c) => c.id === s.actorId))!.id } : s.strike!), activity: { map: working.find((c) => c.id === s.actorId)!.attacksThisTurn, deferMap: false, penalty: 0, collectDamage: false } }, rng);
+          return markRally(working, windows.begin(working, i.action, { instance, ...(step === 'bite' ? { targetId: s.maneuver!.targetId, weaponId: jaws(working.find((c) => c.id === s.actorId))!.id } : s.strike!), activity: { map: working.find((c) => c.id === s.actorId)!.attacksThisTurn, deferMap: false, penalty: 0, collectDamage: false } }, rng));
         }
         return step === 'maneuver' || s.move === 'long-jump' ? effects.resolvePhased!(working, invocation(id, index).action, rng) : movement.begin(working, invocation(id, index), rng);
       },
       resume(working, _saved, index, id, continuation, decision, rng) {
         const step = steps(s)[index];
-        if (step === 'strike' || step === 'bite') return windows.resume(working, i.action, continuation, decision, rng);
+        if (step === 'strike' || step === 'bite') return markRally(working, windows.resume(working, i.action, continuation, decision, rng));
         return step === 'maneuver' || s.move === 'long-jump' ? effects.resumeResolution!(working, invocation(id, index).action, continuation, decision, rng)
           : movement.resume!(working, invocation(id, index), continuation, decision, rng);
       },
       finished() { delete saved.move; },
       finalize(working) {
-        if (row.leap || row.ghostly) return { changes: [rider('end')] };
-        return working.some((c) => c.id === s.actorId && c.barrelsThroughIds) ? { changes: [{ id: parent.id + ':barrel-end', type: BARREL_CHANGE, entityId: s.actorId, source, data: { throughIds: [] } }] } : {};
+        const out: StateChange[] = [];
+        if (row.rallyTempHp && saved.rallyHit) {
+          const cha = working.find((c) => c.id === s.actorId)?.playerAttributes?.cha ?? 0;
+          if (cha > 0) out.push({ id: parent.id + ':rider-rally', type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase: 'rally', amount: cha } });
+        }
+        if (row.leap || row.ghostly) out.push(rider('end'));
+        else if (working.some((c) => c.id === s.actorId && c.barrelsThroughIds)) out.push({ id: parent.id + ':barrel-end', type: BARREL_CHANGE, entityId: s.actorId, source, data: { throughIds: [] } });
+        return out.length ? { changes: out } : {};
       },
     }, random, response);
   }
