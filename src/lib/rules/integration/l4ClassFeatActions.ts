@@ -17,7 +17,7 @@ import {
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
-import { canPlaceFootprint, creatureDistanceFt, footprintsOverlap, getTileElevationFt, withinCreatureReach } from '../combat/gridGeometry';
+import { canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getTileElevationFt, withinCreatureReach } from '../combat/gridGeometry';
 import { MIRRORS_REFLECTION, actFromReflection, mirrorSettleSpace, mirrorSpace, reflectInto } from '../effects/mirrorSelf';
 import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibility';
 import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition } from '../combat/conditionState';
@@ -70,7 +70,7 @@ import { spendTimedAction, timedActionReady } from './timedActionCooldown';
 import { battleMedicineToolkit } from './combatToolkits';
 import { DUELISTS_CHALLENGE } from './bespellStrikes';
 import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
-import { afflictionKind } from './afflictionConditions';
+import { afflictionKind, reduceAfflictionStageCondition } from './afflictionConditions';
 import { resolveSpellDC } from './spellChecks';
 import { isLiving } from '../../spellEffects';
 import { strikeRangeIncrement, weaponReady } from '../../playerRules';
@@ -937,6 +937,121 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         next = settleCombatConditionGrants(next, ally.id, [{ name: 'Quickened', extraActions: ['basic:stride'], durationRounds: 1, expiresAt: 'end', expiresOnId: ally.id, sourceId: r.actor.id, applicationId: r.spec.id }]);
       }
       r.note({ detail: `${allies.map((a) => a.name).join(', ')} quickened (Stride only) until end of next turn` });
+      return next;
+    },
+  },
+  // Dash of Herbs (L6 Wood Kineticist, 2 actions): heal 1 living creature within 30 ft; choose malady or injuries (d10s); 10-min immunity.
+  'feats:azyp4nQgAPDI6nKv': {
+    modes: () => [
+      { key: 'injuries', label: 'Injuries (d10s)' },
+      { key: 'confused', label: 'Confused' },
+      { key: 'sickened', label: 'Sickened' },
+      { key: 'disease', label: 'Disease' },
+      { key: 'poison', label: 'Poison' },
+    ],
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
+      need(freeForImpulses(r.actor), 'You need a free hand for impulses');
+      need(isLiving(target), 'Target must be a living creature');
+      need(creatureDistanceFt(r.actor, target) <= 30 && !checkCreatureLine(r.actor, target, r.g.tileMap).blocked, 'Target must be within 30 feet with line of effect');
+      need(!marked(r.actor, r.spec.id, target.id, 'immune'), `${target.name} is temporarily immune to Dash of Herbs`);
+      const dice = Math.floor((Math.max(6, r.actor.level) - 6) / 2) + 2;
+      const dieSize = r.mode === 'injuries' ? 10 : 8;
+      let amount = 4;
+      for (let i = 0; i < dice; i++) amount += r.roll(dieSize);
+      let next = applyCombatHealing([...r.state], target.id, amount, { nowSeconds: r.g.nowSeconds }).state;
+      let detail = `Heals ${target.name} for ${amount} HP (${dice}d${dieSize}+4)`;
+      const live = next.find((c) => c.id === target.id)!;
+      if (r.mode === 'confused') {
+        const cond = live.conditions.find((c) => c.name === 'Confused' && c.effectSave);
+        if (cond?.effectSave) {
+          const save = resolveRolledEffectSave(live, cond.effectSave.save, r.roll(20), cond.effectSave.dc, cond.effectSave.traits);
+          detail += `; ${cond.effectSave.save} ${save.rollTotal} vs DC ${cond.effectSave.dc} (${save.degree})`;
+          if (succeeded(save.degree)) next = patch(next, target.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => k !== cond)));
+        }
+      } else if (r.mode === 'sickened') {
+        const cond = live.conditions.find((c) => c.name === 'Sickened' && (c.spellDC || c.effectSave));
+        const dc = cond?.effectSave?.dc ?? cond?.spellDC;
+        if (cond && dc) {
+          const save = resolveRolledEffectSave(live, 'fortitude', r.roll(20), dc, cond.effectSave?.traits ?? []);
+          detail += `; Fortitude ${save.rollTotal} vs DC ${dc} (${save.degree})`;
+          if (succeeded(save.degree)) next = patch(next, target.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, 'Sickened', save.degree === 'criticalSuccess' ? 2 : 1) }));
+        }
+      } else if (r.mode === 'disease' || r.mode === 'poison') {
+        const cond = live.conditions.find((c) => afflictionKind(c) === r.mode && c.spellDC);
+        if (cond?.spellDC) {
+          const save = resolveRolledEffectSave(live, 'fortitude', r.roll(20), cond.spellDC, [r.mode]);
+          detail += `; Fortitude ${save.rollTotal} vs DC ${cond.spellDC} (${save.degree})`;
+          if (succeeded(save.degree)) next = patch(next, target.id, (c) => ({ ...c, conditions: reduceAfflictionStageCondition(c.conditions, target.id, cond.name, save.degree === 'criticalSuccess' ? 2 : 1) }));
+        }
+      }
+      r.note({ detail, targetId: target.id });
+      return patch(next, r.actor.id, (c) => mark(c, r.spec.id, target.id, 'immune', immunity(r, TEN_MINUTES)));
+    },
+  },
+  // Whirling Throw (L6 Monk / Wrestler Dedication, 1 action, attack): Athletics vs Fort DC to throw Grabbed/Restrained foe.
+  'feats:w0nSRBNwexM5Dh0D': {
+    modes(r) {
+      const target = r.target;
+      if (!target) return [];
+      const maxFt = Math.max(10, 10 + 5 * (r.actor.playerAttributes?.str ?? 0));
+      const cells: { key: string; label: string }[] = [];
+      for (let y = 0; y < r.g.encounter.gridHeight; y++) {
+        for (let x = 0; x < r.g.encounter.gridWidth; x++) {
+          if (x === target.x && y === target.y) continue;
+          const dist = creatureDistanceFt(target, { ...target, x, y });
+          if (dist <= 0 || dist > maxFt) continue;
+          const dest = { ...target, x, y };
+          if (!canPlaceFootprint(dest, r.g.encounter, r.g.tileMap, r.state.filter((c) => c.id !== target.id))) continue;
+          if (checkCreatureLine(target, dest, r.g.tileMap).blocked) continue;
+          cells.push({ key: `${x},${y}`, label: `Throw to (${x},${y}) — ${dist} ft` });
+        }
+      }
+      return cells;
+    },
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const held = target.conditions.some((c) => (c.name === 'Grabbed' || c.name === 'Restrained') && c.sourceId === r.actor.id);
+      need(held, `${target.name} must be Grabbed or Restrained by you`);
+      const [tx, ty] = (r.mode ?? '').split(',').map(Number);
+      need(Number.isSafeInteger(tx) && Number.isSafeInteger(ty), 'Choose where to throw the creature');
+      const maxFt = Math.max(10, 10 + 5 * (r.actor.playerAttributes?.str ?? 0));
+      const distFt = creatureDistanceFt(target, { ...target, x: tx, y: ty });
+      need(distFt > 0 && distFt <= maxFt, `Destination must be within ${maxFt} feet`);
+      const dest = { ...target, x: tx, y: ty };
+      need(canPlaceFootprint(dest, r.g.encounter, r.g.tileMap, r.state.filter((c) => c.id !== target.id)), 'Landing space is blocked');
+      need(!checkCreatureLine(target, dest, r.g.tileMap).blocked, 'Throw path is blocked');
+      const diff = creatureSizeRank(r.actor.size) - creatureSizeRank(target.size);
+      const sizeMod = diff >= 2 ? 4 : diff === 1 ? 2 : diff === -1 ? -2 : diff <= -2 ? -4 : 0;
+      const map = -5 * Math.min(2, r.actor.attacksThisTurn ?? 0);
+      const extraMods = [
+        ...(sizeMod ? [{ source: r.spec.id, type: 'circumstance' as const, value: sizeMod }] : []),
+        ...(map ? [{ source: 'map', type: 'untyped' as const, value: map }] : []),
+      ];
+      const natural = r.roll(20);
+      const total = natural + resolveTargetedCombatSkillCheck(r.actor, 'athletics', target, 'whirling-throw', extraMods).total;
+      const dc = 10 + getEffectiveSave(target, 'fortitude');
+      const degree = evaluateCheckDegree(natural, total, dc);
+      let next = patch(r.state, r.actor.id, (c) => ({ ...c, attacksThisTurn: (c.attacksThisTurn ?? 0) + 1 }));
+      const release = (c: Combatant) => settleCombatConditionList(c, c.conditions.filter((k) => !((k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id)));
+      if (degree === 'criticalSuccess' || degree === 'success') {
+        const dice = Math.floor(distFt / 10);
+        const strMod = Math.max(0, r.actor.playerAttributes?.str ?? 0);
+        let dmg = strMod;
+        for (let i = 0; i < dice; i++) dmg += r.roll(6);
+        next = patch(next, target.id, (c) => ({ ...release(c), x: tx, y: ty }));
+        if (dmg > 0) next = applyCombatDamage(next, { targetId: target.id, rawDamage: dmg, damageType: 'bludgeoning', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+        if (degree === 'criticalSuccess') next = settleCombatConditionGrants(next, target.id, [{ name: 'Prone' }]);
+        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: throws ${target.name} ${distFt} ft for ${dmg} bludgeoning${degree === 'criticalSuccess' ? ' and Prone' : ''}`, degree, targetId: target.id });
+      } else if (degree === 'criticalFailure') {
+        next = patch(next, target.id, release);
+        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: throw fails and releases ${target.name}`, degree, targetId: target.id });
+      } else {
+        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is not thrown`, degree, targetId: target.id });
+      }
       return next;
     },
   },
