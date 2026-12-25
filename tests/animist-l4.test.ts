@@ -12,10 +12,16 @@ import {dispatchCombatAction,initialCombatantSnapshot,previewBasicAction,strikeR
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
 import {combatReactionEligible} from '../src/lib/rules/integration/combatReactionDebit';
-import {planCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+import {applyCombatActionDebit,planCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+import {CHANGE_SHAPE,BILE_BURST,GARDEN_PULSE,TOXIC_PROPHECY,mirrorCount,openGift} from '../src/lib/rules/integration/sustainedGifts';
+import {compiledSustainChoices,dismissSustainChoices,planLiveCompiledSustain,planNativeEffectLifecycle,planSustainCondition,sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
+import {battleFormChoices} from '../src/lib/rules/integration/battleFormState';
+import {ordinaryAthleticsRequest} from '../src/lib/rules/integration/ordinaryAthleticsActions';
+import {moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
-import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
+import {getRecallSkillOptions,hasDubiousKnowledge} from '../src/lib/rules/combat/recallKnowledge';
 import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {withSpellshape} from '../src/lib/rules/integration/compiledSpellRequests';
@@ -31,7 +37,7 @@ const encounter:CombatEncounterData={id:'animist-l4',title:'Animist',subtitle:''
 function setup(practice:string,options:{feats?:string[];primary?:string;level?:number}={}){
  const draft=createRecommendedDraft('Animist',options.level??4);
  const primary=apparition(options.primary??'Steward of Stone and Fire');
- const sheet=buildCharacterSheetFromDraft({...draft,attachCompanion:false,selectedFeats:[],selectedRank1Spells:['Heal','Command'],animistApparitions:[primary,apparition('Custodian of Groves and Gardens')].filter((id,i,all)=>all.indexOf(id)===i),
+ const sheet=buildCharacterSheetFromDraft({...draft,attachCompanion:false,selectedFeats:[],selectedRank1Spells:['Heal','Command'],animistApparitions:[primary,apparition(options.primary==='Custodian of Groves and Gardens'?'Lurker in Devouring Dark':'Custodian of Groves and Gardens')],
   taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='animisticPractice'?{...c,value:practice}:c)});
  const actors=initializeCombatants([sheet],encounter,[]);
  const base=actors.find(a=>a.side==='pc')!;
@@ -45,7 +51,7 @@ const who=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id)!;
 const option=(c:Combatant,name:string,pool?:string)=>buildCastOptions(c).find(o=>o.spell.name===name&&(!pool||c.spellcasters?.[o.casterIndex]?.name===pool))!;
 function play(b:Board,state:Combatant[],request:Parameters<typeof previewBasicAction>[1],roll=.5){
  const start=initialCombatantSnapshot(state),preview=previewBasicAction(start,request,b.geometry);
- if(preview.route!=='resolver'||!preview.result.allowed)return undefined;
+ if(preview.route!=='resolver'||!preview.result.allowed){if(process.env.WHY)console.log(request.actionId,JSON.stringify(preview).slice(0,400));return undefined;}
  return dispatchCombatAction(start,request,0,b.geometry,{next:()=>roll}).snapshot.state as Combatant[];
 }
 function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2|3,roll=.5,pool?:string,rank?:number,shape?:SpellshapeChoice,nowSeconds=b.g.nowSeconds){
@@ -131,5 +137,112 @@ function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2
  assert.equal(vine(again,'grasping-spirits'),undefined,'once per 10 minutes');
  assert.ok(vine(again,'grasping-spirits',b.g.nowSeconds+600));
  assert.equal(cast(b,far.map(c=>({...c,feats:c.feats?.filter(f=>f.name!=='Grasping Spirits Spell')})),'Tangle Vine',b.foe.id,2,.4,'Apparition (Divine)',undefined,'grasping-spirits'),undefined,'only with the feat');
+}
+
+// ---- Vessel spells: what casting and Sustaining each of them does.
+const vessel=(primary:string,x=2)=>{const b=setup('Seer',{primary});return {...b,state:b.state.map(c=>c.id===b.foe.id?{...c,x}:c)};};
+const fresh=(b:Board,state:readonly Combatant[])=>state.map(c=>c.id===b.caster.id?{...c,actionsRemaining:3}:c);
+const sustain=(b:Board,state:Combatant[]):Combatant[]=>{
+ const [spell]=compiledSustainChoices(state,b.caster.id),[form]=sustainConditionChoices(state,b.caster.id);
+ const next=spell?planLiveCompiledSustain(state,b.caster.id,b.caster.id,spell):form&&planSustainCondition(state,b.caster.id,b.caster.id,form.targetId,form.name,form.applicationId);
+ assert.ok(next,'it can be Sustained');return next;
+};
+/** The caster's turn ends, the foe's passes, and the caster's next one begins. */
+const roundOn=(b:Board,state:Combatant[])=>{const g={sizeGeometry:{encounter,tileMap:new Map()}};return settleTurnBoundary(settleTurnBoundary(state,b.caster.id,1,new Set([b.caster.id]),g).state,b.foe.id,1,new Set([b.foe.id]),g).state as Combatant[];};
+const gift=(state:readonly Combatant[],b:Board)=>openGift(who(state,b.caster.id));
+const move=(b:Board,state:Combatant[],mode:'stride'|'step'|'leap',x:number,y:number)=>play({...b,geometry:{...b.geometry,movementConsequences:{turnOwnerId:b.caster.id,round:1}}as never},state,moveRequest('move:'+mode,b.caster.id,mode,x,y));
+{ // Gift of the Anemos: a Step, a 10-foot jump, or a Shove with the spell attack modifier.
+ const b=vessel('Shepherd of Errant Winds',3),state=cast(b,b.state.map(c=>c.id===b.caster.id?{...c,speedFt:30}:c),'Gift of the Anemos',b.caster.id,1)!,me=who(state,b.caster.id);
+ assert.equal(me.actionsRemaining,2);assert.equal(gift(state,b)?.name,'Gift of the Anemos');
+ const stepped=move(b,state,'step',1,2)!;
+ assert.equal(who(stepped,me.id).actionsRemaining,2,'the Step is free');assert.equal(gift(stepped,b),undefined);
+ assert.equal(who(move(b,stepped,'step',1,3)!,me.id).actionsRemaining,1,'the next one is not');
+ const jumped=move(b,state,'leap',1,3)!;
+ assert.equal(who(jumped,me.id).actionsRemaining,2);assert.equal(who(jumped,me.id).conditions.some(c=>c.name==='Sustained Gift'),false,'the gust is over');
+ assert.equal(move(b,state,'leap',1,4),undefined,'10 feet, no farther');
+ const spent=state.map(c=>c.id===me.id?{...c,conditions:c.conditions.filter(c=>c.name!=='Sustained Gift')}:c);
+ assert.ok(move(b,spent,'leap',1,4),'an ordinary Leap still goes 15 feet');
+ const shove=(from:Combatant[],roll=.7)=>play(b,from.map(c=>c.id===me.id?{...c,heroPoints:1}:c),ordinaryAthleticsRequest('shove',me.id,b.foe.id,'shove'),roll);
+ const pushed=shove(state)!;
+ assert.equal(who(pushed,me.id).actionsRemaining,2);assert.equal(who(pushed,me.id).attacksThisTurn,1,'an attack all the same');
+ assert.ok(who(pushed,b.foe.id).x>3,'10 feet away and pushed');
+ assert.equal(shove(spent),undefined,'out of reach without the wind');
+ // The roll that just succeeds follows the spell attack modifier, not Athletics.
+ const pool=me.spellcasters!.find(s=>s.name==='Apparition (Divine)')!,dc=maneuverDefenseDC(b.foe,'fortitude','shove'),need=dc-pool.attackBonus;
+ assert.ok(need>1&&need<20);
+ assert.ok(who(shove(state,(need-1+.5)/20)!,b.foe.id).x>3);assert.equal(who(shove(state,(need-2+.5)/20)!,b.foe.id).x,3);
+ // Every Sustain gives it again.
+ assert.ok(gift(sustain(b,fresh(b,pushed)),b));
+}
+{ // Crown of Prophets: advice or poison, once each round.
+ const b=vessel('Speaker in Sibilance',3),state=cast(b,b.state,'Crown of Prophets',b.caster.id,1)!,id=b.caster.id;
+ assert.ok(hasDubiousKnowledge(who(state,id))&&!hasDubiousKnowledge(b.caster));
+ const debit=planCombatActionDebit(state,id,1,0,'recall-knowledge')!,advised=applyCombatActionDebit(state,debit);
+ assert.equal(who(advised,id).actionsRemaining,2);assert.ok(hasDubiousKnowledge(who(advised,id)),'until the end of the turn');
+ assert.equal(compiledSustainChoices(fresh(b,advised),id).length,0,'nothing more to gain this round');
+ const nextTurn=roundOn(b,advised);
+ assert.ok(!hasDubiousKnowledge(who(nextTurn,id)));assert.ok(gift(sustain(b,fresh(b,nextTurn)),b),'again on the next turn');
+ const spit=l4ClassFeatRequest('spit',id,TOXIC_PROPHECY,[b.foe.id]);
+ assert.equal(play(b,state,spit),undefined,'it must have damaged you');
+ const hurt=state.map(c=>c.id===id?{...c,damageSourceIdsSinceTurnEnd:[b.foe.id]}:c),after=play(b,hurt,spit,.3)!;
+ assert.ok(who(after,b.foe.id).currentHp<200);assert.equal(who(after,id).actionsRemaining,2);
+ assert.equal(play(b,after,spit),undefined,'one or the other');
+}
+{ // Garden of Healing: heals around the caster, once per creature and garden.
+ const b=vessel('Custodian of Groves and Gardens',3),id=b.caster.id,hurt=b.state.map(c=>c.id===id?{...c,currentHp:5}:c);
+ const state=cast(b,hurt,'Garden of Healing',id,1)!,healed=play(b,state,l4ClassFeatRequest('pulse',id,GARDEN_PULSE),.5)!;
+ assert.ok(who(healed,id).currentHp>5);
+ assert.equal(play(b,healed,l4ClassFeatRequest('again',id,GARDEN_PULSE)),undefined,'once for each cast or Sustain');
+}
+{ // Earth's Bile: a burst the player places, with persistent fire on a failed save.
+ const b=vessel('Steward of Stone and Fire',5),id=b.caster.id,state=cast(b,b.state,"Earth's Bile",id,1)!;
+ const burst=play(b,state,l4ClassFeatRequest('burst',id,BILE_BURST,[],{mode:'5,1'}),.05)!;
+ assert.ok(who(burst,b.foe.id).currentHp<200);assert.ok(who(burst,b.foe.id).conditions.some(c=>c.name==='Persistent Damage'));
+ assert.equal(play(b,burst,l4ClassFeatRequest('again',id,BILE_BURST,[],{mode:'5,1'})),undefined);
+ assert.equal(play(b,state,l4ClassFeatRequest('far',id,BILE_BURST,[],{mode:'11,11'})),undefined,'within 30 feet');
+}
+{ // River Carving Mountains: the free Stride leaves difficult terrain behind.
+ const b=vessel('Vanguard of Roaring Waters',8),id=b.caster.id,state=cast(b,b.state,'River Carving Mountains',id,1)!,moved=move(b,state,'stride',1,4)!;
+ assert.equal(who(moved,id).actionsRemaining,2);
+ assert.ok(who(moved,id).temporaryTerrain?.some(t=>t.difficult&&t.cells.length===3));
+ assert.ok(!who(move(b,moved,'stride',2,4)!,id).temporaryTerrain?.some(t=>t.cells.some(c=>c.x===2)),'only the free movement');
+}
+{ // Devouring Dark Form: a tentacle, and a Grapple with it 10 feet away on a Sustain.
+ const b=vessel('Lurker in Devouring Dark',3),id=b.caster.id,state=cast(b,b.state,'Devouring Dark Form',id,1)!;
+ assert.ok(who(state,id).weapons.some(w=>w.name==='Tentacle'&&w.reachFt===10));assert.equal(gift(state,b),undefined,'not when cast');
+ const held=play(b,sustain(b,state),ordinaryAthleticsRequest('grab',id,b.foe.id,'grapple'),.95)!;
+ assert.equal(who(held,id).actionsRemaining,1,'only the Sustain');
+ assert.ok(who(held,b.foe.id).conditions.some(c=>c.name==='Grabbed'||c.name==='Restrained'));
+}
+{ // Darkened Forest Form: another shape on each Sustain, for as long as the spell lasts.
+ const b=vessel('Stalker in Darkened Boughs',8),id=b.caster.id,known=option(b.caster,'Darkened Forest Form'),forms=battleFormChoices(known.spell)!;
+ const request=compiledEffectSpellRequest('form',{actorId:id,optionKey:known.key,rank:known.defaultRank??known.spell.rank,actionCost:known.spell.actions as 2,programChoice:forms[0].key},id);
+ const done=executeCompiledEffectSpell(initialCombatantSnapshot(b.state),request,0,b.g,{next:()=>.5});assert.ok(done.status==='completed');
+ const state=done.snapshot.state as Combatant[],first=who(state,id).battleForm!;
+ const shift=(from:Combatant[],mode:string)=>play(b,from,l4ClassFeatRequest('shift',id,CHANGE_SHAPE,[],{mode}));
+ assert.equal(shift(state,forms[1].key),undefined,'only with a Sustain');
+ const next=shift(sustain(b,fresh(b,roundOn(b,state))),forms[1].key)!,me=who(next,id);
+ assert.equal(me.battleForm!.form,forms[1].key);assert.equal(me.battleForm!.applicationId,first.applicationId);assert.equal(me.actionsRemaining,2);
+ const [end]=dismissSustainChoices(next,id),back=who(planNativeEffectLifecycle(next,id,id,id,end.name,end.applicationId,'dismiss')!,id);
+ assert.deepEqual(back.weapons.map(w=>w.id),b.caster.weapons.map(w=>w.id));assert.equal(back.battleForm,undefined);assert.equal(back.size,b.caster.size);
+}
+{ // Trickster's Mirrors: one more mirror on each Sustain, three at most, and each can take a hit.
+ const b=vessel('Reveler in Lost Glee'),id=b.caster.id;let state=cast(b,b.state,"Trickster's Mirrors",id,1)!;
+ assert.equal(mirrorCount(who(state,id)),1);
+ for(const n of [2,3])assert.equal(mirrorCount(who(state=sustain(b,fresh(b,state)),id)),n);
+ const enemyTurn={...b,g:{...b.g,turnOwnerId:b.foe.id},geometry:{...b.geometry,strike:{...b.g,turnOwnerId:b.foe.id}}};
+ const ready=state.map(c=>c.id===b.foe.id?{...c,actionsRemaining:3,weapons:c.weapons.map(w=>({...w,attackBonus:30,attackEffects:undefined}))}:c);
+ const bite=(roll:number)=>play(enemyTurn,ready,strikeRequest('bite',b.foe.id,id,ready.find(c=>c.id===b.foe.id)!.weapons[0].id),roll)!;
+ const struck=bite(.3);assert.equal(mirrorCount(who(struck,id)),2);assert.equal(who(struck,id).currentHp,b.caster.currentHp,'the mirror took it');
+ assert.ok(who(bite(.2),id).currentHp<b.caster.currentHp,'the caster is found');
+}
+{ // Store Time: a second reaction for Reactive Strike, given by Embodiment of Battle or a feat.
+ const b=vessel('Echo of Lost Moments'),state=cast(b,b.state,'Store Time',b.caster.id,1);
+ assert.ok(state&&gift(state,b)?.actions.length!==1);
+}
+{ // Embodiment of Battle and Traveling Workshop run while Sustained.
+ for(const [primary,name] of [['Witness to Ancient Battles','Embodiment of Battle'],['Crafter in the Vault','Traveling Workshop']] as const){
+  const b=vessel(primary),state=cast(b,b.state,name,b.caster.id,1);assert.ok(state,name);assert.ok(sustain(b,fresh(b,roundOn(b,state!))),name+' goes on');
+ }
 }
 console.log('Animist through level 4: practices, class feats and vessel spells played');
