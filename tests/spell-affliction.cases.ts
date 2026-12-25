@@ -47,9 +47,8 @@ export function spellAfflictionCases(){
  const worse=round(state,1,10);state=worse.state;
  assert.deepEqual([stage(foeOf(state)),worst(foeOf(state),'Slowed')],[3,0]);
  assert.ok(worse.events.some(e=>e.data.label==='Disease save'));
- const held=settleRetch(foeOf(state),20)!;
- assert.deepEqual([held.remaining,persistentAfflictionIssue(held.conditions,'foe')],[1,undefined]);
- assert.equal(settleRetch({...foeOf(state),conditions:held.conditions},20),null);
+ assert.equal(settleRetch(foeOf(state),20),null);
+ assert.equal(persistentAfflictionIssue(foeOf(state).conditions,'foe'),undefined);
  // The last stage lasts a day, so the next round asks for nothing, and a second case of it changes nothing.
  state=round(state,2,1).state;
  assert.equal(stage(foeOf(state)),3);
@@ -63,9 +62,9 @@ export function spellAfflictionCases(){
 
  // Blister Pox: sickened can't end while the bleeding goes on.
  state=cast(table('Blister Bomb',3,{x:16}),'Blister Bomb',2);
- const sore=foeOf(state),once=settleRetch(sore,20)!,retched=settleRetch({...sore,conditions:once.conditions},20)!;
+ const sore=foeOf(state),retched=settleRetch({...sore,saves:{fortitude:60,reflex:0,will:0}},20)!;
  assert.deepEqual([stage(sore),worst(sore,'Sickened'),sore.conditions.find(c=>c.name==='Persistent Damage')?.damageFormula],[2,2,'1d6']);
- assert.deepEqual([once.remaining,retched.remaining,settleRetch({...sore,conditions:retched.conditions},20)],[1,1,null]);
+ assert.deepEqual([retched.remaining,settleRetch({...sore,conditions:retched.conditions},20)],[1,null]);
  const stopped=reconcileConditionDependencies(retched.conditions.filter(c=>c.name!=='Persistent Damage'));
  assert.equal(worst({...sore,conditions:stopped},'Sickened'),0);
  assert.equal(persistentAfflictionIssue(stopped,'foe'),undefined);

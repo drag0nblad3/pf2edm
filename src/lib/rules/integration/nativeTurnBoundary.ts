@@ -223,7 +223,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
     const current=working.find(c=>c.id===actor.id)!;
     const natural=roll(20),check=resolveRolledEffectSave({...current,conditions:[...input.conditions]},input.save,natural,input.dc,input.traits,input.modifiers,input.originTraits,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction,movement:input.movement});
     const degree=applyIncapacitation({source:{kind:'non-spell',generatingLevel:input.sourceLevel},targetLevel:actor.level,checkRole:'target-resisting',traits:input.traits},check.degree).degree;
-    event('check.degree',actor.id,{label:input.traits.includes('poison')?'Poison save':'Disease save',natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
+    event('check.degree',actor.id,{label:input.traits.includes('poison')?'Poison save':'Disease save',affliction:afflictionTitle(input.sourceItemId),natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
    },roll,'in-combat',(stage,conditions)=>{
     working=working.map(c=>c.id===actor.id?{...c,conditions}:c);
     if(stage.packets.length)damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:stage.packets[0].type,extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false,damageSource:traitDamageSource(stage.traits)}},(stage.traits.includes('poison')?'Poison: ':'Disease: ')+afflictionTitle(stage.sourceItemId),nextId,now);

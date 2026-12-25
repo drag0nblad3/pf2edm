@@ -62,11 +62,13 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
   const conditions=reconcileConditionDependencies(actor.conditions.filter((_,index)=>String(index)!==plan.sourceId));
   return {conditions,degree:'success' as const,remaining:Math.max(0,...conditions.filter(c=>c.name==='Sickened').map(c=>c.value??1)),dc:plan.dc};
  }
- if(value<=floor)return null;
+ // What an affliction keeps in place is as low as Retching can go.
+ const held=Math.max(0,...actor.conditions.filter(heldSickened).map(c=>c.value??1));
+ if(value<=Math.max(floor,held))return null;
  const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc,undefined,[...recoveryTreatmentModifiers(actor,'Sickened'),...ancestrySickenedRecoveryModifiers(actor)]);
  const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor,ancestrySickenedRecoveryBonus(actor));
  const byIndex=new Map(recovered.map(e=>[e.id,e.value]));
- const remaining=Math.max(0,...recovered.map(e=>e.value??0),...actor.conditions.filter(heldSickened).map(c=>c.value??1));
+ const remaining=Math.max(held,...recovered.map(e=>e.value??0));
  const conditions=actor.conditions.flatMap((k,index)=>{
    if(k.name!=='Sickened'||heldSickened(k))return [k];
    const value=byIndex.get(String(index));

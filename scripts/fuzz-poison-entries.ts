@@ -88,6 +88,8 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'];
 /** Every later stage, by failing each save until the affliction runs its course.
  * `delivered` is what stage 1 left at second 600. */
 export function checkCourse(delivered:readonly ConditionInstance[],expect:PublishedPoison,random:RandomSource,victim='victim'):void{
+ // A poison that never bleeds can come with a Strike whose own persistent damage goes on beside it.
+ const others=new Set(expect.stages.some(s=>s.bleed)?[]:delivered.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType));
  let conditions=delivered,bleeds=expect.stages[0].bleed,dealt:string[]=[],owed:Record<string,number>={...expect.stages[0].lasting};
  const port:AfflictionDamagePort=(due,next)=>{
   dealt.push(...due.packets.map(p=>p.amount+' '+p.type));
@@ -110,7 +112,7 @@ export function checkCourse(delivered:readonly ConditionInstance[],expect:Publis
   if(!same(lastingOf(conditions),owed))throw Error('round '+round+' leaves '+show(lastingOf(conditions))+', published '+show(owed));
   if(conditions.some(c=>c.affliction)===over)throw Error(over?'the poison outlasts its maximum duration':'the poison ended early');
   if(!over&&stage.bleed)bleeds=stage.bleed;
-  const bleeding=conditions.filter(c=>c.name==='Persistent Damage'),floor=conditions.filter(c=>c.conditionFloor);
+  const bleeding=conditions.filter(c=>c.name==='Persistent Damage'&&!others.has(c.damageFormula+' '+c.damageType)),floor=conditions.filter(c=>c.conditionFloor);
   if(show(bleeding.map(c=>c.damageFormula))!==show(bleeds?[bleeds]:[])||floor.length!==(bleeds&&expect.bleedHolds?1:0))throw Error('round '+round+' bleeds '+show(bleeding.map(c=>c.damageFormula))+', published '+bleeds);
   checkLimits(conditions,over?undefined:stage);
   if(over)break;
