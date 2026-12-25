@@ -50,6 +50,7 @@ import {isRecord} from '../core/predicates';
 import {getTargetVisibilityState} from '../../combatEngine';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {battleFormIssue} from './battleForms';
+import {castsBattleForm} from './battleFormState';
 import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
 
 import {costs,actionId,selectionFor,withBonusType} from './compiledSpellRequests';
@@ -91,7 +92,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const counteractTarget=owner&&spell&&castStatistic?{kind:'spell' as const,rank:castRank(spell,owner.level),dc:resolveSpellDC(owner,castStatistic.spellDC,castStatistic.ability).total}:undefined;
  // An item states its own DC, or uses the one for its level.
  const itemDC=spell?.itemActivation&&itemActivationDC(spell.itemActivation),effectTarget=counteractTarget??(spell&&owner&&itemDC?{kind:'spell' as const,rank:castRank(spell,owner.level),dc:itemDC}:undefined);
- const chosen=spell?.compiledEffect&&chosenEffect(spell.compiledEffect,selection?.programChoice);
+ const chosen=spell?.compiledEffect&&!castsBattleForm(spell,selection?.programChoice)?chosenEffect(spell.compiledEffect,selection?.programChoice):undefined;
  const definition=chosen&&{...chosen,...(effectTarget?{counteractTarget:effectTarget}:{})};
  const gustingRequested=request.choices?.gustingAfter!==undefined;
  const gusting=gustingPoint(request.choices?.gustingAfter);

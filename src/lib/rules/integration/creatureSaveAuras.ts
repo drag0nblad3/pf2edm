@@ -6,7 +6,7 @@ import type {SaveAbilityGeometry} from './reviewedSaveAbility';
 import type {ReviewedSaveAbility} from './reviewedSaveAbilityDefinition';
 import {equalJson,isJson} from '../core/predicates';
 import {templateSaveProfile} from '../core/creatureTemplate';
-import {compiledSaveAuras,type SaveAura} from '../imports/compiledSaveActivities';
+import {compiledSaveAuras,type DeathBlast,type SaveAura} from '../imports/compiledSaveActivities';
 import {creatureRevision,publishedRoot,PUBLISHED_PREFIX} from '../imports/creatureRevision';
 import {ofKind} from '../../spellEffects';
 import {projectEnemyTemplate,rollFormula} from '../../pf2eRules';
@@ -47,17 +47,23 @@ type Definition=ReviewedSaveAbility&{aura:{readonly id:string};grips?:true;mark?
 type CreatureAura=Definition&{aura:SaveAura;mark:object};
 const familyId=(family:string)=>'aura:'+family;
 
-/** The auras this creature still has exactly as published, at its own level. */
+type Unsaved<T>=T extends {aura:unknown}?Omit<T,'aura'|'mark'>:never;
+/** A passive's save as this creature still has it, exactly as published and at its own level. */
+export function boundPassiveSave<A extends SaveAura|DeathBlast>(owner:Combatant,aura:A,id:string,g:Pick<Geometry,'encounter'>):Unsaved<Definition>&{aura:A}|undefined{
+ const own=owner.abilities?.filter(a=>a.name===aura.name)??[],projection=projectEnemyTemplate(owner,g.encounter,aura.level);
+ if(own.length!==1||own[0].type!=='passive'||own[0].description!==PUBLISHED_PREFIX+aura.text||!projection)return;
+ const m=aura.mechanics;
+ return {...templateSaveProfile(projection.template,m.dc,m.damage),aura,id,source:{id,kind:'creature' as const,name:aura.name,origin:aura.parentId},revision:creatureRevision,fingerprint:aura.id,creatureId:projection.placed.id,nativeAbility:own[0],review:'complete' as const,
+  frequency:'unlimited' as const,actions:1 as const,traits:[...aura.traits],save:m.save,magical:aura.magical,outcomes:m.outcomes,...(m.immunity?{immunity:m.immunity}:{}),...(m.exposure?{exposure:m.exposure}:{}),
+  target:{kind:'area' as const,shape:'emanation' as const,rangeFt:m.radiusFt,sizeFt:m.radiusFt,includeOrigin:false}};
+}
+/** The auras this creature still has. */
 export function creatureSaveAuras(owner:Combatant,g:Pick<Geometry,'encounter'>):CreatureAura[]{
  const root=publishedRoot(owner),auras=root===undefined?undefined:compiledSaveAuras.get(root);
  if(!auras||owner.defeated)return [];
  return auras.flatMap(aura=>{
-  const own=owner.abilities?.filter(a=>a.name===aura.name)??[],projection=projectEnemyTemplate(owner,g.encounter,aura.level);
-  if(own.length!==1||own[0].type!=='passive'||own[0].description!==PUBLISHED_PREFIX+aura.text||!projection)return [];
-  const m=aura.mechanics,id=m.family?familyId(m.family):'aura:'+aura.id;
-  return [{...templateSaveProfile(projection.template,m.dc,m.damage),aura,mark:{sourceId:'aura-met:'+id,scope:'same-caster' as const},id,source:{id,kind:'creature' as const,name:aura.name,origin:aura.parentId},revision:creatureRevision,fingerprint:aura.id,creatureId:projection.placed.id,nativeAbility:own[0],review:'complete' as const,
-   frequency:'unlimited' as const,actions:1 as const,traits:[...aura.traits],save:m.save,magical:aura.magical,outcomes:m.outcomes,...(m.immunity?{immunity:m.immunity}:{}),
-   target:{kind:'area' as const,shape:'emanation' as const,rangeFt:m.radiusFt,sizeFt:m.radiusFt,includeOrigin:false}}];
+  const id=aura.mechanics.family?familyId(aura.mechanics.family):'aura:'+aura.id,bound=boundPassiveSave(owner,aura,id,g);
+  return bound?[{...bound,mark:{sourceId:'aura-met:'+id,scope:'same-caster' as const}}]:[];
  });
 }
 /** The glossary's exception: "its own kind or other creatures accustomed to the

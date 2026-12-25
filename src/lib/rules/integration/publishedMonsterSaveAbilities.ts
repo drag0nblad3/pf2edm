@@ -98,7 +98,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
      expected.length!==1||a.description!=='Published rule (manual unless separately automated): '+expected[0].text||
      (m.excludeRecipientTrait&&!root.traits.includes(m.excludeRecipientTrait)))return;
  }
- if(a.actions!==m.actions||a.type!=='manual'||a.spell!==undefined||!same([...(a.traits??[])].sort(),[...m.traits].sort()))return;
+ if(a.actions!==m.actions||a.type!=='manual'||a.spell!==undefined||!same([...(a.traits??[])].sort(),m.traits.filter(t=>!m.gains?.includes(t)).sort()))return;
  // JSON numbers widen at import; use the shared four-degree validator before
  // narrowing, rather than accepting an unchecked multiplier or effect table.
  if(validateExplicitSaveOutcomes(m.outcomes,undefined,true))return;
@@ -109,7 +109,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
   if(target.shape!=='burst')target.rangeFt=m.reducedSizeFt;
   target.sizeFt=m.reducedSizeFt;
  }
- return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:dni.archiveRevision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
+ return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:dni.archiveRevision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',...(m.gains?{gains:[...m.gains]}:{}),
   actions:m.actions+extra as 1|2|3,traits:[...m.traits],save:m.save,dc,magical:m.magical,...(extra?{costOf:actionId(row)}:{}),
   target,damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{}),...(m.livingOnly?{livingOnly:true as const}:{}),...(m.groundedOnly?{groundedOnly:true as const}:{}),...(m.sharesSpace?{sharesSpace:true as const}:{}),...(m.toKin?{toKin:true as const}:{}),...(m.drowns?{drowns:true as const}:{}),...(m.escapeDC?{escapeDC:templateDC(template,m.escapeDC)}:{}),...(m.onlyAgainst?{onlyAgainst:structuredClone(m.onlyAgainst)}:{}),...(m.held?{held:m.held}:{}),...(m.leaves?{leaves:{...m.leaves}}:{}),...(m.exposure?{exposure:{...m.exposure}}:{})};
 }

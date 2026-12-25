@@ -96,8 +96,8 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
      const inner=settleInnerFireStrike(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random);
      changes=[...changes,...inner.changes];events=[...events,...inner.events];settled=inner.state;
    }
-   if(plan.critical&&preview.damage>0&&plan.crashStrike?.targetId===plan.targetId){
-     const recoil=settleCriticalRecoil(settled,instance,plan.targetId,plan.crashStrike.weaponId,plan.packets.filter(p=>p.amount>0).map(p=>p.type),plan.turnOwnerId,random);
+   if(preview.damage>0&&plan.crashStrike?.targetId===plan.targetId){
+     const recoil=settleCriticalRecoil(settled,instance,plan.targetId,plan.crashStrike.weaponId,plan.packets.filter(p=>p.amount>0).map(p=>p.type),plan.critical===true,plan.turnOwnerId,random);
      changes=[...changes,...recoil.changes];events=[...events,...recoil.events];settled=recoil.state;
    }
    const contact=instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry?

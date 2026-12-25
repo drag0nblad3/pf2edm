@@ -12,6 +12,7 @@ import {applyCombatDamage} from './combatDamage';
 import {reconcileAquaticBreath} from './aquaticBreath';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 import {containedById,containmentGrant} from '../effects/internalContainment';
+import {compiledEngulfs} from '../imports/compiledCreatureStrikes';
 import dni from '../../../data/compendium/content-dni.json';
 
 /** Bind the exact simple one-packet glossary shape. The Warg and Giant
@@ -28,6 +29,13 @@ export function publishedSwallowWhole(actor:Combatant):ContainmentPolicy|undefin
  const match=/^(Tiny|Small|Medium|Large|Huge|Gargantuan), @Damage\[\((\d+)d(4|6|8|10|12)\+(\d+)\)\[bludgeoning\](?:,(\d+)d(4|6|8|10|12)\[([a-z]+)\])?\], Rupture (\d+)\n\n\n\[Reference: SwallowWhole\]$/.exec(row.text);
  if(!match)return;
  return {source:root.id+'/swallow-whole',maxSize:match[1],rupture:Number(match[8]),damage:{dice:Number(match[2]),die:Number(match[3]),bonus:Number(match[4]),type:'bludgeoning',...(match[7]?{also:{dice:Number(match[5]),die:Number(match[6]),type:match[7]}}:{})}};
+}
+/** The printed numbers of a creature's Engulf. */
+export function publishedEngulf(actor:Combatant):Omit<ContainmentPolicy,'maxSize'>&{save:number}|undefined{
+ const engulf=actor.side==='enemy'?compiledEngulfs.get(actor.monsterSaveRoot?.parentId??''):undefined;
+ if(!engulf||actor.abilities?.filter(a=>a.name===engulf.name&&a.actions===2).length!==1)return;
+ const [dice,die]=engulf.formula.split('d').map(Number);
+ return {source:engulf.sourceId,save:engulf.dc,escape:engulf.escape,rupture:engulf.rupture,damage:{dice,die,bonus:0,type:engulf.type}};
 }
 export function planSwallowWhole(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,paid=false){
  const held=reviewedHeldTarget(state,actorId,targetId,g),actor=state.find(c=>c.id===actorId);
@@ -71,10 +79,10 @@ export function containmentCheckpointIssue(state:readonly Combatant[]):string|un
   const any=victim.conditions?.some(c=>c.internalContainment!==undefined);
   if(!any)continue;
   const grant=containmentGrant(victim),holder=grant&&state.find(c=>c.id===grant.sourceId);
-  const policy=holder&&publishedSwallowWhole(holder);
+  const policy=holder&&[publishedSwallowWhole(holder),publishedEngulf(holder)].find(p=>p?.source===grant.internalContainment!.source);
   const record=grant?.internalContainment;
   if(!grant||!holder||!record||!policy||holders.has(holder.id)||containedById(holder)||
-    record.source!==policy.source||record.rupture!==policy.rupture||JSON.stringify(record.damage)!==JSON.stringify(policy.damage)||
+    record.source!==policy.source||record.rupture!==policy.rupture||grant.spellDC!==policy.escape||JSON.stringify(record.damage)!==JSON.stringify(policy.damage)||
     victim.x!==holder.x||victim.y!==holder.y||victim.zFt!==holder.zFt||
     victim.conditions.filter(c=>c.name==='Slowed'&&c.sourceId===holder.id&&c.value===1&&c.conditionFloor===true&&c.expiresWithCondition?.name==='Grabbed'&&c.expiresWithCondition?.sourceId===holder.id&&c.expiresWithCondition?.applicationId===grant.applicationId).length!==1||
     record.rescueActions>0&&!holder.defeated)return 'Invalid source-owned internal containment';
