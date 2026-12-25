@@ -245,8 +245,7 @@ export type CampusLifeSubsystemAction =
     }
   | {
       readonly type: 'SPEND_QUARTERMASTER_CREDIT';
-      readonly itemName: string;
-      readonly costGp: number;
+      readonly offerId: string;
     }
   | {
       readonly type: 'CRAFT_SPIRIT_MASK';
@@ -586,6 +585,14 @@ export type Book5RedHorizonSubsystemAction =
       readonly useLoreDc?: boolean;
       readonly d20: number;
       readonly modifier: number;
+      /** Party members who help; each rolls their own check against the ritual's DC. */
+      readonly secondaryCasters?: readonly {
+        readonly casterId: string;
+        readonly casterName: string;
+        readonly skill: string;
+        readonly d20: number;
+        readonly modifier: number;
+      }[];
     }
   | {
       readonly type: 'PRESENT_IOBANI_GIFT';

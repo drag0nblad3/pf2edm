@@ -1,0 +1,88 @@
+import type { CampaignState, CombatEncounterData, ConditionInstance, EnemyStatblock } from '../../../types/pf2e';
+import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
+import { computeJularaGarrisonCount, computeSacrificeBossTier, ensureBook3State } from './academia';
+import { computeCombatRuseTier, ensureBook4State } from './book4TempleCity';
+import { SUNBOUGH_BOOK3_ENCOUNTER_MAP } from './encountersBook3';
+import { SILVER_CHIMING_BELL } from './quartermaster';
+import type { SunboughApState } from './types';
+
+const ALEHOUSE = SUNBOUGH_BOOK3_ENCOUNTER_MAP.jularaAlehouseBattle;
+
+/** Each Julara faction, and the flag that rallying it during Session 11 sets. */
+const JULARA_ALLY_FLAGS = {
+  'iron-tail-smiths': 's11_ally_iron_tail_smiths',
+  'third-current-guild': 's11_ally_third_current_guild',
+  'captain-briar-rains': 's11_ally_captain_briar_rains',
+  'imara-hearthstone': 's11_ally_imara_hearthstone',
+} as const;
+
+function withEnemies(
+  encounter: CombatEncounterData,
+  change: (enemy: EnemyStatblock, index: number) => EnemyStatblock | undefined,
+): CombatEncounterData {
+  return { ...encounter, enemies: encounter.enemies.flatMap((enemy, index) => change(enemy, index) ?? []) };
+}
+
+const startsWith = (enemy: EnemyStatblock, conditions: ConditionInstance[]): EnemyStatblock =>
+  ({ ...enemy, startingConditions: [...(enemy.startingConditions ?? []), ...conditions] });
+
+/** The number of Julara factions on the party's side, from campus planning and from play. */
+export function countJularaAllies(state: SunboughApState | null, flags: ReadonlySet<string>): number {
+  const recruited = new Set<string>(state ? ensureBook3State(state).jularaRecruitedFactions : []);
+  return Object.entries(JULARA_ALLY_FLAGS).filter(([id, flag]) => recruited.has(id) || flags.has(flag)).length;
+}
+
+/** Statuses the completed sacrifices lend to Ajban and Keshra. */
+function sacrificeEmpowerment(hoursElapsed: number): ConditionInstance[] {
+  const tier = computeSacrificeBossTier(hoursElapsed);
+  if (!tier.sacrificesCompleted) return [];
+  const bonus = (kind: 'check' | 'dc', selector: 'ac' | 'save' | 'reflex' | 'attack' | 'spell-dc', value: number) =>
+    value ? [{ kind, selector, type: 'status' as const, value }] : [];
+  return [{
+    name: 'Item Effect',
+    note: `${tier.sacrificesCompleted} of 6 sacrifices completed`,
+    checkModifiers: [
+      ...bonus('check', 'save', tier.savesBonus),
+      ...bonus('check', 'reflex', tier.savesBonus),
+      ...bonus('dc', 'ac', tier.acBonus),
+      ...bonus('check', 'attack', tier.attackDcBonus),
+      ...bonus('dc', 'spell-dc', tier.attackDcBonus),
+    ],
+  }];
+}
+
+/** Let what the party did on campus and in earlier chapters change a fight.
+ * Pure: the authored encounter is never edited. */
+export function adjustSunboughEncounter(
+  campaign: CampaignState, state: SunboughApState | null, encounter: CombatEncounterData, flags: ReadonlySet<string>,
+): CombatEncounterData {
+  switch (encounter.id) {
+    case 'sunbough-b1-storage-barn': {
+      const ownsBell = (campaign.vaultItems ?? []).some((item) => item.name === SILVER_CHIMING_BELL && !item.sold);
+      return ownsBell
+        ? { ...encounter, objectives: encounter.objectives?.map((o) => (o.id === 'rattle-gremlins' ? { ...o, dc: (o.dc ?? 16) - 2 } : o)) }
+        : encounter;
+    }
+    case 'sunbough-b3-julara-alehouse': {
+      const garrison = computeJularaGarrisonCount(countJularaAllies(state, flags));
+      const { severity, xpReward } = compileEncounterSpec({
+        ...ALEHOUSE, creatures: ALEHOUSE.creatures.slice(0, garrison), expectedSeverity: undefined,
+      });
+      return { ...withEnemies(encounter, (enemy, index) => (index < garrison ? enemy : undefined)), severity, xpReward };
+    }
+    case 'sunbough-b3-ajban-climax': {
+      const boons = state ? sacrificeEmpowerment(ensureBook3State(state).sacrificeClockHours) : [];
+      return boons.length ? withEnemies(encounter, (enemy) => startsWith(enemy, boons)) : encounter;
+    }
+    case 'sunbough-b4-siege-wave4': {
+      const banked = state ? computeCombatRuseTier(ensureBook4State(state).combatRusePoints).debuffValue : 0;
+      const value = Math.max(banked, flags.has('s12_workana_ruse_set') ? 1 : 0);
+      return value
+        ? withEnemies(encounter, (enemy) => (enemy.id === 'b4-workana-siege'
+          ? startsWith(enemy, [{ name: 'Clumsy', value }, { name: 'Enfeebled', value }]) : enemy))
+        : encounter;
+    }
+    default:
+      return encounter;
+  }
+}

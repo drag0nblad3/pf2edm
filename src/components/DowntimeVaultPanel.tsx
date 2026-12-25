@@ -1,3 +1,4 @@
+import {freeArchetypeRule} from '../lib/rules/core/campaignArchetypePolicy';
 import {bargainHunterTask,bargainPurchaseContext} from '../lib/campaigns/bargainHunter';
 import {incomeAssuranceTotal} from '../lib/campaigns/earnIncome';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
@@ -377,7 +378,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           </div>
         )}
 
-        <DowntimeProjectPanel campaign={campaign} key={selectedDtPc?.id??"none"} pc={selectedDtPc} days={Math.min(dtDays,remainingDays)} treasuryGp={treasuryGp} freeArchetype={campaign.variantRules?.freeArchetype===true} onRecord={onRecordDowntimeProject}/>
+        <DowntimeProjectPanel campaign={campaign} key={selectedDtPc?.id??"none"} pc={selectedDtPc} days={Math.min(dtDays,remainingDays)} treasuryGp={treasuryGp} freeArchetype={freeArchetypeRule(campaign.variantRules)} onRecord={onRecordDowntimeProject}/>
         {downtimeLog.length > 0 && (
           <div className="space-y-1 pt-1">
             <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] font-semibold">

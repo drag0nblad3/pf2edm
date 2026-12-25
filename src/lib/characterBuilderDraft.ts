@@ -1,3 +1,4 @@
+import type { FreeArchetypeRule } from './rules/core/campaignArchetypePolicy';
 import {type VersatileChoices} from './versatileHeritageChoices';
 import {
   AttributeKey,
@@ -98,6 +99,8 @@ export interface CharacterBuilderDraft {
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
+  /** The campaign's Free Archetype entitlement; absent means unrestricted. */
+  freeArchetypeRule?: FreeArchetypeRule;
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
   championBlessingChoice?: 'shield'|'armament'|'swiftness';

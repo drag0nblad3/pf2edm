@@ -1,3 +1,4 @@
+import {freeArchetypeRule} from './lib/rules/core/campaignArchetypePolicy';
 import {settleDowntimeAfflictions} from './lib/campaigns/campaignAfflictions';
 import { dispatchApSubsystemAction } from './lib/campaigns/apFramework/compiler';
 import { getAdventurePathModule } from './lib/campaigns/apFramework/registry';
@@ -13,7 +14,7 @@ import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
 import {DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
 import {planDowntimeProject} from './lib/campaigns/downtimeProjects';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
@@ -82,6 +83,7 @@ export default function App() {
   const [openImportModal, setOpenImportModal] = useState(false);
   const {store,setStore,storageWarning,backupNotice,exportDevice,importDevice}=useCampaignPersistence(()=>setActiveView('lodge'));
   const campaign=store.campaigns.find(c=>c.id===store.activeCampaignId)??store.campaigns[0];
+  const activeFreeArchetypeRule=useMemo(()=>freeArchetypeRule(campaign.variantRules),[campaign.variantRules]);
 
   const updateActiveCampaign = (updater: (prev: CampaignState) => CampaignState) => {
     if(settlementBusy.current)return;
@@ -751,7 +753,7 @@ export default function App() {
               activePartyIds={campaign.activePartyIds}
               campaignTitle={`${campaign.partyName || campaign.campaignTitle}`}
               targetPartyLevel={targetCampaignLevel}
-              freeArchetype={Boolean(campaign.variantRules?.freeArchetype)}
+              freeArchetype={activeFreeArchetypeRule}
               defaultShowImport={openImportModal}
               onCloseDefaultImport={() => setOpenImportModal(false)}
               onAddCharacter={handleAddCharacter}

@@ -1,6 +1,7 @@
 import type {
   CampaignActPlan,
   CampaignState,
+  CampaignVaultItem,
   CharacterSheet,
   CombatEncounterData,
   CombatObjective,
@@ -155,6 +156,8 @@ export interface SubsystemActionResult<TState> {
   readonly worldFlagsAdded?: readonly string[];
   readonly xpAwarded?: number;
   readonly goldDeltaGp?: number;
+  /** Items handed to the party; the dispatcher files them in the campaign vault. */
+  readonly itemsGranted?: readonly Omit<CampaignVaultItem, 'id' | 'originSession'>[];
 }
 
 /**
@@ -249,6 +252,13 @@ export interface AdventurePathModule<
   readonly sessions?: readonly SessionModule[];
   /** Pinned-source encounter catalog compiled through the shared bestiary/combat engine. */
   readonly encounters?: readonly AdventurePathEncounterSpec[];
+  /** Lets the party's earlier choices change a fight before it starts. Must be pure. */
+  readonly adjustEncounter?: (
+    campaign: CampaignState,
+    state: TState | null,
+    encounter: CombatEncounterData,
+    flags: ReadonlySet<string>,
+  ) => CombatEncounterData;
   /** Pinned-source hazard catalog for readiness auditing and native hazard binding. */
   readonly hazards?: readonly AdventurePathHazardSpec[];
   /** Pinned-source loot catalog for treasure parity and DNI verification. */

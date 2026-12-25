@@ -167,11 +167,29 @@ function exactSlotRow(row:ImportedFeat,id:string){
  return row.publishedFeatSourceId===id&&!!row.slot&&
   (!row.sourceLink||row.sourceLink.documentId===id&&row.sourceLink.revision===featLinks.revision);
 }
+/** Breadth, Expert and Master feats change an existing pool the moment they are
+ * chosen. Without this the pool stays a step behind its feats and the next
+ * level-up can no longer recognise it. An opaque pool is left as it was. */
+function applyLaterSpellcastingTier(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet{
+ if(!Object.values(breadth).includes(feat.n)&&!/^(Expert|Master) .+ Spellcasting$/.test(feat.n))return after;
+ let rank=0;
+ const spellcasters=after.spellcasters.map(sc=>{
+  const now=archetypeCasterEntitlement(before,sc),next=archetypeCasterEntitlement(after,sc);
+  if(!now||!next||after.spellcasters.filter(p=>p.archetypeDedicationSourceId===sc.archetypeDedicationSourceId).length!==1)return sc;
+  if(next.rank>now.rank)rank=Math.max(rank,next.rank);
+  return advanceArchetypeSlotCapacity(sc,now,next,[]);
+ });
+ // Spell attack and DC proficiency is one statistic shared by every pool.
+ return {...after,spellcasters:spellcasters.map(sc=>{
+  const bump=sc.proficiencyRank===undefined?0:rank-sc.proficiencyRank;
+  return bump>0?{...sc,proficiencyRank:rank as ProficiencyRank,attackBonus:sc.attackBonus+bump,spellDC:sc.spellDC+bump}:sc;
+ })};
+}
 /** Immediate elective acquisition of a standard spell-slot tier, not an
  * automatic repertoire choice. Reject opaque or duplicated pools rather
  * than rebuild them or infer their provenance from the pool label. */
 export function applyBasicLevelFourSpellcasting(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
- if(!isBasicLevelFourSpellcasting(feat))return after;
+ if(!isBasicLevelFourSpellcasting(feat))return applyLaterSpellcastingTier(before,after,feat);
  const name=Object.keys(basicLevelFourSources).find(n=>feat.n==='Basic '+n+' Spellcasting');
  const dedicationName=name==='Rivethun'?'Rivethun Involutionist':name;
  if(!name||!dedicationName||feat.sourceId!==basicLevelFourSources[name]||feat.l!==4||isDniCompendiumFeat(feat)||

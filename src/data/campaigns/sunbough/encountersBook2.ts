@@ -1,3 +1,4 @@
+import { acceptSurrender, calmFoes } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK2_MAPS } from './maps';
 
@@ -177,6 +178,16 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
       { x: 8, y: 3 },
       { x: 9, y: 3 },
     ],
+    objectives: [
+      calmFoes({
+        id: 'soothe-vipers',
+        title: 'Soothe the Serpents',
+        level: 5,
+        skills: ['nature', 'survival'],
+        description: 'Calm or feed the snakes instead of killing them.',
+        completionText: 'The cobra lowers its hood and both serpents glide away into the shade.',
+      }),
+    ],
     creatures: [
       {
         id: 'b2-lab-cobra',
@@ -225,6 +236,16 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
       { x: 11, y: 10 },
       { x: 10, y: 11 },
       { x: 11, y: 11 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'pen-tigers',
+        title: 'Herd the Tigers Home',
+        level: 4,
+        skills: ['nature', 'athletics'],
+        description: 'Once the tigers tire, coax or wrestle them back into their enclosure.',
+        completionText: 'Panting, the tigers pad back into their pen, and Mada latches the gate behind them.',
+      }),
     ],
     creatures: [
       {
@@ -419,6 +440,16 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
       { x: 8, y: 6 },
       { x: 7, y: 5 },
       { x: 8, y: 5 },
+    ],
+    objectives: [
+      calmFoes({
+        id: 'quiet-cinder-whisker',
+        title: 'Quiet Cinder-Whisker',
+        level: 6,
+        skills: ['diplomacy', 'religion', 'occultism'],
+        description: 'Speak to the grieving spirit instead of fighting her.',
+        completionText: 'The whirling chisels settle one by one. Cinder-Whisker sighs and fades to rest.',
+      }),
     ],
     creatures: [
       {
@@ -628,6 +659,16 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
       { x: 20, y: 10 },
       { x: 20, y: 11 },
     ],
+    objectives: [
+      acceptSurrender({
+        id: 'talk-uba-down',
+        title: 'Talk Uba Down',
+        level: 7,
+        skills: ['diplomacy', 'intimidation'],
+        description: 'With his defenders battered, Uba may accept repayment and a fair hearing.',
+        completionText: 'Uba banks his flames and waves the hellcat to heel. He will hear your offer.',
+      }),
+    ],
     creatures: [
       {
         id: 'b2-furnace-uba',
@@ -684,6 +725,16 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
       { x: 3, y: 5 },
       { x: 2, y: 6 },
       { x: 3, y: 6 },
+    ],
+    objectives: [
+      calmFoes({
+        id: 'calm-drakes',
+        title: 'Calm the Nesting Drakes',
+        level: 6,
+        skills: ['nature', 'diplomacy'],
+        description: 'Show the drakes that you mean no harm to their eggs.',
+        completionText: 'The drakes circle once more and settle on their nest, wings folded over the eggs.',
+      }),
     ],
     creatures: [
       {
@@ -792,6 +843,16 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
       { x: 19, y: 12 },
       { x: 20, y: 12 },
     ],
+    objectives: [
+      calmFoes({
+        id: 'ode-vesper-scale',
+        title: 'Flatter Vesper-Scale',
+        level: 5,
+        skills: ['performance', 'diplomacy'],
+        description: 'A dazzling ode may win over the vain river-drake.',
+        completionText: 'Vesper-Scale preens, delighted, and sweeps her escorts aside to let you cross.',
+      }),
+    ],
     creatures: [
       {
         id: 'b2-vesper-scale',
@@ -847,6 +908,16 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
       { x: 25, y: 9 },
       { x: 24, y: 8 },
       { x: 25, y: 8 },
+    ],
+    objectives: [
+      acceptSurrender({
+        id: 'arrest-marsh-queen',
+        title: 'Serve the Warrant',
+        level: 7,
+        skills: ['intimidation', 'diplomacy'],
+        description: 'Kafira wants a live arrest. Once her crew is broken, demand their surrender.',
+        completionText: 'Lady Frog-Foot drops her blade and holds out her wrists. Kafira has its live arrest.',
+      }),
     ],
     creatures: [
       {
@@ -1070,6 +1141,16 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
       { x: 5, y: 15 },
       { x: 6, y: 14 },
     ],
+    objectives: [
+      calmFoes({
+        id: 'befriend-grodairs',
+        title: 'Greet the Grodairs Properly',
+        level: 6,
+        skills: ['diplomacy', 'performance', 'society'],
+        description: 'Polite etiquette can still turn this quarrel into a friendship.',
+        completionText: 'The grodairs burble with delight and gather up the floating pages for you.',
+      }),
+    ],
     creatures: [
       {
         id: 'b2-grodair-1',
@@ -1125,6 +1206,16 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
       { x: 15, y: 18 },
       { x: 14, y: 17 },
       { x: 14, y: 18 },
+    ],
+    objectives: [
+      calmFoes({
+        id: 'drum-leviathan',
+        title: 'Lure It Off With Drums',
+        level: 9,
+        skills: ['performance', 'nature'],
+        description: 'The predator loves music. A steady rhythm can draw it away from the stairwell.',
+        completionText: 'The great beast sways after the drifting drums and leaves the stairwell clear.',
+      }),
     ],
     creatures: [
       {

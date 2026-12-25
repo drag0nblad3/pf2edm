@@ -48,6 +48,7 @@ import { ensureBook5State } from '../../data/campaigns/sunbough/book5RedHorizon'
 import { ensureBook6State } from '../../data/campaigns/sunbough/book6Ancients';
 import { SunboughBook5HorizonPanel } from './SunboughBook5HorizonPanel';
 import { SunboughBook6AncientsPanel } from './SunboughBook6AncientsPanel';
+import { QUARTERMASTER_OFFERS } from '../../data/campaigns/sunbough/quartermaster';
 import { SUNBOUGH_AP_MODULE } from '../../data/campaigns/sunbough/module';
 import {
   SUNBOUGH_BOOK2_MAPS,
@@ -622,33 +623,27 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {[
-                    { name: 'Scholar’s Writing & Field Kit', cost: 4, note: 'Ink, chalk, specimen vials, and field journal' },
-                    { name: 'Silver Chiming Bell', cost: 2, note: 'Useful for rattling pestilent gremlins in dark rafters' },
-                    { name: 'Minor Antidote & Healing Draught', cost: 7, note: 'Two emergency field remedies for campus tasks' },
-                    { name: 'Ritual Incense & Chalk Bundle', cost: 10, note: 'Reagents for containment and archive rituals' },
-                  ].map((offer) => (
+                  {QUARTERMASTER_OFFERS.map((offer) => (
                     <div
-                      key={offer.name}
+                      key={offer.id}
                       className="rounded-lg bg-[#1B241F] border border-[#314239] p-3.5 flex flex-col justify-between gap-3"
                     >
                       <div className="space-y-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <span className="text-sm font-medium text-[#F4F1E8]">{offer.name}</span>
                           <span className="text-xs font-mono tabular-nums text-[#D49226] shrink-0">
-                            {offer.cost} gp
+                            {offer.costGp} gp
                           </span>
                         </div>
                         <p className="text-xs text-[#A8B5AD]">{offer.note}</p>
                       </div>
                       <button
                         type="button"
-                        disabled={apState.quartermasterCreditGp < offer.cost}
+                        disabled={apState.quartermasterCreditGp < offer.costGp}
                         onClick={() =>
                           runAction('campus-life', {
                             type: 'SPEND_QUARTERMASTER_CREDIT',
-                            itemName: offer.name,
-                            costGp: offer.cost,
+                            offerId: offer.id,
                           })
                         }
                         className="px-3 py-2 min-h-[36px] rounded-md bg-[#233029] hover:bg-[#1E7F5C] disabled:opacity-40 text-xs font-medium text-[#F4F1E8] transition-colors cursor-pointer whitespace-nowrap self-start"
@@ -2542,6 +2537,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
             b5={b5}
             displayFont={SUNBOUGH_AP_MODULE.theme.typography.displayFont}
             selectedPc={selectedPc}
+            party={activeParty}
             onDispatch={(action) => runAction('book5-red-horizon', action)}
           />
         )}

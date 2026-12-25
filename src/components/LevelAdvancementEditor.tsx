@@ -1,3 +1,4 @@
+import {freeArchetypeRule} from '../lib/rules/core/campaignArchetypePolicy';
 import {newApparitionOptions} from '../lib/campaigns/animistAdvancement';
 import {supportMark} from '../lib/optionSupport';
 import {useMemo,useState} from 'react';
@@ -38,7 +39,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
  const [featId,setFeatId]=useState('');
  const [extra,setExtra]=useState('');
  const [choiceComplete,setChoiceComplete]=useState(false);
- const freeArchetype=!!campaign.variantRules?.freeArchetype;
+ const freeArchetype=useMemo(()=>freeArchetypeRule(campaign.variantRules),[campaign.variantRules]);
  const requirements=draft?levelAdvancementRequirements(pc,draft,freeArchetype):undefined;
  const training=useMemo(()=>draft?.intelligenceTraining?trainIntelligenceSkill(pc,draft.intelligenceTraining):undefined,[pc,draft?.intelligenceTraining]);
  const skillRequirements=draft&&training?.ok?levelAdvancementRequirements(training.character,draft,freeArchetype):requirements;

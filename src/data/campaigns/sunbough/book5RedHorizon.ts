@@ -1,5 +1,6 @@
 import type { AdventurePathSubsystem, SubsystemActionResult } from '../../../lib/campaigns/apFramework/types';
 import type { DegreeOfSuccess } from '../../../types/pf2e';
+import { resolvePf2eRitual } from '../../../lib/rules/exploration/rituals';
 import { nextLogSerial, withLogEntry } from './academia';
 import type {
   Book5BoardingTier,
@@ -779,8 +780,21 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
 
     if (action.type === 'RUN_PRISM_RITUAL') {
       const dc = action.useLoreDc ? 30 : 34;
-      const total = action.d20 + action.modifier;
-      const degree = evaluateDegree(action.d20, total, dc);
+      const ritual = resolvePf2eRitual({
+        ritualId: 'prism-divination',
+        ritualName: 'Zuman’s Prism-Divination',
+        primaryCasterId: action.characterName,
+        primaryCasterName: action.characterName,
+        primarySkill: 'arcana',
+        primaryD20: action.d20,
+        primaryModifier: action.modifier,
+        primaryDc: dc,
+        secondaryChecks: action.secondaryCasters?.map((caster) => ({ ...caster, dc })),
+      });
+      const { primaryTotal: total, finalDegree: degree } = ritual;
+      const helpers = ritual.secondaryOutcomes.length
+        ? ` with ${ritual.secondaryOutcomes.map((o) => `${o.casterName} (${o.skill} ${o.total}, ${o.degree})`).join(', ')}`
+        : '';
       const gain = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0;
       const nextRp = Math.min(6, b5.prismRitualPoints + gain);
       const contactedNow = !b5.queenSorshaContacted && nextRp >= 3;
@@ -790,7 +804,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
           : b5.semesterEventsCompleted;
 
       const summary =
-        `Zuman’s Prism-Divination (${action.characterName}): ${total} vs DC ${dc} (${degree}) → ` +
+        `Zuman’s Prism-Divination (${action.characterName}${helpers}): ${total} vs DC ${dc} (${degree}) → ` +
         `Ritual Points ${nextRp}/3` +
         (contactedNow ? ' · Contacted Queen Sorsha of the Rune-Spire (+60 XP)!' : '.');
 

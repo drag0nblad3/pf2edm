@@ -1,3 +1,4 @@
+import { freeArchetypeRestriction } from '../rules/core/campaignArchetypePolicy';
 import {ADVENTURERS_KIT_NAME,consolidateStartingGear} from '../../data/campaigns/adventurersKit';
 import { archiveHeritageSize } from '../../data/characterBuilder/ancestryArchive';
 import { esotericLore, selectedImplement, resolveImplementWeapon } from '../rules/integration/thaumaturge';
@@ -408,7 +409,11 @@ export function parsePathbuilderJson(
   }
   const faSlots = getFreeArchetypeSlotCount(level);
   const faCount = report.freeArchetypeFeats.length;
-  if (options?.freeArchetype === true) {
+  if (options?.freeArchetype) {
+    for (const feat of importedFeats) {
+      const restriction = feat.isFreeArchetype && freeArchetypeRestriction(feat.name, options.freeArchetype);
+      if (restriction) report.warnings.push(`${feat.name}: ${restriction}`);
+    }
     if (faCount === 0 && faSlots > 0) {
       report.warnings.push(
         `This campaign uses Free Archetype, but the export has no free archetype feats. Turn on Free Archetype in Pathbuilder's options and re-export (expected ${faSlots} at level ${level}).`

@@ -224,6 +224,8 @@ export interface CampaignVariantRules {
   freeArchetype?: boolean;
   /** Optional slug allowlist restricting which dedication feats may be chosen in Free Archetype slots (e.g. Druid/Wizard multiclass). */
   freeArchetypeAllowedDedications?: string[];
+  /** The allowed dedications are mandatory, so characters may take them without meeting their attribute minimums. */
+  freeArchetypeWaivesAttributes?: boolean;
   /** Track and spend player ammunition (arrows, bolts, sling bullets) on
    * ranged Strikes. Off or absent: every player ammunition check reports
    * sufficient ammunition and nothing is spent. */

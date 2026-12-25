@@ -1,3 +1,4 @@
+import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
 import { RosterCharacterHeader, useRosterPortraitStudio } from './RosterCharacterHeader';
 import {RosterOverview} from './RosterOverview';
 import { RosterVitalStrip } from './RosterCharacterFacts';
@@ -44,7 +45,7 @@ interface RosterManagerProps {
   campaignTitle?: string;
   targetPartyLevel?: number;
   /** Campaign uses the Free Archetype variant rule. */
-  freeArchetype?: boolean;
+  freeArchetype?: FreeArchetypeRule;
   defaultShowImport?: boolean;
   onCloseDefaultImport?: () => void;
   onAddCharacter: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;

@@ -1,3 +1,4 @@
+import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
 import {inventionChoices} from '../lib/campaigns/inventFormula';
 import {supportMark} from '../lib/optionSupport';
 import {innovationReconfigureChoices} from '../lib/campaigns/inventorReconfigure';
@@ -10,7 +11,7 @@ import {craftingChoices,craftSetupDays,craftBatchLimit,communalCraftingHelpers} 
 import {spellLearningChoices,shorthandDiscountTask,shorthandDiscountAffordable} from '../lib/campaigns/learnSpell';
 import {skillRetrainingChoices,RETRAIN_SKILL_FEAT_DAYS} from '../lib/campaigns/skillRetraining';
 import {formatGpAmount} from '../lib/campaigns/earnIncome';
-interface Props{campaign?:CampaignState;pc?:CharacterSheet;days:number;treasuryGp:number;freeArchetype:boolean;onRecord:(pcId:string,kind:DowntimeProject,days:number,description:string)=>boolean}
+interface Props{campaign?:CampaignState;pc?:CharacterSheet;days:number;treasuryGp:number;freeArchetype: FreeArchetypeRule;onRecord:(pcId:string,kind:DowntimeProject,days:number,description:string)=>boolean}
 export function DowntimeProjectPanel({campaign,pc,days,treasuryGp,freeArchetype,onRecord}:Props){
  const [kind,setKind]=useState<DowntimeProject>('Research'),[choice,setChoice]=useState(''),[oldId,setOldId]=useState(''),[notice,setNotice]=useState(''),[quantity,setQuantity]=useState(1),[discount,setDiscount]=useState(false),[helperIds,setHelperIds]=useState<string[]>([]);
  const inventions=useMemo(()=>pc?inventionChoices(pc):[],[pc]);

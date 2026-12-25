@@ -596,6 +596,8 @@ export interface EnemyAbility {
 export interface EnemyStatblock {
   /** The organization this creature fights for here; its members share the word. */
   guild?: string;
+  /** Conditions this creature already has when the fight begins. */
+  startingConditions?: ConditionInstance[];
   /** This fight is its guild's business, or happens within the guild. */
   guildBusiness?: true;
   /** This placement begins with Stealth initiative and opposed detection, without making the entire encounter an ambush. */

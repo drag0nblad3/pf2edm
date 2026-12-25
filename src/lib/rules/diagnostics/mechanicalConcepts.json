@@ -4910,63 +4910,27 @@
     ]
   },
   {
-    "id": "combat.allegiance-and-flip",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/combat/encounterRulesets.ts",
-      "symbol": "evaluateAllegianceFlips"
-    },
-    "testCandidate": "tests/academy-ap-phase-a.test.ts",
-    "integrationEvidence": [
-      "Verified in tests/academy-ap-phase-a.test.ts for allied combatants and HP-threshold mid-combat allegiance flips"
-    ]
-  },
-  {
-    "id": "combat.arena-bout-ruleset",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/combat/encounterRulesets.ts",
-      "symbol": "validateArenaRosterSelection"
-    },
-    "testCandidate": "tests/academy-ap-phase-a.test.ts",
-    "integrationEvidence": [
-      "Verified in tests/academy-ap-phase-a.test.ts for 2-PC ring cap, 30 ft non-hostile sideline buffs, pilot protection, and nonlethal yield"
-    ]
-  },
-  {
     "id": "combat.encounter-morale-exit",
     "stage": "implemented",
     "implementation": {
-      "path": "src/lib/rules/combat/encounterRulesets.ts",
-      "symbol": "evaluateEncounterMorale"
+      "path": "src/lib/combatObjectives.ts",
+      "symbol": "objectiveAttemptIssue"
     },
     "testCandidate": "tests/academy-ap-phase-a.test.ts",
     "integrationEvidence": [
-      "Verified in tests/academy-ap-phase-a.test.ts for flag/low-HP flee and nonlethal encounter resolutions"
+      "Verified in tests/academy-ap-phase-a.test.ts for calming, surrender and bout objectives that end Sunbough fights through the shared objective engine"
     ]
   },
   {
     "id": "exploration.multi-caster-ritual",
     "stage": "implemented",
     "implementation": {
-      "path": "src/lib/rules/exploration/ritualsAndDiseases.ts",
+      "path": "src/lib/rules/exploration/rituals.ts",
       "symbol": "resolvePf2eRitual"
     },
     "testCandidate": "tests/academy-ap-phase-a.test.ts",
     "integrationEvidence": [
-      "Verified in tests/academy-ap-phase-a.test.ts for secondary caster +2/-4 modifiers and critical failure degree shift"
-    ]
-  },
-  {
-    "id": "affliction.staged-progression",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/exploration/ritualsAndDiseases.ts",
-      "symbol": "advanceAfflictionStage"
-    },
-    "testCandidate": "tests/academy-ap-phase-a.test.ts",
-    "integrationEvidence": [
-      "Verified in tests/academy-ap-phase-a.test.ts for Fortitude save stage deltas and cure at stage 0"
+      "Verified in tests/academy-ap-phase-a.test.ts for secondary caster +2/-4 modifiers and critical failure degree shift, used by the Prism-Divination ritual"
     ]
   },
   {
@@ -4978,7 +4942,7 @@
     },
     "testCandidate": "tests/academy-ap-phase-a.test.ts",
     "integrationEvidence": [
-      "Verified in tests/academy-ap-phase-a.test.ts for Druid/Wizard Free Archetype filtering and branch dedication lock bypass"
+      "Verified in tests/academy-ap-phase-a.test.ts for Druid/Wizard Free Archetype filtering in the builder and at level-up"
     ]
   }
 ]

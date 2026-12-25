@@ -1,3 +1,4 @@
+import {type FreeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
 import {heritageSkillChoice} from '../heritageChoices';
 import {projectClassSkillFloors} from '../classSkillFloors';
 import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey } from '../../types/pf2e';
@@ -87,7 +88,7 @@ function classSkillBase(pc:CharacterSheet,draft:LevelAdvancementDraft){
 
 /** Recompute requirements from the current actor and pinned source on resume.
  * A draft can be incomplete; this view never advances the character. */
-export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false){
+export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype:FreeArchetypeRule=false){
   if(!levelDraftMatchesActor(pc,draft))return undefined;
   const style=pc.className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyleSkill(pc.subclass??''):undefined;
   return {
@@ -142,7 +143,7 @@ export function stageLevelSkillChoices(
  * projection after skill and ability changes. The shared caller must complete
  * all mandatory feature/spell/resource choices and run final reconciliation. */
 export function stageLevelFeatChoices(
-  pc:CharacterSheet,draft:LevelAdvancementDraft,staged:CharacterSheet,freeArchetype=false,
+  pc:CharacterSheet,draft:LevelAdvancementDraft,staged:CharacterSheet,freeArchetype:FreeArchetypeRule=false,
 ){
   if(!levelDraftMatchesActor(pc,draft)||staged.id!==pc.id||staged.className!==pc.className||
     staged.level!==draft.toLevel)return {ok:false as const,reason:'Stale or mismatched advancement projection'};

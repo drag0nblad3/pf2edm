@@ -39,6 +39,7 @@ interface SunboughBook5HorizonPanelProps {
   b5: Book5RedHorizonState;
   displayFont: string;
   selectedPc: CharacterSheet | undefined;
+  party: readonly CharacterSheet[];
   onDispatch: (action: { readonly type: string; readonly [key: string]: unknown }) => void;
 }
 
@@ -56,10 +57,18 @@ function skillMod(pc: CharacterSheet | undefined, skill: string): number {
   return Math.max(20, pc.level + 9);
 }
 
+/** The best skill a secondary caster can lend to a divination. */
+function ritualSkill(pc: CharacterSheet): { skill: string; modifier: number } {
+  return (['arcana', 'nature', 'occultism', 'religion'] as const)
+    .map((skill) => ({ skill, modifier: skillMod(pc, skill) }))
+    .reduce((best, next) => (next.modifier > best.modifier ? next : best));
+}
+
 export const SunboughBook5HorizonPanel: React.FC<SunboughBook5HorizonPanelProps> = ({
   b5,
   displayFont,
   selectedPc,
+  party,
   onDispatch,
 }) => {
   const [actView, setActView] = useState<Book5ActView>('act1');
@@ -68,6 +77,9 @@ export const SunboughBook5HorizonPanel: React.FC<SunboughBook5HorizonPanelProps>
   const [useSpeedBoost, setUseSpeedBoost] = useState<boolean>(false);
   const [useDrivingLore, setUseDrivingLore] = useState<boolean>(true);
   const [showMapGuide, setShowMapGuide] = useState<boolean>(false);
+
+  const [ritualHelperIds, setRitualHelperIds] = useState<readonly string[]>([]);
+  const possibleHelpers = party.filter((pc) => pc.id !== selectedPc?.id);
 
   const pcName = selectedPc?.name ?? 'Lead Lore-Speaker';
   const totalPrepRp = computeTotalPrepRp(b5);
@@ -393,6 +405,9 @@ export const SunboughBook5HorizonPanel: React.FC<SunboughBook5HorizonPanelProps>
                         useLoreDc: false,
                         d20: rollD20(),
                         modifier: skillMod(selectedPc, 'arcana'),
+                        secondaryCasters: possibleHelpers
+                          .filter((pc) => ritualHelperIds.includes(pc.id))
+                          .map((pc) => ({ casterId: pc.id, casterName: pc.name, d20: rollD20(), ...ritualSkill(pc) })),
                       })
                     }
                     className="px-2.5 py-1.5 rounded-md bg-[#141A17] hover:border-[#D96B43] border border-[#314239] text-xs text-[#F4F1E8] cursor-pointer"
@@ -400,6 +415,31 @@ export const SunboughBook5HorizonPanel: React.FC<SunboughBook5HorizonPanelProps>
                     Prism Ritual (DC 34)
                   </button>
                 </div>
+                {possibleHelpers.length > 0 && (
+                  <fieldset className="text-xs text-[#C7D1CB] space-y-1">
+                    <legend className="text-[#A8B5AD]">
+                      Secondary casters roll first: a critical success adds +2, a failure costs –4.
+                    </legend>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">
+                      {possibleHelpers.map((pc) => {
+                        const best = ritualSkill(pc);
+                        return (
+                          <label key={pc.id} className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={ritualHelperIds.includes(pc.id)}
+                              onChange={(e) => {
+                                const { checked } = e.target;
+                                setRitualHelperIds((ids) => (checked ? [...ids, pc.id] : ids.filter((id) => id !== pc.id)));
+                              }}
+                            />
+                            {pc.name} ({best.skill} +{best.modifier})
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                )}
               </div>
             </div>
 

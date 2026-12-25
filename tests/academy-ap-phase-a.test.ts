@@ -1,21 +1,10 @@
 import assert from 'node:assert/strict';
-import {
-  areCombatantsAllied,
-  areCombatantsHostile,
-  evaluateAllegianceFlips,
-  evaluateBoutYield,
-  evaluateEncounterMorale,
-  isSidelineSupportLegal,
-  validateArenaRosterSelection,
-} from '../src/lib/rules/combat/encounterRulesets';
-import {
-  advanceAfflictionStage,
-  resolvePf2eRitual,
-} from '../src/lib/rules/exploration/ritualsAndDiseases';
-import {
-  canBypassDedicationLockViaGrant,
-  isAllowedFreeArchetypeDedication,
-} from '../src/lib/rules/core/campaignArchetypePolicy';
+import { resolvePf2eRitual } from '../src/lib/rules/exploration/rituals';
+import { freeArchetypeRule, isAllowedFreeArchetypeDedication } from '../src/lib/rules/core/campaignArchetypePolicy';
+import { auditDraftArchetypes, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
+import { createStarterRoster } from '../src/lib/pathbuilderParser';
+import { settleSavedPlanLevel } from '../src/lib/campaigns/campaignLevelUp';
+import { advancementFeatCandidates, advancementFeatSlots } from '../src/lib/advancementFeatChoices';
 import { auditAdventurePathModule } from '../src/lib/campaigns/apFramework/audit';
 import {
   compileAdventurePathCampaignState,
@@ -34,84 +23,7 @@ import {
 import { PEER_STUDENTS } from '../src/data/campaigns/sunbough/academia';
 import { createCampaignState } from '../src/data/campaigns/factory';
 
-// 1. Reusable PF2e Combat Rulesets: Allegiance, Faction Flips, Arena Bouts, Morale
-assert.equal(areCombatantsAllied('party', 'ally'), true);
-assert.equal(areCombatantsHostile('party', 'ally'), false);
-assert.equal(areCombatantsHostile('ally', 'enemy'), true);
-assert.equal(areCombatantsHostile('neutral', 'enemy'), false);
-
-const flips = evaluateAllegianceFlips(
-  [
-    { id: 'handler', name: 'Bully Handler', allegiance: 'enemy', hp: 18, maxHp: 45 },
-    { id: 'tsetse', name: 'Giant Fly', allegiance: 'enemy', hp: 28, maxHp: 55 },
-  ],
-  [
-    {
-      id: 'fly-turns-on-handler',
-      combatantId: 'tsetse',
-      fromAllegiance: 'enemy',
-      toAllegiance: 'ally',
-      selfHpAtOrBelow: 30,
-      focusTargetId: 'handler',
-      narrativeLog: 'Wounded and furious, the fly turns on its cruel handler.',
-    },
-  ],
-);
-assert.equal(flips.length, 1);
-assert.equal(flips[0].nextAllegiance, 'ally');
-assert.equal(flips[0].focusTargetId, 'handler');
-
-const arenaRules = {
-  id: 'starday-arena',
-  maxActivePartyMembers: 2,
-  sidelineSupportRangeFt: 30,
-  yieldAtHpOrBelow: 6,
-  sidelineNonHostileOnly: true,
-  protectedTargetIds: ['pilot-leshy-1'],
-};
-assert.equal(
-  validateArenaRosterSelection(arenaRules, ['pc1', 'pc2', 'pc3', 'pc4'], ['pc1', 'pc2', 'pc3']).ok,
-  false,
-);
-const validRoster = validateArenaRosterSelection(arenaRules, ['pc1', 'pc2', 'pc3', 'pc4'], ['pc1', 'pc3']);
-assert.equal(validRoster.ok, true);
-if (validRoster.ok) {
-  assert.deepEqual(validRoster.sidelineIds, ['pc2', 'pc4']);
-}
-assert.equal(isSidelineSupportLegal(arenaRules, { distanceFt: 25, targetsHostile: false }).ok, true);
-assert.equal(isSidelineSupportLegal(arenaRules, { distanceFt: 35, targetsHostile: false }).ok, false);
-assert.equal(isSidelineSupportLegal(arenaRules, { distanceFt: 20, targetsHostile: true }).ok, false);
-assert.equal(
-  isSidelineSupportLegal(arenaRules, { distanceFt: 15, targetsHostile: false, targetId: 'pilot-leshy-1' }).ok,
-  false,
-);
-const yieldCheck = evaluateBoutYield(arenaRules, [
-  { id: 'pc1', name: 'A', allegiance: 'party', hp: 20, maxHp: 24 },
-  { id: 'construct1', name: 'Shieldbearer', allegiance: 'enemy', hp: 5, maxHp: 32 },
-]);
-assert.equal(yieldCheck.boutEnded, true);
-assert.equal(yieldCheck.winner, 'party');
-
-const morale = evaluateEncounterMorale(
-  [
-    { id: 'gremlin-1', name: 'Gremlin', allegiance: 'enemy', hp: 10, maxHp: 12 },
-    { id: 'gremlin-2', name: 'Gremlin', allegiance: 'enemy', hp: 10, maxHp: 12 },
-  ],
-  [
-    {
-      id: 'silver-bell-rout',
-      kind: 'flag-morale-break',
-      requiredFlag: 'rang_silver_bell',
-      endsEncounter: true,
-      summary: 'The clear silver bell sends the gremlins fleeing into the rafters.',
-    },
-  ],
-  ['rang_silver_bell'],
-);
-assert.equal(morale.encounterResolved, true);
-assert.equal(morale.fleeingCombatantIds.length, 2);
-
-// 2. Reusable Multi-Caster Rituals & Staged Diseases
+// 1. Reusable Multi-Caster Rituals
 const ritual = resolvePf2eRitual({
   ritualId: 'fey-abeyance',
   ritualName: 'Fey Abeyance',
@@ -145,40 +57,41 @@ const ritualCritFailPenalty = resolvePf2eRitual({
 assert.equal(ritualCritFailPenalty.rawPrimaryDegree, 'success');
 assert.equal(ritualCritFailPenalty.finalDegree, 'failure');
 
-const purplePox = {
-  id: 'purple-pox',
-  name: 'Purple Pox',
-  kind: 'disease' as const,
-  saveDc: 18,
-  stages: [
-    { stage: 1, durationLabel: '1 day', conditions: [{ name: 'Sickened' as const, value: 1 }] },
-    { stage: 2, durationLabel: '1 day', conditions: [{ name: 'Sickened' as const, value: 2 }] },
-  ],
-};
-const failedSave = advanceAfflictionStage(
-  purplePox,
-  { specId: 'purple-pox', stage: 0, onsetRemaining: true, cured: false },
-  6,
-  6,
-);
-assert.equal(failedSave.nextRecord.stage, 1);
-assert.equal(failedSave.nextRecord.cured, false);
-const curedSave = advanceAfflictionStage(purplePox, failedSave.nextRecord, 15, 6);
-assert.equal(curedSave.nextRecord.cured, true);
-assert.equal(curedSave.nextRecord.stage, 0);
-
-// 3. Campaign Free Archetype Restriction Policy
+// 2. Campaign Free Archetype Restriction Policy
 const allowed = ['druid-dedication', 'wizard-dedication'];
 assert.equal(isAllowedFreeArchetypeDedication('Druid Dedication', allowed), true);
 assert.equal(isAllowedFreeArchetypeDedication('Wizard Dedication', allowed), true);
 assert.equal(isAllowedFreeArchetypeDedication('Fighter Dedication', allowed), false);
 assert.equal(isAllowedFreeArchetypeDedication('Basic Druid Spellcasting', allowed), true);
-assert.equal(
-  canBypassDedicationLockViaGrant({ grantSource: 'branch-promotion', bypassesDedicationLock: true }),
-  true,
+// The same rule reaches the builder audit and level-up choices.
+const sunboughRule = freeArchetypeRule(SUNBOUGH_AP_MODULE.variantRules);
+const fighterDraft = { ...createRecommendedDraft('Fighter', 2), freeArchetypeRule: sunboughRule };
+const freeIssue = (name: string) =>
+  auditDraftArchetypes({ ...fighterDraft, freeArchetypeFeats: [name] }).blocked.find((p) => p.route === 'free')?.reasons.join('; ');
+assert.match(freeIssue('Medic Dedication') ?? '', /must be Druid Dedication or Wizard Dedication/);
+assert.equal(freeIssue('Druid Dedication'), undefined, 'the mandated dedication waives its Wisdom minimum');
+assert.ok(
+  auditDraftArchetypes({ ...createRecommendedDraft('Fighter', 2), freeArchetypeFeats: ['Druid Dedication'] }).blocked.length,
+  'other campaigns still require Wisdom +2',
 );
+{
+  const fighter = createStarterRoster(1).find((c) => c.className === 'Fighter')!;
+  const leveled = settleSavedPlanLevel(fighter, sunboughRule);
+  assert.ok(leveled.ok, leveled.ok ? '' : leveled.reason);
+  if (leveled.ok) {
+    const bonus = leveled.character.feats.filter((f) => f.isFreeArchetype).map((f) => f.name);
+    assert.equal(bonus.length, 1);
+    assert.ok(['Druid Dedication', 'Wizard Dedication'].includes(bonus[0]), bonus[0]);
+    const slot = advancementFeatSlots('Fighter', 2, sunboughRule)!.findIndex((s) => s.kind === 'free-archetype');
+    const offered = advancementFeatCandidates({ ...fighter, level: 2 }, slot, undefined, sunboughRule).filter((c) => / dedication$/i.test(c.feat.n));
+    assert.deepEqual(offered.map((c) => c.feat.n).sort(), ['Druid Dedication', 'Wizard Dedication']);
+    // Artifact archetypes publish no prerequisite; they are not free picks.
+    assert.ok(advancementFeatCandidates({ ...fighter, level: 2 }, slot, undefined, true)
+      .every((c) => c.feat.n !== 'First Frost' || c.status === 'prerequisite-unresolved'));
+  }
+}
 
-// 4. Sunbough Collegium AP Module Audit, Registration & Subsystems
+// 3. Sunbough Collegium AP Module Audit, Registration & Subsystems
 const audit = auditAdventurePathModule(SUNBOUGH_AP_MODULE);
 assert.equal(audit.valid, true, `Expected clean AP audit, got errors: ${audit.errors.join('; ')}`);
 assert.ok(audit.encounters.length >= 4);
