@@ -12,7 +12,7 @@ import {isRecord} from '../rules/core/predicates';
 import {primitiveProgramChoices,primitiveRankTargetMaximum} from '../rules/core/primitiveSpellProgramChoice.mjs';
 import programs from '../../data/compendium/primitive-spell-actions.json';
 import {atCost} from './actionCasts';
-import {isPsiProgram} from './psiForms';
+import {psiFormOf,psiCantripName,isPsiProgram} from './psiForms';
 import {isDniSpell} from './contentDni';
 /** Casting mode is an acquisition/resource concern, not a different save
  * program. Limit this bridge to the ordinary fixed-cost published save
@@ -162,6 +162,13 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'] as const
  * save-table shape. Leave already-reviewed legacy tables intact and refuse
  * unknown leaves rather than quietly advertise a partial legacy cast. */
 export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number,ownedGrantedCantrip=false):SpellEntry{
+ if(psiFormOf(hit.sourceId)==='beacon'){
+  // The Homing Beacon amp is the psi cantrip with one more mark, so its table reads the same.
+  const plain=programs.records.find(r=>r.name===psiCantripName(hit.n)+' (Psi)')??programs.records.find(r=>r.name===psiCantripName(hit.n)&&isPsiProgram(r));
+  if(!plain)return spell;
+  const as={...spell,name:plain.name,publishedSpellSourceId:plain.sourceId},shown=projectPrimitiveSaveSpell(as,{...hit,n:plain.name,sourceId:plain.sourceId},rank,ownedGrantedCantrip);
+  return shown===as?spell:{...shown,name:spell.name,publishedSpellSourceId:spell.publishedSpellSourceId};
+ }
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  const diversion=programs.records.find(r=>'skillDiversion' in r&&r.skillDiversion===true&&r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src);
  if(diversion&&!spell.isInnate&&spell.ruleStatus!=='custom'&&hit.a===String(diversion.cost)&&hit.t.includes('cantrip')&&(diversion.traditions as readonly string[]).includes(spell.tradition))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:diversion.rangeFt};

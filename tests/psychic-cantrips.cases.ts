@@ -9,6 +9,9 @@ import { primitiveSpellRow } from '../src/lib/rules/integration/primitiveSpellPr
 import { compiledEffectSpellRequest } from '../src/lib/rules/integration/compiledSpellRequests';
 import { executeCompiledEffectSpell } from '../src/lib/rules/integration/atomicSpellEffect';
 import { attemptedAction, forbiddenThoughts, lockBefore } from '../src/lib/rules/spellcasting/forbiddenThought';
+import { getTargetVisibilityState } from '../src/lib/combatEngine';
+import { getEffectiveSkill, resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
+import { withAncestralMind } from '../src/lib/rules/spellcasting/psychicCantrips';
 import { buildCastOptions } from '../src/lib/spellcasting';
 
 const psychic = (mind: string, level = 4, over: Partial<Combatant> = {}) => hero('Psychic', level, { subclassName: mind, selectedCantrips: [], selectedRank1Spells: [], selectedRank2Spells: [] }, over);
@@ -284,6 +287,58 @@ const fp = (c: Combatant) => c.focusPointsCurrent ?? 0;
   assert.deepEqual(strikeWith([{ ...seer, focusPointsCurrent: 0 }, ally], ac, 10).offered, []);
   const sung = { ...ally, conditions: [{ name: 'Courageous' as const, value: 1 }] };
   assert.deepEqual(strikeWith([seer, sung], ac + 1, 10).offered, [], 'status bonuses do not add up');
+}
+const withFeat = (c: Combatant, name: string): Combatant => ({ ...c, feats: [...(c.feats ?? []), { id: name, name, category: 'Class', level: 1, summary: '' }] as Combatant['feats'] });
+// Homing Beacon: whoever the amped cantrip hits can hide from no one.
+{
+  for (const [mind, spell, choice] of [['The Distant Grasp', 'Telekinetic Projectile', 'slashing'], ['The Unbound Step', 'Phase Bolt', undefined], ['The Tangible Dream', 'Imaginary Weapon', 'no-push'], ['The Silent Whisper', 'Daze', undefined], ['The Oscillating Wave', 'Frostbite', undefined], ['The Oscillating Wave', 'Ignition', 'ranged']] as const) {
+    const me = withFeat(psychic(mind), 'Homing Beacon'), save = spell === 'Daze' || spell === 'Frostbite', foe = creature({ x: 6 });
+    const hit = cast([me, foe], spell + ' (Homing Beacon)', ['foe'], { choice, d20: save ? 5 : 15 });
+    assert.ok(hit.lost('foe') > 0 && fp(hit.me) === fp(me) - 1, spell);
+    assert.deepEqual(hit.at('foe').conditions.filter((c) => c.name === 'Homing Beacon').map((c) => c.durationRounds), [10], spell);
+    assert.equal(cast([me, foe], spell + ' (Homing Beacon)', ['foe'], { choice, d20: save ? 19 : 2 }).at('foe').conditions.some((c) => c.name === 'Homing Beacon'), false, spell);
+  }
+  const me = psychic('The Unbound Step'), seen = (...names: ('Invisible' | 'Concealed' | 'Homing Beacon')[]) => getTargetVisibilityState(me, creature({ conditions: names.map((name) => name === 'Invisible' ? { name, value: 2, sourceId: 'spells:test', applicationId: 'veil' } : { name }) }), encounter, tileMap, [], []).state;
+  assert.deepEqual([seen('Concealed'), seen('Concealed', 'Homing Beacon'), seen('Invisible', 'Homing Beacon')], ['concealed', 'observed', 'concealed']);
+  assert.equal(buildCastOptions(me).some((o) => /Homing/.test(o.spell.name)), false, 'only with the feat');
+}
+// Mental Balm: the player picks who is soothed, and the cantrip may lift their fear.
+{
+  const me = withFeat(psychic('The Tangible Dream'), 'Mental Balm'), ally = creature({ id: 'ally', side: 'pc', name: 'Ally', x: 7 });
+  const balm = (state: Combatant[], choice: Record<string, string> | undefined, targets = ['ally'], d20 = 12) => {
+    const option = buildCastOptions(state[0]).find((o) => o.balm)!, g = geometry('hero').strike!, spell = option.spell, start = initialCombatantSnapshot(state);
+    const request = compiledEffectSpellRequest('balm', { actorId: 'hero', optionKey: option.key, rank: spell.rank, actionCost: 1 }, targets);
+    return executeCompiledEffectSpell(start, { ...request, choices: { ...request.choices!, ...(choice ? { mentalBalm: choice } : {}) } }, 0, g, rolls(d20), spell);
+  };
+  const eased = balm([me, ally], { recipientId: 'ally' });
+  assert.equal(eased.status, 'completed', JSON.stringify(eased));
+  const after = eased.snapshot.state[1];
+  assert.deepEqual([after.conditions.map((c) => c.name).sort(), fp(eased.snapshot.state[0])], [['Magic Shield', 'Mental Balm'], fp(me) - 1]);
+  const will = (traits: string[]) => resolveRolledEffectSave(after, 'will', 10, 20, traits).rollTotal;
+  assert.deepEqual([will(['emotion', 'mental']) - will(['mental'])], [2]);
+  const scared = { ...ally, conditions: [{ name: 'Frightened' as const, value: 2, sourceId: 'foe', applicationId: 'fear', counteractTarget: { kind: 'spell' as const, rank: 2, dc: 18 } }] };
+  assert.deepEqual(balm([me, scared, creature()], { recipientId: 'ally', counteract: 'Frightened' }).snapshot.state[1].conditions.some((c) => c.name === 'Frightened'), false);
+  assert.deepEqual(balm([me, scared, creature()], { recipientId: 'ally', counteract: 'Frightened' }, ['ally'], 2).snapshot.state[1].conditions.some((c) => c.name === 'Frightened'), true);
+  assert.equal(balm([me, ally], undefined).status, 'rejected', 'the player must pick');
+  assert.equal(balm([me, { ...ally, x: 14 }], { recipientId: 'ally' }, ['hero']).status, 'rejected', 'within 30 feet');
+}
+// Psychic Rapport: a mental spell sharpens the psychic's social checks until their next turn.
+{
+  const me = withFeat(psychic('The Silent Whisper'), 'Psychic Rapport'), daze = cast([me, creature()], 'Daze (Psi)', ['foe']);
+  assert.equal(getEffectiveSkill(daze.me, 'deception') - getEffectiveSkill(me, 'deception'), 1);
+  assert.equal(getEffectiveSkill(daze.me, 'performance'), getEffectiveSkill(me, 'performance'));
+  const theirs = endTurn(daze.state, 'hero');
+  assert.equal(getEffectiveSkill(theirs[0], 'deception') - getEffectiveSkill(me, 'deception'), 1);
+  assert.equal(getEffectiveSkill(endTurn(theirs, 'foe')[0], 'deception'), getEffectiveSkill(me, 'deception'));
+}
+// Ancestral Mind: a heritage's innate cantrip is cast with the psychic's own attribute.
+{
+  const own = { name: 'Psychic (Occult)', tradition: 'occult' as const, castingType: 'spontaneous' as const, ability: 'int' as const, attackBonus: 10, spellDC: 20, slotsMax: {}, slotsUsed: {}, spells: [] };
+  const innate = { ...own, name: 'Seer Elf (Innate)', tradition: 'arcane' as const, castingType: 'innate' as const, ability: 'cha' as const, attackBonus: 7, spellDC: 17 };
+  const feats = [{ id: 'a', publishedFeatSourceId: 'feats:PGi1EtcZMolnNA1M', name: 'Ancestral Mind', category: 'Class' as const, level: 1, summary: '', ruleStatus: 'resolved' as const }];
+  const [, changed] = withAncestralMind({ className: 'Psychic', heritage: 'Seer Elf', feats }, [own, innate]);
+  assert.deepEqual([changed.tradition, changed.ability, changed.spellDC], ['occult', 'int', 20]);
+  assert.equal(withAncestralMind({ className: 'Psychic', heritage: 'Seer Elf', feats: [] }, [own, innate])[1], innate);
 }
 assert.ok(encounter);
 console.log('Psychic psi cantrips and amps in play');

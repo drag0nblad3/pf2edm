@@ -108,6 +108,29 @@ export function psychicCantripRows(sources,hash,requireThat,checkProgram){
   return row;
  });
 }
+const beacon={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:homing-beacon',name:'Homing Beacon',value:null,duration:{value:10,unit:'round'}}};
+/** Homing Beacon's amp: the cantrip as the psychic casts it, and a beacon on whoever it hits or fails its save. */
+const marked=steps=>{
+ const hit=steps.find(s=>s.input.on==='attack-degree');
+ if(hit){for(const d of ['success','criticalSuccess'])hit.input.branches[d].push(structuredClone(beacon));return steps;}
+ // A basic save: its damage and what a critical failure adds become one table of degrees.
+ const {formula,type}=steps.find(s=>s.using==='save-degree').input,worst=steps.find(s=>s.input.when?.degree==='criticalFailure')?.input.then??[];
+ const degree=(multiplier,riders=[])=>[packets([{formula,type}],multiplier),...structuredClone(riders)];
+ return [steps[0],{primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:degree(2,[...worst,beacon]),failure:degree(1,[beacon]),success:degree(.5),criticalSuccess:[]}}}];
+};
+const BEACON_SPELLS=['Telekinetic Projectile (Psi)','Frostbite (Psi)','Ignition (Psi)','Daze (Psi)','Phase Bolt (Psi)','Imaginary Weapon'];
+export function homingBeaconRows(rows,features,requireThat,checkProgram){
+ const text=clean(features.get('Homing Beacon')?.system.description.value??'');
+ requireThat(['Choose one creature hit by the spell','or that fails its save against the spell','For 1 minute, if the target would be','merely Concealed'].every(s=>text.includes(s)),'Uncorroborated Homing Beacon');
+ return BEACON_SPELLS.map(name=>{
+  const base=rows.find(r=>r.name===name),spell=name.replace(' (Psi)','');
+  requireThat(base,'No program for Homing Beacon on '+name);
+  const row={...structuredClone(base),sourceId:base.sourceId.split('#')[0]+'#beacon',name:spell+' (Homing Beacon)',psiText:text.slice(text.indexOf('Choose one creature')).trim(),
+   profiles:ranks(r=>{const p=structuredClone(base.profiles[String(r)]);return p.alternatives?{alternatives:Object.fromEntries(Object.entries(p.alternatives).map(([k,s])=>[k,marked(s)]))}:marked(p);})};
+  for(const [rank,steps] of Object.entries(row.profiles))for(const s of steps.alternatives?Object.values(steps.alternatives):[steps])checkProgram(s,row.sourceId,rank);
+  return row;
+ });
+}
 /** Rows for every form whose ordinary program is `rows`' own. */
 export function psiFormRows(rows,features,requireThat,checkProgram,ordinary){
  return FORMS.map(({spell,form,mind,says,row:change})=>{

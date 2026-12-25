@@ -1,5 +1,6 @@
 import type {Combatant,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import {cannotAct,hasCondition} from '../combat/conditionState';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {effectiveSpellRank} from './spellChecks';
 
 /** Dark Archive Remastered, Psychic class edge 4aeg4. Encounter-local
@@ -20,6 +21,11 @@ const psychic=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCase()===
 const psyche=(a:Combatant)=>a.psychicPsyche??initial();
 export function recordPsychicCast(a:Combatant,energy?:'fire'|'cold'):Combatant{
  return psychic(a)?{...a,psychicPsyche:{...psyche(a),castThisTurn:true,window:false,...(energy?{energy}:{})}}:a;
+}
+/** Psychic Rapport (psychic 1): casting a mental spell leaves the psychic attuned to others' minds until their next turn. */
+export function withPsychicRapport<T extends Combatant>(a:T,traits:readonly string[]|undefined):T{
+ return !acquiredClassFeat(a,'psychic','psychic rapport',1)||!traits?.some(t=>t.trim().toLowerCase()==='mental')?a:
+  {...a,conditions:[...a.conditions.filter(c=>c.name!=='Psychic Rapport'),{name:'Psychic Rapport',sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]};
 }
 export function closePsychicWindow(a:Combatant):Combatant{
  return psychic(a)&&a.psychicPsyche?.window?{...a,psychicPsyche:{...a.psychicPsyche,window:false}}:a;

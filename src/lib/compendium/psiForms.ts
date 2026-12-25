@@ -6,11 +6,11 @@ import {spellAtCost} from './actionCasts';
 /** A psychic casts some common cantrips as psi cantrips, and can amp any of them.
  * Each such form is its own program, "Daze (Psi)" or "Daze (Amp)", kept beside
  * the ordinary cantrip's under the same source id with the form after a #. */
-export type PsiForm='psi'|'amp';
-const SUFFIX=/ \((Psi|Amp)\)$/;
+export type PsiForm='psi'|'amp'|'beacon';
+const SUFFIX=/ \((Psi|Amp|Homing Beacon)\)$/;
 /** The cantrip a form belongs to; any other name is unchanged. */
 export const psiCantripName=(name:string):string=>name.replace(SUFFIX,'');
-export const psiFormOf=(sourceId:string|undefined):PsiForm|undefined=>{const form=sourceId?.split('#')[1];return form==='psi'||form==='amp'?form:undefined;};
+export const psiFormOf=(sourceId:string|undefined):PsiForm|undefined=>{const form=sourceId?.split('#')[1];return form==='psi'||form==='amp'||form==='beacon'?form:undefined;};
 const rows=new Map<string,Program>(programs.records.filter(r=>psiFormOf(r.sourceId)).map(r=>[r.name.toLowerCase(),r]));
 /** Whether a program belongs to a psychic's own cantrip and not to a spell list. */
 export const isPsiProgram=(row:Pick<Program,'sourceId'|'cantrip'|'focus'|'traditions'|'traits'>):boolean=>row.cantrip&&!row.focus&&(!!psiFormOf(row.sourceId)||row.traditions.length===0&&row.traits.includes('psychic'));
@@ -28,7 +28,7 @@ export function psiFormHit(name:string,ordinary:(name:string)=>CompendiumSpell|u
  };
  const first=at(1);
  const fixed=Object.fromEntries(Array.from({length:9},(_,i)=>{const rank=i+2;return [String(rank),Object.fromEntries((at(rank).dm??[]).map((d,j)=>[String(j),d.f]))];}));
- const hit:CompendiumSpell={...first,n:row.name,sourceId:row.sourceId,...(row.rangeText!==undefined?{rng:row.rangeText}:{}),d:`${base.d}\n${psiFormOf(row.sourceId)==='amp'?'Amp (1 Focus Point)':'Psi cantrip'}: ${row.psiText??''}`,...(first.dm?.length?{hi:{fixed}}:{})};
+ const hit:CompendiumSpell={...first,n:row.name,sourceId:row.sourceId,...(row.rangeText!==undefined?{rng:row.rangeText}:{}),d:`${base.d}\n${psiFormOf(row.sourceId)!=='psi'?'Amp (1 Focus Point)':'Psi cantrip'}: ${row.psiText??''}`,...(first.dm?.length?{hi:{fixed}}:{})};
  cache.set(key,hit);
  return hit;
 }

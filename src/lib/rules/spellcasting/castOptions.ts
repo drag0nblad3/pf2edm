@@ -13,7 +13,7 @@ import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import { extraSlotOf,extraSlotSpent } from './extraSlotCasting';
 import {witchHex} from '../integration/witchPatrons';
-import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
+import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpFeats, psiAmpSpell } from './psychicCantrips';
 import {energyShifts} from './energyConservation';
 import {shiftSpellEnergy} from './spellEnergy';
 import { fontChoiceShapeValid,fontSlotSpellAllowed } from '../integration/fontChoice';
@@ -60,6 +60,10 @@ export interface CastOption {
   extraSlotSource?: string;
   isSignature?: boolean;
   psiAmp?: boolean;
+  /** The feat whose amp replaces the cantrip's own. */
+  ampFeat?: string;
+  /** Mental Balm: the cast also soothes a creature the player picks. */
+  balm?: true;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
   scrollItemId?: string;
@@ -179,6 +183,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       if(psi&&isPsychicMainCaster(pc,sc)){
         const fp=Math.max(0,(pc.focusPointsCurrent??0)-(pc.daily?.graveFocusRestricted?1:0)-(pc.daily?.restrictedFocus?1:0));
         out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
+        for(const amp of psiAmpFeats(pc,refreshed,pc.level))out.push({key:`c${ci}-${sp.id}:amp-${amp.key}`,kind:'cantrip',casterIndex:ci,spell:amp.spell,ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true,ampFeat:amp.label,...(amp.balm?{balm:true as const}:{})});
       }
     }
 

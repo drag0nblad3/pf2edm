@@ -13,6 +13,8 @@ import {resolveCombatSkillCheck} from '../combat/statistics';
 import {isBardComposition,clearBardComposition,lingeringCompositionOutcome} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
+import {MENTAL_BALM_CHANGE,applyMentalBalm,mentalBalmChange,mentalBalmChoice,mentalBalmIssue} from './mentalBalm';
+import {planCastResources} from './spellCastResources';
 import {grantedMoveChoice,grantsMove} from './nativePrimitiveGrantedMove';
 import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitiveEmanationTargets,supportsNativeSpellAttackWard} from './primitiveSpellBinding';
 import {compiledAllyTargets,withDirectedChannel} from './primitiveSpellRecipients';
@@ -170,6 +172,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }
   if(request.choices?.castigation!==undefined&&(request.choices.castigation!==true||!castigation||!primitive))return 'Divine Castigation unavailable';
   if(request.choices?.bonusType!==undefined&&!mixed.includes(String(request.choices.bonusType)))return 'Invalid damage type for the bonus';
+  {const option=owner&&planCastResources(owner,selection),issue=mentalBalmIssue(state,request.actorId,!!option&&option.ok&&option.option.balm===true,request.choices?.mentalBalm,g);if(issue)return issue;}
   if(request.choices?.grantedMove!==undefined&&(!grantsMove(profile?.steps)||!grantedMoveChoice(request.choices.grantedMove)))return 'Invalid square for the target to move to';
   if(mixed.length&&!bonusType&&owner&&profile&&spellStatusBonus(state,owner,spell,plan,profile.rank,profile.row.traits,g.tileMap)>0)return 'Choose the damage type that gets the bonus';
   {const issue=devotionFeatIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.devotionFeat,selection.actionCost)??(devotion&&!planCombatActionDebit(state,request.actorId,selection.actionCost+1)?'Not enough actions for the 2-action devotion cast':undefined);if(issue)return issue;}
@@ -268,6 +271,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    return {outcome:'eligible',events};
  }});
  // How long the composition will last is decided before anyone hears it.
+ const balm=mentalBalmChoice(request.choices?.mentalBalm);
+ const balmCheck=(random:RandomSource):RuleEvent=>event('mental-balm',{kind:'mental-balm',natural:dieRollerFromRandom(random)(20)},balm!.recipientId);
  const lingeringCheck=(state:readonly Combatant[],random:RandomSource):RuleEvent=>{
   const caster=state.find(a=>a.id===request.actorId)!,natural=dieRollerFromRandom(random)(20),skill=shape==='extend-boost'?skillForTradition[caster.spellcasters?.find(sc=>(sc.castingSource??'class')==='class'&&sc.castingType!=='innate'&&!sc.archetypeDedicationSourceId)?.tradition??'innate']:'performance';
   if(!skill)throw Error('No skill for this eidolon\'s tradition');
@@ -299,7 +304,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
         return {status:ward.proceeds?'continue':'disrupted',changes,events:[...castingEvents,wardEvent],trace:[]};
       }
     }
-    return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&(primitive||definition)&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.success&&isLengthening(shape)?[...castingEvents,lingeringCheck(state,random)]:castingEvents,trace:[]};
+    return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&(primitive||definition)&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.success&&isLengthening(shape)?[...castingEvents,lingeringCheck(state,random)]:interruption.success&&balm?.counteract?[...castingEvents,balmCheck(random)]:castingEvents,trace:[]};
  };
  const counterstat=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
  const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;
@@ -381,6 +386,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     return state.map(c=>c.id===request.actorId?grantCombatTemporaryHp(c,Number(change.data.amount),'Vampiric Spell',true):c);
    }
    // Reactive Strike changes from the casting window settle through the shared combat mutation.
+   if(change.type===MENTAL_BALM_CHANGE){
+    if(change.entityId!==request.actorId||change.id!==request.id+':mental-balm')throw Error('Unbound Mental Balm');
+    return applyMentalBalm(state,change);
+   }
    if(change.type===VITALITY_RIDER){
     if(!primitive||change.entityId!==request.actorId||!change.id.startsWith(request.id+':'))throw Error('Unbound vitality rider');
     return applyVitalityRider(state,change,g.nowSeconds);
@@ -402,7 +411,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const settleLifecycle:ResolverPorts<Combatant[]>['settleLifecycle']=(state,input,history,context)=>{
   const riders=context.status==='completed'&&primitive&&spell?planVitalityRiders(context.snapshot.state,request.actorId,spell.publishedSpellSourceId,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,request.choices?.communalHealingId,request.id,actualSource):[];
   const shapeRiders=shape&&context.status==='completed'&&(primitive||shape==='lingering')&&spell?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,g,history.changes):[];
-  const inner={changes:[...riders,...shapeRiders],events:[],trace:[]};
+  const soothing=balm&&context.status==='completed'&&spell&&counterstat?[mentalBalmChange(request.id,request.actorId,balm,castRank(spell,owner!.level),counterstat.attackBonus,history.events)]:[];
+  const inner={changes:[...riders,...shapeRiders,...soothing],events:[],trace:[]};
   if(!bloodMagic||context.status!=='completed')return inner;
   const targetId=request.targetIds[0];
   const check=[...history.events].reverse().find(e=>e.targetIds.includes(targetId)&&(e.type==='check.degree'||e.type==='check.after'&&e.data.kind==='attack'));

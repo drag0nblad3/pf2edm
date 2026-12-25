@@ -1,3 +1,4 @@
+import {withAncestralMind} from '../spellcasting/psychicCantrips';
 import {thrallSanctification} from '../integration/thrallLifecycle';
 import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
 import {applyAfterYou} from '../integration/swashbucklerReactions';
@@ -379,7 +380,7 @@ export function initializeEncounterWithExploration(
       ...encounterImplementFacts(pc,thaumaturgeImplement),
       thaumaturgeImplementWeaponId,
       shield: availableEncounterShield(pc)?{...pc.shield!}:undefined,
-      spellcasters: pc.spellcasters.map((sc) => ({
+      spellcasters: withAncestralMind(pc,pc.spellcasters).map((sc) => ({
         ...sc,
         slotsUsed: { ...sc.slotsUsed },
         spells: [...sc.spells],

@@ -30,10 +30,10 @@ const amps:Record<string,string>={
  'distortion lens':'Resolve the stationary lens and allied/enemy movement effects.'
 };
 /** One form of an owned cantrip, when its program runs. */
-function psiFormSpell(spell:SpellEntry,form:'Psi'|'Amp',rank:number):SpellEntry|undefined{
+function psiFormSpell(spell:SpellEntry,form:'Psi'|'Amp'|'Homing Beacon',rank:number):SpellEntry|undefined{
  const hit=lookupCompendiumSpell(`${spell.name} (${form})`);
  if(!hit?.sourceId||hit.n!==`${spell.name} (${form})`)return;
- const {id,tradition}=spell,base=spellFromCompendium(hit,{id:form==='Amp'?id+'-amp':id,name:hit.n,rank:0,tradition,isFocus:false,isCantrip:true,isInnate:false},rank);
+ const {id,tradition}=spell,base=spellFromCompendium(hit,{id:form==='Psi'?id:id+(form==='Amp'?'-amp':'-beacon'),name:hit.n,rank:0,tradition,isFocus:false,isCantrip:true,isInnate:false},rank);
  return projectOwnedPsiCantrip({...base,publishedSpellSourceId:hit.sourceId},hit,rank);
 }
 const psiRank=(level:number)=>Math.max(1,Math.ceil(level/2));
@@ -49,6 +49,14 @@ export function psiBaseSpell(spell:SpellEntry,level=1):SpellEntry{
  if(norm(spell.name)==='warp step')return compactWarp(spell);
  return {...spell,manualOnly:true};
 }
+export interface PsiAmpFeat {key:string;label:string;spell:SpellEntry;balm?:true}
+/** The amps a feat offers in place of the cantrip's own. */
+export function psiAmpFeats(owner:Owner,spell:SpellEntry,level:number):PsiAmpFeat[]{
+ const owns=(name:string)=>!!owner.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()===name&&f.level<=level)&&level>=4;
+ const beacon=owns('homing beacon')?psiFormSpell(spell,'Homing Beacon',psiRank(level)):undefined,base=owns('mental balm')?psiBaseSpell(spell,level):undefined;
+ return [...(beacon?[{key:'beacon',label:'Homing Beacon',spell:beacon}]:[]),
+  ...(base&&!base.manualOnly&&(base.targetType==='self'||base.targetType==='singleAlly')?[{key:'balm',label:'Mental Balm',spell:base,balm:true as const}]:[])];
+}
 export function psiAmpSpell(spell:SpellEntry,level=1):SpellEntry{
  const name=norm(spell.name),rank=psiRank(level);
  const native=psiFormSpell(spell,'Amp',rank);
@@ -61,4 +69,13 @@ export function psiAmpSpell(spell:SpellEntry,level=1):SpellEntry{
  }
  return {...spell,id:spell.id+'-amp',name:spell.name+' (Amp)',actions:name==='guidance'?'reaction':spell.actions,castVariants:undefined,rankProfiles:undefined,manualOnly:true,
  description:'Spend 1 Focus Point. '+(amps[name]??'Apply the published amp.')+' Base spell: '+spell.description};
+}
+/** Ancestral Mind (psychic 1): innate spells from an ancestry feat or heritage are cast as occult,
+ * with the psychic's own attribute when that is better than Charisma. */
+export function withAncestralMind(owner:Owner&{heritage?:string},casters:SpellcasterProfile[]):SpellcasterProfile[]{
+ const own=casters.find(sc=>isPsychicMainCaster(owner,sc));
+ if(!own||!owner.feats?.some(f=>f.category==='Class'&&f.publishedFeatSourceId==='feats:PGi1EtcZMolnNA1M'))return casters;
+ const sources=new Set([owner.heritage,...owner.feats.filter(f=>f.category==='Ancestry').map(f=>f.name)].map(n=>norm(n??'')+' (innate)'));
+ return casters.map(sc=>sc.castingType!=='innate'||!sources.has(norm(sc.name))?sc:
+  {...sc,tradition:'occult' as const,...(own.attackBonus>sc.attackBonus?{ability:own.ability,attackBonus:own.attackBonus,spellDC:own.spellDC}:{})});
 }

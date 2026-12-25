@@ -5,7 +5,7 @@ import {floodStanceRemaining} from '../../earlyClassFeatures';
 import {applySubmergedAirLoss} from './aquaticBreath';
 import {bespellAfterCast} from './bespellStrikes';
 import {isBardComposition} from './bardComposition';
-import {recordPsychicCast} from './psychicPsyche';
+import {recordPsychicCast,withPsychicRapport} from './psychicPsyche';
 import type {CastKind} from '../../spellcasting';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {planCastExecution,type CastExecutionSelection} from './spellCastResources';
@@ -56,7 +56,7 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
    if(c.id!==actor.id)return c;
    // Every native cast is the caster's most recent action until the next paid action (Bespell Strikes, blood magic programs).
    const recent={kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:plan.option.casterIndex,cantrip:!!spell.isCantrip,spellName:spell.name,grantedSelfBloodMagic:false,...(composition?{composition:true as const}:{}),...(plan.option.kind==='prepared'||plan.option.kind==='spontaneous'?{fromSlot:true as const}:{}),...dealt(spell)};
-   const cast=recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{}),mostRecentAction:recent},spell.energyShift);
+   const cast=withPsychicRapport(recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{}),mostRecentAction:recent},spell.energyShift),spell.traits);
    // Subtle spells explicitly require no speech. Ordinary verbal casting
    // ends Flood Stance even on dry ground, and spends submerged air.
    return floodStanceRemaining(cast)>0&&!spell.traits?.some(t=>t.trim().toLowerCase()==='subtle')
