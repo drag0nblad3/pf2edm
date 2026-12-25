@@ -2,9 +2,12 @@ import {createRoot} from 'react-dom/client';
 import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import {initializeCampaignStorage} from './lib/campaigns/indexedSaveStorage';
+import {registerBuiltInAdventurePaths} from './data/campaigns/registerBuiltInAdventurePaths';
 import {DmModeProvider} from './lib/dmMode';
 import {installOptionSupport} from './lib/optionSupport';
 import './index.css';
+
+registerBuiltInAdventurePaths();
 
 if (import.meta.env.PROD) {
   registerSW({immediate: true});

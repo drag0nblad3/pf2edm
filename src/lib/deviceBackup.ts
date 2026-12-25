@@ -6,6 +6,7 @@ import type {SavedSessionProgress} from './campaigns/sessionProgress';
 import { decodeEncounterCheckpoint } from './rules/integration/encounterCheckpoint';
 import type { CampaignState } from '../types/pf2e';
 import { type CampaignSlotStore, SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX as PROGRESS_PREFIX, LEGACY_SESSION_CAMPAIGN_ID, campaignProgressPrefix, sessionProgressKey, legacySessionProgressKey, combatProgressKey, matchingStorageKeys } from './campaigns/storageKeys';
+import { isValidBackupApModuleState } from './campaigns/apFramework/registry';
 export { type CampaignSlotStore, SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX as PROGRESS_PREFIX } from './campaigns/storageKeys';
 const RULE_CACHE_KEY = 'wayfinder_resolved_rules_cache_v1';
 const format = 'wayfinder-device-backup-v1';
@@ -15,6 +16,7 @@ function fail(message: string): never { throw new Error(message); }
 export function validateBackupCampaign(c: unknown): CampaignState {
   if (!record(c) || !validId(c.id) || typeof c.campaignTitle !== 'string' || !Array.isArray(c.roster) || !Array.isArray(c.sessions)) fail('Invalid campaign identity or roster.');
   if (c.campaignDefinitionId !== undefined && !validId(c.campaignDefinitionId)) fail('Invalid campaign definition identity.');
+  if (!isValidBackupApModuleState(typeof c.campaignDefinitionId === 'string' ? c.campaignDefinitionId : undefined, c.apModuleState)) fail('Invalid Adventure Path custom module state.');
   for (const field of ['activePartyIds','worldFlags','foreshadowingLedger','knownNpcs','completedSessions']) if (!Array.isArray(c[field])) fail('Missing campaign '+field);
   if (!record(c.factionReputation)) fail('Missing faction reputation');
   if(c.merchantPurchaseIds!==undefined&&!validMerchantPurchaseIds(c.merchantPurchaseIds))fail('Invalid merchant purchase receipts');

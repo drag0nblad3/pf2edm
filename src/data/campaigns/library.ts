@@ -1,5 +1,5 @@
 import type { CampaignState } from '../../types/pf2e';
-import { AUTHORED_CAMPAIGN_DEFINITIONS, campaignDefinition, CUSTOM_CAMPAIGN_ID, type CampaignDefinition } from './definitions';
+import { campaignDefinition, CUSTOM_CAMPAIGN_ID, listAuthoredCampaignDefinitions, type CampaignDefinition } from './definitions';
 
 export interface CampaignLibraryGroup {
   key: string;
@@ -12,7 +12,7 @@ export interface CampaignLibraryGroup {
  * Save slots stay flat in the persisted store; this index groups them by story.
  * Unknown/imported packs never become authored story choices automatically.
  */
-export function groupCampaignSaves(saves: readonly CampaignState[], authored: readonly CampaignDefinition[] = AUTHORED_CAMPAIGN_DEFINITIONS): CampaignLibraryGroup[] {
+export function groupCampaignSaves(saves: readonly CampaignState[], authored: readonly CampaignDefinition[] = listAuthoredCampaignDefinitions()): CampaignLibraryGroup[] {
   const groups = new Map<string, CampaignLibraryGroup>();
   for (const definition of authored) {
     groups.set(definition.id, { key: definition.id, definitionId: definition.id, title: definition.title, authored: true, saves: [] });

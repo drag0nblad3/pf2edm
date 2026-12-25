@@ -1,4 +1,6 @@
 import {settleDowntimeAfflictions} from './lib/campaigns/campaignAfflictions';
+import { dispatchApSubsystemAction } from './lib/campaigns/apFramework/compiler';
+import { getAdventurePathModule } from './lib/campaigns/apFramework/registry';
 import { linkAmmunitionStock } from './lib/ammunitionStock';
 import {SeededRandom} from './lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from './lib/rules/resolution/checks';
@@ -168,7 +170,10 @@ export default function App() {
       lastPlayedAt: new Date().toISOString(),
       roster: nextRoster.map(applyClassSpellRules),
       activePartyIds: nextActiveIds,
-      variantRules: { freeArchetype: Boolean(options.freeArchetype) },
+      variantRules: {
+        ...(base.variantRules ?? {}),
+        freeArchetype: base.variantRules?.freeArchetype || Boolean(options.freeArchetype),
+      },
     };
 
     setStore((prev) => ({
@@ -404,7 +409,10 @@ export default function App() {
 
   const handleStartSession = (sessionId: string) => {
     if(settlementBusy.current)return;
-    const targetSession = campaign.sessions.find((s) => s.id === sessionId);
+    const apModule = getAdventurePathModule(campaign.campaignDefinitionId);
+    const targetSession =
+      campaign.sessions.find((s) => s.id === sessionId) ??
+      apModule?.sessions?.find((s) => s.id === sessionId);
     if(!targetSession)return;
     if(campaign.activeSessionId===sessionId){setActiveView('session');return;}
     if(campaign.activeSessionId){window.alert('Resume the active expedition first.');return;}
@@ -418,12 +426,18 @@ export default function App() {
       if(issue){window.alert(issue);return;}
       const result = prepareSessionAndPartyTokens(syncedParty, targetSession);
       const updatedById = new Map(result.updatedParty.map((pc) => [pc.id, pc]));
-      updateActiveCampaign((prev) => ({
-        ...prev,
-        roster: prev.roster.map((c) => updatedById.get(c.id) ?? c),
-        sessions: prev.sessions.map((s) => (s.id === sessionId ? result.preparedSession : s)),
-        activeSessionId: sessionId,
-      }));
+      updateActiveCampaign((prev) => {
+        const exists = prev.sessions.some((s) => s.id === sessionId);
+        const nextSessions = exists
+          ? prev.sessions.map((s) => (s.id === sessionId ? result.preparedSession : s))
+          : [...prev.sessions, result.preparedSession];
+        return {
+          ...prev,
+          roster: prev.roster.map((c) => updatedById.get(c.id) ?? c),
+          sessions: nextSessions,
+          activeSessionId: sessionId,
+        };
+      });
     }
     setActiveView('session');
   };
@@ -651,6 +665,28 @@ export default function App() {
     return result;
   };
 
+  const handleDispatchApAction = (
+    subsystemId: string,
+    action: { readonly type: string; readonly [key: string]: unknown },
+  ): { readonly ok: boolean; readonly message: string } => {
+    const mod = getAdventurePathModule(campaign.campaignDefinitionId);
+    if (!mod) {
+      return { ok: false, message: 'No registered Adventure Path module for this campaign.' };
+    }
+    const dispatched = dispatchApSubsystemAction(mod, campaign, subsystemId, action);
+    if (!dispatched.ok) {
+      return { ok: false, message: dispatched.reason ?? 'Action rejected.' };
+    }
+    updateActiveCampaign((prev) => {
+      const next = dispatchApSubsystemAction(mod, prev, subsystemId, action);
+      return next.ok ? next.campaign : prev;
+    });
+    return {
+      ok: true,
+      message: dispatched.result?.logEntry ?? 'Updated Adventure Path state.',
+    };
+  };
+
   return (
     <InspectProvider>
       <div className="min-h-screen bg-[#11141B] text-[#F3F4F6] font-sans">
@@ -704,6 +740,7 @@ export default function App() {
               onLearnFormula={handleLearnFormula}
               onRestoreCampaignBackup={handleRestoreCampaignBackup}
               onSyncBlueprintsToLevel={handleSyncPartyBlueprintsToLevel}
+              onDispatchApAction={handleDispatchApAction}
             />
           )}
 

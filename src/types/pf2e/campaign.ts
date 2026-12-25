@@ -215,11 +215,15 @@ export interface CampaignState {
   lastPlayedAt?: string;
   /** Optional PF2e variant rules chosen when the campaign was started. */
   variantRules?: CampaignVariantRules;
+  /** Optional JSON-serializable state slice owned by a registered Adventure Path module's custom subsystems. */
+  apModuleState?: Record<string, unknown>;
 }
 
 export interface CampaignVariantRules {
   /** Free Archetype (GM Core): an extra archetype feat at every even level, starting at 2nd. */
   freeArchetype?: boolean;
+  /** Optional slug allowlist restricting which dedication feats may be chosen in Free Archetype slots (e.g. Druid/Wizard multiclass). */
+  freeArchetypeAllowedDedications?: string[];
   /** Track and spend player ammunition (arrows, bolts, sling bullets) on
    * ranged Strikes. Off or absent: every player ammunition check reports
    * sufficient ammunition and nothing is spent. */

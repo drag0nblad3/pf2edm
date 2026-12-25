@@ -1,4 +1,4 @@
-import { AUTHORED_CAMPAIGN_DEFINITIONS } from '../data/campaigns/definitions';
+import { listAuthoredCampaignDefinitions } from '../data/campaigns/definitions';
 import {
   ArrowRight,
   Check,
@@ -54,7 +54,7 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
             <label className="block space-y-1 text-xs">
               <span className="text-[#B4BAC6] font-medium">Campaign</span>
               <select value={newDefinitionId} onChange={e => setNewDefinitionId(e.target.value)} className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-sm text-[#F3F4F6]">
-                {AUTHORED_CAMPAIGN_DEFINITIONS.map(def => <option key={def.id} value={def.id}>{def.title}</option>)}
+                {listAuthoredCampaignDefinitions().map(def => <option key={def.id} value={def.id}>{def.title}</option>)}
               </select>
             </label>
             <label className="block space-y-1 text-xs">

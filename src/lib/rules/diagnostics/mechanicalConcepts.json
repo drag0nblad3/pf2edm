@@ -4908,5 +4908,77 @@
     "integrationEvidence": [
       "The next attack roll is the lower of two, on every attack route, and a failure hurts whoever rolled it"
     ]
+  },
+  {
+    "id": "combat.allegiance-and-flip",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/encounterRulesets.ts",
+      "symbol": "evaluateAllegianceFlips"
+    },
+    "testCandidate": "tests/academy-ap-phase-a.test.ts",
+    "integrationEvidence": [
+      "Verified in tests/academy-ap-phase-a.test.ts for allied combatants and HP-threshold mid-combat allegiance flips"
+    ]
+  },
+  {
+    "id": "combat.arena-bout-ruleset",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/encounterRulesets.ts",
+      "symbol": "validateArenaRosterSelection"
+    },
+    "testCandidate": "tests/academy-ap-phase-a.test.ts",
+    "integrationEvidence": [
+      "Verified in tests/academy-ap-phase-a.test.ts for 2-PC ring cap, 30 ft non-hostile sideline buffs, pilot protection, and nonlethal yield"
+    ]
+  },
+  {
+    "id": "combat.encounter-morale-exit",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/encounterRulesets.ts",
+      "symbol": "evaluateEncounterMorale"
+    },
+    "testCandidate": "tests/academy-ap-phase-a.test.ts",
+    "integrationEvidence": [
+      "Verified in tests/academy-ap-phase-a.test.ts for flag/low-HP flee and nonlethal encounter resolutions"
+    ]
+  },
+  {
+    "id": "exploration.multi-caster-ritual",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/exploration/ritualsAndDiseases.ts",
+      "symbol": "resolvePf2eRitual"
+    },
+    "testCandidate": "tests/academy-ap-phase-a.test.ts",
+    "integrationEvidence": [
+      "Verified in tests/academy-ap-phase-a.test.ts for secondary caster +2/-4 modifiers and critical failure degree shift"
+    ]
+  },
+  {
+    "id": "affliction.staged-progression",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/exploration/ritualsAndDiseases.ts",
+      "symbol": "advanceAfflictionStage"
+    },
+    "testCandidate": "tests/academy-ap-phase-a.test.ts",
+    "integrationEvidence": [
+      "Verified in tests/academy-ap-phase-a.test.ts for Fortitude save stage deltas and cure at stage 0"
+    ]
+  },
+  {
+    "id": "character.campaign-archetype-policy",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/campaignArchetypePolicy.ts",
+      "symbol": "isAllowedFreeArchetypeDedication"
+    },
+    "testCandidate": "tests/academy-ap-phase-a.test.ts",
+    "integrationEvidence": [
+      "Verified in tests/academy-ap-phase-a.test.ts for Druid/Wizard Free Archetype filtering and branch dedication lock bypass"
+    ]
   }
 ]

@@ -1,6 +1,11 @@
 import type { CampaignActPlan, CampaignState, WorldFlagMetadata } from '../../types/pf2e';
 import { STARSTONE_ECHOES_ROADMAP } from './starstone/roadmap';
 import { WORLD_FLAG_CATALOG } from './starstone/worldFlags';
+import {
+  getAdventurePathModule,
+  listRegisteredApCampaignDefinitions,
+  toCampaignDefinition,
+} from '../../lib/campaigns/apFramework/registry';
 
 export const STARSTONE_CAMPAIGN_ID = 'starstone-echoes';
 export const CUSTOM_CAMPAIGN_ID = 'custom';
@@ -23,10 +28,18 @@ const custom: CampaignDefinition = {
 // Only authored story packs appear as new-playthrough choices. Custom is a legacy/import fallback.
 export const AUTHORED_CAMPAIGN_DEFINITIONS: readonly CampaignDefinition[] = [starstone];
 export const CAMPAIGN_DEFINITIONS: readonly CampaignDefinition[] = [...AUTHORED_CAMPAIGN_DEFINITIONS, custom];
+/** Authored stories including any dynamically registered Adventure Path modules. */
+export function listAuthoredCampaignDefinitions(): readonly CampaignDefinition[] {
+  return [...AUTHORED_CAMPAIGN_DEFINITIONS, ...listRegisteredApCampaignDefinitions()];
+}
 /** Missing IDs belong to pre-registry saves. Unknown explicit IDs never fall back to Starstone. */
 export function campaignDefinition(id?: string): CampaignDefinition {
   if (id === undefined) return starstone;
-  return CAMPAIGN_DEFINITIONS.find(d => d.id === id) ?? { ...custom, id };
+  const builtin = CAMPAIGN_DEFINITIONS.find(d => d.id === id);
+  if (builtin) return builtin;
+  const ap = getAdventurePathModule(id);
+  if (ap) return toCampaignDefinition(ap);
+  return { ...custom, id };
 }
 export function campaignRoadmap(campaign: Pick<CampaignState, 'campaignDefinitionId' | 'campaignArc'>): CampaignActPlan[] {
   return campaign.campaignArc ?? campaignDefinition(campaign.campaignDefinitionId).roadmap;
