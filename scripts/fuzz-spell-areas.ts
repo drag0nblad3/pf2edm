@@ -49,7 +49,7 @@ function result(doc:SourceDoc,rank:number,level:number):PublishedRank{
   return {damage:parts.length?[[(count+more)+'d'+sides,parts[0].type]]:[],degrees:[whole,whole,whole,whole]} as unknown as PublishedRank;
  }
  if(jinxAt(doc,rank)){
-  const none={half:0,conditions:{},persistent:[],pushed:0},jinxed={...none,conditions:{'Jinxed Attack':'/1'}};
+  const none={half:0,conditions:{},persistent:[],pushed:0},jinxed={...none,conditions:{'Jinxed Attack':'/its start'}};
   return {damage:[],degrees:[jinxed,jinxed,none,none]} as unknown as PublishedRank;
  }
  const held=ENTANGLES.exec(doc.system.description.value);
