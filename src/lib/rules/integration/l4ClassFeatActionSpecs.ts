@@ -9,6 +9,8 @@ export interface L4ActionSpec {
   /** creature: an enemy unless `ally` is set. */
   readonly target: 'self' | 'creature';
   readonly ally?: true;
+  /** With `ally`: any willing creature, the actor included. */
+  readonly self?: true;
   readonly traits: readonly string[];
   /** 0 is a free action. */
   readonly cost?: 0 | 1 | 2;
@@ -52,6 +54,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // Marshal (#1132)
   { id: 'feats:bvOsJNeI0ewvQsFa', name: 'Inspiring Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
   { id: 'feats:R7c4PyTNkZb0yvoT', name: 'Dread Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
+  { id: 'feats:fJwsZM6WXwP8EStV', name: 'Strategist Stance', target: 'self', traits: ['archetype', 'stance'] },
   { id: 'feats:4Y7wKFogGB0LZ5ZA', name: 'Steel Yourself!', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
   { id: 'feats:zbnL5OP4zVaNFcq8', name: 'Snap Out of It! (Marshal)', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
   { id: 'feats:BtZJJClWCpc31Ven', name: 'Push Back the Dead!', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
@@ -60,6 +63,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", target: 'self', traits: ['auditory', 'commander', 'concentrate', 'emotion', 'mental'] },
   // Kineticist (#1140)
   { id: 'feats:XJCsa3UbQtsKcqve', name: 'Thermal Nimbus', target: 'self', traits: ['fire', 'impulse', 'kineticist', 'primal', 'stance'] },
+  { id: 'feats:6dpBiQ9lhgrAQzCd', name: 'Born to the Trees', target: 'creature', ally: true, self: true, cost: 2, traits: ['impulse', 'kineticist', 'morph', 'primal', 'wood'] },
   { id: 'feats:mHvkBdBN4gs6CH1g', name: 'Ravel of Thorns', target: 'self', traits: ['impulse', 'kineticist', 'plant', 'primal', 'stance', 'wood'] },
   { id: 'feats:cZa6br5C3Iyzqqi9', name: 'Hardwood Armor', target: 'self', traits: ['impulse', 'kineticist', 'primal', 'wood'] },
   { id: 'feats:cZa6br5C3Iyzqqi9:dismiss', feat: 'feats:cZa6br5C3Iyzqqi9', name: 'Dismiss Hardwood Armor', target: 'self', traits: ['concentrate'] },

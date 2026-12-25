@@ -1,8 +1,8 @@
+import { SAFE_ELEMENTS, designateSafeElements } from '../src/lib/rules/integration/safeElements';
 import assert from 'node:assert/strict';
 import type { Combatant, GridTile } from '../src/types/pf2e';
 import { refreshScopedEffect } from '../src/lib/rules/effects/sourceScopedEffects';
 import {
-  SAFE_ELEMENTS_SOURCE,
   activeThermalNimbusMode,
   markThermalNimbus,
   kineticAuraDamageDefenses,
@@ -80,12 +80,13 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
   assert.equal(dmg.length, 2);
   assert.deepEqual(dmg.find((d) => d.targetId === 'foe'), { targetId: 'foe', sourceId: 'kin', amount: 2, damageType: 'fire' });
 
-  // Safe Elements exempts ally from turn-start damage
+  // Safe Elements spares only the creatures its owner named from turn-start damage
   const safeKin: Combatant = {
     ...kin,
-    feats: [{ id: SAFE_ELEMENTS_SOURCE, publishedFeatSourceId: SAFE_ELEMENTS_SOURCE, name: 'Safe Elements', category: 'Class', level: 4, summary: '', ruleStatus: 'resolved' }],
+    feats: [{ id: SAFE_ELEMENTS, publishedFeatSourceId: SAFE_ELEMENTS, name: 'Safe Elements', category: 'Class', level: 4, summary: '', ruleStatus: 'resolved' }],
   };
-  const safeDmg = thermalNimbusTurnStartDamage([safeKin, ally, foe], ['ally', 'foe'], tileMap);
+  assert.equal(thermalNimbusTurnStartDamage([safeKin, ally, foe], ['ally', 'foe'], tileMap).length, 2);
+  const safeDmg = thermalNimbusTurnStartDamage([...designateSafeElements([safeKin], 'kin', ['ally']), ally, foe], ['ally', 'foe'], tileMap);
   assert.equal(safeDmg.length, 1);
   assert.equal(safeDmg[0].targetId, 'foe');
 
