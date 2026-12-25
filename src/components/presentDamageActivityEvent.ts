@@ -27,8 +27,8 @@ export function presentDamageActivityEvent(event:RuleEvent,a:Combatant|undefined
       const amount=Number(event.data.amount);
       spawnFloat(met.x,met.y,'-'+amount,amount?'hit':'miss');
       pushLog({actorName:met.name,side:met.side,action:String(event.data.label),detail:amount+' damage after mitigation.'});
-    }else if(event.type==='check.degree'&&(event.data.aura||event.actionId===SUSTAIN_TERRAIN)){
-      pushLog({actorName:met.name,side:met.side,action:String(event.data.label),detail:String(event.data.saveType)+' '+String(event.data.total)+' — '+degreeLabel(event.data.degree as DegreeOfSuccess)+(event.data.gained?' · gains '+String(event.data.gained):''),degree:event.data.degree as DegreeOfSuccess});
+    }else if(event.type==='check.degree'&&(event.data.aura||event.data.affliction||event.actionId===SUSTAIN_TERRAIN)){
+      pushLog({actorName:met.name,side:met.side,action:String(event.data.label)+(event.data.affliction?': '+String(event.data.affliction):''),detail:String(event.data.saveType)+' '+String(event.data.total)+' — '+degreeLabel(event.data.degree as DegreeOfSuccess)+(event.data.gained?' · gains '+String(event.data.gained):''),degree:event.data.degree as DegreeOfSuccess});
     }else if(event.type==='check.after'&&event.data.label){
       pushLog({actorName:met.name,side:met.side,action:String(event.data.label),detail:'Flat check '+event.data.natural+' vs DC '+event.data.dc+': '+(event.data.success?'Stopped':'Continues')+'.'});
     }else if(event.type==='creature.dying')pushLog({actorName:met.name,side:'system',action:String(event.data.label),detail:String(event.data.detail)});

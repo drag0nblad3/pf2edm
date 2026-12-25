@@ -117,7 +117,8 @@ export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatan
   const recipient=next.find(c=>c.id===t.id)!;
   return {conditions:recipient.conditions,dead:recipient.defeated};
  };
- const result=settlePersistentAfflictionExposure(t.conditions,sourceItemId,{kind:'expose',instanceId,ownerId:a.id,recipientId:t.id,nowSeconds},degree,roll,damagePort,a.effectiveCreatureTemplate??'none');
+ // A spell's DC already is its caster's own.
+ const result=settlePersistentAfflictionExposure(t.conditions,sourceItemId,{kind:'expose',instanceId,ownerId:a.id,recipientId:t.id,nowSeconds},degree,roll,damagePort,sourceItemId.startsWith('spells:')?'none':a.effectiveCreatureTemplate??'none');
  return {state:next.map(c=>c.id===t.id?{...c,conditions:result.conditions}:c),hits,dead:result.dead};
 }
 /** A reaction hit is never the attacker's last action, so it leaves no

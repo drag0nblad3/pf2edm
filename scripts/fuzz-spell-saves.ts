@@ -3,6 +3,7 @@
 // native transaction. What each degree of success must do is worked out here
 // from the pinned text and numbers, never from the entry or its reader. One die
 // value is fixed per trial, so every roll is known beforehand.
+import {searchCreatures} from '../src/lib/bestiary';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
@@ -17,10 +18,11 @@ import type {Combatant,CombatEncounterData,SpellcasterProfile,SpellEntry} from '
 import minds from '../src/data/compendium/psychic-mind-schedules.json';
 import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
+import {checkCourse,publishedSpellAffliction} from './fuzz-poison-entries';
 
 type Packet=readonly [amount:string,type:string];
 interface Degree{readonly half:number;readonly conditions:Readonly<Record<string,string>>;readonly persistent:readonly string[];readonly pushed:number;/** "land-speed status -10 until 10". */readonly penalties:readonly string[]}
-export interface PublishedRank{readonly damage:readonly Packet[];readonly degrees:readonly Degree[];readonly targets:number}
+export interface PublishedRank{/** Damage dealt whatever the save. */readonly always?:Packet;readonly damage:readonly Packet[];readonly degrees:readonly Degree[];readonly targets:number}
 const names=['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Confused','Paralyzed'];
 /** A value of one of these goes down by itself, so a time said after the next condition is not its own. */
 const wane=new Set(['Drained','Doomed','Frightened','Sickened','Stunned','Prone']);
@@ -62,7 +64,7 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
  const inline=(raw:string)=>[...raw.matchAll(/@Damage\[(\(.*?\)|\d+)(d\d+)?\[([a-z, ]+)\]\]/g)].map(([,amount,die,types])=>{const n=resolveFoundryFormula(amount,{'item:rank':rank,'item:level':rank});return {fixed:!amount.includes('@'),formula:(n.ok?n.value:NaN)+(die??''),types:types.split(',').map(t=>t.trim())};});
  const structured=Object.entries(system.damage??{} as Record<string,{formula:string;type:string;category:string|null}>).map(([id,p])=>({formula:scale((p as {formula:string}).formula,height?.damage?.[id],times),types:[(p as {type:string}).type,...((p as {category:string|null}).category?['persistent']:[])]}));
  const main=html.split(/<strong>(?:Critical |Success|Failure|Heightened)/)[0],lingers=(p:{types:string[]})=>p.types.includes('persistent')||p.types.includes('bleed'),kind=(p:{types:string[]})=>p.types.find(t=>t!=='persistent')!;
- const all=[...structured,...inline(main)],damage=all.filter(p=>!lingers(p)).map(p=>[p.formula,kind(p)] as const),lasting=all.filter(lingers);
+ const all=[...structured,...inline(main)],sting=/You deal (\d+d\d+) (\w+) damage to the touched creature and afflict it/.exec(words(main)),always=sting?[all.find(p=>kind(p)===sting[2]&&sting[1].endsWith(p.formula.slice(1)))?.formula??'none',sting[2]] as const:undefined,damage=(always?inline(/<strong>Success<\/strong>(.*)/.exec(html)![1]):all.filter(p=>!lingers(p))).map(p=>[p.formula,kind(p)] as const),lasting=all.filter(lingers);
  const left=(half:number)=>half?lasting.map(p=>/d/.test(p.formula)?p.formula+' '+kind(p)+(half===2?'':' x'+half/2):Math.max(1,Math.floor(Number(p.formula)*half/2))+' '+kind(p)):[];
  const section=(label:string)=>new RegExp('<strong>'+label+'</strong>([\\s\\S]*?)(?=<strong>|<hr|$)').exec(html)?.[1];
  const graded=section('Failure')!==undefined,prose=words(main);
@@ -75,12 +77,12 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
    const said=prose.split(/(?<=\.) /).filter(s=>i===0&&/^On a (?:critical )?failure/.test(s)||i===1&&/^On a failure/.test(s)||i<2&&/\bfails? (?:its|their) saves?\b/.test(s)).map(s=>{const worse=/ \((?:or )?(.+?) on a critical failure\)/.exec(s);return !worse?s:i?s.replace(worse[0],''):s.replace(/(pushed )\d+ feet/,'$1'+worse[1]).replace(worse[0],'').replace(/\b(\w+) \d\b/,(all,name)=>worse[1].startsWith(name)?worse[1]:all);}).join(' ');
    return {half:basic,conditions:conditionsIn(said),persistent:left(basic),pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise)};
   }
-  const raw=section(label)??'',own=words(raw),like=/^As (success|failure)\b/i.exec(own)?.[1],said=((like?words(section(like[0].toUpperCase()+like.slice(1))??'')+' ':'')+own).replace(/@Damage\S+/g,''),half=/half (?:the initial )?damage/.test(said)?1:/double (?:initial )?damage/.test(said)?4:/full damage/.test(said)?2:0;
-  return {half,conditions:conditionsIn(said),persistent:[...(/no persistent/.test(said)?[]:left(half)),...inline(raw).map(p=>scale(p.formula,p.fixed?grows?.[2]:undefined,grows?Math.floor((rank-base)/Number(grows[1])):0)+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise,level)};
+  const raw=section(label)??'',own=words(raw),like=/^As (success|failure)\b/i.exec(own)?.[1],said=((like?words(section(like[0].toUpperCase()+like.slice(1))??'')+' ':'')+own).replace(/@Damage\S+/g,''),half=/half (?:the initial )?damage/.test(said)?1:/double (?:initial )?damage/.test(said)?4:/full damage/.test(said)||damage.some(([formula,type])=>raw.replace(/@Damage\[(\w+)\[(\w+)\]\]/,'$1 $2').includes('takes '+formula+' '+type+' damage.'))?2:0;
+  return {half,conditions:conditionsIn(said),persistent:[...(/no persistent/.test(said)?[]:left(half)),...(always?[]:inline(raw)).map(p=>scale(p.formula,p.fixed?grows?.[2]:undefined,grows?Math.floor((rank-base)/Number(grows[1])):0)+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise,level)};
  });
  let targets=1;
  for(const [,at,n] of words(html).matchAll(/Heightened \((\d+)\w\w\) You can target up to (\w+) creatures/g))if(rank>=Number(at))targets=Number(n)||counts.indexOf(n)+1;
- return {damage,degrees,targets};
+ return {damage,degrees,targets,...(always?{always}:{})};
 }
 export const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
 /** What the engine holds on a creature, in the words of `penalties`. */
@@ -104,6 +106,8 @@ export function countedDocs(doc:SourceDoc):SourceDoc[]{
  });
 }
 const show=(v:unknown)=>JSON.stringify(v),health=5000;
+/** The stat block a spell names. */
+const kindOf=(name:string)=>searchCreatures({query:name,limit:20}).find(c=>c.name.toLowerCase()===name)!.id;
 
 /** The harness's own tests change the document, never the entry. */
 export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96):ReactionResult{
@@ -120,12 +124,15 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
  // A cantrip on no tradition's list comes from a psychic's conscious mind.
  const psi=listed?.length||focus?undefined:Object.keys(minds).find(m=>psychicPsiNames(m,20).includes(doc.name));
+ let sickness:ReturnType<typeof publishedSpellAffliction>;
+ try{sickness=publishedSpellAffliction(doc,dc);}catch(error){return {trials:0,accepted:0,disrupted:0,gaps:[],failures:[entry.sourceId+': '+(error as Error).message]};}
+ const spared=/Creatures that have the (\w+) trait and ([a-z ]+)s are immune/.exec(text);
  const failures:string[]=[],seen=new Set<string>(),open10=focus||cantrip||base===10;
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n),span=11-base,rank=base+trial%span,wanted=Math.floor(trial/span)%4,level=rank*2-(psi?0:1),face=roll(20),natural=face+1,bonus=dc-10+[-15,-5,5,15][wanted]-roll(3);
   const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1,squares=((area?.value??0)+(wider?wider*Math.floor((rank-base)/system.heightening.interval):0))/5,want=published(doc,rank),/* The game refuses to push a flier. */flies=!!area&&!foes&&!want.degrees.some(d=>d.pushed)&&!roll(3),spares=flies&&grounded||living&&!!area&&trial%3===0;
-  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!area&&!roll(6),slow=chases&&!roll(6),spent=!cantrip&&!roll(8),higher=!roll(4),split=want.damage.length>1&&!roll(3),/* Poison is a whole effect one can be immune to. */kept=want.damage[1]?.[1]==='poison'?1:0,crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
+  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!area&&!roll(6),slow=chases&&!roll(6),kin=spared&&!roll(5)?1+roll(2):0,spent=!cantrip&&!roll(8),higher=!roll(4),split=want.damage.length>1&&!roll(3),/* Poison is a whole effect one can be immune to. */kept=want.damage[1]?.[1]==='poison'?1:0,crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
   const label=entry.sourceId+(counted?' for '+cost:'')+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(undead?', undead':'')+(slow?', no faster':'')+(spent?', nothing left to cast with':'')+(crowd>1?', '+crowd+' targets':'');
   try{
    ran++;
@@ -139,7 +146,7 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
    // Any other area holds its last square, and nobody one square further.
    const pushes=want.degrees.some(d=>d.pushed),edge=!!area&&!burst&&squares>2&&!roll(2),near=burst?Math.min(reach/5,squares+2):edge?squares:area||crowd>1||roll(2)?1:reach/5,x=5+(far?reach/5+(burst?squares:0)+2:near),saves={fortitude:-50,reflex:-50,will:-50,[save]:bonus} as Combatant['saves'];
    const body=(id:string,side:'pc'|'enemy',over:Partial<Combatant>)=>person({id,name:id,side,level:higher?rank*2+1:rank*2,currentHp:health,maxHp:health,saves,x,y:20,...over} as Partial<Combatant>);
-   const hit=Array.from({length:crowd},(_,i)=>body('foe-'+i,'enemy',{y:20+(i%2?-1:1)*Math.ceil(i/2),...(crowd>1&&!far?{x:Math.min(x,5+Math.max(1,reach/5-6))}:{}),...(undead?{traits:['undead']}:{}),...(chases&&!slow?{speedFt:40}:{}),...(split?{immunities:[want.damage[1-kept][1]]}:{})})),ally=body('ally','pc',{...(flies?{conditions:[{name:'Flying'}]}:{}),...(spares&&living?{traits:['undead']}:{}),x:area?.type==='emanation'?/* Behind the caster, so a push is a straight line. */pushes?4:x:burst?x+squares-1:edge?x-1:x+1,y:area?.type==='line'||burst||pushes&&area?.type==='emanation'?20:21}),outside=body('outside','enemy',{x:burst?x+squares:area?6+squares:Math.min(119,x+4),y:pushes?19:20});
+   const hit=Array.from({length:crowd},(_,i)=>body('foe-'+i,'enemy',{y:20+(i%2?-1:1)*Math.ceil(i/2),...(crowd>1&&!far?{x:Math.min(x,5+Math.max(1,reach/5-6))}:{}),...(undead?{traits:['undead']}:{}),...(kin===1?{traits:[spared![1]]}:kin?{monsterSaveRoot:{parentId:kindOf(spared![2])}} as unknown as Partial<Combatant>:{}),...(chases&&!slow?{speedFt:40}:{}),...(split?{immunities:[want.damage[1-kept][1]]}:{})})),ally=body('ally','pc',{...(flies?{conditions:[{name:'Flying'}]}:{}),...(spares&&living?{traits:['undead']}:{}),x:area?.type==='emanation'?/* Behind the caster, so a push is a straight line. */pushes?4:x:burst?x+squares-1:edge?x-1:x+1,y:area?.type==='line'||burst||pushes&&area?.type==='emanation'?20:21}),outside=body('outside','enemy',{x:burst?x+squares:area?6+squares:Math.min(119,x+4),y:pushes?19:20});
    const owner=caster({}),people=[owner,...hit,ally,outside],start=initialCombatantSnapshot(people),option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
    if(!option)throw Error('the spell cannot be chosen');
    const chosen=resolveCastVariant(option.spell,cost as 1|2|3,level),cast=chosen.ok?chosen.spell:option.spell;
@@ -159,18 +166,27 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
    if(spares&&(find('ally').currentHp!==health||find('ally').conditions.length!==(flies?1:0)))throw Error('it reached a creature it passes over');
    if(spares)seen.add(living?'not living':'in the air');
    const sum=(formula:string)=>formula.split('+').reduce((m,t)=>{const [a,b]=t.split('d').map(Number);return m+(b?a*rolled(b):a);},0),total=want.damage.reduce((n,[formula])=>n+sum(formula),0),whole=!total||!table.half?0:table.half===1?Math.max(1,Math.floor(total/2)):total*table.half/2;
+   if(kin){if(!hit.every(h=>untouched(find(h.id))))throw Error('it affected a creature that is immune');seen.add(kin===1?'immune by trait':'immune by kind');continue;}
    for(const id of [...hit.map(h=>h.id),...(area&&!foes&&!spares?['ally']:[])]){
     // One immune to one type loses what the other does; a half of an odd roll may round either way.
-    const first=split?sum(want.damage[kept][0])*table.half/2:0,lost=health-find(id).currentHp,dealt=!split||id==='ally'?whole:lost===Math.ceil(first)?lost:Math.floor(first);
+    const first=split?sum(want.damage[kept][0])*table.half/2:0,lost=health-find(id).currentHp,caught=sickness&&degree<2?sickness.stages[sickness.starts[degree]-1]:undefined,sting=(want.always?sum(want.always[0]):0)+(caught?.dice?caught.dice[0]*rolled(caught.dice[1]):0),dealt=!split||id==='ally'?whole+sting:lost===Math.ceil(first)?lost:Math.floor(first);
     if(split&&id!=='ally')seen.add('immune to one type');
     const now=find(id),before=people.find(p=>p.id===id)!,drained=now.conditions.find(c=>c.name==='Drained')?.value??0;
     if(health-now.currentHp!==dealt+drained*before.level!)throw Error(labels[degree]+' cost '+id+' '+(health-now.currentHp)+' HP, published '+dealt+(drained?' and drained':''));
     // Counted in starts of the caster's turn; nothing else is allowed to pass.
     const lasts=(name:string)=>{let on:Combatant[]=[owner,now];for(let n=1;n<=12;n++){on=tickConditionDurations(tickConditionDurations(on,[owner.id],'end').combatants,[owner.id],'start').combatants;if(!on[1].conditions.some(c=>c.name===name))return n;}return '';};
-    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
-    if(sorted(got)!==sorted(table.conditions))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(table.conditions));
+    const carrier=now.conditions.find(c=>c.affliction);
+    if(!!carrier!==!!caught||caught&&carrier!.affliction!.occurrence.lifecycle.stage!==sickness!.starts[degree])throw Error(labels[degree]+' left '+id+' with the wrong stage');
+    if(caught&&now.conditions.filter(c=>c.conditionFloor).length!==(caught.bleed&&sickness!.bleedHolds?1:0))throw Error(labels[degree]+' left sickened able to end while bleeding, or not');
+    const shields=now.sourceScopedEffects??[],lasting=degree===3?sickness?.immuneSeconds:undefined;
+    if(sickness&&(shields.length!==(lasting?1:0)||lasting&&!(shields[0].duration.kind==='elapsed'&&shields[0].duration.expiresAtSeconds===600+lasting)))throw Error(labels[degree]+' left the wrong immunity');
+    const owes={...table.conditions,...(caught?Object.fromEntries([...Object.entries(caught.conditions),...Object.entries(caught.lasting)].map(([n,v])=>[n,(v||'')+'/'+(n==='Blinded'&&'Blinded' in caught.lasting?10:'')])):{})};
+    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&c.name!=='Affliction'&&!c.conditionFloor&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
+    if(sorted(got)!==sorted(owes))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(owes));
     const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType?.toLowerCase()+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
-    if(show(burning)!==show(table.persistent))throw Error(labels[degree]+' left '+id+' persistent '+show(burning)+', published '+show(table.persistent));
+    const burns=caught?.bleed?[caught.bleed+' bleed']:table.persistent;
+    if(show(burning)!==show(burns))throw Error(labels[degree]+' left '+id+' persistent '+show(burning)+', published '+show(burns));
+    if(caught&&degree===1&&!seen.has('the whole course')){checkCourse(now.conditions,sickness!,random,id);seen.add('the whole course');}
     const held=penaltiesOf(now,owner.id);
     if(show(held)!==show(table.penalties))throw Error(labels[degree]+' left '+id+' with '+show(held)+', published '+show(table.penalties));
     if(Math.abs(now.x-before.x)*5!==table.pushed||table.pushed&&(now.x>before.x)!==(before.x>owner.x))throw Error(labels[degree]+' pushed '+id+' '+(now.x-before.x)*5+' feet, published '+table.pushed);
@@ -178,6 +194,6 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
    seen.add('rank '+rank);seen.add(labels[degree]);if(crowd>1)seen.add('several targets');
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,...(cost>1||!counted?['too few actions']:[]),...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(grounded?['in the air']:[]),...(published(doc,base).damage.length>1?['immune to one type']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets']:[])];
+ const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,...(cost>1||!counted?['too few actions']:[]),...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(grounded?['in the air']:[]),...(published(doc,base).damage.length>1?['immune to one type']:[]),...(sickness?['the whole course']:[]),...(spared?['immune by trait','immune by kind']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets']:[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }

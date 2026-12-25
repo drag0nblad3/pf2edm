@@ -12,6 +12,7 @@ import {reviewedDamageHealingMark} from './damageTriggeredHealing';
 import {creatureAquaticPhysiology} from '../combat/aquaticPhysiology';
 import {compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../effects/compiledEffects';
 import {spellConditionIdentities} from './spellConditionIdentities';
+import {nativePrimitiveAffliction,NATIVE_AFFLICTION_CHANGE,type NativeAfflictionReview} from './nativePrimitiveAffliction';
 import {nativePrimitiveImpalement,NATIVE_IMPALEMENT_CHANGE,type NativeImpalementReview} from './nativePrimitiveImpalement';
 import {nativePrimitiveLodgedProjectile,NATIVE_LODGED_PROJECTILE_CHANGE,type NativeLodgedProjectileReview} from './nativePrimitiveLodgedProjectile';
 import {spellConditionIdentities as ids} from './spellConditionIdentities';
@@ -77,7 +78,7 @@ import {saveResponsePossible} from './nativeSaveResponses';
 import {reviewedAuraCheckClock,combatEffectClock} from './reviewedAuraBoundary';
 import {nativePrimitiveTerrain,NATIVE_TERRAIN_CHANGE,type NativeTerrainReview,type NativeTerrainArea} from './nativePrimitiveTerrain';
 
-type Review=NativeLinkedConditionReview&NativeConditionCounteractReview&NativeWeaponStrikeDamageReview&NativeAttackWardReview&NativeLodgedProjectileReview&NativeImpalementReview&NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
+type Review=NativeAfflictionReview&NativeLinkedConditionReview&NativeConditionCounteractReview&NativeWeaponStrikeDamageReview&NativeAttackWardReview&NativeLodgedProjectileReview&NativeImpalementReview&NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus casts use the primary or class-owned devotion statistic; never fabricate a DC. */
@@ -239,6 +240,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area||!!spell.saveType);
  const recurring=nativePrimitiveRecurringHealing(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area);
+ const affliction=nativePrimitiveAffliction(lookup,eligible,g.nowSeconds);
  const impalement=nativePrimitiveImpalement(lookup,eligible,g);
  const lodgedProjectile=nativePrimitiveLodgedProjectile(lookup,eligible);
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps),false,g.nowSeconds,(state,recipient,grant)=>grant.name==='Invisible'?{...grant,affectedIds:state.filter(observer=>observer.id!==recipient.id&&!observer.defeated&&!checkCreatureLine(observer,recipient,g.tileMap).blocked&&getTargetVisibilityState(observer,recipient,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden').map(a=>a.id)}:grant);
@@ -264,6 +266,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('damage.apply',damage.contract);
  native.register('vitality.healing',healing.contract);
  native.register('condition.apply',condition.contract);
+ native.register('affliction.expose',affliction.contract);
  native.register('condition.impalement',impalement.contract);
  native.register('condition.lodged-projectile',lodgedProjectile.contract);
  native.register('check.save',save);
@@ -366,6 +369,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case NATIVE_SAVE_RESPONSE:return applyNativeSaveResponseChange(state,change);
    case 'primitive.native-healing':return healing.mutate(state,change);
    case 'primitive.native-condition':return condition.mutate(state,change);
+   case NATIVE_AFFLICTION_CHANGE:return affliction.mutate(state,change);
    case NATIVE_IMPALEMENT_CHANGE:return impalement.mutate(state,change);
    case NATIVE_LODGED_PROJECTILE_CHANGE:return lodgedProjectile.mutate(state,change);
    case 'primitive.native-forced-movement':return movement.mutate(state,change);
