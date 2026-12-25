@@ -23,6 +23,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {applyStrikeChange,shockArcDamageInput} from './strikeChanges';
+import {settleCriticalRecoil} from './criticalRecoil';
 import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
 import {strikeSource,INTIMIDATING_STRIKE,LEECH_CLIP,STRIKE} from './atomicStrike';
@@ -94,6 +95,10 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    if(instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry){
      const inner=settleInnerFireStrike(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random);
      changes=[...changes,...inner.changes];events=[...events,...inner.events];settled=inner.state;
+   }
+   if(plan.critical&&preview.damage>0&&plan.crashStrike?.targetId===plan.targetId){
+     const recoil=settleCriticalRecoil(settled,instance,plan.targetId,plan.crashStrike.weaponId,plan.packets.filter(p=>p.amount>0).map(p=>p.type),plan.turnOwnerId,random);
+     changes=[...changes,...recoil.changes];events=[...events,...recoil.events];settled=recoil.state;
    }
    const contact=instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry?
       settleStrikeContactRetaliation(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random):undefined;

@@ -3,6 +3,9 @@
 // through the live turn boundary and movement. When the aura acts, on whom and
 // with what result is read again from the source text by regular expressions
 // that share nothing with scripts/entry-save-aura.ts.
+import {reconcileReachBoundConditions} from '../src/lib/rules/combat/conditionState';
+import {activeApproachSource,recoverApproachGrants} from '../src/lib/rules/integration/approachCompulsionLifecycle';
+import {applyHostileConditionExpiry,planHostileConditionExpiry} from '../src/lib/rules/integration/hostileConditionExpiry';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
@@ -19,7 +22,11 @@ import {publishedSave,type PublishedSave} from './fuzz-save-entries';
 
 let texts:Readonly<Record<string,string>>|undefined;
 type Moment='enter'|'start'|'end';
-export interface PublishedAura extends PublishedSave {on:readonly Moment[];once:boolean;recovery:boolean}
+export interface PublishedAura extends PublishedSave {on:readonly Moment[];once:boolean;recovery:boolean;
+ /** What fails to resist stays while inside: rounds it lasts afterwards, by degree. */
+ lingers?:readonly [number,number];worse?:string;
+ /** Drawn to the creature until it attacks. */
+ lured?:boolean}
 export function publishedAura(doc:SourceDoc):PublishedAura{
  texts??=archiveGlossary(path.join(fileURLToPath(new URL('../',import.meta.url)),'data/pf2e-source'));
  const html=String(doc.system.description?.value).replace(/@Localize\[([\w.]+)\]/g,(all,key)=>texts![key]??all)
@@ -27,7 +34,8 @@ export function publishedAura(doc:SourceDoc):PublishedAura{
   .replace(/@UUID\[[^\]]*\.\w{16}\]\{([^}]*)\}/g,'$1').replace(/unaffected by the presence/g,'unaffected');
  const text=html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(),rest=text.replace(/^\d+ feet\.? */,'');
  const once=/^@Damage\[(?:[^[\]]|\[[^\]]*\])*\](?: damage)?,? \(?@Check\[[^\]]*\](?: save)?\)?\.?$/.test(rest);
- const on:Moment[]=once?['enter','start']:[...(/\benter(?:s|ing)\b|moves into/.test(rest)?['enter' as const]:[]),...(/\b(?:start|begin)(?:s|ning|ing)? (?:its|their) turn|the start of their turn/.test(rest)?['start' as const]:[]),...(/\bends its turn (?:in|within)/.test(rest)?['end' as const]:[])];
+ const bare=rest.replace(/@UUID\[[^\]]*\.([A-Za-z-]+)\](?:\{([^}]*)\})?/g,(_,n,label)=>label??n),lured=/must succeed .* save or become Fascinated .*compelled to move toward it/.test(bare),stays=/is encumbered while it remains in the area/.test(rest)?Number(/persists for (\d+) rounds after leaving/.exec(rest)?.[1]):undefined;
+ const on:Moment[]=lured&&/creature within the emanation must/.test(rest)?['enter','start']:once?['enter','start']:[...(/\benter(?:s|ing)\b|moves into/.test(rest)?['enter' as const]:[]),...(/\b(?:start|begin)(?:s|ning|ing)? (?:its|their) turn|the start of their turn/.test(rest)?['start' as const]:[]),...(/\bends its turn (?:in|within)/.test(rest)?['end' as const]:[])];
  // The two halves of "slowed for one round, and critically, paralyzed for one".
  const said=html.replace(/, and if it critically fails, it is (.+?) for 1 round\./,' (or $1 for 1 round on a critical failure).').replace(/\(plus (.+?) as long as it['’]s sickened on a critical failure\)/,'(plus $1 on a critical failure)')
   .replace(/becoming (.+?) on a failure\./,'or become $1 if it fails.').replace(/\[\[\/gmr 1d4 #rounds\]\]\{1d4 rounds\}/,'9 rounds').replace(/ in awe(?= for)/,'').replace(/,? and is then temporarily immune/,'. It is then temporarily immune').replace(/(@UUID\[[^\]]*\]) until the end of its next turn(?=\.)/,'$1 for 1 round').replace(/On a failed save, (?:the target is|it also becomes)/,'If it fails, it is').replace(/ or suffer an effect described in the nymph queen['’]s entry/,'')
@@ -35,13 +43,15 @@ export function publishedAura(doc:SourceDoc):PublishedAura{
   .replace(/\b(?:1 day)\b/,'24 hours');
  const read=publishedSave({...doc,system:{...doc.system,frequency:undefined,description:{value:said}}});
  const degrees=read.degrees.map((d,i)=>i===0&&/\(plus /.test(said)?{...d,conditions:{...read.degrees[1].conditions,...d.conditions}}:d);
+ if(lured)for(const i of [0,1])degrees[i]={...degrees[i],conditions:{Fascinated:'/','Off-Guard':'/'}};
+ if(stays!==undefined)for(const i of [0,1])degrees[i]={...degrees[i],conditions:{Encumbered:'/'}};
  const immune=/temporarily immune[^.]*? for (\d+) (minute|hour|day)/.exec(text);
  const seconds=immune?Number(immune[1])*{minute:60,hour:3600,day:86400}[immune[2] as 'minute'|'hour'|'day']:once?6:undefined;
  // Every result, a success or a critical success: whichever the words before name.
  const clause=immune?text.slice(0,immune.index).split(/(?<=\.) /).at(-1)!:'',after=/critically succeeds|^Critical Success/.test(clause)?[3]:/succe(?:eds|ssful)|On a success|successfully/.test(clause)&&!/must succeed/.test(clause)?[2,3]:[0,1,2,3];
  const spared=/\bnon-?(?!grothlut creature,)([a-z]+)\b/.exec(rest.replace(/grothlut usually.*$/,''))?.[1];
  const {immuneSeconds:_s,immuneAfter:_a,spares:_k,...kept}=read;
- return {...kept,degrees,feet:Number(/^(\d+) feet/.exec(text)![1]),on,once,recovery:/recovers from being sickened/.test(text),immuneAfter:after,...(seconds?{immuneSeconds:seconds}:{}),...(spared?{spares:spared}:{}),
+ return {...(lured?{lured}:{}),...(stays===undefined?{}:{lingers:[stays,0] as const,worse:/already encumbered, it is (\w+) while/.exec(bare)?.[1]}),...kept,degrees,feet:Number(/^(\d+) feet/.exec(text)![1]),on,once,recovery:/recovers from being sickened/.test(text),immuneAfter:after,...(seconds?{immuneSeconds:seconds}:{}),...(spared?{spares:spared}:{}),
   enemiesOnly:/\b(?:an|any|each) (?:enemy|opponent|foe)\b|\b(?:enemies|opponents|foes) (?:that|who)\b/i.test(rest),living:/\bliving creature/i.test(text)};
 }
 const names=['criticalFailure','failure','success','criticalSuccess'],show=(v:unknown)=>JSON.stringify(v);
@@ -108,6 +118,17 @@ export function checkAuraEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    if(table.conditions.Stunned&&moment==='start'&&!String(hit.data.gained).includes('Stunned'))throw Error('it did not stun');
    const start=walks?target.x-1:target.x,moved=5*Math.max(Math.abs(after.x-start),Math.abs(after.y-row0)),far=Math.abs(table.moved??0);
    if(moved!==far&&!(far&&after.x===edge+1)||moved&&after.x<start!==table.moved!<0)throw Error(names[degree]+' moved it '+moved+' feet, published '+(table.moved??0));
+   if(expect.lingers&&degree<2){
+    const at=(c:Combatant,feet:number)=>reconcileReachBoundConditions([origin,{...c,x:edge+feet/5}]).find(c=>c.id==='target')!.conditions.map(c=>c.name+'/'+(c.durationRounds??'')).join(),rounds=expect.lingers[degree];
+    if(at(after,expect.feet)!=='Encumbered/'||at(after,expect.feet+5)!==(rounds?'Encumbered/'+rounds:''))throw Error('inside '+at(after,expect.feet)+', outside '+at(after,expect.feet+5));
+    const laden=saved(go([origin,{...target,conditions:[{name:'Encumbered'}]},...run.state.filter(c=>!['target',origin.id].includes(c.id))] as Combatant[],600).events)?.data;
+    if(laden&&!String(laden.gained).includes(expect.worse!))throw Error('an encumbered creature is not '+expect.worse+': '+laden.gained);
+   }
+   if(expect.lured&&degree<2){
+    const ended=planHostileConditionExpiry([origin,after],'attack',origin.id,['target'],{id:'x',kind:'creature',name:'x'}).reduce<Combatant[]>((s,c)=>applyHostileConditionExpiry(s,c),[origin,after]).find(c=>c.id==='target')!;
+    if(ended.conditions.length||recoverApproachGrants([origin,after],'target',()=>20,()=>{throw Error('it may save again');}).find(c=>c.id==='target')!.conditions.length!==2)throw Error('its attack leaves '+show(ended.conditions.map(c=>c.name)));
+    if(!activeApproachSource([origin,{...after,actionsRemaining:3,x:edge+4}],'target'))throw Error('it need not come closer');
+   }
    // The next meeting, just before and just after any immunity ends.
    const again=(seconds:number)=>!!saved(go(run.state.map(c=>c.id==='target'?{...after,x:target.x,y:target.y,actionsRemaining:3,conditions:[]}:c),seconds).events);
    if(!(entryOnly&&!walks)){

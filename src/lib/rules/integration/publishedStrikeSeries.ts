@@ -1,7 +1,9 @@
+import {standsBetween} from '../combat/defensiveGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
-import {FOCUSED_STRIKE} from './strikeVariants';
+import {FOCUSED_STRIKE,LONG_STRIKE,longStrikeRule} from './strikeVariants';
 import {compiledAfterCast,compiledFocusedStrikes,compiledStrideStrikes,compiledStrikeSeries,type StrikeSeries} from '../imports/compiledCreatureStrikes';
 import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
@@ -78,6 +80,20 @@ export function chooseFocusedStrike(actor:Combatant,state:readonly Combatant[],g
  if(!own||actor.actionsRemaining<2||actor.attacksThisTurn!==0)return;
  const target=state.find(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected'&&!strikePilotIssues(state,actor.id,t.id,own.weapon.id,g,'ordinary',2,false,FOCUSED_STRIKE).length);
  return target&&{targetId:target.id,weaponId:own.weapon.id};
+}
+/** What an ally on the way adds to a long Strike. */
+export function longStrikeDamage(attacker:Combatant,target:Combatant,state:readonly Combatant[]){
+ const rule=longStrikeRule(attacker);
+ return rule&&state.some(c=>c.side===attacker.side&&c.id!==attacker.id&&c.id!==target.id&&!c.defeated&&c.traits?.some(t=>t.toLowerCase()===rule.through.trait)&&standsBetween(attacker,target,c))?[{category:'ordinary' as const,damageType:rule.through.type,formula:rule.through.formula}]:[];
+}
+/** Worth it at a foe out of its ordinary reach, or through an ally. */
+export function chooseLongStrike(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):{targetId:string;weaponId:string}|undefined{
+ const rule=longStrikeRule(actor),weapons=rule?actor.weapons.filter(w=>w.name===rule.weapon&&!w.isRanged):[];
+ if(!rule||weapons.length!==1||actor.actionsRemaining<1||actor.attacksThisTurn>=2)return;
+ const legal=state.filter(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected'&&!strikePilotIssues(state,actor.id,t.id,weapons[0].id,g,'ordinary',1,false,LONG_STRIKE).length);
+ const near=state.some(t=>t.side==='pc'&&!t.defeated&&creatureDistanceFt(actor,t)<=meleeReachFt(actor,weapons[0]));
+ const target=legal.find(t=>longStrikeDamage(actor,t,state).length)??(near?undefined:legal[0]);
+ return target&&{targetId:target.id,weaponId:weapons[0].id};
 }
 type SeriesBinding=NonNullable<ReturnType<typeof bindPublishedStrikeSeries>>;
 export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[],stepTargetIds?:unknown):string[]|undefined{

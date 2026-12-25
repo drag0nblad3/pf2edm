@@ -13,9 +13,12 @@ export function empowerAfterHolyCast(a:Combatant,spell:Pick<SpellEntry,'traits'>
  if(!rule||!holySpell(a,spell))return a;
  return {...a,conditions:[...a.conditions.filter(c=>c.name!=='Empowered Strikes'),{name:'Empowered Strikes',sourceId:rule.sourceId,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}]};
 }
+const empowered=(a:Combatant)=>{const rule=ruleOf(a);return rule&&a.conditions.some(c=>c.name==='Empowered Strikes'&&c.sourceId===rule.sourceId)?rule:undefined;};
+/** The traits its Strikes have while empowered. */
+export const empoweredStrikeTraits=(a:Combatant):readonly string[]=>empowered(a)?.traits??[];
 export function empoweredStrikeDamage(a:Combatant){
- const rule=ruleOf(a);
- return rule&&a.conditions.some(c=>c.name==='Empowered Strikes'&&c.sourceId===rule.sourceId)?[{category:'ordinary' as const,damageType:rule.type,formula:rule.formula}]:[];
+ const rule=empowered(a);
+ return rule?[{category:'ordinary' as const,damageType:rule.type,formula:rule.formula}]:[];
 }
 /** The Strike lists the ability only as a reminder; it adds nothing on its own. */
 export function empoweredStrikeAttachment(a:Combatant,w:WeaponAttack):boolean{

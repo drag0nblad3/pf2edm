@@ -35,7 +35,8 @@ function condition(c:Data):string{
   rounds?'for '+spanText(rounds*6)+(rounds>1&&c.expiresOn==='caster'&&c.expiresAt!=='start'?' (user’s turn)':''):
   c.until?sharedEnds[c.until]:c.oneRound?'for 1 round':c.untilEndOfAttackerNextTurn?'until the end of your next turn':'';
  const bound=c.while??c.expiresWhileCondition;
- return [c.name+(c.value?' '+c.value:''),lasting,bound&&'while '+bound].filter(Boolean).join(' ')+
+ return [c.name+(c.value?' '+c.value:''),lasting,bound&&'while '+bound,c.whileInAura&&'while in the aura'+(c.lingersRounds?' and '+spanText(c.lingersRounds*6)+' after':'')].filter(Boolean).join(' ')+(c.ifAlready?' ('+c.ifAlready+' instead if it already is)':'')+
+  (c.compelledApproach?' and must move closer'+(c.compelledApproach.avoidWater?', though not into water':'')+(c.compelledApproach.endsWhenAttacked?', off-guard, until attacked by it':''):'')+
   (c.critFailureDurationRounds?' ('+spanText(c.critFailureDurationRounds*6)+' on a critical failure)':'')+
   (c.traits?' ('+c.traits.join(', ')+')':'')+(c.onlyTraits?' ('+list(c.onlyTraits)+' only)':'');
 }
@@ -79,6 +80,7 @@ export function saveLines(m:Data):string[]{
   [m.target&&area(m.target),damage(ds),(isBasic(m.outcomes)?'basic ':'')+upper(m.save)+(m.dc===undefined?' save':' DC '+m.dc)].filter(Boolean).join(' · '),
   limited&&'Affects '+limited,
   ...(random?random.flatMap((o,i)=>['One of '+random.length+' at random, '+(i+1),...outcomes(o,ds)]):outcomes(m.outcomes,ds)),
+  m.escapeDC&&'All of it until the target Escapes (DC '+m.escapeDC+')',
   m.onlyAgainst&&'A failure also makes '+m.onlyAgainst.trait+' creatures '+list(m.onlyAgainst.conditions.map(condition))+' ('+list(m.onlyAgainst.traits)+')',
   m.exposure&&(m.exposure.anyResult?'Then its own affliction, whatever the save':'A failed save also brings its own affliction')+((name?:string)=>name?': '+name:'')(findCompiledEntry(m.exposure.sourceItemId)?.actions[0]?.source.name),
   m.reducedSizeFt&&m.reducedSizeFt+' ft while it has lost segments',
@@ -318,9 +320,15 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
  'strike.after-cast':d=>['A Strike made right after casting a spell deals '+d.formula+' more '+d.type+' damage, once per turn'],
  'strike.series':d=>[d.oncePerTurn&&(d.cost===1?'One action':'Two actions')+', once per turn'+(d.grounded?', on the ground':''),(d.count==='each'?'One Strike each with ':'Up to '+d.weapons.length+' Strikes: ')+list(d.weapons),d.count!=='each'&&d.min>1&&'At least '+d.min+' Strikes',d.penalty<0&&signed(d.penalty)+' to each attack',
   d.timing==='deferred'?'The multiple attack penalty rises only after all of them':'The multiple attack penalty rises after each'],
- 'strike.after-holy-cast':d=>['After it casts a holy spell, its Strikes deal '+d.formula+' more '+d.type+' damage until the end of its next turn'],
+ 'strike.after-holy-cast':d=>['After it casts a holy spell, its Strikes deal '+d.formula+' more '+d.type+' damage and gain the '+list(d.traits)+' traits until the end of its next turn'],
+ 'strike.critical-recoil':d=>['After a critical hit from a melee weapon without reach, or an unarmed attack, that deals '+list(d.trigger,'or')+' damage','The attacker: basic '+upper(d.save)+' DC '+d.dc+' against '+d.formula+' '+d.type+' damage',d.persistent&&'Critical failure: also '+d.persistent.formula+' persistent '+d.persistent.type+' damage'],
+ 'creature.weakness-answer':d=>['Damage from its '+d.weakness+' weakness makes it bleed ('+d.bleed+' persistent) and leaves it dazzled while it bleeds','It also recharges '+d.ability],
+ 'creature.interpose':d=>['An ally in its reach that is hit gets +'+d.ac+' circumstance AC against that attack, or +'+d.greaterAc+' when it already stood in the way'],
+ 'strike.guild-duty':d=>['On its guild’s business: +'+d.attack+' circumstance bonus to weapon attacks, and '+d.formula+' more damage'],
+ 'creature.rally':d=>['It and '+(d.members==='guild'?'allies of its guild':words(d.members)+' allies')+' within '+d.rangeFt+' feet: +'+d.value+' status bonus to attack and damage until the start of its next turn'],
+ 'strike.long':d=>['A '+d.weapon+' Strike with a reach of '+d.reachFt+' feet','Through '+(/^[aeiou]/.test(d.through.trait)?'an ':'a ')+d.through.trait+' ally: '+d.through.formula+' more '+d.through.type+' damage'],
  'creature.split':d=>['With '+d.minHp+' Hit Points or more, '+list(d.types,'or')+' damage splits it in two, each with half its Hit Points'],
- 'creature.guard':d=>['+'+d.ac+' circumstance bonus to AC'+(d.reflex?' and Reflex saves':'')+' until the start of its next turn'],
+ 'creature.guard':d=>['+'+d.ac+' circumstance bonus to AC'+(d.reflex?' and Reflex saves':'')+' until the start of its next turn',d.acAgainstRanged&&'+'+d.acAgainstRanged+' to AC against physical ranged attacks'],
  'strike.focused':d=>['One '+d.weapon+' Strike with all '+d.limbs+' of its limbs: '+d.formula+' more '+(d.type?d.type+' ':'')+'damage on a hit, and the Strike’s own damage on a failure','Counts as '+d.limbs+' attacks'],
  'strike.hit-retaliation':d=>['When a Strike hits it, it makes a '+d.weapon+' Strike back',d.grabs&&'A hit leaves the attacker Grabbed'],
  'strike.stride-strike':d=>[(d.cost||d.oncePerTurn)&&[d.cost&&plural(d.cost,'action'),d.oncePerTurn&&'once per turn'].filter(Boolean).join(', '),'Strides, then makes a '+d.weapon+' Strike'+(d.damageBonus?' with '+signed(d.damageBonus)+' damage':''),d.pushFt&&'A hit pushes the target '+d.pushFt+' ft'],

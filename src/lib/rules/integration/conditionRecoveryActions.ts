@@ -44,12 +44,14 @@ export function planRetch(state:readonly Combatant[],actorId:string,turnOwnerId:
  return {state:next,degree:result.degree,remaining:result.remaining,dc:result.dc};
 }
 
-/** Sickened that an affliction's stage or its bleeding keeps in place. */
-const heldSickened=(c:ConditionInstance)=>c.name==='Sickened'&&(!!c.afflictionGrant||isConditionFloor(c));
+/** "Can't reduce its sickened condition until it Escapes." */
+const heldTogether=(c:ConditionInstance,all:readonly ConditionInstance[])=>c.lockedByHold===true&&all.some(h=>h!==c&&h.escapeBound===true&&h.sourceId===c.sourceId&&h.applicationId===c.applicationId);
+/** Sickened that an affliction's stage, its bleeding or a hold keeps in place. */
+const heldSickened=(c:ConditionInstance,all:readonly ConditionInstance[])=>c.name==='Sickened'&&(!!c.afflictionGrant||isConditionFloor(c)||heldTogether(c,all));
 /** Pure Retch outcome; the action owner pays exactly once. */
 export function settleRetch(actor:Combatant,natural:number,floor=0){
  if(!Number.isInteger(natural)||natural<1||natural>20)return null;
- const effects:ConditionEffect[]=actor.conditions.flatMap((c,index)=>c.name==='Sickened'&&!heldSickened(c)?[{
+ const effects:ConditionEffect[]=actor.conditions.flatMap((c,index)=>c.name==='Sickened'&&!heldSickened(c,actor.conditions)?[{
    id:String(index),sourceId:c.sourceId??'legacy',name:'sickened',value:c.value??1,duration:{kind:'until-removed' as const},
    ...(Number.isSafeInteger(c.spellDC)&&c.spellDC!>0?{recoveryDC:c.spellDC}:{})
  }]:[]);
@@ -63,14 +65,14 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
   return {conditions,degree:'success' as const,remaining:Math.max(0,...conditions.filter(c=>c.name==='Sickened').map(c=>c.value??1)),dc:plan.dc};
  }
  // What an affliction keeps in place is as low as Retching can go.
- const held=Math.max(0,...actor.conditions.filter(heldSickened).map(c=>c.value??1));
+ const held=Math.max(0,...actor.conditions.filter(c=>heldSickened(c,actor.conditions)).map(c=>c.value??1));
  if(value<=Math.max(floor,held))return null;
  const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc,undefined,[...recoveryTreatmentModifiers(actor,'Sickened'),...ancestrySickenedRecoveryModifiers(actor)]);
  const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor,ancestrySickenedRecoveryBonus(actor));
  const byIndex=new Map(recovered.map(e=>[e.id,e.value]));
  const remaining=Math.max(held,...recovered.map(e=>e.value??0));
  const conditions=actor.conditions.flatMap((k,index)=>{
-   if(k.name!=='Sickened'||heldSickened(k))return [k];
+   if(k.name!=='Sickened'||heldSickened(k,actor.conditions))return [k];
    const value=byIndex.get(String(index));
    return value?[{...k,value}]:[];
  });

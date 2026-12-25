@@ -12,7 +12,7 @@ import {detectionFor} from '../combat/stealthDetection';
 import {packSeekRequest} from './packAnimalSeek';
 import {publishedMotionSenseRange,ownedSenseSource} from './publishedSenseSource';
 import {publishedTremorsenseRange} from './impreciseGroundSense';
-import {publishedWavesenseRange} from './impreciseWaterSense';
+import {publishedWavesenseRange,publishedPreciseWavesenseRange} from './impreciseWaterSense';
 import {ownsClingingSuckers,clingingHolderOffGuard,clingingCheckpointIssue} from './clingingAttachment';
 import {monsterGrabRequest,reviewedGrabWeapon} from './monsterGrab';
 import {reviewedBosunPike,reviewedBosunFist} from './bosunPike';
@@ -61,7 +61,7 @@ export function senseSeekGreenlightIssues(actor:Combatant,ability:EnemyAbility,e
  if(!isMotion&&!isTremor&&!isWave)return undefined;
  const source=ownedSenseSource(actor);
  if(!source)return ['Owned published sense source unavailable'];
- const range=isMotion?publishedMotionSenseRange(actor):isTremor?publishedTremorsenseRange(actor):publishedWavesenseRange(actor);
+ const range=isMotion?publishedMotionSenseRange(actor):isTremor?publishedTremorsenseRange(actor):publishedWavesenseRange(actor)??publishedPreciseWavesenseRange(actor);
  if(range===undefined)return ['Published sense range not bound on spawned actor'];
  const issues:string[]=[];
  const waterTiles:GridTile[]=isWave?Array.from({length:6},(_,i)=>({x:1+i,y:1,terrain:'water' as const})):[];
@@ -80,12 +80,12 @@ export function senseSeekGreenlightIssues(actor:Combatant,ability:EnemyAbility,e
    if(nextObs.actionsRemaining!==obs.actionsRemaining-1)throw Error('Native Seek did not debit 1 action');
    return unseenStateFor(nextTarget,nextObs);
   };
-  const expected=isMotion?null:'hidden';
+  const expected=isMotion||isWave&&publishedPreciseWavesenseRange(actor)!==undefined?null:'hidden';
   if(seek(observer,target)!==expected)issues.push(ability.name+' did not resolve expected Seek detection ('+String(expected)+')');
   // Imprecise senses must not upgrade Hidden to Observed without precise sight.
   if(!isMotion){
    const hiddenTarget:Combatant={...target,conditions:[{name:'Hidden',vsId:observer.id}]};
-   if(seek(observer,hiddenTarget)!=='hidden')issues.push('Imprecise '+ability.name+' promoted Hidden to Observed without vision');
+   if(expected==='hidden'&&seek(observer,hiddenTarget)!=='hidden')issues.push('Imprecise '+ability.name+' promoted Hidden to Observed without vision');
   }
   // Control without the sense cannot detect in darkness while Blinded.
   const controlTarget:Combatant={...target,conditions:[{name:'Undetected',vsId:control.id}]};

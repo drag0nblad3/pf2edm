@@ -2,6 +2,8 @@ import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
 import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
 import {VITALITY_RIDER,VITALITY_RIDER_NAMES} from '../lib/rules/integration/vitalityRiders';
+import {INTERPOSE_PAYMENT} from '../lib/rules/integration/interpose';
+import {CRITICAL_RECOIL} from '../lib/rules/integration/criticalRecoil';
 import {ENTRY_DEFENSE_PAYMENT} from '../lib/rules/integration/entryDefenseReactions';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
@@ -30,6 +32,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(change.type==='strike.unexpected-shift'){
           const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
           if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:'Unexpected Shift',detail:'Flat check '+change.data.natural+' against DC 16: '+(Number(change.data.resistance)>0?'resistance '+change.data.resistance+' to this damage, and Dazzled for 1 round.':'no effect.')});
+          continue;
+        }
+        if(change.type===INTERPOSE_PAYMENT||change.type===CRITICAL_RECOIL){
+          const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:change.source.name+' ↺',detail:change.type===INTERPOSE_PAYMENT?'Stands in the way: +'+change.data.value+' AC for its ally against this attack.':'The attacker\'s save: '+String(change.data.degree).replace(/([A-Z])/g,' $1').toLowerCase()+'.'});
           continue;
         }
         if(change.type===ENTRY_DEFENSE_PAYMENT){

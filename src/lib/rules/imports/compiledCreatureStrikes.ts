@@ -36,9 +36,22 @@ export interface HitRetaliation {sourceId:string;name:string;weapon:string;grabs
 export interface Split {sourceId:string;name:string;types:readonly string[];minHp:number}
 /** One action for a circumstance bonus to AC, and perhaps Reflex saves, until
  * the start of its next turn. */
-export interface Guard {sourceId:string;name:string;ac:number;reflex?:true}
+export interface Guard {sourceId:string;name:string;ac:number;reflex?:true;/** Instead, against a ranged attack that is not a spell. */acAgainstRanged?:number}
 /** Extra damage on every Strike from a holy spell until the end of its next turn. */
-export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string}
+export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string;/** What the Strikes gain with it. */traits:readonly string[]}
+/** A save against damage for whoever lands a critical hit with a short weapon. */
+export interface CriticalRecoil {sourceId:string;name:string;trigger:readonly string[];save:'fortitude'|'reflex'|'will';dc:number;formula:string;type:string;/** On a critical failure. */persistent?:{formula:string;type:string}}
+/** Cover for an ally in its reach against one attack; more when it already stood in the way. */
+export interface Interpose {sourceId:string;name:string;ac:number;greaterAc:number}
+/** On its guild's business, a bonus to weapon attacks and their damage. */
+export interface GuildDuty {sourceId:string;name:string;attack:number;formula:string}
+/** One action: a status bonus to attack and damage for itself and certain allies
+ * until its next turn. `members`: a trait, or 'guild' for its own guild. */
+export interface Rally {sourceId:string;name:string;value:number;rangeFt:number;members:string}
+/** What damage from its own weakness does to it, and makes ready again. */
+export interface WeaknessAnswer {sourceId:string;name:string;weakness:string;bleed:string;ability:string}
+/** One Strike at a longer reach, stronger through an ally on the way. */
+export interface LongStrike {sourceId:string;name:string;weapon:string;reachFt:number;through:{trait:string;formula:string;type:string}}
 /** What the creature's critical hits with a Strike make ready again. */
 export interface CriticalRecharge {sourceId:string;name:string;ability:string;
  /** What it may regain a slot of instead. */
@@ -60,6 +73,12 @@ export const compiledAfterCast=read<AfterCast>('strike.after-cast');
 export const compiledFocusedStrikes=read<FocusedStrike>('strike.focused');
 export const compiledHitRetaliations=read<HitRetaliation>('strike.hit-retaliation');
 export const compiledSplits=read<Split>('creature.split');
+export const compiledLongStrikes=read<LongStrike>('strike.long');
+export const compiledCriticalRecoils=read<CriticalRecoil>('strike.critical-recoil');
+export const compiledWeaknessAnswers=read<WeaknessAnswer>('creature.weakness-answer');
+export const compiledInterposes=read<Interpose>('creature.interpose');
+export const compiledGuildDuties=read<GuildDuty>('strike.guild-duty');
+export const compiledRallies=read<Rally>('creature.rally');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
 export const compiledCriticalRecharges=read<CriticalRecharge>('strike.critical-recharge');

@@ -98,15 +98,23 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
    const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
    return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&equipmentUsable(shield)&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
  }
+ if(condition.endsBeyondFt!==undefined){
+   const origin=state.find(c=>c.id===condition.sourceId);
+   return !!origin&&!origin.defeated&&creatureDistanceFt(origin,owner)<=condition.endsBeyondFt;
+ }
  if(!condition.endsOutsideSourceHandReach&&condition.holdingReachFt===undefined)return true;
  const source=state.find(c=>c.id===condition.sourceId);
  return !!source&&!source.defeated&&(!(condition.combatGrabHold||condition.holdingReachFt!==undefined)||(!owner.defeated&&!cannotAct(source)))&&withinCreatureReach(source,owner,condition.holdingReachFt??meleeReachFt(source));
 }
+/** "But the effect persists for 3 rounds after leaving the aura." */
+function outside(owner:Combatant,{endsBeyondFt:_,lingersRounds,...c}:ConditionInstance):ConditionInstance[]{
+ return lingersRounds?[{...c,durationRounds:lingersRounds,expiresOnId:owner.id,expiresAt:'end'}]:[];
+}
 export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;
  const next=state.map(c=>{
-   const conditions=reconcileConditionDependencies(c.conditions.filter(k=>conditionWithinSourceReach(c,k,state)));
-   const base=conditions.length===c.conditions.length?c:{...c,conditions};
+   const conditions=reconcileConditionDependencies(c.conditions.flatMap(k=>conditionWithinSourceReach(c,k,state)?[k]:outside(c,k)));
+   const base=conditions.length===c.conditions.length&&conditions.every((k,i)=>k===c.conditions[i])?c:{...c,conditions};
    const withReach=reconcileGraspingReach(base);
    const nextActor=reconcileCombatTemporaryHp(reconcileFighterStance(withReach));
    if(nextActor===c)return c;

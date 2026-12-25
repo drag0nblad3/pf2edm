@@ -74,20 +74,24 @@ export function isFlankedBy(
 /** Cover by intervening creatures uses the center-to-center line through
  * their spaces. A creature two or more size categories larger than both
  * participants grants standard cover instead of lesser cover. */
+/** The line between the centers of the two passes through this creature. Only
+ * creatures on the same level count; 3D volumes remain unsupported. */
+export function standsBetween(attacker:Combatant,target:Combatant,c:Combatant):boolean{
+  if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)return false;
+  const a=footprintCenter(attacker),b=footprintCenter(target),n=footprintWidth(c);
+  let lo=0,hi=1;
+  for(const [start,delta,min,max] of [[a.x,b.x-a.x,c.x,c.x+n],[a.y,b.y-a.y,c.y,c.y+n]]){
+    if(Math.abs(delta)<1e-9){if(start<=min||start>=max)return false;continue;}
+    const t1=(min-start)/delta,t2=(max-start)/delta;
+    lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
+  }
+  return !(hi-lo<=1e-9||hi<=0||lo>=1);
+}
 export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:readonly Combatant[],ignoreAlliedLesserCover=false,ignoreLesserCoverActorId?:string):number {
-  const a=footprintCenter(attacker),b=footprintCenter(target);
   let cover=0;
   for(const c of all){
     if(c.id===attacker.mountedOnId||c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
-    if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)continue; // only same-level interveners; 3D volumes remain unsupported
-    const n=footprintWidth(c);
-    let lo=0,hi=1;
-    for(const [start,delta,min,max] of [[a.x,b.x-a.x,c.x,c.x+n],[a.y,b.y-a.y,c.y,c.y+n]]){
-      if(Math.abs(delta)<1e-9){if(start<=min||start>=max){lo=1;hi=0;}continue;}
-      const t1=(min-start)/delta,t2=(max-start)/delta;
-      lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
-    }
-    if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
+    if(!standsBetween(attacker,target,c))continue;
     const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
     const contribution=c.id===target.mountedOnId?1:rank-largest>=2?2:1;
     if(contribution===1&&c.id===ignoreLesserCoverActorId)continue;
