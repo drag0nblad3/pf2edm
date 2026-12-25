@@ -32,6 +32,6 @@ export function settleImplementAdept(before:CharacterSheet,staged:CharacterSheet
  const child:ImportedFeat={id:'implement-adept:'+id,name:'Adept Benefit ('+implementLabel(selected.kind)+')',category:'Feature',level:7,actions:'passive',
   publishedFeatSourceId:id,sourceBook:'Pathfinder Dark Archive (Remastered)',ruleStatus:'resolved',
   ...(selected.element?{extra:selected.element}:{}),
-  summary:selected.kind==='wand'?'Adept wand: second damage type, 120-foot range and failed-save riders.':'Adept benefit acquired; apply its effects manually until native runtime support is verified.'};
+  summary:selected.kind==='wand'?'Adept wand: second damage type, 120-foot range and failed-save riders.':selected.kind==='mirror'?'Adept mirror: shatter a damaged mirror image in a 5-foot slashing emanation.':'Adept benefit acquired; apply its effects manually until native runtime support is verified.'};
  return {character:staged,child};
 }

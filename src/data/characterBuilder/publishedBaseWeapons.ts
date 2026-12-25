@@ -1,3 +1,4 @@
+import {catalogWeaponTrait,isCombinationWeapon} from '../../lib/rules/traits/combinationWeapons';
 import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentSourceMechanics,orcFirst,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
 import {weaponAncestryTags} from '../../lib/rules/traits/traitRegistry';
 import type {WeaponGroup} from '../../types/pf2e';
@@ -28,10 +29,11 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  const specific=allowAcquired&&record.l===3&&record.ra==='common'&&(
   record.id==='equipment:Kx6FQS5GyVB6jlrW'&&record.d.includes("extend or shorten the trident's haft")||
   record.id==='equipment:q6ZvspNDkzJSP6dg'&&record.d.includes("creature that damaged you most recently"));
- const levelOne=allowAcquired&&record.l===1&&(record.group==='bow'&&record.t.includes('propulsive')||record.t.includes('tethered')&&record.t.includes('ranged-trip'));
+ const combination=allowAcquired&&isCombinationWeapon(record.id);
+ const levelOne=allowAcquired&&record.l===1&&(combination||record.group==='bow'&&record.t.includes('propulsive')||record.t.includes('tethered')&&record.t.includes('ranged-trip'));
  if(record.type!=='weapon'||(record.l!==0&&!levelOne&&!specific)||(record.ra!=='common'&&!(allowAcquired&&record.ra==='uncommon'))||
     !record.baseItem||!['simple','martial','advanced'].includes(record.category??'')||
-    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||weaponAncestryTags.has(t)||favored&&inertFavoredTraits.has(t))||
+    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||combination&&t==='combination'||weaponAncestryTags.has(t)||favored&&inertFavoredTraits.has(t))||
     damage?.dice!==1||!(/^d(?:4|6|8|10|12)$/.test(damage.die??'')||damage.die===''&&record.group==='dart'&&record.t.includes('nonlethal'))||
     !['bludgeoning','piercing','slashing'].includes(damage.damageType??'')||
     runes?.potency!==(specific?1:0)||runes.striking!==0||!Array.isArray(runes.property)||runes.property.length!==0||
@@ -41,10 +43,11 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  // respectively. No custom executors.
  if(['equipment:edlvRl3zCceS7MSo','equipment:MiiaZeNMGGSefjVH'].includes(record.id))return;
  const source=lookupEquipmentSourceMechanics(record.id);
+ // A combination weapon's text cites the two weapons it resembles.
  // Wakizashi cites Katana purely in flavor text with no rule elements.
  const thunderSling=record.id==='equipment:pnA6uENYDDduWmAn'&&record.d.includes('blowgun darts as ammunition');
  const wakizashiFlavorRef=record.id==='equipment:YOpopjoWgU7bkmwh'&&source?.sourceReferences?.length===1&&source.sourceReferences[0]==='@UUID[Compendium.pf2e.equipment-srd.Item.Katana]';
- if(!source||!Array.isArray(source.system.rules)||source.system.rules.length&&!specific||(source.sourceReferences?.length&&!wakizashiFlavorRef&&!thunderSling&&!(favored&&accessNoteOnly.has(record.id))))return;
+ if(!source||!Array.isArray(source.system.rules)||source.system.rules.length&&!specific||(source.sourceReferences?.length&&!wakizashiFlavorRef&&!thunderSling&&!combination&&!(favored&&accessNoteOnly.has(record.id))))return;
  const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
  const rangedThrow=record.t.includes('thrown');
  const meleeThrow=record.t.some(t=>/^thrown-\d+$/.test(t));
@@ -71,7 +74,7 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  return {id:record.baseItem,sourceId:record.id,...(record.l?{itemLevel:record.l}:{}),...(specific?{potency:1 as const}:{}),name:record.n,category:record.category as WeaponCatalogItem['category'],
   group:record.group as WeaponGroup,die:damage.die===''?1:Number(damage.die!.slice(1)),damageType:damage.damageType!,
   isRanged:range!==undefined,rangeIncrementFt:range,reachFt:record.t.includes('reach')?10:5,reload,hands,
-  traits:record.t.map(t=>t==='thrown'?`Thrown ${range}`:/^thrown-\d+$/.test(t)?`Thrown ${t.slice(7)}`:/^volley-\d+$/.test(t)?`Volley ${t.slice(7)} ft`:t==='attached-to-shield'?'Attached to Shield':t.replace(/-(?=d\d|[bps]$)/,' '))};
+  traits:record.t.map(t=>catalogWeaponTrait(t,range))};
 }
 /** Starting choices remain level-0 common; this never grants access to uncommon or level-1+ stock. */
 export function publishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|undefined {

@@ -139,6 +139,8 @@ export interface SpellEntry {
   targetCount?:SpellTargetCount;
   rangeFt: number;
   areaRadiusFt?: number;
+  /** The aimed square alone, for something that stands in it. */
+  areaSquare?: true;
   /** A burst published as a cylinder: how tall it stands. */
   areaHeightFt?: number;
   saveType?: SaveKey;

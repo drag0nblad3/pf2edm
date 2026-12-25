@@ -1,6 +1,9 @@
 import {hasCondition,reduceLiveCondition} from '../combat/conditionState';
-import type {Combatant,ConditionInstance,SpellEntry,WeaponAttack} from '../../../types/pf2e';
-import type {ActionRequest,Json,RuleEvent,StateChange} from '../core/contracts';
+import type {AttributeKey,Combatant,ConditionInstance,SpellEntry,WeaponAttack} from '../../../types/pf2e';
+import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
+import {dieRollerFromRandom} from '../resolution/checks';
+import {resolveSpellDC,resolveSpellSave} from './spellChecks';
+import type {ActionRequest,Json,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import {vitalityEffectMode} from '../../spellEffects';
 import {weaponReady} from '../../playerRules';
 import {isAirborne} from '../combat/groundContact';
@@ -8,7 +11,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
-import {spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
+import {graspingFeet,spellshapeAction,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
 import type {StrikeGeometry} from './atomicStrike';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
 import {equalJson,isJson} from '../core/predicates';
@@ -49,6 +52,7 @@ export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionR
   return caster&&meleeFoe(state,caster)?undefined:'Restorative Strike needs a foe within reach of a melee attack';
  }
  if(kind==='tender-ministrations')return request.targetIds.length===1&&frightened(state,request.targetIds[0])?undefined:'Tender Ministrations needs a spell on a single frightened creature';
+ if(kind==='grasping-spirits')return request.targetIds.length===1&&request.targetIds[0]!==request.actorId?undefined:'Grasping Spirits Spell needs a spell on one other creature';
  if(kind==='snowdrift')return snowdriftTargets(state,request.targetIds).some(a=>a.id===spellshapeCreatureId(choice))?undefined:'Choose a creature on the ground that the spell affects for Snowdrift Spell';
  if(kind==='in-tune')return caster&&inTuneOrigin(state,caster,choice)?undefined:'In Tune needs a willing ally within 60 feet';
 }
@@ -100,9 +104,32 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
  }
  return [];
 }
+/** Grasping Spirits Spell: after the spell's own effects the target attempts a
+ * Fortitude save against the spell DC, or the apparitions drag it toward the caster. */
+export function planGraspingSpirits(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry,statistic:{spellDC:number;ability?:AttributeKey}|undefined,random:RandomSource):{changes:StateChange[];events:RuleEvent[]}{
+ const feet=graspingFeet(request.choices?.spellshape),caster=alive(state,request.actorId),target=alive(state,request.targetIds[0]);
+ if(!feet||!caster||!target||!statistic)return {changes:[],events:[]};
+ const pull:SpellEntry={...spell,traits:spellshapeAction('grasping-spirits').traits,damageFormula:undefined,damageComponents:undefined,persistentDamage:undefined,saveOutcomes:undefined,saveModifiers:undefined};
+ const dc=resolveSpellDC(caster,statistic.spellDC,statistic.ability,[],true).total,natural=dieRollerFromRandom(random)(20),save=resolveSpellSave(caster,target,pull,'fortitude',natural,dc);
+ const pulled=save.degree==='failure'||save.degree==='criticalFailure',source=spellshapeSource('grasping-spirits');
+ return {events:[{id:request.id+':grasping-spirits',type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[target.id],data:{kind:'spellshape-save',name:source.name,save:'fortitude',natural,total:save.rollTotal,dc,degree:save.degree}}],
+  changes:pulled?[{id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId:target.id,source,data:{kind:'grasping-spirits',feet}}]:[]};
+}
+/** The pull, as far as the ground allows: a hazard or a drop on the way ends it early. */
+function dragged(state:readonly Combatant[],casterId:string,targetId:string,feet:number,g:StrikeGeometry):Combatant[]{
+ for(let ft=feet;ft>0;ft-=5){
+  const moved=settleRadialForcedMovement(state,casterId,targetId,{direction:'toward',feet:ft},g.encounter,g.tileMap);
+  if(moved.status!=='manual')return moved.state;
+ }
+ return [...state];
+}
 export function applySpellshapeRider(state:readonly Combatant[],change:StateChange,request:ActionRequest,g:StrikeGeometry):Combatant[]{
  const kind=spellshapeKind(request.choices?.spellshape),{data}=change;
  if(!kind||data.kind!==kind||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource(kind).id)throw Error('Unbound spellshape rider');
+ if(kind==='grasping-spirits'){
+  if(!request.targetIds.includes(change.entityId)||data.feet!==graspingFeet(request.choices?.spellshape))throw Error('Invalid Grasping Spirits Spell');
+  return dragged(state,request.actorId,change.entityId,Number(data.feet),g);
+ }
  if(kind==='snowdrift'){
   const grant=data.terrainGrant as unknown as TemporaryTerrainGrant;
   if(change.entityId!==request.actorId||!grant||grant.originId!==request.actorId)throw Error('Invalid Snowdrift Spell snow');

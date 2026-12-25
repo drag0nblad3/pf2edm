@@ -7,6 +7,7 @@ import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
 import {projectCommanderBanner} from '../integration/commanderBanner';
 import {grantGuardianInitiativeReactions} from '../integration/guardianReactionTime';
 import {grantGunslingerOpeningMove} from '../integration/gunslingerOpeningMove';
+import {chosenInitiativeOption} from '../integration/initiativeFreeActions';
 import {grantSpringTheTrap,settleInitiativeDeed} from '../integration/gunslingerInitiativeDeeds';
 import {settleInitiativeSpark,ownedBodyIkons,empoweredBodyIkon} from '../integration/exemplarSpark';
 import type {GroundGeometry} from '../integration/groundMovement';
@@ -74,7 +75,7 @@ export function encounterImplementFacts(pc:CharacterSheet,kind:ImplementKind|und
 }
 
 /** Actual initiative boundary, after initiative order is finalized. */
-export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeometry,logs:{actorName:string;summary:string;detail:string}[]){
+export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeometry,logs:{actorName:string;summary:string;detail:string}[],party:readonly CharacterSheet[]=[],initiativeActions:readonly string[]=[]){
  const ordered=combatants.map(actor=>grantSpringTheTrap(grantGunslingerOpeningMove(grantGuardianInitiativeReactions(actor,geometry.encounter.id))));
  return ordered.map(actor=>{
   // Default automated initiative policy: empower the first acquired body
@@ -87,8 +88,10 @@ export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeom
     return shifted;
    }
   }
-  const deed=settleInitiativeDeed(ordered,actor,geometry);
+  const pc=party.find(p=>'comb-pc-'+p.id===actor.id);
+  const deed=settleInitiativeDeed(ordered,actor,geometry,pc&&chosenInitiativeOption(initiativeActions,pc));
   if(!deed)return actor;
+  if('issue' in deed){logs.push({actorName:actor.name,summary:deed.name,detail:'Not used: '+deed.issue});return actor;}
   logs.push({actorName:actor.name,summary:deed.name,detail:'Free initiative draw: '+deed.weapon});
   return deed.actor;
  });

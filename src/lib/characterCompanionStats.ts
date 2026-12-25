@@ -1,5 +1,5 @@
 import {ownsReviewedClassFeat,type ReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
-import {ownsShamanPractice} from './animistShaman';
+import {ownsSpiritFamiliar} from './animistPractices';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import { normalizeRulesName } from './pf2eRulesCompendium';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
@@ -112,7 +112,7 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  }
  const resistances=pair?.types.map(type=>({type,value}))??[];
  if(prepared.has('radiant')&&half>0)resistances.push({type:'void',value:half},{type:'evil',value:half});
- if(fam.subtype==='Spirit'&&ownsShamanPractice(owner.className,owner.level,owner.feats??[]))traits.push('spirit');
+ if(fam.subtype==='Spirit'&&ownsSpiritFamiliar(owner.className,owner.level,owner.feats??[]))traits.push('spirit');
  if(amphibious)traits.push('amphibious');
  const immunities=element?['bleed','paralyzed','poison','sleep',element.trait]:
    construct?['death-effects','disease','doomed','drained','fatigued','healing','nonlethal-attacks','paralyzed','poison','sickened','spirit','unconscious','vitality','void']:

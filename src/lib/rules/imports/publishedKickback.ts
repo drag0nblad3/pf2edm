@@ -41,7 +41,7 @@ function sameStrike(source:Strike,w:WeaponAttack,delta:number):boolean{
 function playerKickbackFacts(actor:Combatant,w:WeaponAttack):KickbackFacts|undefined{
  if(actor.side!=='pc'||typeof w.id!=='string'||!w.id.startsWith('wpn-inv-')||!w.equipmentSourceId||!hasKickback(w.traits))return;
  const source=lookupEquipment(w.equipmentSourceId),strength=recordedActorAttribute(actor,'str');
- if(!source||source.type!=='weapon'||source.l!==0||source.group!=='firearm'||source.category!==w.weaponCategory||w.group!==source.group||
+ if(!source||source.type!=='weapon'||source.l>1||source.group!=='firearm'||source.category!==w.weaponCategory||w.group!==source.group||
     !source.t.includes('kickback')||source.usage!=='held-in-two-hands'||w.handsRequired!==2||w.attackHands!==2||w.reload!==1||strength===undefined)return;
  const owned=actor.weapons.filter(v=>v.id===w.id);
  if(owned.length!==1||owned[0].equipmentSourceId!==source.id||owned[0].weaponCategory!==w.weaponCategory||owned[0].group!==w.group||

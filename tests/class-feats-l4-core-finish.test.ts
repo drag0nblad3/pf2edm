@@ -22,7 +22,6 @@ import {
   prayerTouchedWeaponBonus,
   undyingConvictionStatusBonus,
   inspiringResilienceBonus,
-  strategicReposeDamageType,
   peafowlStanceFreeStepEligible,
   tranceOfCeleritySpeedBonusFt,
   psiStrikesExtraDamage,
@@ -30,7 +29,6 @@ import {
 import {
   CORE_REST_FEAT_SPECS,
   ownsCoreRestFeat,
-  ghostWranglerHasGhostTouch,
   ritualResearcherCircumstanceBonus,
   acceleratingTouchSpeedBonusFt,
   snareSpecialistDailySnares,
@@ -117,8 +115,7 @@ assert.equal(ritualResearcherCircumstanceBonus(bard), 2);
 const foe = actor({ id: 'e1', side: 'enemy', className: '', x: 2, y: 1, saves: { fortitude: 8, reflex: 8, will: 8 }, weaknesses: [{ type: 'area', value: 5 }] });
 
 // Investigator
-const inv = actor({ className: 'Investigator', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.strategicAssessment), makeFeat(CORE_FINISH_FEAT_SPECS.strategicRepose)] });
-assert.equal(strategicReposeDamageType(inv, true), 'vitality');
+const inv = actor({ className: 'Investigator', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.strategicAssessment)] });
 
 // Monk
 const monk = actor({ className: 'Monk', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.peafowlStance)] });
@@ -136,7 +133,6 @@ const sorc = actor({ className: 'Sorcerer', level: 5, feats: [makeFeat(CORE_FINI
 
 // Core-rest behavioral spot checks
 const alch = actor({ className: 'Alchemist', feats: [makeFeat(CORE_REST_FEAT_SPECS.tenaciousToxins)] });
-assert.equal(ghostWranglerHasGhostTouch(actor({ className: 'Barbarian', feats: [makeFeat(CORE_REST_FEAT_SPECS.ghostWrangler)] })), true);
 assert.equal(acceleratingTouchSpeedBonusFt(actor({ className: 'Champion', feats: [makeFeat(CORE_REST_FEAT_SPECS.acceleratingTouch)] })), 10);
 assert.equal(snareSpecialistDailySnares(actor({ className: 'Ranger', feats: [makeFeat(CORE_REST_FEAT_SPECS.snareSpecialist)] }), 4), 4);
 const rogue = actor({ className: 'Rogue', feats: [makeFeat(CORE_REST_FEAT_SPECS.predictable), makeFeat(CORE_REST_FEAT_SPECS.magicalTrickster)] });

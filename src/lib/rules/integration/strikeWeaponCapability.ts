@@ -1,3 +1,4 @@
+import {isCombinationWeapon} from '../traits/combinationWeapons';
 import {ownedModularWeapon} from '../../weaponEquipmentFacts';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
@@ -37,7 +38,7 @@ import {ownedBluntShot} from './inventorInnovation';
 import {concussiveAdmissionTraits} from './strikePhysicalDefense';
 import {kickbackAdmissionTraits} from '../imports/publishedKickback';
 import {ownedFormStrike} from './battleFormState';
-import {normalizeTraits} from '../traits/traitRegistry';
+import {normalizeTraits,weaponAncestryTags} from '../traits/traitRegistry';
 import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
 import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
 
@@ -97,6 +98,8 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!((ownedBluntShot(a,w)||publishedRangedTrip(w)!==undefined)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))));
  if(ownedModularWeapon(a,w))admitted=admitted.filter(t=>!/^modular$/i.test(t.trim()));
  if(a.side==='pc'&&publishedFreeHandWeapon(w))admitted=admitted.filter(t=>!/^free[- ]hand$/i.test(t));
+ // Its two forms are a combination weapon's own rule; Critical Fusion changes only a critical specialization effect.
+ if(a.side==='pc'&&w.otherForm&&isCombinationWeapon(w.equipmentSourceId))admitted=admitted.filter(t=>!/^(combination|critical[- ]fusion|tethered)$/i.test(t)&&!weaponAncestryTags.has(t.toLowerCase()));
  // Tethered retrieval shares the existing unlimited player thrown-stock policy.
  if(a.side==='pc'&&w.equipmentSourceId&&publishedRangedTrip(w)!==undefined)admitted=admitted.filter(t=>!/^tethered$/i.test(t));
  admitted=twinAdmissionTraits(a,w,ancestryWeaponAdmissionTraits(a,w,admitted));

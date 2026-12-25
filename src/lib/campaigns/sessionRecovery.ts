@@ -70,6 +70,14 @@ export interface SessionRecoveryContext {
   onUpdateCharacter?: (pc: CharacterSheet) => void;
 }
 
+/** Vivacious Conduit (L9 Gnome, feats:7vUOlVqjheZV0Nmc): resting 10 minutes regains Con mod * floor(level / 2) HP. */
+export const VIVACIOUS_CONDUIT_ID = 'feats:7vUOlVqjheZV0Nmc';
+export function vivaciousConduitRestHealing(pc: Pick<CharacterSheet, 'level' | 'attributes' | 'feats'>): number {
+  const owns = pc.feats?.some((f) => f.publishedFeatSourceId === VIVACIOUS_CONDUIT_ID || f.name.trim().toLowerCase() === 'vivacious conduit');
+  if (!owns) return 0;
+  return Math.max(0, (pc.attributes?.con ?? 0) * Math.floor(pc.level / 2));
+}
+
 /** Session-scoped recovery actions; state remains owned by the session controller. */
 export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp,partyShieldPatches,setPartyShieldPatches, partyCasters, partyCompanionHp, campaignNowSeconds, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions,setPartyCompiledEffects, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
   const liveParty=projectSessionParty(party,partyHp,partyConditions);
@@ -154,6 +162,18 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
         return next;
       });
       notes.push(`${cursed.map((p) => p.name).join(', ')} ease${cursed.length === 1 ? 's' : ''} their curse (cursebound −1)`);
+    }
+    const vivacious = eligible.filter((p) => p.id !== busyPcId && vivaciousConduitRestHealing(p) > 0 && (partyHp[p.id] ?? p.currentHp) > 0 && (partyHp[p.id] ?? p.currentHp) < p.maxHp);
+    if (vivacious.length) {
+      setPartyHp((prev) => {
+        const next = { ...prev };
+        for (const p of vivacious) {
+          const cur = prev[p.id] ?? p.currentHp;
+          next[p.id] = Math.min(p.maxHp, cur + vivaciousConduitRestHealing(p));
+        }
+        return next;
+      });
+      notes.push(`${vivacious.map((p) => `${p.name} (+${vivaciousConduitRestHealing(p)} HP)`).join(', ')} via Vivacious Conduit`);
     }
     const healed = party.filter(
       (p) =>

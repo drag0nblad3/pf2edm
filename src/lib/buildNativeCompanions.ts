@@ -1,4 +1,4 @@
-import {ownsShamanPractice} from './animistShaman';
+import {ownsSpiritFamiliar} from './animistPractices';
 import {defaultDragonBreath,validDragonBreathChoice} from './rules/integration/eidolonBreathChoice';
 import {createPrototypeConstruct,selectedConstructChoice,acquiredConstructStage,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature,acquiredConstructRevolution} from './rules/integration/constructCompanion';
 import { applyBuilderCompanionArt } from './builderCompanionArt';
@@ -46,7 +46,7 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
     // Shared level-1 Familiar feat (Player Core): acquisition, not the optional
     // companion form, authorizes the same native familiar for all four classes.
     const familiar=createFamiliar(lvl,ac,draft.companionName||(cls.name==='Alchemist'?'Flask':'Pip'));
-    companions.push(projectClassFamiliarProfile(ownsShamanPractice(cls.name,lvl,feats)?{...familiar,subtype:'Spirit'}:familiar,cls.name,lvl,feats));
+    companions.push(projectClassFamiliarProfile(ownsSpiritFamiliar(cls.name,lvl,feats)?{...familiar,subtype:'Spirit'}:familiar,cls.name,lvl,feats));
   }else if (attachCompanion&&cls.name!=='Wizard'&&!(cls.name==='Ranger'&&lvl<=3&&companionKind==='animal_companion')) {
     if (companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.

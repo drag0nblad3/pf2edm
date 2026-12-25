@@ -1,3 +1,4 @@
+import {relinquishedLoreBonus} from '../../animistPractices';
 import {strategistOffGuard} from '../integration/marshalFollowups';
 import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
@@ -189,7 +190,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
         label: lore.name,
         modifier: lore.modifier+stackModifiers([...combatWornLoreModifiers(actor,subject,lore),...subjectModifiers,...reportModifiers(actor,target,lore.profRank),...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
           {source:'Outwit',type:'circumstance',value:outwitBonus},...investigationModifiers,
-          {source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
+          {source:'Relinquish Control',type:'circumstance',value:relinquishedLoreBonus(actor,lore.name)},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
           {source:'Lantern implement',type:'status',value:lanternBonus}]).total,
         dcAdjustment: dcAdj,
         loreTier: universal||warfareQuestions?undefined:isSpecific?'specific':'unspecific',

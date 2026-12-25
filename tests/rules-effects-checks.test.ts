@@ -237,12 +237,12 @@ assert.equal(resolveTargetedCombatSkillCheck(timedCheckActor,'athletics',scopedT
 
 
 import {settleActionStart,planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
-const windowActor={...scopedCaster,actionsRemaining:3,lastRaiseShieldAction:true,quickTemperAvailable:true,witchPatronTriggerRound:1,witchPuppetWindow:true};
+const windowActor={...scopedCaster,actionsRemaining:3,lastRaiseShieldAction:true,witchPatronTriggerRound:1,witchPuppetWindow:true};
 const actualDebit=planCombatActionDebit([windowActor],windowActor.id,1);
 assert.ok(actualDebit);
 const legacyActionStart=applyCombatActionDebit([windowActor],actualDebit)[0];
 const nativeActionStart=settleActionStart(windowActor,true);
-for(const key of ['lastRaiseShieldAction','quickTemperAvailable','witchPatronTriggerRound','witchPuppetWindow'] as const)
+for(const key of ['lastRaiseShieldAction','witchPatronTriggerRound','witchPuppetWindow'] as const)
  assert.equal(nativeActionStart[key],legacyActionStart[key],key);
 assert.equal(legacyActionStart.actionsRemaining,2);
 assert.equal(nativeActionStart.actionsRemaining,3);

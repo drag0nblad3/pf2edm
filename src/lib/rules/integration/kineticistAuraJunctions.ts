@@ -9,6 +9,13 @@ import {refreshScopedEffect,isValidScopedEffect,exclusiveScopedEffect,replaceExc
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {occupiedSquareKeys,getTileElevationFt} from '../combat/gridGeometry';
 import type {NumericModifier} from '../resolution/modifiers';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+/** Kinetic aura radius: 10 ft base, or up to 20/25/30 ft at L10/15/20 with Aura Shaping (feats:pX3nHLodbT3BqwdC). */
+export const AURA_SHAPING_ID='feats:pX3nHLodbT3BqwdC';
+export function kineticAuraRadiusFt(owner:Combatant):number{
+ if(!ownsPublishedFeat(owner,AURA_SHAPING_ID,['Class']))return 10;
+ return owner.level>=20?30:owner.level>=15?25:20;
+}
 /** A single live aura geometry check, independent of the relationship
  * policy for the particular junction. Source and recipient never acquire a
  * permanent defense mutation. */
@@ -20,7 +27,7 @@ function projectsKineticAura(owner:Combatant,element:AuraElement){
 }
 export function kineticAuraContains(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>,element:AuraElement){
  return projectsKineticAura(owner,element)&&!target.defeated&&!target.mergedFamiliar&&
- (owner.id===target.id||creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
+ (owner.id===target.id||creatureDistanceFt(owner,target)<=kineticAuraRadiusFt(owner)&&!checkCreatureLine(owner,target,tiles).blocked);
 }
 const metals=new Set(['metal','iron','steel','adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','siccatite','abysium','inubrix','noqual']);
 const materialKey=(v:unknown)=>typeof v==='string'?v.trim().toLowerCase().replace(/\s+/g,'-'):'';
@@ -53,7 +60,7 @@ export function metalAuraAttackModifiers(actor:Combatant,weapon:WeaponAttack,sta
 export const THERMAL_NIMBUS_SOURCE='feats:XJCsa3UbQtsKcqve';
 function auraGeometryContains(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>){
  return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&!target.defeated&&!target.mergedFamiliar&&
- (owner.id===target.id||creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
+ (owner.id===target.id||creatureDistanceFt(owner,target)<=kineticAuraRadiusFt(owner)&&!checkCreatureLine(owner,target,tiles).blocked);
 }
 export function activeThermalNimbusMode(owner:Combatant):'fire'|'cold'|undefined{
  if(owner.defeated||owner.currentHp<=0||!owner.kineticAuraActive||owner.conditions.some(c=>c.name==='Unconscious'))return;

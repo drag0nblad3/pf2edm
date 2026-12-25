@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {timedConsumableStoneFist} from '../integration/timedConsumableEffects';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -14,7 +15,8 @@ export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>&Partial<Pick<
   if(weapon.propertyRunes?.length&&weaponRuneGrants({propertyRunes:weapon.propertyRunes},'merciful'))return {nonlethal:true,penalty:0};
   const natural=nativeNonlethal(weapon)&&!timedConsumableStoneFist(actor?.conditions??[],weapon),nonlethal=requested??natural;
   // Stage Fighting waives the penalty only for choosing nonlethal.
-  const stageFighting=nonlethal&&!natural&&actor&&(ownedArchetypeGrant(actor,'stageFighting')||ownedArchetypeGrant(actor,'nonlethalTakedown')||ownedArchetypeGrant(actor,'toolsOfTheTrade'));
+  const stageFighting=nonlethal&&!natural&&actor&&(ownedArchetypeGrant(actor,'stageFighting')||ownedArchetypeGrant(actor,'nonlethalTakedown')||ownedArchetypeGrant(actor,'toolsOfTheTrade')||
+    ownsReviewedClassFeat(actor,{source:'feats:yPWNbTqOIKdkwaVq',name:'Takedown Expert',className:'investigator',level:1},true));
   const lethalUnarmed=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&
     (ownedArchetypeGrant(actor,'wrestler')||ownedArchetypeGrant(actor,'martialArtist')||ownedArchetypeGrant(actor,'spiritWarrior')||ownedArchetypeGrant(actor,'monk'));
   return {nonlethal,penalty:nonlethal===natural||stageFighting||lethalUnarmed||nonlethal&&hallowedStrike(actor,weapon)?0:-2};

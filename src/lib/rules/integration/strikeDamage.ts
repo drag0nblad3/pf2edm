@@ -1,3 +1,6 @@
+import {canReceiveVitalDamage} from '../../spellEffects';
+import {strategicReposeChosen} from '../combat/classFeatPassives';
+import {crackShotPrecision} from '../combat/loadedShot';
 import {ownedStrikeDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../imports/ownedStrikeRules';
 import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
@@ -202,10 +205,13 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += sneak.count;
       precisionDmg += formula(`${sneak.count}d${sneak.sides}`).total;
     }
+    // Strategic Repose: this precision damage is vitality instead.
+    let reposed=0;
     if(useInt){
       const sDice = strategicDice(attacker.level);
       baseDiceCount += sDice;
-      precisionDmg+=formula(`${sDice}d6`).total;
+      const amount=formula(`${sDice}d6`).total;
+      if(strategicReposeChosen(attacker))reposed=amount;else precisionDmg+=amount;
     }
     if(!options?.bonusPrecisionDice){
       precisionDmg+=preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))?swashbucklerPrecision(attacker.level):archetypePreciseStrike(attacker,weapon);
@@ -219,7 +225,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += options.bonusPrecisionDice;
       precisionDmg += formula(`${options.bonusPrecisionDice}d6`).total;
     }
-    precisionDmg+=backstabberPrecision(attacker,weapon,isOffGuard);
+    const crackShot=crackShotPrecision(attacker,weapon,isOffGuard);
+    precisionDmg+=(crackShot?.amount??0)+(crackShot?.replacesBackstabber?0:backstabberPrecision(attacker,weapon,isOffGuard));
     const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
     if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){
@@ -293,6 +300,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
     if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
+    if(reposed&&canReceiveVitalDamage('vitality',target)){extraPackets.push({amount:reposed*immediateMultiplier,type:'vitality',precision:reposed*immediateMultiplier});weaponComponentPackets++;}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const ordinaryCascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
     const cascade=ordinaryCascade&&twofoldTineIntensified(attacker,weapon,options?.weaponHistoryTurnId)?{...ordinaryCascade,amount:ordinaryCascade.amount*2}:ordinaryCascade;

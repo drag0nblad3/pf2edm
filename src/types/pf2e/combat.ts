@@ -77,6 +77,7 @@ export type ConditionName =
   | 'Raise Symbol'
   | 'Sympathetic Strike'
   | 'Bespelled Strikes'
+  | 'Sanctify Armament'
   | 'Divine Infusion'
   | 'Restorative Strike'
   | 'Extravagant Parry'
@@ -98,6 +99,9 @@ export type ConditionName =
   | 'Assisting Shot'
   | 'Banner Twirl' | 'Channeled Protection'
   | 'Guiding Shot'
+  | 'Cover Fire'
+  | 'Crossbow Crack Shot'
+  | 'Fake Out'
   | 'Set-Up Strike'
   | "Slayer's Strike"
   | 'Distracting Pratfall'

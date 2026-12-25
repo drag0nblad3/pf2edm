@@ -173,7 +173,7 @@ export interface Combatant {
   rageSecondWind?:boolean;
   witnessedSpellcasters?:Record<string,number>;
   superstitionHealCooldown?:number;
-  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental';
+  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental'|'wooden'|'rotting';
   rageDamageType?: string;
   heavyArmor?: boolean;
   /** Wearing armor (not unarmored or explorer's clothing); unknown on older snapshots. */
@@ -192,7 +192,6 @@ export interface Combatant {
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   /** Builder base Speed excludes live archetype status bonuses. Imported or older opaque totals do not authorize another bonus. */
   nativeArchetypeSpeedBaseline?: true;
-  quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
   /** First implement selection and its held equipment identity. */

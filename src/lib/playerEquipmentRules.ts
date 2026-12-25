@@ -144,7 +144,7 @@ function dualWeaponReload(actor:HandState&Partial<Combatant>,w:WeaponAttack){
  const held=actor.weapons.filter(item=>heldOneHandWeapon(actor,item));
  return held.length===2&&held[0].id!==held[1].id&&held.some(item=>item.id===w.id);
 }
-export function canReloadWeapon(actor:HandState & Partial<Combatant>,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0||ammunitionThaumaturgy(actor)||dualWeaponReload(actor,w));}
+export function canReloadWeapon(actor:HandState & Partial<Combatant>,w:WeaponAttack){return !w.jammed&&weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0||ammunitionThaumaturgy(actor)||dualWeaponReload(actor,w));}
 export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
  if(!actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld!==undefined||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
  const hands={...actor.heldWeaponHands};

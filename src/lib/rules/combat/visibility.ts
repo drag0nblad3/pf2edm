@@ -1,3 +1,4 @@
+import {ownsPracticeFeat} from '../../animistPractices';
 import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
@@ -163,6 +164,7 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
  if(ownedArchetypeGrant(observer,'tactileFeedback')&&
     (target.hasPublishedSpells||target.spellcasters?.some(c=>c.spells.length)||target.focusSpells?.length||
      target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
+ if(target.traits?.some(t=>['spirit','undead'].includes(t.toLowerCase()))&&ownsPracticeFeat(observer,'apparitionSense')&&!checkCreatureLine(observer,target,tiles,30).blocked)return 'apparition sight';
  const native=ancestryScentRange(observer,target);
  const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
  const baseline=Math.max(native??0,draconic??0,ownedRuleSenseRange(observer,'scent')??0)||undefined;
@@ -211,7 +213,10 @@ function sensedVisibilityState(
   const senseAllies=attacker.side===target.side&&attacker.id!==target.id&&!attacker.defeated&&!target.defeated&&(attacker.level??0)>=5&&
     !!attacker.feats?.some(f=>f.publishedFeatSourceId==='feats:m5JYglEObpWC3dhP'||f.name.trim().toLowerCase()==='sense allies')&&
     creatureDistanceFt(attacker,target)<=60;
-  const hiddenDC=(senseAllies?Math.min(dc('hidden',false),5):dc('hidden',false)) as TargetingFlatDC,concealedDC=dc('observed',true);
+  const blindFight=(attacker.level??0)>=8&&!!attacker.feats?.some(f=>f.publishedFeatSourceId==='feats:y2XeMe1F18lIyo59'||f.name.trim().toLowerCase()==='blind-fight');
+  const blindFightAdjacent=blindFight&&creatureDistanceFt(attacker,target)<=5&&(target.level??0)<=attacker.level;
+  const hiddenDC=(senseAllies||blindFight?Math.min(dc('hidden',false),5):dc('hidden',false)) as TargetingFlatDC;
+  const concealedDC=(blindFight?0:dc('observed',true)) as TargetingFlatDC;
   if(attacker.id!==target.id&&(attacker.burrowDepthFt||target.burrowDepthFt))return {state:'hidden',flatCheckDC:hiddenDC,reason:'Underground'};
   const internal=interiorLine(attacker,target);
   if(attacker.id!==target.id&&internal!==undefined)return internal?{state:'observed',flatCheckDC:0}:{state:'hidden',flatCheckDC:hiddenDC,reason:'Separate physical interior'};
@@ -228,9 +233,9 @@ function sensedVisibilityState(
   const independent=detectionFor(target.conditions,attacker.id);
   const unseen=seeWisp?(independent==='observed'?null:independent):unseenStateFor(target,attacker);
   if (unseen === 'undetected') {
-    return senseAllies
-      ? { state: 'hidden', flatCheckDC: hiddenDC, reason: `Sense Allies: ally is Hidden instead of Undetected (DC ${hiddenDC} flat check)` }
-      : { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
+    if (senseAllies) return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Sense Allies: ally is Hidden instead of Undetected (DC ${hiddenDC} flat check)` };
+    if (blindFightAdjacent) return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Blind-Fight: adjacent Undetected creature is Hidden (DC ${hiddenDC} flat check)` };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
   }
   if (hasCondition(attacker, 'Blinded')&&!nonvisualPrecise) {
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Attacker is Blinded (everything is hidden; DC ${hiddenDC} flat check)` };
