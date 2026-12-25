@@ -14,7 +14,7 @@ import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,Eff
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
 import {loadLocalization} from './primitive-localization-source.mjs';
-import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseItemFacts,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
+import {hasSentence,onlyFlavor,parseAfflictionEffects,parseDiseaseEffects,parseEffects,parseItemEffects,parseItemFacts,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {readGrantedActivity} from './entry-granted-activity';
 import {readItemActivity} from './entry-item-activity';
@@ -32,7 +32,7 @@ import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
 import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
-import {readAfterCast,readCriticalRecharge,readSpellSlots,readStrikeSeries} from './entry-creature-strikes';
+import {readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readHitRetaliation,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -329,7 +329,10 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const injury=use?.kind==='action'&&['alchemical','consumable','injury','poison'].every(t=>traitIds.includes(t))&&traitIds.every(t=>['alchemical','consumable','injury','poison','incapacitation','sleep'].includes(t));
  // A creature's venom has no action of its own: its Strike delivers it.
  const venom=!!root&&root.type==='npc'&&activation==='passive'&&!override&&!unresolved.length&&!published.length&&venomous?parseAfflictionEffects(text) as EffectDefinition[]|undefined:undefined;
- if(venom){
+ // So does a disease, whose linked effect only marks the target.
+ const disease=!venom&&!!root&&root.type==='npc'&&activation==='passive'&&!override&&!triggers.length&&!actions.length&&!published.length&&traitIds.includes('disease')&&traitIds.every(t=>['disease','divine','emotion','mental','fear','occult','primal','unholy'].includes(t))?parseDiseaseEffects(text.endsWith(' Effect: '+d.name)?text.slice(0,-(' Effect: '+d.name).length):text) as {effects:EffectDefinition[];unplayed:string[]}|undefined:undefined;
+ if(disease)unresolved.length=0;
+ if(venom||disease){
   const action:ActionDefinition={id:d.id+'/action',source,traits:{action:[...traitIds].sort().map(id=>({id}))},costs:[],target:{min:0,max:0,kind:'uncompiled'},effects:[],automation:'manual'};
   actions.push(action);
   triggers.push({id:d.id+'/trigger:0',event:'check.degree',activation:'automatic',actionId:action.id,predicate:{all:[{option:triggerOptions.self},{option:triggerOptions.meleeStrike},{option:triggerOptions.hit}]}});
@@ -343,7 +346,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
    actions:[{...actions[0],traits:{action:[...new Set([...system.traits?.value??[],...use!.traits,...burst.traits])].sort().map(id=>({id}))},costs:actions[0].costs.map(c=>c.resource==='actions'?{...c,amount:burst.actions}:c),
     target:{min:0,max:0,kind:'area'},effects:[{id:d.id+'/save',type:'save.activity',data:burst.data}],automation:'automated'}]};
  }
- const parsedEffects=(flight??venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):used?.effects)) as EffectDefinition[]|undefined;
+ const parsedEffects=(flight??venom??disease?.effects??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):used?.effects)) as EffectDefinition[]|undefined;
  const falling=triggers.length&&parsedEffects?settledBeforeFalling(triggers,parsedEffects):undefined;
  if(falling)triggers.splice(0,triggers.length,...falling.triggers.map((t,i)=>({...triggers[0],id:d.id+'/trigger:'+i,event:t.event,predicate:t.predicate})));
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
@@ -362,9 +365,17 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // Several of the creature's own Strikes in one activity, or what its critical hits recharge.
  const bare=root?.type==='npc'&&!override&&!traitIds.length&&JSON.stringify(unresolved)===JSON.stringify(pair)&&!resources.length&&!rules.length;
  // "Frequency once per turn" on a one-action ability.
- const turnly=root?.type==='npc'&&!override&&!traitIds.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===2&&actions[0].costs[0].amount===1&&resources.length===1&&resources[0].max===1&&resources[0].recovery.kind==='turn'&&JSON.stringify(unresolved)===JSON.stringify(pair);
- const flurry=turnly?readStrikeSeries(text.replace(/^Effect /,''),(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>i.name)):undefined,afterCast=turnly?readAfterCast(text,published):undefined;
+ const oncePer=(kind:string)=>root?.type==='npc'&&!override&&!traitIds.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===2&&actions[0].costs[0].amount===1&&resources.length===1&&resources[0].max===1&&resources[0].recovery.kind===kind&&JSON.stringify(unresolved)===JSON.stringify(pair),turnly=oncePer('turn');
+ const flurry=turnly?readStrikeSeries(text.replace(/^Effect /,''),(root?.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published,(root?.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>i.name)):undefined,afterCast=turnly?readAfterCast(text,published):undefined;
+ const scurry=(turnly||oncePer('round'))&&!flurry&&!afterCast?readStrideStrike(text.replace(/^Effect /,''),(root?.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name),published):undefined;
  const series=bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrikeSeries(text,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published):undefined;
+ const stride=scurry??(!series&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrideStrike(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name),published):undefined);
+ const melee=(root?.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name);
+ const focused=!series&&!stride&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readFocusedStrike(text,melee):undefined;
+ const guard=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1?readGuard(text,published):undefined;
+ const struck=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readHitRetaliation(text,melee):undefined;
+ const splits=bare&&activation==='passive'&&!actions.length&&!published.length?readSplit(text):undefined;
+ const holyCast=root?.type==='npc'&&!override&&activation==='passive'&&!actions.length&&!resources.length&&!rules.length?readAfterHolyCast(text,published):undefined;
  const recharge=bare&&activation==='passive'&&!actions.length?readCriticalRecharge(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name),published,readSpellSlots(root.items??[])):undefined;
  if(flurry||afterCast){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:flurry?2:1,kind:'hostile-creature'},effects:[flurry?{id:d.id+'/strikes',type:'strike.series',data:{...flurry,cost:1,oncePerTurn:true} as unknown as Readonly<Record<string,Json>>}:{id:d.id+'/after-cast',type:'strike.after-cast',data:{formula:afterCast!.formula,type:afterCast!.type}}]};
@@ -372,6 +383,26 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(series){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:series.weapons.length,kind:'hostile-creature'},effects:[{id:d.id+'/strikes',type:'strike.series',data:{...series}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(stride){
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/stride-strike',type:'strike.stride-strike',data:{...stride,...(scurry?{cost:1,oncePerTurn:true}:{})}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification,...(/ or Climbs/.test(text)?[notPlayed+'It can Climb instead of Striding.']:[]));
+ }else if(focused){
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/focused',type:'strike.focused',data:{...focused}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(guard){
+  const {unplayed,...data}=guard;
+  actions[0]={...actions[0],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/guard',type:'creature.guard',data}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(struck){
+  const {unplayed,...data}=struck;
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'triggering-creature'},effects:[{id:d.id+'/retaliation',type:'strike.hit-retaliation',data}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(splits){
+  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/split',type:'creature.split',data:{...splits}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'With no free space beside it, others are moved out of the way.');
+ }else if(holyCast){
+  actions.push({id:d.id+'/action',source,traits:{action:[...new Set(traitIds)].sort().map(id=>({id}))},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/after-holy-cast',type:'strike.after-holy-cast',data:{formula:holyCast.formula,type:holyCast.type}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'The Strikes gain the '+holyCast.traits+' traits.');
  }else if(recharge){
   actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/recharge',type:'strike.critical-recharge',data:{ability:recharge.ability,...(recharge.slots?{slots:recharge.slots as unknown as Json}:{})}}]});
   unresolved.splice(0,unresolved.length,awaitingVerification,...recharge.unplayed.map(c=>notPlayed+c));
@@ -388,7 +419,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(effects&&(!trained||effects[0].data.target==='wearer')){
   actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='wearer')?{min:1,max:1,kind:'wearer'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:['item.coating','item.utility','item.treatment'].includes(effects[0].type)?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
    effects:effects.map((e:EffectDefinition,i:number)=>({...e,id:d.id+'/'+e.id,...(trained&&i===0?{data:{...e.data,trained}}:{}),...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
-  unresolved.splice(0,unresolved.length,awaitingVerification,...[...used?.unplayed??[],...(later?[plain(later[0].replace(linkOnly,''))]:[])].map(c=>notPlayed+c));
+  unresolved.splice(0,unresolved.length,awaitingVerification,...[...used?.unplayed??[],...disease?.unplayed??[],...(later?[plain(later[0].replace(linkOnly,''))]:[])].map(c=>notPlayed+c));
  }else if(constant){
   rules.push(...constant.map((p,i)=>({id:d.id+'/constant:'+i,source,...p})));
   unresolved.splice(0,unresolved.length,awaitingVerification);
@@ -627,7 +658,7 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
-const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','strike.after-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','creature.split','creature.guard','strike.focused','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 /** A maneuver plays when one of the creature's melee Strikes lists it. */

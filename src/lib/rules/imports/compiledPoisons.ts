@@ -6,19 +6,21 @@ import {embeddedEntries,findCompiledEntry} from './compiledEntries';
 /** Poisons that play from their compiled stages: a player's injury poison, or
  * the venom one creature's own Strike delivers. */
 export const EXPOSE='affliction.expose';
-type Stage={seconds:number;intervalDie?:4|6|8|10|12;speedPenalty?:{feet:number;speeds:'all'|'land'};noReactions?:true;damage?:string;damageType?:AfflictionDamageType;bleed?:string;conditions:readonly StageCondition[]};
+type Stage={seconds:number;intervalDie?:4|6|8|10|12;speedPenalty?:{feet:number;speeds:'all'|'land'};noReactions?:true;/** Added to the DC to end persistent bleed damage. */bleedRecovery?:number;damage?:string;damageType?:AfflictionDamageType;bleed?:string;conditions:readonly StageCondition[]};
 /** `held` is a sickened the stage keeps at its value; `rounds` a time of its own. */
 type StageCondition={id:string;value?:number;held?:true;rounds?:number};
 const names:Readonly<Record<string,string>>={clumsy:'Clumsy',enfeebled:'Enfeebled',slowed:'Slowed',stupefied:'Stupefied','off-guard':'Off-Guard',fatigued:'Fatigued',confused:'Confused',paralyzed:'Paralyzed',blinded:'Blinded',unconscious:'Unconscious'};
 /** Conditions with their own recovery outlast the stage that gives them. */
 const lasting:Readonly<Record<string,string>>={drained:'Drained',frightened:'Frightened',sickened:'Sickened'};
 const speedId=(p:NonNullable<Stage['speedPenalty']>)=>'speed-'+p.feet+(p.speeds==='all'?'-all':'');
-const effectIds=(s:Stage)=>[...(s.damage?[damageId(s)]:[]),...s.conditions.flatMap(c=>c.id==='unconscious'?[conditionId(c),'prone']:[conditionId(c)]),...(s.speedPenalty?[speedId(s.speedPenalty)]:[]),...(s.noReactions?['no-reactions']:[]),...(s.bleed?['bleed-'+s.bleed]:[])];
+const effectIds=(s:Stage)=>[...(s.damage?[damageId(s)]:[]),...s.conditions.flatMap(c=>c.id==='unconscious'?[conditionId(c),'prone']:[conditionId(c)]),...(s.speedPenalty?[speedId(s.speedPenalty)]:[]),...(s.noReactions?['no-reactions']:[]),...(s.bleedRecovery?['bleed-recovery-'+s.bleedRecovery]:[]),...(s.bleed?['bleed-'+s.bleed]:[])];
 /** Effect IDs are part of a saved affliction, so they never change shape:
  * 'd4' or '2d6' is poison damage, 'clumsy' is value 1, 'clumsy-2' value 2. */
 const damageId=(s:Stage)=>s.damage!.replace(/^1d/,'d')+(s.damageType?'-'+s.damageType:''),conditionId=(c:StageCondition)=>(c.value&&c.value>1?c.id+'-'+c.value:c.id)+(c.held?'-held':c.rounds?'-for-'+c.rounds:'');
 
-export function stagedPoison(slug:string,maximumSeconds:number|undefined,stages:readonly Stage[],repeatExposure?:'ignored',kind:'poison'|'disease'='poison',bleedHoldsSickened=false):ReviewedAfflictionOperations{
+/** What only a disease can have, so far. */
+interface Disease {onsetSeconds?:number;/** While its bleeding lasts, sickened stays at 1 or more. */bleedHoldsSickened?:boolean}
+export function stagedPoison(slug:string,maximumSeconds:number|undefined,stages:readonly Stage[],repeatExposure?:'ignored',disease?:Disease):ReviewedAfflictionOperations{
  const operations=new Map<string,ReviewedAfflictionOperations['operations'][number]>();
  for(const stage of stages){
   if(stage.damage)operations.set(damageId(stage),{effectId:damageId(stage),kind:'damage',formula:stage.damage,damageType:stage.damageType??'poison'});
@@ -32,18 +34,19 @@ export function stagedPoison(slug:string,maximumSeconds:number|undefined,stages:
    if(c.id==='unconscious')operations.set('prone',{effectId:'prone',kind:'condition',conditionId:'prone',name:'Prone',lasting:true});
   }
   if(stage.speedPenalty)operations.set(speedId(stage.speedPenalty),{effectId:speedId(stage.speedPenalty),kind:'condition',conditionId:'speed-penalty',name:'Speed Penalty',feet:stage.speedPenalty.feet,speeds:stage.speedPenalty.speeds});
-  if(stage.bleed)operations.set('bleed-'+stage.bleed,{effectId:'bleed-'+stage.bleed,kind:'condition',conditionId:'persistent-damage',name:'Persistent Damage',formula:stage.bleed,damageType:'bleed',lasting:true,...(bleedHoldsSickened?{holdsSickened:true as const}:{})});
+  if(stage.bleed)operations.set('bleed-'+stage.bleed,{effectId:'bleed-'+stage.bleed,kind:'condition',conditionId:'persistent-damage',name:'Persistent Damage',formula:stage.bleed,damageType:'bleed',lasting:true,...(disease?.bleedHoldsSickened?{holdsSickened:true as const}:{})});
   if(stage.noReactions)operations.set('no-reactions',{effectId:'no-reactions',kind:'condition',conditionId:'no-reactions',name:'No Reactions'});
+  if(stage.bleedRecovery)operations.set('bleed-recovery-'+stage.bleedRecovery,{effectId:'bleed-recovery-'+stage.bleedRecovery,kind:'condition',conditionId:'recovery-penalty',name:'Recovery Penalty',bleedDC:stage.bleedRecovery});
  }
  const list=[...operations.values()];
- return {definition:{id:kind+':'+slug,kind,...(maximumSeconds===undefined?{}:{maximumSeconds}),...(repeatExposure?{repeatExposure}:{}),stages:stages.map(s=>({intervalSeconds:s.seconds,...(s.intervalDie?{intervalDie:s.intervalDie}:{}),effectIds:effectIds(s)}))},
+ return {definition:{id:(disease?'disease:':'poison:')+slug,kind:disease?'disease':'poison',...(maximumSeconds===undefined?{}:{maximumSeconds}),...(disease?.onsetSeconds?{onsetSeconds:disease.onsetSeconds}:{}),...(repeatExposure?{repeatExposure}:{}),stages:stages.map(s=>({intervalSeconds:s.seconds,...(s.intervalDie?{intervalDie:s.intervalDie}:{}),effectIds:effectIds(s)}))},
   effects:list.map(o=>({effectId:o.effectId,lifetime:o.kind==='damage'?'instant' as const:o.kind==='condition'&&o.lasting?'independent' as const:'stage-bound' as const})),operations:list};
 }
 function exposure(entry:CompiledEntry|undefined):Readonly<Record<string,Json>>|undefined{
  const effects:readonly EffectDefinition[]=entry?.actions.find(a=>a.automation==='automated')?.effects??[];
- return effects.length===1&&effects[0].type===EXPOSE&&effects[0].data.kind==='poison'&&['fortitude','will'].includes(String(effects[0].data.save))?effects[0].data:undefined;
+ return effects.length===1&&effects[0].type===EXPOSE&&['poison','disease'].includes(String(effects[0].data.kind))&&['fortitude','will'].includes(String(effects[0].data.save))?effects[0].data:undefined;
 }
-const bound=(slug:string,data:Readonly<Record<string,Json>>,traits:readonly string[]=['poison'])=>({save:data.save as 'fortitude'|'will',dc:Number(data.dc),review:stagedPoison(slug,Number(data.maximumSeconds),data.stages as unknown as readonly Stage[],data.repeatExposure==='ignored'?'ignored':undefined),traits});
+const bound=(slug:string,data:Readonly<Record<string,Json>>,traits:readonly string[]=['poison'])=>({save:data.save as 'fortitude'|'will',dc:Number(data.dc),review:stagedPoison(slug,data.maximumSeconds===undefined?undefined:Number(data.maximumSeconds),data.stages as unknown as readonly Stage[],data.repeatExposure==='ignored'?'ignored':undefined,data.kind==='disease'?{...(data.onsetSeconds===undefined?{}:{onsetSeconds:Number(data.onsetSeconds)})}:undefined),traits});
 
 /** An owned injury poison, by equipment ID. */
 export function compiledInjuryPoison(equipmentId:string){
@@ -61,7 +64,7 @@ export function spellAffliction(sourceItemId:string){
  const [,spellId,dc]=/^(spells:[^/]+)\/dc:([1-9]\d*)$/.exec(sourceItemId)??[],a=spellId?spellExposure(spellId):undefined;
  if(!a)return;
  const slug=venomSlug(a);
- return {source:{rootId:'spell',itemId:spellId,slug},save:a.save,dc:Number(dc),review:stagedPoison(slug,a.maximumSeconds,a.stages,undefined,a.kind,!!a.bleedHoldsSickened),traits:a.traits,sourceLevel:a.level,originTraits:[] as string[]};
+ return {source:{rootId:'spell',itemId:spellId,slug},save:a.save,dc:Number(dc),review:stagedPoison(slug,a.maximumSeconds,a.stages,undefined,a.kind==='disease'?{bleedHoldsSickened:!!a.bleedHoldsSickened}:undefined),traits:a.traits,sourceLevel:a.level,originTraits:[] as string[]};
 }
 const venomEntries=(rootId:string)=>(embeddedEntries.get(rootId)??[]).flatMap(entry=>{const data=exposure(entry);return data?[{entry,data}]:[];});
 export const isCompiledVenomRoot=(rootId:string)=>venomEntries(rootId).length===1;
