@@ -112,6 +112,8 @@ export interface SpellEntry {
   actions: 1 | 2 | 3 | 'variable' | 'reaction' | 'free';
   tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'focus' | 'innate' | 'ritual';
   isFocus?: boolean;
+  /** Cast this much below the usual rank of a focus spell (Splinter Faith's outside domain). */
+  focusRankLower?: 1;
   isCantrip?: boolean;
   isInnate?: boolean;
   /** Explicit daily frequency, if known. Undefined requires manual tracking. */

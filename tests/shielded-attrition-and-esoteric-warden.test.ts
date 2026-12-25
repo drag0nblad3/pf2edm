@@ -353,6 +353,16 @@ console.log('Shielded Attrition suppression & Esoteric Warden Exploit grant pass
     const done = read(face(needed)); if (done.status !== 'completed') throw new Error();
     assert.deepEqual([of(done.snapshot.state, full.id).consumables?.find((c) => c.name.includes('Fear'))?.usedThisSession, Object.keys(of(done.snapshot.state, full.id).heldItemHands ?? {}).length], [1, 0]);
     assert.equal(buildCastOptions(setup({ ...reader, feats: sheet.feats })).some((o) => o.kind === 'scroll'), false);
+    // Between fights the same scroll of Heal brings back a fallen companion, once, and only for someone who can read it.
+    const { emergencyOptions, planEmergencyRound } = await import('../src/lib/campaigns/emergencyRecovery');
+    const fallen = { ...sheet, id: 'fallen', name: 'Fallen', ancestry: 'Human', ancestryTraits: undefined, consumables: [], inventory: [] } as unknown as typeof sheet;
+    const rescue = (pc: typeof reader) => ({ party: [{ ...pc, inventory: ensureCharacterInventory(pc) }, fallen] as unknown as (typeof sheet)[], hp: { [pc.id]: pc.maxHp, fallen: 0 }, conditions: { [pc.id]: [], fallen: [{ name: 'Dying' as const, value: 1 }] }, heroPoints: { [pc.id]: 0, fallen: 0 }, used: {} as Record<string, string[]> });
+    const state = rescue(reader), offers = emergencyOptions(state).filter((o) => o.action.kind === 'scroll');
+    assert.deepEqual(offers.map((o) => o.label), ['Fizz — Scroll of Heal (Rank 1) on Fallen']);
+    const saved = planEmergencyRound(state, [offers[0].action], [], (n) => n)!;
+    assert.deepEqual([saved.hp.fallen, saved.conditions.fallen.some((c) => c.name === 'Dying'), saved.used[reader.id].length], [16, false, 1], '1d8 and 8');
+    assert.equal(emergencyOptions({ ...state, used: saved.used }).some((o) => o.action.kind === 'scroll'), false);
+    assert.equal(emergencyOptions(rescue({ ...reader, feats: sheet.feats } as typeof reader)).some((o) => o.action.kind === 'scroll'), false);
     console.log('Scroll Thaumaturgy plays.');
   }
 }
