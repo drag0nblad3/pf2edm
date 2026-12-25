@@ -15,9 +15,9 @@ import {weaponRuneGrants} from './propertyRuneCatalog';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
 import {VITALITY_RIDER,channelSmiteDamage,channelSmiteSlot} from './vitalityRiders';
-import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
+import {LONG_STRIKE,RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
 import {bespellStrikeDamage} from './bespellStrikes';
-import {afterCastStrike} from './publishedStrikeSeries';
+import {afterCastStrike,longStrikeDamage} from './publishedStrikeSeries';
 import {empoweredStrikeDamage} from './afterHolyCast';
 import {retaliationGrip} from './retaliatoryStrike';
 import {MORTAL_VOW_SOURCE,mortalVowDamage,duelistDamage,slayerFollowUp} from './bespellStrikes';
@@ -507,7 +507,7 @@ export function resolvePilotStrike(
    ...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),
    ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
-   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon,target)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...divineInfusionDamage(attacker,weapon),...mortalVowDamage(attacker,target),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon),...(afterCast?[afterCast.damage]:[]),...empoweredStrikeDamage(attacker)]),
+   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon,target)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...divineInfusionDamage(attacker,weapon),...mortalVowDamage(attacker,target),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon),...(afterCast?[afterCast.damage]:[]),...empoweredStrikeDamage(attacker),...(instance.actionId===LONG_STRIKE?longStrikeDamage(attacker,target,readState):[])]),
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
  };
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};

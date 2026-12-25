@@ -1,4 +1,4 @@
-import {compiledFocusedStrikes} from '../imports/compiledCreatureStrikes';
+import {compiledFocusedStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
 import {UNSTABLE_EFFECT} from './inventorInnovation';
 import {unstableReady} from './inventorUnstable';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
@@ -63,6 +63,8 @@ export interface StrikeVariant {
 }
 export const FOCUSED_STRIKE='creature:focused-strike';
 const focusedRule=(a:Combatant)=>a.side==='enemy'?compiledFocusedStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
+export const LONG_STRIKE='creature:long-strike';
+export const longStrikeRule=(a:Combatant)=>a.side==='enemy'?compiledLongStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
 const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
 const thrown=(w:WeaponAttack)=>w.isRanged&&w.traits.some(t=>/^thrown\b/i.test(t.trim()));
 /** "Until the end of your next turn" from your own turn: two turn ends. */
@@ -129,6 +131,8 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  {id:FOCUSED_STRIKE,source:{id:FOCUSED_STRIKE,kind:'creature',name:'Focused Strike'},cost:2,traits:[],attacks:2,damagesOnFailure:true,
   issue:(a,_t,w)=>{const rule=focusedRule(a);return !rule||w.name!==rule.weapon||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;},
   hitDamage:(a,w)=>{const rule=focusedRule(a);return rule?[{category:'ordinary',damageType:rule.type??w.damageType,formula:rule.formula}]:[];}},
+ {id:LONG_STRIKE,source:{id:LONG_STRIKE,kind:'creature',name:'Long Strike'},cost:1,traits:[],reachFt:10,
+  issue:(a,_t,w)=>{const rule=longStrikeRule(a);return !rule||rule.reachFt!==10||w.name!==rule.weapon||w.isRanged||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;}},
  ...PUBLISHED_STRIKE_VARIANTS,
 ];
 /** Willing creatures a Restorative Strike hit on this foe can also heal. */

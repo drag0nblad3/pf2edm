@@ -87,14 +87,23 @@ export function readHitRetaliation(text:string,strikes:readonly string[]):{weapo
  return said&&weapon?{weapon,...(said[4]?{grabs:true as const}:{}),unplayed:['A spell attack that hits is a trigger too.',...(said[1]?['A touch that is not an attack is a trigger too.']:[])]}:undefined;
 }
 /** "The formation gains a +2 circumstance bonus to AC and Reflex until the start of their next turn", after at most one sentence that only shows it. */
-export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;unplayed:string[]}|undefined{
+export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;acAgainstRanged?:number}|undefined{
  const said=/^(?:([^.]+)\. )?(?:It|They|The [\w ]+?|[A-Z]\w+) gains? a \+([12]) circumstance bonus to AC( and Reflex(?: saves)?)? until the start of (?:its|their) next turn\.?(?: This bonus increases to \+(\d) against physical ranged attacks\.)?$/.exec(text.replace(/\s+/g,' ').trim());
  if(!said||/\d|\b(?:until|bonus|damage|adjacent|saves?|requirements?|frequency|trigger|strikes?|strides?|steps?)\b/i.test(said[1]??''))return;
  // Foundry's switch must state the same bonus, and the same higher one.
  const [toggle,bonus,more,...rest]=rules as readonly (Rule&{type?:unknown;mode?:unknown})[],both=JSON.stringify(said[3]?['ac','reflex']:['ac']);
  if(rules.length&&(rest.length||!bonus||toggle.key!=='RollOption'||toggle.toggleable!==true||bonus.key!=='FlatModifier'||bonus.type!=='circumstance'||bonus.value!==Number(said[2])||JSON.stringify([bonus.selector].flat())!==both||JSON.stringify(bonus.predicate)!==JSON.stringify([toggle.option])||
   !!more!==!!said[4]||more&&(more.key!=='AdjustModifier'||more.mode!=='upgrade'||more.value!==Number(said[4]))))return;
- return {ac:Number(said[2]),...(said[3]?{reflex:true as const}:{}),unplayed:said[4]?['This bonus increases to +'+said[4]+' against physical ranged attacks.']:[]};
+ return {ac:Number(said[2]),...(said[3]?{reflex:true as const}:{}),...(said[4]?{acAgainstRanged:Number(said[4])}:{})};
+}
+/** "The vordine makes a trident Strike, increasing their reach to 10 feet for that Strike. If there is an unholy ally between …, an additional 1d6 spirit damage." */
+export function readLongStrike(text:string,strikes:readonly string[],rules:readonly unknown[]=[]):{weapon:string;reachFt:number;through:{trait:string;formula:string;type:string}}|undefined{
+ const said=/^The ([\w -]+) makes an? ([\w ]+?) Strike, increasing (?:their|its) reach to (\d+) feet for that Strike\. If there is an? ([a-z]+) ally between the \1 and (?:their|its) target, that creature['’]s energy causes the Strike to deal an additional (\d+d\d+) ([a-z]+) damage\.$/.exec(text.replace(/\s+/g,' ').trim());
+ const weapon=said&&named(said[2],strikes);
+ // Foundry's switch must add the same reach and the same dice.
+ const [,reach,dice]=rules as readonly (Rule&{property?:unknown;diceNumber?:unknown;dieSize?:unknown;damageType?:unknown})[];
+ if(rules.length&&(rules.length!==3||reach.key!=='ItemAlteration'||reach.property!=='traits'||reach.value!=='reach-'+said?.[3]||dice.key!=='DamageDice'||dice.damageType!==said?.[6]||''+dice.diceNumber+dice.dieSize!==said?.[5]))return;
+ return said&&weapon&&Number(said[3])%5===0?{weapon,reachFt:Number(said[3]),through:{trait:said[4],formula:said[5],type:said[6]}}:undefined;
 }
 /** Oozes: what cuts them in two, and the Hit Points they need for it. */
 export function readSplit(text:string):{types:string[];minHp:number}|undefined{
@@ -104,9 +113,9 @@ export function readSplit(text:string):{types:string[];minHp:number}|undefined{
  return said?{types:[said[1]],minHp:Number(said[2])}:hit?{types:[hit[2],hit[3]],minHp:Number(hit[1])}:undefined;
 }
 /** "After the golem casts a holy spell, their Strikes deal an additional 1d8 spirit damage and gain the divine and holy traits." */
-export function readAfterHolyCast(text:string,rules:readonly unknown[]):{formula:string;type:string;traits:string}|undefined{
+export function readAfterHolyCast(text:string,rules:readonly unknown[]):{formula:string;type:string;traits:string[]}|undefined{
  const said=/^After the ([\w' -]+) casts a holy spell, (?:their|its) Strikes deal an additional (\d)(d\d+) ([a-z]+) damage and gain the ([a-z]+ and [a-z]+) traits\. These benefits last until the end of the \1['’]s next turn\.$/.exec(text.replace(/\s+/g,' ').trim()),dice=rules.filter(r=>(r as {key?:unknown}).key==='DamageDice') as {diceNumber?:unknown;dieSize?:unknown;damageType?:unknown}[];
- return said&&dice.length===1&&dice[0].diceNumber===Number(said[2])&&dice[0].dieSize===said[3]&&dice[0].damageType===said[4]?{formula:said[2]+said[3],type:said[4],traits:said[5]}:undefined;
+ return said&&dice.length===1&&dice[0].diceNumber===Number(said[2])&&dice[0].dieSize===said[3]&&dice[0].damageType===said[4]?{formula:said[2]+said[3],type:said[4],traits:said[5].split(' and ')}:undefined;
 }
 /** "Strides and then makes a shield bash Strike. If the attack hits, the target is pushed 10 feet." */
 export function readStrideStrike(text:string,strikes:readonly string[],rules:readonly unknown[]=[]):{weapon:string;damageBonus?:number;pushFt?:number}|undefined{

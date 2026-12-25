@@ -36,9 +36,11 @@ export interface HitRetaliation {sourceId:string;name:string;weapon:string;grabs
 export interface Split {sourceId:string;name:string;types:readonly string[];minHp:number}
 /** One action for a circumstance bonus to AC, and perhaps Reflex saves, until
  * the start of its next turn. */
-export interface Guard {sourceId:string;name:string;ac:number;reflex?:true}
+export interface Guard {sourceId:string;name:string;ac:number;reflex?:true;/** Instead, against a ranged attack that is not a spell. */acAgainstRanged?:number}
 /** Extra damage on every Strike from a holy spell until the end of its next turn. */
-export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string}
+export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string;/** What the Strikes gain with it. */traits:readonly string[]}
+/** One Strike at a longer reach, stronger through an ally on the way. */
+export interface LongStrike {sourceId:string;name:string;weapon:string;reachFt:number;through:{trait:string;formula:string;type:string}}
 /** What the creature's critical hits with a Strike make ready again. */
 export interface CriticalRecharge {sourceId:string;name:string;ability:string;
  /** What it may regain a slot of instead. */
@@ -60,6 +62,7 @@ export const compiledAfterCast=read<AfterCast>('strike.after-cast');
 export const compiledFocusedStrikes=read<FocusedStrike>('strike.focused');
 export const compiledHitRetaliations=read<HitRetaliation>('strike.hit-retaliation');
 export const compiledSplits=read<Split>('creature.split');
+export const compiledLongStrikes=read<LongStrike>('strike.long');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
 export const compiledCriticalRecharges=read<CriticalRecharge>('strike.critical-recharge');
