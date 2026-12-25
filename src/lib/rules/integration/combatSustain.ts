@@ -30,7 +30,9 @@ export function planSustainDebit(state:readonly Combatant[],actorId:string,turnO
 
 export function renewConditionSustain(c:ConditionInstance,sourceId:string):ConditionInstance|null{
  const clock=conditionSustainClock(c);
- if(!clock||clock.remainingEnds!==1)return null;
+ if(!clock)return null;
+ // A battle form that is Sustained gives something on every Sustain, also when it lasts no longer for it.
+ if(clock.remainingEnds!==1)return c.name==='Battle Form'&&clock.ownerId===sourceId?c:null;
  const renewed=renewCombatSustainClock(clock,sourceId);
  return renewed?writeConditionSustainClock(c,renewed):null;
 }

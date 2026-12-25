@@ -10,7 +10,7 @@ import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {battleFormCheckpointIssue} from '../src/lib/rules/integration/battleForms';
 import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
-import {battleFormChoices} from '../src/lib/rules/integration/battleFormState';
+import {battleFormChoices,OWN_SHAPE} from '../src/lib/rules/integration/battleFormState';
 import {dismissSustainChoices,planNativeEffectLifecycle,sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
 import {lentActivities,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {reviewedBurrowSpeed} from '../src/lib/rules/integration/burrowMovement';
@@ -202,13 +202,16 @@ export function checkFormEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  * here each form must equal what the lending spell gives at the same rank, from the rank the text names on. */
 export function checkBorrowedForms(entry:CompiledEntry,doc:SourceDoc,random:RandomSource):ReactionResult{
  const {system}=doc,text=String(system.description.value),failures:string[]=[],seen=new Set<string>(),item='@UUID\\[Compendium\\.pf2e\\.spells-srd\\.Item\\.([^\\]]+)\\]';
- const lenders=[...new RegExp('You can polymorph into any form listed in '+item).exec(text)?.slice(1).map(name=>({name,rank:1}))??[],...[...text.matchAll(new RegExp('Heightened \\((\\d+)\\w\\w\\)(?:</strong>)?\\s*You can also transform into the forms listed in '+item,'g'))].map(m=>({name:m[2],rank:Number(m[1])}))];
+ const lenders=[...new RegExp('You can polymorph into any form listed in '+item).exec(text)?.slice(1).map(name=>({name,rank:1}))??[],...[...text.matchAll(new RegExp('Heightened \\((\\d+)\\w\\w\\)(?:</strong>)?\\s*You can also transform into the forms listed in '+item,'g'))].map(m=>({name:m[2],rank:Number(m[1])})),
+  // One form of a spell, in place of what the spell gives its caster in their own shape.
+  ...[...text.matchAll(new RegExp('Heightened \\((\\d+)\\w\\w\\)(?:</strong>)?\\s*You can choose to take on the (\\w+)(?: elemental)? battle form from '+item+' instead of gaining','g'))].map(m=>({name:m[3],rank:Number(m[1]),only:m[2]}))];
+ const beside=lenders.some(l=>'only' in l);
  // No form gains anything past rank 9, and a rank 10 slot has its own rules: rank 10 is held to rank 9.
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',nowSeconds:600} as unknown as StrikeGeometry;
  let ran=0,accepted=0;
  if(!lenders.length)failures.push(entry.sourceId+': no lending spell in its text');
  for(let rank=1;rank<=10;rank++){
-  const level=rank*2-(random.next()<.5&&rank<10?0:1),mine=resolveSpellEntry(doc.name,1,'focus',level,true),lentRank=Math.min(rank,9),open=lenders.filter(l=>l.rank<=rank).map(l=>resolveSpellEntry(l.name,lentRank,'primal',level));
+  const level=rank*2-(random.next()<.5&&rank<10?0:1),mine=resolveSpellEntry(doc.name,1,'focus',level,true),lentRank=Math.min(rank,9),open=lenders.filter(l=>l.rank<=rank).map(l=>({spell:resolveSpellEntry(l.name,lentRank,'primal',level),only:'only' in l?l.only:undefined}));
   const person1=(spell:SpellEntry,over:Partial<Combatant>={})=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:10,y:10,ac:31,speedFt:25,actionsRemaining:3,freeHands:2,attacksThisTurn:0,tempHp:0,playerAttributes:{str:4,dex:4,con:2,int:0,wis:4,cha:0},className:'Animist',skills:{athletics:2,acrobatics:2,stealth:2},
    weapons:[weapon({id:'fist',name:'Fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:3,traits:['unarmed','agile'],isRanged:false,reachFt:5})],conditions:[],focusSpells:spell.isFocus?[spell]:[],focusPointsCurrent:1,focusPointsMax:1,
    spellcasters:[{name:'Fuzz',tradition:'primal',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{[lentRank]:1},slotsUsed:{},spells:spell.isFocus?[]:[spell]} as unknown as SpellcasterProfile],...over});
@@ -216,9 +219,11 @@ export function checkBorrowedForms(entry:CompiledEntry,doc:SourceDoc,random:Rand
    const caster=person1(spell,over),option=buildCastOptions(person1(spell)).find(o=>o.spell.name===spell.name)!,start=initialCombatantSnapshot([caster,person({id:'foe',side:'enemy',level,x:18,y:10})]);
    return executeCompiledEffectSpell(start,compiledEffectSpellRequest('cast',{actorId:caster.id,optionKey:option.key,rank:spell.isFocus?rank:lentRank,actionCost:spell.actions as 1,...(choice?{programChoice:choice}:{})},caster.id),0,g,random,option.spell);
   };
-  const forms=open.flatMap(spell=>(battleFormChoices(spell)??[{key:undefined,sourceLabel:spell.name}]).map(c=>({spell,key:c.key,name:c.sourceLabel})));
+  const forms=open.flatMap(({spell,only})=>(battleFormChoices(spell)??[{key:undefined,sourceLabel:spell.name}]).filter(c=>!only||c.sourceLabel.toLowerCase()===only).map(c=>({spell,key:c.key,name:c.sourceLabel})));
   try{
-   same('choices at rank '+rank,battleFormChoices(mine)?.map(c=>c.sourceLabel),forms.length>1?forms.map(f=>f.name):undefined);
+   same('choices at rank '+rank,battleFormChoices(mine)?.filter(c=>c.key!==OWN_SHAPE).map(c=>c.sourceLabel),forms.length>(beside?0:1)?forms.map(f=>f.name):undefined);
+   if(beside&&battleFormChoices(mine)?.some(c=>c.key===OWN_SHAPE)!==(forms.length?true:undefined))throw Error('the caster cannot keep their own shape');
+   if(!forms.length){seen.add('rank '+rank);continue;}
    for(const form of forms){
     ran++;
     const own=battleFormChoices(mine)?.find(c=>c.sourceLabel===form.name)?.key,took=cast(mine,own),lent=cast(form.spell,form.key);
@@ -239,7 +244,7 @@ export function checkBorrowedForms(entry:CompiledEntry,doc:SourceDoc,random:Rand
     seen.add('rank '+rank);
    }
    for(const [over,choice,said] of [[{actionsRemaining:0},undefined,'too few actions'],[{focusPointsCurrent:0},undefined,'no Focus Point'],[{conditions:[{name:'Enlarged' as const,sourceId:'x',durationRounds:5,sizeChange:{originalSize:'Medium' as const,reachBonusFt:5,meleeDamageBonus:2}}]},undefined,'already polymorphed'],[{},'no-such-form','no such form']] as const){
-    if(cast(mine,choice??battleFormChoices(mine)?.[0].key,over as Partial<Combatant>).status==='completed')throw Error('an illegal cast went through: '+said);
+    if(cast(mine,choice??battleFormChoices(mine)?.filter(c=>c.key!==OWN_SHAPE)[0].key,over as Partial<Combatant>).status==='completed')throw Error('an illegal cast went through: '+said);
     seen.add(said);
    }
   }catch(error){failures.push(entry.sourceId+' rank '+rank+': '+(error instanceof Error?error.message:String(error)));}

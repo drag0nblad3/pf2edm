@@ -23,6 +23,9 @@ const profiles:Readonly<Record<string,GiftProfile>>={
  [STORE_TIME]:{name:'Store Time',cast:true,actions:[],offer:'You have a bonus reaction for an animist or apparition reaction.'},
  [MIRRORS]:{name:'Trickster’s Mirrors',cast:true,each:true,actions:[],offer:''},
 };
+/** In a battle form of the spell, each Sustain gives a Strike instead. */
+const darkStrike:GiftProfile={...profiles[DARK_FORM],each:true,actions:['strike'],offer:'Strike a creature within your reach for free now.'};
+const profileOf=(actor:Combatant,sourceId:string):GiftProfile|undefined=>sourceId===DARK_FORM&&actor.battleForm?.sourceId===DARK_FORM?darkStrike:profiles[sourceId];
 export const isVesselGift=(sourceId:string)=>sourceId in profiles;
 const plain=(kind:string)=>kind.startsWith('basic:')?kind.slice(6):kind;
 const isGift=(c:ConditionInstance)=>c.name===SUSTAINED_GIFT;
@@ -31,7 +34,7 @@ const has=(actor:Combatant,sourceId:string,option:string)=>hasScopedEffect(actor
 
 /** The gift that is open now and not yet used. */
 export function openGift(actor:Combatant):{sourceId:string;name:string;offer:string;actions:readonly string[]}|undefined{
- const sourceId=actor.conditions?.find(c=>isGift(c)&&c.value===undefined)?.sourceId,profile=sourceId===undefined?undefined:profiles[sourceId];
+ const sourceId=actor.conditions?.find(c=>isGift(c)&&c.value===undefined)?.sourceId,profile=sourceId===undefined?undefined:profileOf(actor,sourceId);
  return profile&&{sourceId:sourceId!,...profile};
 }
 /** The open gift that pays for this one-action activity. */
@@ -42,7 +45,7 @@ export function giftPaying(actor:Combatant,kind:string):string|undefined{
 }
 export const giftOpenFor=(actor:Combatant|undefined,sourceId:string)=>!!actor&&openGift(actor)?.sourceId===sourceId;
 /** Actions the spell also changes: the gift stays marked in use until they are done. */
-const shaped=(sourceId:string,action:string|undefined)=>sourceId===RIVER||sourceId===ANEMOS&&(action==='shove'||action==='leap')||sourceId===DARK_FORM;
+const shaped=(sourceId:string,action:string|undefined)=>sourceId===RIVER||sourceId===ANEMOS&&(action==='shove'||action==='leap')||sourceId===DARK_FORM&&action!=='strike';
 /** Used, by this action when it paid for one. */
 export function spendGift<T extends Combatant>(actor:T,sourceId:string,kind?:string):T{
  const action=kind===undefined?undefined:plain(kind);
@@ -65,15 +68,15 @@ export const vesselPool=(actor:Combatant)=>actor.spellcasters?.find(c=>c.name===
 const ADVICE='serpentine-advice',GIVEN='given-this-round',BONUS='bonus-reaction',REFLECTIONS='mirrors:';
 /** Whether Sustaining the spell now would give something beyond its duration. */
 export const sustainGives=(actor:Combatant,sourceId:string):boolean=>{
- const p=profiles[sourceId];
+ const p=profileOf(actor,sourceId);
  return !!p&&(p.each?sourceId!==MIRRORS||mirrorCount(actor)<3:!has(actor,sourceId,GIVEN));
 };
 /** Casting or Sustaining the spell gives its caster what its text promises. */
 export function giveGift(state:readonly Combatant[],actorId:string,sourceId:string,on:'cast'|'sustain'):Combatant[]{
- const profile=profiles[sourceId];
- if(!profile)return [...state];
+ if(!isVesselGift(sourceId))return [...state];
  return state.map(actor=>{
   if(actor.id!==actorId)return actor;
+  const profile=profileOf(actor,sourceId)!;
   let next=closeGifts(actor);
   if(on==='cast')next={...next,sourceScopedEffects:removeScopedSource(next.sourceScopedEffects??[],actorId,sourceId)};
   if(on==='cast'&&!profile.cast||on==='sustain'&&!sustainGives(next,sourceId))return next;

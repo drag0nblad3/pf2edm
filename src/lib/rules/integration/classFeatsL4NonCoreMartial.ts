@@ -50,7 +50,6 @@ export const NONCORE_MARTIAL_FEAT_SPECS = {
   blastLock: { id: 'feats:XLoRtMn48f2KKvsu', name: 'Blast Lock', level: 1, classes: ['gunslinger'] },
   coverFire: { id: 'feats:IzkL60LlKzbKIhY1', name: 'Cover Fire', level: 1, classes: ['gunslinger'] },
   hitTheDirt: { id: 'feats:6LFBPpPPJjDq07fg', name: 'Hit the Dirt!', level: 1, classes: ['gunslinger'] },
-  bulletAndABroadside: { id: 'feats:Id6C7qTQ3EX4ui2o', name: 'Bullet and a Broadside', level: 2, classes: ['gunslinger'] },
   fakeOut: { id: 'feats:Stydu9VtrhQZFZxt', name: 'Fake Out', level: 2, classes: ['gunslinger'] },
   riskyReload: { id: 'feats:BmAk6o14CutgnIOG', name: 'Risky Reload', level: 2, classes: ['gunslinger'] },
   alchemicalShot: { id: 'feats:Q1O4P1YIkCfeedHH', name: 'Alchemical Shot', level: 4, classes: ['gunslinger'] },

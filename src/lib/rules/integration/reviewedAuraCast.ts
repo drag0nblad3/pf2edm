@@ -21,6 +21,9 @@ import type {EffectDuration} from '../effects/durations';
 import {applyAuraSaveResults,rollAuraSaves,validateAuraSaveRecipients,type AuraSaveResult} from './reviewedAuraSaveGate';
 import {opposingPolicyForReview,opposingAuraTarget,OPPOSING_AURA_ACTION} from './reviewedOpposingAura';
 import {settleReviewedAuraCounteract} from './reviewedAuraCounteract';
+import {apparitionName} from '../../animistPractices';
+import {EXPANSION_FT} from './compiledSpellAuras';
+import {SPELLSHAPE_DEBIT,expandingApparition,expansionSource,payForSpellshape,spellshapeIssue} from './spellshapes';
 import {resolveSpellDC} from './spellChecks';
 import {conditionModifiers} from '../effects/conditions';
 import {projectCombatConditions} from './combatConditionProjection';
@@ -52,6 +55,8 @@ export interface ReviewedPaidAuraCast {
  /** An opposing aura may be counteracted instead, and may counteract this one. */
  readonly counteractPolicy:'none'|'opposing';
  readonly grantedEffect?:ReviewedAuraCastDependency;
+ /** The apparition that expands it (Spiritual Expansion Spell). */
+ readonly dedicated?:string;
  /** A creature's printed DC. A character's own is taken as they cast. */
  readonly saveDC?:number;
 }
@@ -87,14 +92,14 @@ function reviewIssue(r:ReviewedPaidAuraCast){
     !nonempty(d.reviewId)||!nonempty(d.occurrence.revision)||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||
     d.occurrence.source.kind!=='spell'||!grantedSourceMatches(r)||!nonempty(s.id)||!Number.isSafeInteger(s.rank)||s.rank<1||s.rank>10||
     ![1,2,3].includes(Number(s.actions))||typeof s.actions!=='number'||s.manualOnly||s.ruleStatus==='resolved'||
-    s.targetType!=='emanation'||s.rangeFt!==0||s.areaRadiusFt!==d.radiusFt||
+    s.targetType!=='emanation'||s.rangeFt!==0||s.areaRadiusFt!==d.radiusFt-(r.dedicated?EXPANSION_FT:0)||
     (d.saveGate?(s.saveType!==d.saveGate.save||r.saveDC!==undefined&&(!Number.isSafeInteger(r.saveDC)||r.saveDC<=0)):(!!s.saveType||r.saveDC!==undefined))||s.isSpellAttack||s.damageFormula||s.damageComponents||s.damageType||s.healFormula||s.persistentDamage||
     s.conditionApplied||s.saveOutcomes||s.saveImmunity||s.saveModifiers||s.targetCount||s.lightEffect||s.summonSubtype||
     s.compiledEffect||s.castVariants||s.rankProfiles||
     !Array.isArray(s.traits)||s.traits.some(t=>['attack','flourish','finisher','stance','auditory','visual'].includes(t.toLowerCase())))return 'Unsupported or incomplete paid aura source review';
 }
 function requestFor(id:string,s:CastExecutionSelection,r:ReviewedPaidAuraCast,counteractGroupId?:string):ActionRequest{
- return {id,actorId:s.actorId,actionId:counteractGroupId?OPPOSING_AURA_ACTION:actionId,targetIds:[],choices:{...(counteractGroupId?{counteractGroupId}:{}),optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint,sourceRevision:r.definition.occurrence.revision,durationSeconds:r.durationSeconds,...(r.saveDC===undefined?{}:{saveDC:r.saveDC}),...(r.grantedEffect?{grantedEffect:json(r.grantedEffect)}:{})}};
+ return {id,actorId:s.actorId,actionId:counteractGroupId?OPPOSING_AURA_ACTION:actionId,targetIds:[],choices:{...(counteractGroupId?{counteractGroupId}:{}),optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint,sourceRevision:r.definition.occurrence.revision,durationSeconds:r.durationSeconds,...(r.dedicated?{dedicated:r.dedicated}:{}),...(r.saveDC===undefined?{}:{saveDC:r.saveDC}),...(r.grantedEffect?{grantedEffect:json(r.grantedEffect)}:{})}};
 }
 function nativeSource(spell:SpellEntry):RuleSource{
  return {id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})};
@@ -103,7 +108,7 @@ export function reviewedPaidAuraApplication(p:ReviewedAuraCastProof):ReviewedAur
  const {review:r,selection:s,requestId:id}=p,d=r.definition;
  const application:ReviewedAuraApplication={groupId:id+':aura',originId:s.actorId,definition:d,source:{revision:d.occurrence.revision,fingerprint:d.sourceFingerprint,
   acquisition:{ownerId:s.actorId,originId:s.actorId,instanceId:id+':aura',documentId:d.occurrence.source.id,kind:'effect',activation:'active'}},
-  ...(d.growth?{expansion:{count:0,castRound:p.castRound}}:{}),...(d.saveGate?{saveGate:{dc:(r.saveDC??p.castDC)!,affectedIds:[]}}:{})};
+  ...(r.dedicated?{dedicated:r.dedicated}:{}),...(d.growth?{expansion:{count:0,castRound:p.castRound}}:{}),...(d.saveGate?{saveGate:{dc:(r.saveDC??p.castDC)!,affectedIds:[]}}:{})};
  return applyAuraSaveResults(application,p.saveResults??[]);
 }
 /** What a cast aura does, for the combat log. */
@@ -111,7 +116,7 @@ export function auraSummary(review:ReviewedPaidAuraCast,value:ReviewedAuraEncoun
  const {definition:d,bindings}=review,allies=d.effects[0].affects==='allies',names:Readonly<Record<string,string>>={attack:'attack rolls',ac:'AC'};
  const gives=bindings.flatMap(b=>b.definition.members).map(m=>m.kind==='modifier'?(m.value>0?'+':'')+m.value+' '+m.type+' to '+m.selectors.map(s=>names[s]??s).join(' and '):m.kind==='damage-defense'?m.defense+' '+m.value+' to '+(m.damageType==='all-damage'?'all damage':m.damageType):'').join(', ');
  const saves=value.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='aura.cast')?.data.saveResults as unknown as readonly AuraSaveResult[]|undefined,name=(id:string)=>value.snapshot.state.find(c=>c.id===id)?.name??id;
- return d.radiusFt+'-ft aura: '+(allies?'you and allies':'enemies who fail a save')+' inside get '+gives+'.'+(saves?.length?' '+saves.map(s=>name(s.recipientId)+' '+s.total+' ('+({criticalSuccess:'critical success',success:'success',failure:'failure',criticalFailure:'critical failure'})[s.degree]+')').join(', ')+'.':'');
+ return (review.dedicated?apparitionName(review.dedicated)+' is dedicated to the spell, so its vessel spell and skills are unavailable until the spell ends. ':'')+d.radiusFt+'-ft aura: '+(allies?'you and allies':'enemies who fail a save')+' inside get '+gives+'.'+(saves?.length?' '+saves.map(s=>name(s.recipientId)+' '+s.total+' ('+({criticalSuccess:'critical success',success:'success',failure:'failure',criticalFailure:'critical failure'})[s.degree]+')').join(', ')+'.':'');
 }
 /** The DC an opposing spell must beat, or that creatures save against. */
 const needsCastDC=(r:ReviewedPaidAuraCast)=>r.saveDC===undefined&&(!!r.definition.saveGate||r.counteractPolicy==='opposing');
@@ -121,9 +126,9 @@ export function paidAuraDuration(r:ReviewedPaidAuraCast,ownerId:string,castSecon
  if(!r.sustained)return {kind:'elapsed',expiresAtSeconds};
  return ends>1?undefined:{kind:'sustained',actorId:ownerId,remaining:ends?1:2,expiresAtSeconds};
 }
-function debitFor(p:ReviewedAuraCastProof):StateChange{
+function debitFor(p:ReviewedAuraCastProof):StateChange[]{
  const s=p.selection;
- return {id:p.requestId+':debit',entityId:s.actorId,type:'spell.debit',source:nativeSource(p.review.spell),data:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost}};
+ return [...(p.review.dedicated?[{id:p.requestId+':spellshape-debit',entityId:s.actorId,type:SPELLSHAPE_DEBIT,source:expansionSource,data:{dedicated:p.review.dedicated}}]:[]),{id:p.requestId+':debit',entityId:s.actorId,type:'spell.debit',source:nativeSource(p.review.spell),data:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost}}];
 }
 function activationFor(p:ReviewedAuraCastProof):StateChange{
  const a=reviewedPaidAuraApplication(p);
@@ -143,7 +148,7 @@ export function reviewedAuraCastReceiptIssue(snapshot:RuleSnapshot<Combatant[]>,
   if(snapshot.receipts.filter(r=>r.request.id===p.requestId).length!==1)return 'Missing or duplicate aura cast receipt';
   const receipt=findReceipt(snapshot,requestFor(p.requestId,p.selection,p.review));
   if(!receipt||receipt.status!=='completed'||!Number.isSafeInteger(receipt.revision)||receipt.revision<1||receipt.revision>snapshot.revision||
-     !equal(receipt.changes,[debitFor(p),activationFor(p)]))return 'Invalid aura cast receipt';
+     !equal(receipt.changes,[...debitFor(p),activationFor(p)]))return 'Invalid aura cast receipt';
  }catch(e){return e instanceof Error?e.message:'Invalid aura cast proof';}
 }
 /** Publish actual cast expenditure, source-owned parent and children as
@@ -164,6 +169,13 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
   if(!actor||actor.defeated||(actor.side!=='pc'&&actor.side!=='enemy')||actor.masterCombatantId||actor.companionKind||actor.mountedOnId||actor.mountedRiderId||
      !clock||clock.turnOwnerId!==actor.id||!time(clock.round)||clock.round<1||
      !time(clock.nowSeconds)||clock.nowSeconds!==value.authority.nowSeconds||!time(clock.nowSeconds+review.durationSeconds))return reject('Missing supported caster, turn or elapsed clock');
+  // The spellshape is an action of its own, just before the cast.
+  if(review.dedicated){
+   const shapeIssue=counteractGroupId?'An expanded emanation cannot counteract an aura':spellshapeIssue(value.snapshot.state,actor,'widen',review.spell,selection.actionCost,clock);
+   if(shapeIssue)return reject(shapeIssue);
+   if(expandingApparition(actor,review.spell,'widen')!==review.dedicated)return reject('That apparition cannot expand this spell');
+  }
+  const shaped=review.dedicated?payForSpellshape(value.snapshot.state,actor.id,'widen'):value.snapshot.state;
   const owned=actor.side==='enemy'?ownedInnateAura(actor,g.encounter):undefined;
   if(actor.side==='enemy'&&(!owned||selection.optionKey!==owned.key||!equal(owned.review,review)))return reject('Unowned innate aura');
   const plan=owned?(()=>{
@@ -175,7 +187,7 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
    const debit=planCombatActionDebit(value.snapshot.state,actor.id,selection.actionCost,0,'cast-a-spell');
    if(!debit)return {ok:false as const,reason:'Action resources unavailable'};
    return {ok:true as const,spell:review.spell,state:applyCombatActionDebit(value.snapshot.state,debit).map(a=>a.id===actor.id?{...a,abilityResources:spendAbilityResource(a.abilityResources,a.id,owned.key,owned.frequency,resourceClock)}:a)};
-  })():planSpellCastDebit(value.snapshot.state,selection);
+  })():planSpellCastDebit(shaped,selection);
   if(!plan.ok)return reject(plan.reason);
   if(!equal(plan.spell,review.spell))return reject('Selected spell differs from independently reviewed source');
   if(spellActionTraits(plan.spell).includes('manipulate')&&reactiveStrikeCandidates(actor,actor,value.snapshot.state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,tiles).blocked).length)return reject('Casting reaction requires manual resolution');
@@ -191,12 +203,12 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
    const interruption=rollSpellDisruption(actor,plan.spell,dieRollerFromRandom(random));
    const events:RuleEvent[]=interruption.dc===null?[]:[{id:id+':casting-flat',type:'check.after',transactionId:id,actorId:actor.id,actionId:request.actionId,targetIds:[],data:{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:[...interruption.sources]}}];
    if(!interruption.success){
-    const output=commitResolution(value.snapshot,plan.state,request,{changes:[debitFor(proof)],events,trace:[]},'disrupted');
+    const output=commitResolution(value.snapshot,plan.state,request,{changes:[...debitFor(proof)],events,trace:[]},'disrupted');
     return {status:'disrupted',value:{snapshot:output.snapshot,authority:value.authority}};
    }
    const result=settleReviewedAuraCounteract(plan.state,g.encounter,tiles,value.authority,policy,{actorId:actor.id,spell:policy.sourceSpell,rank:selection.rank,modifier},target,dieRollerFromRandom(random));
    const change:StateChange={id:id+':counteract',entityId:actor.id,type:'aura.counteract',source:review.definition.occurrence.source,data:result.outcome};
-   const output=commitResolution(value.snapshot,result.actors,request,{changes:[debitFor(proof),change],events,trace:[]},'completed');
+   const output=commitResolution(value.snapshot,result.actors,request,{changes:[...debitFor(proof),change],events,trace:[]},'completed');
    return {status:'completed',value:{snapshot:output.snapshot,authority:result.authority}};
   }
   if(needsCastDC(review)&&'casterIndex' in plan){
@@ -218,7 +230,7 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
    settled=settleReviewedAuraBoundary(plan.state,g.encounter,tiles,{...incoming,applications:[...value.authority.applications,{application:reviewedPaidAuraApplication(proof),bindings:review.bindings}]});
   }
   const status=interruption.success?'completed':'disrupted';
-  const output=commitResolution(value.snapshot,interruption.success?settled.actors:plan.state,request,{changes:[debitFor(proof),...(interruption.success?[activationFor(proof)]:[])],events,trace:[]},status);
+  const output=commitResolution(value.snapshot,interruption.success?settled.actors:plan.state,request,{changes:[...debitFor(proof),...(interruption.success?[activationFor(proof)]:[])],events,trace:[]},status);
   if(interruption.success){
    const error=reviewedAuraCastReceiptIssue(output.snapshot,proof);if(error)return reject(error);
   }

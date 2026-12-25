@@ -1,4 +1,4 @@
-import {relinquishedCastIssue} from '../../animistPractices';
+import {dedicatedCastIssue,relinquishedCastIssue} from '../../animistPractices';
 import {itemSpellIsDaily,itemSpellDrawsCard} from '../spellcasting/itemSpellActivation';
 import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
 import {restrictedFocusExcluded} from './desperatePrayer';
@@ -33,7 +33,7 @@ export interface CastSelection {actorId:string;optionKey:string;rank:number;prog
 type Actor=CasterLike&{id:string};
 type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean};
 export type CastResourcePlan=
- | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'|'relinquished-control'}
+ | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'|'relinquished-control'|'dedicated-apparition'}
  | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
 
 /** Rebuild the authoritative option from the current actor, rather than trusting
@@ -48,6 +48,7 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
  if(!Number.isSafeInteger(rank)||rank<0||rank>10)return {ok:false,reason:'invalid-rank'};
  if(!option.usable)return {ok:false,reason:'unavailable'};
  if(relinquishedCastIssue(actor,option))return {ok:false,reason:'relinquished-control'};
+ if(dedicatedCastIssue(actor,option))return {ok:false,reason:'dedicated-apparition'};
  const slotted=option.kind==='prepared'||option.kind==='spontaneous';
  if(slotted){
    if(!option.ranks.some(r=>r.rank===rank&&r.free>0))return {ok:false,reason:'unavailable'};

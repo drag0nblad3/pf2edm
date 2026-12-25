@@ -246,7 +246,7 @@ function classifyFeatDisplay(
     'battle medicine': { actions: 1, summary: 'Medicine DC 15/20 to heal an adjacent ally 2d8 / 2d8+10 HP once per day.', combatActionKey: 'battle_medicine' },
     'lay on hands': { actions: 1, summary: 'Focus spell healing 6 HP per rank and granting +2 status AC for 1 round.', combatActionKey: 'lay_on_hands' },
     'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
-    'spiritual expansion spell': { actions: 1, summary: 'Spellshape: Your next burst, cone or line spell with no duration covers a larger area.', combatActionKey: 'widen_spell' },
+    'spiritual expansion spell': { actions: 1, summary: 'Spellshape: Your next burst, cone or line spell with no duration covers a larger area, or your next lasting emanation spell that is an aura spreads 5 feet farther while your primary apparition is dedicated to it.', combatActionKey: 'widen_spell' },
     'grasping spirits spell': { actions: 1, summary: 'Spellshape, once per 10 minutes: your next spell on one creature reaches 30 feet farther, and the creature is pulled up to 30 feet toward you if it fails a Fortitude save.', combatActionKey: 'grasping_spirits_spell' },
     'melodious spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'melodious_spell' },
     'conceal spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'conceal_spell' },

@@ -44,6 +44,8 @@ export interface ReviewedAuraApplication{
  /** Trusted application lifecycle state, never inferred from saved children. */
  readonly expansion?:{readonly count:number;readonly castRound:number;readonly lastRound?:number};
  readonly saveGate?:{readonly dc:number;readonly affectedIds:readonly string[]};
+ /** The apparition its caster dedicated to it (Spiritual Expansion Spell). */
+ readonly dedicated?:string;
 }
 export interface AuraMembershipIntent{
  readonly groupId:string;

@@ -3,6 +3,7 @@ import {advanceEffectGroups,validateEffectGroups,type EffectGroup} from '../effe
 import {isValidDurationEvent,durationActivity,type DurationEvent} from '../effects/durations';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import type {TransactionReceipt} from '../core/transactions';
+import {withDedications} from '../../animistPractices';
 import {END_TURN} from '../effects/durations';
 import {removeReviewedAuraApplication,settleReviewedAuraChildren,validateReviewedAuraRoster,type ReviewedAuraAuthority} from './reviewedAuraEffects';
 
@@ -45,6 +46,7 @@ export function settleReviewedAuraBoundary(actors:readonly Combatant[],encounter
    next=settled.actors;groups=settled.groups;retained.push(entry);
   }
  }
+ next=next.map(a=>withDedications(a,retained.flatMap(e=>e.application.originId===a.id&&e.application.dedicated?[e.application.dedicated]:[])));
  const result:ReviewedAuraAuthority={groups,applications:retained,nowSeconds};
  const invalid=validateReviewedAuraRoster(next,encounter,tiles,groups,result);
  if(invalid)throw Error(invalid);

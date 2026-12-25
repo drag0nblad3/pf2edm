@@ -8,7 +8,9 @@ import {manipulateThreats} from './manipulateReactionDriver';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import type {StrikeGeometry} from './atomicStrike';
 import {curseboundProblem,raiseCursebound} from '../../oracleClass';
-import {isBardComposition,supportsLingeringComposition} from './bardComposition';
+import {apparitionDedicated,SPIRITUAL_EXPANSION} from '../../animistPractices';
+import {EXPANSION_FT,paidAuraReview} from './compiledSpellAuras';
+import { isBardComposition, supportsLingeringComposition } from './bardComposition';
 import {buildCastOptions} from '../../spellcasting';
 import {planCastResources} from './spellCastResources';
 import {compiledAllyArea} from '../../compendium/compiledSpells';
@@ -142,13 +144,23 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  if(!hasDamage(spell)||traits.has('death')||traits.has('void')||traits.has('nonlethal'))return;
  return {...spell,traits:[...(spell.traits??[]),'nonlethal']};
 }
+/** Whether this apparition can expand one of its animist's emanations. */
+export const canDedicate=(caster:Combatant,apparitionId:string):boolean=>ownsSpellshape(caster,'Spiritual Expansion Spell')&&!!caster.animistApparitions?.includes(apparitionId);
+/** The primary apparition Spiritual Expansion Spell dedicates to a lasting emanation. */
+export function expandingApparition(caster:Combatant,spell:SpellEntry,choice:unknown):string|undefined{
+ const primary=caster.animistApparitions?.[0];
+ return choice==='widen'&&primary&&canDedicate(caster,primary)&&!apparitionDedicated(caster,primary)&&paidAuraReview(spell)?primary:undefined;
+}
+/** The spell with its expanded emanation, for showing where it reaches. */
+export const expandedEmanation=(caster:Combatant,spell:SpellEntry):SpellEntry=>expandingApparition(caster,spell,'widen')?{...spell,areaRadiusFt:spell.areaRadiusFt!+EXPANSION_FT}:spell;
+export const expansionSource:RuleSource={id:SPIRITUAL_EXPANSION,kind:'feat',name:'Spiritual Expansion Spell'};
 /** Why the caster cannot use this spellshape before this cast now. */
 export function spellshapeIssue(state:readonly Combatant[],caster:Combatant,kind:SpellshapeKind,spell:SpellEntry,cost:number,g:StrikeGeometry,choice:unknown=kind):string|undefined{
  if(!ownsSpellshapeChoice(caster,choice))return names[kind]+' is not owned';
  if(isKnownShape(choice)){const issue=curseboundProblem(caster);if(issue)return issue;}
  if(caster.masterCombatantId||caster.companionKind||caster.defeated||caster.currentHp<=0||g.turnOwnerId!==caster.id)return 'Spellshapes are used on the caster\'s own turn';
  if(kind==='grasping-spirits'&&!timedActionReady(caster,spellshapeSource(kind).id,shapeClock(g),GRASPING_COOLDOWN_SECONDS))return names[kind]+' is usable once per 10 minutes';
- if(!shapeSpell(spell,kind,cost))return names[kind]+' does not apply to this spell';
+ if(!shapeSpell(spell,kind,cost)&&!expandingApparition(caster,spell,choice))return names[kind]+' does not apply to this spell';
  if(kind==='energy-ablation'&&!ablationEnergy(choice,spell))return 'Choose an energy type for Energy Ablation';
  const action=spellshapeAction(kind,caster);
  if(combatActionRestrictions(caster,action).length)return names[kind]+' is restricted by a condition';

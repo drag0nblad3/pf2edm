@@ -34,6 +34,7 @@ import {
   StoryChoiceRecord,
   StoryChoiceSpec,
 } from '../types/pf2e';
+import type {LockShot} from '../lib/campaigns/lockShots';
 import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, resolveDialogueCheck } from '../lib/campaignExploration';
 import { meetsFlagGate } from '../lib/storyChoices';
 import {
@@ -61,7 +62,8 @@ interface ExplorationMapBoardProps {
   hotspotResults?: Record<string, string>;
   /** Raw secret-check details per hotspot, shown only in DM Mode */
   hotspotGmDetails?: Record<string, string>;
-  onInspectHotspot?: (hsId: string,useAssurance?:boolean) => void;
+  onInspectHotspot?: (hsId: string,useAssurance?:boolean,shot?:{pcId:string;weaponId:string}) => void;
+  lockShotChoices?: (hotspot:ExplorationHotspot) => readonly LockShot[];
   inlineOptionResults: InlineDialogueResults;
   setInlineOptionResults: React.Dispatch<React.SetStateAction<InlineDialogueResults>>;
   // Inline events & mini-conversations
@@ -109,6 +111,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   hotspotResults = {},
   hotspotGmDetails = {},
   onInspectHotspot,
+  lockShotChoices,
   onGrantFlagsSeedsLoot,inlineOptionResults,setInlineOptionResults,
   resolveNpcPortrait,
   hubLeads = [],
@@ -818,7 +821,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                           <span className="ml-1 opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
                         )}
                       </span>
-                    </button>{assurance&&<button type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,true)} className="px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · {assurance.label} Assurance {assurance.fixedTotal}{activeHotspot.isSecret?' (Secret)':''}</button>}</div>
+                    </button>{assurance&&<button type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,true)} className="px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · {assurance.label} Assurance {assurance.fixedTotal}{activeHotspot.isSecret?' (Secret)':''}</button>}{lockShotChoices?.(activeHotspot).map(shot=><button key={shot.actor.id+shot.weaponId} type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,false,{pcId:shot.actor.id,weaponId:shot.weaponId})} className="px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{shot.actor.name} · {shot.label} ({formatMod(shot.modifier)} vs DC {shot.dc})</button>)}</div>
                   )}
                 </div>
               );

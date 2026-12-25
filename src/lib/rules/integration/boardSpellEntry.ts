@@ -84,7 +84,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
     const requestedOption:CastOption|null='kind' in spellOrOption&&'spell' in spellOrOption?spellOrOption:null;
     const selection=requestedOption?{actorId:activeCombatant.id,optionKey:requestedOption.key,rank:slotRank??requestedOption.defaultRank??requestedOption.spell.rank,...(programChoice!==undefined?{programChoice}:{})}:null;
     const plan=selection?planCastResources(activeCombatant,selection):null;
-    if(plan&&!plan.ok){if(plan.reason==='relinquished-control')pushLog({actorName:activeCombatant.name,side:'pc',action:'Relinquish Control',detail:'Your apparition only casts its own spells.'});return;}
+    if(plan&&!plan.ok){if(plan.reason==='relinquished-control')pushLog({actorName:activeCombatant.name,side:'pc',action:'Relinquish Control',detail:'Your apparition only casts its own spells.'});else if(plan.reason==='dedicated-apparition')pushLog({actorName:activeCombatant.name,side:'pc',action:requestedOption!.spell.name,detail:'This apparition is dedicated to an expanded spell until that spell ends.'});return;}
     const option=plan?.ok?plan.option:null;
     const rank=selection?.rank;
     let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;

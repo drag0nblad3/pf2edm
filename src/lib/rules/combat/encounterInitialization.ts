@@ -1,3 +1,4 @@
+import {borrowedLores} from '../../animistApparitions';
 import {withAncestralMind} from '../spellcasting/psychicCantrips';
 import {withCombinationForm} from '../../inventoryWeapon';
 import {thrallSanctification} from '../integration/thrallLifecycle';
@@ -327,7 +328,7 @@ export function initializeEncounterWithExploration(
     const lightHands=lightHandCount(conditions);
     if(downed||held.freeHands<lightHands)conditions=conditions.filter(c=>!illuminationGrant(c)?.heldHands);
     else held.freeHands-=lightHands;
-    const carriedItems=ordinaryCombatItems(pc);
+    const carriedItems=ordinaryCombatItems(pc),lentLores=borrowedLores(pc);
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
@@ -370,7 +371,7 @@ export function initializeEncounterWithExploration(
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
-      lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank})),
+      lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank,...(lentLores.includes(l.name)?{fromApparition:true as const}:{})})),
       weapons: playerWeapons,
       ...held,
       carriedItems,

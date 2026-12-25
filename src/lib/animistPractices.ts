@@ -4,7 +4,7 @@ import catalog from '../data/compendium/animist-apparitions.json';
 import {ownsClassChoice} from './rules/imports/classChoiceAuthority';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {isDniFeat} from './compendium/contentDni';
-import {hasScopedEffect} from './rules/effects/sourceScopedEffects';
+import {hasScopedEffect,refreshScopedEffect,removeScopedSource} from './rules/effects/sourceScopedEffects';
 import type {NumericModifier} from './rules/resolution/modifiers';
 
 const PRACTICE='class-features:P3rO6yeGY7YbccRG';
@@ -12,6 +12,7 @@ export const SHAMAN='class-features:haYJQRVJ8RaA74nt';
 export const SPIRIT_FAMILIAR='feats:8VvRnIQI2x9bmlmQ';
 export const CIRCLE_OF_SPIRITS='feats:M8jbV0il124Ve5oV';
 export const APPARITION_SENSE='feats:0CjMvMLW6kL1TO6e';
+export const SPIRITUAL_EXPANSION='feats:ZH4gpcvVTAD157fn';
 export const RELINQUISH_CONTROL='feats:Gw8tjM91F6i3fOnR';
 const ENHANCED='feats:N7dTFxpjXGn4ddq8';
 /** Each practice grants one level 1 feat, which any other animist can take as a class feat. */
@@ -64,7 +65,7 @@ export const relinquishedControl=(a:ControlOwner):boolean=>
  !!a.id&&hasScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:a.id,sourceId:RELINQUISH_CONTROL,option:'active'});
 // Which spell is cast or sustained is settled where the spell is known.
 const PERMITTED=new Set(['recall-knowledge','step','strike','cast-a-spell','sustain']);
-const APPARITION_ACTIONS=new Set([CIRCLE_OF_SPIRITS,RELINQUISH_CONTROL,'feats:vgR68JyGFRCcTSew','feat:apparitions-enhancement','feats:ZH4gpcvVTAD157fn','feats:qcILhNRHqIbW3xRN']);
+const APPARITION_ACTIONS=new Set([CIRCLE_OF_SPIRITS,RELINQUISH_CONTROL,'feats:vgR68JyGFRCcTSew','feat:apparitions-enhancement',SPIRITUAL_EXPANSION,'feats:qcILhNRHqIbW3xRN']);
 /** Only vessel spells can be Sustained while the apparition holds control. */
 export const relinquishedCastIssue=(a:ControlOwner&Pick<Combatant,'spellcasters'>,cast:ApparitionCast):boolean=>
  relinquishedControl(a)&&!(cast.kind==='repeat'?isVesselSpell(cast.spell):isApparitionCast(a,cast));
@@ -86,4 +87,27 @@ export const relinquishedSaveModifiers=(a:ControlOwner,effect:object):NumericMod
 export function relinquishedLoreBonus(a:ControlOwner&Pick<Combatant,'animistApparitions'>,loreName:string):number{
  const name=loreName.trim().toLowerCase();
  return relinquishedControl(a)&&catalog.records.some(r=>a.animistApparitions?.includes(r.id)&&r.lores.some(l=>l.toLowerCase()===name))?2:0;
+}
+
+/** An apparition dedicated to a Spiritual Expansion Spell keeps its vessel spell
+ * and skills to itself until that spell ends. */
+export const apparitionDedicated=(a:ControlOwner,apparitionId:string):boolean=>
+ !!a.id&&hasScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:a.id,sourceId:SPIRITUAL_EXPANSION,option:apparitionId});
+export const apparitionName=(id:string):string=>catalog.records.find(r=>r.id===id)?.name??id;
+/** The caster's dedications are exactly those of the spells that still last. */
+export function withDedications(a:Combatant,apparitionIds:readonly string[]):Combatant{
+ const held=(a.sourceScopedEffects??[]).filter(e=>e.sourceId===SPIRITUAL_EXPANSION);
+ if(held.length===apparitionIds.length&&apparitionIds.every(id=>apparitionDedicated(a,id)))return a;
+ let next=removeScopedSource(a.sourceScopedEffects??[],a.id,SPIRITUAL_EXPANSION);
+ for(const id of apparitionIds)next=refreshScopedEffect(next,{ownerId:a.id,targetId:a.id,sourceId:SPIRITUAL_EXPANSION,option:id},{kind:'until-removed'});
+ return {...a,sourceScopedEffects:next.length?next:undefined};
+}
+/** The vessel spell of a dedicated apparition cannot be cast. */
+export const dedicatedCastIssue=(a:ControlOwner,{kind,spell}:Pick<ApparitionCast,'kind'|'spell'>):boolean=>
+ kind!=='repeat'&&catalog.records.some(r=>r.vessel.sourceId===spell.publishedSpellSourceId&&apparitionDedicated(a,r.id));
+/** A Lore the character has only through apparitions, all of them dedicated. */
+export function dedicatedLore(a:ControlOwner&Pick<Combatant,'animistApparitions'>,lore:{readonly name:string;readonly fromApparition?:true}):boolean{
+ if(!lore.fromApparition)return false;
+ const name=lore.name.trim().toLowerCase(),lenders=catalog.records.filter(r=>a.animistApparitions?.includes(r.id)&&r.lores.some(l=>l.toLowerCase()===name));
+ return lenders.length>0&&lenders.every(r=>apparitionDedicated(a,r.id));
 }

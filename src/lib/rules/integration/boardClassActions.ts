@@ -532,7 +532,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       // The shape is chosen here and paid with the spell it shapes, so the
       // next action is that Cast a Spell by construction. Choosing it again cancels.
       const choose=(mode:SpellshapeMode)=>{
-        const name=spellshapeName(mode),kind=spellshapeKind(mode)!,cost=spellshapeCost(mode);
+        const name=shapeMode?feat.name:spellshapeName(mode),kind=spellshapeKind(mode)!,cost=spellshapeCost(mode);
         const healing=mode==='restorative-strike';
         if(!canPay(activeCombatant,healing?2:1+cost,'cast-a-spell')||relinquishedActionIssue(activeCombatant,'spellshape',spellshapeAction(kind,activeCombatant).traits)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind,activeCombatant)).length)return;
         const curse=cost||healing?undefined:curseboundProblem(activeCombatant);

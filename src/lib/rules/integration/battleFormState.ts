@@ -18,21 +18,29 @@ export const replaced=['ac','armorClassBasis','speedFt','alternateSpeeds','size'
 export interface BattleFormState {readonly sourceId:string;readonly form:string;readonly rank:number;readonly applicationId:string;readonly hands:boolean;/** Skills that use the form's own modifier. */readonly skills:readonly string[];/** The caster entry it was cast from, whose spell DC its breath uses. */readonly casterIndex?:number;/** Cast from the form's own tradition, which adds resistances. */readonly matched?:true;readonly materialResistances?:readonly {type:string;value:number;exceptMaterials:readonly string[]}[];readonly before:Replaced}
 
 interface FormSpell {readonly seconds:number;/** Lasts while its caster Sustains it. */readonly sustained?:true;readonly forms:readonly Form[];
- /** Takes the forms these spells list, each from a rank on, as if cast at its own rank. */readonly borrows?:readonly {readonly from:string;readonly rank:number}[]}
-/** `rank` leaves out the forms a cast at that rank cannot take. */
+ /** Takes the forms these spells list, each from a rank on, as if cast at its own rank; `only` one of them. */readonly borrows?:readonly {readonly from:string;readonly rank:number;readonly only?:string}[]}
+/** `rank` leaves out the forms a cast at that rank cannot take. `beside`: the caster may keep their own shape instead,
+ * with what the spell's first effect gives. */
 export function formsOf(sourceId:string|undefined,rank=10){
- const action=findCompiledEntry(sourceId)?.actions[0],effect=action?.effects[0];
- if(!action||effect?.type!=='spell.battle-form')return;
+ const action=findCompiledEntry(sourceId)?.actions[0],effect=action?.effects.find(e=>e.type==='spell.battle-form');
+ if(!action||!effect)return;
  const data=effect.data as Json as unknown as FormSpell;
- return {action,...data,forms:[...data.forms,...(data.borrows??[]).flatMap(b=>rank<b.rank?[]:lentForms(b.from))]};
+ return {action,...data,beside:action.effects[0]!==effect,forms:[...data.forms,...(data.borrows??[]).flatMap(b=>rank<b.rank?[]:lentForms(b.from).filter(f=>b.only===undefined||f.key===b.only))]};
 }
 const lentForms=(from:string):readonly Form[]=>(findCompiledEntry(from)?.actions[0].effects[0].data as unknown as FormSpell|undefined)?.forms??[];
-export const isBattleFormSpell=(spell:Partial<Pick<SpellEntry,'publishedSpellSourceId'|'ruleStatus'>>):boolean=>spell.ruleStatus!=='custom'&&!!formsOf(spell.publishedSpellSourceId);
-/** The forms a caster picks from. A spell with one form asks nothing. */
-export function battleFormChoices(spell:Partial<Pick<SpellEntry,'publishedSpellSourceId'|'ruleStatus'|'rank'|'isFocus'>>):{key:string;sourceLabel:string}[]|undefined{
- const forms=isBattleFormSpell(spell)?formsOf(spell.publishedSpellSourceId,spell.isFocus?spell.rank:undefined)!.forms:[];
- return forms.length>1?forms.map(f=>({key:f.key,sourceLabel:f.name})):undefined;
+type FormSpellRef=Partial<Pick<SpellEntry,'publishedSpellSourceId'|'ruleStatus'|'rank'|'isFocus'>>;
+const offered=(spell:FormSpellRef)=>spell.ruleStatus==='custom'?undefined:formsOf(spell.publishedSpellSourceId,spell.isFocus?spell.rank:undefined);
+/** A spell that is nothing but a battle form. */
+export const isBattleFormSpell=(spell:FormSpellRef):boolean=>offered(spell)?.beside===false;
+/** The choice that keeps the caster's own shape. */
+export const OWN_SHAPE='own-shape';
+/** The forms a caster picks from. A spell with one form asks nothing, unless they may keep their own shape. */
+export function battleFormChoices(spell:FormSpellRef):{key:string;sourceLabel:string}[]|undefined{
+ const spellForms=offered(spell),forms=(spellForms?.forms??[]).map(f=>({key:f.key,sourceLabel:f.name}));
+ return spellForms?.beside&&forms.length?[{key:OWN_SHAPE,sourceLabel:'Keep your own shape'},...forms]:forms.length>1?forms:undefined;
 }
+/** Whether this cast turns its caster into a battle form. */
+export const castsBattleForm=(spell:FormSpellRef,choice:string|undefined):boolean=>isBattleFormSpell(spell)||choice!==OWN_SHAPE&&!!battleFormChoices(spell);
 export const formPrefix='battle-form:';
 export const isBattleFormWeapon=(w:Pick<WeaponAttack,'id'>):boolean=>w.id?.startsWith(formPrefix)===true;
 /** One of the Strikes the creature's current form gives it. */

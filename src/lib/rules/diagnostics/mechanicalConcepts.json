@@ -4884,5 +4884,17 @@
     "integrationEvidence": [
       "Daily preparations change apparitions, Lores, spells and the vessel spell together"
     ]
+  },
+  {
+    "id": "exploration.lock-shot",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/lockShots.ts",
+      "symbol": "lockShots"
+    },
+    "testCandidate": "tests/campaign-exploration.test.ts",
+    "integrationEvidence": [
+      "A weapon attack roll settles an authored check on a map, with conditions and ammunition"
+    ]
   }
 ]
