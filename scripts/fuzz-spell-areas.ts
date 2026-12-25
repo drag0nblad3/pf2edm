@@ -15,7 +15,9 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
+import {checkHoldingAreaEntry,holdsInArea} from './fuzz-holding-areas';
 import {checkMovedAreaEntry,movesArea} from './fuzz-moved-areas';
+import {checkRepeatedAreaEntry,repeatsArea} from './fuzz-repeated-areas';
 import {degreeOf,penaltiesOf,published,type PublishedRank} from './fuzz-spell-saves';
 
 type Moment='enter'|'start'|'end';
@@ -43,7 +45,7 @@ function result(doc:SourceDoc,rank:number,level:number):PublishedRank{
  const held=ENTANGLES.exec(doc.system.description.value);
  if(held){
   const read=published({...doc,system:{...doc.system,description:{...doc.system.description,value:'<p>Meets it.</p><p><strong>Success</strong> Nothing.</p><p><strong>Failure</strong> Nothing.</p><p><strong>Critical Failure</strong> Becomes '+held[2]+' for 1 round.</p>'}}},rank,level);
-  return {...read,degrees:read.degrees.map((d,i)=>i<2?{...d,conditions:{...d.conditions,'Escape-bound Speed Penalty':'/1'}}:d)} as PublishedRank;
+  return {...read,degrees:read.degrees.map((d,i)=>i<2?{...d,conditions:{...d.conditions,'Escape-bound Speed Penalty':'/'}}:d)} as PublishedRank;
  }
  const short=/must succeed at an? \w+ (?:save|saving throw) or become ((?:@UUID\[[^\]]*\]|[^.(@])+)(?: ?\(or ((?:@UUID\[[^\]]*\]|[^.()@])+) on a critical failure\))?\./.exec(doc.system.description.value);
  // The save of a cloud that says "with a Fortitude save" has its own results below; anything unpublished here is manual.
@@ -58,6 +60,8 @@ const show=(v:unknown)=>JSON.stringify(v),labels=['criticalFailure','failure','s
 /** Everything a lasting area does: those who meet it, and where its caster moves it.
  * The harness's own tests change the document, never the entry. */
 export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48):ReactionResult{
+ if(holdsInArea(doc))return checkHoldingAreaEntry(entry,doc,random,trials);
+ if(repeatsArea(doc))return checkRepeatedAreaEntry(entry,doc,random,trials);
  const met=timing(doc).on.length||!movesArea(doc)?checkMetArea(entry,doc,random,trials):undefined,moved=movesArea(doc)?checkMovedAreaEntry(entry,doc,random,Math.max(32,trials)):undefined;
  return met&&moved?{trials:met.trials+moved.trials,accepted:met.accepted+moved.accepted,disrupted:0,gaps:[...met.gaps,...moved.gaps],failures:[...met.failures,...moved.failures].slice(0,4)}:(met??moved)!;
 }
@@ -115,7 +119,7 @@ function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
      const has=Object.fromEntries(c.conditions.map(x=>[x.name,(x.value??'')+(when.brief?'':'/'+(x.durationRounds??''))])),want=met&&!lingers?Object.fromEntries(Object.entries(outcome.conditions).map(([n,v])=>[n,when.brief?v.split('/')[0]:v])):{};
      if(show(has)!==show(want))throw Error(text+': '+labels[degree]+' gave '+c.id+' '+show(has)+', published '+show(want));
      const slowed=ENTANGLES.exec(doc.system.description.value);
-     for(const x of slowed?c.conditions:[])if(x.spellDC!==dc||!x.escapeBound||(x.name==='Immobilized'?undefined:-Number(slowed![1]))!==x.conditionSpeedPenaltyFt)throw Error(text+': '+x.name+' is not what an Escape against '+dc+' ends');
+     for(const x of slowed?c.conditions:[])if(x.spellDC!==dc||!x.escapeBound||(x.name==='Immobilized'?undefined:-Number(slowed![1]))!==x.conditionSpeedPenaltyFt)throw Error(text+': '+x.name+' is not what an Escape against '+dc+' ends');else if((x.name!=='Immobilized')!==!!x.endsOutsideArea)throw Error(text+': '+x.name+' does not end as published');
      const held=penaltiesOf(c,meId),due=met&&!lingers?(outcome.penalties??[]).map(p=>c.id===meId?p.replace('its own turn','1'):p):[];
      if(show(held)!==show(due))throw Error(text+': '+labels[degree]+' left '+c.id+' with '+show(held)+', published '+show(due));
      if(met&&lingers)seen.add('went on');

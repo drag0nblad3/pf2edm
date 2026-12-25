@@ -1,3 +1,4 @@
+import {heldBy} from '../integration/conditionDependencies';
 import {GHOST_WRANGLER_SOURCE} from './classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {bullyingStaffSizeLimit} from '../integration/staffAcrobat';
@@ -34,13 +35,26 @@ export const strengthReaches=(actor:Partial<Combatant>,target:Partial<Combatant>
 export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>&Partial<Combatant>,target:Pick<Combatant,'size'>&Partial<Combatant>,action?:string){
  return strengthReaches(actor,target)&&maneuverSizeRank(target,action)-maneuverSizeRank(actor,action)<=Math.max(athleticsTargetSizeLimit(actor),deadweightSizeLimit(actor.conditions??[],action),bullyingStaffSizeLimit(actor,action));
 }
+export function targetHasDisarmableWeapon(target:Combatant):boolean{
+ return target.weapons.some(w=>!w.traits.some(t=>t.trim().toLowerCase()==='unarmed'));
+}
 export function heldByGrappler(target:Pick<Combatant,'conditions'>,actorId:string){
- return target.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===actorId);
+ return target.conditions.filter(c=>heldBy(c,actorId));
 }
 export function tripOutcome(degree:DegreeOfSuccess):{target:ConditionInstance[];self:ConditionInstance[];damageDie:0|6}{
  const row=ATHLETICS_MANEUVER_OUTCOMES.trip;
  return {target:degree==='criticalSuccess'?[{name:row.criticalSuccess}]:degree==='success'?[{name:row.success}]:[],
  self:degree==='criticalFailure'?[{name:row.criticalFailureSelf}]:[],damageDie:degree==='criticalSuccess'?row.criticalDamageDie:0};
+}
+/** The conditions a Disarm, Shove, Trip or Reposition leaves behind, whatever roll made it.
+ * Movement and damage belong to their own owners. */
+export function maneuverConditions(kind:'trip'|'shove'|'disarm'|'reposition',degree:DegreeOfSuccess,actorId:string,targetId:string):{target:ConditionInstance[];self:ConditionInstance[]}{
+ if(kind==='trip'){const {target,self}=tripOutcome(degree);return {target,self};}
+ if(kind==='shove')return {target:[],self:degree==='criticalFailure'?[{name:ATHLETICS_MANEUVER_OUTCOMES.shove.criticalFailureSelf}]:[]};
+ if(kind==='disarm')return {
+  target:degree==='criticalSuccess'?[{name:'Disarmed',value:2}]:degree==='success'?[{name:'Disarmed',value:1,durationRounds:1,expiresOnId:targetId,expiresAt:'start'}]:[],
+  self:degree==='criticalFailure'?[{name:'Off-Guard',durationRounds:1,expiresOnId:actorId,expiresAt:'start'}]:[]};
+ return {target:[],self:[]};
 }
 /** Ordinary Grapple replaces only this holder's prior grip. Failure releases it.
  * The free-hand grip participates in the existing combatGrabHands reconciler.

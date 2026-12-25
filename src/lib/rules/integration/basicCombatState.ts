@@ -1,3 +1,6 @@
+import {isWarpedMove,spendWarpedStride} from '../combat/warpStep';
+import {RIVER_BED,layRiverBed} from './riverBed';
+import {giftPaying,spendGift} from './sustainedGifts';
 import {VITALITY_RIDER} from './vitalityRiders';
 import {NPC_POCKET_ROUND,npcPocketDraw} from './publishedNpcDoses';
 import {applyTerrainConsumable} from './terrainConsumables';
@@ -65,6 +68,7 @@ import {applySpecialMovementChange} from './specialMovementChecks';
 import {applyBalanceFall,BALANCE_FALL} from './terrainBalance';
 import {applyLegacyMovementPlacement} from '../combat/legacyBoardMovement';
 import {applyAuraMet,AURA_MET} from './creatureSaveAuras';
+import {SURMOUNT_CHANGE,applySurmount} from './forbiddenThoughtLock';
 import {applySnareAction,applySprungSnare,SNARE_PLACE,SNARE_REMOVE,SNARE_SPRUNG} from './snares';
 import {applyMovementEntryDamage} from './movementEntryConsequences';
 import { applyMidTurnStunSettlement } from './combatTurnSettlement';
@@ -130,6 +134,8 @@ import { afterWispMove } from './wispVisibility';
 import type {RegenerationDamageAuthority} from './combatDamage';
 import { applyStrikeChange } from './atomicStrike';
 import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
+import {TRAIL_LAID,applyTrailLaid} from './trailStride';
+import {ENGULFED,applyEngulfed} from './engulf';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -294,9 +300,12 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
   if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT||change.type===VITALITY_RIDER)return applyStrikeChange(state,change,regeneration,geometry?.encounter.id,geometry);
+  if(change.type===SURMOUNT_CHANGE)return applySurmount(state,change,geometry&&{...geometry,regeneration});
   if(change.type===SNARE_PLACE||change.type===SNARE_REMOVE)return applySnareAction(state,change,geometry);
   if(change.type===SNARE_SPRUNG){if(!geometry)throw Error('Missing snare geometry');return applySprungSnare(state,change,{...geometry,regeneration});}
   if(change.type===AURA_MET){if(!geometry)throw Error('Missing aura geometry');return applyAuraMet(state,change,{...geometry,regeneration});}
+  if(change.type===ENGULFED){if(!geometry||!board||!tiles)throw Error('Missing Engulf geometry');return applyEngulfed(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
+  if(change.type===TRAIL_LAID){if(!geometry||!board||!tiles)throw Error('Missing trail geometry');return applyTrailLaid(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board,geometry?.nowSeconds);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
   if(change.type===BALANCE_FALL)return applyBalanceFall(state,change,geometry?.nowSeconds);
@@ -312,6 +321,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     if(!tiles)throw Error('Missing immersion geometry');
     return state.map(c=>c.id===change.entityId?reconcileAquaticBreath(extinguishSubmergedFire(c,tiles),tiles):c);
   }
+  if(change.type===RIVER_BED)return layRiverBed(state,change,board);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
@@ -345,6 +355,14 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
         if(burst){
           if(!geometry)throw Error('Missing flight clock');
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
+        }
+        if(change.data.warped===true){
+          if(!isWarpedMove(c,change.source.id))throw Error('Warped Stride already spent');
+          c=spendWarpedStride(c);
+        }
+        if(typeof change.data.gift==='string'){
+          if(giftPaying(c,change.source.id)!==change.data.gift)throw Error('Free action already used');
+          c=spendGift(c,change.data.gift,change.source.id);
         }
         return {
           ...settleActionStart(c,change.data.paid===true,

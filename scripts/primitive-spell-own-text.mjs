@@ -1,45 +1,11 @@
 /** Spells that say something no other spell says, each read whole from its own
  * text. A sentence, number or overlay that differs stops the generator. The
  * programs they give are made of the same steps as every other spell's. */
-const degrees=['criticalFailure','failure','success','criticalSuccess'];
 const row=(s,fingerprint,extra)=>{
  const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip');
  return {sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:cantrip?0:sys.level.value,cost:Number(sys.time.value),rangeFt:Number.parseInt(sys.range.value),cantrip,focus:traits.includes('focus'),traits,traditions:sys.traits.traditions,...extra};
 };
 const own=(sources,excluded,mark)=>[...sources.values()].filter(s=>s.type==='spell'&&s.parentId===null&&!excluded.has(s.id)&&s.publication.remaster&&(s.system?.description?.value??'').includes(mark));
-
-/** Flourishing Flora: a basic save in an area; the plant picks the damage type
- * and what a critical failure adds. Its overlays are the four plants. */
-export function chosenAreaRows(sources,excluded,conditions,fingerprint,checkProgram){
- const ids=new Map([...conditions.values()].map(c=>[c.name,c.id])),link=name=>`@UUID\\[Compendium\\.pf2e\\.conditionitems\\.Item\\.${name}\\]`;
- const said=new RegExp('^<p>[^.]+\\. All creatures in the target area take (\\d+)d(\\d+) damage\\. The type of damage depends on the type of plant you choose to grow\\. On a critical failure, targets experience additional effects, also depending on what you choose to grow\\. The type of plant and its effects are chosen when you Cast the Spell\\.</p>\\s*<ul>\\s*(.+?)\\s*</ul>\\s*<hr />\\s*<p><strong>Heightened \\(\\+1\\)</strong> The damage increases by (\\d+)d(\\d+), and the persistent bleed damage from cacti increases by 1\\.</p>$','s');
- const option=/^<li><strong>(\w+)<\/strong> (\w+) damage, and (.+) on a critical failure\.<\/li>$/;
- const timed=new RegExp('^'+link('(\\w+)')+'(?:\\{\\w+ (\\d)\\})? for (\\d+) rounds$'),prone=new RegExp('^the affected creatures fall '+link('Prone')+'$');
- return own(sources,excluded,'The type of damage depends on the type of plant').map(s=>{
-  const sys=s.system,m=said.exec(sys.description.value),overlays=Object.values(sys.overlays??{});
-  if(!m||m[2]!==m[5]||sys.area?.type!=='burst'||sys.defense?.save?.basic!==true||sys.duration.value||sys.target.value||Object.keys(sys.damage??{}).length)throw Error('Unread area with a choice '+s.id);
-  const [,dice,die,list,more]=m;
-  const plants=list.split(/(?<=<\/li>)\s*/).map(l=>{
-   const o=option.exec(l),overlay=o&&overlays.find(x=>x.name===`${s.name} (${o[1]})`),[[id,part]=[],...rest]=Object.entries(overlay?.system.damage??{});
-   if(!o||rest.length||part?.formula!==dice+'d'+die||part.type!==o[2].toLowerCase()||part.category!==null||overlay.overlayType!=='override'||overlay.system.heightening?.interval!==1||overlay.system.heightening.damage?.[id]!==more+'d'+die)throw Error('Unread choice of '+s.id+': '+l);
-   const lasts=timed.exec(o[3]),falls=prone.test(o[3]),bleeds=o[3]==='@Damage[(@item.level)[bleed]] damage';
-   if(!lasts&&!falls&&!bleeds||lasts&&!ids.has(lasts[1]))throw Error('Unread critical failure of '+s.id+': '+o[3]);
-   const condition=(name,value,time)=>({primitive:'condition.apply',input:{recipient:'recipient',conditionId:ids.get(name),name,value,...time}});
-   return {key:o[1].toLowerCase(),label:o[1]+' ('+o[2].toLowerCase()+')',type:part.type,bleeds,rider:falls?[condition('Prone',null,{})]:lasts?[condition(lasts[1],lasts[2]?Number(lasts[2]):null,{duration:{value:Number(lasts[3]),unit:'round'}})]:[]};
-  });
-  if(plants.length!==overlays.length)throw Error('Unread overlays of '+s.id);
-  const profiles={};
-  for(let rank=sys.level.value;rank<=10;rank++)profiles[String(rank)]={alternatives:Object.fromEntries(plants.map(p=>{
-   const hit=(multiplier,extra={})=>({primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:p.type,multiplier,valueBinding:'prior-shared-roll',...extra}});
-   const branches={criticalFailure:[hit(2,p.bleeds?{persistent:[{formula:String(rank),type:'bleed'}]}:{}),...p.rider],failure:[hit(1)],success:[hit(.5)],criticalSuccess:[]};
-   const steps=[{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula:Number(dice)+(rank-sys.level.value)*Number(more)+'d'+die,rollPolicy:'shared-action'}},
-    {primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:sys.defense.save.statistic,actor:'recipient',basic:true}},
-    {primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries(degrees.map(d=>[d,branches[d]]))}}];
-   checkProgram(steps,s.id,rank);return [p.key,steps];
-  }))};
-  return row(s,fingerprint,{target:'area',targetText:'',profiles,castChoice:{alternatives:plants.map(p=>({key:p.key,sourceLabel:p.label}))},area:{type:'burst',value:sys.area.value}});
- });
-}
 
 /** Several rays or splinters, each its own attack at its own target. The
  * multiple attack penalty rises only after the last roll (`volley`). */
@@ -87,6 +53,22 @@ export function guardianTreeRows(sources,excluded,fingerprint,checkProgram){
    checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
   }
   return row(s,fingerprint,{target:'area',targetText:'',profiles,area:{type:'burst',value:5},areaSquare:true,areaTerrain:true});
+ });
+}
+
+/** Avenging Wildwood: a tree in one square that Strikes at the cast and at each Sustain. */
+export function animatedTreeRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>A Medium tree sprouts in an unoccupied square within range, its branches capable of striking out at your foes\. This animated tree uses your spell attack modifier for its attack rolls and your spell DC for its AC\. Its saving throw modifiers are equal to your spell DC – 10, and it has (\d+) Hit Points\. Other creatures can't occupy its space, but allies can pass through its space\. When you Cast the Spell and each time you Sustain it, you can have the tree make a branches Strike against a creature within (\d+) feet of it, dealing (\d+)d(\d+) (\w+), (\w+), or (\w+) damage\. You choose the damage type each time\.<\/p>\s*<p>If the tree is in soil and survives to the end of the spell's duration, it remains as an ordinary, non-magical tree and continues to grow and thrive\. The GM might determine that the tree disappears immediately in certain inhospitable situations\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+2\)<\/strong> The animated tree has (\d+) additional Hit Points, and its branches Strike deals (\d+)d(\d+) additional damage\.<\/p>$/;
+ return own(sources,excluded,'you can have the tree make a branches Strike').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),overlays=Object.values(sys.overlays??{}),profiles={};
+  if(!m||sys.area||sys.defense||sys.target.value||Object.keys(sys.damage??{}).length||sys.duration.value!=='1 minute'||sys.duration.sustained!==true)throw Error('Unread animated tree '+s.id);
+  const [,hp,reach,dice,die,a,b,c,moreHp,more,moreDie]=m,types=[a,b,c];
+  if(die!==moreDie||overlays.length!==3||types.some(type=>!overlays.some(o=>{const [[id,part]=[],...rest]=Object.entries(o.system.damage??{});return !rest.length&&part?.formula===dice+'d'+die&&part.type===type&&part.category===null&&o.system.heightening?.interval===2&&o.system.heightening.damage?.[id]===more+'d'+die;})))throw Error('Unread animated tree damage '+s.id);
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=Math.floor((rank-sys.level.value)/2),program=[{primitive:'effect.guardian-tree',input:{anchor:'cast-area',armorClass:'spell-dc',hitPoints:Number(hp)+steps*Number(moreHp),strike:{formula:Number(dice)+steps*Number(more)+'d'+die,types,reachFt:Number(reach)},duration:{value:10,unit:'round',sustained:true}}}];
+   checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+  }
+  return row(s,fingerprint,{target:'area',targetText:'',profiles,area:{type:'burst',value:5},areaSquare:true,areaTerrain:true,manualFollowups:['Enemies can Strike the tree. Areas and effects that call for a save do not reach it by themselves.']});
  });
 }
 

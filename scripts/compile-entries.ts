@@ -21,18 +21,21 @@ import {readItemActivity} from './entry-item-activity';
 import {readSpellgun} from './entry-spellgun';
 import {linkedGrants} from './entry-linked-effect';
 import {ammunitionFits} from './entry-ammunition-grammar.mjs';
-import {spellBenefit} from './entry-spell-effect';
+import {spellBenefit,withoutForms} from './entry-spell-effect';
 import {readSpellSave} from './entry-spell-save';
 import {readSpellAffliction} from './entry-spell-affliction';
 import {spellCasts} from './entry-spell-casts';
 import {readSpellArea,readSpellGround} from './entry-spell-area';
+import {spellChoices} from './entry-spell-choices';
 import {readSpellAura} from './entry-spell-aura';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
 import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
 import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
-import {readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
+import {readDeathBlast} from './entry-death-blast';
+import {readTraditionBite,readTraditionBreath} from './entry-tradition-breath';
+import {readEngulf,readCriticalWard,readExtraReactions,readPounce,readWoundSpray,readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readTrail,readAttachedYoung,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -71,9 +74,11 @@ for(const c of dni.clauseExclusions)if(c.status==='DNI')clauses.set(c.id,[...(cl
 
 /** Reviewed corrections, keyed by source ID. `flavor` lists exact sentences
  * that carry no mechanics; `unplayed` lists a used item's exact sentences whose
- * mechanics the game does not play, which stay on its entry; `worn` settles a worn item's rule by its own text.
+ * mechanics the game does not play, which stay on its entry; `native` lists a spell's exact sentences that
+ * the engine itself plays while the spell runs (sustainedGifts.ts and the readers of `spellRunning`);
+ * `worn` settles a worn item's rule by its own text.
  * A correction that no longer applies is an error. */
-export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly string[];readonly unplayed?:readonly string[];readonly worn?:readonly WornCorrection[];readonly printed?:readonly string[]}>>;
+export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly string[];readonly unplayed?:readonly string[];readonly native?:readonly string[];readonly worn?:readonly WornCorrection[];readonly printed?:readonly string[]}>>;
 /** What one glossary text says, for creature abilities whose whole text is a
  * link to it. The text comes from Foundry's own language file, pinned beside
  * the archive, and goes through the same grammar as any other ability. */
@@ -182,19 +187,19 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
 
 /** All of them, or nothing. */
 const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,spellEffects:readonly SourceDoc[]=[],effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined,areaOf:(link:string)=>string|undefined=()=>undefined):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,spellEffects:readonly SourceDoc[]=[],effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined,areaOf:(link:string)=>string|undefined=()=>undefined,spellNamed:(name:string)=>SourceDoc|undefined=()=>undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
  const empty={rules:[],actions:[],triggers:[],resources:[]};
- if(override&&(Object.keys(override).some(k=>!['flavor','unplayed','worn','printed'].includes(k))||!override.flavor?.length&&!override.unplayed?.length&&!override.worn?.length&&!override.printed?.length||override.worn&&(root||!isWorn(d)&&!isSpellheart(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
+ if(override&&(Object.keys(override).some(k=>!['flavor','unplayed','native','worn','printed'].includes(k))||!override.flavor?.length&&!override.unplayed?.length&&!override.native?.length&&!override.worn?.length&&!override.printed?.length||override.worn&&(root||!isWorn(d)&&!isSpellheart(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
  if(isExcluded(d,root))return {...base,status:'dni',unresolvedClauses:[],...empty};
  const system=d.system,unresolved:string[]=[],resources:CompiledResource[]=[],triggers:CompiledTrigger[]=[],actions:ActionDefinition[]=[];
  let html=typeof system.description?.value==='string'?system.description.value:'';
  const source={id:d.id,kind,name:d.name,...(d.publication?.remaster===undefined?{}:{edition:d.publication.remaster?'remaster' as const:'legacy' as const})};
  const cut=(match:RegExpExecArray)=>{html=html.replace(match[0],()=>'');};
 
- const benefit=d.type==='spell'?formSpell(d,spellEffects.filter(e=>e.system.rules?.some((r:{key?:unknown})=>r.key==='BattleForm')),source,override,clauses.get(d.id)??[])??auraSpell(d,source,override,clauses.get(d.id)??[],spellEffects)??(linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[],spellEffects):undefined;
+ const benefit=d.type==='spell'?borrowedForms(d,source,override,clauses.get(d.id)??[],spellNamed)??(override?.native?linkedSpell(d,linked,source,override,clauses.get(d.id)??[],spellNamed):formSpell(d,spellEffects.filter(e=>e.system.rules?.some((r:{key?:unknown})=>r.key==='BattleForm')),source,override,clauses.get(d.id)??[])??auraSpell(d,source,override,clauses.get(d.id)??[],spellEffects)??(linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[],spellEffects)):undefined;
  if(benefit)return {...base,...benefit};
  // A wand or scroll: its owner casts the spell in it, which owns every cost but the item's own use.
  const held=!root&&!override&&!clauses.has(d.id)?readInscription(d):undefined;
@@ -355,13 +360,18 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:reading.activation==='free'?'free-action':'reaction',actionId:actions[0].id,predicate:t.predicate}));
  const effects=reading?reading.effects:!flight&&onlyToggle&&!parsedEffects?.some(states)?undefined:falling?.effects??parsedEffects;
  // An activity whose whole text is one save against its area or target.
- const activity=root?.type==='npc'&&activation==='action'&&actions.length&&!override?.worn&&!unresolved.length?readSaveActivity(withGlossary(d,texts),root,override?.flavor).mechanics:undefined;
+ const headed=root?.type==='npc'&&activation==='action'&&actions.length&&!override?readTraditionBreath(d):undefined;
+ const activity=headed?readSaveActivity(headed.item,root,[]).mechanics:root?.type==='npc'&&activation==='action'&&actions.length&&!override?.worn&&!unresolved.length?readSaveActivity(withGlossary(d,texts),root,override?.flavor).mechanics:undefined;
  // A passive aura that calls for a save when a creature meets it.
  const met=root?.type==='npc'&&activation==='passive'&&!override?.worn&&!actions.length&&!resources.length&&!rules.length?readSaveAura(withGlossary(d,texts),root,override?.flavor,override?.unplayed):undefined;
  const aura=met&&'mechanics' in met?met:undefined;
+ // What its death does to whoever stands around it.
+ const demise=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length?readDeathBlast(withGlossary(d,texts),root):undefined;
  // What a stat block's passive ability always does to its Strikes or saves.
- const constant=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length?
-  parseCreaturePassive(text,root.name,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published) as Pick<RuleElement,'type'|'data'|'predicate'>[]|undefined:undefined;
+ const bite=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length?readTraditionBite(d,root) as Pick<RuleElement,'type'|'data'|'predicate'>[]|undefined:undefined;
+ const constant=bite??(root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length?
+  parseCreaturePassive(text,root.name,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published) as Pick<RuleElement,'type'|'data'|'predicate'>[]|undefined:undefined);
+ if(bite)rules.splice(0);
  // Several of the creature's own Strikes in one activity, or what its critical hits recharge.
  const bare=root?.type==='npc'&&!override&&!traitIds.length&&JSON.stringify(unresolved)===JSON.stringify(pair)&&!resources.length&&!rules.length;
  // "Frequency once per turn" on a one-action ability.
@@ -370,16 +380,24 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const scurry=(turnly||oncePer('round'))&&!flurry&&!afterCast?readStrideStrike(text.replace(/^Effect /,''),(root?.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name),published):undefined;
  const series=bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrikeSeries(text,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published):undefined;
  const stride=scurry??(!series&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrideStrike(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name),published):undefined);
+ const average=(i:SourceDoc)=>Object.values((i.system.damageRolls??{}) as Record<string,{damage?:string}>).reduce((n,r)=>{const m=/^(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?$/.exec(r.damage??'');return n+(m?Number(m[1])*(Number(m[2])+1)/2+Number((m[3]??'')+(m[4]??0)):0);},0);
+ const pounce=!stride&&!series&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1&&!rules.length?readPounce(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>({name:i.name,average:average(i)}))):undefined;
+ const spray=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length&&!traitIds.length?readWoundSpray(text):undefined;
+ const reactions=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length&&!traitIds.length?readExtraReactions(text,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name)):undefined;
  const melee=(root?.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name);
  const focused=!series&&!stride&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readFocusedStrike(text,melee):undefined;
  const long=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1?readLongStrike(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>i.name),published):undefined;
+ const engulfs=root?.type==='npc'&&!override&&!resources.length&&!rules.length&&!traitIds.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readEngulf(String(d.system.description?.value??'')):undefined;
+ const trail=root?.type==='npc'&&!override&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readTrail(text):undefined;
  const guard=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1?readGuard(text,published):undefined;
  const struck=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readHitRetaliation(text,melee):undefined;
  const recoil=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readCriticalRecoil(text):undefined;
+ const critWard=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readCriticalWard(text):undefined;
  const interposes=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readInterpose(text):undefined;
  const duty=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='passive'&&!actions.length?readGuildDuty(text,published):undefined;
  const rally=root?.type==='npc'&&!override&&!published.length&&!resources.length&&!rules.length&&!unresolved.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1&&traitIds.every(t=>['auditory','concentrate','emotion','mental'].includes(t))?readRally(text):undefined;
  const contract=bare&&activation==='passive'&&!actions.length&&!published.length?readWeaknessAnswer(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name)):undefined;
+ const young=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='passive'&&!actions.length&&!published.length?readAttachedYoung(text.replace(new RegExp(' Effect: '+d.name+'$'),''),system.slug??d.name.toLowerCase().replace(/\s+/g,'-'),root.items??[]):undefined;
  const splits=bare&&activation==='passive'&&!actions.length&&!published.length?readSplit(text):undefined;
  const holyCast=root?.type==='npc'&&!override&&activation==='passive'&&!actions.length&&!resources.length&&!rules.length?readAfterHolyCast(text,published):undefined;
  const recharge=bare&&activation==='passive'&&!actions.length?readCriticalRecharge(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name),published,readSpellSlots(root.items??[])):undefined;
@@ -392,8 +410,26 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(stride){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/stride-strike',type:'strike.stride-strike',data:{...stride,...(scurry?{cost:1,oncePerTurn:true}:{})}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification,...(/ or Climbs/.test(text)?[notPlayed+'It can Climb instead of Striding.']:[]));
+ }else if(pounce){
+  const {unplayed,...data}=pounce;
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/stride-strike',type:'strike.stride-strike',data:{...data,cost:1}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(reactions){
+  const {unplayed,...data}=reactions;
+  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/reactions',type:'creature.extra-reactions',data}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(spray){
+  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:1,max:1,kind:'triggering-creature'},effects:[{id:d.id+'/recoil',type:'strike.critical-recoil',data:{...spray}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'Damage from a spell or anything else that is not a Strike.');
  }else if(focused){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/focused',type:'strike.focused',data:{...focused}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(engulfs){
+  const {unplayed,...data}=engulfs;
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/engulf',type:'creature.engulf',data}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(trail){
+  actions[0]={...actions[0],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/trail',type:'creature.trail',data:{...trail,traits:[...new Set(traitIds)].sort()}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(guard){
   actions[0]={...actions[0],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/guard',type:'creature.guard',data:{...guard}}]};
@@ -405,6 +441,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   const {unplayed,...data}=struck;
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'triggering-creature'},effects:[{id:d.id+'/retaliation',type:'strike.hit-retaliation',data}]};
   unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(critWard){
+  actions[0]={...actions[0],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/ward',type:'strike.critical-ward',data:{...critWard}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(recoil){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'triggering-creature'},effects:[{id:d.id+'/recoil',type:'strike.critical-recoil',data:{...recoil}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
@@ -421,6 +460,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(contract){
   actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/answer',type:'creature.weakness-answer',data:{...contract}}]});
   unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(young){
+  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:1,max:1,kind:'struck-creature'},effects:[{id:d.id+'/young',type:'strike.attached-young',data:{...young}}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(splits){
   actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/split',type:'creature.split',data:{...splits}}]});
   unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'With no free space beside it, others are moved out of the way.');
@@ -435,10 +477,16 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   actions.push({id:d.id+'/action',source,traits:{action:[...new Set(traitIds)].sort().map(id=>({id}))},costs:[],automation:'automated',target:{min:0,max:0,kind:'area'},
    effects:[{id:d.id+'/save',type:'save.aura',data:{...timing,...mechanics} as unknown as EffectDefinition['data']}]});
   unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
+ }else if(demise){
+  const {mechanics,unplayed,...about}=demise;
+  actions.push({id:d.id+'/action',source,traits:{action:[...new Set(traitIds)].sort().map(id=>({id}))},costs:[],automation:'automated',target:{min:0,max:0,kind:'area'},
+   effects:[{id:d.id+'/save',type:'save.death',data:{...about,...mechanics} as unknown as EffectDefinition['data']}]});
+  unresolved.splice(0,unresolved.length,awaitingVerification,...unplayed.map(c=>notPlayed+c));
  }else if(activity){
   // Cost and traits are the action's own.
-  const {actions:_cost,traits:_traits,magical:_magical,...data}=activity;
-  actions[0]={...actions[0],automation:'automated',target:data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/save',type:'save.activity',data:data as unknown as EffectDefinition['data']}]};
+  const {actions:_cost,traits:_traits,magical:_magical,...own}=activity,data=headed?{...own,gains:headed.gains}:own;
+  if(headed)unresolved.splice(0,unresolved.length,...headed.unplayed.map(c=>notPlayed+c));
+  actions[0]={...actions[0],...(headed?{traits:{action:headed.gains.map(id=>({id}))}}:{}),automation:'automated',target:data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/save',type:'save.activity',data:data as unknown as EffectDefinition['data']}]};
   unresolved.push(awaitingVerification);
  }else if(effects&&(!trained||effects[0].data.target==='wearer')){
   actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='wearer')?{min:1,max:1,kind:'wearer'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:['item.coating','item.utility','item.treatment'].includes(effects[0].type)?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
@@ -446,7 +494,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   unresolved.splice(0,unresolved.length,awaitingVerification,...[...used?.unplayed??[],...disease?.unplayed??[],...(later?[plain(later[0].replace(linkOnly,''))]:[])].map(c=>notPlayed+c));
  }else if(constant){
   rules.push(...constant.map((p,i)=>({id:d.id+'/constant:'+i,source,...p})));
-  unresolved.splice(0,unresolved.length,awaitingVerification);
+  unresolved.splice(0,unresolved.length,awaitingVerification,...(bite?[notPlayed+'The other traditions of its head.']:[]));
  }else if(text||later)unresolved.push([text,later?plain(later[0]):''].filter(Boolean).join(' '));
  // Worn items and shields do one more thing: what their owner activates. The
  // text above stays listed, because only the uses read here are played.
@@ -499,27 +547,40 @@ function linkedDose(d:SourceDoc,effect:SourceDoc,text:string):{effects:EffectDef
  const read=linkedGrants(d,effect,text);
  return 'refused' in read||read.grants.some(g=>g.kind==='temporary-hp')?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:read.grants}}],unplayed:[]};
 }
+/** Battle forms of other spells that a spell offers instead of its own benefit, each from a rank on; and the text without them. */
+function besideForms(d:SourceDoc,spellNamed:(name:string)=>SourceDoc|undefined):{d:SourceDoc;forms?:EffectDefinition}{
+ const borrows:{from:string;rank:number;only:string}[]=[],lasts=/^(?:sustained up to )?(\d+) minutes?$/.exec(String(d.system.duration?.value));
+ const value=String(d.system.description?.value).replace(/<strong>Heightened \((\d+)\w\w\)<\/strong> You can choose to take on the (\w+)(?: elemental)? battle form from @UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\](?:\{[^}]*\})? instead of [^.]+, heightened to the same level as this vessel spell\. When you do, this spell loses the morph trait and gains the polymorph trait\./g,(_,rank:string,only:string,name:string)=>{
+  const lender=spellNamed(name);if(!lender||!lasts)throw Error('No spell lends its forms: '+name);
+  borrows.push({from:lender.id,rank:Number(rank),only});return '';
+ });
+ return borrows.length?{d:{...d,system:{...d.system,description:{...d.system.description,value}}},forms:{id:d.id+'/form',type:'spell.battle-form',data:{seconds:Number(lasts![1])*60,...(d.system.duration.sustained?{sustained:true}:{}),forms:[],borrows}}}:{d};
+}
 /** A spell that only gives its target what its linked effect grants. */
-function linkedSpell(d:SourceDoc,effect:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+function linkedSpell(d:SourceDoc,linked:SourceDoc|undefined,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],spellNamed?:(name:string)=>SourceDoc|undefined):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+ const beside=override?.native&&spellNamed?besideForms(d,spellNamed):{d};d=beside.d;
+ // A linked effect no reviewed difference names is not about the running spell.
+ const native=override?.native,effect=native?linked&&override.printed?withoutForms(linked):{...d,system:{rules:[]}}:linked;
+ if(!effect)return;
  // "1 to 3" is one target for each action; the reader checks it.
  const {system}=d,cost=system.time?.value==='1 to 3'?1:Number(system.time?.value);
  if(![1,2,3].includes(cost)||system.ritual||system.rules?.length)return;
  const text=plain(String(system.description?.value).replace(/<p>\s*@UUID\[Compendium\.pf2e\.spell-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g,'')),reviewed=override?.unplayed??[];
- const said=[...override?.flavor??[],...reviewed];
- for(const sentence of said)if(!(override?.printed?text.includes(sentence):hasSentence(text,sentence)))throw Error('Stale correction: '+d.id);
+ const said=[...override?.flavor??[],...native??[],...reviewed];
+ for(const sentence of said)if(!(override?.printed||native?text.includes(sentence):hasSentence(text,sentence)))throw Error('Stale correction: '+d.id);
  // Light a review leaves out of play is left out of the effect and the words too.
  const unlit=reviewed.some(s=>/\bcasts? (?:bright|dim) light\b/.test(s)),words=withoutFlavor(text,said).replace(unlit?/\blight\b/g:/(?!)/,' ').replace(/\s+/g,' ').trim();
- const read=spellBenefit(d,unlit?{...effect,system:{...effect.system,rules:effect.system.rules.filter((r:{key?:unknown})=>r.key!=='TokenLight')}}:effect,words,override?.printed);
- if('refused' in read)return;
+ const read=spellBenefit(d,unlit?{...effect,system:{...effect.system,rules:effect.system.rules.filter((r:{key?:unknown})=>r.key!=='TokenLight')}}:effect,words,override?.printed,!!native);
+ if('refused' in read){if(native)throw Error('Unread native spell: '+d.id+' '+read.refused);return;}
  if((system.time?.value==='1 to 3')!==(read.data.count==='actions'))return;
  // A spell nobody reviewed stays out; a review settles each difference by name.
- if(!override?.printed&&read.differs.length)return;
+ if(!native&&!override?.printed&&read.differs.length)return;
  if(JSON.stringify([...read.differs].sort())!==JSON.stringify([...override?.printed??[]].sort()))throw Error('Unreviewed spell effect difference: '+d.id+' '+JSON.stringify(read.differs));
  return {status:'partial',rules:[],triggers:[],resources:[],
   unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...reviewed].map(c=>notPlayed+c)],
   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
    costs:[{id:d.id+'/cost',resource:'actions',amount:cost}],target:read.data.target!=='creature'?{min:0,max:0,kind:String(read.data.target)}:{min:1,max:read.data.count==='actions'?3:Number(read.data.count??1),kind:'creature'},
-   effects:[{id:d.id+'/benefit',type:'spell.timed-benefit',data:read.data}]}]};
+   effects:[{id:d.id+'/benefit',type:'spell.timed-benefit',data:read.data},...(beside.forms?[beside.forms]:[])]}]};
 }
 /** A spell that turns its caster into a battle form. Its linked effects hold the
  * forms; the printed text settles every number. */
@@ -541,6 +602,24 @@ function formSpell(d:SourceDoc,effects:readonly SourceDoc[],source:RuleSource,ov
    effects:[{id:d.id+'/form',type:'spell.battle-form',data:{seconds:Number(lasts[1])*60,
     // Only the ranks at which something changes; a cast uses the last one it reaches.
     forms:read.forms.map(f=>({...f,ranks:f.ranks.filter((r,i,all)=>!i||JSON.stringify({...r,rank:0})!==JSON.stringify({...all[i-1],rank:0}))}))} as unknown as EffectDefinition['data']}]}]};
+}
+/** A spell that takes the forms other battle form spells list, each from a rank of its own on. */
+function borrowedForms(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],spellNamed:(name:string)=>SourceDoc|undefined):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+ const {system}=d,cost=Number(system.time?.value),lasts=/^(\d+) minutes?$/.exec(String(system.duration?.value));
+ let text=String(system.description?.value).replace(/@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\](?:\{[^}]*\})?/g,'<<$1>>');
+ if(!/You can polymorph into any form listed in <<[^>]+>>\./.test(text)||![1,2,3].includes(cost)||!lasts||system.target?.value||system.range?.value||!system.traits?.value?.includes('polymorph')||override?.unplayed||override?.printed||override?.native)return;
+ const borrows:{from:string;rank:number}[]=[],lend=(name:string,rank:number)=>{const lender=spellNamed(name);if(!lender)throw Error('No spell lends its forms: '+name);borrows.push({from:lender.id,rank});return ' ';};
+ text=plain(text.replace(/<<([^>]+)>>/g,'[$1]'));
+ for(const s of override?.flavor??[]){if(!text.includes(s))throw Error('Stale correction: '+d.id);text=text.replace(s,' ');}
+ text=text.replace(/You can polymorph into any form listed in \[([^\]]+)\]\./,(_,name:string)=>lend(name,Number(system.level.value)))
+  .replace(/Heightened \((\d+)\w\w\) You can also transform into the forms listed in \[([^\]]+)\]\./g,(_,rank:string,name:string)=>lend(name,Number(rank)))
+  .replace(new RegExp("When you transform into a form granted by a spell, you gain all the effects of the form you chose from a version of the spell heightened to "+d.name.toLowerCase()+"'s rank\\."),' ');
+ // Each Sustain may bring another shape.
+ if(system.duration.sustained)text=text.replace(/Each time you Sustain this Spell, you can choose to change to a different shape from those available via any of the associated spells\./,' ');
+ if(text.trim())return;
+ return {status:'partial',rules:[],triggers:[],resources:[],unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c)],
+  actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits.value)].sort().map(id=>({id}))},automation:'automated',costs:[{id:d.id+'/cost',resource:'actions',amount:cost}],target:{min:0,max:0,kind:'self'},
+   effects:[{id:d.id+'/form',type:'spell.battle-form',data:{seconds:Number(lasts[1])*60,...(system.duration.sustained?{sustained:true}:{}),forms:[],borrows}}]}]};
 }
 /** Every effect a spell links. */
 function spellEffectLinks(effects:(name:string)=>SourceDoc|undefined):(d:SourceDoc)=>readonly SourceDoc[]{
@@ -564,7 +643,16 @@ function countedSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[stri
  return {...each[0].entry!,unresolvedClauses:[...new Set([...each.flatMap(({entry})=>entry!.unresolvedClauses),...read.unplayed.map(c=>notPlayed+c)])],
   actions:each.map(({actions,entry})=>{const {id,costs,effects:done,...action}=entry!.actions[0];return {...action,id:id+':'+actions,costs:costs.map(c=>({...c,id:c.id+':'+actions})),effects:done.map(e=>({...e,id:e.id+':'+actions}))};})};
 }
-const saveSpell=(...[d,...rest]:Parameters<typeof onceSpell>)=>countedSpell(d,...rest)??onceSpell(d,...rest);
+/** A spell whose caster chooses what it does: one action of the entry for each choice. */
+function chosenSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+ const read=spellChoices(d,effects);
+ if(!read||'refused' in read)return;
+ const each=read.map(c=>({choice:c.choice,entry:onceSpell(c.spell as SourceDoc,source,override,excludedClauses,c.effects as SourceDoc[])})),kind=each[0].entry?.actions[0].effects[0].type;
+ if(!['spell.save','spell.area'].includes(kind??'')||each.some(({entry})=>entry?.actions[0].effects[0].type!==kind))return;
+ return {...each[0].entry!,unresolvedClauses:[...new Set(each.flatMap(({entry})=>entry!.unresolvedClauses))],
+  actions:each.map(({choice,entry})=>{const {id,costs,effects:done,...action}=entry!.actions[0];return {...action,id:id+':'+choice.key,costs:costs.map(c=>({...c,id:c.id+':'+choice.key})),effects:done.map(e=>({...e,id:e.id+':'+choice.key,data:{...e.data,choice:{...choice}}}))};})};
+}
+const saveSpell=(...[d,...rest]:Parameters<typeof onceSpell>)=>countedSpell(d,...rest)??chosenSpell(d,...rest)??onceSpell(d,...rest);
 /** A spell that is one save against its target or area, asked again of who meets an area that stays, or an area that stays without one. */
 function onceSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
  const {system}=d,reviewed=override?.unplayed??[],afflicts=readSpellAffliction(d);
@@ -650,6 +738,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
  const areas=new Map(docs.filter(d=>d.type==='spell'&&d.system.area).map(d=>[d.name,'@Template['+d.system.area.type+'|distance:'+d.system.area.value+']']));
  const areaOf=(link:string)=>areas.get(/\.Item\.([^\]]+)\]/.exec(link)?.[1]??'');
  const effects=linkedItems(docs,'equipment-effects'),spellEffects=linkedItems(docs,'spell-effects'),linkedTo=effectLinks(effects,spellEffects),spellEffectsOf=spellEffectLinks(spellEffects),entries:CompiledEntry[]=[],seen=new Set<string>();
+ const spellNamed=linkedItems(docs,'spells');
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
   const issues=validateCompiledEntry(entry);
@@ -657,7 +746,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   seen.add(entry.sourceId);entries.push(entry);
  };
  for(const d of docs){
-  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),spellEffectsOf(d),effects,areaOf));
+  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),spellEffectsOf(d),effects,areaOf,spellNamed));
   if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read,glossary));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));
@@ -682,7 +771,7 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
-const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','creature.split','creature.guard','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.focused','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','save.death','strike.series','creature.split','creature.guard','creature.trail','creature.engulf','creature.extra-reactions','strike.attached-young','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.critical-ward','strike.focused','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 /** A maneuver plays when one of the creature's melee Strikes lists it. */

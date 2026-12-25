@@ -1,12 +1,13 @@
 import {INEVITABLE_RETURN,deathPlacementOwners,settleDeathPlacement,type DeathPlacementGeometry} from './ownedDeathReaction';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,ReactionChoice,ReactionDecision,RuleEvent,Json,RandomSource,ResolutionOutput,EventResolution} from '../core/contracts';
+import {AMPED_GUIDANCE} from './ampedGuidance';
 import type {DieRoller} from '../resolution/checks';
 import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactionEligibility';
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,applyUnexpectedShiftPayment,resilientChassisEligible,payResilientChassis,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {PROTECTORS_SACRIFICE,applySacrificePayment,sacrificeCasters,sacrificePayment} from './protectorsSacrifice';
-import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
+import {consumeMagicShieldBlock} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
 import {survivalActionId,survivalChoices} from '../effects/survivalReaction';
 import {RAPID_RESPONSE_WINDOW,reducedAllyToZero,rapidResponsePlans,rapidResponseActionId,rapidResponseSquare,applyRapidResponse} from './rapidResponse';
@@ -57,9 +58,9 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    return offer('save',target.id,actionId,target.id,'check.before',{window:'ancestry-save',kind:'save'});
   },
   chooseSaveAfterRoll:postCheck,
-  /** A reaction, the target's or an ally's, that rerolls this save. Each creature takes one per transaction. */
+  /** A reaction, the target's or an ally's, that rerolls or lifts this save. Each creature takes one per transaction. */
   chooseSaveReroll(reactor:Combatant,target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},actionId:string){
-   if(rerolled.has(reactor.id)||reactor.side!=='pc'||reactor.defeated||!actionId.startsWith('fortune:save-reroll:'))return false;
+   if(rerolled.has(reactor.id)||reactor.side!=='pc'||reactor.defeated||!actionId.startsWith('fortune:save-reroll:')&&actionId!==AMPED_GUIDANCE)return false;
    const taken=offer('save',reactor.id,actionId,target.id,'check.after',{window:'hero',kind:'save',natural:check.natural,total:check.rollTotal,dc:check.dc,degree:check.degree});
    if(taken)rerolled.add(reactor.id);
    return taken;
@@ -86,16 +87,17 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
     phaseFamiliarResistance=Number(change.data.resistance);
    }else if(candidate){
     const windowId=prefix+':damage-window:'+(offset+index);
-    if(offer('damage',candidate.reactorId,'reaction:'+candidate.kind,targetId,'damage.before',{window:candidate.kind,amount,label})){
+    const answers=candidate.kind==='magic-shield-block'?candidate.blocks.map(b=>b.actionId):['reaction:'+candidate.kind];
+    const answer=offerMany('damage',candidate.reactorId,answers,targetId,'damage.before',{window:candidate.kind,amount,label});
+    if(answer){
      if(candidate.kind==='phase-familiar'){
       const change=phaseFamiliarReactionChange(working,targetId,candidate.reactorId,roll(20),windowId+':protect');
       working=applyPhaseFamiliarReactionChange(working,change);
       phaseFamiliarResistance=Number(change.data.resistance);
      }else{
-      const reactor=working.find(c=>c.id===candidate.reactorId)!;
-      const hardness=magicShieldHardnessFor(reactor),paid=consumeMagicShieldBlock(reactor,nowSeconds);
-      if(!paid||hardness===undefined)throw Error('Magic Shield reaction no longer available');
-      working=working.map(c=>c.id===reactor.id?paid:c);
+      const hardness=candidate.blocks.find(b=>b.actionId===answer)!.hardness,paid=consumeMagicShieldBlock(working,targetId,hardness,nowSeconds);
+      if(!paid)throw Error('Magic Shield reaction no longer available');
+      working=paid;
       // Opt-in owners settle Hardness after IWR; unmigrated callers retain
       // their existing packet reduction until their settlement is migrated.
       if(mitigatedAmount!==undefined)magicShieldHardness=hardness;

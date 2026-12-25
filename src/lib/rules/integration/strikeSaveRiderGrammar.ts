@@ -8,6 +8,8 @@ export interface ParsedStrikeSaveRider {
  /** What must happen first. Omitted means any hit. */
  on?:'damage'|'critical';
  living?:true;
+ /** Instead of the outcomes: a failure adds 1 to the condition, which loses 1 a day. */
+ failurePenalty?:{condition:'Clumsy'|'Enfeebled'|'Stupefied'|'Drained';maximum:number};
 }
 const check=/@Check\[(fortitude|reflex|will)\|dc:(\d+)(?:\|options:[a-z:,-]+)?\]/g;
 type Conditions=SpellSaveOutcomeCondition[];
@@ -39,6 +41,8 @@ const branch=(raw:string)=>{
 const color=/[\d@[\]]|\b(?:must|can|can't|cannot|bonus|penalty|damage|immune|Strikes?|saves?)\b/;
 export function parseStrikeSaveRider(source:string):ParsedStrikeSaveRider|undefined{
  const text=source.replace(/@UUID\[Compendium\.pf2e\.conditionitems\.Item\.([A-Za-z-]+)\]/g,'$1').replace(/\s+/g,' ').trim();
+ const growing=/^A (living )?creature that (takes damage from|is hit by) an? [a-z' -]+ must succeed at a @Check\[(fortitude|reflex|will)\|dc:(\d+)\] save or become (?:\w+)?\{?(Clumsy|Enfeebled|Stupefied|Drained) 1\}?\. Each time a target fails an additional save against this ability, the condition value increases by 1 \(to a maximum of \5 (\d)\)\. This condition value decreases by 1 every 24 hours\.$/.exec(text);
+ if(growing)return {save:growing[3] as SaveKey,dc:Number(growing[4]),...(growing[2]==='takes damage from'?{on:'damage' as const}:{}),...(growing[1]?{living:true as const}:{}),outcomes:undefined as never,failurePenalty:{condition:growing[5] as 'Clumsy',maximum:Number(growing[6])}};
  const checks=[...text.matchAll(check)];
  if(checks.length!==1)return;
  const [found]=checks,at=found.index!;

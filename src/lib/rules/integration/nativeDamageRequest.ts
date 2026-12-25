@@ -3,6 +3,7 @@ import {healingDoseReadiness} from './healingConsumableAdmission';
 import {bestPublishedCast} from './publishedPreparedCandidates';
 import {executeCompiledEffectSpell,isCompiledEffectSpellAction,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {TIMBER_STRIKE,routeTimberStrike} from './nativeTimberStrike';
+import {ANIMATED_TREE_STRIKE,routeAnimatedTreeStrike} from './animatedTreeStrike';
 import {TIMBER_SENTINEL} from './timberSentinelStock';
 import {PICK_FRUIT,FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
 import {OCEANS_BALM} from './kineticistHealingEffects';
@@ -100,6 +101,9 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===ANIMATED_TREE_STRIKE){
+   if(targetIds.length!==1||Object.keys(choices??{}).length!==2||typeof choices?.treeId!=='string'||typeof choices?.damageType!=='string')throw Error('Invalid animated tree Strike');
+   route=routeAnimatedTreeStrike(snapshot,id,actorId,{treeId:choices.treeId,targetId,damageType:choices.damageType},g,random,decision);
  }else if(actionId===TIMBER_STRIKE){
    if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.treeId!=='string'||typeof choices?.weaponId!=='string')throw Error('Invalid object Strike choice');
    route=routeTimberStrike(snapshot,id,actorId,{kind:'timber-strike',treeId:choices.treeId,weaponId:choices.weaponId},g,random,decision);

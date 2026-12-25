@@ -1,3 +1,4 @@
+import {giftPaying,openGift} from '../lib/rules/integration/sustainedGifts';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from '../lib/rules/integration/ancestryRecallRewards';
 import {consumeCriticalCooperation} from '../lib/rules/imports/archetypeGrants';
 import {projectTwistingTreeStaff} from '../lib/rules/integration/magusTwistingTree';
@@ -82,7 +83,7 @@ export function executeLegacyBoardSkill(ports:Ports,
   ): void {
   const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
     if(pendingHeroReroll)return;
-    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1)) return;
+    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1,giftPaying(activeCombatant,kind)?kind:'ordinary')) return;
     if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
@@ -164,7 +165,7 @@ export function executeLegacyBoardSkill(ports:Ports,
 
     // 3. Escape (1◆ Attack — Athletics / Acrobatics / Unarmed vs Grappler Athletics DC with MAP!)
     if (kind === 'escape') {
-      if (!hasCondition(activeCombatant, 'Grabbed') && !hasCondition(activeCombatant, 'Restrained') && !hasCondition(activeCombatant, 'Immobilized') && !hasCondition(activeCombatant, 'Escape-bound Speed Penalty')) {
+      if (!hasCondition(activeCombatant, 'Grabbed') && !hasCondition(activeCombatant, 'Restrained') && !hasCondition(activeCombatant, 'Immobilized') && !hasCondition(activeCombatant, 'Escape-bound Speed Penalty') && !hasCondition(activeCombatant, 'Attached Larva')) {
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',
@@ -281,6 +282,14 @@ export function executeLegacyBoardSkill(ports:Ports,
     // Enemy-targeted maneuvers: Demoralize, Trip, Shove, Grapple, Disarm, Feint
     const target = selectedTarget && (selectedTarget.side==='enemy'||kind==='reposition'&&selectedTarget.id!==activeCombatant.id) && !selectedTarget.defeated ? selectedTarget : null;
     if (!target) return;
+    // A spell that pays for this Shove or Grapple also changes it: only the native action knows how.
+    if((kind==='shove'||kind==='grapple')&&giftPaying(activeCombatant,kind)){
+      const geometry=boardStrikeGeometry(),name=kind==='shove'?'Shove':'Grapple';
+      if(!assuranceSkill&&ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,target.id,kind,false,geometry.strike))
+        dispatchBoardTransaction(ordinaryAthleticsRequest('board:athletics:'+(++pilotSequence.current),activeCombatant.id,target.id,kind),geometry);
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:name,detail:`${target.name} can’t be ${kind==='shove'?'Shoved':'Grappled'} with ${openGift(activeCombatant)!.name} now. Let the free action pass to ${name} as usual.`});
+      return;
+    }
     if((kind==='trip'||kind==='grapple')&&!choosePerformance){
       const geometry=boardStrikeGeometry();
       if(ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,target.id,kind,!!assuranceSkill,geometry.strike,undefined,crush)){

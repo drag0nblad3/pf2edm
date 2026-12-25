@@ -44,7 +44,8 @@ function directionalOrigin(ox: number, oy: number, n: number, aimX: number, aimY
  * PF2e area geometry (Player Core "Areas"), with line of effect blocked by walls:
  * - Burst: from a grid intersection (the chosen square's top-left corner) out to radiusFt.
  * - Cone: a quarter circle from a corner or side of the caster's space toward the aim square.
- * - Line: 5 ft wide, from the side or corner of the caster's space toward the aim square.
+ * - Line: 5 ft wide, from the side or corner of the caster's space toward the aim square; from a larger
+ *   space, along whichever of its rows or columns faces that square.
  * - Emanation: from every side of the caster's space, so larger creatures emanate further.
  * Distances count squares with alternating diagonals; a square is in the area if its distance is within the size.
  */
@@ -125,7 +126,10 @@ export function getLineCells(
   const cells = new Set<string>();
   const n = footprintWidth({x:0,y:0,size:casterSize,spaceSquares});
   if(bx>=ax&&bx<ax+n&&by>=ay&&by<ay+n)return cells;
-  const { px, py, sx, sy } = directionalOrigin(ax, ay, n, bx, by);
+  const { px: sideX, py: sideY, sx, sy } = directionalOrigin(ax, ay, n, bx, by);
+  // A straight line leaves a large space from the row or column that faces the aim.
+  const px = sx === 0 && n > 1 ? Math.min(Math.max(bx, ax), ax + n - 1) + 0.5 : sideX;
+  const py = sy === 0 && n > 1 ? Math.min(Math.max(by, ay), ay + n - 1) + 0.5 : sideY;
   // The direction and origin must use the same octant, even for off-axis aims.
   const maxSteps = Math.ceil(maxRangeFt / 5);
   const roll = (ox: number, oy: number) => {

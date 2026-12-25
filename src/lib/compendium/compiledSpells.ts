@@ -14,7 +14,7 @@ import {isBasicTimedBuffSource} from './basicTimedBuffSpells';
 export type TimedGrant=
  |{readonly kind:'modifier';readonly selectors:readonly string[];readonly type:'status'|'circumstance'|'item';readonly value:number;readonly traits?:readonly string[]}
  |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[]}
- |{readonly kind:'speed';readonly movement:GrantedMovement;readonly feet:number|'land-speed';readonly atLeast?:'land-speed'}
+ |{readonly kind:'speed';readonly movement:GrantedMovement;readonly feet:number|'land-speed';readonly atLeast?:'land-speed';/** The land Speed, up to `feet`. */readonly atMost?:'land-speed'}
  |{readonly kind:'sense';readonly sense:'darkvision'}
  /** The most Dexterity adds to Armor Class, and whose proficiency Armor Class uses. */
  |{readonly kind:'dexterity-cap';readonly value:number}
@@ -23,7 +23,7 @@ export type TimedGrant=
  /** A rule of the published effect, played by the readers of owned feat rules. */
  |{readonly kind:'rule';readonly rule:Readonly<Record<string,unknown>>};
 export interface GrantChoice {readonly key:string;readonly label:string;readonly grants:readonly TimedGrant[]}
-interface Benefit {readonly target:'self'|'creature'|'allies';/** Of an ally emanation, its radius. */readonly rangeFt:number;readonly only?:'living'|'undead';
+interface Benefit {readonly target:'self'|'creature'|'allies';/** Of an ally emanation, its radius. */readonly rangeFt:number;readonly only?:'living'|'undead'|'eidolon';
  /** How many creatures the caster may pick, or one for each action spent. */readonly count?:number|'actions';/** Whether an ally emanation reaches the caster too. */readonly withSelf?:boolean;/** Lasts while the caster Sustains it. */readonly sustained?:true;
  readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Ends at the next daily preparations, however soon. */readonly untilPreparations?:true;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number;readonly count?:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
 
@@ -61,6 +61,8 @@ export const compiledAllyArea=(spell:Pick<SpellEntry,'publishedSpellSourceId'|'c
  const data=spell?.compiledEffect&&benefitOf(spell.publishedSpellSourceId)?.data;
  return data?.target==='allies'?{withSelf:data.withSelf===true}:undefined;
 };
+/** Whether only the caster's own eidolon may receive this spell. */
+export const compiledForEidolon=(spell:Pick<SpellEntry,'publishedSpellSourceId'|'compiledEffect'>)=>!!spell.compiledEffect&&benefitOf(spell.publishedSpellSourceId)?.data.only==='eidolon';
 /** Whether a cast of this spell ends when the party next makes daily preparations. */
 export const endsAtPreparations=(sourceId:string):boolean=>benefitOf(sourceId)?.data.ranks.some(r=>r.untilPreparations)===true;
 /** Whether this timed benefit comes from a bard's composition, which ends when that bard casts another. */
@@ -73,6 +75,7 @@ export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:nu
  if(grant.kind==='dexterity-cap')return [fact(DEXTERITY_CAP,grant.value)];
  if(grant.kind==='armor-proficiency')return [fact(UNARMORED_DEFENSE)];
  // Whichever is greater: the movement owner takes the best of the two.
+ if(grant.kind==='speed'&&grant.atMost)return [fact(landSpeedShareSelector(grant.movement),Number(grant.feet))];
  if(grant.kind==='speed')return [...(grant.feet==='land-speed'?[]:[fact(baseSpeedSelector(grant.movement),grant.feet)]),...(grant.feet==='land-speed'||grant.atLeast?[fact(landSpeedShareSelector(grant.movement))]:[])];
  if(grant.kind==='damage-defense')return [{id,...grant} satisfies CompiledDefenseMember];
  if(grant.kind==='fast-healing')return [{id,kind:'recurring-healing',family:'fast-healing',amount:grant.value,eligibility:grant.heals}];
@@ -108,8 +111,8 @@ export function compiledTimedSpell(hit:CompendiumSpell|null,rank:number,traditio
  return result.ok?result.spell:undefined;
 }
 /** A battle form spell. The cast asks which form; `battleForms.ts` plays it. */
-export function compiledFormSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean):SpellEntry|undefined{
- const sourceId=hit?.sourceId,action=findCompiledEntry(sourceId)?.actions[0];
+export function compiledFormSpell(hit:CompendiumSpell|null,knownAt:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank=knownAt):SpellEntry|undefined{
+ const sourceId=hit?.sourceId,action=findCompiledEntry(sourceId)?.actions[0],rank=isFocus?effectiveRank:knownAt;
  if(!hit||!sourceId||!action||!isBattleFormSpell({publishedSpellSourceId:sourceId})||hit.rm!==1||hit.n!==action.source.name||rank<hit.r||isFocus!==!!hit.fo||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
  return {id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:false,
   actions:action.costs[0].amount as 1|2|3,targetType:'self',rangeFt:0,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,manualOnly:false,ruleStatus:'automated'};

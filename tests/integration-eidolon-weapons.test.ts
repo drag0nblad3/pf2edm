@@ -36,7 +36,7 @@ for(const preset of EIDOLON_PRESETS)for(const level of [2,5,10,13,20]){
    const a=state.find(c=>c.id===id)!;
    assert.equal(eidolonWeaponLinkIssue(state,a,trusted),undefined);
    for(const attack of a.weapons){
-    assert.equal(attack.attackBonus,preset.strMod+rank+(held?p:0));
+    assert.equal(attack.attackBonus,4+rank+(held?p:0));
     assert.equal(attack.damageDice,1+(held?s:0));
     assert.equal(attack.potency,held?p:0);assert.equal(attack.striking,held?s:0);
     assert.deepEqual(attack.propertyRunes,[]);

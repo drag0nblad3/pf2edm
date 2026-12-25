@@ -1,3 +1,4 @@
+import {templateDamagePackets,type CreatureTemplate} from '../core/creatureTemplate';
 import {embeddedEntries} from './compiledEntries';
 
 /** Several of a creature's own Strikes in one two-action activity, named as in
@@ -18,6 +19,8 @@ export interface StrikeSeries {
 /** A Stride that ends in one of the creature's own melee Strikes. */
 export interface StrideStrike {
  sourceId:string;name:string;weapon:string;
+ /** The text leaves the Strike open; this is its strongest. */
+ any?:true;
  /** Circumstance bonus to that Strike's damage. */
  damageBonus?:number;
  /** A hit pushes the target straight away, without a check. */
@@ -40,7 +43,13 @@ export interface Guard {sourceId:string;name:string;ac:number;reflex?:true;/** I
 /** Extra damage on every Strike from a holy spell until the end of its next turn. */
 export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string;/** What the Strikes gain with it. */traits:readonly string[]}
 /** A save against damage for whoever lands a critical hit with a short weapon. */
-export interface CriticalRecoil {sourceId:string;name:string;trigger:readonly string[];save:'fortitude'|'reflex'|'will';dc:number;formula:string;type:string;/** On a critical failure. */persistent?:{formula:string;type:string}}
+export interface CriticalRecoil {sourceId:string;name:string;/** After any such damage by an adjacent attacker, without a reaction. */always?:true;trigger:readonly string[];save:'fortitude'|'reflex'|'will';dc:number;formula:string;type:string;/** On a critical failure. */persistent?:{formula:string;type:string}}
+/** A flat check that makes a critical hit against it a normal one. */
+export interface CriticalWard {sourceId:string;name:string;dc:number}
+/** Moves over a creature and takes it in: the save, what being inside does, and the ways out. */
+export interface Engulf {sourceId:string;name:string;dc:number;formula:string;type:string;escape:number;rupture:number}
+/** Extra reactions each round for Reactive Strikes, each with a head not used yet. */
+export interface ExtraReactions {sourceId:string;name:string;count:number;/** Its heads by the names of their Strikes; none when one Strike stands for them all. */heads:readonly string[]}
 /** Cover for an ally in its reach against one attack; more when it already stood in the way. */
 export interface Interpose {sourceId:string;name:string;ac:number;greaterAc:number}
 /** On its guild's business, a bonus to weapon attacks and their damage. */
@@ -59,6 +68,15 @@ export interface CriticalRecharge {sourceId:string;name:string;ability:string;
 }
 /** One pool of spontaneous slots of one rank: any use of one spell counts against all. */
 export interface SpellSlots {entryId:string;rank:number;count:number;dc:number;attack:number;tradition:string;spells:readonly {name:string;itemId:string;spellSourceId:string}[]}
+/** A Strike that deals only persistent damage and leaves young attached. */
+export interface AttachedYoung {sourceId:string;name:string;weapon:{id:string;name:string;attackBonus:number;rangeIncrementFt:number};bleed:string;drained:number;escapeDC:number}
+/** What a Stride leaves in every square the creature exits, for so many rounds. */
+export interface Trail {sourceId:string;name:string;formula:string;damageType:string;rounds:number;traits:readonly string[]}
+/** What it deals from a weak, an ordinary or an elite creature. */
+export const trailFormulas=(t:Pick<Trail,'formula'>):Record<CreatureTemplate,string>=>{
+ const as=(template:CreatureTemplate)=>templateDamagePackets(template,[{formula:t.formula}],false,true)[0].formula;
+ return {none:as('none'),weak:as('weak'),elite:as('elite')};
+};
 const read=<T>(type:string)=>new Map([...embeddedEntries].flatMap(([root,entries])=>{
  const rows=entries.flatMap(e=>{
   const action=e.actions[0],effect=action?.effects[0];
@@ -79,6 +97,11 @@ export const compiledWeaknessAnswers=read<WeaknessAnswer>('creature.weakness-ans
 export const compiledInterposes=read<Interpose>('creature.interpose');
 export const compiledGuildDuties=read<GuildDuty>('strike.guild-duty');
 export const compiledRallies=read<Rally>('creature.rally');
+export const compiledAttachedYoung=read<AttachedYoung>('strike.attached-young');
+export const compiledCriticalWards=read<CriticalWard>('strike.critical-ward');
+export const compiledEngulfs=read<Engulf>('creature.engulf');
+export const compiledExtraReactions=read<ExtraReactions>('creature.extra-reactions');
+export const compiledTrails=read<Trail>('creature.trail');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
 export const compiledCriticalRecharges=read<CriticalRecharge>('strike.critical-recharge');

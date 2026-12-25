@@ -87,6 +87,20 @@ export function readHitRetaliation(text:string,strikes:readonly string[]):{weapo
  return said&&weapon?{weapon,...(said[4]?{grabs:true as const}:{}),unplayed:said[1]?['A touch that is not an attack is a trigger too.']:[]}:undefined;
 }
 /** "The formation gains a +2 circumstance bonus to AC and Reflex until the start of their next turn", after at most one sentence that only shows it. */
+/** Young that a Strike without damage of its own leaves on its target. */
+export function readAttachedYoung(text:string,slug:string,items:readonly SourceDoc[]){
+ const m=/^The larvae launched from the [\w -]+ attach themselves to the target and begin to feed\. Once a larva is attached, the target becomes Drained (\d)\. While the larva remains attached, the target cannot recover from persistent bleed\. To remove the larva, the target can attempt to \[\[\/act escape dc=(\d+)\]\]\. Additionally, any area damage dealt to the target destroys all attached larvae\.$/.exec(text);
+ const spits=items.filter(i=>i.type==='melee'&&(i.system.attackEffects as {value?:string[]}|undefined)?.value?.includes(slug));
+ if(!m||spits.length!==1)return;
+ const {name,system:s}=spits[0] as unknown as {name:string;system:{bonus:{value:number};range?:{increment?:number|null;max?:number|null};damageRolls:Record<string,{damage:string;damageType:string;category?:string|null}>;traits:{value:string[]};rules:unknown[]}},rolls=Object.values(s.damageRolls);
+ if(rolls.length!==1||rolls[0].category!=='persistent'||rolls[0].damageType!=='bleed'||!/^\d+d\d+$/.test(rolls[0].damage)||!s.range?.increment||s.traits.value.length||s.rules.length)return;
+ return {weapon:{id:spits[0].id.split('/item:')[1],name,attackBonus:s.bonus.value,rangeIncrementFt:s.range.increment},bleed:rolls[0].damage,drained:Number(m[1]),escapeDC:Number(m[2])};
+}
+/** "Strides, trailing hoofprints in each square they exit. The hoofprints burn for 1 minute." */
+export function readTrail(text:string):{formula:string;damageType:string;rounds:number}|undefined{
+ const m=/^The [\w -]+ Strides, trailing ([a-z]+) in each square (?:it|they) exits?\. The \1 burn for 1 minute\. A creature on the ground that enters a square with burning \1 or begins its turn in one takes @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage\.$/.exec(text);
+ return m?{formula:m[2],damageType:m[3],rounds:10}:undefined;
+}
 export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;acAgainstRanged?:number}|undefined{
  const said=/^(?:([^.]+)\. )?(?:It|They|The [\w ]+?|[A-Z]\w+) gains? a \+([12]) circumstance bonus to AC( and Reflex(?: saves)?)? until the start of (?:its|their) next turn\.?(?: This bonus increases to \+(\d) against physical ranged attacks\.)?$/.exec(text.replace(/\s+/g,' ').trim());
  if(!said||/\d|\b(?:until|bonus|damage|adjacent|saves?|requirements?|frequency|trigger|strikes?|strides?|steps?)\b/i.test(said[1]??''))return;
@@ -143,6 +157,35 @@ export function readSplit(text:string):{types:string[];minHp:number}|undefined{
 export function readAfterHolyCast(text:string,rules:readonly unknown[]):{formula:string;type:string;traits:string[]}|undefined{
  const said=/^After the ([\w' -]+) casts a holy spell, (?:their|its) Strikes deal an additional (\d)(d\d+) ([a-z]+) damage and gain the ([a-z]+ and [a-z]+) traits\. These benefits last until the end of the \1['’]s next turn\.$/.exec(text.replace(/\s+/g,' ').trim()),dice=rules.filter(r=>(r as {key?:unknown}).key==='DamageDice') as {diceNumber?:unknown;dieSize?:unknown;damageType?:unknown}[];
  return said&&dice.length===1&&dice[0].diceNumber===Number(said[2])&&dice[0].dieSize===said[3]&&dice[0].damageType===said[4]?{formula:said[2]+said[3],type:said[4],traits:said[5].split(' and ')}:undefined;
+}
+/** "The lion Strides and makes a Strike at the end of that movement": with whichever
+ * of its melee Strikes deals the most damage. `strikes` are its own, by average damage. */
+export function readPounce(text:string,strikes:readonly {name:string;average:number}[]):{weapon:string;any:true;unplayed:string[]}|undefined{
+ const said=/^The [\w ]+ Strides (?:and|and then) makes a (talon )?Strike(?: at the end of that movement)?\. (If (?:the [\w ]+|it) began this action Hidden, (?:it|they) remains? hidden until after (?:this ability['’]s Strike|the ability['’]s Strike|the attack|the Strike)\.)$/.exec(text.replace(/\s+/g,' ').trim());
+ const own=strikes.filter(s=>!said?.[1]||s.name.toLowerCase()===said[1].trim()),best=[...own].sort((a,b)=>b.average-a.average)[0];
+ return said&&best&&strikes.filter(s=>s.name===best.name).length===1?{weapon:best.name,any:true,unplayed:[said[2]]}:undefined;
+}
+/** "Trigger The dragon is critically hit with a weapon or unarmed attack": a flat check that softens the blow. */
+export function readCriticalWard(text:string):{dc:number}|undefined{
+ const said=/^Trigger The ([\w -]+) is critically hit with a weapon or unarmed attack[;.]? Effect (?:[^.@\d]+\. )?The \1 attempts a @Check\[flat\|dc:(\d+)\]\. On a success, the triggering attack becomes a normal hit\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{dc:Number(said[2])}:undefined;
+}
+/** "DC 22 Reflex, 4d6 acid damage, Escape DC 22, Rupture 15", and the glossary's own rule for the rest. */
+export function readEngulf(html:string):{dc:number;formula:string;type:string;escape:number;rupture:number;unplayed:string[]}|undefined{
+ const said=/^@Check\[reflex\|dc:(\d+)[^\]]*\], @Damage\[\(?(\d+d(?:4|6|8|10|12))\)?\[([a-z]+)\]\] damage, \[\[\/act escape dc=(\d+)\]\], Rupture (\d+)\s*@Localize\[PF2E\.NPC\.Abilities\.Glossary\.Engulf\]$/.exec(html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim());
+ return said?{dc:Number(said[1]),formula:said[2],type:said[3],escape:Number(said[4]),rupture:Number(said[5]),unplayed:['More than one creature inside at a time, or one that is pushed along in front.']}:undefined;
+}
+/** "A chimera gains 2 extra reactions each round that it can use only to make Reactive Strikes. It must use a different head for each reaction …" */
+export function readExtraReactions(text:string,strikes:readonly string[]):{count:number;heads:string[];unplayed:string[]}|undefined{
+ const said=/^An? [\w -]+ gains (an|\d) extra reactions? each round that it can use only to make (?:a )?Reactive Strikes?\. It must use a different head for each (?:reaction|one it attempts), and it can['’]t (?:use more than one on|make more than one Reactive Strike for) the same triggering action\.( If it loses one of its heads, it also loses one of these extra reactions\.)?$/.exec(text.replace(/\s+/g,' ').trim());
+ const count=said?.[1]==='an'?1:Number(said?.[1]),named=strikes.filter(s=>/\b(?:jaws|horns?|beak|fangs|maw)$/i.test(s)),heads=named.length===1?[]:named;
+ // One reaction of its own, and one for every other head.
+ return said&&count>0&&(heads.length?heads.length===count+1:named.length===1&&count===1)?{count,heads,unplayed:said[2]?[said[2].trim()]:[]}:undefined;
+}
+/** "Each time an adjacent creature deals slashing or piercing damage to the brimorak, the attacker is sprayed with …" */
+export function readWoundSpray(text:string):{always:true;trigger:string[];save:string;dc:number;formula:string;type:string}|undefined{
+ const said=/^Each time an adjacent creature deals ([a-z]+) or ([a-z]+) damage to the ([\w -]+), the attacker is sprayed with the \3['’]s [\w ]+, which deals @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage \(@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\] save\)\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{always:true,trigger:[said[1],said[2]],save:said[6],dc:Number(said[7]),formula:said[4],type:said[5]}:undefined;
 }
 /** "Strides and then makes a shield bash Strike. If the attack hits, the target is pushed 10 feet." */
 export function readStrideStrike(text:string,strikes:readonly string[],rules:readonly unknown[]=[]):{weapon:string;damageBonus?:number;pushFt?:number}|undefined{

@@ -15,6 +15,7 @@ import {INTERPOSE_PAYMENT,interposeOffers,type InterposeOffer} from './interpose
 import {ENTRY_DEFENSE_PAYMENT,entryDefenseValues} from './entryDefenseReactions';
 import {L4_DEFENSIVE_REACTION_PAYMENT} from './l4DefensiveReactions';
 import {PUBLISHED_REACTION_PAYMENT} from './publishedReactions';
+import {AMPED_GUIDANCE_PAYMENT} from './ampedGuidance';
 import {GUARDIANS_DEFLECTION_PAYMENT} from './guardiansDeflection';
 import {DEFLECT_PROJECTILE_PAYMENT,DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {RETREATING_FINISHER} from './swashbucklerFinishers';
@@ -25,7 +26,7 @@ import {meleeReachFt} from '../combat/sizeEffects';
 import {FAN_BLOCK_PAYMENT,sweepingFanBlockEligible} from './sweepingFanBlock';
 import {retaliationAction,retaliationEligible,retaliationStrikeAction} from './retaliatoryStrike';
 import {WORN_REACTION_SPEND} from './wornUses';
-import {grindylowReactionDebit} from './grindylowReaction';
+import {strikeReactionDebit} from './extraReactions';
 import {AFFIXED_WEAPON_WINDOW,AFFIXED_HIT_WINDOW,AFFIXED_WEAPON_ACTIVATION} from './affixedWeaponActivation';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {blessedSwiftnessReactionDefense} from '../progression/champion';
@@ -46,7 +47,7 @@ export {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReact
 import {settleSplashQueue} from './strikeSplashWindows';
 import {nativeRegenerationIssue,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 import {phaseFamiliarCandidate} from './witchHexEffects';
-import {magicShieldHardnessFor} from './magicShieldBlock';
+import {isMagicShieldHardness} from './magicShieldBlock';
 import {affixedActivation} from '../effects/compiledTalismans';
 import {nimbleDodgeBonus} from '../effects/compiledDefenses';
 import type { Combatant } from '../../../types/pf2e';
@@ -64,7 +65,7 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 export type StrikeInput={decisionWindows?:true;instance:ActionInstance;targetId:string;weaponId:string;/** What a reaction Aid gave this attack. */attackAid?:number;sharedAllyId?:string;expendSlot?:string;retreatStep?:{x:number;y:number};pressMove?:import('../core/contracts').Json;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:import('../core/contracts').Json;parentEventId?:string;movementReaction?:boolean;activity?:{/** A failure jams the weapon. */misfires?:boolean;combination?:boolean;map:number;deferMap:boolean;penalty:number;circumstanceAttackBonus?:number;attackModifiers?:import('../resolution/modifiers').NumericModifier[];collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;presetNatural?:number;sharedDamageRolls?:readonly number[];ignoreLesserCoverActorId?:string;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
 type ChoiceKind=keyof typeof choicePurpose;
-type Phase={kind:ChoiceKind;input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder'|'misfire';input:StrikeInput}|{kind:'wounded-rage';input:StrikeInput;dutiful:boolean}|{kind:'attack-aid';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:ChoiceKind;input:StrikeInput;plan:PendingStrikeCheck}|{kind:'amped-guidance';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder'|'misfire';input:StrikeInput}|{kind:'wounded-rage';input:StrikeInput;dutiful:boolean}|{kind:'attack-aid';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type StrikePhaseKind=Phase['kind'];
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage};
 import {target,json,event} from './strikeWindowEvents';
@@ -92,6 +93,10 @@ function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingS
  if(allowHero&&!plan.fortune&&(degree==='failure'||degree==='criticalFailure')){
    const trigger=event(input,'check.degree',{window:'hero',natural:plan.natural,total:plan.natural+plan.bonus,fortune:plan.fortune,degree,weaponId:plan.weaponId});
    if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'hero',input,plan}),changes:[],events:[],trace:[]};
+ }
+ if(plan.statusLift&&(degree==='failure'||degree==='criticalFailure')&&settlePendingStrikeRoll({...plan,bonus:plan.bonus+plan.statusLift}).degree!==degree){
+   const trigger=event(input,'check.degree',{window:'amped-guidance',natural:plan.natural,total:plan.natural+plan.bonus,degree});
+   if(defensiveCandidates(state,{...trigger,id:trigger.id+':guidance'},geometry).length)return {status:'window',event:{...trigger,id:trigger.id+':guidance'},continuation:json({kind:'amped-guidance',input,plan}),changes:[],events:[],trace:[]};
  }
  if(degree==='success'||degree==='criticalSuccess'){
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
@@ -213,7 +218,7 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
    working=applyAttackWardSave(working,ward.change);
    const wardEvent=event(input,'check.after',{kind:'save',save:'will',natural:ward.natural,total:ward.total,dc:ward.dc,degree:ward.degree,window:'attack-ward'});
    if(!ward.proceeds){
-     const reactionDebit=reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,grindylowReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[];
+     const reactionDebit=reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,strikeReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[];
      return {status:'finished',changes:[...expiry,ward.change,...reactionDebit,...planHostileConditionExpiry(working,input.instance.id,input.instance.actorId,[input.targetId],strikeSource,true)],events:[wardEvent],trace:[]};
    }
    expiry.push(ward.change);
@@ -228,7 +233,7 @@ function targetingPhase(working:readonly Combatant[],input:StrikeInput,geometry:
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  const options=defensiveCandidates(working,trigger,geometry);
  if(options.length){
-   const changes=[...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,grindylowReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[])];
+   const changes=[...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,strikeReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[])];
    return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction,...(options[0].actionId==='reaction:defend-mount'?{defender:options[0].reactorId}:{})}),changes,events:[],trace:[]};
  }
  return rollPhase(working,input,geometry,random,false,alreadyPaidReaction);
@@ -345,6 +350,12 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const plan=spent||focus.length===1?{...phase.plan,natural:dieRollerFromRandom(random)(20),fortune:true}:phase.plan;
    return outcomePhase(state,phase.input,plan,geometry,random,false);
  }
+ if(phase.kind==='amped-guidance'&&trigger.data.window==='amped-guidance'){
+   const paid=reactionChanges.filter(c=>c.type===AMPED_GUIDANCE_PAYMENT);
+   if(paid.length>1||paid.some(c=>c.data.eventId!==trigger.id||c.data.allyId!==phase.input.instance.actorId))throw Error('Invalid amped Guidance response');
+   const {statusLift,...plan}=phase.plan;
+   return outcomePhase(state,phase.input,paid.length?{...plan,bonus:plan.bonus+(statusLift??0)}:plan,geometry,random,false);
+ }
  if(phase.kind==='reactive-shield'&&trigger.data.window==='reactive-shield'){
    const plan=phase.plan;
    const guardian=reactionChanges.filter(c=>c.type===GUARDIANS_DEFLECTION_PAYMENT);
@@ -440,9 +451,10 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const l4Dmg=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT||c.type===PUBLISHED_REACTION_PAYMENT);
  if(l4Dmg.length>1||l4Dmg.length&&(l4Dmg[0].entityId!==t.id||l4Dmg[0].data.eventId!==trigger.id))throw Error('Invalid L4 damage reaction receipt');
  const shift=reactionChanges.find(c=>c.type===UNEXPECTED_SHIFT_PAYMENT&&c.entityId===t.id&&c.data.eventId===trigger.id);
- const extraResistance=Math.max(shift?Number(shift.data.resistance):0,phase.plan.reactionResistance??0,scars.length?Number(scars[0].data.resistance):0,l4Dmg.length?Number(l4Dmg[0].data.value??0):0);
+ const dismissed=l4Dmg[0]?.data.key==='reactiveDismissal'?Number(l4Dmg[0].data.value):0;
+ const extraResistance=Math.max(shift?Number(shift.data.resistance):0,phase.plan.reactionResistance??0,scars.length?Number(scars[0].data.resistance):0,l4Dmg.length&&!dismissed?Number(l4Dmg[0].data.value??0):0);
  // Scars of Steel / Deflecting Wave / Void Siphon: resistance to the triggering attack.
- const plan=extraResistance>0?{...phase.plan,reactionResistance:extraResistance}:phase.plan;
+ const plan={...phase.plan,...(extraResistance>0?{reactionResistance:extraResistance}:{}),...(dismissed?{reactionDamageIncrease:(phase.plan.reactionDamageIncrease??0)-dismissed}:{})};
  const link=reactionChanges.find(c=>c.type==='strike.lifelink'&&c.data.targetId===plan.targetId);
  if(link)return finishDamageAndSplash(state,phase.input,{...plan,lifelinkOwnerId:link.entityId},geometry,random);
  // An already-spent ordinary reaction is not proof of accepting a new shield window.
@@ -456,10 +468,10 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};
  }
  const magicPaid=reactionChanges.find(c=>c.type==='strike.magic-shield'&&c.entityId===t.id);
- const magicBlocked=damageAccepted&&phase.magicShieldHardness!==undefined&&magicPaid?.data.hardness===phase.magicShieldHardness&&!hasCondition(t,'Magic Shield');
+ const magicBlocked=damageAccepted&&phase.magicShieldHardness!==undefined&&isMagicShieldHardness(phase.magicShieldHardness,magicPaid?.data.hardness)&&!hasCondition(t,'Magic Shield');
  if(magicPaid&&!magicBlocked)throw Error('Invalid magical Shield Block response');
  const attack={damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon};
- const hardness=protectedMount?shieldBlockHardness(protector!,attack):damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
+ const hardness=protectedMount?shieldBlockHardness(protector!,attack):damageAccepted?(magicBlocked?Number(magicPaid!.data.hardness):phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
  const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
  const blocked={...plan,...block};
  const redirect=sacrificeWindow(state,phase.input,blocked,geometry);if(redirect)return redirect;

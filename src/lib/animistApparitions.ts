@@ -9,6 +9,7 @@ import {ensurePreparedSlots} from './rules/spellcasting/preparation';
 import {reducedPreparedCapacity} from './reducedPreparedCasting';
 import {APPARITION_POOL,ownsPracticeFeat} from './animistPractices';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
+import {BUILDER_BACKGROUNDS} from '../data/characterBuilder/backgrounds';
 import {isDniSpell} from './compendium/contentDni';
 
 export const animistApparitions=catalog.revision===characterSourceRevision?catalog.records.filter(a=>a.rarity==='common'):[];
@@ -94,21 +95,33 @@ export function buildAnimistPrepared(draft:CharacterBuilderDraft,level:number,wi
   proficiencyRank:rank,attackBonus:wis+level+rank,spellDC:10+wis+level+rank,slotsMax,slotsUsed:Object.fromEntries(Object.keys(slotsMax).map(r=>[r,0])),
   spells,preparedCantrips:spells.filter(s=>s.isCantrip).map(s=>s.name)});
 }
-export function classLoreFloors(pc:Pick<CharacterSheet,'className'|'level'|'attributes'|'lores'|'animistApparitions'>):CharacterSheet['lores']{
+type LoreOwner=Pick<CharacterSheet,'className'|'level'|'attributes'|'lores'|'animistApparitions'>&Partial<Pick<CharacterSheet,'apparitionLores'|'background'>>;
+const sameName=(a:string,b:string)=>normalizeRulesName(a)===normalizeRulesName(b);
+const apparitionLoreNames=(ids:readonly string[]|undefined)=>[...new Set((ids??[]).flatMap(id=>animistApparitions.find(a=>a.id===id)?.lores??[]))];
+/** Lores the character has only through attuned apparitions. A sheet from
+ * before this was recorded keeps its background's Lore and any raised one. */
+export function borrowedLores(pc:LoreOwner):string[]{
+ const background=BUILDER_BACKGROUNDS.find(b=>sameName(b.name,pc.background??''))?.loreName;
+ const names=pc.apparitionLores??apparitionLoreNames(pc.animistApparitions).filter(n=>!background||!sameName(n,background));
+ return names.filter(n=>pc.lores.some(l=>l.profRank===2&&sameName(l.name,n)));
+}
+/** The Lores a class grants. An animist's come from today's apparitions and leave with them. */
+export function classLores(pc:LoreOwner,borrowed:readonly string[]=borrowedLores(pc)):Pick<CharacterSheet,'lores'|'apparitionLores'>{
  const rank:ProficiencyRank=pc.level>=15?8:pc.level>=7?6:pc.level>=3?4:2;
  const grants:{name:string;profRank:ProficiencyRank}[]=pc.className==='Commander'?[{name:'Warfare Lore',profRank:rank}]:pc.className==='Necromancer'?[{name:'Undead Lore',profRank:rank}]:[];
- if(pc.className==='Animist'&&validApparitions(pc.level,pc.animistApparitions))for(const id of pc.animistApparitions!)for(const name of animistApparitions.find(a=>a.id===id)!.lores)grants.push({name,profRank:2});
- const result=pc.lores.map(l=>({...l}));
- for(const grant of grants){
-  const old=result.find(l=>normalizeRulesName(l.name)===normalizeRulesName(grant.name));
+ const attuned=pc.className==='Animist'&&validApparitions(pc.level,pc.animistApparitions)?apparitionLoreNames(pc.animistApparitions):undefined;
+ const own=attuned?pc.lores.filter(l=>l.profRank>2||!borrowed.some(n=>sameName(n,l.name))):pc.lores;
+ const result=own.map(l=>({...l}));
+ for(const grant of [...grants,...(attuned??[]).map(name=>({name,profRank:2 as const}))]){
+  const old=result.find(l=>sameName(l.name,grant.name));
   if(old){if(old.profRank<grant.profRank){old.modifier+=grant.profRank-old.profRank;old.profRank=grant.profRank;}}
-  else result.push({...grant,modifier:pc.attributes.int+pc.level+grant.profRank});
+  // An apparition that stays keeps the bonuses its Lore already has.
+  else result.push({...(pc.lores.find(l=>l.profRank===grant.profRank&&sameName(l.name,grant.name))??{...grant,modifier:pc.attributes.int+pc.level+grant.profRank})});
  }
- return result;
+ return {lores:result,...(attuned?{apparitionLores:attuned.filter(n=>!own.some(l=>sameName(l.name,n)))}:{})};
 }
 
-/** Daily choice among already attuned apparitions. Changing the attunement
- * set itself also requires source-owned Lore removal, so is not admitted here.
+/** Another primary among the apparitions already attuned to, as Refocus allows.
  * The vessel changes, not the ordinary focus pool or other acquired spells. */
 export function selectPrimaryApparition(pc:CharacterSheet,primaryId:string){
  if(pc.className!=='Animist'||pc.source!=='builder'||!validApparitions(pc.level,pc.animistApparitions)||!pc.animistApparitions!.includes(primaryId))return;
@@ -127,17 +140,47 @@ export function replacePrimaryVessel(ids:readonly string[],focusSpells:readonly 
  return {animistApparitions:ordered,focusSpells:focusSpells.map(s=>s.publishedSpellSourceId===old.publishedSpellSourceId?next:s)};
 }
 
-/** Validate primary attunements against owned character choices before any
- * daily-preparation mutation. Undefined means the whole patch is invalid. */
-export function collectPrimaryApparitionChanges(party:readonly CharacterSheet[],patches:Readonly<Record<string,{animistPrimaryId?:string}>>){
- const primaries=new Map<string,NonNullable<ReturnType<typeof selectPrimaryApparition>>>();
+/** Relinquish Control is learned with one apparition, which must be attuned to every day. */
+export const needsBoundApparition=(pc:CharacterSheet):boolean=>ownsPracticeFeat(pc,'relinquishControl');
+export interface AttunementPatch {animistAttuned?:readonly string[];animistPrimaryId?:string;boundApparitionId?:string}
+/** Why today's apparitions cannot be these. */
+export function attunementIssue(pc:CharacterSheet,patch:AttunementPatch):string|undefined{
+ const old=pc.animistApparitions,ids=patch.animistAttuned??old,bound=pc.boundApparitionId??patch.boundApparitionId;
+ if(pc.className!=='Animist'||pc.source!=='builder'||!validApparitions(pc.level,old))return 'No attunement to change';
+ if(!validApparitions(pc.level,ids))return `Choose ${apparitionCount(pc.level)} different apparitions`;
+ if(!ids!.includes(patch.animistPrimaryId??ids![0]))return 'The primary apparition must be one you attune to';
+ if(!needsBoundApparition(pc))return;
+ if(pc.boundApparitionId&&patch.boundApparitionId&&patch.boundApparitionId!==pc.boundApparitionId)return 'Relinquish Control stays with the apparition it was learned with';
+ if(!bound)return ids!.some(id=>!old!.includes(id))?'Choose the apparition Relinquish Control was learned with':undefined;
+ return ids!.includes(bound)?undefined:`Relinquish Control needs ${animistApparitions.find(a=>a.id===bound)?.name??'its apparition'} every day`;
+}
+/** Daily preparations: the apparitions of the day bring their Lores, spells and
+ * vessel spell, and those of yesterday take theirs away. Spell slots, Focus
+ * Points and everything else the character has stay as they are. */
+export function attuneApparitions(pc:CharacterSheet,patch:AttunementPatch):Partial<CharacterSheet>&{pool:SpellcasterProfile}|undefined{
+ if(attunementIssue(pc,patch))return;
+ const old=pc.animistApparitions!,set=patch.animistAttuned??old,primary=patch.animistPrimaryId??set[0],ids=[primary,...set.filter(id=>id!==primary)];
+ const pools=pc.spellcasters.filter(s=>s.name===APPARITION_POOL&&s.castingSource==='class'&&s.castingType==='spontaneous');
+ const before=primaryVessel(old,pc.level),after=primaryVessel(ids,pc.level),spells=pools.length===1?apparitionSpellPool(ids,pc.level,pc.attributes.wis,pools[0].proficiencyRank??2,pc.feats):undefined;
+ if(!before||!after||!spells||pc.focusSpells.filter(s=>s.publishedSpellSourceId===before.publishedSpellSourceId).length!==1)return;
+ const sameSet=set.every(id=>old.includes(id)),bound=needsBoundApparition(pc)?pc.boundApparitionId??patch.boundApparitionId:pc.boundApparitionId;
+ const focusSpells=before.publishedSpellSourceId===after.publishedSpellSourceId?[...pc.focusSpells]:pc.focusSpells.map(s=>s.publishedSpellSourceId===before.publishedSpellSourceId?after:s);
+ if(new Set(focusSpells.map(s=>s.publishedSpellSourceId??s.name)).size!==focusSpells.length)return;
+ return {animistApparitions:ids,focusSpells,...(bound?{boundApparitionId:bound}:{}),
+  ...(sameSet?{}:classLores({...pc,animistApparitions:ids},borrowedLores(pc))),
+  pool:sameSet?pools[0]:{...pools[0],spells:spells.spells,signatureSpells:spells.signatureSpells}};
+}
+/** Validate every attunement before any daily-preparation mutation.
+ * Undefined means the whole patch is invalid. */
+export function collectAttunements(party:readonly CharacterSheet[],patches:Readonly<Record<string,AttunementPatch>>){
+ const attuned=new Map<string,NonNullable<ReturnType<typeof attuneApparitions>>>();
  for(const [id,patch] of Object.entries(patches)){
-  if(patch.animistPrimaryId===undefined)continue;
-  const pc=party.find(p=>p.id===id);
-  if(!pc)return;
-  const primary=selectPrimaryApparition(pc,patch.animistPrimaryId);
-  if(!primary)return;
-  primaries.set(id,primary);
+  if(patch.animistPrimaryId===undefined&&patch.animistAttuned===undefined)continue;
+  const pc=party.find(p=>p.id===id),old=pc?.animistApparitions;
+  if(old&&(patch.animistPrimaryId??old[0])===old[0]&&(patch.animistAttuned??old).every((a,i)=>a===old[i])&&(patch.animistAttuned??old).length===old.length&&!patch.boundApparitionId)continue;
+  const next=pc&&attuneApparitions(pc,patch);
+  if(!next)return;
+  attuned.set(id,next);
  }
- return primaries;
+ return attuned;
 }

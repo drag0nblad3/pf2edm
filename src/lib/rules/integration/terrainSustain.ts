@@ -3,7 +3,6 @@ import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleIssu
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {GroundGeometry} from './groundMovement';
 import {equalJson,isRecord} from '../core/predicates';
-import {boundSpellArea} from '../imports/compiledSpellAreas';
 import {creatureDistanceFt,footprintFits,getTileElevationFt} from '../combat/gridGeometry';
 import {getBurstCells} from '../combat/areaGeometry';
 import {settleAuraContact,sustainedAreaContacts} from './creatureSaveAuras';
@@ -12,7 +11,8 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {isAirborne} from '../combat/groundContact';
-import {areaMoves,combatTerrainRoster,planTemporaryTerrainDamage,renewTerrainSustain,TERRAIN_SUSTAIN_CHANGE,terrainGround,terrainLabel,type TerrainMove,type TemporaryTerrainGrant,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
+import {boundSpellArea} from '../imports/compiledSpellAreas';
+import {areaMoves,areaReach,combatTerrainRoster,planTemporaryTerrainDamage,renewTerrainSustain,TERRAIN_SUSTAIN_CHANGE,terrainGround,terrainLabel,type TerrainMove,type TemporaryTerrainGrant,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {terrainContactDamageContext,terrainContactImmune} from './terrainContactResolution';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {canSustainCombatEffect} from './combatSustain';
@@ -45,7 +45,7 @@ type Board=GroundGeometry['encounter'];
  * keeps a spell's area and moves it as far as it goes, so it isn't offered twice. */
 export function sustainableTerrain(state:readonly Combatant[],board:Board,ownerId:string):TemporaryTerrainGrant[]{
  if(!state.some(a=>a.temporaryTerrain?.some(g=>g.sustain||g.place)))return [];
- return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&(g.sustain?!(g.contact&&g.sustain.spent):g.place&&!g.place.used));
+ return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&(g.sustain?!((g.contact||g.lens)&&g.sustain.spent):g.place&&!g.place.used));
 }
 function owned(state:readonly Combatant[],g:GroundGeometry,actorId:string,grantId:unknown){
  return typeof grantId==='string'?sustainableTerrain(state,g.encounter,actorId).find(z=>z.id===grantId):undefined;
@@ -57,16 +57,23 @@ function sustainContacts(state:readonly Combatant[],g:GroundGeometry,grant:Tempo
 }
 /** Where the caster's choice puts the area, or why it can't go there. */
 export function moveTerrain(state:readonly Combatant[],g:Pick<GroundGeometry,'encounter'|'tileMap'>,grant:TemporaryTerrainGrant,to:{x:number;y:number}):TerrainMove|string{
- const moves=areaMoves(grant),area=grant.contact&&boundSpellArea(grant.contact),caster=state.find(a=>a.id===grant.originId),floor=(p:{x:number;y:number})=>({x:p.x,y:p.y,zFt:getTileElevationFt(p.x,p.y,g.tileMap)});
+ const moves=areaMoves(grant),area=areaReach(grant),caster=state.find(a=>a.id===grant.originId),floor=(p:{x:number;y:number})=>({x:p.x,y:p.y,zFt:getTileElevationFt(p.x,p.y,g.tileMap)});
  if(!moves||!area||!caster||!grant.place)return 'This area cannot be moved';
  if(![to.x,to.y].every(Number.isSafeInteger)||to.x<0||to.y<0||to.x>=g.encounter.gridWidth||to.y>=g.encounter.gridHeight||!footprintFits(floor(to),g.encounter,g.tileMap))return 'The area cannot be moved there';
  if(moves.ft!==undefined&&creatureDistanceFt(floor(grant.place),floor(to))>moves.ft)return 'It can move up to '+moves.ft+' ft';
- if(moves.inRange&&creatureDistanceFt({...caster,zFt:caster.zFt??getTileElevationFt(caster.x,caster.y,g.tileMap)},floor(to))>area.data.target.rangeFt)return 'It has to stay within '+area.data.target.rangeFt+' ft of you';
- const cells=[...getBurstCells(to.x,to.y,area.rank.sizeFt,g.encounter,g.tileMap)].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});
+ if(moves.inRange&&creatureDistanceFt({...caster,zFt:caster.zFt??getTileElevationFt(caster.x,caster.y,g.tileMap)},floor(to))>area.rangeFt)return 'It has to stay within '+area.rangeFt+' ft of you';
+ const cells=[...getBurstCells(to.x,to.y,area.sizeFt,g.encounter,g.tileMap)].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});
  return cells.length?{to:{x:to.x,y:to.y},cells:terrainGround(cells,g.tileMap)}:'The area cannot be moved there';
 }
+/** An area whose Sustain asks everyone in it for a new save. */
+export const repeats=(grant:TemporaryTerrainGrant)=>!!grant.contact&&!!boundSpellArea(grant.contact)?.data.repeats;
+/** What a Sustain does now to those the area holds. */
+export const squeezes=(grant:TemporaryTerrainGrant)=>grant.contact&&grant.sustain&&!grant.sustain.spent?boundSpellArea(grant.contact)?.rank.squeezes:undefined;
+const gripped=(state:readonly Combatant[],grant:TemporaryTerrainGrant,name:'Grabbed'|'Restrained')=>state.filter(c=>!c.defeated&&c.conditions.some(k=>k.name===name&&k.sourceId===grant.originId&&k.applicationId===grant.id));
 /** A legal Sustain of this area: where it goes and whether it asks its save. */
 function chosen(state:readonly Combatant[],g:GroundGeometry,grant:TemporaryTerrainGrant,to:unknown,asks:unknown):{move?:TerrainMove;asks:boolean}|string{
+ // There is nothing to choose in one that asks again where it is.
+ if(repeats(grant))return to===undefined&&(asks===undefined||asks===true)?{asks:true}:'Everyone in it attempts its save';
  if(to===undefined&&asks===undefined)return grant.place&&!grant.sustain?'Choose where it moves':{asks:false};
  const rule=areaMoves(grant)?.asks;
  if(!isRecord(to)||Object.keys(to).length!==2||typeof to.x!=='number'||typeof to.y!=='number'||asks!==undefined&&asks!==true)return 'Choose where it moves';
@@ -86,11 +93,12 @@ function issue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:str
  if(!grant)return 'No sustained area of yours to Sustain';
  if(!canSustainCombatEffect(actor,turn))return 'You cannot Sustain right now';
  const plan=chosen(state,g,grant,to,asks);if(typeof plan==='string')return plan;
- if(grant.contact?!plan.asks:grant.sustain!.spent)return;
+ const tight=squeezes(grant);
+ if(tight?false:grant.lens||(grant.contact?!plan.asks:grant.sustain!.spent))return;
  const regen=nativeRegenerationIssue(state,g.encounter.id,g.strike?.regeneration);if(regen)return regen;
  // Reactions and save responses run through the ordinary damage windows
  // when the board grants them; without that authority, refuse rather than skip them.
- const met=grant.contact?sustainedAreaContacts(renew(state,actorId,grant.id,plan.move),grant.id,g.strike!).map(c=>({recipientId:c.recipientId,sourceTraits:c.aura.traits,save:{statistic:c.aura.save},hurts:c.aura.damage.length>0})):sustainContacts(state,g,grant).map(hit=>({...hit,hurts:true}));
+ const met=tight?(['Grabbed','Restrained'] as const).flatMap(name=>gripped(state,grant,name)).map(c=>({recipientId:c.id,hurts:true,save:undefined,sourceTraits:grant.sourceTraits})):grant.contact?sustainedAreaContacts(renew(state,actorId,grant.id,plan.move),grant.id,g.strike!).map(c=>({recipientId:c.recipientId,sourceTraits:c.aura.traits,save:{statistic:c.aura.save},hurts:c.aura.damage.length>0})):sustainContacts(state,g,grant).map(hit=>({...hit,hurts:true}));
  for(const hit of met){
   const target=state.find(a=>a.id===hit.recipientId)!;
   if(hit.hurts&&!g.strike?.defensiveWindows&&damageReactionCandidate(state,target.id,true)||!g.strike?.outcomeWindows&&hit.save&&saveResponsePossible(target,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true,spell:!(hit.sourceTraits??[]).includes('impulse')}))
@@ -126,17 +134,24 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
   }
   windows.finish();
  }
- if(!grant.sustain||grant.sustain.spent||grant.damage?.trigger!=='sustain')return {state:working,events,move:plan.move,asks:plan.asks};
+ if(!grant.sustain||grant.sustain.spent||!squeezes(grant)&&grant.damage?.trigger!=='sustain')return {state:working,events,move:plan.move,asks:plan.asks};
  const windows=createDamageWindows(request,decisions,0,nowSeconds),roll=dieRollerFromRandom(random),label=terrainLabel(state,grant);
- const hits=sustainContacts(state,g,grant);
+ const tight=squeezes(grant),hits=tight?[]:sustainContacts(state,g,grant);
  // Area spells roll damage once for every creature in the area.
  const shared=hits.length?rollReviewedFormula(hits[0].formula,roll):0;
  const due:{hit:TerrainDamageContact;amount:number;critical:boolean}[]=[];
+ // Those it holds take their damage without a save; each amount is rolled once.
+ for(const name of tight?['Restrained','Grabbed'] as const:[]){
+  const held=gripped(working,grant,name),{formula,type}=tight![name];
+  if(!held.length)continue;
+  const amount=rollReviewedFormula(formula,roll);
+  for(const c of held)due.push({hit:{grantId:grant.id,sourceId:grant.sourceId,originId:grant.originId,recipientId:c.id,formula,damageType:type,cells:[],...(grant.sourceTraits?{sourceTraits:grant.sourceTraits}:{})},amount,critical:false});
+ }
  for(const hit of hits){
   const target=working.find(a=>a.id===hit.recipientId);
   if(!target||target.defeated||terrainContactImmune(target,hit))continue;
   const {statistic,dc}=hit.save!,traits=hit.sourceTraits??[],context={save:statistic,traits,magical:true,spell:!traits.includes('impulse')};
-  const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveRolledEffectSave(subject,statistic,natural,dc,traits,extra,undefined,{damaging:true,magical:true,effectClock:{nowSeconds}}),natural,dc}),roll,windows,strike.outcomeWindows===true,working);
+  const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveRolledEffectSave(subject,statistic,natural,dc,traits,extra,undefined,{damaging:true,magical:true,effectClock:{nowSeconds}}),natural,dc}),roll,windows,strike.outcomeWindows===true,working,strike.tileMap);
   working=[...applyNativeSaveResponses(working,target.id,context,saveResponseData(check),strike.outcomeWindows===true)];
   emit('check.degree',target.id,{label,natural:check.natural,total:check.rollTotal,dc,saveType:statistic,degree:check.degree,grantId:grant.id});
   const multiplier=basicSaveMultiplier(check.degree,target,statistic),amount=multiplier===0?0:scaleDamage(shared,multiplier);

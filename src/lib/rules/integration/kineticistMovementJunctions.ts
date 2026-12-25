@@ -1,3 +1,4 @@
+import {heldBy} from './conditionDependencies';
 import type {Combatant} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {planGroundMovement,projectGroundMove} from './groundMovement';
@@ -17,7 +18,7 @@ const simple=(a:Combatant,state:readonly Combatant[],g:StrikeGeometry)=>!a.defea
  !g.regeneration?.grants.length&&!hasMovementTerrain(state)&&!state.some(c=>c.regenerationState);
 export function airJunctionPlan(state:readonly Combatant[],a:Combatant,choice:Extract<MovementJunctionChoice,{kind:'air'}>,g:StrikeGeometry){
  if(!valid(choice.destination)||!['before','after'].includes(choice.timing)||!['step','stride'].includes(choice.mode)||!simple(a,state,g)||
- a.conditions.some(c=>['Hidden','Undetected','Flying','Climbing','Grabbed','Restrained','Immobilized'].includes(c.name))||state.some(c=>c.conditions.some(k=>k.sourceId===a.id&&['Grabbed','Restrained'].includes(k.name))))return;
+ a.conditions.some(c=>['Hidden','Undetected','Flying','Climbing','Grabbed','Restrained','Immobilized'].includes(c.name))||state.some(c=>c.conditions.some(k=>heldBy(k,a.id))))return;
  const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
  const p=planGroundMovement(state,a.id,choice.mode,choice.destination.x,choice.destination.y,geometry,undefined,false,true);
  if(p.route!=='resolver'||p.path.length<2||p.cost>(choice.mode==='step'?5:movementAllowanceFt(a,state,'stride')/2))return;

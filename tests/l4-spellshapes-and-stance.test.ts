@@ -395,6 +395,52 @@ function makeEncounter(): CombatEncounterData {
     assert.ok(!('status' in cast('Heal', base.friends[0].id, 0.4)), 'Cast Down requires damaging Heal or Harm');
     assert.ok(!('status' in cast('Harm', 'wolf-1', 0.35, state.map((a) => (a.id === caster.id ? { ...a, feats: [] } : a)))), 'the feat is required');
   }
+  // Heroic Recovery (L10 Cleric): Heal on a single living creature grants +5 ft Speed, +1 attack, +1 damage for 1 round and stands if Prone.
+  {
+    const base = setup('Cleric', 'Heroic Recovery', 'divine', [{ x: 1, y: 2 }]);
+    const caster: Combatant = { ...base.caster, level: 10, feats: [...(base.caster.feats ?? []).filter((f) => f.name !== 'Heroic Recovery'), { ...featFromCompendium('Heroic Recovery'), level: 10 }] };
+    const allyId = base.friends[0].id;
+    const state = base.state.map((a) => (a.id === caster.id ? caster : a.id === allyId ? { ...a, currentHp: 20, maxHp: 60, conditions: [{ name: 'Prone' as const }] } : a));
+    const cast = (spell: string, target: string, from = state) => {
+      const option = buildCastOptions(caster).find((o) => o.spell.name === spell && o.usable)!;
+      const request = withSpellshape(compiledEffectSpellRequest('heroic-recovery:' + spell, { actorId: caster.id, optionKey: option.key, rank: 1, actionCost: 2 }, target), 'heroic-recovery');
+      const start = initialCombatantSnapshot(from);
+      const preview = previewCompiledEffectSpell(start, request, base.g);
+      return preview.allowed ? executeCompiledEffectSpell(start, request, 0, base.g, { next: () => 0.5 }) : preview;
+    };
+    const done = cast('Heal', allyId);
+    assert.ok('status' in done && done.status === 'completed', JSON.stringify('issues' in done ? done.issues : done).slice(0, 400));
+    const healedAlly = done.snapshot.state.find((a) => a.id === allyId)!;
+    assert.ok(healedAlly.currentHp > 20, 'ally regains HP from Heal');
+    assert.equal(healedAlly.conditions.some((c) => c.name === 'Prone'), false, 'Heroic Recovery stands a Prone ally');
+    assert.ok(healedAlly.compiledEffects?.groups.some((g) => g.sourceId === 'feats:KR78kinMmAZQHeoa'), 'Heroic Recovery applies compiled status bonuses (+1 attack/damage, +5 ft Speed)');
+    assert.equal(done.snapshot.state[0].actionsRemaining, 0, 'Heroic Recovery (1) + Heal (2) = 3 actions');
+    // Reject Harm and reject without feat.
+    assert.ok(!('status' in cast('Harm', 'wolf-1')), 'Heroic Recovery requires Heal on a living creature');
+    assert.ok(!('status' in cast('Heal', allyId, state.map((a) => (a.id === caster.id ? { ...a, feats: [] } : a)))), 'the feat is required');
+  }
+  // Defensive Recovery (L12 Cleric): Heal or Harm restoring HP to a single target grants +2 status bonus to AC and saves for 1 round.
+  {
+    const base = setup('Cleric', 'Defensive Recovery', 'divine', [{ x: 1, y: 2 }]);
+    const caster: Combatant = { ...base.caster, level: 12, feats: [...(base.caster.feats ?? []).filter((f) => f.name !== 'Defensive Recovery'), { ...featFromCompendium('Defensive Recovery'), level: 12 }] };
+    const allyId = base.friends[0].id;
+    const state = base.state.map((a) => (a.id === caster.id ? caster : a.id === allyId ? { ...a, currentHp: 20, maxHp: 60 } : a));
+    const cast = (spell: string, target: string, from = state) => {
+      const option = buildCastOptions(caster).find((o) => o.spell.name === spell && o.usable)!;
+      const request = withSpellshape(compiledEffectSpellRequest('defensive-recovery:' + spell, { actorId: caster.id, optionKey: option.key, rank: 1, actionCost: 2 }, target), 'defensive-recovery');
+      const start = initialCombatantSnapshot(from);
+      const preview = previewCompiledEffectSpell(start, request, base.g);
+      return preview.allowed ? executeCompiledEffectSpell(start, request, 0, base.g, { next: () => 0.5 }) : preview;
+    };
+    const done = cast('Heal', allyId);
+    assert.ok('status' in done && done.status === 'completed', JSON.stringify('issues' in done ? done.issues : done).slice(0, 400));
+    const healedAlly = done.snapshot.state.find((a) => a.id === allyId)!;
+    assert.ok(healedAlly.currentHp > 20, 'ally regains HP from Heal');
+    assert.ok(healedAlly.compiledEffects?.groups.some((g) => g.sourceId === 'feats:d1ktdX1Fk37dG5ms'), 'Defensive Recovery applies +2 status bonus to AC and saves');
+    assert.equal(done.snapshot.state[0].actionsRemaining, 0, 'Defensive Recovery (1) + Heal (2) = 3 actions');
+    assert.ok(!('status' in cast('Harm', 'wolf-1')), 'Defensive Recovery rejects damaging Harm');
+    assert.ok(!('status' in cast('Heal', allyId, state.map((a) => (a.id === caster.id ? { ...a, feats: [] } : a)))), 'the feat is required');
+  }
 }
 
-console.log("L4-L6 spellshapes (Elemental Defense, Vampiric Spell, Cast Down) and Channeler's Stance passed.");
+console.log("L4-L12 spellshapes (Elemental Defense, Vampiric Spell, Cast Down, Heroic Recovery, Defensive Recovery) and Channeler's Stance passed.");

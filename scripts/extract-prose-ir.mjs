@@ -13,7 +13,7 @@
 // tests/save-activity-entries.test.ts proves every played entry passes them.
 export const SAVE_TRAITS=new Set(['auditory','visual','mental','fear','concentrate','manipulate','incapacitation','magical','arcane','divine','occult','primal','emotion','fire','cold','electricity','acid','sonic','poison','air','water','earth','wood','metal','light','darkness','force','spirit','vitality','void','mindshift','psyche','psychic','nonlethal','holy','unholy']);
 export const DAMAGE_TYPES=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
-const CONDITIONS=new Map([['drained','Drained'],['doomed','Doomed'],['frightened','Frightened'],['slowed','Slowed'],['stunned','Stunned'],['clumsy','Clumsy'],['enfeebled','Enfeebled'],['sickened','Sickened'],['stupefied','Stupefied'],['dazzled','Dazzled'],['blinded','Blinded'],['deafened','Deafened'],['fatigued','Fatigued'],['fleeing','Fleeing'],['prone','Prone'],['off-guard','Off-Guard'],['immobilized','Immobilized'],['confused','Confused'],['paralyzed','Paralyzed']]);
+const CONDITIONS=new Map([['drained','Drained'],['doomed','Doomed'],['frightened','Frightened'],['slowed','Slowed'],['stunned','Stunned'],['clumsy','Clumsy'],['enfeebled','Enfeebled'],['sickened','Sickened'],['stupefied','Stupefied'],['dazzled','Dazzled'],['blinded','Blinded'],['deafened','Deafened'],['fatigued','Fatigued'],['fleeing','Fleeing'],['prone','Prone'],['off-guard','Off-Guard'],['immobilized','Immobilized'],['grabbed','Grabbed'],['restrained','Restrained'],['confused','Confused'],['paralyzed','Paralyzed']]);
 const VALUED=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied']);
 // Conditions that end or recover by their own core rule; any other condition
 // needs a stated duration, or the item stays manual.
@@ -147,10 +147,11 @@ function timedConditions(text,table){
 /** Take "pushed 10 feet (or 20 feet on a critical failure)" out of a list of
  * results. The rest is an ordinary list of conditions, possibly empty. */
 function takeMovement(text){
- const found=[...text.matchAll(/(?:^|(?: and|,) )(pushed|pulled)(?: back)? (\d+) feet(?: (?:directly )?(?:away from|toward) (?:it|them|you|the [\w '’-]+?))?(?: \((?:or )?(\d+) feet on a critical(?:ly)? fail(?:ure|ed save)\))?(?=$| and |,)/g)];
+ const found=[...text.matchAll(/(?:^|(?: and|,) )(pushed|pulled|drawn)(?: back)? (\d+) feet(?: (?:directly )?(?:away from|toward) (?:it|them|you|the [\w '’-]+?))?(?: \((?:or )?(\d+) feet on a critical(?:ly)? fail(?:ure|ed save)\))?(?=$| and |,)/g)];
  if(!found.length)return {text};
  if(found.length>1)return;
- const [all,verb,feet,more]=found[0],move=n=>({direction:verb==='pushed'?'away':'toward',feet:Number(n)});
+ const [all,verb,feet,more]=found[0],move=n=>({direction:verb==='pushed'?'away':'toward',feet:Number(n),...(verb==='drawn'?{center:true}:{})});
+ if((verb==='drawn')!==/ toward the center(?= and |,|$)/.test(all))return;
  if([feet,more??feet].some(n=>Number(n)<5||Number(n)>60||Number(n)%5))return;
  return {text:text.replace(all,'').replace(/^ and (?:knocked )?/,''),failure:move(feet),criticalFailure:move(more??feet)};
 }
@@ -314,8 +315,9 @@ const glyph=/^([123]) ⟦D(\d+)⟧(?: damage)?$/;
 /** Read one Foundry creature action item. Returns {mechanics} or {reason}.
  * `root` is the creature, for texts that spare its own kind; `flavor` lists
  * whole sentences reviewed as no rule (ir-overrides.json).
- * @param {readonly string[]} [flavor] */
-export function readSaveActivity(item,root,flavor=[]){
+ * With `elsewhere`, the caller holds results of its own, so none may be left here.
+ * @param {readonly string[]} [flavor] @param {boolean} [elsewhere] */
+export function readSaveActivity(item,root,flavor=[],elsewhere=false){
  const sys=item.system??{};
  if(item.type!=='action'||sys.actionType?.value!=='action'||![1,2,3].includes(sys.actions?.value))return {reason:'not-an-activity'};
  if(Array.isArray(sys.rules)&&sys.rules.length)return {reason:'has-rule-elements'};
@@ -357,6 +359,25 @@ export function readSaveActivity(item,root,flavor=[]){
   if(immunity.seconds!==g.seconds||immunity.scope!==g.scope||g.degrees.some(x=>immunity.degrees.includes(x)))return false;
   immunity={...immunity,degrees:everyDegree.filter(x=>immunity.degrees.includes(x)||g.degrees.includes(x))};return true;
  };
+ // Water for the lungs of creatures that cannot breathe it. The engine's own
+ // breath rules hold what "holding its breath" and "suffocating" say.
+ const flood=lines.findIndex(l=>/^The [\w -]+? conjures murky water to fill the lungs of /.test(l));
+ if(flood>=0){
+  const one=/^(The [\w -]+?) conjures murky water to fill the lungs of a creature (?:within (\d+) feet of it that can['’]t breathe water|that can['’]t breathe water within (\d+) feet)\. The target must attempt a (⟦C\d+⟧) save\.$/.exec(lines[flood]),
+   all=/^The [\w -]+? conjures murky water to fill the lungs of all creatures that can['’]t breathe water within (a ⟦T\d+⟧)\. Each target in the area must attempt a (⟦C(\d+)⟧) save\.$/.exec(lines[flood]);
+  if(!one&&!all)return {reason:'unread-sentence',said:lines[flood]};
+  lines[flood]=one?one[1]+' targets a creature within '+(one[2]??one[3])+' feet. The target must attempt a '+one[4]+' save.':'Each creature in '+all[1]+' must attempt a '+all[2]+' save.';
+  const degree=(label,text,plain)=>{
+   const i=lines.findIndex(l=>l.startsWith(label+' ')),m=i<0?null:text.exec(lines[i]);
+   if(m)lines[i]=plain??lines[i].replace(text,' is ');
+   return m;
+  };
+  const up=degree('Success',/ coughs up water and (?:is|becomes) /),
+   held=degree('Failure',/^Failure The target (?:is holding|must hold) its breath\. The only action it can take is to attempt a (?:Fortitude save against ([\w ]+)|⟦C(\d+)⟧ save) to expel the water, which is a single action\.$/,'Failure The target is unaffected.'),
+   sinks=degree('Critical Failure',/^Critical Failure The target falls ⟦U(\d+)⟧ and begins suffocating\. If the target succeeds at its Fortitude save while suffocating, it coughs up the water and can breathe again\.$/,'Critical Failure The target is unaffected.');
+  if(!up||!held||!sinks||!/\.Item\.Unconscious$/.test(table[Number(sinks[1])].body)||(held[1]?held[1]!==item.name:!all||table[Number(held[2])].body!==table[Number(all[3])].body))return {reason:'unread-degree'};
+  limits.drowns=true;
+ }
  for(let line of lines){
   // "[one-action] to [three-actions]", then one line of damage for each cost.
   const spend=/^1 to ([23])$/.exec(line),row=glyph.exec(line);
@@ -519,7 +540,7 @@ export function readSaveActivity(item,root,flavor=[]){
   if(constrict&&!(check.basic&&check.save==='fortitude'))return {reason:'unread-check'};
   if(everyone)template={shape:'emanation',distance:5};else{single=true;range=5;}
  }
- if(single&&Object.keys(limits).some(k=>k!=='held'&&!(limits.held&&k==='livingOnly')))return {reason:'unread-recipients'};
+ if(single&&Object.keys(limits).some(k=>k!=='held'&&k!=='drowns'&&!(limits.held&&k==='livingOnly')))return {reason:'unread-recipients'};
  if(conditional&&((conditional.area?!template:!single||!range||!!template)||damage||fail||Object.keys(outcomes).length))return {reason:'unsupported-conditional-target'};
  if(recharge){if(frequency!=='unlimited'||![4,6,8,10,12].includes(recharge))return {reason:'unsupported-frequency'};frequency={kind:'recharge',clock:'round',delay:{kind:'die',sides:recharge}};}
  // Smoke whose effect the text never gave, or without an area to stay in.
@@ -563,7 +584,11 @@ export function readSaveActivity(item,root,flavor=[]){
    if(lingering&&persistent.length)result.persistent=scaled(lingering);
    table4[k]=result;
   }
-  if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
+  if(!elsewhere&&DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
+ }
+ if(limits.drowns){
+  if(check.save!=='fortitude'||table4.failure.conditions.length||table4.criticalFailure.conditions.length)return {reason:'unread-degree'};
+  for(const k of ['failure','criticalFailure'])table4[k]={damageMultiplier:0,conditions:[{name:'Drowning'}]};
  }
  return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{}),...(toKin?{toKin:true}:{}),...(onlyAgainst?{onlyAgainst}:{}),...(escapeDC?{escapeDC}:{})}};
 }

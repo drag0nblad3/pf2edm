@@ -18,6 +18,8 @@ import {applyLiveCompiledEffect} from './liveCompiledEffects';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {settleExposure,exposureCheck} from './strikeAffliction';
+import {fillLungs} from './aquaticBreath';
+import {drowningGrant} from './waterInLungs';
 import {spendNextSave,nextSaveModifiers} from './monsterHunter';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {auraSaveModifiers} from './commanderBannerAura';
@@ -69,18 +71,22 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],give
  outcome.conditions=outcome.conditions.map(c=>withinAura(c,d,r,state.find(a=>a.id===targetId)));
  const escapeDC=!isOwnedSaveAbility(d)?d.escapeDC:undefined;
  if(escapeDC)outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Immobilized'?{escapeBound:true as const,spellDC:escapeDC}:{spellDC:d.dc,lockedByHold:true as const})}));
+ // The water is a state of the creature's breath, set once the save has settled.
+ const drowns=outcome.conditions.some(c=>c.name==='Drowning');
+ if(drowns)outcome.conditions=outcome.conditions.filter(c=>c.name!=='Drowning');
  outcome.conditions=withMentalEffectSave(outcome.conditions,d.dc,d.save,d.traits);
  // A creature ability's effect counteracts at its creature's level and its own DC.
  const level=state.find(c=>c.id===r.actorId)?.level;
  if(Number.isSafeInteger(level))outcome.conditions=withCounteractOrigin(outcome.conditions,{kind:'nonspell',level:level!,dc:d.dc});
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),d.save,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?spendNextSave(c,r.actorId):c);
- const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,applicationId:r.id,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:false,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated,lethality)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated,lethality)}:{}),damageSource:{magical:d.magical,ghostTouch:false,...traitDamageSource(d.traits),...(isOwnedSaveAbility(d)&&d.countsAsSilver?{materials:['silver'],explicitMaterialDamage:true as const}:{})},tileMap:g.tileMap},roll);
+ const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,applicationId:r.id,targetId,area:d.target.kind==='area',dealsDamage:d.damage.length>0,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:false,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated,lethality)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated,lethality)}:{}),damageSource:{magical:d.magical,ghostTouch:false,...traitDamageSource(d.traits),...(isOwnedSaveAbility(d)&&d.countsAsSilver?{materials:['silver'],explicitMaterialDamage:true as const}:{})},tileMap:g.tileMap},roll);
  const p=d.timedPenalty;
  const recipient=transition.state.find(a=>a.id===targetId);
  let next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
    id:JSON.stringify([r.id,p.definition.source.id,targetId]),originId:r.actorId,recipientId:targetId,encounterId:g.encounter.id,turnOwnerId:r.actorId
  }):transition.state;
+ if(drowns&&!recipient?.defeated)next=next.map(c=>c.id===targetId?fillLungs(c,drowningGrant(r.actorId,r.id,d.dc,d.traits,level!),degree==='criticalFailure'):c);
  if(d.immunity?.degrees.includes(degree)&&!recipient?.defeated){
   const policy=d.immunity,now=g.nowSeconds!;
   next=next.map(c=>c.id===targetId?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],{sourceId:saveAbilityKey(d),scope:policy.scope},targetId,r.actorId,{kind:'elapsed',expiresAtSeconds:now+policy.seconds},{encounterId:g.encounter.id,nowSeconds:now})}:c);
@@ -99,11 +105,11 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],give
  }
  if(outcome.forcedMovement){
   // Blade Brake is the target's choice, asked before the movement is measured.
-  const forced=outcome.forcedMovement,trial=settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap);
+  const forced=outcome.forcedMovement,{aimX,aimY}=r.choices??{},to=forced.center&&typeof aimX==='number'&&typeof aimY==='number'?{center:{x:aimX,y:aimY}}:{},trial=settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,to);
   const origin=next.find(c=>c.id===r.actorId),target=next.find(c=>c.id===targetId);
   const brake=!!windows&&trial.status==='moved'&&!!origin&&!!target&&bladeBrakeEligible(next,origin,target,g.tileMap)&&
    windows.offerReaction(targetId,BLADE_BRAKE,targetId,'movement.leave',{window:'blade-brake',feet:forced.feet});
-  next=(brake?settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,{bladeBrake:true}):trial).state;
+  next=(brake?settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,{...to,bladeBrake:true}):trial).state;
  }
  if(isOwnedSaveAbility(d)&&d.clearsArea&&degree==='failure'&&d.target.kind==='area'){
   const origin=next.find(c=>c.id===r.actorId),{aimX:x,aimY:y}=r.choices??{};

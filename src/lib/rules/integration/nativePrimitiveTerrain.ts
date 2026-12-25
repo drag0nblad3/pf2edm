@@ -6,7 +6,8 @@ import type {MutationPort} from '../core/transactions';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {footprintCells} from '../combat/gridGeometry';
 import {boundSpellArea} from '../imports/compiledSpellAreas';
-import {validIgnites,contactDamage,adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainPolicy} from './temporaryBattlefieldTerrain';
+import {validLens} from '../combat/distortionLens';
+import { contactDamage, adjacentTerrainCells, bindTemporaryTerrain, grantCombatTerrain, type TemporaryTerrainPolicy, validIgnites } from './temporaryBattlefieldTerrain';
 
 export const NATIVE_TERRAIN_CHANGE='primitive.native-terrain';
 export interface NativeTerrainReview {ordinaryTargetTerrain:true;ordinaryAreaTerrain?:true}
@@ -22,12 +23,18 @@ const sustainedClock=(d:Record<string,unknown>)=>exact(d.duration,['sustained','
  d.anchor==='cast-area'&&d.difficult===false&&d.balance===undefined&&isRecord(d.damage)&&d.damage.trigger==='sustain'&&isRecord(d.damage.save);
 /** The area of a spell whose entry says who meets it: that entry owns every rule of the contact. */
 function contactPolicy(d:Record<string,unknown>):TemporaryTerrainPolicy|undefined{
- const c=d.contact,area=isRecord(c)&&exact(c,['entry','rank'])&&typeof c.entry==='string'&&typeof c.rank==='number'?boundSpellArea({entry:c.entry,rank:c.rank}):undefined;
+ const c=d.contact,binding=isRecord(c)&&exact(c,['entry','rank',...(c.choice!==undefined?['choice']:[])])&&typeof c.entry==='string'&&typeof c.rank==='number'&&(c.choice===undefined||typeof c.choice==='string')?{entry:c.entry,rank:c.rank,...(c.choice!==undefined?{choice:c.choice}:{})}:undefined,area=binding&&boundSpellArea(binding);
  if(!area||!exact(d,['anchor','difficult','contact','duration',...(area.data.concealment?['concealment']:[])])||d.anchor!=='cast-area'||d.difficult!==(area.data.difficult===true)||area.data.concealment&&d.concealment!==true||
   !equalJson(json(d.duration),{...(area.data.sustained?{sustained:true}:{}),value:area.data.rounds,unit:'round'}))return;
- return {anchor:'cast-area',difficult:d.difficult===true,...(area.data.concealment?{concealment:true as const}:{}),contact:{entry:(c as {entry:string}).entry,rank:(c as {rank:number}).rank},...(contactDamage(area)?{damage:contactDamage(area)}:{}),duration:{value:area.data.rounds,unit:'round'},...(area.data.sustained?{sustained:true as const}:{})};
+ return {anchor:'cast-area',difficult:d.difficult===true,...(area.data.concealment?{concealment:true as const}:{}),contact:binding!,...(contactDamage(area)?{damage:contactDamage(area)}:{}),duration:{value:area.data.rounds,unit:'round'},...(area.data.sustained?{sustained:true as const}:{})};
+}
+/** A lens lasts while its caster Sustains it, unless its amp fixes it in place. */
+function lensPolicy(d:Record<string,unknown>):TemporaryTerrainPolicy|undefined{
+ if(!exact(d,['anchor','difficult','lens','duration'])||d.anchor!=='cast-area'||d.difficult!==false||!validLens(d.lens)||!equalJson(json(d.duration),{...(d.lens.fixed?{}:{sustained:true}),value:10,unit:'round'}))return;
+ return {anchor:'cast-area',difficult:false,lens:d.lens,duration:{value:10,unit:'round'},...(d.lens.fixed?{}:{sustained:true as const})};
 }
 function policy(d:unknown):TemporaryTerrainPolicy|undefined{
+ if(isRecord(d)&&d.lens!==undefined)return lensPolicy(d);
  if(isRecord(d)&&d.contact!==undefined)return contactPolicy(d);
  if(!isRecord(d)||!exact(d,['anchor','difficult','duration',...(d.damage!==undefined?['damage']:[]),...(d.balance!==undefined?['balance']:[]),...(d.concealment!==undefined?['concealment']:[]),...(d.ignites!==undefined?['ignites']:[])])||
   d.ignites!==undefined&&(!validIgnites(d.ignites)||d.anchor!=='cast-area'||d.difficult!==true||d.damage!==undefined||d.balance!==undefined)||

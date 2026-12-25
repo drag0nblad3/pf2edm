@@ -1,3 +1,4 @@
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 // Headless execution of the abilities that are made of a creature's own Strikes
 // (slice 4.3): several in one activity, and what a critical hit recharges. The
 // text is read again here by counting words, not with entry-creature-strikes.ts.
@@ -8,11 +9,16 @@ import {creatureDistanceFt,footprintsOverlap,footprintWidth} from '../src/lib/ru
 import {projectLinkedCombatantEncounter} from '../src/lib/rules/integration/linkedCombatants';
 import {reviewedSaveAbilityRequest} from '../src/lib/rules/integration/reviewedSaveAbility';
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
-import {dispatchCombatAction,immediateNativeFollowupHit,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,immediateNativeFollowupHit,initialCombatantSnapshot,moveRequest,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {strikePilotIssues,STRIKE} from '../src/lib/rules/integration/atomicStrike';
 import {FOCUSED_STRIKE,LONG_STRIKE,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import {bindPublishedStrikeSeries,chooseFocusedStrike,chooseLongStrike,choosePublishedStrikeSeries,focusedStrikeOf,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
+import {escapeChoices,settleEscapeState} from '../src/lib/rules/integration/conditionRecoveryActions';
+import {settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+import {chooseTrailStride,trailStrideRequest} from '../src/lib/rules/integration/trailStride';
+import {advanceCombatTerrain,planTemporaryTerrainDamage,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {authoredChargeRequest,chooseAuthoredCharge} from '../src/lib/rules/integration/suddenCharge';
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
 import {chooseEnemyModifier} from '../src/lib/rules/integration/enemyModifierActivity';
@@ -28,6 +34,9 @@ import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integr
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
+import {chooseEngulf,engulfRequest} from '../src/lib/rules/integration/engulf';
+import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
+import {grantTurnReactions} from '../src/lib/rules/integration/extraReactions';
 import {person,placementGap,type ReactionResult} from './fuzz-reaction-entries';
 
 const none=()=>({trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]});
@@ -236,13 +245,114 @@ export function checkRetaliationEntry(entry:CompiledEntry,doc:SourceDoc,random:R
  }
  return {...none(),trials,accepted,gaps:failures.length||seen.size===5?[]:['not every case was exercised'],failures};
 }
+/** Larvae: how drained their host is, and the DC to pull one off. */
+export const publishedYoung=(d:SourceDoc)=>{const s=textOf(d);return {drained:Number(/Drained\]?\{?(?:Drained )?(\d)/.exec(s)?.[1]),dc:Number(/act escape dc=(\d+)/.exec(s)?.[1]),area:/any area damage dealt to the target destroys all/.test(s),bleeds:/cannot recover from persistent bleed/.test(s)};};
+export function checkAttachedYoungEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedYoung(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe,encounter}=board(root),told=entry.actions[0].effects[0].data as {weapon:{id:string};bleed:string},spit=brute.weapons.find(w=>w.id===told.weapon.id),failures:string[]=[],seen=new Set<string>();
+ if(!spit)return {...none(),gaps:['the Strike is not in the stat block']};
+ const [dice,sides]=told.bleed.split('d').map(Number),larvae=(c:Combatant)=>c.conditions.filter(k=>k.name==='Attached Larva'),bleeding=(c:Combatant)=>c.conditions.filter(k=>k.name==='Persistent Damage');
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['criticalSuccess','success','failure'][trial%3],far=2+Math.floor(random.next()*4),share=.5;
+  const prey={...foe(0,way==='failure'?60:way==='success'?brute.level+14:-20),immunities:[],x:15+far,y:15} as Combatant;
+  try{
+   const go=(from:readonly Combatant[],n:string,g=geometry())=>dispatchCombatAction(initialCombatantSnapshot([...from]),strikeRequest(n,brute.id,prey.id,spit.id),0,g,{next:()=>share});
+   const one=go([{...brute,actionsRemaining:3,attacksThisTurn:0},prey],'spit-'+trial);
+   if(!settled(one))throw Error('was refused: '+refusal(one));
+   const hurt=one.snapshot.state.find(c=>c.id===prey.id)!,shooter=one.snapshot.state.find(c=>c.id===brute.id)!,degree=String(one.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree),hit=way!=='failure';
+   if((hit?degree!==way:!/ailure$/.test(degree))||shooter.attacksThisTurn!==1||shooter.actionsRemaining!==2)throw Error('was a '+degree+' and left '+shooter.actionsRemaining+' actions');
+   if(hurt.currentHp!==prey.currentHp-(hit?expect.drained*prey.level:0))throw Error('cost '+(prey.currentHp-hurt.currentHp)+' Hit Points at once');
+   const blood=bleeding(hurt).map(c=>c.damageFormula+' '+c.damageType),want=hit?[(way==='criticalSuccess'?2*dice:dice)+'d'+sides+' bleed']:[];
+   if(show(blood)!==show(want)||larvae(hurt).length!==want.length||(hurt.conditions.find(c=>c.name==='Drained')?.value??0)!==(hit?expect.drained:0))throw Error('left '+show(hurt.conditions.map(c=>c.name+(c.value??'')+(c.damageFormula??''))));
+   seen.add(way);
+   if(hit){
+    const two=go([{...shooter,attacksThisTurn:0},hurt],'again-'+trial).snapshot.state.find(c=>c.id===prey.id)!;
+    if(larvae(two).length!==2||two.conditions.find(c=>c.name==='Drained')?.value!==expect.drained)throw Error('a second hit left '+larvae(two).length+' larvae');
+    const recover=(c:Combatant)=>settlePersistentRecovery(c,bleeding(c).slice(0,1),()=>20).actor;
+    if(expect.bleeds&&!bleeding(recover(two)).length)throw Error('the bleeding ended under a larva');
+    let freed:Combatant[]=[brute,two];
+    for(const left of [1,0]){
+     const me=freed[1],choice=escapeChoices(me,freed,()=>99)[0];
+     if(choice?.dc!==expect.dc||choice.condition.name!=='Attached Larva')throw Error('the Escape is against '+choice?.condition.name+' DC '+choice?.dc);
+     if(larvae(settleEscapeState(freed,me.id,choice.condition,'failure',{encounter,tileMap:buildTileMap([])} as never)[1]).length!==left+1)throw Error('a failed Escape removed a larva');
+     freed=settleEscapeState(freed,me.id,choice.condition,'success',{encounter,tileMap:buildTileMap([])} as never);
+     if(larvae(freed[1]).length!==left||!freed[1].conditions.some(c=>c.name==='Drained'))throw Error('an Escape left '+larvae(freed[1]).length+' larvae');
+    }
+    if(bleeding(recover(freed[1])).length)throw Error('the bleeding cannot end without larvae');
+    for(const area of [true,false]){
+     const burnt=settleSaveOutcome([brute,two],{packets:[{type:'fire',amount:9}],conditions:[],persistent:[]},{originId:brute.id,targetId:two.id,turnOwnerId:brute.id,fallbackDamageType:'fire',criticalDamage:false,magical:false,area},()=>1).state[1];
+     if(larvae(burnt).length!==(area&&expect.area?0:2))throw Error((area?'an area':'an ordinary effect')+' left '+larvae(burnt).length+' larvae');
+    }
+   }
+   if(settled(go([{...brute,actionsRemaining:0},prey],'tired-'+trial)))throw Error('was allowed without actions');
+   accepted++;
+  }catch(error){failures.push(entry.sourceId+' #'+trial+' '+way+': '+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===3?[]:['not every result was reached'],failures};
+}
+/** A trail left behind a Stride: what it deals, of which type, for how many rounds. */
+export const publishedTrail=(d:SourceDoc)=>{const s=String(d.system.description?.value),hurt=/@Damage\[(\d+)d(\d+)\[(\w+)\]\]/.exec(s),time=/burn for (\d+) (round|minute)/.exec(s);
+ return {dice:Number(hurt?.[1]),sides:Number(hurt?.[2]),type:hurt?.[3],rounds:Number(time?.[1])*(time?.[2]==='minute'?10:1),starts:/begins its turn in one/.test(s),grounded:/creature on the ground/.test(s),cost:Number(d.system.actions?.value)};};
+export function checkTrailEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedTrail(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe,encounter}=board(root),failures:string[]=[],width=footprintWidth(brute);
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const far=2+Math.floor(random.next()*3),down=Math.floor(random.next()*3)-1,share=random.next()*.99,dealt=expect.dice*(Math.floor(share*expect.sides)+1);
+  const prey={...foe(0,20),x:15+width+far,y:15+down,immunities:[]} as Combatant,actor={...brute,actionsRemaining:3,attacksThisTurn:0} as Combatant;
+  try{
+   const g=geometry(),to=chooseTrailStride(actor,[actor,prey],[prey],g as never);
+   if(!to)throw Error('the creature never chooses it');
+   const start=initialCombatantSnapshot([actor,prey]),go=(s=start,geo=g)=>dispatchCombatAction(s,trailStrideRequest('trail-'+trial,actor.id,to.x,to.y),s.revision,geo,{next:()=>share}),run=go();
+   if(!settled(run))throw Error('was refused: '+refusal(run));
+   const state=run.snapshot.state,after=state.find(c=>c.id===actor.id)!;
+   if(after.actionsRemaining!==3-expect.cost||after.x!==to.x||after.y!==to.y||after.currentHp!==actor.currentHp)throw Error('ended at '+after.x+','+after.y+' with '+after.actionsRemaining+' actions');
+   // Walk the receipt again: each square under it before a step and not after it.
+   const burnt=new Set<string>(),under=(x:number,y:number)=>Array.from({length:width*width},(_,i)=>(x+i%width)+','+(y+Math.floor(i/width)));
+   for(const c of run.snapshot.receipts.at(-1)!.changes)if(c.type==='ground.move'){const next=under(Number(c.data.x),Number(c.data.y));for(const k of under(Number(c.data.fromX),Number(c.data.fromY)))if(!next.includes(k))burnt.add(k);}
+   const ground=after.temporaryTerrain??[],cells=ground.flatMap(t=>t.cells.map(c=>c.x+','+c.y));
+   if(ground.length!==1||!burnt.size||show([...burnt].sort())!==show([...cells].sort()))throw Error('burns '+show(cells)+', it left '+show([...burnt]));
+   validateCombatTerrainHistory(state,run.snapshot.receipts,encounter);
+   const [bx,by]=cells[0].split(',').map(Number),tiles=buildTileMap([]);
+   // Somebody else walks into one such square from a clear one beside the trail.
+   const from=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]].map(([x,y])=>({x:bx+x,y:by+y})).find(p=>!burnt.has(p.x+','+p.y)&&!under(after.x,after.y).includes(p.x+','+p.y)&&!(p.x===prey.x&&p.y===prey.y));
+   if(from){
+    const walker={...prey,...from,actionsRemaining:3} as Combatant,geo={...geometry(1,walker.id),movementConsequences:{encounterLevel:5,hazardsDisabled:false,turnOwnerId:walker.id}};
+    const walk=dispatchCombatAction(initialCombatantSnapshot(state.map(c=>c.id===prey.id?walker:c)),moveRequest('step-'+trial,walker.id,'step',bx,by),0,geo as never,{next:()=>share});
+    if(!settled(walk))throw Error('nobody could step in: '+refusal(walk));
+    const lost=walker.currentHp-walk.snapshot.state.find(c=>c.id===walker.id)!.currentHp;
+    if(lost!==dealt)throw Error('stepping in cost '+lost+', published '+dealt);
+   }
+   const begins=(zFt:number)=>planTemporaryTerrainDamage(ground,encounter,tiles,{kind:'turn-start',actor:{...prey,x:bx,y:by,zFt}});
+   if(begins(0).length!==(expect.starts?1:0)||begins(0)[0]?.damageType!==expect.type||begins(0)[0]?.formula!==expect.dice+'d'+expect.sides||expect.grounded&&begins(10).length)throw Error('starting a turn there meets '+show([begins(0),begins(10)]));
+   let later=[...state];
+   for(let n=0;n<expect.rounds;n++){
+    if(!later.some(c=>c.temporaryTerrain?.length))throw Error('burnt out after '+n+' rounds');
+    later=advanceCombatTerrain(later,encounter,[{kind:'turn',actorId:actor.id,boundary:'end'},{kind:'turn',actorId:actor.id,boundary:'start'}]);
+   }
+   if(later.some(c=>c.temporaryTerrain?.length))throw Error('still burns after '+expect.rounds+' rounds');
+   if(settled(go(initialCombatantSnapshot([{...actor,actionsRemaining:expect.cost-1},prey]))))throw Error('was allowed with too few actions');
+   if(settled(go(start,geometry(1,prey.id) as never)))throw Error('was allowed on another turn');
+   if(settled(go(initialCombatantSnapshot([{...actor,abilities:[]},prey]))))throw Error('was allowed without the ability');
+   accepted++;
+  }catch(error){failures.push(entry.sourceId+' #'+trial+': '+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:[],failures};
+}
 /** "Strides and then makes a … Strike", what it adds to the damage, and the push. */
 export const publishedStrideStrike=(d:SourceDoc)=>{const s=textOf(d);return {strike:/makes? an? ([a-z ]+?) Strike/i.exec(s)?.[1].toLowerCase(),bonus:Number(/\+(\d) circumstance bonus to damage/.exec(s)?.[1]??0),push:Number(/push(?:ed|es the target) (\d+) feet/.exec(s)?.[1]??0),cost:Number((d.system.actions as {value?:number}|undefined)?.value??2),once:/^Frequency once per (?:round|turn)/i.test(s)||!!d.system.frequency};};
 export function checkStrideStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedStrideStrike(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],published=lookupCreature(root),gap=placementGap(root);
  if(!published||gap)return {...none(),gaps:[gap??'creature is not in the runtime bestiary']};
- const {brute,geometry,foe}=board(root),rows=published.strikes.filter(s=>!s.isRanged&&s.name.toLowerCase().replace(/s$/,'')===expect.strike?.replace(/s$/,'')),weapon=brute.weapons.find(w=>w.id===rows[0]?.id);
+ const mean=(f:string)=>[...f.replace(/\s/g,'').matchAll(/([+-]?)(\d+)(?:d(\d+))?/g)].reduce((n,[,sign,a,b])=>n+(sign==='-'?-1:1)*Number(a)*(b?(Number(b)+1)/2:1),0);
+ // An open "makes a Strike" is its strongest one in melee.
+ const strength=(s:typeof published.strikes[number])=>(s.damageComponents??[]).reduce((n,c)=>n+mean(c.formula),0),open=expect.strike?undefined:published.strikes.filter(s=>!s.isRanged&&!s.traits.some(t=>/^(thrown|range)/.test(t))).sort((a,b)=>strength(b)-strength(a))[0];
+ const {brute,geometry,foe}=board(root),rows=open?[open]:published.strikes.filter(s=>!s.isRanged&&s.name.toLowerCase().replace(/s$/,'')===expect.strike?.replace(/s$/,'')),weapon=brute.weapons.find(w=>w.id===rows[0]?.id);
  if(rows.length!==1||!weapon)return {...none(),gaps:['a named Strike is not in the stat block']};
+ if(strikeWeaponEffectIssue(brute,weapon))return {...none(),gaps:['a Strike it makes is not native']};
  const failures:string[]=[],seen=new Set<string>(),share=.5;
  let accepted=0;
  for(let trial=0;trial<trials;trial++){
@@ -398,25 +508,25 @@ export function checkDutyEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  return {...none(),trials,accepted,gaps:failures.length||seen.size===3?[]:['not every case was exercised'],failures};
 }
 /** Biomineralize: a basic save for whoever lands a critical hit with a short weapon. */
-export const publishedRecoil=(d:SourceDoc)=>{const s=textOf(d),m=/dealing @Damage\[(\d+)d(\d+)\[(\w+)\]\]/.exec(s),c=/@Check\[(\w+)\|dc:(\d+)\|basic/.exec(s),p=/@Damage\[([\dd]+)\[persistent,(\w+)\]\] damage on a critical failure/.exec(s);return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3],save:String(c?.[1]),dc:Number(c?.[2]),bleed:p?p[1]+' '+p[2]:undefined,types:/deals (\w+) or (\w+) damage/.exec(s)?.slice(1)};};
+export const publishedRecoil=(d:SourceDoc)=>{const s=textOf(d),m=/deal(?:ing|s) @Damage\[(\d+)d(\d+)\[(\w+)\]\]/.exec(s),c=/@Check\[(\w+)\|dc:(\d+)\|basic/.exec(s),p=/@Damage\[([\dd]+)\[persistent,(\w+)\]\] damage on a critical failure/.exec(s);return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3],save:String(c?.[1]),dc:Number(c?.[2]),bleed:p?p[1]+' '+p[2]:undefined,types:/deals (\w+) or (\w+) damage/.exec(s)?.slice(1),always:/^Each time an adjacent creature/.test(s)};};
 export function checkRecoilEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48,expect=publishedRecoil(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
  if(gap)return {...none(),gaps:[gap]};
  const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>();
  let accepted=0;
  for(let trial=0;trial<trials;trial++){
-  const way=['answers','answers','answers','reach weapon','long unarmed','bludgeoning','ordinary hit','no reaction'][trial%8],label=entry.sourceId+' #'+trial+' '+way+': ',degree=Math.floor(trial/8)%4;
+  const way=expect.always?['answers','ordinary hit','no reaction','bludgeoning','stands off','kills'][trial%6]:['answers','answers','answers','reach weapon','long unarmed','bludgeoning','ordinary hit','no reaction'][trial%8],label=entry.sourceId+' #'+trial+' '+way+': ',degree=Math.floor(trial/(expect.always?6:8))%4;
   try{
    // Every d20 shows 11 and every other die its middle; the bonuses decide the rest.
-   const share=.5,natural=11,traits=way==='reach weapon'?['reach']:way==='long unarmed'?['unarmed','reach']:trial%2?['unarmed']:[],blade={...brute.weapons.find(w=>!w.isRanged)!,id:'blade',name:'Blade',damageType:way==='bludgeoning'?'bludgeoning':expect.types![trial%2],damageComponents:undefined,attackEffects:[],traits,propertyRunes:[],reachFt:traits.includes('reach')?10:5,attackBonus:brute.ac-natural+(way==='ordinary hit'?2:12)};
-   const save=expect.dc-natural+[-12,-3,3,12][degree],slayer={...foe(0,20),weapons:[blade],actionsRemaining:3,immunities:[],saves:{fortitude:0,reflex:0,will:0,[expect.save]:save}} as unknown as Combatant,dragon={...brute,currentHp:4000,maxHp:4000,reactionAvailable:way!=='no reaction',conditions:[]} as Combatant;
+   const share=.5,natural=11,traits=way==='reach weapon'||way==='stands off'?['reach']:way==='long unarmed'?['unarmed','reach']:trial%2?['unarmed']:[],blade={...brute.weapons.find(w=>!w.isRanged)!,id:'blade',name:'Blade',damageType:way==='bludgeoning'?'bludgeoning':expect.types![trial%2],damageComponents:undefined,attackEffects:[],traits,propertyRunes:[],reachFt:traits.includes('reach')?10:5,attackBonus:brute.ac-natural+(way==='ordinary hit'?2:12)};
+   const near=foe(0,20),save=expect.dc-natural+[-12,-3,3,12][degree],slayer={...near,...(way==='stands off'?{x:near.x+Math.sign(near.x-brute.x),y:near.y+Math.sign(near.y-brute.y)}:{}),weapons:[blade],actionsRemaining:3,immunities:[],saves:{fortitude:0,reflex:0,will:0,[expect.save]:save}} as unknown as Combatant,dragon={...brute,currentHp:way==='kills'?1:4000,maxHp:4000,reactionAvailable:way!=='no reaction',conditions:[]} as Combatant;
    const run=dispatchCombatAction(initialCombatantSnapshot([dragon,slayer]),strikeRequest('cut-'+trial,slayer.id,dragon.id,'blade'),0,geometry(1,slayer.id),{next:()=>share});
    if(!settled(run))throw Error('the attack did not settle: '+refusal(run));
-   const after=(id:string)=>run.snapshot.state.find(c=>c.id===id)!,lost=5000-after(slayer.id).currentHp,on=way==='answers'||way==='long unarmed',attack=run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
+   const after=(id:string)=>run.snapshot.state.find(c=>c.id===id)!,lost=5000-after(slayer.id).currentHp,on=expect.always?!['bludgeoning','stands off'].includes(way):way==='answers'||way==='long unarmed',attack=run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
    if(attack!==(way==='ordinary hit'?'success':'criticalSuccess'))throw Error('the attack was a '+attack);
    const total=expect.count*(Math.floor(share*expect.sides)+1),want=on?[total*2,total,Math.floor(total/2),0][degree]:0;
    if(lost!==want)throw Error('dealt '+lost+', published '+want);
-   if(after(dragon.id).reactionAvailable!==(way!=='no reaction'&&!on))throw Error(on?'cost no reaction':'spent its reaction');
+   if(way!=='kills'&&after(dragon.id).reactionAvailable!==(way!=='no reaction'&&(expect.always||!on)))throw Error(on?'cost no reaction':'spent its reaction');
    const bleeds=after(slayer.id).conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType).join();
    if(bleeds!==(on&&degree===0?expect.bleed??'':''))throw Error('left '+(bleeds||'no persistent damage'));
    seen.add(way+(on?degree:''));accepted++;
@@ -568,4 +678,123 @@ export function checkRechargeEntry(entry:CompiledEntry,doc:SourceDoc,random:Rand
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
  return {...none(),trials:ran,accepted,gaps:failures.length||seen.size===cases?[]:['critical hits were not reached'],failures};
+}
+
+/** "Gains 2 extra reactions each round that it can use only to make Reactive Strikes." */
+export const publishedExtraReactions=(d:SourceDoc)=>{const s=textOf(d);return {extra:Number(/gains (\d) extra reactions/.exec(s)?.[1]??(/gains an extra reaction/.test(s)?1:NaN))};};
+export function checkExtraReactionsEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=12,expect=publishedExtraReactions(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>(),edge=footprintWidth(brute);
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['one after another','one long walk','without the ability'][trial%3],label=entry.sourceId+' #'+trial+' '+way+': ';
+  try{
+   const owner={...brute,abilities:way==='without the ability'?brute.abilities!.filter(a=>a.name!==doc.name):brute.abilities,currentHp:4000,maxHp:4000,reactionAvailable:true,sourceScopedEffects:[]} as Combatant,ready=()=>grantTurnReactions(owner,geometry().encounter.id);
+   const heads:string[]=[],step=(state:Combatant[],id:string,path:readonly [number,number][])=>{
+    const walker=state.find(c=>c.id===id)!,g=geometry(1,id),to=path.at(-1)!;
+    let r=dispatchCombatAction(initialCombatantSnapshot(state),moveRequest('walk-'+id,id,'stride',to[0],to[1],[walker.x+','+walker.y,...path.map(p=>p.join())]),0,g as never,{next:()=>.6}),used=0;
+    for(let n=0;r.snapshot.pending&&n<12;n++){const p=r.snapshot.pending;r=resumeCombatAction(r.snapshot,{id:'d'+n,transactionId:p.request.id,windowId:p.windowId,choiceId:p.choices[0].id},r.snapshot.revision,g as never,{next:()=>.6});}
+    for(const e of r.snapshot.receipts.at(-1)?.events??[])if(e.type==='check.after'&&e.data.kind==='attack'&&e.actorId===brute.id){used++;heads.push(brute.weapons.find(w=>w.id===e.data.weaponId)!.name);}
+    if(!settled(r))throw Error('the walk did not settle: '+refusal(r));
+    return {state:r.snapshot.state,used};
+   };
+   const x=15+edge,rows=[13,14,15,16,17,18].map((y,i)=>({...foe(0,1),id:'w'+i,name:'W'+i,x,y,actionsRemaining:3,speedFt:60} as Combatant));
+   if(way==='one long walk'){
+    const w={...rows[0],y:14} as Combatant,{used}=step([ready(),w],w.id,[[x,15],[x,16],[x,17],[x,18]]);
+    if(used!==1)throw Error('one Stride drew '+used+' Reactive Strikes');
+   }else{
+    let state:Combatant[]=[ready(),...rows],total=0;
+    // Each leaves the space beside it, one Stride at a time.
+    for(const w of rows){const s=step(state,w.id,[[x+1,w.y]]);state=[...s.state];total+=s.used;}
+    const want=way==='without the ability'?1:1+expect.extra;
+    if(total!==want)throw Error('made '+total+' Reactive Strikes in a round, published '+want);
+    const named=brute.weapons.filter(w=>/jaws|horns/i.test(w.name)).length>1;
+    if(named&&new Set(heads).size!==heads.length)throw Error('used a head twice: '+heads.join());
+    const next=grantTurnReactions({...state.find(c=>c.id===brute.id)!,reactionAvailable:true,sourceScopedEffects:[]},geometry().encounter.id);
+    if(!step([next,{...rows[2]}],rows[2].id,[[x+1,rows[2].y]]).used)throw Error('it does not get them back');
+   }
+   seen.add(way);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ void random;
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===3?[]:['not every case was exercised'],failures};
+}
+
+/** "Attempts a DC 17 flat check. On a success, the triggering attack becomes a normal hit." */
+export const publishedCriticalWard=(d:SourceDoc)=>({dc:Number(/@Check\[flat\|dc:(\d+)\]/.exec(textOf(d))?.[1])});
+export function checkCriticalWardEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedCriticalWard(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>();
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['critical','critical','no reaction','ordinary hit','without the ability'][trial%5],face=expect.dc-1+(trial%2)+Math.floor(random.next()*2)*(trial%2?1:-1),label=entry.sourceId+' #'+trial+' '+way+' flat '+face+': ';
+  try{
+   const near=foe(0,20),blade={...brute.weapons.find(w=>!w.isRanged)!,id:'blade',name:'Blade',damageDice:1,damageDie:20,damageBonus:0,damageType:'spirit',damageComponents:undefined,attackEffects:[],traits:[],propertyRunes:[],reachFt:5,attackBonus:brute.ac-10+(way==='ordinary hit'?0:12)};
+   // The attack shows 10, the flat check and every later die the wanted face.
+   let first=true;const dice:RandomSource={next:()=>{if(first){first=false;return 9.5/20;}return (face-.5)/20;}};
+   const dragon={...brute,currentHp:4000,maxHp:4000,resistances:[],immunities:[],conditions:[],reactionAvailable:way!=='no reaction',abilities:way==='without the ability'?[]:brute.abilities} as Combatant,slayer={...near,weapons:[blade],actionsRemaining:3} as unknown as Combatant;
+   const run=dispatchCombatAction(initialCombatantSnapshot([dragon,slayer]),strikeRequest('cut-'+trial,slayer.id,dragon.id,'blade'),0,geometry(1,slayer.id),dice);
+   if(!settled(run))throw Error('the attack did not settle: '+refusal(run));
+   const after=run.snapshot.state.find(c=>c.id===dragon.id)!,degree=run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree,asked=way==='critical',want=way==='ordinary hit'||asked&&face>=expect.dc?'success':'criticalSuccess';
+   if(degree!==want)throw Error('the attack was a '+degree+', by its text a '+want);
+   // Without the flat check the damage die is the second one, with the same face.
+   if(4000-after.currentHp!==face*(want==='success'?1:2))throw Error('it lost '+(4000-after.currentHp));
+   if(after.reactionAvailable!==(way!=='no reaction'&&!asked))throw Error(asked?'it cost no reaction':'it spent its reaction');
+   seen.add(way+(asked?want:''));accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===5?[]:['only '+seen.size+' cases were exercised'],failures};
+}
+
+/** The printed line of Engulf; the rest is the glossary's: Grabbed, Slowed 1, no air, and three ways to be rid of it. */
+export const publishedEngulfText=(d:SourceDoc)=>{const s=String(d.system.description?.value),m=/@Damage\[\(?(\d+)d(\d+)\)?\[(\w+)\]/.exec(s);return {dc:Number(/@Check\[reflex\|dc:(\d+)/.exec(s)?.[1]),count:Number(m?.[1]),sides:Number(m?.[2]),type:String(m?.[3]),escape:Number(/escape dc=(\d+)/.exec(s)?.[1]),rupture:Number(/Rupture (\d+)/.exec(s)?.[1])};};
+export function checkEngulfEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedEngulfText(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>(),edge=footprintWidth(brute),speed=Math.floor(brute.speedFt/5);
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['beside it','one Stride','two Strides','too far','too big','already full'][trial%6],face=[1,7,13,19][Math.floor(trial/6)%4],bonus=expect.dc-10,label=entry.sourceId+' #'+trial+' '+way+' '+face+': ';
+  try{
+   const away=way==='one Stride'?speed:way==='two Strides'?2*speed:way==='too far'?2*speed+1:0;
+   const prey={...foe(0,20),x:15+edge+away,y:15,size:way==='too big'?'Gargantuan':'Medium',saves:{fortitude:0,reflex:bonus,will:0},aquaticBreathing:'air',currentHp:5000,maxHp:5000,immunities:[],actionsRemaining:3} as unknown as Combatant;
+   const tar={...brute,size:way==='too big'?'Huge':brute.size,actionsRemaining:3,attacksThisTurn:0,currentHp:4000,maxHp:4000,conditions:[]} as Combatant;
+   const inside={...foe(1,20),x:tar.x,y:tar.y,zFt:tar.zFt,conditions:way==='already full'?[{name:'Grabbed',sourceId:tar.id,applicationId:'x',spellDC:expect.escape,internalContainment:{source:entry.sourceId,rupture:expect.rupture,damage:{dice:expect.count,die:expect.sides,bonus:0,type:expect.type},rescueActions:0}}]:[]} as unknown as Combatant;
+   const people=way==='already full'?[tar,prey,inside]:[tar,prey],g=geometry(),dice:RandomSource={next:()=>(face-.5)/20};
+   const choice=chooseEngulf(tar,people,[prey],g as never),legal=!['too far','too big','already full'].includes(way);
+   if(!!choice!==legal)throw Error(choice?'was chosen':'was not chosen');
+   if(!choice){
+    if(settled(dispatchCombatAction(initialCombatantSnapshot(people),engulfRequest('try-'+trial,tar.id,{targetId:prey.id,stops:[]}),0,g as never,dice)))throw Error('was allowed');
+    seen.add(way);accepted++;continue;
+   }
+   if(choice.stops.length!==(way==='beside it'?0:way==='one Stride'?1:2))throw Error('takes '+choice.stops.length+' Strides');
+   const run=dispatchCombatAction(initialCombatantSnapshot(people),engulfRequest('engulf-'+trial,tar.id,choice),0,g as never,dice);
+   if(!settled(run))throw Error('was refused: '+refusal(run));
+   const after=(id:string)=>run.snapshot.state.find(c=>c.id===id)!,victim=after(prey.id),caught=face+bonus<expect.dc||face===1,rolled=expect.count*(Math.floor((face-.5)/20*expect.sides)+1);
+   if(after(tar.id).actionsRemaining!==1)throw Error('it cost '+(3-after(tar.id).actionsRemaining)+' actions');
+   if(5000-victim.currentHp!==(caught?rolled:0))throw Error('dealt '+(5000-victim.currentHp)+', published '+(caught?rolled:0));
+   const names=victim.conditions.map(c=>c.name+(c.value??'')).sort().join();
+   if(names!==(caught?'Grabbed,Slowed1':''))throw Error('left '+(names||'nothing'));
+   if(!caught){if(victim.x!==prey.x||victim.y!==prey.y)throw Error('moved who it missed');seen.add(way+'-');accepted++;continue;}
+   const [hold]=escapeChoices(victim,run.snapshot.state,()=>0);
+   if(hold?.dc!==expect.escape)throw Error('Escape DC '+hold?.dc+', published '+expect.escape);
+   if(encounterOutcome([{...after(tar.id),defeated:true},victim],{objectives:[]},[])!=='active')throw Error('nobody has to be cut out of it');
+   // The end of its turn inside, then a blow from inside just short of the Rupture value and one that meets it.
+   const end=executeEndTurn(run.snapshot,endTurnRequest('end-'+trial,prey.id),{turnOwnerId:prey.id,round:1,encounterId:'strikes',encounterStartSeconds:0,sizeGeometry:{encounter:g.encounter,tileMap:g.tileMap},auraGeometry:{encounter:g.encounter,lightSources:[],darknessZones:[]}} as never,run.snapshot.revision,dice);
+   if(end.status!=='completed'||victim.currentHp-end.snapshot.state.find(c=>c.id===prey.id)!.currentHp!==rolled)throw Error('a turn inside costs '+(end.status==='completed'?victim.currentHp-end.snapshot.state.find(c=>c.id===prey.id)!.currentHp:end.status)+', published '+rolled);
+   for(const [amount,free] of [[expect.rupture-1,false],[expect.rupture,true]] as const){
+    const fist={...brute.weapons.find(w=>!w.isRanged)!,id:'fist',name:'Fist',damageDice:0,damageDie:4,damageBonus:amount,damageType:'slashing',damageComponents:[{formula:String(amount),type:'slashing'}],attackEffects:[],traits:['unarmed'],propertyRunes:[],reachFt:5,attackBonus:brute.ac-9};
+    const cut=dispatchCombatAction(initialCombatantSnapshot([{...after(tar.id),immunities:[],resistances:[],weaknesses:[],reactionAvailable:false},{...victim,actionsRemaining:3,weapons:[fist]}] as unknown as Combatant[]),strikeRequest('cut-'+trial+amount,prey.id,tar.id,'fist'),0,geometry(1,prey.id) as never,{next:()=>.5});
+    if(!settled(cut))throw Error('it cannot be cut from inside: '+refusal(cut));
+    const out=!cut.snapshot.state.find(c=>c.id===prey.id)!.conditions.some(c=>c.name==='Grabbed'),lost=4000-cut.snapshot.state.find(c=>c.id===tar.id)!.currentHp;
+    if(lost!==amount)continue;
+    if(out!==free)throw Error(amount+' damage from inside '+(out?'frees it':'does not free it'));
+   }
+   seen.add(way+'+');accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ void random;
+ return {...none(),trials,accepted,gaps:failures.length||seen.size>=8?[]:['only '+seen.size+' cases were exercised'],failures};
 }

@@ -335,6 +335,8 @@ export interface CompanionProfile {
   /** Known native factory contribution already included in eidolon AC. Not owner authority. */
   eidolonArmorBase?: {version:'native-eidolon-ac-v1';includedPotency:0|1|2|3};
   dragonBreathChoice?: import('../../lib/rules/integration/eidolonBreathChoice').DragonBreathChoice;
+  /** Key attribute, attacks and other choices made when the eidolon was created. */
+  eidolonBuild?: import('../../lib/eidolonPresets').EidolonBuild;
   maxHp: number;
   /** Independent companion vitality; absent on legacy records, eidolons share their owner. */
   currentHp?: number;
@@ -525,6 +527,10 @@ export interface CharacterSheet {
   shield?: ShieldProfile;
   /** Ordered source IDs for daily Animist attunement (first is primary). */
   animistApparitions?: string[];
+  /** Lores known only through the apparitions attuned to today. */
+  apparitionLores?: string[];
+  /** The apparition Relinquish Control was learned with, attuned to every day. */
+  boundApparitionId?: string;
   spellcasters: SpellcasterProfile[];
   focusPointsMax: number;
   focusPointsCurrent: number;

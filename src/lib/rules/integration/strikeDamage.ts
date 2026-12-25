@@ -1,3 +1,5 @@
+import {runningModifiers} from '../imports/liveEffectRules';
+import {isUnarmedAttack} from '../combat/borrowedTraining';
 import {canReceiveVitalDamage} from '../../spellEffects';
 import {strategicReposeChosen} from '../combat/classFeatPassives';
 import {crackShotPrecision} from '../combat/loadedShot';
@@ -10,7 +12,8 @@ import {propertyRunePersistent,propertyRuneExtraDamage} from './propertyRuneRide
 import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
-import {hallowedSpiritDamage} from './eidolonFeatures';
+import {eidolonStrikeRider} from './eidolonFeatures';
+import {strikeTargetMarks} from './strikeTargetMarks';
 import {archetypePreciseStrike,backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {creatureSizeRank} from '../combat/gridGeometry';
@@ -172,7 +175,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
       {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
-      /** A form keeps the bonuses of the creature's own feats that may adjust it. */...ownedStrikeDamageModifiers(owner,weapon,target.traits),
+      /** A form keeps the bonuses of the creature's own feats that may adjust it. */...ownedStrikeDamageModifiers(owner,weapon,target.traits),...runningModifiers(owner,isUnarmedAttack(weapon)?'unarmed-damage':'weapon-damage'),
       ...(options?.damageModifiers??[]),
       ...ancestryTargetDamage(attacker,target,baseProfile.count),...kinHunterDamageModifiers(attacker,target,baseProfile.count),
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
@@ -225,6 +228,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += options.bonusPrecisionDice;
       precisionDmg += formula(`${options.bonusPrecisionDice}d6`).total;
     }
+    for(const m of strikeTargetMarks(attacker,target,combatants)){baseDiceCount+=countFormulaDice(m.formula);precisionDmg+=formula(m.formula).total;}
     const crackShot=crackShotPrecision(attacker,weapon,isOffGuard);
     precisionDmg+=(crackShot?.amount??0)+(crackShot?.replacesBackstabber?0:backstabberPrecision(attacker,weapon,isOffGuard));
     const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
@@ -336,7 +340,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);
     if(championSpirit){extraPackets.push({amount:championSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
-    for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
+    for(const d of supportedAdditionalDamage([...weapon.damageDice===0?[{formula:'0',type:weapon.damageType}]:[],...weapon.damageComponents??[]])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;
         if(persistentFormula)persistentOnHit.push({...d,formula:persistentFormula});
@@ -416,12 +420,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
 
  // Only this same-Strike rider may share parent Strike sanctification and lethality.
- const hallowed=hallowedSpiritDamage(attacker,weapon,target)*immediateMultiplier;
+ const nature=eidolonStrikeRider(attacker,weapon,target),hallowed=(nature?.amount??0)*immediateMultiplier;
  const cascadeOnly=!!cascade&&extraPackets.length===1&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  const hallowedOnly=hallowed>0&&extraPackets.length===0&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  // A reviewed enemy rider's dice are part of the same Strike and share its damage source.
  const enemyRiderOnly=(enemyRider?.category==='packet'||constantDice.some(d=>d.category==='ordinary'&&!d.weapon))&&!hallowed&&extraPackets.length===weaponComponentPackets+1&&!runeBonus&&!supportConditionsToApply.length;
- if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
+ if(nature){extraPackets.push({type:nature.type,amount:hallowed});runeNotes.push('+'+hallowed+' '+nature.type+' ('+nature.label+')');}
  const persistentWithAncestry=weaponRuneGrants(weapon,'merciful')?[]:applyBurnItPersistentFire(attacker,persistentOnHit);
  return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,propertyRunePackets,shockArcDamage,cascadeOnly,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

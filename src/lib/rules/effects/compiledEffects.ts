@@ -17,7 +17,7 @@ export type CompiledMember=
  | {id:string;kind:'modifier';selectors:readonly string[];type:'status'|'circumstance'|'item'|'untyped';value:number;predicate:Predicate;requiresEffectTraits:boolean}
  | {id:string;kind:'condition';name:string;conditionSourceId:string;reference:string;match:'exact-source'|'name-review'};
 import {validCounteractTarget,type CounteractTarget} from './counteract';
-export interface CompiledEffectDefinition {counteractTarget?:CounteractTarget;/** The only kind of creature that may receive it. */recipient?:'living'|'undead';source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[];
+export interface CompiledEffectDefinition {counteractTarget?:CounteractTarget;/** The only kind of creature that may receive it. */recipient?:'living'|'undead'|'eidolon';source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[];
  /** What the caster picks one of when casting. An effect that still has them cannot be applied. */choices?:readonly EffectChoice[]}
 export interface EffectChoice {readonly key:string;readonly label:string;readonly members:readonly CompiledMember[]}
 /** The effect with the caster's choice settled, or undefined while it is missing or not one of its own. */
@@ -81,9 +81,9 @@ export function isCompiledSpeedPenaltyMember(m:CompiledMember):boolean{
 export function isCompiledBaseSpeedMember(m:CompiledMember):boolean{
  return m?.kind==='modifier'&&m.type==='untyped'&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0&&Array.isArray(m.selectors)&&m.selectors.length===1&&baseSpeedSelectors.includes(m.selectors[0])&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
 }
-/** A granted fact is there or not; it is no bonus to anything. */
+/** A granted fact is there or not; it is no bonus to anything. A shared Speed may state the most it gives. */
 export function isCompiledGrantedFactMember(m:CompiledMember):boolean{
- return m?.kind==='modifier'&&m.type==='untyped'&&(m.value===1||[PUBLISHED_RULE,DEXTERITY_CAP].includes(m.selectors?.[0])&&Number.isSafeInteger(m.value)&&m.value>=1&&m.value<=10)&&Array.isArray(m.selectors)&&m.selectors.length===1&&grantedFactSelectors.includes(m.selectors[0])&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
+ return m?.kind==='modifier'&&m.type==='untyped'&&(m.value===1||[PUBLISHED_RULE,DEXTERITY_CAP].includes(m.selectors?.[0])&&Number.isSafeInteger(m.value)&&m.value>=1&&m.value<=10||String(m.selectors?.[0]).endsWith('-speed-equals-land')&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0)&&Array.isArray(m.selectors)&&m.selectors.length===1&&grantedFactSelectors.includes(m.selectors[0])&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
 }
 /** An item bonus only to what is taken apart into gear and the rest: Armor
  * Class and saves, where it competes with worn armor and its runes. */
@@ -112,7 +112,7 @@ export function isCompiledSpellEventValueMember(m:CompiledMember):boolean{
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
  if(d?.choices)return !Array.isArray(d.choices)||d.choices.length<2||new Set(d.choices.map(c=>c?.key)).size!==d.choices.length||d.choices.some(c=>!validId(c?.key)||!validId(c.label)||!Array.isArray(c.members))?'Invalid effect choices':d.choices.map(c=>validateCompiledEffect(chosenEffect(d,c.key)!)).find(issue=>issue);
- if(!d||d.recipient!==undefined&&d.recipient!=='living'&&d.recipient!=='undead'||d.counteractTarget!==undefined&&(!validCounteractTarget(d.counteractTarget)||d.counteractTarget.kind!=='spell'||d.source?.kind!=='spell')||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item','feat'].includes(d.source.kind)||!validId(d.source.origin)||
+ if(!d||d.recipient!==undefined&&!['living','undead','eidolon'].includes(d.recipient)||d.counteractTarget!==undefined&&(!validCounteractTarget(d.counteractTarget)||d.counteractTarget.kind!=='spell'||d.source?.kind!=='spell')||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item','feat'].includes(d.source.kind)||!validId(d.source.origin)||
    !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  // Creature modifier groups use the same duration binder, with ordinary
@@ -144,7 +144,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
    const thisTurn=d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end',timed=d.duration.kind==='origin-start-or-elapsed'&&d.duration.seconds===d.duration.rounds*6;
    if(m.selectors.some((s:unknown)=>baseSpeedSelectors.includes(String(s)))&&(!isCompiledBaseSpeedMember(m)||!['spell','item','feat'].includes(d.source.kind)||!thisTurn&&!timed))return 'Invalid base Speed grant';
-   if(m.selectors.some((s:unknown)=>grantedFactSelectors.includes(String(s)))&&(!isCompiledGrantedFactMember(m)||!['spell','item','feat'].includes(d.source.kind)||!timed))return 'Invalid granted fact';
+   if(m.selectors.some((s:unknown)=>grantedFactSelectors.includes(String(s)))&&(!isCompiledGrantedFactMember(m)||!['spell','item','feat'].includes(d.source.kind)||!timed&&!(d.duration.kind==='sustained'&&d.source.kind==='spell')))return 'Invalid granted fact';
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
   }else if(m.kind==='damage-defense'){
    if(!validCompiledDefense(m))return 'Invalid damage defense member';

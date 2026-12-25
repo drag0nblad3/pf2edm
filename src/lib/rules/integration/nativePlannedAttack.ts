@@ -22,6 +22,7 @@ import {deduceBaseTargetFromRoll,mergeBound,updateCombatantsWithEnemyIntel} from
 import type {StrikeGeometry} from './atomicStrike';
 import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {equalJson} from '../core/predicates';
+import {settleVesselDefense} from './vesselDefenses';
 import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 
 export const attackJson=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
@@ -44,7 +45,9 @@ export interface PlannedAttackOutcome {
  * Not a caller-provided packet RPC. Existing check and cost planners remain
  * the owners of those rules. */
 export interface NativeAttackBinding {
- source:RuleSource;cost:1|2|3;traits:readonly string[];damageWindows?:boolean;
+ /** The attack is a Strike (a thrown bomb), not only an attack roll. */
+ strike?:true;
+ source:RuleSource;/** 0: an action already paid for brings it. */cost:0|1|2|3;traits:readonly string[];damageWindows?:boolean;
  /** `paid`: its cost was charged when it started, before a reaction to it. */
  issue(state:readonly Combatant[],paid?:boolean):string|undefined;
  plan(state:readonly Combatant[],random:RandomSource,paid?:boolean):PlannedAttackOutcome;
@@ -73,10 +76,15 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
      working=updateCombatantsWithEnemyIntel(working,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
    }
  }else if(plan.skipped)event('check.after',{reason:plan.skipped,itemName:plan.label},target.id);
+ // Trickster's Mirrors may take the hit instead: only what splashes past the target still lands.
+ const defense=plan.check&&settleVesselDefense(working,{id:r.id,rootId:r.id},actor.id,target.id,plan.check.degree,g,roll,!!b.strike);
+ if(defense){working=defense.state;events.push(...defense.events);}
+ const onMirror=(id:string)=>!!defense?.intercepted&&id===target.id;
  // Shields of the Spirit: an enemy that makes this attack against a shielded ally takes spirit damage, hit or miss.
  if(plan.check){const shield=settleSpiritShieldDamage(working,{id:r.id,rootId:r.id},actor.id,target.id,g,roll);working=shield.state;events.push(...shield.events);}
  const damagedTargets=new Set<string>();
  for(const d of plan.damage){
+   if(onMirror(d.targetId)&&!d.splash)continue;
    const victim=working.find(a=>a.id===d.targetId);
    if(!victim)throw Error('Missing attack recipient');
    if(!b.damageWindows&&damageReactionCandidate(working,victim.id,!!d.magical,d.amount))throw Error('Damage reaction became eligible');
@@ -92,7 +100,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},protectedDamage.lifelinkOwnerId??d.targetId);
    for(const hit of result.boneArmor?.hits??[])event('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'},hit.targetId,d.targetId,'creature:bone-armor');
  }
- if(plan.condition&&(!plan.condition.requiresDamage||damagedTargets.has(plan.condition.targetId))){
+ if(plan.condition&&!onMirror(plan.condition.targetId)&&(!plan.condition.requiresDamage||damagedTargets.has(plan.condition.targetId))){
    const row=plan.condition;
    const next=settleRegenerationConditionOutcome(working,row.targetId,g.turnOwnerId,g.regeneration,protectedByRegeneration=>settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id},protectedByRegeneration));
    working=next;

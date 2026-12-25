@@ -15,6 +15,8 @@ export interface SpellSaveOutcomeCondition {
   /** What it is instead for a creature that already has the condition. */
   ifAlready?: 'Immobilized';
   magicalSleep?:true;
+  /** An Escape against the spell's DC ends it early. */
+  untilEscape?: true;
   value?: number;
   /** Optional rank-scaled value; mutually exclusive with a fixed value. */
   valuePerRank?: number;
@@ -38,7 +40,7 @@ export interface SpellSaveOutcomeCondition {
   expiresAt?: 'start' | 'end';
 }
 /** Fixed radial displacement; arbitrary destination choice is a separate activity. */
-export interface SpellForcedMovement { direction:'away'|'toward'; feet:number; /** A caster-chosen grid direction (away only). */ vector?:readonly [number,number] }
+export interface SpellForcedMovement { direction:'away'|'toward'; feet:number; /** A caster-chosen grid direction (away only). */ vector?:readonly [number,number]; /** Toward the center of the area instead of the caster. */ center?:true }
 export interface SpellSaveOutcome {
   damageMultiplier: 0 | 0.5 | 1 | 2;
   conditions: SpellSaveOutcomeCondition[];
@@ -108,7 +110,7 @@ export interface SpellEntry {
   /** Fixed-rank spell produced by a reviewed item activation (not Cast a Spell). */
   itemActivation?: {equipmentId:string;useId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'|'ally'|'enemy'|'area'|'utility';mode?:'innate-cantrip'|'spellheart';seconds?:number};
   /** Repeats a sustained spell already cast, for the Sustain action alone. */
-  sustainedRepeat?: {applicationId:string;choice:string};
+  sustainedRepeat?: {applicationId:string;/** Absent when each Sustain may choose anew. */choice?:string};
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
   compiledEffect?: CompiledEffectDefinition;
   id: string;
@@ -122,6 +124,9 @@ export interface SpellEntry {
   isCantrip?: boolean;
   isInnate?: boolean;
   /** Explicit daily frequency, if known. Undefined requires manual tracking. */
+  /** Conservation of Energy: the damage type this cast deals, and the spell before the change. */
+  energyShift?: 'fire' | 'cold';
+  shiftedFrom?: SpellEntry;
   innateUsesPerDay?: number;
   /** Explicit published at-will innate casting, distinct from unknown frequency. */
   innateAtWill?:true;

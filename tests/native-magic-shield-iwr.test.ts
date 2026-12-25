@@ -53,7 +53,7 @@ const magical=applyCombatDamage([source,target],{...strikeInput,extra:{...strike
 assert.equal(magical.damage,5,'verified magical Strike may block all damage types once');
 assert.throws(()=>applyCombatDamage([source,target],{...strikeInput,extra:{...strikeInput.extra,magicShieldHardness:5}},source.id,noRoll),/Invalid magical Shield Block/);
 
-const timed=consumeMagicShieldBlock(target,120)!;
+const timed=consumeMagicShieldBlock([source,target],target.id,5,120)!.find(c=>c.id===target.id)!;
 const cooldown=timed.conditions.find(c=>c.name==='Shield Spell Immunity')!;
 assert.equal(cooldown.expiresAtSeconds,720);
 assert.equal(cooldown.durationRounds,undefined);

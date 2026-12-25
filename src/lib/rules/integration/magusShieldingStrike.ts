@@ -17,7 +17,7 @@ function magicShield(actor:Combatant,tiles?:Map<string,GridTile>){
  for(const opt of buildCastOptions(actor)){
   if(!opt.usable||!hasSelfConditionSpellSource(opt.spell)||!opt.spell.isCantrip||!['cantrip','innate'].includes(opt.kind))continue;
   const binding=selfConditionSpellBinding(opt.spell,actor);
-  if(binding&&!spellCastingIssue(actor,opt.spell,tiles))return {spell:opt.spell,binding};
+  if(binding?.condition.name==='Magic Shield'&&!spellCastingIssue(actor,opt.spell,tiles))return {spell:opt.spell,binding};
  }
 }
 export function shieldingStrikeChoices(actor:Combatant,state:readonly Combatant[],tiles?:Map<string,GridTile>){

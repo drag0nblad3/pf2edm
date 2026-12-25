@@ -249,9 +249,9 @@ function sensedVisibilityState(
   const lights=footprintCells(target).filter(p=>!checkCreatureLine(attacker,p,tileMap).blocked).map(p=>computeSquareLightLevel(p.x,p.y,encounter,tileMap,lightSources,darknessZones));
   const sqLight=lights.includes('bright')?'bright':lights.includes('dim')?'dim':lights.length?'dark':computeSquareLightLevel(target.x,target.y,encounter,tileMap,lightSources,darknessZones);
 
-  const spellRevealed=hasCondition(target,'Revealing Light');
+  const beacon=hasCondition(target,'Homing Beacon'),spellRevealed=beacon||hasCondition(target,'Revealing Light');
   const revealed=spellRevealed||hasCondition(target,'Champion Revealing Light');
-  if(revealed&&invisibleState(target)&&!seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'Revealing light makes the invisible creature concealed.'};
+  if(revealed&&invisibleState(target)&&!seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:beacon?'A psychic beacon marks the invisible creature.':'Revealing light makes the invisible creature concealed.'};
   if (!nonvisualPrecise&&sqLight === 'dark' && vision !== 'darkvision') {
     return {
       state: 'hidden',

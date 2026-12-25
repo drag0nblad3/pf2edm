@@ -1,6 +1,9 @@
+import {criticalHitResistance} from '../imports/archivedResistances';
+import {eidolonCriticalResistance} from './eidolonFeatures';
 import {ownedOriginResistances} from '../imports/ownedDefenseRules';
 import {timberInterception} from './timberSentinelStock';
 import {produceResistance} from './freshProduceStock';
+import {masqueradeResistances} from './masqueradeOfSeasons';
 import {energyAblationResistances,elementalDefenseResistances} from './spellshapes';
 import {oceansBalmResistances} from './kineticistHealingEffects';
 import {kineticAuraDamageDefenses} from './kineticistAuraJunctions';
@@ -66,7 +69,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct,damageType:firstType,spellSourceId:extra?.spellSourceId});
   const marshalUndeadRes=extra?.strike===true||extra?.physicalAttack===true?marshalUndeadStrikeResistance(target,originTraits):0;
   const ruledOrigin=direct&&source?ownedOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]):[];
-  const elementalDef=kept(elementalDefenseResistances(target));
+  const elementalDef=kept([...elementalDefenseResistances(target),...masqueradeResistances(target)]);
   const elementalTraitRes=elementalDef.filter(r=>originTraits.some(t=>t.trim().toLowerCase()===r.type)).reduce((best,r)=>Math.max(best,r.value),0);
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
@@ -81,7 +84,11 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // A reaction's resistance to all damage of this event. Phase Familiar's familiar is also immune to precision.
   const phase=extra?.phaseFamiliarResistance??0;
   const breached=source&&(extra?.strike===true||extra?.physicalAttack===true)?breachedDefenseForTarget(source,target.id):undefined;
-  const filteredRes=breached?(reacted.resistances??[]).filter(r=>canonicalDamageType(r.type)!==canonicalDamageType(breached)):(reacted.resistances??[]);
+  const bypass=extra?.damageSource?.resistanceBypass;
+  // Resistance to physical damage is resistance to piercing damage too.
+  const bypasses=(type:string)=>!!bypass&&(canonicalDamageType(type)===bypass.type||['bludgeoning','piercing','slashing'].includes(bypass.type)&&canonicalDamageType(type)==='physical');
+  const filteredRes=(breached?(reacted.resistances??[]).filter(r=>canonicalDamageType(r.type)!==canonicalDamageType(breached)):(reacted.resistances??[]))
+    .flatMap(r=>!bypasses(r.type)?[r]:r.value>bypass!.value?[{...r,value:r.value-bypass!.value}]:[]);
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...filteredRes,{type:'all',value:phase}]}:{...reacted,resistances:phase>0?[...filteredRes,{type:'all',value:phase}]:filteredRes};
   const interception=timberInterception(prev,target,input);
   const packets=interception?.overflow ?? extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
@@ -89,9 +96,16 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // Persistent damage from a rune that ignores resistance keeps ignoring it.
   const ignoring=(extra?.persistentRecovery??[]).filter(c=>c.ignoresResistance).map(c=>({sourceId:'persistent-damage',defenseType:canonicalDamageType(c.damageType??'bleed')}));
   const damageSource=ignoring.length?{...extra?.damageSource,resistanceIgnores:[...extra?.damageSource?.resistanceIgnores??[],...ignoring]}:extra?.damageSource;
-  const result = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
+  const ordinary = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
+  // Resistance to critical hits covers the hit as a whole; whatever already
+  // resisted part of the same damage counts toward it, not on top of it.
+  const against=criticalHit&&target.side==='enemy'?Math.min(ordinary.total,Math.max(0,criticalHitResistance(target.monsterSaveRoot?.parentId)-Math.max(0,...ordinary.resistances.map(r=>r.value)))):0;
+  const result=against?{...ordinary,mitigatedPackets:reduceDamagePackets(ordinary.mitigatedPackets,against),total:ordinary.total-against,resistances:[...ordinary.resistances,{type:'critical-hits',value:against}]}:ordinary;
+  // Ooze Physiology
+  const oozeCut=criticalHit?Math.min(eidolonCriticalResistance(target),Math.floor(result.total/2)):0;
+  if(oozeCut)return {...result,mitigatedPackets:reduceDamagePackets(result.mitigatedPackets,oozeCut),total:result.total-oozeCut,resistances:[...result.resistances,{type:'critical-hits',value:oozeCut}]};
   // Construct armor: Hardness takes from what is left after the other defenses.
-  const hardness=constructArmorHardness(target);
+  const hardness=Math.max(0,constructArmorHardness(target)-(bypass?.value??0));
   if(hardness&&result.total>0){
    const mitigatedPackets=reduceDamagePackets(result.mitigatedPackets,hardness);
    return {...result,mitigatedPackets,total:Math.max(0,result.total-hardness),resistances:[...result.resistances,{type:'hardness',value:Math.min(hardness,result.total)}]};

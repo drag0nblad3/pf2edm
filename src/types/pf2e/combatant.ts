@@ -97,7 +97,7 @@ export interface Combatant {
   eidolonFeatureSourceId?: string;
   dragonBreathChoice?: import('../../lib/rules/integration/eidolonBreathChoice').DragonBreathChoice;
   skills: Partial<Record<SkillKey, number>>;
-  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
+  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank; fromApparition?: true }>;
   weapons: WeaponAttack[];
   shield?: ShieldProfile;
   spellcasters?: SpellcasterProfile[];
@@ -380,7 +380,7 @@ export interface Combatant {
   /** Facts about this creature's most recent action, for "your most recent
    * action was..." requirements. Set by the action's settlement; cleared when
    * the next paid action starts and at turn boundaries. */
-  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly grantedSelfBloodMagic:boolean;readonly composition?:true;/** Cast from a spell slot, not a focus or innate spell. */readonly fromSlot?:true;readonly damageTypes?:readonly string[]};
+  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly spellName?:string;readonly grantedSelfBloodMagic:boolean;readonly composition?:true;/** Cast from a spell slot, not a focus or innate spell. */readonly fromSlot?:true;readonly damageTypes?:readonly string[]};
   /** What mostRecentAction was when the action now being taken was paid for, for feats that ask what came just before. */
   castBeforeThisAction?: Combatant['mostRecentAction'];
   innateSlow?: boolean;

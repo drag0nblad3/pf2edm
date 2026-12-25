@@ -4,7 +4,7 @@ import {submergedWaterFootprint} from '../lib/rules/combat/waterMovement';
 import type {Combatant} from '../types/pf2e';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {settleLiberatingFollowup} from '../lib/rules/integration/liberatingStep';
-import {consumeMagicShieldBlock} from '../lib/rules/integration/magicShieldBlock';
+import {LAYERED_SHIELD,consumeMagicShieldBlock,magicShieldBlocks} from '../lib/rules/integration/magicShieldBlock';
 import {effectiveShieldHardness} from '../lib/playerRules';
 import {planPhaseFamiliar} from '../lib/rules/integration/witchHexEffects';
 import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
@@ -47,15 +47,16 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
     let liberationFollowup:{allyId:string;foeId:string}|undefined;
     let packets=pr.damagePackets??[{amount:dmg,type:pr.damageType??'slashing',precision:pr.precisionDamage}];
 
+    const holder=combatants.find(c=>c.id===targetId),shieldBlock=holder&&magicShieldBlocks(combatants,holder).find(b=>b.reactorId===reactor?.id);
     let phaseResistance=0;
     if (accept && reactor&&canOfferReaction(reactor)&&!cannotAct(reactor)) {
       if(pr.type==='phase_familiar'){
         const natural=rollD20(),result=planPhaseFamiliar(combatants,targetId,reactor.id,natural);
         if(result){phaseResistance=result.resistance;setCombatants(prev=>planPhaseFamiliar(prev,targetId,reactor.id,natural)?.state??prev);pushLog({actorName:reactor.name,side:'pc',action:'Phase Familiar',detail:result.disrupted?'Hex disrupted; Focus Point and reaction spent.':'Resistance '+phaseResistance+' to all triggering damage; precision immunity.'});}
-      } else if(pr.type==='magic_shield_block'&&reactor.reactionAvailable&&hasCondition(reactor,'Magic Shield')){
-        const hard=getConditionValue(reactor,'Magic Shield');packets=reduceDamagePackets(packets,hard,!pr.magicalDamage);dmg=packets.reduce((n,p)=>n+p.amount,0);
-        setCombatants(prev=>prev.map(c=>c.id===reactor.id?(consumeMagicShieldBlock(c)??c):c));
-        pushLog({actorName:reactor.name,side:'pc',action:'Shield spell — Block',detail:'Hardness '+hard+'; '+dmg+' damage remaining. Cannot cast Shield for 10 minutes.'});
+      } else if(pr.type==='magic_shield_block'&&reactor.reactionAvailable&&shieldBlock){
+        const hard=shieldBlock.hardness;packets=reduceDamagePackets(packets,hard,!pr.magicalDamage);dmg=packets.reduce((n,p)=>n+p.amount,0);
+        setCombatants(prev=>consumeMagicShieldBlock(prev,targetId,hard)??prev);
+        pushLog({actorName:reactor.name,side:'pc',action:'Shield spell — Block',detail:'Hardness '+hard+'; '+dmg+' damage remaining. '+(getConditionValue(holder!,LAYERED_SHIELD)>1?'One layer is broken.':'Cannot cast Shield for 10 minutes.')});
       } else if (pr.type === 'shield_block' && reactor.shield&&reactor.shieldHeld!==false&&hasCondition(reactor,'Shield Raised')&&!isShieldBroken(reactor.shield)) {
         const hard = effectiveShieldHardness(reactor);
         packets=reduceDamagePackets(packets,hard,true);

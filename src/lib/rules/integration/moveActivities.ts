@@ -1,3 +1,4 @@
+import {heldBy} from './conditionDependencies';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, StateChange } from '../core/contracts';
@@ -28,6 +29,7 @@ import { createStrikeWindows } from './strikeWindows';
 import { projectAdjacentSwap } from './delegatedTacticMovement';
 import { checkCreatureLine } from '../combat/visibility';
 import { grantCombatTemporaryHp } from './combatTemporaryHp';
+import { settleCombatConditionGrants } from './combatConditionGrants';
 import { isLiving } from '../../spellEffects';
 import { stanceStrikeProblem } from '../../earlyClassFeatures';
 
@@ -49,7 +51,7 @@ export interface MoveActivity {
   traits: readonly string[];
   moves: readonly { kind: MoveKind; label: string }[];
   /** What follows. A maneuver happens at any one square of the move. */
-  then: { kind: 'strike'; unarmed?: true; adjacent?: true; melee?: true } | { kind: 'maneuver' } | { kind: 'nothing' }
+  then: { kind: 'strike'; unarmed?: true; adjacent?: true; melee?: true; horns?: true } | { kind: 'maneuver' } | { kind: 'nothing' }
     /** Where the move ends: a Grapple of a living creature and, if it holds, a jaws Strike. */
     | { kind: 'grapple-bite' }
     /** Where the move ends: a Grapple or Shove (Running Tackle). */
@@ -70,6 +72,8 @@ export interface MoveActivity {
   strikeFirst?: true;
   /** On a damaging melee Strike against an enemy, allies within 60 ft who saw it gain Cha mod temp HP until start of next turn. */
   rallyTempHp?: true;
+  /** If moved at least 20 ft from starting position, a damaging horns Strike inflicts 1d6 persistent bleed damage. */
+  goringBleed?: true;
   text: string;
 }
 export const MOVE_ACTIVITY = 'activity.move-attack';
@@ -122,9 +126,12 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:A981119DMdqE9Pg1', name: 'Running Tackle', classes: [], level: 8, cost: 2, traits: ['archetype'],
     moves: [{ kind: 'stride', label: 'Stride' }, { kind: 'long-jump', label: 'Long Jump' }], then: { kind: 'tackle' },
     text: 'Stride or Long Jump, then attempt to Grapple or Shove a creature in reach.' },
+  { id: 'feats:gx9QawjDOZSfSBlN', name: 'Goring Charge', classes: [], level: 9, cost: 2, traits: ['minotaur'],
+    moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'strike', melee: true, horns: true }, goringBleed: true,
+    text: 'Stride and make a horns Strike. If you moved at least 20 feet from your starting position, the horns Strike also deals 1d6 persistent bleed damage.' },
 ];
 export const moveActivity = (id: string) => MOVE_ACTIVITIES.find((a) => a.id === id);
-export const ownsMoveActivity = (a: Combatant, row: MoveActivity) => row.classes.length === 0 ? ownsPublishedFeat(a, row.feat ?? row.id) : row.classes.some((c) => acquiredClassFeat(a, c, (row.featName ?? row.name).toLowerCase(), row.level));
+export const ownsMoveActivity = (a: Combatant, row: MoveActivity) => row.classes.length === 0 ? ownsPublishedFeat(a, row.feat ?? row.id, ['Class', 'Archetype', 'Ancestry']) : row.classes.some((c) => acquiredClassFeat(a, c, (row.featName ?? row.name).toLowerCase(), row.level));
 export const moveActivityDefinitions: readonly ActionDefinition[] = MOVE_ACTIVITIES.map((row) => ({
   id: row.id, source: { id: row.feat ?? row.id, kind: 'feat', name: row.featName ?? row.name }, automation: 'automated', traits: { action: row.traits.map((id) => ({ id })) },
   costs: [{ id: row.id + ':cost', resource: 'actions', amount: row.cost }], target: { min: 0, max: 1, kind: 'creature' },
@@ -152,7 +159,7 @@ const GRAPPLE = 'basic:grapple';
 const SWAP = 'activity.move-swap';
 const jaws = (a: Combatant | undefined) => a?.weapons.find((w) => !w.isRanged && /\bjaws\b/i.test(w.name) && !strikeStance(a, w));
 const strikeStance = (a: Combatant, w: Combatant['weapons'][number]) => !!w.requiresStance && stanceStrikeProblem(a, w);
-const holds = (a: Combatant, t: Combatant) => t.conditions.some((c) => (c.name === 'Grabbed' || c.name === 'Restrained') && c.sourceId === a.id);
+const holds = (a: Combatant, t: Combatant) => t.conditions.some((c) => heldBy(c,a.id));
 /** Creatures you could Grapple where this route ends. */
 export function graspable(state: readonly Combatant[], s: MoveActivitySelection, g: GroundGeometry): Combatant[] {
   const plan = planMoveActivity(state, { ...s, at: undefined, maneuver: undefined }, g), actor = plan.ok ? plan.projected.find((c) => c.id === s.actorId) : undefined;
@@ -204,6 +211,7 @@ function strikeIssue(state: readonly Combatant[], s: MoveActivitySelection, row:
   const a = state.find((c) => c.id === s.actorId), t = state.find((c) => c.id === s.strike?.targetId), w = a?.weapons.find((x) => x.id === s.strike?.weaponId);
   if (row.then.kind !== 'strike' || !a || !t || !w || !g.strike || a.finisherUsed) return 'Strike unavailable';
   if (row.then.melee && w.isRanged) return `${row.name} is a melee Strike`;
+  if (row.then.horns && (w.isRanged || !/\bhorns?\b/i.test(w.name))) return `${row.name} uses your horns Strike`;
   if (row.then.unarmed && (w.isRanged || !w.traits.some((x) => x.trim().toLowerCase() === 'unarmed'))) return `${row.name} uses an unarmed attack`;
   if (row.then.adjacent && creatureDistanceFt(a, t) > 5) return 'You must land adjacent to the foe';
   return strikePilotIssues(state, a.id, t.id, w.id, g.strike, 'subordinate', 0, false, STRIKE, true).join('; ') || undefined;
@@ -330,12 +338,15 @@ export function applyMoveRider(state: readonly Combatant[], change: StateChange,
       return grantCombatTemporaryHp(c, amount, row.id, amount > c.tempHp, undefined, actor.id);
     });
   }
+  if (phase === 'bleed' && row?.goringBleed && actor && typeof change.data.targetId === 'string') {
+    return settleCombatConditionGrants([...state], change.data.targetId, [{ name: 'Persistent Damage', damageType: 'bleed', damageFormula: '1d6', sourceId: actor.id }]);
+  }
   if (!row || !actor || (phase !== 'start' && phase !== 'end')) throw Error('Invalid move activity rider');
   if (phase === 'end') return passing(state, actor.id).map((c) => { if (c.id !== actor.id) return c; const { activityLeap: _, ...rest } = c; return rest; });
   return ridden(state, actor.id, row).map((c) => c.id !== actor.id ? c : { ...c, ...(row.recharges ? { spellstrikeSpent: false } : {}), ...(row.fires ? { weapons: c.weapons.map((w) => (w.id === firearmId && w.reload > 0 ? { ...w, loaded: false } : w)) } : {}) });
 }
 const hasRider = (row: MoveActivity) => !!(row.leap || row.ghostly || row.recharges || row.fires);
-type Saved = SequentialContinuation & { kind: 'move-activity-v1'; selection: MoveActivitySelection; route: string[]; move?: Move; rallyHit?: boolean };
+type Saved = SequentialContinuation & { kind: 'move-activity-v1'; selection: MoveActivitySelection; route: string[]; move?: Move; rallyHit?: boolean; goringHitTargetId?: string };
 type Ports = ReturnType<EffectRegistry<Combatant[]>['ports']>;
 export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate: MutationPort<Combatant[]>, movement: EffectHandler<Combatant[]>,
   lookup: (id: string) => ActionDefinition | undefined, ports: () => Ports): EffectHandler<Combatant[]> {
@@ -394,8 +405,13 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
     };
     const rider = (phase: 'start' | 'end'): StateChange => ({ id: parent.id + ':rider-' + phase, type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase, ...(s.firearmId ? { firearmId: s.firearmId } : {}) } });
     const markRally = (working: readonly Combatant[], res: EventResolution): EventResolution => {
-      if (row.rallyTempHp && res.events?.some((e) => e.type === 'damage.after' && e.actorId === s.actorId && typeof e.data.amount === 'number' && e.data.amount > 0 && e.targetIds.some((tid) => working.find((c) => c.id === tid)?.side === 'enemy'))) {
-        saved.rallyHit = true;
+      const dmgEvent = res.events?.find((e) => e.type === 'damage.after' && e.actorId === s.actorId && typeof e.data.amount === 'number' && e.data.amount > 0 && e.targetIds.some((tid) => working.find((c) => c.id === tid)?.side === 'enemy'));
+      if (row.rallyTempHp && dmgEvent) saved.rallyHit = true;
+      if (row.goringBleed && dmgEvent && s.strike && s.path.length >= 2) {
+        const a = working.find((c) => c.id === s.actorId);
+        if (a && creatureDistanceFt({ ...a, ...point(s.path[0]) }, { ...a, ...point(s.path.at(-1)!) }) >= 20) {
+          saved.goringHitTargetId = s.strike.targetId;
+        }
       }
       return res;
     };
@@ -446,6 +462,9 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
         if (row.rallyTempHp && saved.rallyHit) {
           const cha = working.find((c) => c.id === s.actorId)?.playerAttributes?.cha ?? 0;
           if (cha > 0) out.push({ id: parent.id + ':rider-rally', type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase: 'rally', amount: cha } });
+        }
+        if (row.goringBleed && saved.goringHitTargetId) {
+          out.push({ id: parent.id + ':rider-bleed', type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase: 'bleed', targetId: saved.goringHitTargetId } });
         }
         if (row.leap || row.ghostly) out.push(rider('end'));
         else if (working.some((c) => c.id === s.actorId && c.barrelsThroughIds)) out.push({ id: parent.id + ':barrel-end', type: BARREL_CHANGE, entityId: s.actorId, source, data: { throughIds: [] } });

@@ -1,7 +1,11 @@
+import {ENEMY_ESCAPE} from '../lib/rules/integration/enemyEscape';
+import {ordinaryAthleticsDefinitions} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
 import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
 import {VITALITY_RIDER,VITALITY_RIDER_NAMES} from '../lib/rules/integration/vitalityRiders';
+import {TRAIL_LAID} from '../lib/rules/integration/trailStride';
+import type {TemporaryTerrainGrant} from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import {INTERPOSE_PAYMENT} from '../lib/rules/integration/interpose';
 import {CRITICAL_RECOIL} from '../lib/rules/integration/criticalRecoil';
 import {ENTRY_DEFENSE_PAYMENT} from '../lib/rules/integration/entryDefenseReactions';
@@ -10,7 +14,9 @@ import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import type {createTacticalVfxActions} from './createTacticalVfxActions';
 import {presentDamageActivityEvent} from './presentDamageActivityEvent';
 import {cellsForCombatant,defenseOverlayItemsFromEventData} from '../lib/rules/combat/attackVfx';
-import {SUSTAIN_TERRAIN} from '../lib/rules/integration/terrainSustain';
+import {SUSTAIN_TERRAIN,repeats} from '../lib/rules/integration/terrainSustain';
+import {spellAreaOf} from '../lib/rules/imports/compiledSpellAreas';
+import {DEATH_BLAST} from '../lib/rules/integration/deathBlast';
 import {terrainName} from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import {degreeLabel} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
@@ -32,6 +38,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(change.type==='strike.unexpected-shift'){
           const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
           if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:'Unexpected Shift',detail:'Flat check '+change.data.natural+' against DC 16: '+(Number(change.data.resistance)>0?'resistance '+change.data.resistance+' to this damage, and Dazzled for 1 round.':'no effect.')});
+          continue;
+        }
+        if(change.type===TRAIL_LAID){
+          const walker=combatantSnapshot.state.find(c=>c.id===change.entityId),ground=change.data.laidGround as unknown as TemporaryTerrainGrant;
+          if(walker)pushLog({actorName:walker.name,side:walker.side,action:change.source.name,detail:'Leaves '+ground.cells.length+' burning '+(ground.cells.length===1?'square':'squares')+' for 1 minute: '+ground.damage!.formula+' '+ground.damage!.type+' damage to whoever enters one or starts a turn there.'});
           continue;
         }
         if(change.type===INTERPOSE_PAYMENT||change.type===CRITICAL_RECOIL){
@@ -68,7 +79,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
       }
       if(receipt.request.actionId===SUSTAIN_TERRAIN&&receipt.status==='completed'){
         const {grantId,to}=receipt.request.choices??{},caster=combatantSnapshot.state.find(c=>c.id===receipt.request.actorId),zone=caster?.temporaryTerrain?.find(z=>z.id===grantId);
-        if(caster&&zone)pushLog({actorName:caster.name,side:caster.side,action:'Sustain '+(terrainName(caster,zone)??'area spell')+' (1◆)',detail:to?'The area moves.':'It stays where it is.'});
+        if(caster&&zone)pushLog({actorName:caster.name,side:caster.side,action:'Sustain '+(terrainName(caster,zone)??'area spell')+' (1◆)',detail:to?'The area moves.':repeats(zone)?'Everyone in it attempts a new save.':zone.contact&&spellAreaOf(zone.contact.entry,zone.contact.choice)?.data.grips?'Those it holds take damage.':'It stays where it is.'});
+      }
+      if(receipt.request.actionId===DEATH_BLAST&&receipt.status==='completed'&&!receipt.events.some(e=>e.actionId===DEATH_BLAST&&e.targetIds[0]!==receipt.request.actorId)){
+        const fallen=combatantSnapshot.state.find(c=>c.id===receipt.request.actorId);
+        if(fallen)pushLog({actorName:fallen.name,side:fallen.side,action:'Death blast',detail:'It reaches no one.'});
       }
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
@@ -95,6 +110,10 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           spawnFloat(a.x,a.y,'COVER','condition');
           pushLog({actorName:a.name,side:a.side,action:'Take Cover',detail:'Takes cover for heightened AC and Reflex protection.'});
         }
+        if(event.actionId===ENEMY_ESCAPE&&event.type==='check.degree'&&a){
+          const degree=event.data.degree as DegreeOfSuccess;
+          pushLog({actorName:a.name,side:a.side,action:'Escape (1◆)',detail:'Rolled '+event.data.total+' vs DC '+event.data.dc+' — '+degreeLabel(degree)+'.',degree});
+        }
         if(event.actionId===ENEMY_RETCH&&event.type==='check.degree'&&a){
           const degree=event.data.degree as DegreeOfSuccess,left=Number(event.data.remaining);
           pushLog({actorName:a.name,side:a.side,action:'Retch',degree,detail:'Fortitude save vs DC '+String(event.data.dc)+'; '+(left?'Sickened '+left+' remains.':'Sickened removed.')});
@@ -107,6 +126,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           pushLog({actorName:a.name,side:a.side,action:'Recall Knowledge (Secret)',detail:'Studies '+t.name+' ('+String(event.data.skill)+').',isSecret:true,degree});
         }
         if(event.data.kind==='class-feat'&&a){const secret=event.data.secret===true,degree=event.data.degree as DegreeOfSuccess|undefined,detail=String(event.data.detail);pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:secret?'The result is secret.':detail,...(secret?{isSecret:true,gmDetail:detail+(degree?' — '+degreeLabel(degree):'')}:degree?{degree}:{})});}
+        const maneuver=event.type==='check.after'?ordinaryAthleticsDefinitions.find(d=>d.id===event.actionId):undefined;
+        if(maneuver&&a&&t){
+          const degree=event.data.degree as DegreeOfSuccess|undefined,label=typeof event.data.label==='string'?event.data.label:maneuver.source.name;
+          pushLog({actorName:a.name,side:a.side,action:label,detail:degree?t.name+': '+(event.data.assured===true?'Assurance ':'')+event.data.total+' vs DC '+event.data.dc+' — '+degreeLabel(degree):t.name+': visibility flat check failed.',...(degree?{degree}:{}),actorId:a.id,targetIds:[t.id]});
+        }
         if(event.data.kind==='movement-skill'&&a){const degree=event.data.degree as DegreeOfSuccess;pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.total)+' vs DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});}
         if(event.data.kind==='movement-secret'&&a){pushLog({actorName:a.name,side:a.side,action:'Sneak (Secret)',detail:'Moves carefully, hoping to stay unseen.',isSecret:true,gmDetail:JSON.stringify(event.data.rows)});}
         if(event.actionId==='movement:entry-consequence'&&a){

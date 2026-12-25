@@ -47,6 +47,14 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // The Mirror implement's initiate benefit; its buttons sit with the other implements.
   { id: 'actions:Mh4Vdg6gu8g8RAjh', name: "Mirror's Reflection", target: 'self', traits: ['illusion', 'magical', 'manipulate', 'thaumaturge'] },
   { id: 'actions:Mh4Vdg6gu8g8RAjh:swap', feat: 'actions:Mh4Vdg6gu8g8RAjh', name: 'Act from the other image', target: 'self', traits: [], cost: 0, triggered: true },
+  // Summoner and eidolon; their buttons sit with the eidolon.
+  { id: 'actions:2KV87ponbWXgGIhZ', name: 'Act Together', target: 'self', traits: ['summoner', 'tandem'], cost: 0, triggered: true },
+  { id: 'actions:n5vwBnLSlIXL9ptp', name: 'Manifest Eidolon', target: 'self', traits: ['concentrate', 'manipulate', 'summoner', 'teleportation'], cost: 3, triggered: true },
+  { id: 'actions:n5vwBnLSlIXL9ptp:dismiss', feat: 'actions:n5vwBnLSlIXL9ptp', name: 'Manifest Eidolon (unmanifest)', target: 'self', traits: ['concentrate', 'manipulate', 'summoner', 'teleportation'], cost: 3, triggered: true },
+  { id: 'feats:xlparPCGhkgjdhx2', name: 'Defend Summoner', target: 'self', traits: ['eidolon', 'evolution', 'summoner'], triggered: true },
+  { id: 'feats:qmx8QwVepqI9FqiD', name: 'Tandem Movement', target: 'self', traits: ['summoner', 'tandem'], triggered: true },
+  { id: 'feats:RonS3ZJs4poFTckH', name: 'Shrink Down', target: 'self', traits: ['concentrate', 'eidolon', 'evolution', 'summoner'], triggered: true },
+  { id: 'feats:RonS3ZJs4poFTckH:dismiss', feat: 'feats:RonS3ZJs4poFTckH', name: 'Return to normal size', target: 'self', traits: ['concentrate'], triggered: true },
   // Core L1-L4
   { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'self', traits: ['arcane', 'manipulate', 'wizard'] },
   { id: 'feats:3CPKbiweBRzXAJA9:sustain', feat: 'feats:3CPKbiweBRzXAJA9', name: 'Sustain Spell Protection Array', target: 'self', traits: ['concentrate'] },
@@ -56,6 +64,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:uWGpR5hfYS9znnxr', name: 'Scatter Swarm', target: 'creature', traits: ['manipulate', 'witch'] },
   { id: 'feats:cErltcAC7OVnIyO1', name: 'Predictable!', target: 'creature', traits: ['rogue'] },
   { id: 'feats:kqW6d3Dfk4nApd7y', name: 'Combat Reading', target: 'creature', traits: ['bard', 'secret'] },
+  // Used once the anthem has begun, so the ally who moves is one it already helps.
+  { id: 'feats:sv3ywEHaab9oZ3Nj', name: 'Courageous Advance', target: 'creature', ally: true, traits: ['auditory', 'bard', 'concentrate', 'spellshape'] },
+  { id: 'feats:KMVXUgFArcftg1jQ', name: 'Masquerade of Seasons Stance', target: 'self', traits: ['bard', 'rogue', 'stance', 'swashbuckler'] },
   { id: 'feats:kYccIlNIDYFlJdSf', name: 'Thousand Visions', target: 'self', traits: ['cursebound', 'oracle', 'prediction'], cost: 0 },
   // Marshal (#1132)
   { id: 'feats:bvOsJNeI0ewvQsFa', name: 'Inspiring Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
@@ -117,5 +128,10 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:oHra9QanDFpAZ4hh', name: "Warden's Boon", target: 'creature', ally: true, traits: ['ranger'] },
   { id: 'feats:kPjBGlHMvBqFXNq2', name: 'Cursed Effigy', target: 'creature', traits: ['curse', 'esoterica', 'thaumaturge'] },
   { id: 'feats:a2VAaXMzlQqALJeH', name: 'Share Weakness', target: 'creature', ally: true, traits: ['esoterica', 'manipulate', 'thaumaturge'] },
+  // What an animist's vessel spell does when cast or Sustained: free, and only while that moment is open (sustainedGifts.ts).
+  { id: 'spells:w4M6Vqvq8k6MOFvj:pulse', feat: 'spells:w4M6Vqvq8k6MOFvj', name: 'Garden of Healing', target: 'self', traits: ['animist', 'aura', 'emotion', 'healing', 'mental'], cost: 0, triggered: true },
+  { id: 'spells:h2DLv8TQV0Z83tQp:toxic-prophecy', feat: 'spells:h2DLv8TQV0Z83tQp', name: 'Toxic Prophecy', target: 'creature', traits: ['animist', 'poison'], cost: 0 },
+  { id: 'spells:PrlR2sLWeiuTcPF2:burst', feat: 'spells:PrlR2sLWeiuTcPF2', name: 'Earth\u2019s Bile', target: 'self', traits: ['animist', 'earth', 'fire'], cost: 0 },
+  { id: 'spells:BhJtCTLbngvZm8EA:change-shape', feat: 'spells:BhJtCTLbngvZm8EA', name: 'Darkened Forest Form', target: 'self', traits: ['animist'], cost: 0 },
 ];
 export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;

@@ -24,10 +24,11 @@ import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryR
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {accompanist,threatDisplay} from './familiarSupport';
 import {auraSaveModifiers} from './commanderBannerAura';
-import {temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
+import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
 import {bardSkillForAction,bestBamboozlingSkill} from './bardFeatures';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {tacticalSkillTrainingAllows} from '../exploration/skillTrainingFeats';
+import {canAttemptSkillAction} from '../exploration/skillActionAccess';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {stylishCombatantBonus} from './dedicationCombatEffects';
 import {ancestryLuckOptions,payAncestryLuck,type AncestryLuckName} from '../../ancestryReactions';
@@ -87,7 +88,8 @@ export function planSocialCheck(state:readonly Combatant[],actor:Combatant,targe
  if(choice.assured&&choice.performance)return;
  if(choice.overextend&&(kind!=='feint'||!ownsOverextendingFeint(actor)))return;
  if(choice.performance&&kind==='enjoy-the-show')return;
- if(actor.side==='pc'&&kind==='feint'&&!tacticalSkillTrainingAllows(actor,kind))return;
+ // A style that rolls another skill needs training in that skill instead.
+ if(actor.side==='pc'&&(style?.skill?!canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,style.skill),2):kind==='feint'&&!tacticalSkillTrainingAllows(actor,kind)))return;
  if(choice.tapIntoBlood&&(kind!=='demoralize'||choice.assured||choice.performance||tapIntoBloodTradition(actor)!=='primal'))return;
  const skill=choice.tapIntoBlood?'nature':style?.skill?style.skill:choice.assured||kind==='enjoy-the-show'?ordinary:bestBamboozlingSkill(actor,kind,bardSkillForAction(actor,kind,ordinary,!!choice.performance));
  if(choice.performance&&skill!=='performance')return;

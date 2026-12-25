@@ -1,3 +1,4 @@
+import {heldBy} from './conditionDependencies';
 import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -87,7 +88,7 @@ function teleportIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometr
   if(cx<0||cy<0||cx>=encounter.gridWidth||cy>=encounter.gridHeight||(tile&&!['open','difficult','greater_difficult'].includes(tile.terrain))||tile?.objectKind||getTileElevationFt(cx,cy,tileMap)!==actor.zFt)return 'Destination is not a supported unoccupied space';
  }
  if(!destinationClear(actor,state,x,y)||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap))return 'Destination is not a supported unoccupied space';
- if(state.some(c=>c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===actor.id)))return 'Teleporting a grappler requires separate release handling';
+ if(state.some(c=>c.conditions.some(k=>heldBy(k,actor.id))))return 'Teleporting a grappler requires separate release handling';
  if(checkLineAndCover(actor.x,actor.y,x,y,tileMap,true).blocked)return 'Destination cannot be seen';
  const illumination=computeSquareLightLevel(x,y,encounter,tileMap,combatLightsForState(g.lightSources,state),[...g.darknessZones]);
  if(illumination==='dark'&&actor.vision!=='darkvision')return 'Destination is not visible in darkness';
@@ -157,7 +158,7 @@ export function applyTeleportChange(state:readonly Combatant[],change:StateChang
  const d=change.data,actor=state.find(c=>c.id===change.entityId),innate=equal(change.source,innateSource);
  const preserveHidden=d.preserveHidden===true&&!innate&&!!actor&&ownsAstralPounce(actor)&&actor.conditions.some(c=>c.name==='Hidden');
  const owned=actor&&innate?ownedInnateTeleport(actor):undefined;
- if(change.type!==TELEPORT_EFFECT||(!innate&&!equal(change.source,source))||!actor||(innate&&!owned)||Object.keys(d).length!==(innate||preserveHidden?8:7)||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||(innate&&d.nowSeconds!==null&&typeof d.nowSeconds!=='number')||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>(innate?innatePolicy.rangeFt:teleportPolicy.rangeFt)||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||teleportActorIssue(actor,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined},innate,preserveHidden)||!destinationClear(actor,state,d.x,d.y)||state.some(c=>c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===actor.id)))throw Error('Invalid teleport delta');
+ if(change.type!==TELEPORT_EFFECT||(!innate&&!equal(change.source,source))||!actor||(innate&&!owned)||Object.keys(d).length!==(innate||preserveHidden?8:7)||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||(innate&&d.nowSeconds!==null&&typeof d.nowSeconds!=='number')||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>(innate?innatePolicy.rangeFt:teleportPolicy.rangeFt)||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||teleportActorIssue(actor,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined},innate,preserveHidden)||!destinationClear(actor,state,d.x,d.y)||state.some(c=>c.conditions.some(k=>heldBy(k,actor.id))))throw Error('Invalid teleport delta');
  const resources=spendAbilityResource(actor.abilityResources,actor.id,owned?.key??ASTRAL_BLINK,owned?.frequency??policy,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined});
  return applyNonTraversalPlacement(state,actor.id,{x:d.x,y:d.y,zFt:actor.zFt}).map(c=>c.id===actor.id?{...c,abilityResources:resources}:c);
 }

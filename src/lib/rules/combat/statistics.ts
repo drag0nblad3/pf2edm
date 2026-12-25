@@ -1,3 +1,6 @@
+import {lensDistanceFt} from './distortionLens';
+import {runningModifiers} from '../imports/liveEffectRules';
+import {borrowedMartialTraining,isUnarmedAttack} from './borrowedTraining';
 import {treeSkillModifiers} from '../integration/treeAdaptation';
 import {ammunitionAttackModifiers} from '../effects/compiledAmmunition';
 import {formModifiers,isBattleFormWeapon} from '../integration/battleFormState';
@@ -13,6 +16,7 @@ import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../explorat
 import {investigationCheckModifier,investigationSaveModifiers} from '../integration/investigatorLead';
 import {harshJudgementModifiers,creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
 import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
+import {gardenCalmModifiers} from '../integration/vesselActions';
 import {entreatSkillModifiers,entreatSaveModifiers} from '../integration/entreatSpirit';
 import {chargeBonus,ridingFeat} from '../integration/mountedCombat';
 import {strikeLethality} from './strikeLethality';
@@ -22,7 +26,7 @@ import {aquaticAttackModifiers,aquaticRangeIncrement} from './waterMovement';
 import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
 import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
-import {constructHeartSaveModifiers} from '../integration/eidolonFeatures';
+import {eidolonNatureSaveModifiers,unfetteredModifiers} from '../integration/eidolonFeatures';
 import {TUNNEL_WALL,tenaciousActive} from '../integration/fighterStances';
 import {inSpiritTrance} from '../integration/spiritTrance';
 import {cooperationModifiers,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -154,7 +158,7 @@ export function resolveCombatSkillCheck(
     {source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,actionScope??action)},
     ...saocAstrologySkillModifier(c),
     ...(c.conditions.find(k=>k.name==='Dragonet Luck')?.value?[{source:'Dragonet Luck',type:'status' as const,value:c.conditions.find(k=>k.name==='Dragonet Luck')!.value!}]:[]),
-    ...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])
+    ...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')},{source:'Psychic Rapport',type:'circumstance' as const,value:c.conditions.some(k=>k.name==='Psychic Rapport')?1:0}]:[])
   ],{action:actionScope??action,target:action||actionScope?target:undefined});
   const projected=projectCombatTemporarySkill(c,skill,rawBase),rank=projected?.rank??c.skillRanks?.[skill],unmodifiedBase=projected?.base??rawBase;
   const base=unmodifiedBase+(skill==='medicine'?classFeatMedicineAttributeDelta(c,unmodifiedBase,rank,c.playerAttributes):0);
@@ -238,6 +242,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
    ...(!context.initiative?strixDefenderCheckModifiers(c,'perception',targetTraits):[]),
    ...ancestryIllusionModifiers(c,'perception',context.effectTraits),
    ...ancestrySenseMotiveModifiers(c,context.initiative?undefined:context.action),
+   ...(!context.initiative&&context.action==='sense-motive'&&c.conditions.some(k=>k.name==='Psychic Rapport')?[{source:'Psychic Rapport',type:'circumstance' as const,value:1}]:[]),
    ...combatAncestrySocialModifiers(c,'perception',context.initiative?undefined:context.action,targetTraits)
  ],{action:context.initiative?undefined:context.action,target:!context.initiative&&context.action==='seek'?context.seekTarget:undefined,auditory:context.hearingBased===true||context.requiresHearing===true,visual:!context.initiative&&context.requiresVision===true});
  const result=stackModifiers(candidates);
@@ -353,6 +358,8 @@ export function getEffectiveAttackBonus(
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack',undefined,opts?.effectClock),
+    ...runningModifiers(attacker,isUnarmedAttack(weapon)?'unarmed-attack-roll':'weapon-attack-roll'),
+    ...borrowedMartialTraining(attacker,weapon),
     ...cooperationModifiers(attacker,target?.id),
     ...monsterHunterCandidates(attacker,'Monster Hunter',target?.id),
     ...oracleCurseAttackModifiers(attacker,weapon.isRanged),
@@ -373,11 +380,11 @@ export function getEffectiveAttackBonus(
     candidates.push({source:'Guidance',type:'status',value:1});
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
-    const dist=creatureDistanceFt(attacker,target);
+    const dist=creatureDistanceFt(attacker,target),shot=Math.max(0,dist+lensDistanceFt(opts?.combatants,attacker,target));
     const ordinaryIncrement=strikeRangeIncrement(attacker,weapon);
     const rangeIncrement=opts?.tileMap?aquaticRangeIncrement(attacker,target,ordinaryIncrement,opts.tileMap,weapon):ordinaryIncrement;
     if(rangeIncrement){
-      const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
+      const increments=Math.max(0,Math.ceil(shot/rangeIncrement)-1);
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
       if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:farThrowPenalty(attacker,weapon,increments)});
     }
@@ -400,6 +407,7 @@ const maneuverPenalties=(c:Combatant,action:'disarm'|'grapple'|'reposition'|'sho
 export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex',action?:'grapple'):number{
  return 10+resolveEffectiveSave(c,save,[
    ...heritageManeuverDefense(c,action??''),
+   ...(action==='grapple'?unfetteredModifiers(c,['grabbed']):[]),
    ...(action?maneuverPenalties(c,action):[]),
    ...(action?ownedCheckModifiers(c,{kind:'defense',statistic:save,action}):[]),
    ...songOfStrengthModifiers(c),
@@ -415,6 +423,7 @@ export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'
    ...((action==='shove'||action==='trip')&&tenaciousActive(c)?[{source:'Tenacious Stance',type:'circumstance' as const,value:2}]:[]),
    ...(action==='disarm'&&save==='reflex'&&ownedArchetypeGrant(c,'swordmaster')?[{source:'Swordmaster Dedication',type:'circumstance' as const,value:2}]:[]),
    ...deadweightManeuverModifiers(c.conditions,action),
+   ...(action==='reposition'?unfetteredModifiers(c,['grabbed']):[]),
    ...classFeatGroundDefense(c,action),
    ...stanceManeuverDefense(c,save,action),
    ...timedConsumableManeuverDefense(c.conditions,save,action),
@@ -439,7 +448,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...(save==='reflex'&&c.mountedOnId?[{source:'Mounted',type:'circumstance' as const,value:ridingFeat(c,'Born in the Saddle')?-1:-2}]:[]),
    ...owned.candidates,
-   ...classFeatSaveModifiers(c,effectTraits,originTraits),...constructHeartSaveModifiers(c,effectTraits,wornContext),
+   ...classFeatSaveModifiers(c,effectTraits,originTraits),...eidolonNatureSaveModifiers(c,effectTraits,wornContext),...unfetteredModifiers(c,wornContext?.inflictedConditions),
    ...sparklingTargeSaveModifiers(c,wornContext?.magical),
    ...worn.candidates,
    ...wornContextualSaveModifiers(c,save,effectTraits,wornContext?.spellOrigin),
@@ -476,7 +485,7 @@ export function resolveEffectSave(
    source:'Jellyfish Stance',
    type:'circumstance',
    value:save==='reflex'&&activeClassStance(c)==='Jellyfish Stance'?2:0
- },{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
+ },{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...gardenCalmModifiers(c,traits),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
    ...(save!=='reflex'&&inSpiritTrance(c)?[{source:'Spirit Trance',type:'status' as const,value:1}]:[]),
    ...ownedCheckModifiers(c,saveCheck(save,{traits,originTraits,inflictedConditions:wornContext?.inflictedConditions,magical:wornContext?.magical,spell:wornContext?.spellOrigin?true:undefined})),
    ...((wornContext?.magical||wornContext?.spellOrigin||traits?.some(t=>['magical','arcane','divine','occult','primal'].includes(t.trim().toLowerCase())))&&c.feats?.some(f=>f.publishedFeatSourceId==='feats:zsubK6PaY58fOYCb'||f.name.trim().toLowerCase()==='lucky keepsake')?[{source:'Lucky Keepsake',type:'circumstance' as const,value:1}]:[]),

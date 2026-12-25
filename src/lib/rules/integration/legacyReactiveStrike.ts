@@ -1,6 +1,7 @@
+import {hasStoredReaction} from './sustainedGifts';
 import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import {unseenStateFor} from '../combat/conditionState';
-import {grindylowExtraReactionEligible} from './grindylowReaction';
+import {extraStrikeReactionEligible} from './extraReactions';
 import {shieldedStrideActive} from '../combat/classFeatPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {reactionWeaponAllowed} from './reactionStrikeWeapon';
@@ -63,7 +64,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
     const strikes=offered.filter(r=>hasActionGrant(reactor,r.actionId)&&r.bindings.some(b=>matchesPredicate(b.trigger.predicate,
       {source:b.action.source,actionId:r.actionId,actorId:actor.id,targetIds:[],traits:{action:traits},options,facts:{}})));
     if(!strikes.length)continue;
-    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(combatReactionEligible(reactor,{id:'strike',traits:['attack']})||grindylowExtraReactionEligible(reactor,w,clock?.encounter?.id))&&reactionWeaponAllowed(reactor,w)&&
+    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(combatReactionEligible(reactor,{id:'strike',traits:['attack']})||extraStrikeReactionEligible(reactor,w,clock?.encounter?.id)||hasStoredReaction(reactor,'reaction:reactive-strike')&&strikes.some(r=>r.actionId==='reaction:reactive-strike')&&combatReactionEligible(reactor,{id:'strike',traits:['attack']},true))&&reactionWeaponAllowed(reactor,w)&&
       withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))
       .sort((a,b)=>b.attackBonus-a.attackBonus)[0];
     if(!weapon)continue;

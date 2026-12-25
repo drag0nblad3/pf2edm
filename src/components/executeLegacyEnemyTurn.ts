@@ -1,3 +1,4 @@
+import {lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
 import {areaCatches} from '../lib/rules/combat/areaGeometry';
 import {ENEMY_PACE_SCALE,isEnemyPace,readMapPreference} from '../lib/battleMapPreferences';
 import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
@@ -175,7 +176,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-     if(decision.type==='burrow'||decision.type==='terrain-consumable'||decision.type==='change-creature-form'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='focused-strike'||decision.type==='long-strike'||decision.type==='diversion-sneak'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
+     if(decision.type==='burrow'||decision.type==='terrain-consumable'||decision.type==='change-creature-form'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='trail-stride'||decision.type==='engulf'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='focused-strike'||decision.type==='long-strike'||decision.type==='diversion-sneak'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','swallow-whole','monster-grab','improved-grab','improved-knockdown','improved-push','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','innate-teleport','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
@@ -379,6 +380,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if (decision.type === 'ability' && decision.abilityIndex !== undefined) {
       const ab = activeCombatant.abilities?.[decision.abilityIndex];
       if (ab) {
+        const lock=ab.type==='spell'?lockBefore(activeCombatant,'cast-a-spell',activeCombatant.id,'board:surmount:'+(++pilotSequence.current)):undefined;
+        if(lock){if(!dispatchBoardTransaction(lock,boardStrikeGeometry()))handleEndTurn();return;}
         if(ab.type==='spell'&&ab.spell?.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId){handleEndTurn();return;}
         const cost = typeof ab.actions === 'number' ? ab.actions : 2;
         const monsterSpellPlan=ab.type==='spell'&&ab.spell?planMonsterSpellTargets(activeCombatant,ab.spell,combatants,encounter,tileMap):undefined;

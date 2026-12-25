@@ -1,3 +1,4 @@
+import {giveGift,sustainGives} from './sustainedGifts';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -5,6 +6,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {advanceTurnSustainClock,conditionSustainClock,hasConditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
 import {settleEffectAction} from '../effects/effectActions';
 import {settleLiveCompiledLifecycle} from './liveCompiledEffects';
+import {raiseLayeredShield} from './magicShieldBlock';
 import {grantSustainedTemporaryHp,reconcileCombatTemporaryHp,type TemporaryHpSelection} from './combatTemporaryHp';
 /** Both compiled and native clocks use the same lifecycle authorization. */
 export function renewCombatSustainClock(clock:TurnSustainClock,sourceId:string):TurnSustainClock|null{
@@ -28,16 +30,18 @@ export function planSustainDebit(state:readonly Combatant[],actorId:string,turnO
 
 export function renewConditionSustain(c:ConditionInstance,sourceId:string):ConditionInstance|null{
  const clock=conditionSustainClock(c);
- if(!clock||clock.remainingEnds!==1)return null;
+ if(!clock)return null;
+ // A battle form that is Sustained gives something on every Sustain, also when it lasts no longer for it.
+ if(clock.remainingEnds!==1)return c.name==='Battle Form'&&clock.ownerId===sourceId?c:null;
  const renewed=renewCombatSustainClock(clock,sourceId);
  return renewed?writeConditionSustainClock(c,renewed):null;
 }
 
 export interface SustainConditionChoice {
- targetId:string;targetName:string;name:ConditionName;applicationId:string|null;key:string;patronTrigger:boolean;spell:boolean;
+ targetId:string;targetName:string;name:ConditionName;/** What the buttons call it: its spell, or else the condition. */label:string;applicationId:string|null;key:string;patronTrigger:boolean;spell:boolean;
 }
 type SustainPredicate=(c:ConditionInstance)=>boolean;
-export const canRenewSustainCondition:SustainPredicate=c=>!c.auraSustain&&(!c.sustainBenefit||c.sustainBenefit==='refresh-temporary-hp'&&Number.isSafeInteger(c.value)&&c.value!>0)&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
+export const canRenewSustainCondition:SustainPredicate=c=>!c.auraSustain&&c.repeatCast?.targetId===undefined&&(!c.sustainBenefit||c.sustainBenefit==='refresh-temporary-hp'&&Number.isSafeInteger(c.value)&&c.value!>0||c.sustainBenefit==='raise-shield')&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
 const defaultPredicate=canRenewSustainCondition;
 export const isSustainedSpellCondition=(c:ConditionInstance):boolean=>c.sustainSourceKind==='spell'||c.hexSustainRemaining!==undefined||c.hymnRoundsRemaining!==undefined;
 const selectionKey=(targetId:string,name:ConditionName,applicationId?:string)=>JSON.stringify([targetId,name,applicationId??null]);
@@ -56,7 +60,7 @@ export function sustainConditionChoices(state:readonly Combatant[],sourceId:stri
    if(seen.has(key))return [];
    seen.add(key);
    const targets=application?state.filter(a=>!a.defeated&&a.conditions.some(k=>sameSustainApplication(k,sourceId,application)&&renewConditionSustain(k,sourceId)!==null)): [target];
-   return [{targetId:target.id,targetName:targets.length>1?`${targets.length} targets`:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:c.sustainPatronTrigger===true||c.hexSustainRemaining!==undefined,spell:isSustainedSpellCondition(c)}];
+   return [{targetId:target.id,targetName:targets.length>1?`${targets.length} targets`:target.name,name:c.name,label:c.sustainedSpell??c.name,applicationId:c.applicationId??null,key,patronTrigger:c.sustainPatronTrigger===true||c.hexSustainRemaining!==undefined,spell:isSustainedSpellCondition(c)}];
   });
  });
 }
@@ -71,6 +75,17 @@ export function refreshSelectedSustain(target:Combatant,sourceId:string,name:Con
  if(!selected)return null;
  const renewed=renewConditionSustain(selected,sourceId);
  return renewed?grantSustainedTemporaryHp({...target,conditions:target.conditions.map(c=>c===selected?renewed:c)},renewed,selection):null;
+}
+/** The cast an application belongs to, when its identity names one. */
+function castRoot(id:string|undefined):string|undefined{
+ try{const key:unknown=JSON.parse(id??'');return Array.isArray(key)&&key.length>=2&&typeof key[0]==='string'?key[0]:undefined;}catch{return;}
+}
+/** What else the same cast left (a weakness beside its condition) is sustained, or lost, with it. */
+function settleRestOfCast(state:Combatant[],ownerId:string,application:string,outcome:'completed'|'disrupted'):Combatant[]{
+ const root=castRoot(application);
+ if(root===undefined)return state;
+ return state.flatMap(c=>c.defeated?[]:(c.compiledEffects?.groups??[]).filter(g=>g.ownerId===ownerId&&g.duration.kind==='sustained-turn'&&g.duration.remainingEnds===1&&castRoot(g.id)===root).map(g=>({recipientId:c.id,group:g})))
+  .reduce((next,{recipientId,group})=>settleLiveCompiledLifecycle(next,recipientId,group.sourceId,{effectId:group.id,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:group.id,ownerId})??next,state);
 }
 /** One paid or free Sustain renews every live duration grant of the selected
  * cast, not one action per recipient or condition. Anonymous legacy slots
@@ -95,7 +110,7 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
  if(!application)return state.map(c=>c.id===targetId?refreshSelectedSustain(c,sourceId,name,applicationId,predicate,selections?.get(c.id))??c:c);
  const valid=state.filter(c=>!c.defeated).every(c=>c.conditions.filter(k=>sameSustainApplication(k,sourceId,application)).every(k=>predicate(k)&&!!conditionSustainClock(k)));
  if(!valid)return null;
- return state.map(c=>{
+ return settleRestOfCast(state.map(c=>{
   if(c.defeated)return c;
   const refreshed:ConditionInstance[]=[];
   const conditions=c.conditions.map(k=>{
@@ -104,8 +119,8 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
    if(next)refreshed.push(next);
    return next??k;
   });
-  return refreshed.length?refreshed.reduce<Combatant>((actor,condition)=>grantSustainedTemporaryHp(actor,condition,condition.sustainBenefit==='refresh-temporary-hp'?selections?.get(c.id):undefined),{...c,conditions}):c;
- });
+  return refreshed.length?refreshed.reduce<Combatant>((actor,condition)=>condition.sustainBenefit==='raise-shield'?raiseLayeredShield(actor,condition,state.find(a=>a.id===sourceId)):grantSustainedTemporaryHp(actor,condition,condition.sustainBenefit==='refresh-temporary-hp'?selections?.get(c.id):undefined),{...c,conditions}):c;
+ }),sourceId,application,'completed');
 }
 /** A dismissible effect with a plain countdown needs no Sustain clock to end. */
 const dismissClock=(c:ConditionInstance):boolean=>!hasConditionSustainClock(c)&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId;
@@ -139,7 +154,8 @@ function endingMembers(state:readonly Combatant[],actorId:string,targetId:string
 export function endSustainApplication(state:readonly Combatant[],sourceId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss'):Combatant[]|null{
  const members=endingMembers(state,sourceId,targetId,name,applicationId,kind);
  if(!members)return null;
- return state.map(c=>{
+ const application=groupedApplication(members[0].condition),left=kind==='sustain'&&application?settleRestOfCast([...state],sourceId,application,'disrupted'):state;
+ return left.map(c=>{
   const removed=new Set(members.filter(m=>m.actorId===c.id).map(m=>m.condition));
   return removed.size?reconcileCombatTemporaryHp({...c,conditions:c.conditions.filter(k=>!removed.has(k))}):c;
  });
@@ -152,8 +168,13 @@ export function dismissSustainChoices(state:readonly Combatant[],sourceId:string
   const key=group?(whole?JSON.stringify(['dismiss',sourceId,group]):JSON.stringify(['dismiss-recipient',target.id,c.sourceId,group])):selectionKey(target.id,c.name,c.applicationId);
   if(seen.has(key))return [];
   seen.add(key);
-  return [{targetId:target.id,targetName:target.name,name:c.name,applicationId:c.applicationId??null,key,patronTrigger:false,spell:isSustainedSpellCondition(c)}];
+  return [{targetId:target.id,targetName:target.name,name:c.name,label:c.sustainedSpell??c.name,applicationId:c.applicationId??null,key,patronTrigger:false,spell:isSustainedSpellCondition(c)}];
  }));
+}
+/** A battle form its caster Sustains may offer another shape. */
+function shapeGift(state:Combatant[]|null,sourceId:string,name:ConditionName):Combatant[]|null{
+ const form=name==='Battle Form'?state?.find(c=>c.id===sourceId)?.battleForm?.sourceId:undefined;
+ return state&&form?giveGift(state,sourceId,form,'sustain'):state;
 }
 /** A completed or disrupted paid action spends exactly one action. A
  * disrupted Sustain ends the application; a disrupted Dismiss leaves it. */
@@ -163,7 +184,7 @@ export function planNativeEffectLifecycle(state:readonly Combatant[],sourceId:st
  const debit=actor&&canSustainCombatEffect(actor,turnOwnerId,kind)?planCombatActionDebit(state,sourceId,1,0,'basic:'+kind):null;
  if(!debit)return null;
  const paid=applyCombatActionDebit(state,debit);
- if(kind==='sustain')return outcome==='completed'?refreshSustainApplication(paid,sourceId,targetId,name,applicationId,defaultPredicate,selections):endSustainApplication(paid,sourceId,targetId,name,applicationId,'sustain');
+ if(kind==='sustain')return outcome==='completed'?shapeGift(refreshSustainApplication(paid,sourceId,targetId,name,applicationId,defaultPredicate,selections),sourceId,name):endSustainApplication(paid,sourceId,targetId,name,applicationId,'sustain');
  if(!endingMembers(state,sourceId,targetId,name,applicationId,'dismiss'))return null;
  return outcome==='disrupted'?paid:endSustainApplication(paid,sourceId,targetId,name,applicationId,'dismiss');
 }
@@ -206,20 +227,24 @@ function castOf(groupId:string):string{
  * need an authoritative time from their own action transaction. */
 export function compiledSustainChoices(state:readonly Combatant[],ownerId:string):CompiledSustainChoice[]{
  const choices=state.flatMap(target=>target.defeated?[]:(target.compiledEffects?.groups??[]).flatMap((group):CompiledSustainChoice[]=>{
-  if(group.ownerId!==ownerId||group.duration.kind!=='sustained-turn'||group.duration.remainingEnds!==1)return [];
+  if(group.ownerId!==ownerId||group.duration.kind!=='sustained-turn'||group.duration.remainingEnds!==1&&!(target.id===ownerId&&sustainGives(target,group.sourceId)))return [];
   const member=target.compiledEffects!.modifiers.find(m=>m.groupId===group.id)??target.compiledEffects!.damageDefenses?.find(m=>m.groupId===group.id)??target.compiledEffects!.recurringHealing?.find(m=>m.groupId===group.id);
   if(!member)return [];
   return [{recipientId:target.id,recipientName:target.name,groupId:group.id,sourceId:group.sourceId,name:member.source.name,key:JSON.stringify([target.id,group.id])}];
  }));
- return choices.filter((c,i)=>choices.findIndex(o=>castOf(o.groupId)===castOf(c.groupId))===i).map(c=>{
+ const withCondition=new Set(sustainConditionChoices(state,ownerId).flatMap(c=>castRoot(c.applicationId??undefined)??[]));
+ return choices.filter(c=>!withCondition.has(castRoot(c.groupId)??'')).filter((c,i,choices)=>choices.findIndex(o=>castOf(o.groupId)===castOf(c.groupId))===i).map(c=>{
   const others=choices.filter(o=>castOf(o.groupId)===castOf(c.groupId)).length;
   return others>1?{...c,recipientName:others+' targets'}:c;
  });
 }
+const sustainedAlready=(state:readonly Combatant[],m:{recipientId:string;groupId:string})=>{const d=state.find(c=>c.id===m.recipientId)?.compiledEffects?.groups.find(g=>g.id===m.groupId)?.duration;return d?.kind==='sustained-turn'&&d.remainingEnds===2;};
 export function refreshLiveCompiledSustain(state:readonly Combatant[],ownerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
  if(!compiledSustainChoices(state,ownerId).some(c=>c.recipientId===choice.recipientId&&c.groupId===choice.groupId&&c.sourceId===choice.sourceId))return null;
  const cast=castOf(choice.groupId),members=state.flatMap(c=>c.defeated?[]:(c.compiledEffects?.groups??[]).filter(g=>g.ownerId===ownerId&&g.sourceId===choice.sourceId&&castOf(g.id)===cast).map(g=>({recipientId:c.id,groupId:g.id})));
- return members.reduce<Combatant[]|null>((next,m)=>next&&settleLiveCompiledLifecycle(next,m.recipientId,choice.sourceId,{effectId:m.groupId,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:m.groupId,ownerId}),[...state]);
+ // Sustained again in the same turn for what that gives, its time is already as long as it gets.
+ const settled=members.reduce<Combatant[]|null>((next,m)=>next&&sustainedAlready(next,m)&&outcome==='completed'?next:next&&settleLiveCompiledLifecycle(next,m.recipientId,choice.sourceId,{effectId:m.groupId,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:m.groupId,ownerId}),[...state]);
+ return settled&&outcome==='completed'?giveGift(settled,ownerId,choice.sourceId,'sustain'):settled;
 }
 
 export function planLiveCompiledSustain(state:readonly Combatant[],ownerId:string,turnOwnerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{

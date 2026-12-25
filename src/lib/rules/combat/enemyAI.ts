@@ -1,3 +1,4 @@
+import {lensDistanceFt} from './distortionLens';
 import {compelledStride} from './compelledMovement';
 import {npcPocketGrip,publishedNpcDoseStockValid} from '../integration/publishedNpcDoses';
 import {smokeBallRadius} from '../integration/terrainConsumableSources';
@@ -8,6 +9,9 @@ import {chooseBattlefieldObjectStrike} from '../integration/battlefieldObjectStr
 import {chooseBurrow} from '../integration/burrowMovement';
 import {burrowDepartureIssue} from '../integration/burrowMovementHandler';
 import {containedById,interiorLine} from '../effects/internalContainment';
+import {chooseAttachingStrike} from '../integration/attachedYoung';
+import {chooseTrailStride} from '../integration/trailStride';
+import {chooseEngulf,type EngulfChoice} from '../integration/engulf';
 import {chooseAuthoredCharge,type ChargeSelection} from '../integration/suddenCharge';
 import {chooseInnateSelfSize} from '../integration/reviewedInnateSizeSpell';
 import {detectionFor,sheltered} from './stealthDetection';
@@ -99,7 +103,7 @@ export interface EnemyDecision {
   burrowSurface?:boolean;
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'focused-strike' | 'long-strike' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'improved-knockdown' | 'improved-push' | 'blood-drain' | 'blood-nourishment' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'engulf' | 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'focused-strike' | 'long-strike' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'improved-knockdown' | 'improved-push' | 'blood-drain' | 'blood-nourishment' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'trail-stride' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   diversionSneak?:DiversionSneakSelection;
   followup?: 'grab'|'knockdown';
@@ -120,7 +124,7 @@ export interface EnemyDecision {
   commandMode?:BosunCommandMode;
   crateThrow?:CrateThrow;
   pounce?:PounceSelection;
-  charge?:ChargeSelection;
+  engulf?:EngulfChoice;charge?:ChargeSelection;
   /** Identifier of the third-action hook that proposed this decision, if any. */
   thirdActionHookId?: string;
   /** Payload for future universal native third-action hooks routed through nativeEnemyDecisionRequest. */
@@ -309,6 +313,8 @@ export function decideEnemyAction(
   if(focused)return {type:'focused-strike',targetId:focused.targetId,weapon:enemy.weapons.find(w=>w.id===focused.weaponId)};
   const long=nativeGeometry?.strike&&chooseLongStrike(enemy,allCombatants,nativeGeometry.strike);
   if(long)return {type:'long-strike',targetId:long.targetId,weapon:enemy.weapons.find(w=>w.id===long.weaponId)};
+  const spit=nativeGeometry?.strike&&canAttack?chooseAttachingStrike(enemy,livePcs,encounter,tileMap):undefined;
+  if(spit)return {type:'strike',targetId:spit.targetId,weapon:spit.weapon};
   if(prey)return {type:'swallow-whole',targetId:prey.id};
   const renewal=nativeGeometry?.strike&&chooseGrabRenewal(enemy,allCombatants,nativeGeometry.strike);
   if(renewal)return {type:'monster-grab',targetId:renewal};
@@ -341,6 +347,8 @@ export function decideEnemyAction(
   const preferredSpacingFt = Math.min(30,rangedPreferredFt);
   const hazardsDisabled = Boolean(nativeGeometry?.movementConsequences?.hazardsDisabled);
   const authoredCharge=canAttack&&nativeGeometry&&chooseAuthoredCharge(enemy,allCombatants,nearestPc,nativeGeometry);
+  const engulf=canAttack?chooseEngulf(enemy,allCombatants,livePcs,nativeGeometry):undefined;
+  const trail=canAttack?chooseTrailStride(enemy,allCombatants,livePcs,nativeGeometry):undefined;
 
   // Sapient multi-action 3-action turn planner:
   // Preserves bespoke reviewed creature activities, bespoke finite/crossbow/bottle
@@ -352,6 +360,8 @@ export function decideEnemyAction(
     const nativeActivityAvailable = !nativeGeometry || !!nativeGeometry.strike;
     const hasBespokeActivity = Boolean(
       authoredCharge ||
+      trail ||
+      engulf ||
       (nativeActivityAvailable && !nativeGeometry?.strike?.regeneration?.grants.length && chooseHeftCrate(enemy, allCombatants, encounter, tileMap, nativeGeometry)) ||
       (nativeActivityAvailable && round !== undefined && enemy.actionsRemaining >= 2 && enemy.attacksThisTurn === 0 && distToNearest > 5 && chooseDockhandSwig(enemy,allCombatants,{encounterId:encounter.id,round},tileMap,nativeGeometry)) ||
       (nativeActivityAvailable && round !== undefined && chooseBosunCommand(enemy, allCombatants, { encounterId: encounter.id, round }, tileMap, encounter)) ||
@@ -551,7 +561,9 @@ export function decideEnemyAction(
     const recipient=chooseClockworkDefense(enemy,allCombatants,nativeGeometry.strike);
     if(recipient)return {type:'clockwork-defense',targetId:recipient};
   }
+  if(engulf)return {type:'engulf',engulf};
   if(authoredCharge)return {type:'authored-charge',charge:authoredCharge};
+  if(trail)return {type:'trail-stride',destX:trail.x,destY:trail.y};
   const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
   if(pounce)return {type:'astral-pounce',pounce};
 
@@ -678,7 +690,7 @@ export function decideEnemyAction(
   if (rangedWeapon && !rangedNeedsReload && canAttack) {
     const losTarget = pickTarget(sortedByDist.filter(
       (pc) =>
-        creatureDistanceFt(enemy,pc) <= rangedMaxRangeFt &&
+        creatureDistanceFt(enemy,pc)+lensDistanceFt(allCombatants,enemy,pc) <= rangedMaxRangeFt &&
         !checkCreatureLine(enemy,pc,tileMap).blocked
     ));
     if (losTarget) {

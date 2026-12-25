@@ -1,3 +1,5 @@
+import {runningSpellRank} from '../imports/liveEffectRules';
+import {RIVER} from '../integration/sustainedGifts';
 import {formModifiers} from '../integration/battleFormState';
 import {coatingWard} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot} from '../integration/combatRuntimeContext';
@@ -70,6 +72,8 @@ export function getEffectiveAC(
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),
     ...(opts?.ranged&&!opts.spell&&!opts.area?guardAgainstRanged(target):[]),
+    // Lesser cover against ranged attacks, spells among them.
+    {source:'River Carving Mountains (lesser cover)',type:'circumstance',value:opts?.ranged&&!opts.area&&!opts.ignoreLesserCover&&runningSpellRank(target,RIVER)!==undefined?1:0},
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
@@ -151,10 +155,12 @@ export function getEffectiveAC(
   const composed=target.battleForm?undefined:stagedEquipmentArmorClass(target,allowed,opts?.modifierAdjustments,worn,live);
   const resolved=composed??stackModifiers(allowed,opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
-  const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
+  const gained=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
+  // A psi phase bolt sends part of the target's cover or shield out of phase.
+  const phased=Math.min(gained,Math.max(0,...target.conditions.filter(c=>c.name==='Phased Cover').map(c=>c.value??1))),circumstanceBonus=gained-phased;
   const baseAC=composed?.base??target.ac;
-  const breakdown=[`Base ${baseAC}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {ac:baseAC+resolved.total,isOffGuard,flanked,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
+  const breakdown=[`Base ${baseAC}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`),...(phased?[`-${phased} Phased Cover`]:[])];
+  return {ac:baseAC+resolved.total-phased,isOffGuard,flanked,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */

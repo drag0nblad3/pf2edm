@@ -1,3 +1,6 @@
+import {deathBlastRequest,pendingDeathBlast} from '../../src/lib/rules/integration/deathBlast';
+import {planExpelWater,waterInLungs} from '../../src/lib/rules/integration/waterInLungs';
+import {reconcileAquaticBreath} from '../../src/lib/rules/integration/aquaticBreath';
 import {nativeSaveAbilityIndices} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {encounterOutcome} from '../../src/lib/rules/combat/encounterOutcome';
 import {defaultHeadlessDecision} from '../../src/lib/rules/core/actionDecision';
@@ -83,7 +86,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    return result.ok?{...report(outcome),settlement:result.payload}:report('blocked','Encounter settlement: '+result.reason);
   };
   while(round<=maxRounds&&sequence<maxRounds* Math.max(1,snapshot.state.length)*12){
-   const outcome=encounterOutcome(snapshot.state,encounter,completedObjectiveIds);
+   const fallen=pendingDeathBlast(snapshot.state,{encounter}),outcome=fallen?'active':encounterOutcome(snapshot.state,encounter,completedObjectiveIds);
    if(outcome!=='active')return settle(outcome);
    // Secondary objectives, with the battle board's own gates and rewards.
    for(const obj of encounter.objectives??[])if(obj.kind==='survive_rounds'&&!completedObjectiveIds.includes(obj.id)&&round>=objectiveRequiredSuccesses(obj)){
@@ -100,7 +103,8 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    let geometry:GroundGeometry={encounter,tileMap,movementConsequences:{encounterLevel,hazardsDisabled:(encounter.objectives??[]).some(o=>o.tacticalReward==='disable_hazards'&&completedObjectiveIds.includes(o.id)),turnOwnerId:ownerId},strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
    if(actor.side==='enemy')geometry=enemyPickupGeometry(snapshot,actor,geometry);
    let request:ActionRequest|undefined;
-   if(live(actor)&&!cannotAct(actor)&&actor.actionsRemaining>0){
+   if(fallen)request=deathBlastRequest(id(),fallen.id);
+   else if(live(actor)&&!cannotAct(actor)&&actor.actionsRemaining>0){
     if(actor.side==='enemy'){
      const activityId=id(),g=geometry.strike!;
      const candidate=chooseNativeEnemyActivity(snapshot,actor.id,activityId,g);
@@ -124,6 +128,10 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
       request=nativeEnemyDecisionRequest(id(),actor,d);
       if(!request){const ab=d.type==='ability'&&d.abilityIndex!==undefined?actor.abilities?.[d.abilityIndex]:undefined;return report('blocked','Enemy decision lacks native request: '+d.type+(ab?' ('+ab.name+', '+ab.type+')':''));}
      }
+    }else if(waterInLungs(actor)){
+     const coughed=planExpelWater(snapshot.state,actor.id,ownerId,Math.floor(rng.next()*20)+1,a=>reconcileAquaticBreath(a,tileMap));
+     if(!coughed)return report('blocked','A drowning hero cannot save');
+     snapshot=updateLegacyCombatants(snapshot,()=>coughed.state);actions++;continue;
     }else{
      const g=geometry.strike!;
      // Only use actual inventory instances. Draw is a native action; the
