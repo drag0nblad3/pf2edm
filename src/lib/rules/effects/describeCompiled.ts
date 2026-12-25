@@ -222,7 +222,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
    d[k].enfeebledIfWeak&&'Enfeebled '+d[k].enfeebledIfWeak+' for 1 minute if weak to '+d.material,d[k].drained&&'Drained '+d[k].drained+' ('+d[k].drainedBelowHalf+' below half its Hit Points)',d[k].doomed&&'Doomed '+d[k].doomed].filter(Boolean).join(', '))],
  'item.spell-cards':d=>[d.cards+' cards: '+(d.holds==='one-cantrip'?'all of one common cantrip':'one of each common Player Core cantrip'),'Draw one to cast its cantrip at rank '+d.rank+' for its normal actions; each card works once','DC '+d.dc+', spell attack '+signed(d.attack)],
  'item.inscribed-spell':d=>['Casts '+(d.spell??'the spell written in it')+' at rank '+d.rank,d.rider&&'A '+words(d.rider.on)+' also deals '+d.rider.persistent.formula+' persistent '+d.rider.persistent.type+' damage'],
- 'save.activity':d=>saveLines(d),
+ 'save.activity':d=>[...(d.gains?['Gains the traits: '+d.gains.join(', ')]:[]),...saveLines(d)],
  'save.death':d=>['When it dies, everyone within '+d.radiusFt+' ft'+(d.restores?' that lives':''),...saveLines(d),...(d.restores?['Its undead allies there regain '+d.restores+' HP']:[])],
  'save.aura':d=>['Aura '+d.radiusFt+' ft, on '+list(d.on.map((o:string)=>o==='enter'?'entering':o+'ing a turn there'),'or'),...saveLines(d)],
  'spell.save':(d,rank)=>{
