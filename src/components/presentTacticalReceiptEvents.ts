@@ -13,6 +13,7 @@ import type {createTacticalVfxActions} from './createTacticalVfxActions';
 import {presentDamageActivityEvent} from './presentDamageActivityEvent';
 import {cellsForCombatant,defenseOverlayItemsFromEventData} from '../lib/rules/combat/attackVfx';
 import {SUSTAIN_TERRAIN} from '../lib/rules/integration/terrainSustain';
+import {DEATH_BLAST} from '../lib/rules/integration/deathBlast';
 import {terrainName} from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import {degreeLabel} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
@@ -76,6 +77,10 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
       if(receipt.request.actionId===SUSTAIN_TERRAIN&&receipt.status==='completed'){
         const {grantId,to}=receipt.request.choices??{},caster=combatantSnapshot.state.find(c=>c.id===receipt.request.actorId),zone=caster?.temporaryTerrain?.find(z=>z.id===grantId);
         if(caster&&zone)pushLog({actorName:caster.name,side:caster.side,action:'Sustain '+(terrainName(caster,zone)??'area spell')+' (1◆)',detail:to?'The area moves.':'It stays where it is.'});
+      }
+      if(receipt.request.actionId===DEATH_BLAST&&receipt.status==='completed'&&!receipt.events.some(e=>e.actionId===DEATH_BLAST&&e.targetIds[0]!==receipt.request.actorId)){
+        const fallen=combatantSnapshot.state.find(c=>c.id===receipt.request.actorId);
+        if(fallen)pushLog({actorName:fallen.name,side:fallen.side,action:'Death blast',detail:'It reaches no one.'});
       }
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);

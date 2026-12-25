@@ -7,22 +7,24 @@ import {degreeLabel,rollD20} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
 type Outcome='active'|'victory'|'defeat';
 interface ObjectivePorts {
+ /** Something that ends with the last death is still to come. */
+ unsettled:boolean;
  encounter:CombatEncounterData;combatants:Combatant[];battleOutcome:Outcome;setBattleOutcome:Dispatch<SetStateAction<Outcome>>;
  completedObjectiveIds:string[];setCompletedObjectiveIds:Dispatch<SetStateAction<string[]>>;round:number;
  pushLog:(entry:Omit<CombatLogEntry,'id'|'round'>)=>void;setCombatants:Dispatch<SetStateAction<Combatant[]>>;
  activeCombatant:Combatant|undefined;objectiveProgress:Record<string,number>;setObjectiveProgress:Dispatch<SetStateAction<Record<string,number>>>;setHazardsDisabled:Dispatch<SetStateAction<boolean>>;
 }
 /** Owns board-level victory/defeat observation and scenario objective interaction. */
-export function useTacticalObjectives({encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled}:ObjectivePorts){
+export function useTacticalObjectives({unsettled,encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled}:ObjectivePorts){
   // Check victory / defeat (only primary PCs count toward party defeat, not minions/companions)
   useEffect(() => {
-    if (battleOutcome !== 'active') return;
+    if (battleOutcome !== 'active' || unsettled) return;
     const outcome=encounterOutcome(combatants,encounter,completedObjectiveIds);
     if(outcome!=='active'){
       setBattleOutcome(outcome);
       if(outcome==='victory')playSfx('victory');
     }
-  }, [combatants, battleOutcome,completedObjectiveIds,encounter.objectives]);
+  }, [combatants, battleOutcome,completedObjectiveIds,encounter.objectives,unsettled]);
 
   // Survive-rounds secondary objectives auto-complete once the target round is reached
   useEffect(() => {
