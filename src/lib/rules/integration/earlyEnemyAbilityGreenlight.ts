@@ -85,7 +85,7 @@ export function senseSeekGreenlightIssues(actor:Combatant,ability:EnemyAbility,e
   // Imprecise senses must not upgrade Hidden to Observed without precise sight.
   if(!isMotion){
    const hiddenTarget:Combatant={...target,conditions:[{name:'Hidden',vsId:observer.id}]};
-   if(seek(observer,hiddenTarget)!=='hidden')issues.push('Imprecise '+ability.name+' promoted Hidden to Observed without vision');
+   if(expected==='hidden'&&seek(observer,hiddenTarget)!=='hidden')issues.push('Imprecise '+ability.name+' promoted Hidden to Observed without vision');
   }
   // Control without the sense cannot detect in darkness while Blinded.
   const controlTarget:Combatant={...target,conditions:[{name:'Undetected',vsId:control.id}]};

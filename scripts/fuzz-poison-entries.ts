@@ -93,7 +93,8 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
   // The document's own Strikes say which of them carry it.
   const slug=lookupCreature(root)!.abilities.find(a=>a.name===doc.name)?.slug??doc.name.toLowerCase().replaceAll(' ','-');
   weaponIds=attacker.weapons.filter(w=>slugs(w).includes(slug)).map(w=>w.id);
-  const carrier=compiledSaveActivities.find(a=>a.parentId===root&&a.mechanics.exposure?.sourceItemId===entry.sourceId);
+  // Where Strikes carry it too, they are the plain way to meet it.
+  const carrier=weaponIds.length?undefined:compiledSaveActivities.find(a=>a.parentId===root&&a.mechanics.exposure?.sourceItemId===entry.sourceId);
   carry=carrier&&PUBLISHED_MONSTER_SAVE_PREFIX+root+'/'+(carrier.slug??carrier.name.toLowerCase().replaceAll(' ','-'));
   // The save checker reads the same sentence from the activity's own document.
   everyResult=!!carrier?.mechanics.exposure?.anyResult;
