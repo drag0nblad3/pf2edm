@@ -1,3 +1,4 @@
+import type {BoardChoiceSquare} from './useTacticalBoardPresentationState';
 import {channelersStanceDamageBonus,channelersStanceHealingBonus} from '../lib/rules/integration/classFeatsL4NonCoreCasters';
 import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {gustingSaveSpellRequest} from '../lib/rules/integration/atomicSpellSave';
@@ -84,7 +85,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     let areaCovered:{cells:Iterable<string>;origin:{x:number;y:number}}|undefined;
     // Ask the player for one missing pick, then cast again with it.
     const picks=selection?.picks??{},shapeKind=spellshapeKind(spellshapeActive);
-    const ask=<T,>(title:string,options:readonly {label:string;value:T}[],apply:(v:T)=>CastPicks)=>ports.setBoardChoice({title,options,onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,picks:{...picks,...apply(options[i].value)}})});
+    const ask=<T,>(title:string,options:readonly {label:string;value:T;square?:BoardChoiceSquare}[],apply:(v:T)=>CastPicks)=>ports.setBoardChoice({title,options,onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,picks:{...picks,...apply(options[i].value)}})});
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;
     // A chosen spellshape is paid with the cast it shapes (one more action).
@@ -409,7 +410,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       }
       // The target may spend its reaction to move at once: the player picks where, or keeps the reaction.
       const squares=castigated&&geometry&&grantsMove(primitiveProfile.steps)&&primitiveTarget&&picks.grantedMove===undefined?grantedMoveChoices(combatantSnapshot.state,primitiveTarget.id,geometry):[];
-      if(squares.length){ask(spell.name,[{label:primitiveTarget!.name+' keeps their reaction',value:null as GrantedMove|null},...squares.map(m=>({label:(m.mode==='step'?'Step':'Stride')+' to '+m.x+','+m.y,value:m as GrantedMove|null}))],grantedMove=>({grantedMove}));return;}
+      if(squares.length){ask(spell.name,[{label:primitiveTarget!.name+' keeps their reaction',value:null as GrantedMove|null},...squares.map(m=>{const group=m.mode==='step'?'Step':'Stride';return {label:group+' to square '+(m.x+1)+', '+(m.y+1),square:{x:m.x,y:m.y,group},value:m as GrantedMove|null};})],grantedMove=>({grantedMove}));return;}
       const directed=castigated&&picks.grantedMove?{...castigated,choices:{...castigated.choices,grantedMove:{...picks.grantedMove}}}:castigated;
       const devoted=directed&&picks.devotionFeat?{...directed,choices:{...directed.choices,devotionFeat:picks.devotionFeat}}:directed;
       const snowed=devoted&&snowOn(devoted);
