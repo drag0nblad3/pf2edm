@@ -204,7 +204,7 @@ const leaves=(d:Data)=>[d.difficult&&'Difficult terrain',d.concealment&&'Conceal
 const stageLines=(d:Data):string[]=>d.stages.map((s:Data,i:number)=>'Stage '+(i+1)+': '+[s.damage&&s.damage+' '+(s.damageType??d.kind)+' damage',s.bleed&&s.bleed+' persistent bleed damage',
   ...(s.conditions??[]).map((c:Data)=>words(c.id)+(c.value?' '+c.value:'')+(c.held?' that can’t be reduced':'')+(c.rounds?' for '+spanText(c.rounds*6):'')),s.speedPenalty&&'−'+s.speedPenalty.feet+' ft '+(s.speedPenalty.speeds==='all'?'to all Speeds':words(s.speedPenalty.speeds)+' Speed'),s.noReactions&&'no reactions'].filter(Boolean).join(', ').replace(/^$/,'nothing yet')+' ('+(s.intervalDie?'1d'+s.intervalDie+' × ':'')+spanText(s.seconds)+')');
 const afflictionLines=(d:Data):Lines=>['A failed save starts '+d.name+' ('+list(d.traits,'and')+', level '+d.level+'), at stage 2 on a critical failure'+(d.maximumSeconds?', for up to '+spanText(d.maximumSeconds):''),...stageLines(d),
- d.bleedHoldsSickened&&'Sickened can’t go below 1 while that bleeding lasts',d.immuneSeconds&&'A critical success makes the creature immune to '+d.name+' for '+spanText(d.immuneSeconds),
+ d.save[0].toUpperCase()+d.save.slice(1)+' save each stage',d.bleedHoldsSickened&&'Sickened can’t go below 1 while that bleeding lasts',d.immuneSeconds&&'A critical success makes the creature immune to '+d.name+' for '+spanText(d.immuneSeconds),
  d.immune&&'Immune: '+list([...d.immune.traits.map((t:string)=>'creatures with the '+t+' trait'),...d.immune.creatures.map((c:string)=>c+'s')],'and')];
 
 /** Each effect type the compiler can emit, in the reader's words. */
