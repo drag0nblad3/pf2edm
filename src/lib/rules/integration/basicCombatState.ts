@@ -1,3 +1,5 @@
+import {RIVER_BED,layRiverBed} from './riverBed';
+import {giftPaying,spendGift} from './sustainedGifts';
 import {VITALITY_RIDER} from './vitalityRiders';
 import {NPC_POCKET_ROUND,npcPocketDraw} from './publishedNpcDoses';
 import {applyTerrainConsumable} from './terrainConsumables';
@@ -314,6 +316,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     if(!tiles)throw Error('Missing immersion geometry');
     return state.map(c=>c.id===change.entityId?reconcileAquaticBreath(extinguishSubmergedFire(c,tiles),tiles):c);
   }
+  if(change.type===RIVER_BED)return layRiverBed(state,change,board);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
@@ -347,6 +350,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
         if(burst){
           if(!geometry)throw Error('Missing flight clock');
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
+        }
+        if(typeof change.data.gift==='string'){
+          if(giftPaying(c,change.source.id)!==change.data.gift)throw Error('Free action already used');
+          c=spendGift(c,change.data.gift,change.source.id);
         }
         return {
           ...settleActionStart(c,change.data.paid===true,

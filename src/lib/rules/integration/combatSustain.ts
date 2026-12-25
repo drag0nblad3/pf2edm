@@ -1,3 +1,4 @@
+import {giveGift,sustainGives} from './sustainedGifts';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -167,6 +168,11 @@ export function dismissSustainChoices(state:readonly Combatant[],sourceId:string
   return [{targetId:target.id,targetName:target.name,name:c.name,label:c.sustainedSpell??c.name,applicationId:c.applicationId??null,key,patronTrigger:false,spell:isSustainedSpellCondition(c)}];
  }));
 }
+/** A battle form its caster Sustains may offer another shape. */
+function shapeGift(state:Combatant[]|null,sourceId:string,name:ConditionName):Combatant[]|null{
+ const form=name==='Battle Form'?state?.find(c=>c.id===sourceId)?.battleForm?.sourceId:undefined;
+ return state&&form?giveGift(state,sourceId,form,'sustain'):state;
+}
 /** A completed or disrupted paid action spends exactly one action. A
  * disrupted Sustain ends the application; a disrupted Dismiss leaves it. */
 export function planNativeEffectLifecycle(state:readonly Combatant[],sourceId:string,turnOwnerId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss',outcome:'completed'|'disrupted'='completed',selections?:ReadonlyMap<string,TemporaryHpSelection>):Combatant[]|null{
@@ -175,7 +181,7 @@ export function planNativeEffectLifecycle(state:readonly Combatant[],sourceId:st
  const debit=actor&&canSustainCombatEffect(actor,turnOwnerId,kind)?planCombatActionDebit(state,sourceId,1,0,'basic:'+kind):null;
  if(!debit)return null;
  const paid=applyCombatActionDebit(state,debit);
- if(kind==='sustain')return outcome==='completed'?refreshSustainApplication(paid,sourceId,targetId,name,applicationId,defaultPredicate,selections):endSustainApplication(paid,sourceId,targetId,name,applicationId,'sustain');
+ if(kind==='sustain')return outcome==='completed'?shapeGift(refreshSustainApplication(paid,sourceId,targetId,name,applicationId,defaultPredicate,selections),sourceId,name):endSustainApplication(paid,sourceId,targetId,name,applicationId,'sustain');
  if(!endingMembers(state,sourceId,targetId,name,applicationId,'dismiss'))return null;
  return outcome==='disrupted'?paid:endSustainApplication(paid,sourceId,targetId,name,applicationId,'dismiss');
 }
@@ -218,7 +224,7 @@ function castOf(groupId:string):string{
  * need an authoritative time from their own action transaction. */
 export function compiledSustainChoices(state:readonly Combatant[],ownerId:string):CompiledSustainChoice[]{
  const choices=state.flatMap(target=>target.defeated?[]:(target.compiledEffects?.groups??[]).flatMap((group):CompiledSustainChoice[]=>{
-  if(group.ownerId!==ownerId||group.duration.kind!=='sustained-turn'||group.duration.remainingEnds!==1)return [];
+  if(group.ownerId!==ownerId||group.duration.kind!=='sustained-turn'||group.duration.remainingEnds!==1&&!(target.id===ownerId&&sustainGives(target,group.sourceId)))return [];
   const member=target.compiledEffects!.modifiers.find(m=>m.groupId===group.id)??target.compiledEffects!.damageDefenses?.find(m=>m.groupId===group.id)??target.compiledEffects!.recurringHealing?.find(m=>m.groupId===group.id);
   if(!member)return [];
   return [{recipientId:target.id,recipientName:target.name,groupId:group.id,sourceId:group.sourceId,name:member.source.name,key:JSON.stringify([target.id,group.id])}];
@@ -229,10 +235,13 @@ export function compiledSustainChoices(state:readonly Combatant[],ownerId:string
   return others>1?{...c,recipientName:others+' targets'}:c;
  });
 }
+const sustainedAlready=(state:readonly Combatant[],m:{recipientId:string;groupId:string})=>{const d=state.find(c=>c.id===m.recipientId)?.compiledEffects?.groups.find(g=>g.id===m.groupId)?.duration;return d?.kind==='sustained-turn'&&d.remainingEnds===2;};
 export function refreshLiveCompiledSustain(state:readonly Combatant[],ownerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
  if(!compiledSustainChoices(state,ownerId).some(c=>c.recipientId===choice.recipientId&&c.groupId===choice.groupId&&c.sourceId===choice.sourceId))return null;
  const cast=castOf(choice.groupId),members=state.flatMap(c=>c.defeated?[]:(c.compiledEffects?.groups??[]).filter(g=>g.ownerId===ownerId&&g.sourceId===choice.sourceId&&castOf(g.id)===cast).map(g=>({recipientId:c.id,groupId:g.id})));
- return members.reduce<Combatant[]|null>((next,m)=>next&&settleLiveCompiledLifecycle(next,m.recipientId,choice.sourceId,{effectId:m.groupId,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:m.groupId,ownerId}),[...state]);
+ // Sustained again in the same turn for what that gives, its time is already as long as it gets.
+ const settled=members.reduce<Combatant[]|null>((next,m)=>next&&sustainedAlready(next,m)&&outcome==='completed'?next:next&&settleLiveCompiledLifecycle(next,m.recipientId,choice.sourceId,{effectId:m.groupId,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:m.groupId,ownerId}),[...state]);
+ return settled&&outcome==='completed'?giveGift(settled,ownerId,choice.sourceId,'sustain'):settled;
 }
 
 export function planLiveCompiledSustain(state:readonly Combatant[],ownerId:string,turnOwnerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{

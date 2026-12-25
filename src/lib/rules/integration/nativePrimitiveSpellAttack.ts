@@ -6,7 +6,8 @@ import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
 import {equalJson,isJson,isRecord} from '../core/predicates';
-import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
+import {settleVesselDefense} from './vesselDefenses';
+import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {resolveSpellAttackRoll,type SpellAttackContext} from './spellChecks';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
@@ -44,7 +45,7 @@ function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation[
 }
 /** Native check leaf: no spell identities, damage, conditions, or branch
  * execution. EffectRegistry owns outcomes and all dependent leaves. */
-export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|undefined,authorize:Authorize):{contract:PrimitiveNativeContract<Combatant[],NativeSpellAttackReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|undefined,authorize:Authorize,defended?:Parameters<typeof settleVesselDefense>[5]):{contract:PrimitiveNativeContract<Combatant[],NativeSpellAttackReview>;mutate:MutationPort<Combatant[]>}{
  function scope(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string,rangeMode:'ranged'|'melee'){
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   if(!origin||!target||origin.defeated||target.defeated||origin.id===target.id||new Set(state.map(a=>a.id)).size!==state.length)throw Error('Invalid attack recipient');
@@ -56,6 +57,11 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   const action=v.action.definition,instance=v.action.context.instance,registered=lookup(action.id),data=policy(v.effect.data);
   if(!instance||instance.mode!=='ordinary'||!data||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!v.action.context.targetIds.includes(v.targetId))throw Error('Unbound attack invocation');
   return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode),data,instance};
+ }
+ /** The settled roll, after what surrounds the target (Trickster's Mirrors) had its say. */
+ function finish(state:readonly Combatant[],v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,origin:Combatant,target:Combatant,result:ReturnType<typeof settle>['result'],heroPoint:boolean,events:RuleEvent[],die:DieRoller){
+  const defense=defended&&settleVesselDefense(state,{id:v.occurrenceId,rootId:instance.rootId},origin.id,target.id,result.degree,defended,die,false);
+  return {status:'continue' as const,outcome:defense?.intercepted?'failure' as const:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,heroPoint,result.rollTotal),...(defense?.changes??[])],trace:[],events:[...events,...(defense?.events??[])]};
  }
  return {contract:{fanout:'independent',maxPlanOccurrences:1,handler:{type,targetScoped:true,outcomes:degrees,
   // The final attack roll total, for a consumer comparing it with another AC (axe critical specialization).
@@ -80,7 +86,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
     return {status:'pending',windowId:v.occurrenceId+':hero',choices:[choice],continuation:{natural},changes:[],events:[event],trace:[]};
    }
    const {result,event}=settle(origin,target,authority,data,instance,v,natural);
-   return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,false,result.rollTotal)],trace:[],events:[event]};
+   return finish(state,v,instance,origin,target,result,false,[event],die);
   },
   resume(state,v,continuation,decision,random){
    const {origin,target,authority,data,instance}=invoke(state,v);
@@ -90,12 +96,12 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    if(decision.choiceId===null){
     // The window's check event already records the kept roll.
     const {result}=settle(origin,target,authority,data,instance,v,continuation.natural);
-    return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,false,result.rollTotal)],trace:[],events:[]};
+    return finish(state,v,instance,origin,target,result,false,[],dieRollerFromRandom(random));
    }
    // Reroll and take the second result.
-   const natural=checkedDie(dieRollerFromRandom(random),20);
+   const die=dieRollerFromRandom(random),natural=checkedDie(die,20);
    const {result,event}=settle(origin,target,authority,data,instance,v,natural,undefined,':reroll');
-   return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,true,result.rollTotal)],trace:[],events:[event]};
+   return finish(state,v,instance,origin,target,result,true,[event],die);
   }
  },bind(op,review,authority){
   if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'&&!(review.action.source.kind==='feat'&&authority.featSpellAttack===true)||!exact(op.data,['rangeMode','reduceCircumstanceAC',...(op.data.volley===true?['volley']:[])]))return {ok:false,reason:'Ordinary spell attack authority required'};

@@ -1,3 +1,4 @@
+import {shatterMirrors} from './vesselDefenses';
 import type {AutomaticShieldGeometry} from './automaticShieldBlock';
 import type {ContainmentGeometry} from './internalContainment';
 import {grantDamageHealingMark,type DamageHealingMarkReview} from './damageTriggeredHealing';
@@ -162,7 +163,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
  function settle(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,roll:DieRoller,applicationId:string,transactionId:string,sharedAmounts?:readonly number[],windows?:ReturnType<typeof createDamageWindows>){
   const authority=target(state,originId,recipientId,action.source,data.shared);
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
-  const recipient=state.find(a=>a.id===recipientId)!;
+  const recipient=state.find(a=>a.id===recipientId)!,area=authority.area===true||action.target.kind==='area';
   if(authority.damageType!==undefined&&!damageTypes.includes(authority.damageType))throw Error('Invalid chosen damage type');
   const chosen=<P extends {type:string}>(p:P):P=>authority.damageType?{...p,type:authority.damageType}:p;
   const selected=activePackets(data.packets,recipient).map(chosen),selectedPersistent=activePersistent(data.persistent,recipient);
@@ -171,7 +172,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if([...selected,...selectedPersistent].some(p=>p.type==='void')&&!canReceiveVitalDamage('void',recipient))throw Error('Native void damage requires a living recipient');
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
-  if(data.degree==='criticalSuccess'||(data.degree!==null&&avoidsSaveDamage(recipient,authority.saveType,data.degree))||explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action),state.find(a=>a.id===originId)).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice,damageTypes:dealtTypes};
+  if(data.degree==='criticalSuccess'||(data.degree!==null&&avoidsSaveDamage(recipient,authority.saveType,data.degree))||explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action),state.find(a=>a.id===originId)).length)return {state:area?shatterMirrors([...state],recipientId):[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice,damageTypes:dealtTypes};
   const count=repetition(data,authority);
   if(data.shared&&(sharedAmounts===undefined||sharedAmounts.length!==data.packets.length||!sharedAmounts.every(n=>Number.isSafeInteger(n)&&n>=0)))throw Error('Missing shared damage roll');
   const origin=state.find(a=>a.id===originId)!;
@@ -199,7 +200,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const persistentBase=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?selectedPersistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:selectedPersistent;
   const persistent=persistentBase.map(p=>({...p,formula:formula(p.formula),...(p.type==='bleed'&&authority.persistentSource?{counteractTarget:structuredClone(authority.persistentSource)}:{})}));
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
-   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).filter((_part,i)=>i===0||i===1||i===3)),targetId:recipientId,area:authority.area===true,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,auraTileMap:deathGeometry?.tileMap,containmentGeometry,...(data.degree===null&&!data.shared&&traits.includes('attack')&&action.source.kind==='spell'?{automaticShieldAttack:authority.automaticShieldAttack}:{}),fallbackDamageType:data.damageType,
+   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).filter((_part,i)=>i===0||i===1||i===3)),targetId:recipientId,area,dealsDamage:true,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,auraTileMap:deathGeometry?.tileMap,containmentGeometry,...(data.degree===null&&!data.shared&&traits.includes('attack')&&action.source.kind==='spell'?{automaticShieldAttack:authority.automaticShieldAttack}:{}),fallbackDamageType:data.damageType,
    ...(authority.regeneration?{regeneration:authority.regeneration}:{}),
    ...(windows?{protectDamage:(s:readonly Combatant[],p:import('../../../types/pf2e').DamagePacket[],d:DieRoller,mitigated?:number,lethality?:{critical?:boolean;nonlethal?:boolean})=>windows.protect(s,recipientId,data.magical,p,action.source.name,d,mitigated,lethality)}:{}),
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',...(action.source.kind==='spell'?{spellSourceId:action.source.id}:{}),

@@ -126,7 +126,7 @@ function ruleText(r:Data):string{
   case 'Strike':{
    if(r.fist)return 'Your fists count as attacks this can improve';
    const d=r.damage.base,name=r.slug??r.baseType??readable(r.label);
-   return upper(words(name))+' '+r.category+' attack, '+d.dice+d.die+' '+d.damageType+(r.traits?.length?' ('+r.traits.join(', ')+')':'')+(r.range?' at '+r.range+' ft':'');
+   return upper(words(name))+' '+r.category+' attack, '+d.dice+d.die+' '+d.damageType+(r.traits?.length?' ('+r.traits.join(', ')+')':'')+(r.range?' at '+r.range+' ft':'')+(r.group?', '+r.group+' group':'');
   }
   case 'ItemAlteration':{
    const owner=unarmed?'Your unarmed attacks':r.itemType?'Your '+r.itemType+'s':'Your attacks',base=r.fromEquipment===false?' without equipment of their own':'';
@@ -135,6 +135,8 @@ function ruleText(r:Data):string{
    if(r.property==='damage-dice-faces')return owner+' use the next larger die';
    return owner+(r.mode==='remove'?' lose ':' gain ')+'the '+r.value+' trait';
   }
+  // The spell is on the creature for rules that ask for it; the engine plays the rest itself.
+  case 'SpellPresence':return 'Its other effects are offered while it lasts';
   default:return upper(words(r.key));
  }
 }
@@ -254,7 +256,8 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
    d.immunities?.length&&'No effect on creatures immune to '+list(d.immunities,'or')+' effects',
    d.growth&&'Grows by '+d.growth.expandFt+' ft '+(d.growth.frequency==='once-per-round'?'once per round when Sustained':'each time you Sustain it')+', up to '+d.growth.maximumRadiusFt+' ft',d.opposes&&'Counteracts and is counteracted by '+d.opposes];
  },
- 'spell.battle-form':(d,rank)=>['Lasts '+spanText(d.seconds),...d.forms.flatMap((f:Data)=>{
+ 'spell.battle-form':(d,rank)=>[d.sustained?'Sustained up to '+spanText(d.seconds)+'; you may change form each time you Sustain it':'Lasts '+spanText(d.seconds),
+  ...(d.borrows??[]).map((b:Data)=>'Any form of '+(findCompiledEntry(b.from)?.actions[0].source.name??'another spell')+(rank!==undefined&&rank>=b.rank?'':' (from rank '+b.rank+')')),...d.forms.flatMap((f:Data)=>{
   const r=atRank(f.ranks,rank),skills=Object.entries({...r.skills}).map(([k,v])=>upper(words(k))+' '+signed(v as number)+(r.fixedSkills?.includes(k)?' (fixed)':''));
   const defense=(xs:Data[]|undefined,name:string)=>xs?.length?name+' '+xs.map(x=>x.value+' '+words(x.type)+(x.exceptions?' (except '+list(x.exceptions)+')':'')).join(', '):'';
   return [f.name+' (rank '+r.rank+', '+r.size+'): '+[f.traits.join(', '),'AC '+r.ac+' + level',plural(r.temporaryHp,'temporary HP').replace('HPs','HP'),

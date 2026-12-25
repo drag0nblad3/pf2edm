@@ -108,8 +108,8 @@ export function compiledTimedSpell(hit:CompendiumSpell|null,rank:number,traditio
  return result.ok?result.spell:undefined;
 }
 /** A battle form spell. The cast asks which form; `battleForms.ts` plays it. */
-export function compiledFormSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean):SpellEntry|undefined{
- const sourceId=hit?.sourceId,action=findCompiledEntry(sourceId)?.actions[0];
+export function compiledFormSpell(hit:CompendiumSpell|null,knownAt:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank=knownAt):SpellEntry|undefined{
+ const sourceId=hit?.sourceId,action=findCompiledEntry(sourceId)?.actions[0],rank=isFocus?effectiveRank:knownAt;
  if(!hit||!sourceId||!action||!isBattleFormSpell({publishedSpellSourceId:sourceId})||hit.rm!==1||hit.n!==action.source.name||rank<hit.r||isFocus!==!!hit.fo||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
  return {id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:false,
   actions:action.costs[0].amount as 1|2|3,targetType:'self',rangeFt:0,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,manualOnly:false,ruleStatus:'automated'};
