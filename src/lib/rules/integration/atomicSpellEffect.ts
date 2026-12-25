@@ -105,7 +105,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const devotion=devotionFeatChoice(request.choices?.devotionFeat);
  const rawMarker=spell&&owner&&(request.choices?.devotionFeat===undefined||devotion)?selfConditionSpellBinding(spell,owner,devotion?.kind==='security'?devotion.allyId:undefined,request.targetIds[0],{choice:selection?.programChoice,casterIndex:plan?.ok?plan.casterIndex:undefined,geometry:g}):undefined;
  const marker=rawMarker&&counteractTarget&&!rawMarker.also&&!rawMarker.companion?{...rawMarker,condition:{...rawMarker.condition,counteractTarget}}:rawMarker;
- const rawProfile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost,selection.programChoice):undefined;
+ const rawProfile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost,selection.programChoice,{target:request.targetIds.length===1?snapshot.state.find(c=>c.id===request.targetIds[0]):undefined,encounter:g.encounter}):undefined;
  // A composed spellshape: the shaped spell drives range, area and traits;
  // the unshaped published spell remains the source being cast.
  const shapeRequested=request.choices?.spellshape!==undefined,shape=spellshapeKind(request.choices?.spellshape);

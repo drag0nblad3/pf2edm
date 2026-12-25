@@ -1,3 +1,4 @@
+import {waterFootprint} from './waterMovement';
 import {heldBy} from '../integration/conditionDependencies';
 import {endReflection} from '../effects/mirrorSelf';
 import {dropLapsedCover} from '../integration/priorityClassDefenses';
@@ -58,6 +59,8 @@ export interface ForcedMovementOptions {
  stopAtGroundConsequence?:boolean;
  /** A chosen grid direction (one of the eight unit steps) instead of the origin-to-target ray (polearm critical specialization). */
  vector?:readonly [number,number];
+ /** Keep to water, for a movement that ends at its edge. */
+ waterOnly?:boolean;
  /** The point a movement toward the center of an area goes to, in grid corners. */
  center?:{readonly x:number;readonly y:number};
  /** Trusted encounter owner has disabled authored tile hazards. Drops still apply. */
@@ -239,6 +242,7 @@ export function settleRadialForcedMovement(
    const nextCenter=footprintCenter(next),currentCenter=footprintCenter(current);
    if(Math.hypot(nextCenter.x-from.x,nextCenter.y-from.y)>=Math.hypot(currentCenter.x-from.x,currentCenter.y-from.y))break;
   }
+  if(options.waterOnly&&!waterFootprint(next,tiles))break;
   if(!footprintStepFits(current,next,encounter,tiles)||!canPlaceFootprint(next,encounter,tiles,state))break;
   const previous=new Set(occupiedSquareKeys(current));
   const entered=occupiedSquareKeys(next).filter(k=>!previous.has(k));

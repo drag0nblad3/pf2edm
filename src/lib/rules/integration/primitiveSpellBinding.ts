@@ -46,8 +46,9 @@ import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {maneuverDefenseDC} from '../combat/statistics';
 import {isRecord} from '../core/predicates';
 import {itemActivationTraits} from '../spellcasting/itemSpellActivation';
+import {repeatTraits} from './spellDisruption';
+import { SUSTAINED_REPEAT_CHANGE, applySustainedRepeat, heldRepeatTarget, sustainedRepeatChange, repeatCastId } from './sustainedRepeat';
 import {FLANKING_ILLUSION_LEAF,FLANKING_ILLUSION_CHANGE,MAGIC_SENSE_LEAF,MAGIC_SENSE_CHANGE,COMMUNICATE_LEAF,COMMUNICATE_CHANGE,SEND_ITEM_CHANGE,nativeSendItem,nativeFlankingIllusion,nativeMagicSense,nativeCommunicate,disbeliefMark,alreadyDisbelieves,type IllusionChoice} from './nativePsychicLeaves';
-import {repeatCastId,SUSTAINED_REPEAT_CHANGE,applySustainedRepeat,heldRepeatTarget,sustainedRepeatChange} from './sustainedRepeat';
 import {wieldedDamageTypes} from './weaponStrikeProgram';
 import {itemSpellAttack,itemSpellDC} from './itemSpellStatistics';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
@@ -205,7 +206,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const sharedStep=steps.find(s=>isRecord(s)&&s.primitive==='check.roll'&&isRecord(s.input)&&s.input.kind==='amount');
  const sharedRollInput=isRecord(sharedStep)&&isRecord(sharedStep.input)?sharedStep.input:undefined;
  const sharedFormula=typeof sharedRollInput?.formula==='string'?[sharedRollInput.formula]:Array.isArray(sharedRollInput?.formulas)?sharedRollInput.formulas as string[]:undefined;
- const traits=spell.itemActivation&&spell.itemActivation.mode!=='spellheart'?itemActivationTraits(row.traits,spell.itemActivation):[...new Set([...(spell.sustainedRepeat?row.traits.filter(t=>t!=='manipulate'):row.traits),...(row.castTraits??[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[]),...(sanctifiedTrait(row.traits,owner)?[sanctifiedTrait(row.traits,owner)!]:[])])];
+ const traits=spell.itemActivation&&spell.itemActivation.mode!=='spellheart'?itemActivationTraits(row.traits,spell.itemActivation):[...new Set([...repeatTraits(spell,row.traits),...(row.castTraits??[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[]),...(sanctifiedTrait(row.traits,owner)?[sanctifiedTrait(row.traits,owner)!]:[])])];
  const action:PrimitiveActionReview['action']={id:actionId,source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.publication},traits:{spell:traits.map(id=>({id})),action:traits.map(id=>({id}))},target:{kind:profile.areaTerrain||profile.area||profile.emanation?'area':'creature',min:profile.minTargets,max:profile.maxTargets,...(profile.multiArea?{groups:profile.multiArea.keys.map(key=>({key,min:0,max:128})),groupOverlap:profile.multiArea.overlap}:{})},costs:[{id:actionId+':actions',resource:'actions',amount:profile.cost}]};
  const lookup=(id:string)=>rules.action(id);
  const eligible=(state:readonly Combatant[],originId:string,targetId:string)=>{

@@ -169,9 +169,9 @@ export function degreeBody(raw,table,hasDamage,failure){
   const kept=failure.conditions.map(c=>{const n=more.find(x=>x.name===c.name);return n?{...c,...n}:c;}),added=more.filter(c=>!failure.conditions.some(x=>x.name===c.name));
   return added.every(c=>c.durationRounds||c.durationDie||selfEnding(c))?{...failure,conditions:[...kept,...added]}:undefined;
  }
- const multipliers={half:0.5,full:1,double:2};
+ const multipliers={no:0,half:0.5,full:1,double:2};
  // "takes full damage and 1d6 persistent fire damage", "and no persistent damage".
- const damage=hasDamage?new RegExp('^'+SUBJECT+' takes (half|full|double) (?:initial )?damage(?:(?:,? and|,|,? but|,? plus) (?:takes )?(?:(no|half|full|double) persistent (?:[a-z]+ )?damage|⟦D(\\d+)⟧(?: damage)?))?(?:\\.$|(?:,? and|,) (?:it )?(?:(?:is|becomes|falls) (?:also )?)?(.+)\\.$)').exec(body):null;
+ const damage=hasDamage?new RegExp('^'+SUBJECT+' takes (no|half|full|double) (?:initial )?damage(?:(?:,? and|,|,? but|,? plus) (?:takes )?(?:(no|half|full|double) persistent (?:[a-z]+ )?damage|⟦D(\\d+)⟧(?: damage)?))?(?:\\.$|(?:,? and|,) (?:it )?(?:(?:is|becomes|falls) (?:also )?)?(.+)\\.$)').exec(body):null;
  // "takes 2d8 persistent void damage and becomes drained 1", with no other damage.
  const lasting=!hasDamage&&new RegExp('^'+SUBJECT+' takes ⟦D(\\d+)⟧(?: damage)?(?:\\.$| and (?:(?:is|becomes|falls) )?(.+)\\.$)').exec(body);
  if(lasting){

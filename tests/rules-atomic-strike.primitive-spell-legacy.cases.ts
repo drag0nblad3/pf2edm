@@ -225,7 +225,7 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
   assert.equal(packets(words,3,'criticalSuccess').multiplier,2);
   assert.equal(row(zenith).profiles['1'][0].input.statistic,'fortitude');
   assert.deepEqual(row(zenith).profiles['1'].slice(1).map(s=>[s.input.when.degree,s.input.then[0].input.name,s.input.then[0].input.duration.value]),[['criticalFailure','Blinded',1],['failure','Dazzled',1],['success','Dazzled',1]]);
-  for(const id of [holy,winter,words,zenith])assert.ok(row(id).manualFollowups?.length);
+  for(const id of [holy,winter,zenith])assert.ok(row(id).manualFollowups?.length);
  }
  // Conditional spirit packet uses exact unholy taxonomy, not alignment or
  // void healing. Verify actual acquired cast and action/slot settlement.
