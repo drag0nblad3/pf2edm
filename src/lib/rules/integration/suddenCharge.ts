@@ -4,14 +4,15 @@ import {projectEnemyTemplate} from '../../pf2eRules';
 import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {bindPublishedStrideStrike} from './publishedStrikeSeries';
-import {hitPushChange} from './strikeHitPush';
+import {BLADE_BRAKE} from './bladeBrake';
+import {hitPushBrakeable,hitPushChange} from './strikeHitPush';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {isShieldBroken} from '../../combatEngine';
 import { runSequentialActivity } from './sequentialActivity';
 import type { Combatant } from '../../../types/pf2e';
-import type { StateChange,ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision } from '../core/contracts';
+import type { StateChange,ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent } from '../core/contracts';
 import type { EffectHandler,EffectInvocation } from '../core/effectRegistry';
-import type { MutationPort } from '../core/transactions';
+import { applyChanges,type MutationPort } from '../core/transactions';
 import { hasActionGrant } from '../imports/actionGrants';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
 import { createActivity } from '../resolution/activities.mjs';
@@ -119,7 +120,7 @@ export function suddenChargeStrikeChoices(state:readonly Combatant[],s:Omit<Char
  const actor=p.projected.find(c=>c.id===s.actorId)!;
  return p.projected.filter(t=>t.side==='enemy'&&!t.defeated).flatMap(t=>actor.weapons.filter(w=>!w.isRanged&&!strikeIssues(p.projected,{...s,strike:{targetId:t.id,weaponId:w.id}},geometry).length).map(w=>({targetId:t.id,weaponId:w.id,targetName:t.name,weaponName:w.name})));
 }
-type Saved={kind:'sudden-charge-v1';activity:ReturnType<typeof createActivity>;selection:ChargeSelection;paths?:string[][];move?:Move;child?:{id:string;continuation:Json}};
+type Saved={kind:'sudden-charge-v1';activity:ReturnType<typeof createActivity>;selection:ChargeSelection;paths?:string[][];/** The Strike hit, whatever has interrupted it since. */hit?:true;move?:Move;child?:{id:string;continuation:Json}};
 export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,stride:ActionDefinition,beast:boolean|'authored'|'defensive'=false):EffectHandler<Combatant[]>{
  const authored=beast==='authored',defensive=beast==='defensive',single=authored||defensive,strikeIndex=single?1:2;
  const base=authored?authoredChargeDefinition:defensive?defensiveAdvanceDefinition:beast?beastChargeDefinition:suddenChargeDefinition;
@@ -146,8 +147,15 @@ export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,muta
     const a=working.find(c=>c.id===s.actorId),row=a&&authoredCharge(a,geometry);
     if(!row||!s.strike)return result;
     const hit=result.events?.some(e=>e.instance?.id===id&&e.type==='check.after'&&e.data.kind==='attack'&&['success','criticalSuccess'].includes(String(e.data.degree)));
-    if(!hit)return result;
-    if(row.pushFt)return {...result,changes:[...result.changes??[],hitPushChange(id,s.actorId,s.strike.targetId,row.pushFt,definition.source)]};
+    if(hit)saved.hit=true;
+    // What the hit does follows the whole Strike, reactions to it included.
+    if(!saved.hit||result.status!=='continue')return result;
+    if(row.pushFt){
+     const struck=applyChanges(working as Combatant[],result.changes,mutate,new Set<string>()),targetId=s.strike.targetId;
+     if(!hitPushBrakeable(struck,s.actorId,targetId,row.pushFt,geometry.strike!))return {...result,changes:[...result.changes,hitPushChange(id,s.actorId,targetId,row.pushFt,definition.source)]};
+     const windowId=id+':blade-brake',window:RuleEvent={id:windowId,transactionId:parent.rootId,actorId:s.actorId,targetIds:[targetId],actionId:definition.id,type:'movement.leave',data:{window:'blade-brake',feet:row.pushFt}};
+     return {status:'pending',windowId,choices:[{id:JSON.stringify([windowId,targetId,BLADE_BRAKE]),eventId:windowId,reactorId:targetId,actionId:BLADE_BRAKE}],continuation:{kind:'hit-push-brake',feet:row.pushFt},changes:result.changes,events:[...result.events,window],trace:result.trace};
+    }
     if(!row.condition)return result;
     const condition={name:row.condition,sourceId:s.actorId,applicationId:id,durationRounds:1,expiresOnId:s.actorId,expiresAt:'start'};
     return {...result,changes:[...result.changes??[],{id:id+':hit-condition',type:'strike.condition',entityId:s.strike.targetId,source:definition.source,data:{condition}}]};
@@ -179,6 +187,11 @@ export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,muta
        return withRider(working,id,windows.begin(working,i.action,{instance:child,targetId:s.strike!.targetId,weaponId:s.strike!.weaponId,activity:{map:working.find(c=>c.id===s.actorId)!.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false,...(beast===true?{circumstanceAttackBonus:beastChargeBonus(saved.paths??[])}:{}),...(authored?{damageContributions:{baseDamageAdjustment:authoredCharge(working.find(c=>c.id===s.actorId)!,geometry)!.damageAdjustment}}:{})}},rng));
      },
      resume(working,_saved,index,id,continuation,decision,rng){
+       if(index===strikeIndex&&s.strike&&(continuation as {kind?:unknown}|null)?.kind==='hit-push-brake'){
+        const windowId=id+':blade-brake',braked=decision.choiceId!==null;
+        if(decision.windowId!==windowId||braked&&decision.choiceId!==JSON.stringify([windowId,s.strike.targetId,BLADE_BRAKE]))throw Error('Invalid Blade Brake choice');
+        return {status:'continue',changes:[hitPushChange(id,s.actorId,s.strike.targetId,Number((continuation as {feet?:unknown}).feet),definition.source,braked)],events:[],trace:[]};
+       }
        if(index<strikeIndex&&!saved.move)throw Error('Missing active Stride plan');
        return index<strikeIndex?movement.resume!(working,childInvocation(id),continuation,decision,rng):withRider(working,id,windows.resume(working,i.action,continuation,decision,rng));
      },

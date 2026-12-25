@@ -404,6 +404,8 @@ export function temporaryTerrainMovementKeys(state:readonly Combatant[],board:Bo
 export function terrainName(owner:Combatant|undefined,zone:{readonly sourceId:string}):string|undefined{
  if(zone.sourceId==='kineticist:scorching-column')return 'Scorching Column';
  if(zone.sourceId===RAVEL_OF_THORNS)return 'Ravel of Thorns';
+ const trail=[...compiledTrails.values()].find(t=>t.sourceId===zone.sourceId);
+ if(trail)return trail.name;
  return [...(owner?.spellcasters??[]).flatMap(c=>c.spells),...(owner?.focusSpells??[])].find(s=>s.publishedSpellSourceId===zone.sourceId||s.id===zone.sourceId)?.name;
 }
 /** What the log calls a zone that hurts someone: "Kyra: Dust Storm". */

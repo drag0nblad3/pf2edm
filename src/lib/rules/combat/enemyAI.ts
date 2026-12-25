@@ -342,6 +342,7 @@ export function decideEnemyAction(
   const preferredSpacingFt = Math.min(30,rangedPreferredFt);
   const hazardsDisabled = Boolean(nativeGeometry?.movementConsequences?.hazardsDisabled);
   const authoredCharge=canAttack&&nativeGeometry&&chooseAuthoredCharge(enemy,allCombatants,nearestPc,nativeGeometry);
+  const trail=canAttack?chooseTrailStride(enemy,allCombatants,livePcs,nativeGeometry):undefined;
 
   // Sapient multi-action 3-action turn planner:
   // Preserves bespoke reviewed creature activities, bespoke finite/crossbow/bottle
@@ -353,6 +354,7 @@ export function decideEnemyAction(
     const nativeActivityAvailable = !nativeGeometry || !!nativeGeometry.strike;
     const hasBespokeActivity = Boolean(
       authoredCharge ||
+      trail ||
       (nativeActivityAvailable && !nativeGeometry?.strike?.regeneration?.grants.length && chooseHeftCrate(enemy, allCombatants, encounter, tileMap, nativeGeometry)) ||
       (nativeActivityAvailable && round !== undefined && enemy.actionsRemaining >= 2 && enemy.attacksThisTurn === 0 && distToNearest > 5 && chooseDockhandSwig(enemy,allCombatants,{encounterId:encounter.id,round},tileMap,nativeGeometry)) ||
       (nativeActivityAvailable && round !== undefined && chooseBosunCommand(enemy, allCombatants, { encounterId: encounter.id, round }, tileMap, encounter)) ||
@@ -553,7 +555,6 @@ export function decideEnemyAction(
     if(recipient)return {type:'clockwork-defense',targetId:recipient};
   }
   if(authoredCharge)return {type:'authored-charge',charge:authoredCharge};
-  const trail=canAttack?chooseTrailStride(enemy,allCombatants,livePcs,nativeGeometry):undefined;
   if(trail)return {type:'trail-stride',destX:trail.x,destY:trail.y};
   const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
   if(pounce)return {type:'astral-pounce',pounce};
