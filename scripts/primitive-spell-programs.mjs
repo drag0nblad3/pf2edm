@@ -8,6 +8,7 @@ import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,balanceSurfaceAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,attackWardProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
+import {chosenAreaRows,guardianTreeRows,ignitingGroundRows,volleyRows} from './primitive-spell-own-text.mjs';
 import {weaponStrikeProgramRow} from './primitive-spell-weapon-runes.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
@@ -32,7 +33,7 @@ function saveProgram(save,branches,packet){
 }
 const sharedSaveSteps=(formula,type,statistic,riders,basic=true)=>buildSharedSaveSteps(formula,type,statistic,riders,basic,requireThat);
 export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[],conditions=new Map(),dni=new Set()){
- const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram),...linkedConditionRows(sources,dni,hash,checkProgram),...calmingAreaRows(sources,dni,hash,checkProgram),...sustainedAttackRows(sources,dni,hash,(s,review,ctx)=>variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,checkProgram))],compiled=new Set(compiledRows.map(r=>r.sourceId));
+ const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram),...linkedConditionRows(sources,dni,hash,checkProgram),...calmingAreaRows(sources,dni,hash,checkProgram),...chosenAreaRows(sources,dni,conditions,hash,checkProgram),...volleyRows(sources,dni,hash,checkProgram),...guardianTreeRows(sources,dni,hash,checkProgram),...ignitingGroundRows(sources,dni,hash,checkProgram),...sustainedAttackRows(sources,dni,hash,(s,review,ctx)=>variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,checkProgram))],compiled=new Set(compiledRows.map(r=>r.sourceId));
  requireThat(reviews.schemaVersion===1&&Array.isArray(reviews.records)&&new Set(reviews.records.map(r=>r.sourceId)).size===reviews.records.length,'Invalid review inventory');
  requireThat(!reviews.records.some(r=>compiled.has(r.sourceId)),'A compiled entry already supplies a reviewed spell');
  for(const review of reviews.records){

@@ -17,6 +17,7 @@ export interface SpellArea extends SpellSave {
  readonly difficult?:true;readonly concealment?:true;readonly excludeCaster?:true;
  /** Damage without a save for whoever is there at that moment: the amounts are `lingers` of each rank. */readonly lingering?:'start-turn'|'end-turn';
  /** Who has an immunity to this damage type is left alone. */readonly unlessImmune?:string;
+ /** Whoever fails is slowed by this many feet for the round, until it Escapes; a critical failure also holds it. */readonly entangles?:number;
  /** What Sustaining it does to the area. */readonly moves?:AreaMoves;
  readonly ranks:readonly (SpellSaveRank&{/** At this rank. */readonly lingers?:{readonly formula:string;readonly type:string};/** A save asked when it moves has these results. */readonly again?:SpellSaveRank['outcomes']})[];
 }
@@ -41,13 +42,24 @@ const alsoFails=/ A creature that fails its save is also (@UUID\[[^\]]*\](?:\{[^
 const without=(outcomes:SpellSaveRank['outcomes'],name:string)=>Object.fromEntries(Object.entries(outcomes as unknown as Record<string,{conditions:{name:string}[]}>).map(([degree,o])=>[degree,{...o,conditions:o.conditions.filter((c:{name:string})=>c.name!==name)}])) as unknown as SpellSaveRank['outcomes'];
 /** "Additionally, creatures that critically fail the save are Frightened 2 and are Fleeing for 1 round." */
 const alsoCritical=/ Additionally, creatures that critically fail the save are ([^.]*@UUID[^.]*(?:\.(?! |<)[^.]*)*?)\.(?=<| )/;
+/** "On a failure, it takes a –10-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it's also Immobilized for 1 round. Creatures can attempt to Escape to remove these effects." */
+const entangling=/ On a failure, it takes a [–-](\d+)-foot circumstance penalty to its Speeds until it leaves the area, and on a critical failure, it['’]s also (@UUID\[[^\]]*\.Immobilized\]) for 1 round\. Creatures can attempt to @UUID\[[^\]]*\.Escape\] to remove these effects\.<\/p>/;
+/** An area told as the squares of it that have plants. The board does not record where plants grow. */
+const planted=/^all squares in an? (\d+)-foot-radius burst that contain plants$/;
 export function readSpellArea(spell:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[]):{data:SpellArea;unplayed:readonly string[]}|{refused:string}{
  const {system}=spell,length=/^(\d+) (round|minute)s?$/.exec(String(system.duration?.value??'')),area=system.area as {type:string;value:number;details?:string}|null;
  if(!length||!area)return {refused:'no lasting area'};
- if(area.details&&!new RegExp('^'+area.value+'-foot(?:-radius)? (?:burst|emanation)(?:,? centered on you)?$').test(area.details))return {refused:'area'};
+ const plants=Number(planted.exec(area.details??'')?.[1])===area.value;
+ if(area.details&&!plants&&!new RegExp('^'+area.value+'-foot(?:-radius)? (?:burst|emanation)(?:,? centered on you)?$').test(area.details))return {refused:'area'};
  let html=plainHtml(String(system.description?.value??''));
  for(const sentence of [...flavor,...left])html=html.replace(sentence,'');
  const unplayed:string[]=[],take=(form:RegExp)=>{const found=form.exec(html);if(found)html=html.replace(found[0],'');return found;};
+ const held=entangling.exec(html);
+ if(plants)unplayed.push('Every square of the area counts, whether or not plants grow there.');
+ if(held){
+  html=html.replace(held[0],'</p><p><strong>Success</strong> The creature is unaffected.</p><p><strong>Failure</strong> The creature is unaffected.</p><p><strong>Critical Failure</strong> The creature is '+held[2]+' for 1 round.</p>').replace('Each round that a creature starts its turn','A creature that starts its turn').replace('in the area, it must','in the area must').replace('All surfaces in the area are difficult terrain.','The area is difficult terrain.');
+  unplayed.push('The Speed penalty ends with the round, when the creature saves again, not as it leaves the area.');
+ }
  const moved=readAreaMoves(html,area.value);
  if(moved&&'refused' in moved)return moved;
  if(moved)html=moved.html;
@@ -109,7 +121,7 @@ export function readSpellArea(spell:LinkedSource,flavor:readonly string[]=[],lef
  // What stays grows with the formula its text gives; the Heightened line has to say the same.
  if(ranks.some(r=>'lingers' in r&&!r.lingers)||stay&&read.data.ranks.length>1&&(!raise||'lingers' in ranks[0]&&Number((ranks.find(r=>r.rank===base+Number(raise[1])) as {lingers?:{formula:string}}|undefined)?.lingers?.formula)-Number((ranks[0] as {lingers:{formula:string}}).lingers.formula)!==Number(raise[3])))return {refused:'damage that stays'};
  return {unplayed:[...unplayed,...read.unplayed],data:{...read.data,...(rider||critical?{basic:!!system.defense?.save?.basic}:{}),ranks:(moved?.spares?ranks.map(r=>({...r,again:without(r.outcomes,moved.spares!)})):ranks) as SpellArea['ranks'],...(moved||free?{moves:moved?.moves??free}:{}),on,initial,rounds:Number(length[1])*(length[2]==='minute'?10:1),...(system.duration.sustained?{sustained:true as const}:{}),
-  ...(once?{once}:{}),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(apart?{excludeCaster:true as const}:{}),...(stay?{lingering:/^ ?\w+ creature that end/.test(stay[0])?'end-turn' as const:'start-turn' as const}:{}),...(unless?{unlessImmune:unless}:{})}};
+  ...(once?{once}:{}),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(apart?{excludeCaster:true as const}:{}),...(stay?{lingering:/^ ?\w+ creature that end/.test(stay[0])?'end-turn' as const:'start-turn' as const}:{}),...(unless?{unlessImmune:unless}:{}),...(held?{entangles:Number(held[1])}:{})}};
 }
 
 /** An area that stays and asks for no save: a cloud, difficult ground, or

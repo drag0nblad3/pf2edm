@@ -1,7 +1,12 @@
+import { CREATURE_COMFORTS, answerConditionResponse } from './conditionResponses';
+import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
+import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
+import { consumeTurnStartTrigger, turnStartTriggerOpen } from './turnStartTriggers';
+import { RAGE, enterRage, rageIssue, rageOptions } from './rage';
 import { HAFT_STRIKER_STANCE, hasStrikingHaft } from './haftStriker';
 import { BORN_TO_THE_TREES } from './treeAdaptation';
 import { RAVEL_OF_THORNS, growStanceTerrain } from './auraStanceTerrain';
-import { designateSafeElements, safeElementsLimit } from './safeElements';
+import { designateSafeElements, safeElementsLimit, safeFromAura } from './safeElements';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, Json, RuleEvent, RuleIssue, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
@@ -17,7 +22,7 @@ import {
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
-import { canPlaceFootprint, creatureDistanceFt, footprintsOverlap, getTileElevationFt, withinCreatureReach } from '../combat/gridGeometry';
+import { canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getTileElevationFt, withinCreatureReach } from '../combat/gridGeometry';
 import { MIRRORS_REFLECTION, actFromReflection, mirrorSettleSpace, mirrorSpace, reflectInto } from '../effects/mirrorSelf';
 import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibility';
 import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition } from '../combat/conditionState';
@@ -70,7 +75,7 @@ import { spendTimedAction, timedActionReady } from './timedActionCooldown';
 import { battleMedicineToolkit } from './combatToolkits';
 import { DUELISTS_CHALLENGE } from './bespellStrikes';
 import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
-import { afflictionKind } from './afflictionConditions';
+import { afflictionKind, reduceAfflictionStageCondition } from './afflictionConditions';
 import { resolveSpellDC } from './spellChecks';
 import { isLiving } from '../../spellEffects';
 import { strikeRangeIncrement, weaponReady } from '../../playerRules';
@@ -490,6 +495,14 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(healed.state, r.actor.id, (c) => ({ ...c, daily: { ...c.daily, actionReadyAt: { ...c.daily?.actionReadyAt, [id]: Number.MAX_SAFE_INTEGER } } }));
     },
   },
+  [RELINQUISH_CONTROL]: {
+    run(r) {
+      need(ownsPracticeFeat(r.actor, 'relinquishControl'), 'Relinquish Control is not acquired');
+      need(turnStartTriggerOpen(r.actor, RELINQUISH_CONTROL, r.g.turnOwnerId), 'Relinquish Control is only possible as your turn begins');
+      r.note({ detail: 'Until the start of your next turn, your apparition guards your will and limits what you can do' });
+      return patch(r.state, r.actor.id, (c) => ({ ...consumeTurnStartTrigger(c, RELINQUISH_CONTROL), sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, RELINQUISH_CONTROL, { targetId: c.id, option: 'active', duration: turns(c.id, 'start', 1) }) }));
+    },
+  },
   [NONCORE_CASTER_FEAT_SPECS.channelersStance.id]: {
     run(r) {
       need(ownsNonCoreCasterFeat(r.actor, 'channelersStance'), "Channeler's Stance is not acquired");
@@ -541,7 +554,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(ownsNonCoreMartialFeat(r.actor, 'ostentatiousReload'), 'Ostentatious Reload is not acquired');
       const pistols = r.actor.weapons.filter((w) => w.group === 'firearm' && (w.attackHands ?? w.handsRequired ?? 1) === 1 && (r.actor.heldWeaponHands?.[w.id] ?? 0) > 0);
       need(pistols.length === 2, 'Wield two one-handed firearms');
-      const empty = pistols.filter((w) => w.loaded === false && w.reload > 0);
+      const empty = pistols.filter((w) => w.loaded === false && w.reload > 0 && !w.jammed);
       need(empty.length, 'Both firearms are loaded');
       const dc = levelBasedDC(r.actor.level) - 2, natural = r.roll(20), total = natural + getEffectiveSkill(r.actor, 'performance'), degree = evaluateCheckDegree(natural, total, dc);
       r.note({ detail: `Performance ${total} vs DC ${dc}`, degree });
@@ -555,6 +568,42 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const dropped = degree === 'criticalFailure' ? pistols.map((w) => w.id) : [choose('drop', pistols, 'Drop')];
       r.note({ detail: `Drops ${pistols.filter((w) => dropped.includes(w.id)).map((w) => w.name).join(' and ')}` });
       return patch(r.state, r.actor.id, (c) => pistols.filter((w) => dropped.includes(w.id)).reduce((a, w) => ({ ...a, ...equipWeapon(a, w, false)! }), c));
+    },
+  },
+  [RAGE]: {
+    modes: (r) => (rageIssue(r.actor) ? [] : rageOptions(r.actor)),
+    run(r) {
+      const issue = rageIssue(r.actor);
+      need(!issue, issue ?? '');
+      const raged = enterRage(r.state, r.actor.id, r.mode, r.g.nowSeconds);
+      r.note({ detail: raged.detail });
+      return raged.state;
+    },
+  },
+  [GHOST_WRANGLER_SOURCE]: {
+    run(r) {
+      need(acquiredClassFeat(r.actor, 'barbarian', 'ghost wrangler', 4), 'Ghost Wrangler is not acquired');
+      need(hasCondition(r.actor, 'Raging'), 'You must be raging');
+      r.note({ detail: 'Until the start of your next turn, your fists have ghost touch and your Strength-based checks work on incorporeal creatures' });
+      return patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, GHOST_WRANGLER_SOURCE, { targetId: c.id, option: 'fists', duration: turns(c.id, 'start', 1) }) }));
+    },
+  },
+  [CREATURE_COMFORTS]: {
+    modes: () => [{ key: 'use', label: 'Use the reaction' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const calmer = answerConditionResponse(r.actor, CREATURE_COMFORTS, r.mode === 'use');
+      need(calmer, 'Creature Comforts answers becoming frightened while under a morph or polymorph effect');
+      r.note({ detail: r.mode === 'skip' ? 'Reaction kept' : getConditionValue(calmer!, 'Frightened') ? `Frightened is now ${getConditionValue(calmer!, 'Frightened')}` : 'No longer frightened' });
+      return patch(r.state, r.actor.id, () => calmer!);
+    },
+  },
+  [STRATEGIC_REPOSE]: {
+    modes: (r) => [strategicReposeChosen(r.actor) ? { key: 'precision', label: 'Strategic strike deals ordinary precision damage' } : { key: 'vitality', label: 'Strategic strike deals vitality damage' }],
+    run(r) {
+      need(acquiredClassFeat(r.actor, 'investigator', 'strategic repose', 4), 'Strategic Repose is not acquired');
+      const vitality = r.mode === 'vitality';
+      r.note({ detail: vitality ? 'Strategic strike deals vitality damage until you change it' : 'Strategic strike deals ordinary precision damage' });
+      return patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, STRATEGIC_REPOSE, vitality ? { targetId: c.id, option: 'vitality', duration: { kind: 'daily-preparations', actorId: c.id } } : undefined) }));
     },
   },
   [THOUSAND_VISIONS_SOURCE]: {
@@ -940,7 +989,303 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return next;
     },
   },
+  // Dash of Herbs (L6 Wood Kineticist, 2 actions): heal 1 living creature within 30 ft; choose malady or injuries (d10s); 10-min immunity.
+  'feats:azyp4nQgAPDI6nKv': {
+    modes: () => [
+      { key: 'injuries', label: 'Injuries (d10s)' },
+      { key: 'confused', label: 'Confused' },
+      { key: 'sickened', label: 'Sickened' },
+      { key: 'disease', label: 'Disease' },
+      { key: 'poison', label: 'Poison' },
+    ],
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
+      need(freeForImpulses(r.actor), 'You need a free hand for impulses');
+      need(isLiving(target), 'Target must be a living creature');
+      need(creatureDistanceFt(r.actor, target) <= 30 && !checkCreatureLine(r.actor, target, r.g.tileMap).blocked, 'Target must be within 30 feet with line of effect');
+      need(!marked(r.actor, r.spec.id, target.id, 'immune'), `${target.name} is temporarily immune to Dash of Herbs`);
+      const dice = Math.floor((Math.max(6, r.actor.level) - 6) / 2) + 2;
+      const dieSize = r.mode === 'injuries' ? 10 : 8;
+      let amount = 4;
+      for (let i = 0; i < dice; i++) amount += r.roll(dieSize);
+      let next = applyCombatHealing([...r.state], target.id, amount, { nowSeconds: r.g.nowSeconds }).state;
+      let detail = `Heals ${target.name} for ${amount} HP (${dice}d${dieSize}+4)`;
+      const live = next.find((c) => c.id === target.id)!;
+      if (r.mode === 'confused') {
+        const cond = live.conditions.find((c) => c.name === 'Confused' && c.effectSave);
+        if (cond?.effectSave) {
+          const save = resolveRolledEffectSave(live, cond.effectSave.save, r.roll(20), cond.effectSave.dc, cond.effectSave.traits);
+          detail += `; ${cond.effectSave.save} ${save.rollTotal} vs DC ${cond.effectSave.dc} (${save.degree})`;
+          if (succeeded(save.degree)) next = patch(next, target.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => k !== cond)));
+        }
+      } else if (r.mode === 'sickened') {
+        const cond = live.conditions.find((c) => c.name === 'Sickened' && (c.spellDC || c.effectSave));
+        const dc = cond?.effectSave?.dc ?? cond?.spellDC;
+        if (cond && dc) {
+          const save = resolveRolledEffectSave(live, 'fortitude', r.roll(20), dc, cond.effectSave?.traits ?? []);
+          detail += `; Fortitude ${save.rollTotal} vs DC ${dc} (${save.degree})`;
+          if (succeeded(save.degree)) next = patch(next, target.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, 'Sickened', save.degree === 'criticalSuccess' ? 2 : 1) }));
+        }
+      } else if (r.mode === 'disease' || r.mode === 'poison') {
+        const cond = live.conditions.find((c) => afflictionKind(c) === r.mode && c.spellDC);
+        if (cond?.spellDC) {
+          const save = resolveRolledEffectSave(live, 'fortitude', r.roll(20), cond.spellDC, [r.mode]);
+          detail += `; Fortitude ${save.rollTotal} vs DC ${cond.spellDC} (${save.degree})`;
+          if (succeeded(save.degree)) next = patch(next, target.id, (c) => ({ ...c, conditions: reduceAfflictionStageCondition(c.conditions, target.id, cond.name, save.degree === 'criticalSuccess' ? 2 : 1) }));
+        }
+      }
+      r.note({ detail, targetId: target.id });
+      return patch(next, r.actor.id, (c) => mark(c, r.spec.id, target.id, 'immune', immunity(r, TEN_MINUTES)));
+    },
+  },
+  // Whirling Throw (L6 Monk / Wrestler Dedication, 1 action, attack): Athletics vs Fort DC to throw Grabbed/Restrained foe.
+  'feats:w0nSRBNwexM5Dh0D': {
+    modes(r) {
+      const target = r.target;
+      if (!target) return [];
+      const maxFt = Math.max(10, 10 + 5 * (r.actor.playerAttributes?.str ?? 0));
+      const cells: { key: string; label: string }[] = [];
+      for (let y = 0; y < r.g.encounter.gridHeight; y++) {
+        for (let x = 0; x < r.g.encounter.gridWidth; x++) {
+          if (x === target.x && y === target.y) continue;
+          const dist = creatureDistanceFt(target, { ...target, x, y });
+          if (dist <= 0 || dist > maxFt) continue;
+          const dest = { ...target, x, y };
+          if (!canPlaceFootprint(dest, r.g.encounter, r.g.tileMap, r.state.filter((c) => c.id !== target.id))) continue;
+          if (checkCreatureLine(target, dest, r.g.tileMap).blocked) continue;
+          cells.push({ key: `${x},${y}`, label: `Throw to (${x},${y}) — ${dist} ft` });
+        }
+      }
+      return cells;
+    },
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const held = target.conditions.some((c) => (c.name === 'Grabbed' || c.name === 'Restrained') && c.sourceId === r.actor.id);
+      need(held, `${target.name} must be Grabbed or Restrained by you`);
+      const [tx, ty] = (r.mode ?? '').split(',').map(Number);
+      need(Number.isSafeInteger(tx) && Number.isSafeInteger(ty), 'Choose where to throw the creature');
+      const maxFt = Math.max(10, 10 + 5 * (r.actor.playerAttributes?.str ?? 0));
+      const distFt = creatureDistanceFt(target, { ...target, x: tx, y: ty });
+      need(distFt > 0 && distFt <= maxFt, `Destination must be within ${maxFt} feet`);
+      const dest = { ...target, x: tx, y: ty };
+      need(canPlaceFootprint(dest, r.g.encounter, r.g.tileMap, r.state.filter((c) => c.id !== target.id)), 'Landing space is blocked');
+      need(!checkCreatureLine(target, dest, r.g.tileMap).blocked, 'Throw path is blocked');
+      const diff = creatureSizeRank(r.actor.size) - creatureSizeRank(target.size);
+      const sizeMod = diff >= 2 ? 4 : diff === 1 ? 2 : diff === -1 ? -2 : diff <= -2 ? -4 : 0;
+      const map = -5 * Math.min(2, r.actor.attacksThisTurn ?? 0);
+      const extraMods = [
+        ...(sizeMod ? [{ source: r.spec.id, type: 'circumstance' as const, value: sizeMod }] : []),
+        ...(map ? [{ source: 'map', type: 'untyped' as const, value: map }] : []),
+      ];
+      const natural = r.roll(20);
+      const total = natural + resolveTargetedCombatSkillCheck(r.actor, 'athletics', target, 'whirling-throw', extraMods).total;
+      const dc = 10 + getEffectiveSave(target, 'fortitude');
+      const degree = evaluateCheckDegree(natural, total, dc);
+      let next = patch(r.state, r.actor.id, (c) => ({ ...c, attacksThisTurn: (c.attacksThisTurn ?? 0) + 1 }));
+      const release = (c: Combatant) => settleCombatConditionList(c, c.conditions.filter((k) => !((k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id)));
+      if (degree === 'criticalSuccess' || degree === 'success') {
+        const dice = Math.floor(distFt / 10);
+        const strMod = Math.max(0, r.actor.playerAttributes?.str ?? 0);
+        let dmg = strMod;
+        for (let i = 0; i < dice; i++) dmg += r.roll(6);
+        next = patch(next, target.id, (c) => ({ ...release(c), x: tx, y: ty }));
+        if (dmg > 0) next = applyCombatDamage(next, { targetId: target.id, rawDamage: dmg, damageType: 'bludgeoning', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+        if (degree === 'criticalSuccess') next = settleCombatConditionGrants(next, target.id, [{ name: 'Prone' }]);
+        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: throws ${target.name} ${distFt} ft for ${dmg} bludgeoning${degree === 'criticalSuccess' ? ' and Prone' : ''}`, degree, targetId: target.id });
+      } else if (degree === 'criticalFailure') {
+        next = patch(next, target.id, release);
+        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: throw fails and releases ${target.name}`, degree, targetId: target.id });
+      } else {
+        r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is not thrown`, degree, targetId: target.id });
+      }
+      return next;
+    },
+  },
+  // Submission Hold (L8 Wrestler, 1 action): Athletics vs Fort DC on Grabbed/Restrained foe to Grapple + Enfeebled.
+  'feats:ZXaDS4OJvsQYvhBZ': { run: (r) => grappleHoldRider(r, 'Enfeebled', 'submission-hold') },
+  // Drifting Pollen (L8 Wood Kineticist stance, 1 action): creatures in 10-ft kinetic aura roll Fort save vs Class DC or become Sickened + Dazzled.
+  'feats:7W5oubPLcxHJdcHX': {
+    run(r) {
+      owned(r);
+      need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
+      need(freeForImpulses(r.actor), 'You need a free hand for impulses');
+      const dc = r.actor.classDC ?? 0;
+      need(dc > 0, 'No class DC');
+      let next = designateSafe(r, enterFeatStance(r));
+      const owner = next.find((c) => c.id === r.actor.id)!;
+      const inAura = next.filter((c) => c.id !== owner.id && !c.defeated && !c.mergedFamiliar && creatureDistanceFt(owner, c) <= 10 && !checkCreatureLine(owner, c, r.g.tileMap).blocked && !safeFromAura(owner, c.id));
+      for (const creature of inAura) {
+        if (creature.conditions.some((k) => k.name === 'Sickened' && k.applicationId === r.spec.id)) continue;
+        if (explicitEffectTraitImmunities(creature, r.spec.traits, 'area', owner).length > 0) continue;
+        const save = resolveRolledEffectSave(creature, 'fortitude', r.roll(20), dc, r.spec.traits, [], owner.traits, { allCombatants: next });
+        const sick = save.degree === 'criticalFailure' ? 2 : save.degree === 'failure' ? 1 : 0;
+        r.note({ detail: `${creature.name}: Fortitude ${save.rollTotal} vs DC ${dc}${sick ? ` (Sickened ${sick}, Dazzled)` : ''}`, degree: save.degree, targetId: creature.id });
+        if (sick > 0) {
+          next = settleCombatConditionGrants(next, creature.id, [
+            { name: 'Sickened', value: sick, spellDC: dc, sourceId: owner.id, applicationId: r.spec.id },
+            { name: 'Dazzled', sourceId: owner.id, applicationId: r.spec.id },
+          ]);
+        }
+      }
+      return next;
+    },
+  },
+  // Sanguivolent Roots (L8 Wood Kineticist overflow, 3 actions): 15-ft burst within 120 ft; basic Fort vs piercing; living non-enemies heal half highest damage; void-healing enemies take that vitality damage; ends aura.
+  'feats:pHBHQaqI77pYtaCU': {
+    freeMode: true,
+    run(r) {
+      owned(r);
+      need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
+      need(freeForImpulses(r.actor), 'You need a free hand for impulses');
+      const dc = r.actor.classDC ?? 0;
+      need(dc > 0, 'No class DC');
+      const at = /^(\d+),(\d+)$/.exec(r.mode ?? '');
+      need(at, 'Choose the center of the 15-foot burst');
+      const [x, y] = [Number(at![1]), Number(at![2])];
+      const spot = { x, y, zFt: getTileElevationFt(x, y, r.g.tileMap) };
+      need(validateSpellPoint(r.actor, spot, 120, r.g.encounter, r.g.tileMap).ok, 'Burst center must be within 120 feet with line of effect');
+      const origin = { ...r.actor, x, y, zFt: spot.zFt, size: 'Medium' as const, spaceSquares: 1 };
+      const inBurst = (c: Combatant) => !c.defeated && !c.mergedFamiliar && creatureDistanceFt(origin, c) <= 15 && !checkCreatureLine(origin, c, r.g.tileMap).blocked;
+      const dice = Math.floor((Math.max(8, r.actor.level) - 8) / 2) + 3;
+      let rolled = 0;
+      for (let i = 0; i < dice; i++) rolled += r.roll(6);
+      let next = [...r.state];
+      let highest = 0;
+      for (const foe of r.state.filter((c) => c.side !== r.actor.side && isLiving(c) && inBurst(c))) {
+        const live = next.find((c) => c.id === foe.id)!;
+        const save = resolveRolledEffectSave(live, 'fortitude', r.roll(20), dc, r.spec.traits, [], r.actor.traits, { damaging: true, allCombatants: next });
+        const raw = scaleDamage(rolled, basicSaveMultiplier(save.degree));
+        const beforeHp = live.currentHp;
+        if (raw > 0) next = applyCombatDamage(next, { targetId: foe.id, rawDamage: raw, damageType: 'piercing', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+        const dealt = Math.max(0, beforeHp - next.find((c) => c.id === foe.id)!.currentHp);
+        if (dealt > highest) highest = dealt;
+        r.note({ detail: `${foe.name}: Fortitude ${save.rollTotal} vs DC ${dc} (${dealt} piercing)`, degree: save.degree, targetId: foe.id });
+      }
+      const share = Math.floor(highest / 2);
+      if (share > 0) {
+        for (const c of r.state.filter((x) => inBurst(x))) {
+          if (c.side === r.actor.side && isLiving(c)) {
+            const healed = applyCombatHealing(next, c.id, share, { nowSeconds: r.g.nowSeconds });
+            next = healed.state;
+            r.note({ detail: `${c.name} regains ${healed.restored} HP (vitality)`, targetId: c.id });
+          } else if (c.side !== r.actor.side && (c.voidHealing || c.traits?.some((t) => t.trim().toLowerCase() === 'undead'))) {
+            next = applyCombatDamage(next, { targetId: c.id, rawDamage: share, damageType: 'vitality', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+            r.note({ detail: `${c.name} takes ${share} vitality damage`, targetId: c.id });
+          }
+        }
+      }
+      // Overflow ends the kineticist's kinetic aura.
+      return patch(next, r.actor.id, (c) => ({ ...c, kineticAuraActive: false }));
+    },
+  },
+  // Sanctify Armament (L8 Cleric, 1 action): touch weapon for 1 round to grant holy/unholy + 2d6 spirit vs opposed sanctification.
+  'feats:xtXWw3cUnVB25XSV': {
+    modes: (r) => (r.target ? r.target.weapons.filter((w) => w.weaponCategory !== 'unarmed' && weaponReady(r.target!, w)).map((w) => ({ key: w.id, label: w.name })) : []),
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const sanct = r.actor.traits?.find((t) => /^(holy|unholy)$/i.test(t.trim()))?.trim().toLowerCase();
+      need(sanct === 'holy' || sanct === 'unholy', 'Sanctify Armament requires the holy or unholy trait');
+      need(target.id === r.actor.id || (creatureDistanceFt(r.actor, target) <= 5 && !lineBlocked(r)), 'Choose yourself or an adjacent ally');
+      const weapon = target.weapons.find((w) => w.id === r.mode && w.weaponCategory !== 'unarmed' && weaponReady(target, w));
+      need(weapon, 'Choose a held weapon');
+      // Any previous use of Sanctify Armament by this cleric expires.
+      const cleared = r.state.map((c) => {
+        const had = c.conditions.some((k) => k.name === 'Sanctify Armament' && k.sourceId === r.actor.id);
+        return had ? settleCombatConditionList(c, c.conditions.filter((k) => !(k.name === 'Sanctify Armament' && k.sourceId === r.actor.id))) : c;
+      });
+      r.note({ detail: `${target.name}'s ${weapon!.name} gains ${sanct} and +2d6 spirit damage vs ${sanct === 'holy' ? 'unholy' : 'holy'} creatures for 1 round`, targetId: target.id });
+      return settleCombatConditionGrants(cleared, target.id, [
+        { name: 'Sanctify Armament', weaponId: weapon!.id, damageType: 'spirit', sourceId: r.actor.id, applicationId: sanct, durationRounds: 1, expiresAt: 'start', expiresOnId: r.actor.id },
+      ]);
+    },
+  },
+  // Spinebreaker (L10 Wrestler, 1 action): Athletics vs Fort DC on Grabbed/Restrained foe to Grapple + Clumsy.
+  'feats:gxzTEt37M0z1WY1M': { run: (r) => grappleHoldRider(r, 'Clumsy', 'spinebreaker') },
+  // Warden's Boon (L8 Ranger, 1 action): grant Hunt Prey + Hunter's Edge to an ally until end of their next turn.
+  'feats:oHra9QanDFpAZ4hh': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const prey = r.actor.huntedPreyId ? r.state.find((c) => c.id === r.actor.huntedPreyId && !c.defeated) : undefined;
+      need(prey, 'You must have an active hunted prey');
+      need(target.id !== r.actor.id && !lineBlocked(r), 'Choose an ally in line of effect');
+      r.note({ detail: `${target.name} gains Hunt Prey (${prey!.name})${r.actor.rangerEdge ? ` and ${r.actor.rangerEdge} edge` : ''} until end of next turn`, targetId: target.id });
+      return patch(
+        patch(r.state, target.id, (c) => ({ ...c, huntedPreyId: prey!.id, ...(r.actor.rangerEdge ? { rangerEdge: r.actor.rangerEdge } : {}) })),
+        r.actor.id,
+        (c) => mark(c, r.spec.id, target.id, 'boon', turns(target.id, 'end', 1)),
+      );
+    },
+  },
+  // Cursed Effigy (L8 Thaumaturge, 1 action): after a physical Strike hits your Exploit Vulnerability target, it takes -2 status to saves.
+  'feats:kPjBGlHMvBqFXNq2': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      need(r.actor.exploitedVulnerability?.targetId === target.id, `${target.name} must be the target of your Exploit Vulnerability`);
+      const weapon = followUp(r, target);
+      need(weapon && ['bludgeoning', 'piercing', 'slashing'].includes(weapon.damageType.trim().toLowerCase()), 'The Strike must have dealt physical damage');
+      r.note({ detail: `${target.name} takes a -2 status penalty to saving throws while Exploited`, targetId: target.id });
+      return timed(r, r.state, target.id, [{ kind: 'modifier', selectors: ['fortitude', 'reflex', 'will'], type: 'status', value: -2 }], 10);
+    },
+  },
+  // Share Weakness (L10 Thaumaturge, 1 action): share mortal weakness with an adjacent ally; reusing replaces previous recipient.
+  'feats:a2VAaXMzlQqALJeH': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const exploit = r.actor.exploitedVulnerability;
+      need(exploit?.mode === 'mortal', 'Share Weakness requires an active mortal weakness from Exploit Vulnerability');
+      need(target.id !== r.actor.id && creatureDistanceFt(r.actor, target) <= 5 && !lineBlocked(r), 'Choose an adjacent ally');
+      const prev = exclusiveScopedEffect(r.actor.sourceScopedEffects ?? [], r.actor.id, r.spec.id);
+      let next = prev && prev.targetId !== target.id ? patch(r.state, prev.targetId, (c) => ({ ...c, exploitedVulnerability: undefined })) : [...r.state];
+      next = patch(next, target.id, (c) => ({ ...c, exploitedVulnerability: { ...exploit! } }));
+      next = patch(next, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, r.spec.id, { targetId: target.id, option: 'shared', duration: { kind: 'encounter', encounterId: r.g.encounter.id } }) }));
+      r.note({ detail: `${target.name} shares your mortal weakness (${exploit!.type} ${exploit!.amount})`, targetId: target.id });
+      return next;
+    },
+  },
 });
+
+/** Shared Wrestler grapple-rider helper for Submission Hold (Enfeebled) and Spinebreaker (Clumsy). */
+function grappleHoldRider(r: Run, condition: 'Enfeebled' | 'Clumsy', kind: string): Combatant[] {
+  const target = targetOf(r);
+  owned(r);
+  const held = (k: { name: string; sourceId?: string }) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id;
+  need(target.side !== r.actor.side && target.conditions.some(held), `${target.name} must be Grabbed or Restrained by you`);
+  const map = -5 * Math.min(2, r.actor.attacksThisTurn ?? 0);
+  const extraMods = map ? [{ source: 'map', type: 'untyped' as const, value: map }] : [];
+  const natural = r.roll(20);
+  const total = natural + resolveTargetedCombatSkillCheck(r.actor, 'athletics', target, kind, extraMods).total;
+  const dc = 10 + getEffectiveSave(target, 'fortitude');
+  const degree = evaluateCheckDegree(natural, total, dc);
+  let next = patch(r.state, r.actor.id, (c) => ({ ...c, attacksThisTurn: (c.attacksThisTurn ?? 0) + 1 }));
+  const stripHold = (c: Combatant) => settleCombatConditionList(c, c.conditions.filter((k) => !held(k)));
+  if (degree === 'criticalSuccess') {
+    next = patch(next, target.id, stripHold);
+    next = settleCombatConditionGrants(next, target.id, [
+      { name: 'Restrained', sourceId: r.actor.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id },
+      { name: condition, value: 2, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: target.id },
+      { name: condition, value: 1, sourceId: r.actor.id, applicationId: r.spec.id + ':min', durationRounds: 10, expiresAt: 'end', expiresOnId: target.id },
+    ]);
+    r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is Restrained and ${condition} 2 (${condition} 1 for 1 minute)`, degree, targetId: target.id });
+  } else if (degree === 'success') {
+    next = patch(next, target.id, stripHold);
+    next = settleCombatConditionGrants(next, target.id, [
+      { name: 'Grabbed', sourceId: r.actor.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id },
+      { name: condition, value: 1, sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: target.id },
+    ]);
+    r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: ${target.name} is Grabbed and ${condition} 1`, degree, targetId: target.id });
+  } else {
+    next = patch(next, target.id, stripHold);
+    r.note({ detail: `Athletics ${total} vs Fortitude DC ${dc}: hold on ${target.name} ends`, degree, targetId: target.id });
+  }
+  return next;
+}
 
 /** Ownership of a feat known only by its published id. */
 const owned = (r: Run, ...categories: string[]) => need(ownsPublishedFeat(r.actor, r.spec.id, ['Class', 'Archetype', ...categories]), `${r.spec.name} is not acquired`);
@@ -974,7 +1319,7 @@ function recite(r: Run, skill: SkillKey, from: number): Combatant[] {
   return timed(r, marked, r.actor.id, [{ kind: 'modifier', selectors: [skill], type: 'status', value }], 1);
 }
 /** Actions that read the Strike before them; their receipt keeps it. */
-const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq']);
+const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq', 'feats:kPjBGlHMvBqFXNq2']);
 /** The weapon of your last action, when that was a Strike that hit this creature. */
 function followUp(r: Run, target: Combatant) {
   need(r.lastStrike?.hit && r.lastStrike.targetId === target.id, 'Your last action must be a Strike that hit this creature');

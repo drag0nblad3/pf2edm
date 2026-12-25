@@ -107,7 +107,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       setCombatants(prev=>prev.map(c=>c.id===clueHelper.id?spendClueIn(c,activeCombatant,target,encounterClock,tileMap):c));
       pushLog({actorName:clueHelper.name,side:'pc',action:'Clue In (Reaction)',detail:activeCombatant.name+' gains a +'+clueBonus+' circumstance bonus to this investigation check.'});
     }
-    if(!offer&&!free&&!automatic&&!inspection)spendActions(activeCombatant.id,1);
+    if(!offer&&!free&&!automatic&&!inspection)spendActions(activeCombatant.id,1,0,'recall-knowledge');
     playSfx('click');
 
     const res = resolveOrganizedPlayRecallKnowledge(

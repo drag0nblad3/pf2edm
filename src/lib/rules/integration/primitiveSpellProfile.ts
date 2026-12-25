@@ -45,10 +45,12 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  if(spell.isInnate&&(!innate||!spell.saveOutcomes||activation||!caster.spellcasters?.some(sc=>sc.castingType==='innate'&&sc.spells.some(s=>s.id===spell.id&&s.name===spell.name&&s.isInnate&&s.rank===spell.rank&&(!s.publishedSpellSourceId||s.publishedSpellSourceId===spell.publishedSpellSourceId)))))return;
  if(activation&&!itemActivationBound(spell,row,caster))return;
  const grantOwned=!!row&&row.cantrip&&!row.focus&&row.traditions.length===0&&(row.traits as readonly string[]).includes('psychic')&&caster.spellcasters?.some(sc=>ownsPsiCantrip(caster,sc,spell)&&sc.spells.some(s=>s.publishedSpellSourceId===row.sourceId&&s.isCantrip&&s.name===row.name));
+ // A class can grant a spell from another tradition's list (an animist's apparitions); it is then read from its own list.
+ const native=row&&!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&caster.spellcasters?.some(sc=>sc.castingSource==='class'&&sc.tradition===spell.tradition&&sc.spells.some(s=>s.publishedSpellSourceId===row.sourceId))?(row.traditions as readonly SpellEntry['tradition'][])[0]:undefined;
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||
-  hit.r!==row.baseRank||(activation?cost!==activation.cost||spell.actions!==activation.cost:vital&&!touch?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):actionTargets?hit.a!=='1 to 3'||spell.actions!==cost:repeat?false:cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!==(touch?'touch':'varies'):baseArea?(textualCone?!!hit.ar&&(hit.ar.t!==baseArea.type||hit.ar.v!==baseArea.value)||hit.rng!==row.rangeText:('contiguousSquares' in row&&row.contiguousSquares===4?!!hit.ar||baseArea.type!=='burst'||baseArea.value!==5:hit.ar?.t!==baseArea.type||hit.ar?.v!==baseArea.value)||(hit.rng??'')!==(baseArea.type==='burst'?row.rangeFt+' feet':'')):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
+  hit.r!==row.baseRank||(activation?cost!==activation.cost||spell.actions!==activation.cost:vital&&!touch?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):actionTargets?hit.a!=='1 to 3'||spell.actions!==cost:repeat?false:cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!==(touch?'touch':'varies'):baseArea?(textualCone?!!hit.ar&&(hit.ar.t!==baseArea.type||hit.ar.v!==baseArea.value)||hit.rng!==row.rangeText:(row.areaSquare===true?!!hit.ar:'contiguousSquares' in row&&row.contiguousSquares===4?!!hit.ar||baseArea.type!=='burst'||baseArea.value!==5:hit.ar?.t!==baseArea.type||hit.ar?.v!==baseArea.value)||(hit.rng??'')!==(baseArea.type==='burst'?row.rangeFt+' feet':'')):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
   spell.ruleStatus==='custom'||spell.compiledEffect||spell.summonSubtype||spell.lightEffect&&!illuminationRow(row)||spell.conditionApplied&&!fortuneRow(row,spell.conditionApplied.name)||
-  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned&&!innate&&!isDirgeHarm(caster,spell)||
+  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!native&&!grantOwned&&!innate&&!isDirgeHarm(caster,spell)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...new Set([...row.traits,...(row.castTraits??[])])].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const rank=effectiveSpellRank(spell,caster.level),sized=baseArea&&primitiveAreaSize({...row,area:baseArea},rank),area=baseArea&&sized&&{...baseArea,value:sized.value},selected='castChoice' in row&&row.castChoice!==undefined;
  const secondaryRecipientId='secondaryRecipient' in row&&row.secondaryRecipient==='willing-ally'?programChoice:undefined;
@@ -73,7 +75,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  // carries its own range; it has no ally target maximum.
  const variantRange=selected&&row.target==='enemy'&&'variantRanges' in row?(row.variantRanges as unknown as Record<string,number|undefined>)[programChoice??'']:undefined;
  if(selected&&row.target==='enemy'&&variantRange===undefined)return;
- if(selected&&variantRange===undefined){
+ if(selected&&variantRange===undefined&&row.target!=='area'){
   const max=primitiveRankTargetMaximum(row,rank);
   if(!max||spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||
     (max>1?spell.targetCount?.min!==1||spell.targetCount?.max!==max:spell.targetCount!==undefined))return;
@@ -81,7 +83,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  if(!isJson(steps)||!Array.isArray(steps))return;
  if(actionTargets&&(spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||hit.ar?.t!=='emanation'||hit.ar.v!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||(cost>1?spell.targetCount?.min!==cost||spell.targetCount.max!==cost:spell.targetCount!==undefined)))return;
  const areaTerrain=row.areaTerrain===true,terrainOnly=areaTerrain&&!('areaTerrainDamage' in row&&row.areaTerrainDamage===true)&&row.areaConditionOnly!==true;
- if(areaTerrain&&(!area||!(area.type==='burst'?spell.targetType==='aoeBurst':area.type==='line'?spell.targetType==='aoeLine':area.type==='emanation'&&spell.targetType==='emanation')||spell.rangeFt!==row.rangeFt||spell.areaRadiusFt!==area.value||spell.isSpellAttack||spell.targetCount||terrainOnly&&!!(spell.saveType||spell.damageFormula||spell.damageComponents)))return;
+ if(areaTerrain&&(!area||!(area.type==='burst'?spell.targetType==='aoeBurst':area.type==='line'?spell.targetType==='aoeLine':area.type==='emanation'&&spell.targetType==='emanation')||spell.rangeFt!==row.rangeFt||spell.areaRadiusFt!==area.value||!!spell.areaSquare!==(row.areaSquare===true)||spell.isSpellAttack||spell.targetCount||terrainOnly&&!!(spell.saveType||spell.damageFormula||spell.damageComponents)))return;
  const rawMultiArea='multiArea' in row?row.multiArea:undefined;
  const fullMultiArea=rawMultiArea===undefined?undefined:parseReviewedMultiAreaLayout(rawMultiArea);
  const rankCounts='multiAreaRankCounts' in row?row.multiAreaRankCounts as Record<string,number>|undefined:undefined;
@@ -94,9 +96,9 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  const saveProgram=hasSave(steps);
  if(innate&&!saveProgram)return;
  if(saveProgram){
-  const base=spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank);
+  const base=spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:native??spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank);
   const canonical=projectPrimitiveSaveSpell(grantOwned?{...base,publishedSpellSourceId:row.sourceId}:base,hit,rank,grantOwned===true);
-  const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
+  const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,...(native?{tradition:native}:{}),ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
   if(!equalJson(projection(innate?{...canonical,innateUsesPerDay:spell.innateUsesPerDay}:canonical),projection(activation?{...spell,itemActivation:undefined,actions:canonical.actions}:{...spell,inscribedIn:undefined})))return;
  // A devotion touch row is the reviewed execution; the generic conversion's manual flag does not apply.
  }else if(spell.manualOnly&&!touch||spell.saveOutcomes)return;
@@ -105,5 +107,5 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void',castigation:undefined as 'holy'|'unholy'|undefined,touch}:undefined;
  const emanation=!!vitality&&cost===3;
- return {row,rank,steps,programChoice,chosenFoeId,shared,nativeOnly,cost,allocation,vitality,emanation,area,multiArea,areaTerrain,terrainOnly,linkedRecipient,secondaryRecipientId,chosenWeaponId,spellEffectCounteract,counteractEffectId,rangeFt:variantRange??(vitality&&cost===1?5:sized?.rangeFt??row.rangeFt),minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:terrainOnly?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
+ return {row,rank,steps,programChoice,chosenFoeId,shared,nativeOnly,cost,allocation,vitality,emanation,area,multiArea,areaTerrain,terrainOnly,linkedRecipient,secondaryRecipientId,chosenWeaponId,spellEffectCounteract,counteractEffectId,rangeFt:variantRange??(vitality&&cost===1?5:sized?.rangeFt??row.rangeFt),minTargets:areaTerrain?0:actionTargets?cost:row.exactTargets??1,maxTargets:terrainOnly?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
 }

@@ -19,7 +19,8 @@ import {
 import { ownsSpellshape } from '../src/lib/rules/spellcasting/wizardSpellshape';
 import {
   NONCORE_CASTER_FEAT_SPECS,
-  channelersStanceActiveSpellDamageBonus,
+  channelersStanceDamageBonus,
+  channelersStanceHealingBonus,
 } from '../src/lib/rules/integration/classFeatsL4NonCoreCasters';
 import { compiledAllySpellRequest, compiledEffectSpellRequest, executeCompiledEffectSpell, previewCompiledEffectSpell } from '../src/lib/rules/integration/atomicSpellEffect';
 import { withSpellshape } from '../src/lib/rules/integration/compiledSpellRequests';
@@ -171,11 +172,20 @@ function makeEncounter(): CombatEncounterData {
     feats: [{ id: spec.id, publishedFeatSourceId: spec.id, name: spec.name, category: 'Class', level: 1, summary: '', ruleStatus: 'resolved' }],
     stanceState: { active: { id: spec.id, effectIds: [spec.id] }, lastEnteredTurn: 1 },
   } as unknown as Combatant;
-  assert.equal(channelersStanceActiveSpellDamageBonus(animist, ['apparition', 'spirit'], 2), 2);
-  assert.equal(channelersStanceActiveSpellDamageBonus(animist, ['vessel', 'fire'], 3), 3);
-  assert.equal(channelersStanceActiveSpellDamageBonus(animist, ['arcane', 'fire'], 2), 0, 'non-apparition/vessel spell must not gain bonus');
-  assert.equal(channelersStanceActiveSpellDamageBonus({ ...animist, stanceState: {} }, ['apparition'], 2), 0, 'inactive stance must not gain bonus');
-  assert.equal(channelersStanceActiveSpellDamageBonus({ ...animist, feats: [] }, ['apparition'], 2), 0, 'unowned feat must not gain bonus');
+  const pools = { ...animist, spellcasters: [{ name: 'Animist (Divine)' }, { name: 'Apparition (Divine)' }] } as Combatant;
+  const fire = { name: 'Ignition', damageType: 'fire', traits: ['fire'] } as SpellEntry, spirit = { ...fire, damageType: 'spirit' } as SpellEntry;
+  const bile = { ...fire, isFocus: true, publishedSpellSourceId: 'spells:PrlR2sLWeiuTcPF2' } as SpellEntry;
+  const own = { castKind: 'spontaneous', casterIndex: 1 } as const, focus = { castKind: 'focus', casterIndex: 0 } as const;
+  assert.equal(channelersStanceDamageBonus(pools, fire, own, 2), 2);
+  assert.equal(channelersStanceDamageBonus(pools, bile, focus, 3), 3);
+  assert.equal(channelersStanceDamageBonus(pools, bile, { castKind: 'repeat', casterIndex: 0 }, 3), 3, 'Sustaining a vessel spell also gains it');
+  assert.equal(channelersStanceDamageBonus(pools, fire, { ...own, casterIndex: 0 }, 2), 0, 'a prepared animist spell is no apparition spell');
+  assert.equal(channelersStanceDamageBonus(pools, { ...bile, publishedSpellSourceId: 'spells:other' }, focus, 2), 0, 'another focus spell is no vessel spell');
+  assert.equal(channelersStanceDamageBonus(pools, spirit, own, 2), 0, 'spirit is not energy damage');
+  assert.equal(channelersStanceDamageBonus({ ...pools, stanceState: {} }, fire, own, 2), 0, 'inactive stance must not gain bonus');
+  assert.equal(channelersStanceDamageBonus({ ...pools, feats: [] }, fire, own, 2), 0, 'unowned feat must not gain bonus');
+  assert.equal(channelersStanceHealingBonus(pools, { traits: ['healing', 'vitality'] }, 2), 2);
+  assert.equal(channelersStanceHealingBonus(pools, { traits: ['healing'] }, 2), 0);
 }
 
 // 4. Spellshapes of the Player Core classes, cast through the shared routes.

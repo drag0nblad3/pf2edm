@@ -144181,6 +144181,194 @@
    }
   },
   {
+   "sourceId": "spells:J6vNvrUT3b1hx2iA",
+   "sourceFingerprint": "88872292e4fd9d7c62a3acb760c6fea37ca6d5ed76ad885150ec8d193dc85b60",
+   "name": "Entangling Flora",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "plant",
+    "wood"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:J6vNvrUT3b1hx2iA",
+        "rank": 2
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:J6vNvrUT3b1hx2iA",
+        "rank": 3
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:J6vNvrUT3b1hx2iA",
+        "rank": 4
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:J6vNvrUT3b1hx2iA",
+        "rank": 5
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:J6vNvrUT3b1hx2iA",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:J6vNvrUT3b1hx2iA",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:J6vNvrUT3b1hx2iA",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:J6vNvrUT3b1hx2iA",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:J6vNvrUT3b1hx2iA",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "manualFollowups": [
+    "Every square of the area counts, whether or not plants grow there.",
+    "The Speed penalty ends with the round, when the creature saves again, not as it leaves the area."
+   ]
+  },
+  {
    "sourceId": "spells:J7Y7tl0bbdz7TcCc",
    "sourceFingerprint": "ae15defda2405e039072d551391ff0dc9cbb91883aa3b5232b4af7c29a217ac4",
    "name": "Enfeeble",
@@ -179670,6 +179858,7318 @@
    "areaConditionOnly": true,
    "manualFollowups": [
     "Emotion effects on a calmed creature are not suppressed."
+   ]
+  },
+  {
+   "sourceId": "spells:b6AQvzs8EotmlK56",
+   "sourceFingerprint": "846df2cd21c005f455958bc75179eedfba7d1dab6936d15d569da9a90f1ecc75",
+   "name": "Flourishing Flora",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "plant",
+    "wood"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "1": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "2d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "1",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "2d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "2d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "2d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "2": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "3d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "2",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "3d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "3d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "3d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "3": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "4d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "3",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "4d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "4d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "4d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "4": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "5d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "4",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "5d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "5d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "5d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "5": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "6d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "5",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "6d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "6d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "6d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "6": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "7d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "6",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "7d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "7d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "7d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "7": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "8d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "7",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "8d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "8d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "8d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "8": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "9d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "8",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "9d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "9d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "9d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "9": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "10d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "9",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "10d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "10d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "10d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    },
+    "10": {
+     "alternatives": {
+      "cacti": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "11d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll",
+             "persistent": [
+              {
+               "formula": "10",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "piercing",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "flowers": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "11d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+             "name": "Dazzled",
+             "value": null,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "poison",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "fruits": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "11d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:i3OJZU2nk64Df3xm",
+             "name": "Clumsy",
+             "value": 1,
+             "duration": {
+              "value": 2,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ],
+      "roots": [
+       {
+        "primitive": "check.roll",
+        "result": "shared-amount",
+        "input": {
+         "kind": "amount",
+         "actor": "origin",
+         "formula": "11d4",
+         "rollPolicy": "shared-action"
+        }
+       },
+       {
+        "primitive": "check.roll",
+        "result": "save-degree",
+        "input": {
+         "kind": "save",
+         "statistic": "reflex",
+         "actor": "recipient",
+         "basic": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "save-degree",
+         "branches": {
+          "criticalFailure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 2,
+             "valueBinding": "prior-shared-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:j91X7x0XSomq8d60",
+             "name": "Prone",
+             "value": null
+            }
+           }
+          ],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 1,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "using": "shared-amount",
+            "input": {
+             "recipient": "recipient",
+             "type": "bludgeoning",
+             "multiplier": 0.5,
+             "valueBinding": "prior-shared-roll"
+            }
+           }
+          ],
+          "criticalSuccess": []
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   "castChoice": {
+    "alternatives": [
+     {
+      "key": "cacti",
+      "sourceLabel": "Cacti (piercing)"
+     },
+     {
+      "key": "flowers",
+      "sourceLabel": "Flowers (poison)"
+     },
+     {
+      "key": "fruits",
+      "sourceLabel": "Fruits (bludgeoning)"
+     },
+     {
+      "key": "roots",
+      "sourceLabel": "Roots (bludgeoning)"
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 5
+   }
+  },
+  {
+   "sourceId": "spells:Bc6QqTmFV4q7G7L0",
+   "sourceFingerprint": "a704079b02947c3415036eb56bb618560b7c0b34d8a670580f8bc327438d6ffd",
+   "name": "Splinter Volley",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "attack",
+    "concentrate",
+    "manipulate",
+    "wood"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "12d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "12d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "3",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "12d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "12d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "3",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "16d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "16d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "4",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "16d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "16d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "4",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "20d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "20d6",
+             "type": "piercing"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "5",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "actionCasts": [
+    {
+     "cost": 2,
+     "rangeFt": 60,
+     "target": "enemy",
+     "targetText": "1 creature",
+     "traits": [
+      "attack",
+      "concentrate",
+      "manipulate",
+      "wood"
+     ],
+     "profiles": {
+      "2": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "1",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "3": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "1",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "2",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "2",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "3",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "3",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "4",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "4",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "5",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "cost": 3,
+     "rangeFt": 60,
+     "target": "enemy",
+     "targetText": "2 creatures",
+     "traits": [
+      "attack",
+      "concentrate",
+      "manipulate",
+      "wood"
+     ],
+     "profiles": {
+      "2": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "1",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "3": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "1",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "2",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "2",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "3",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "3",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "4",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "4",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "piercing"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll",
+             "persistent": [
+              {
+               "formula": "5",
+               "type": "bleed"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "exactTargets": 2,
+     "targetRanks": {
+      "2": 2,
+      "3": 2,
+      "4": 2,
+      "5": 2,
+      "6": 2,
+      "7": 2,
+      "8": 2,
+      "9": 2,
+      "10": 2
+     }
+    }
+   ]
+  },
+  {
+   "sourceId": "spells:ZxHC7V7HtjUsB8zH",
+   "sourceFingerprint": "ea7eeff78096711ce1e6f3c5a4f6b8df9257dae3c3a763f56ed30c9529ead494",
+   "name": "Blazing Bolt",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 2,
+   "cost": 1,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "attack",
+    "concentrate",
+    "fire",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "10d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "10d6",
+             "type": "fire"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "actionCasts": [
+    {
+     "cost": 1,
+     "rangeFt": 60,
+     "target": "enemy",
+     "targetText": "1 creature",
+     "traits": [
+      "attack",
+      "concentrate",
+      "fire",
+      "manipulate"
+     ],
+     "profiles": {
+      "2": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "2d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "2d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "3": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "3d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "3d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "cost": 2,
+     "rangeFt": 60,
+     "target": "enemy",
+     "targetText": "2 creatures",
+     "traits": [
+      "attack",
+      "concentrate",
+      "fire",
+      "manipulate"
+     ],
+     "profiles": {
+      "2": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "3": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "14d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "14d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "18d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "18d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "exactTargets": 2,
+     "targetRanks": {
+      "2": 2,
+      "3": 2,
+      "4": 2,
+      "5": 2,
+      "6": 2,
+      "7": 2,
+      "8": 2,
+      "9": 2,
+      "10": 2
+     }
+    },
+    {
+     "cost": 3,
+     "rangeFt": 60,
+     "target": "enemy",
+     "targetText": "3 creatures",
+     "traits": [
+      "attack",
+      "concentrate",
+      "fire",
+      "manipulate"
+     ],
+     "profiles": {
+      "2": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "3": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "14d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "14d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "18d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "18d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged",
+         "volley": true
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "fire"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     "exactTargets": 3,
+     "targetRanks": {
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 3,
+      "6": 3,
+      "7": 3,
+      "8": 3,
+      "9": 3,
+      "10": 3
+     }
+    }
+   ]
+  },
+  {
+   "sourceId": "spells:K9gI08enGtmih5X1",
+   "sourceFingerprint": "8ed65eae9d5e2ee756c414a1941f5a56995ff4cfc8cc27b593243ce385fb82e4",
+   "name": "Protector Tree",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "plant",
+    "wood"
+   ],
+   "traditions": [
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 10,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 20,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 30,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 40,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 50,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 60,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 70,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 80,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 90,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.guardian-tree",
+      "input": {
+       "anchor": "cast-area",
+       "armorClass": 10,
+       "hitPoints": 100,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "areaSquare": true,
+   "areaTerrain": true
+  },
+  {
+   "sourceId": "spells:S6es42lZUxs3Aocp",
+   "sourceFingerprint": "57b5f1acabf4540e82f76b741a829911b13a1b2b6b70cb71eea45276f5313c9e",
+   "name": "Tacky Pine Sap",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "wood"
+   ],
+   "traditions": [
+    "occult",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "ignites": {
+        "by": "fire",
+        "persistent": {
+         "formula": "1d6",
+         "type": "fire"
+        }
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "ignites": {
+        "by": "fire",
+        "persistent": {
+         "formula": "1d6",
+         "type": "fire"
+        }
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "ignites": {
+        "by": "fire",
+        "persistent": {
+         "formula": "2d6",
+         "type": "fire"
+        }
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "ignites": {
+        "by": "fire",
+        "persistent": {
+         "formula": "2d6",
+         "type": "fire"
+        }
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "ignites": {
+        "by": "fire",
+        "persistent": {
+         "formula": "3d6",
+         "type": "fire"
+        }
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "ignites": {
+        "by": "fire",
+        "persistent": {
+         "formula": "3d6",
+         "type": "fire"
+        }
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "ignites": {
+        "by": "fire",
+        "persistent": {
+         "formula": "4d6",
+         "type": "fire"
+        }
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "ignites": {
+        "by": "fire",
+        "persistent": {
+         "formula": "4d6",
+         "type": "fire"
+        }
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "ignites": {
+        "by": "fire",
+        "persistent": {
+         "formula": "5d6",
+         "type": "fire"
+        }
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "areaTerrain": true,
+   "manualFollowups": [
+    "A creature inside that uses a fire effect without taking fire damage does not light the sap by itself."
    ]
   },
   {

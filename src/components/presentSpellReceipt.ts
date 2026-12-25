@@ -1,4 +1,5 @@
 import {SELF_CONDITION_CHANGE} from '../lib/rules/integration/selfConditionSpell';
+import {SPELLSHAPE_RIDER} from '../lib/rules/integration/spellshapeRiders';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess,FloatingText} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import {degreeLabel} from '../lib/pf2eRules';
@@ -18,6 +19,12 @@ interface SpellReceiptPorts {
 }
 /** Presentation consumes committed receipts only. It never settles or pays for a cast. */
 export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor:Combatant,actors:Combatant[],ports:SpellReceiptPorts):boolean{
+ const shown=presentCast(receipt,actor,actors,ports),shaped=receipt.events.find(e=>e.type==='check.after'&&e.data.kind==='spellshape-save');
+ const target=shaped&&actors.find(a=>a.id===shaped.targetIds[0]),rider=shaped&&receipt.changes.find(c=>c.type===SPELLSHAPE_RIDER);
+ if(target)ports.pushLog({actorName:actor.name,side:actor.side,action:String(shaped.data.name),detail:target.name+' Fortitude save: '+degreeLabel(shaped.data.degree as DegreeOfSuccess)+(rider?' · pulled up to '+Number(rider.data.feet)+' ft toward '+actor.name:'')+'.',degree:shaped.data.degree as DegreeOfSuccess,check:'save'});
+ return shown;
+}
+function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor:Combatant,actors:Combatant[],ports:SpellReceiptPorts):boolean{
  const {pushLog,spawnFloat,spawnVfx,spawnSaveOverlay,spawnDefenseOverlay,spawnImmunityOverlay,focusActionAndReturn,showResultBanner}=ports;
       if(receipt.request.actionId.startsWith('spell:compiled-effect:')){
         const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';

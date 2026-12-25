@@ -17,7 +17,7 @@ import {executeBoardShove} from './executeBoardShove';
 import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {demoralizeRequest,feintRequest,ordinaryDemoralizeAvailable,ordinaryFeintAvailable,ordinaryPrepareAidAvailable,prepareAidRequest} from '../lib/rules/integration/ordinaryTacticalActions';
 import {planSocialCheck} from '../lib/rules/integration/nativeSocialChecks';
-import {athleticsTargetSizeAllowed,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
+import {athleticsTargetSizeAllowed,strengthReaches,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
 import {skillActionContributions} from '../lib/rules/combat/skillActionContributions';
 import {explicitEffectTraitImmunities} from '../lib/rules/integration/creatureImmunity';
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
@@ -362,7 +362,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind==='reposition' || kind === 'grapple' || kind === 'disarm';
     if(isAttackManeuver&&activeCombatant.finisherUsed)return;
     if(isAttackManeuver){
-      if(!athleticsTargetSizeAllowed(activeCombatant,target,kind)){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Target is too large for this maneuver.'});return;}
+      if(!athleticsTargetSizeAllowed(activeCombatant,target,kind)){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:strengthReaches(activeCombatant,target)?'Target is too large for this maneuver.':'Strength checks do not reach between corporeal and incorporeal creatures.'});return;}
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
     }
     const holdingTarget=ownGrip.length>0;

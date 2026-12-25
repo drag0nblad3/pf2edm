@@ -84,7 +84,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
     const requestedOption:CastOption|null='kind' in spellOrOption&&'spell' in spellOrOption?spellOrOption:null;
     const selection=requestedOption?{actorId:activeCombatant.id,optionKey:requestedOption.key,rank:slotRank??requestedOption.defaultRank??requestedOption.spell.rank,...(programChoice!==undefined?{programChoice}:{})}:null;
     const plan=selection?planCastResources(activeCombatant,selection):null;
-    if(plan&&!plan.ok)return;
+    if(plan&&!plan.ok){if(plan.reason==='relinquished-control')pushLog({actorName:activeCombatant.name,side:'pc',action:'Relinquish Control',detail:'Your apparition only casts its own spells.'});return;}
     const option=plan?.ok?plan.option:null;
     const rank=selection?.rank;
     let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
@@ -210,7 +210,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       return;
     }
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
-    if (!canPay(activeCombatant,cost)) return;
+    if (!canPay(activeCombatant,cost,'cast-a-spell')) return;
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
 
     if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;

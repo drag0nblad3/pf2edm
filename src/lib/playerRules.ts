@@ -1,3 +1,4 @@
+import {crackShotReady} from './rules/combat/loadedShot';
 import {shurikenCountsAsUnarmed} from './earlyClassFeatures';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {forensicMedicine} from './rules/exploration/medicineFeats';
@@ -283,7 +284,7 @@ export function rageAppliesToWeapon(actor:ClassFeatActor,weapon:WeaponAttack):bo
 /** feats:OiY0L3WvjwlQQ4iG (Strong Arm). A numeric thrown trait establishes the
  * unmodified increment; a differing explicit imported range stays authoritative. */
 function baseStrikeRangeIncrement(actor:ClassFeatActor,weapon:WeaponAttack):number|undefined{
- const base=weapon.rangeIncrementFt;
+ const base=weapon.rangeIncrementFt!==undefined&&crackShotReady(actor,weapon)?weapon.rangeIncrementFt+10:weapon.rangeIncrementFt;
  if(!isThrownStrike(weapon)||!acquiredClassFeat(actor,'rogue','strong arm',2))return base;
  const trait=weapon.traits.map(t=>t.trim().match(/^thrown(?:-|\s+)(\d+)(?:\s*(?:ft\.?|feet))?$/i)).find(Boolean);
  const explicit=trait?Number(trait[1]):undefined;

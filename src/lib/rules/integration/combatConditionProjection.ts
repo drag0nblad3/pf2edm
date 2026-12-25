@@ -1,3 +1,4 @@
+import {relinquishedActionIssue} from '../../animistPractices';
 import {battleFormRestriction} from './battleFormState';
 import {nimbleCrawlRank} from '../exploration/lowLevelSkillFeats';
 import {compiledSoundSuppressed} from '../effects/compiledEffects';
@@ -51,6 +52,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
  * Conditions with an observer-specific scope must not become global. */
 export function compiledActionRestrictions(actor:ActingOwner,action:ConditionAction,nowSeconds?:number):ConditionRestriction[]{
  const form=battleFormRestriction(actor,action);if(form)return [{condition:'battle-form',reason:form}];
+ const relinquished=action.reaction||action.id.trim().toLowerCase()==='reaction'?relinquishedActionIssue(actor,'reaction',action.traits):undefined;if(relinquished)return [{condition:'relinquished-control',reason:relinquished}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&hasLiveTimedProperty(actor,'reactions-prohibited',{nowSeconds}))return [{condition:'timed-reaction-prohibition',reason:'Cannot use reactions during this effect'}];
  if(compiledSoundSuppressed(actor,{nowSeconds})&&action.traits.some(t=>['auditory','sonic'].includes(t.trim().toLowerCase())))return [{condition:'silence',reason:'Silence prohibits auditory actions and sonic attacks'}];
  return [];
