@@ -313,7 +313,7 @@ export interface ConditionInstance {
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** Source-directed voluntary movement; the granting effect owns expiry and action permissions. */
-  compelledApproach?: { avoidWater: boolean; retryPending?:true };
+  compelledApproach?: { avoidWater: boolean; retryPending?:true; /** Ends for a creature its source attacks, without another save, and leaves other actions free. */endsWhenAttacked?:true };
   /** An effect due on the recipient's next turn, lasting only its first paid action. */
   firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
   /** Reviewed effects whose duration continues after encounter exit. */
@@ -368,6 +368,9 @@ export interface ConditionInstance {
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
   endsOutsideSourceHandReach?: boolean;
+  /** Ends farther than this from its source; `lingersRounds` later when set. */
+  endsBeyondFt?: number;
+  lingersRounds?: number;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
   /** Source-owned internal hold (e.g. Swallow Whole); not a jaw or hand grip. */
