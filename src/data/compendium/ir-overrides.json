@@ -3440,6 +3440,21 @@
     "If you Cast this Spell outdoors, you can create two nonoverlapping clouds instead of one.",
     "As normal, if a Large or larger creature is in both clouds, it still only takes the initial damage once and the continuing damage once per turn."
    ]
+  },
+  "spells:TSyFZNAbqfkRrcq0": {
+   "flavor": [
+    "You unleash a dangerous consonance of reverberating sound, focusing on a single target or spreading out to damage many foes."
+   ]
+  },
+  "spells:R569jdqpNry8m0TJ": {
+   "flavor": [
+    "You guide the target in examining their innermost feelings, their behaviors, and the motivations behind their actions, granting them clarity and insight."
+   ],
+   "unplayed": [
+    "If the target would become Confused during the spell's duration, they reduce the duration of the confused condition by 1 round, to a minimum of 1 round.",
+    "If the target would become Frightened or Stupefied, they reduce the value of the frightened or stupefied condition by 1, to a minimum of 1.",
+    "Once any of these conditions occur, the spell ends."
+   ]
   }
  }
 }

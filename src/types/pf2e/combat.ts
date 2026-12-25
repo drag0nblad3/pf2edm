@@ -274,7 +274,7 @@ export interface ConditionInstance {
   /** Its caster's Hit Points pass to the holder at the start of the caster's turns. */
   painLink?: true;
   /** The spell attack its holder repeats by Sustaining this effect. */
-  repeatCast?: {sourceId:string;rank:number;casterIndex:number;choice:string;tradition:import('./spells').SpellEntry['tradition']};
+  repeatCast?: {sourceId:string;rank:number;casterIndex:number;choice?:string;remainingRepeats?:number;tradition:import('./spells').SpellEntry['tradition']};
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */

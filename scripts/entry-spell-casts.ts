@@ -15,10 +15,10 @@ function laid(base:Fields,over:Fields):Fields{
 }
 const glyph=/^<p>\s*<span class="action-glyph">([123])<\/span>\s*/,twoRounds=/^<p>\s*<strong>Two Rounds<\/strong>/,rising=/^<p>\s*<strong>Heightened \(\+(\d+)\)<\/strong>\s*/;
 /** Sentences that only announce the paragraphs below them. */
-const announces=/ ?(?:The number of actions you spend when Casting (?:this|the) Spell determines [^.]+|The spell['’]s effect is based on how many actions you spend when Casting (?:this|the) Spell)\./g;
+const announces=/ ?(?:The number of actions you spend (?:when )?Casting (?:this|the) Spell determines [^.]+|The spell['’]s effect is based on how many actions you spend (?:when )?Casting (?:this|the) Spell)\./g;
 /** How much a Heightened line adds for one count: "by 1d6, or by 2d6 if you use 2 or 3 actions". */
 export function raiseFor(line:string,actions:number):string|undefined{
- const said=line.replace(/<[^>]+>/g,'').trim(),steps=[...said.matchAll(/\bby (\d+d\d+|\d+)(?: for each damage type)?(?: (?:(?:with|for) (?:the )?([^,.]*?)[- ]actions? versions?|if you use ([^,.]*?) actions?|for all versions))?(?=[,.]| and )/g)];
+ const said=line.replace(/<[^>]+>/g,'').trim(),steps=[...said.matchAll(/(?:\bby |\bor (?!by ))(\d+d\d+|\d+)(?: for each damage type)?(?: (?:(?:with|for) (?:the )?([^,.]*?)[- ]actions? versions?|if you use ([^,.]*?) actions?|for (?:all|the other) versions))?(?=[,.]| and |$)/g)];
  // Every number has to be one of these, and nothing else may be raised.
  if(!steps.length||!/^(?:The|The (?:initial|amount of)) damage increases? by /.test(said)||[...said.matchAll(/\d+(?:d\d+)?/g)].length!==steps.reduce((n,s)=>n+[...s[0].matchAll(/\d+(?:d\d+)?/g)].length,0))return;
  const counts=(s:RegExpMatchArray)=>(s[2]??s[3])?.match(/\d/g)?.map(Number),own=steps.filter(s=>counts(s)?.includes(actions)),rest=steps.filter(s=>!counts(s));
@@ -42,6 +42,8 @@ export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unpl
   // "All creatures" beside an area names nobody the area does not.
   const everyone=/^(?:all|each) (living )?(creature|foe)s?(?: in the area)?$/i.exec(String(plain.target?.value??''));
   if(area&&everyone)plain.target={...plain.target,value:''};
+  const single=!area&&(!plain.target?.value||plain.target.value==='varies')&&/to a single (enemy|creature)\b/i.exec(own.get(actions)??'');
+  if(single)plain.target={...plain.target,value:'1 '+single[1].toLowerCase()};
   // The range is that of the counts with a target; an area around the caster has none.
   if(area&&!system.area&&shaped!=='burst')plain.range={...plain.range,value:''};
   let lost='',grows=Number(plain.heightening?.area??0);
@@ -84,6 +86,7 @@ export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unpl
    if(mine){
     const template=(_:string,shape:string,feet:string)=>{sized(feet,shape);return ' the area';};
     s=s.replace(/ (?:an? )?@Template\[(?:type:)?(\w+)\|distance:(\d+)\](?:\{[^}]*\})?/g,template)
+     .replace(/ to a single (?:enemy|creature)\b/i,' to the target')
      .replace(/^<p>The spell is the area\.\s*/,'<p>').replace(/^<p>The line is (\d+) feet long\.\s*/,(_,feet)=>{sized(feet,'line');return '<p>';})
      .replace(/^<p>This spell is an? (\d+)-foot (\w+), dealing /,(_,feet,shape)=>{sized(feet,shape);return '<p>The spell deals ';})
      .replace(/^<p>This spell deals ([^,.]+), and its area is an? (\d+)-foot (\w+)\./,(_,dealt,feet,shape)=>{sized(feet,shape);return '<p>The spell deals '+dealt+'.';})

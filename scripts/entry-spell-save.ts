@@ -52,8 +52,8 @@ const clean=(tale:string)=>story(tale.replace(/\b(?:each|all) (?:nearby )?(?:cre
 function clause(sentence:string):{damage?:string;save?:string;who?:string}|undefined{
  const D='@Damage\\[((?:[^[\\]]|\\[[^\\]]*\\])*)\\](?: damage)?',S='(basic )?(Fortitude|Reflex|Will) (?:save|saving throw)',
   tail='(?:[,;]? ?\\(?(?:(?:with|and must attempt|and attempts?|and can attempt|depending on|based on|modified by) )?(?:an? |its |their |the results? of (?:its|their|an?) )?'+S+'\\)?)?',
-  who='(?:(?:to )?((?:[Ee]ach|[Aa]ll|[Aa]ny)?(?: ?living)? ?(?:creatures?|enem(?:y|ies)|foes?)) (?:(?:in|within|caught in) the (?:area|cone|line|burst|emanation)(?: and on solid ground)?|within an? \\d+-foot (?:burst|cone|line|emanation)|along the line(?: and on solid ground)?)|(?:to )?(?:the|your) (?:target|creature)|it|them)?';
- const whose=(said?:string)=>said?{who:'each '+(/living/i.test(said)?'living ':'')+(/enem|foe/i.test(said)?'enemy':'creature')+(ground.test(sentence)?' on the ground':'')}:{},ground=/ and on solid ground\b/;
+  who='(?:(?:to )?((?:[Ee]ach|[Aa]ll|[Aa]ny|[Tt]errestrial)?(?: ?living)? ?(?:creatures?|enem(?:y|ies)|foes?)) (?:(?:in|within|caught in) the (?:affected )?(?:area|cone|line|burst|emanation)(?: and on solid ground)?|within an? \\d+-foot (?:burst|cone|line|emanation)|along the line(?: and on solid ground)?)|(?:to )?(?:the|your) (?:target|creature)|it|them)?';
+ const whose=(said?:string)=>said?{who:'each '+(/living/i.test(said)?'living ':'')+(/enem|foe/i.test(said)?'enemy':'creature')+(ground.test(sentence)?' on the ground':'')}:{},ground=/ and on solid ground\b|\bTerrestrial creatures\b/;
  const kind=(basic?:string,name?:string)=>name?{save:name.toLowerCase()+(basic?' basic':'')}:{};
  const said=sentence.trim().replace(/; they must each (attempt an? [^.]+)\.$/,' and must $1.').replace(/, with the following (?:results|effects)\.$/,'.');
  // "You ..., dealing 6d6 fire damage to creatures in the area (basic Reflex save)."
@@ -62,8 +62,8 @@ function clause(sentence:string):{damage?:string;save?:string;who?:string}|undef
  if(m&&(subject||/^deal/i.test(m[2])&&clean(m[1])||/^deal/i.test(m[2])&&/^(?:you|it|this(?: spell)?|the spell)$/i.test(m[1])))return {damage:m[3],...whose(m[4]??subject?.[1]),...kind(m[5],m[6])};
  // "... penetrates the minds of all enemies in the area."
  if(/\b(?:each|all) (?:enem|foe)/i.test(said)&&said!==said.replace(/\b(?:each|all) (?:enem(?:y|ies)|foes?) in the area\b/i,'')&&clean(said))return whose('enemy');
- m=new RegExp('^'+who+' (?:must (?:each )?(?:attempt|make)|attempts?) an? '+S+'\\.$','i').exec(said);
- if(m)return {...whose(m[1]),...kind(m[2],m[3])};
+ m=new RegExp('^'+who+' (?:must (?:each )?(?:attempt|make)|attempts?) an? '+S+'( to [^.]+)?\\.$','i').exec(said);
+ if(m&&(!m[4]||story(m[4])))return {...whose(m[1]),...kind(m[2],m[3])};
  m=new RegExp('^(?:The )?(?:effects?|results?|outcome) (?:is|are|depends?) (?:determined by|based on|on) (?:the target[\'’]s|its|their|the result of (?:the target[\'’]s|its|their)|a|each creature[\'’]s) '+S+'\\.$','i').exec(said);
  if(m)return kind(m[1],m[2]);
  // "You sap the target's strength, depending on its Fortitude save."
@@ -182,6 +182,8 @@ function repeated(line:string,said:ReadonlyMap<string,string>):string{
  const m=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), (?:but|except) (?:that )?(?:the (?:target|creature)|it) takes double damage\.$/i.exec(line),also=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), (?:but|except|and) ((?:the (?:target|creature)|it) also (?:takes|has|gains) .+)$/i.exec(line),from=m&&said.get(m[2].toLowerCase());
  const worse=/^((?:Critical )?(?:Success|Failure)) As (failure), but (?:the (?:target|creature)|it) takes double damage and is ([^.]+(?:\.\w[^.]*)*)\.$/i.exec(line),base=worse&&said.get('failure');
  if(base&&/\btakes full damage and is [^,]+\.$/.test(base))return worse![1]+' '+base.replace('takes full damage','takes double damage').replace(/\.$/,' and '+worse![3]+'.');
+ const plusDmg=/^((?:Critical )?(?:Success|Failure)) As (success|failure), plus (?:the (?:target|creature)|it) takes @Damage\[((?:[^[\]]|\[[^\]]*\])*)\](?: damage)?\.$/i.exec(line),fromPlus=plusDmg&&said.get(plusDmg[2].toLowerCase());
+ if(fromPlus&&!/\bdamage\b/.test(fromPlus)){const body=fromPlus.replace(/^(?:The (?:target|creature)|It) /,'');return plusDmg![1]+' The creature takes full damage and '+body;}
  return from&&/\btakes full damage\b/.test(from)?m![1]+' '+from.replace(/\btakes full damage\b/,'takes double damage'):also&&said.get(also[2].toLowerCase())?also[1]+' '+said.get(also[2].toLowerCase())!.replace(/\.$/,'')+', and '+also[3]:line;
 }
 
@@ -255,7 +257,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   const now=parts.map(([id,p])=>{const formula=raised(p.formula.replace(/\s/g,''),height?.damage?.[id],times);if(!formula)lost=true;return {...p,formula:formula??'',was:p.formula.replace(/\s/g,'')};});
   if(lost)return {refused:'damage heightening'};
   const spoken:{damage?:string;save?:string;who?:string}={};
-  let unclear=false,lostPenalty=false;
+  let unclear=false,lostPenalty=false,degreeOnlyDamage=false;
   const penalties:Record<string,readonly SavePenalty[]>={},saidAt=new Map<string,string>(),escapes:Record<string,readonly string[]>={};
   const said=told.flatMap(line=>{
    // "On a critical failure, the target also gains weakness 1 to bludgeoning."
@@ -284,13 +286,15 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
    if(!s)return [];
    if(degree.test(s)){
     const label=degree.exec(s)![0].trim(),full=repeated(s,saidAt);
+    const degreeDmg=!spoken.damage&&/\bAs (?:success|failure), plus (?:the (?:target|creature)|it) takes @Damage\[((?:[^[\]]|\[[^\]]*\])*)\]/i.exec(s)?.[1];
+    if(degreeDmg){spoken.damage=degreeDmg;degreeOnlyDamage=true;}
     saidAt.set(label.toLowerCase(),full.slice(label.length+1));
     const held=/\bis (?:@UUID\[[^\]]*\.Immobilized\]|immobilized)(?:\{[^}]*\})? for \d+ (?:round|minute)s?( or until it (?:Escapes|@UUID\[[^\]]*\.Escape\](?:\{[^}]*\})?|\[\[\/act escape\]\](?:\{[^}]*\})?))/.exec(full);
     if(held){escapes[DEGREE_KEYS[label]]=['Immobilized'];s=full.replace(held[1],'');}
     const taken=takePenalties(held?s:full,lasts?Number(/\d+/.exec(lasts)![0])*(lasts.endsWith('minute')?10:1):undefined);
     if(!taken)lostPenalty=true;
     else if(taken.penalties.length){penalties[DEGREE_KEYS[label]]=taken.penalties;s=taken.line;}
-    else if(/^As failure/i.test(s.slice(label.length+1))&&/ takes double damage and is /.test(full))s=full;
+    else if(degreeDmg||/^As failure/i.test(s.slice(label.length+1))&&/ takes double damage and is /.test(full))s=full;
    }
    if(degree.test(s))return [s.replace(/ for (?:the spell['’]s duration|the duration(?: of the spell)?)\b/g,lasts?' for '+lasts:'$&').replace(/\bThe (?:affected )?enemy\b/g,'The creature').replace(/, and it (?=falls|is|becomes)/g,' and ')
      // "The target takes no damage, with a brief sensation of pain"; "babbles incoherently and is stunned 1".
@@ -305,6 +309,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
    });
    return kept.length?[kept.join(' ')]:[];
   });
+  if(degreeOnlyDamage)for(let i=0;i<text.length;i++)if(degree.test(text[i])&&!/takes |is unaffected\./.test(text[i]))text[i]=text[i].replace(/^((?:Critical )?(?:Success|Failure) The (?:target|creature)) (is|becomes|falls) /,'$1 takes no damage and $2 ');
   if(unclear)return {refused:'unread damage or save'};
   if(lostPenalty)return {refused:'unread penalty'};
   if(weaker)for(const [d,list] of Object.entries(penalties))penalties[d]=list.map(p=>p.kind==='weakness'&&typeof p.value==='number'?{...p,value:p.value+weaker.by*Math.floor((rank-base)/weaker.every)}:p);

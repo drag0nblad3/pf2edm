@@ -194,3 +194,260 @@ export function calmingAreaRows(sources,excluded,fingerprint,checkProgram){
    target:'area',targetText:'',profiles,area:{type:'burst',value:sys.area.value},areaConditionOnly:true,manualFollowups:['Emotion effects on a calmed creature are not suppressed.']}];
  });
 }
+
+/** Basic-save burst spells whose Foundry overlays choose one damage type
+ * (Sacred Beasts, Flourishing Flora). */
+export function damageChoiceAreaRows(sources,excluded,conditions,fingerprint,checkProgram){
+ const dice=/^(\d+)d(\d+)$/;
+ const cap=t=>t[0].toUpperCase()+t.slice(1);
+ const conditionIds=new Map([...conditions.values()].map(c=>[c.name,c.id]));
+ const flora=/^<p>[^.@]+\. All creatures in the target area take (\d+)d(\d+) damage\.[^<]+<\/p>\s*<ul>\s*<li><strong>Cacti<\/strong> Piercing damage, and @Damage\[\(@item\.level\)\[bleed\]\] damage on a critical failure\.<\/li>\s*<li><strong>Flowers<\/strong> Poison damage, and @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Dazzled\] for (\d+) rounds on a critical failure\.<\/li>\s*<li><strong>Fruits<\/strong> Bludgeoning damage, and @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Clumsy\]\{Clumsy (\d+)\} for (\d+) rounds on a critical failure\.<\/li>\s*<li><strong>Roots<\/strong> Bludgeoning damage, and the affected creatures fall @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Prone\] on a critical failure\.<\/li>\s*<\/ul>\s*<hr \/>\s*<p><strong>Heightened \(\+(\d+)\)<\/strong> The damage increases by (\d+)d(\d+), and the persistent bleed damage from cacti increases by 1\.<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster)return [];
+  const fl=flora.exec(html);
+  if(fl){
+   const range=/^(\d+) feet$/.exec(sys.range?.value??''),dazzledId=conditionIds.get('Dazzled'),clumsyId=conditionIds.get('Clumsy'),proneId=conditionIds.get('Prone');
+   if(sys.area?.type!=='burst'||!range||sys.target?.value||sys.defense?.save?.basic!==true||sys.defense.save.statistic!=='reflex'||Object.keys(sys.damage??{}).length||!/^[123]$/.test(String(sys.time?.value))||sys.duration?.value||fl[2]!==fl[8]||!dazzledId||!clumsyId||!proneId)throw Error('Unread flourishing flora spell '+s.id);
+   const baseRank=sys.level.value,profiles={};
+   const variants=[
+    {key:'cacti',sourceLabel:'Cacti (Piercing + Bleed)',type:'piercing',crit:rank=>[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:'piercing',multiplier:2,valueBinding:'prior-shared-roll',persistent:[{formula:String(rank),type:'bleed'}]}}]},
+    {key:'flowers',sourceLabel:'Flowers (Poison + Dazzled)',type:'poison',crit:()=>[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:'poison',multiplier:2,valueBinding:'prior-shared-roll'}},{primitive:'condition.apply',input:{recipient:'recipient',conditionId:dazzledId,name:'Dazzled',value:null,duration:{value:Number(fl[3]),unit:'round'}}}]},
+    {key:'fruits',sourceLabel:'Fruits (Bludgeoning + Clumsy)',type:'bludgeoning',crit:()=>[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:'bludgeoning',multiplier:2,valueBinding:'prior-shared-roll'}},{primitive:'condition.apply',input:{recipient:'recipient',conditionId:clumsyId,name:'Clumsy',value:Number(fl[4]),duration:{value:Number(fl[5]),unit:'round'}}}]},
+    {key:'roots',sourceLabel:'Roots (Bludgeoning + Prone)',type:'bludgeoning',crit:()=>[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:'bludgeoning',multiplier:2,valueBinding:'prior-shared-roll'}},{primitive:'condition.apply',input:{recipient:'recipient',conditionId:proneId,name:'Prone',value:null,duration:null}}]},
+   ];
+   for(let rank=baseRank;rank<=10;rank++){
+    const formula=(Number(fl[1])+Math.floor((rank-baseRank)/Number(fl[6]))*Number(fl[7]))+'d'+fl[2];
+    profiles[String(rank)]={alternatives:Object.fromEntries(variants.map(v=>{
+     const hit=multiplier=>[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:v.type,multiplier,valueBinding:'prior-shared-roll'}}];
+     const program=[{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula,rollPolicy:'shared-action'}},
+      {primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'reflex',actor:'recipient',basic:true}},
+      {primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:v.crit(rank),failure:hit(1),success:hit(0.5),criticalSuccess:[]}}}];
+     checkProgram(program,s.id,rank);return [v.key,program];
+    }))};
+   }
+   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+    target:'area',targetText:'',area:{type:'burst',value:sys.area.value},castChoice:{alternatives:variants.map(({key,sourceLabel})=>({key,sourceLabel}))},profiles}];
+  }
+  if(!sys.overlays)return [];
+  const overs=Object.values(sys.overlays);
+  if(overs.length<2||!overs.every(o=>o.overlayType==='override'&&o.system?.damage&&!o.system?.time&&!o.system?.area))return [];
+  const range=/^(\d+) feet$/.exec(sys.range?.value??'');
+  if(sys.area?.type!=='burst'||!range||sys.target?.value||sys.defense?.save?.basic!==true||Object.keys(sys.damage??{}).length||!/^[123]$/.test(String(sys.time?.value))||sys.duration?.value)return [];
+  const options=overs.map(o=>{
+   const [[id,p]=[],...more]=Object.entries(o.system.damage??{});
+   const h=o.system.heightening;
+   if(!p||more.length||p.category||p.applyMod||p.materials?.length||!dice.test(p.formula)||h?.type!=='interval'||!Number.isSafeInteger(h.interval)||!dice.test(h.damage?.[id]??''))return null;
+   const [,bn,bd]=dice.exec(p.formula),[,inN,inD]=dice.exec(h.damage[id]);
+   if(bd!==inD)return null;
+   return {type:p.type,baseN:Number(bn),die:Number(bd),incN:Number(inN),interval:h.interval};
+  });
+  if(options.some(o=>!o)||new Set(options.map(o=>o.type)).size!==options.length)return [];
+  const [first]=options;
+  if(!options.every(o=>o.baseN===first.baseN&&o.die===first.die&&o.incN===first.incN&&o.interval===first.interval))return [];
+  const baseFormula=first.baseN+'d'+first.die,incFormula=first.incN+'d'+first.die;
+  if(!html.includes('dealing '+baseFormula+' damage')||!html.includes('The damage increases by '+incFormula)||!options.every(o=>html.includes(o.type)))return [];
+  const sorted=[...options].sort((a,b)=>a.type.localeCompare(b.type)),baseRank=sys.level.value,profiles={};
+  for(let rank=baseRank;rank<=10;rank++){
+   const formula=(first.baseN+Math.floor((rank-baseRank)/first.interval)*first.incN)+'d'+first.die;
+   profiles[String(rank)]={alternatives:Object.fromEntries(sorted.map(({type})=>{
+    const hit=multiplier=>[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type,multiplier,valueBinding:'prior-shared-roll'}}];
+    const program=[{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula,rollPolicy:'shared-action'}},
+     {primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:sys.defense.save.statistic,actor:'recipient',basic:true}},
+     {primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:hit(2),failure:hit(1),success:hit(0.5),criticalSuccess:[]}}}];
+    checkProgram(program,s.id,rank);return [type,program];
+   }))};
+  }
+  const followups=sys.requirements?['Requirements: '+sys.requirements]:[];
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'area',targetText:'',area:{type:'burst',value:sys.area.value},castChoice:{alternatives:sorted.map(({type})=>({key:type,sourceLabel:cap(type)}))},profiles,...(followups.length?{manualFollowups:followups}:{})}];
+ });
+}
+
+/** Multi-target ally spells that grant Quickened for a bounded set of actions
+ * (Loose Time's Arrow). */
+export function quickenedAllyRows(sources,excluded,conditions,fingerprint,checkProgram){
+ const conditionIds=new Map([...conditions.values()].map(c=>[c.name,c.id]));
+ const said=/^<p>[^.@]+\. All affected targets are @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Quickened\]\. They can use the extra action only to Step or Stride\.<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster||!said.test(html))return [];
+  const range=/^(\d+) feet$/.exec(sys.range?.value??''),max=/^up to (\d+) creatures$/.exec(sys.target?.value??''),quickenedId=conditionIds.get('Quickened');
+  if(!range||!max||!quickenedId||sys.defense||sys.area||!/^[123]$/.test(String(sys.time?.value))||sys.duration?.value!=='until the end of your next turn'||sys.duration.sustained||sys.heightening)throw Error('Unread quickened ally spell '+s.id);
+  const baseRank=sys.level.value,profiles={};
+  for(let rank=baseRank;rank<=10;rank++){
+   const program=[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:quickenedId,name:'Quickened',value:1,extraActions:['step','stride'],duration:{boundary:'end',owner:'origin',turn:'next'}}}];
+   checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+  }
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'ally',targetText:sys.target.value,directCondition:true,targetRanks:Object.fromEntries(Array.from({length:11-baseRank},(_,i)=>[String(baseRank+i),Number(max[1])])),profiles}];
+ });
+}
+
+/** Ranged spell attacks that can be repeated within their duration:
+ * Camel Spit (non-sustained, up to 2 repeats) and Spectral Blade (sustained). */
+export function repeatableAttackRows(sources,excluded,conditions,fingerprint,checkProgram){
+ const conditionIds=new Map([...conditions.values()].map(c=>[c.name,c.id]));
+ const camel=/^<p>[^.@]+\. You can spit at a foe once you finish Casting the Spell and can repeat the attack once on each of your subsequent turns by taking a single action, which has the acid, attack, and concentrate traits\. After your third spit attack, the spell ends\. When you attack with camel spit, make a ranged spell attack roll against a creature within (\d+) feet, dealing (\d+)d(\d+) acid damage and causing the target to be @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Dazzled\] for 1 round if you hit\. On a critical hit, you deal double damage and the target takes @Damage\[@item\.level\[persistent,acid\]\] damage\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+(\d+)\)<\/strong> The damage increases by (\d+)d(\d+), and the persistent damage on a critical hit is increased by 1\.<\/p>$/;
+ const blade=/^<p>[^.@]+\. You throw the blade when you Cast this Spell and the first time you Sustain this spell on subsequent turns, making a ranged spell attack against the AC of a creature within (\d+) feet\. On a hit, you deal (\d+)d(\d+) spirit damage \(or double damage on a critical hit\)\. These attacks ignore any circumstance bonuses the target has to AC\.<\/p><hr \/><p><strong>Heightened \(\+(\d+)\)<\/strong> The damage increases by (\d+)d(\d+)\.<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster||!sys.traits?.value?.includes('attack'))return [];
+  const c=html.includes('After your third spit attack')?camel.exec(html):null;
+  const b=html.includes('conjure a spectral throwing blade')?blade.exec(html):null;
+  if(!c&&!b)return [];
+  const [[id,part]=[],...others]=Object.entries(sys.damage??{}),baseRank=sys.level.value,profiles={};
+  if(c){
+   const dazzledId=conditionIds.get('Dazzled');
+   if(!dazzledId||others.length||part.formula!==c[2]+'d'+c[3]||part.type!=='acid'||sys.heightening?.damage?.[id]!==c[5]+'d'+c[6]||c[3]!==c[6]||sys.heightening.interval!==Number(c[4])||sys.duration?.value!=='1 minute'||sys.duration.sustained)throw Error('Unread repeatable attack spell '+s.id);
+   for(let rank=baseRank;rank<=10;rank++){
+    const formula=(Number(c[2])+Math.floor((rank-baseRank)/Number(c[4]))*Number(c[5]))+'d'+c[3];
+    const dazzled={primitive:'condition.apply',input:{recipient:'recipient',conditionId:dazzledId,name:'Dazzled',value:null,duration:{value:1,unit:'round'}}};
+    const program=[{primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged'}},
+     {primitive:'composition.branch',input:{on:'attack-degree',branches:{
+      criticalFailure:[],failure:[],
+      success:[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type:'acid'}],multiplier:1,rounding:'whole-roll'}},dazzled],
+      criticalSuccess:[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type:'acid'}],multiplier:2,rounding:'whole-roll',persistent:[{formula:String(rank),type:'acid'}]}},dazzled]
+     }}}];
+    checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+   }
+   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:Number(c[1]),rangeText:'',cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+    target:'enemy',targetText:'',attack:true,sustainRepeat:{rounds:10,maxRepeats:2,sustained:false},profiles}];
+  }
+  if(others.length||part.formula!==b[2]+'d'+b[3]||part.type!=='spirit'||sys.heightening?.damage?.[id]!==b[5]+'d'+b[6]||b[3]!==b[6]||sys.heightening.interval!==Number(b[4])||sys.duration?.value!=='1 minute')throw Error('Unread spectral blade spell '+s.id);
+  for(let rank=baseRank;rank<=10;rank++){
+   const formula=(Number(b[2])+Math.floor((rank-baseRank)/Number(b[4]))*Number(b[5]))+'d'+b[3];
+   const program=[{primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged'}},
+    {primitive:'composition.branch',input:{on:'attack-degree',branches:{
+     criticalFailure:[],failure:[],
+     success:[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type:'spirit'}],multiplier:1,rounding:'whole-roll'}}],
+     criticalSuccess:[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type:'spirit'}],multiplier:2,rounding:'whole-roll'}}]
+    }}}];
+   checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+  }
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:Number(b[1]),rangeText:'',cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'enemy',targetText:'',attack:true,sustainRepeat:{rounds:10},manualFollowups:['These attacks do not yet ignore circumstance bonuses to AC.'],profiles}];
+ });
+}
+
+/** Sustained save spells whose degrees apply conditions, weaknesses, or
+ * reaction prohibitions (Leaden Steps, Roaring Applause). */
+export function sustainedSaveEffectRows(sources,excluded,conditions,fingerprint,checkProgram){
+ const conditionIds=new Map([...conditions.values()].map(c=>[c.name,c.id]));
+ const leaden=/^<p>[^.@]+\. The target attempts a Fortitude saving throw\.<\/p><hr \/><p><strong>Critical Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Success<\/strong> The target is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Encumbered\] and has weakness (\d+) to electricity until the end of your next turn\. The spell can't be sustained\.<\/p>\s*<p><strong>Failure<\/strong> The target is encumbered and has weakness (\d+) to electricity\.<\/p>\s*<p><strong>Critical Failure<\/strong> The target is encumbered and has weakness (\d+) to electricity\.<\/p>\s*<p>@UUID\[[^\]]+\]<\/p><hr \/><p><strong>Heightened \(\+(\d+)\)<\/strong> The weakness increases by (\d+)\.<\/p>$/;
+ const applause=/^<p>[^.@]+\. The target of this spell must be able to see, hear, or otherwise understand you\. The target must attempt a Will save\.<\/p><hr \/><p><strong>Critical Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Success<\/strong> The target becomes mildly distracted and applauds while it isn't fully occupied\. It can't use reactions\.<\/p>\s*<p><strong>Failure<\/strong> The target applauds you so vigorously that it can't use reactions and is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Slowed\]\{Slowed 1\}\. The applause is so involved that it has the manipulate trait\. This triggers reactions based on the manipulate trait at the start of the target's turn\.<\/p>\s*<p><strong>Critical Failure<\/strong> As failure, plus the target is so distracted by its vigorous applauding of you that it's @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Fascinated\] with you\.<\/p><hr \/><p><strong>Heightened \((\d+)th\)<\/strong> You can target up to (\d+) creatures\.<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster||!sys.duration?.sustained)return [];
+  const l=leaden.exec(html),a=applause.exec(html);
+  if(!l&&!a)return [];
+  const range=/^(\d+) feet$/.exec(sys.range?.value??''),baseRank=sys.level.value,profiles={};
+  if(l){
+   const encId=conditionIds.get('Encumbered');
+   if(!range||!encId||sys.defense?.save?.statistic!=='fortitude'||sys.defense.save.basic||sys.duration.value!=='1 minute'||sys.target?.value!=='1 creature')throw Error('Unread leaden steps spell '+s.id);
+   const succEnd={boundary:'end',owner:'origin',turn:'next'},sustEnd={kind:'maximum',value:10,unit:'round'};
+   const enc=duration=>({primitive:'condition.apply',input:{recipient:'recipient',conditionId:encId,name:'Encumbered',value:null,duration}});
+   const weak=(value,duration)=>({primitive:'effect.damage-defense',input:{recipient:'recipient',defenses:[{defense:'weakness',damageType:'electricity',value}],duration}});
+   for(let rank=baseRank;rank<=10;rank++){
+    const add=Math.floor((rank-baseRank)/Number(l[4]))*Number(l[5]);
+    const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:false}},
+     {primitive:'composition.branch',input:{on:'save-degree',branches:{
+      criticalSuccess:[],
+      success:[enc(succEnd),weak(Number(l[1])+add,succEnd)],
+      failure:[enc(sustEnd),weak(Number(l[2])+add,sustEnd)],
+      criticalFailure:[enc(sustEnd),weak(Number(l[3])+add,sustEnd)]
+     }}}];
+    checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+   }
+   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+    target:'enemy',targetText:sys.target.value,profiles}];
+  }
+  const slowId=conditionIds.get('Slowed'),fascId=conditionIds.get('Fascinated');
+  if(!range||!slowId||!fascId||sys.defense?.save?.statistic!=='will'||sys.defense.save.basic||sys.duration.value!=='10 minutes'||sys.target?.value!=='1 creature')throw Error('Unread roaring applause spell '+s.id);
+  const sustEnd={kind:'maximum',value:100,unit:'round'};
+  const noReact={primitive:'effect.timed-property',input:{recipient:'recipient',property:'reactions-prohibited',duration:sustEnd}};
+  const slowed={primitive:'condition.apply',input:{recipient:'recipient',conditionId:slowId,name:'Slowed',value:1,duration:sustEnd}};
+  const fasc={primitive:'condition.apply',input:{recipient:'recipient',conditionId:fascId,name:'Fascinated',value:null,duration:sustEnd}};
+  for(let rank=baseRank;rank<=10;rank++){
+   const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'will',actor:'recipient',basic:false}},
+    {primitive:'composition.branch',input:{on:'save-degree',branches:{
+     criticalSuccess:[],success:[noReact],failure:[noReact,slowed],criticalFailure:[noReact,slowed,fasc]
+    }}}];
+   checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+  }
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'enemy',targetText:sys.target.value,targetHeightening:{rank:Number(a[1]),max:Number(a[2])},manualFollowups:['The manipulate trigger at the start of the target\'s turn on Failure/Critical Failure is not automated.'],profiles}];
+ });
+}
+
+/** Forced-movement single-target save with caster-chosen direction (Tidal Surge). */
+export function tidalSurgeRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.@]+\. You move the target up to (\d+) feet in any direction along the ground or 20 feet through a body of water\. An unwilling target can attempt a Fortitude save, and it avoids being moved if it succeeds\.<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster||!said.test(html))return [];
+  const m=said.exec(html),range=/^(\d+) feet$/.exec(sys.range?.value??'');
+  if(!range||sys.defense?.save?.statistic!=='fortitude'||sys.defense.save.basic||sys.target?.value!=='1 creature'||!/^[123]$/.test(String(sys.time?.value)))throw Error('Unread tidal surge spell '+s.id);
+  const feet=Number(m[1]),baseRank=sys.level.value,profiles={};
+  const push=[{primitive:'movement.forced',input:{recipient:'recipient',direction:'chosen',feet}}];
+  for(let rank=baseRank;rank<=10;rank++){
+   const program=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:false}},
+    {primitive:'composition.branch',input:{on:'save-degree',when:{degree:'failure'},then:push}},
+    {primitive:'composition.branch',input:{on:'save-degree',when:{degree:'criticalFailure'},then:push}}];
+   checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+  }
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'enemy',targetText:sys.target.value,directionChoice:'forced-movement',manualFollowups:['Moving 20 feet through a body of water is not automated.'],profiles}];
+ });
+}
+
+/** Save spells whose Foundry overlays offer a conditional stronger variant
+ * (Cry of Destruction, Crisis of Faith). */
+export function conditionalSaveChoiceRows(sources,excluded,conditions,fingerprint,checkProgram){
+ const conditionIds=new Map([...conditions.values()].map(c=>[c.name,c.id]));
+ const cry=/^<p>[^.@]+\. Each creature and unattended object in the area takes (\d+)d(\d+) sonic damage\. If you already dealt damage to an enemy this turn with a Strike or spell, increase the damage dice from this spell to d(\d+)s\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+(\d+)\)<\/strong> The damage increases by (\d+)d(\d+)\.<\/p>$/;
+ const crisis=/^<p>You assault the target's faith, riddling the creature with doubt and mental turmoil that deal (\d+)d(\d+) mental damage, or (\d+)d(\d+) mental damage if it can cast divine spells\. The effects are determined by its Will save\.<\/p>\s*<p>[^.@]+\.<\/p>\s*<hr \/>\s*<p><strong>Critical Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Success<\/strong> The target takes half damage\.<\/p>\s*<p><strong>Failure<\/strong> The target takes full damage; if the target can cast divine spells, it's @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Stupefied\]\{Stupefied 1\} for 1 round\.<\/p>\s*<p><strong>Critical Failure<\/strong> The target takes double damage, is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Stupefied\]\{Stupefied 1\} for 1 round, and can't cast divine spells for 1 round\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+(\d+)\)<\/strong> The damage increases by (\d+)d(\d+) \(or by (\d+)d(\d+) if the target is a divine spellcaster\)\.<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster)return [];
+  const k=cry.exec(html),f=crisis.exec(html);
+  if(!k&&!f)return [];
+  const baseRank=sys.level.value,profiles={};
+  if(k){
+   if(sys.area?.type!=='cone'||sys.defense?.save?.statistic!=='fortitude'||!sys.defense.save.basic||sys.damage?.['0']?.formula!==k[1]+'d'+k[2]||sys.heightening?.damage?.['0']!==k[5]+'d'+k[6]||k[2]!==k[6])throw Error('Unread cry of destruction spell '+s.id);
+   for(let rank=baseRank;rank<=10;rank++){
+    const dice=Number(k[1])+Math.floor((rank-baseRank)/Number(k[4]))*Number(k[5]);
+    const prog=die=>{
+     const hit=multiplier=>[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:'sonic',multiplier,valueBinding:'prior-shared-roll'}}];
+     const p=[{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula:dice+'d'+die,rollPolicy:'shared-action'}},
+      {primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:true}},
+      {primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:hit(2),failure:hit(1),success:hit(0.5),criticalSuccess:[]}}}];
+     checkProgram(p,s.id,rank);return p;
+    };
+    profiles[String(rank)]={alternatives:{standard:prog(k[2]),empowered:prog(k[3])}};
+   }
+   return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:sys.area.value,cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+    target:'area',targetText:'',area:{type:'cone',value:sys.area.value},castChoice:{alternatives:[{key:'standard',sourceLabel:'Standard (d8)'},{key:'empowered',sourceLabel:'Dealt Damage This Turn (d12)'}]},manualFollowups:['Damage to unattended objects is not automated.'],profiles}];
+  }
+  const range=/^(\d+) feet$/.exec(sys.range?.value??''),stupId=conditionIds.get('Stupefied');
+  if(!range||!stupId||sys.defense?.save?.statistic!=='will'||sys.defense.save.basic||sys.target?.value!=='1 creature'||sys.damage?.['0']?.formula!==f[1]+'d'+f[2]||sys.heightening?.damage?.['0']!==f[6]+'d'+f[7])throw Error('Unread crisis of faith spell '+s.id);
+  const stup={primitive:'condition.apply',input:{recipient:'recipient',conditionId:stupId,name:'Stupefied',value:1,duration:{value:1,unit:'round'}}};
+  for(let rank=baseRank;rank<=10;rank++){
+   const steps=Math.floor((rank-baseRank)/Number(f[5]));
+   const build=(baseN,die,incN,divine)=>{
+    const formula=(Number(baseN)+steps*Number(incN))+'d'+die;
+    const dmg=multiplier=>({primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type:'mental'}],multiplier,rounding:'whole-roll'}});
+    const p=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'will',actor:'recipient',basic:false}},
+     {primitive:'composition.branch',input:{on:'save-degree',branches:{
+      criticalSuccess:[],success:[dmg(0.5)],
+      failure:divine?[dmg(1),stup]:[dmg(1)],
+      criticalFailure:[dmg(2),stup]
+     }}}];
+    checkProgram(p,s.id,rank);return p;
+   };
+   profiles[String(rank)]={alternatives:{standard:build(f[1],f[2],f[6],false),divine:build(f[3],f[4],f[8],true)}};
+  }
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'enemy',targetText:sys.target.value,castChoice:{alternatives:[{key:'standard',sourceLabel:'Standard (d6)'},{key:'divine',sourceLabel:'Target Casts Divine Spells (d8)'}]},manualFollowups:['Critical Failure prohibition on casting divine spells for 1 round is not automated.'],profiles}];
+ });
+}

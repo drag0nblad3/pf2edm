@@ -75,7 +75,7 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
    const said=prose.split(/(?<=\.) /).filter(s=>i===0&&/^On a (?:critical )?failure/.test(s)||i===1&&/^On a failure/.test(s)||i<2&&/\bfails? (?:its|their) saves?\b/.test(s)).map(s=>{const worse=/ \((?:or )?(.+?) on a critical failure\)/.exec(s);return !worse?s:i?s.replace(worse[0],''):s.replace(/(pushed )\d+ feet/,'$1'+worse[1]).replace(worse[0],'').replace(/\b(\w+) \d\b/,(all,name)=>worse[1].startsWith(name)?worse[1]:all);}).join(' ');
    return {half:basic,conditions:conditionsIn(said),persistent:left(basic),pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise)};
   }
-  const raw=section(label)??'',own=words(raw),like=/^As (success|failure)\b/i.exec(own)?.[1],said=((like?words(section(like[0].toUpperCase()+like.slice(1))??'')+' ':'')+own).replace(/@Damage\S+/g,''),half=/half (?:the initial )?damage/.test(said)?1:/double (?:initial )?damage/.test(said)?4:/full damage/.test(said)?2:0;
+  const raw=section(label)??'',own=words(raw),like=/^As (success|failure)\b/i.exec(own)?.[1],said=((like?words(section(like[0].toUpperCase()+like.slice(1))??'')+' ':'')+own).replace(/@Damage\S+/g,''),half=/half (?:the initial )?damage/.test(said)?1:/double (?:initial )?damage/.test(said)?4:/full damage/.test(said)||damage.length===1&&new RegExp('takes '+damage[0][0]+' '+damage[0][1]+' damage').test(own)?2:0;
   return {half,conditions:conditionsIn(said),persistent:[...(/no persistent/.test(said)?[]:left(half)),...inline(raw).map(p=>scale(p.formula,p.fixed?grows?.[2]:undefined,grows?Math.floor((rank-base)/Number(grows[1])):0)+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise,level)};
  });
  let targets=1;
@@ -100,7 +100,8 @@ export function countedDocs(doc:SourceDoc):SourceDoc[]{
   const text=String(system.description.value).split(/(?<=<\/p>)/).filter(p=>!/<strong>Two Rounds|If you use \d actions to cast/.test(p)&&(!/action-glyph/.test(p)||p.includes('action-glyph">'+n+'<'))).join('')
    // The number is checked once, against the data, and everything else is what the count does.
    +(/If you use \d actions to cast/.test(system.description.value)?system.description.value.split(/(?<=<\/p>)/)[0].replace(/If you use \d actions to cast.*?\. /g,'')+system.description.value.replace(/^.*?<\/p>/,''):'');
-  return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:area&&area.type!=='burst'?'':system.range.value},target:{value:own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
+  const single=!area&&(!own.target?.value||own.target.value==='varies')&&/to a single (enemy|creature)\b/i.exec(text);
+  return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:area&&area.type!=='burst'?'':system.range.value},target:{value:single?'1 '+single[1].toLowerCase():own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
  });
 }
 const show=(v:unknown)=>JSON.stringify(v),health=5000;
@@ -115,7 +116,7 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
 function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials:number,counted:boolean):ReactionResult{
  const {system}=doc,base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),cantrip=traits.includes('cantrip'),listed=system.traits.traditions as string[]|undefined,tradition=(listed?.[0]??'occult') as 'occult';
  const cost=Number(system.time.value),area=system.area as {type:string;value:number}|null,reach=system.range.value==='touch'?5:parseInt(system.range.value,10)||0,burst=area?.type==='burst',save=system.defense.save.statistic as 'fortitude'|'reflex'|'will';
- const text=words(system.description.value),living=/\bliving\b/.test(system.target.value),chases=/with a land Speed greater than yours/.test(system.target.value),foes=/\b(?:all |each )?enem(?:y|ies) in the area/i.test(text),grounded=/on solid ground/.test(text),wider=Number(system.heightening?.area??0),dc=30;
+ const text=words(system.description.value),living=/\bliving\b/.test(system.target.value),chases=/with a land Speed greater than yours/.test(system.target.value),foes=/\b(?:all |each )?enem(?:y|ies) in the area/i.test(text),grounded=/on solid ground|Terrestrial creatures/.test(text),wider=Number(system.heightening?.area??0),dc=30;
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:120,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
  // A cantrip on no tradition's list comes from a psychic's conscious mind.
@@ -165,9 +166,17 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
     if(split&&id!=='ally')seen.add('immune to one type');
     const now=find(id),before=people.find(p=>p.id===id)!,drained=now.conditions.find(c=>c.name==='Drained')?.value??0;
     if(health-now.currentHp!==dealt+drained*before.level!)throw Error(labels[degree]+' cost '+id+' '+(health-now.currentHp)+' HP, published '+dealt+(drained?' and drained':''));
-    // Counted in starts of the caster's turn; nothing else is allowed to pass.
-    const lasts=(name:string)=>{let on:Combatant[]=[owner,now];for(let n=1;n<=12;n++){on=tickConditionDurations(tickConditionDurations(on,[owner.id],'end').combatants,[owner.id],'start').combatants;if(!on[1].conditions.some(c=>c.name===name))return n;}return '';};
-    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
+    // Counted in starts of the caster's turn, or on the recipient's own next turn.
+    const lasts=(c:Combatant['conditions'][number])=>{
+     if(c.expiresOnId===now.id){
+      const atStart=tickConditionDurations([owner,now],[now.id],'start').combatants;
+      if(!atStart[1].conditions.some(x=>x.name===c.name))return 1;
+      const atEnd=tickConditionDurations(atStart,[now.id],'end').combatants;
+      return !atEnd[1].conditions.some(x=>x.name===c.name)?2:'';
+     }
+     let on:Combatant[]=[owner,now];for(let n=1;n<=12;n++){on=tickConditionDurations(tickConditionDurations(on,[owner.id],'end').combatants,[owner.id],'start').combatants;if(!on[1].conditions.some(x=>x.name===c.name))return n;}return '';
+    };
+    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:lasts(c))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
     if(sorted(got)!==sorted(table.conditions))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(table.conditions));
     const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType?.toLowerCase()+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
     if(show(burning)!==show(table.persistent))throw Error(labels[degree]+' left '+id+' persistent '+show(burning)+', published '+show(table.persistent));
