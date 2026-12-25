@@ -11,6 +11,7 @@ import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
 import {dailyPrepOptionsFor} from '../lib/restTracking';
+import {SupportDot} from './SupportMark';
 import {listFamiliarAbilities,listStaves,listTactics,lookupStaff} from '../lib/pf2eRulesCompendium';
 import {highestSlotRank,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
@@ -105,7 +106,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                       on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
                     }`}
                   >
-                    {a.n}
+                    <SupportDot kind="familiar" name={a.n}/> {a.n}
                     {a.m ? <span className="ml-1 text-[9px] opacity-70">M</span> : null}
                   </button>
                 );
@@ -149,7 +150,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     current?.name === s.n ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
                   }`}
                 >
-                  {s.n}
+                  <SupportDot kind="item" name={s.n}/> {s.n}
                 </button>
               ))}
               <input
@@ -172,7 +173,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     }}
                     className="px-2 py-1 min-h-[30px] rounded-full border border-white/15 text-[11px] text-[#B4BAC6] hover:bg-white/5"
                   >
-                    {s.n} <span className="opacity-60">L{s.l}</span>
+                    <SupportDot kind="item" name={s.n}/> {s.n} <span className="opacity-60">L{s.l}</span>
                   </button>
                 ))}
               </div>
@@ -313,7 +314,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                           on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
                         }`}
                       >
-                        {n}
+                        <SupportDot kind="tactic" name={n}/> {n}
                       </button>
                       {!nativeFolio && <button
                         type="button"
@@ -347,7 +348,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                       onClick={() => toggleFolio(t.n, maxFolio)}
                       className="px-2 py-1 min-h-[30px] rounded-full border border-white/15 text-[11px] text-[#B4BAC6] hover:bg-white/5"
                     >
-                      {t.n} <span className="opacity-60">{t.a === 'f' ? 'free' : `${t.a}◆`}</span>
+                      <SupportDot kind="tactic" name={t.n}/> {t.n} <span className="opacity-60">{t.a === 'f' ? 'free' : `${t.a}◆`}</span>
                     </button>
                   ))}
                 </div>

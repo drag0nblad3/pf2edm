@@ -1,4 +1,5 @@
 import React from 'react';
+import {supportMark} from '../lib/optionSupport';
 import type { AttributeKey, SkillKey } from '../types/pf2e';
 import {dedicationCantripChoices,type DedicationChoice,type DedicationChoices,type DedicationResult} from '../lib/archetypeDedications';
 import type { SpellTradition } from '../data/archetypes/dedications';
@@ -76,7 +77,7 @@ export const DedicationChoicesPanel: React.FC<{
                       onChange={(e) => update(name, { feat: e.target.value || undefined })}>
                       <option value="">Choose a skill feat</option>
                       {[...new Set([...(a.bonusSkillFeat ? [a.bonusSkillFeat] : []), ...skillFeatOptions])]
-                        .map((n) => <option key={n} value={n}>{n}</option>)}
+                        .map((n) => <option key={n} value={n}>{supportMark('feat',n)}{n}</option>)}
                     </select>
                   </label>
                 )}
@@ -102,7 +103,7 @@ export const DedicationChoicesPanel: React.FC<{
                           update(name, { cantrips: next });
                         }}>
                         {[current, ...pool.filter((n) => n !== current && !sc.cantrips.includes(n))].filter(Boolean)
-                          .map((n) => <option key={n} value={n}>{n}</option>)}
+                          .map((n) => <option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
                       </select>
                     </label>
                   );

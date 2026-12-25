@@ -1,4 +1,5 @@
 import {selectedChampionDeity,championDevotionSpell,championDomainOptions} from '../lib/rules/progression/championDeity';
+import {SupportLegend} from './SupportMark';
 import {pirateTrainingGrant,projectPirateTrainingChoice} from '../lib/pirateTraining';
 import {validTaggedConstructionChoices} from '../lib/taggedClassChoices';
 import {innovationConstructionIssue} from '../lib/rules/integration/inventorInnovation';
@@ -509,6 +510,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = (props) => {
           </button>
         ))}
       </div>
+      <SupportLegend/>
 
       {/* Main Responsive Split: Step Form (8 cols) + Live Stat Preview (4 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

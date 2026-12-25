@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {supportMark} from '../lib/optionSupport';
 import type {CharacterSheet} from '../types/pf2e';
 import {applyDniReplacement,characterDniSelections,dniReplacementOptions} from '../lib/dniRechoice';
 
@@ -20,7 +21,7 @@ export function RosterDniRechoicePanel({selected,onUpdateCharacter}:{selected:Ch
     <span className="min-w-40"><span className="font-semibold">{sel.name}</span> · {label}</span>
     {options.length?<>
      <select aria-label={`Replacement for ${sel.name}`} value={choice} onChange={e=>setPicks(p=>({...p,[sel.key]:e.target.value}))} className="px-2 py-1 rounded bg-[#11141B] border border-white/15">
-      {options.map(n=><option key={n}>{n}</option>)}
+      {options.map(n=><option key={n} value={n}>{supportMark(sel.kind==='feat'?'feat':'spell',n)}{n}</option>)}
      </select>
      <button type="button" className="px-2 py-1 rounded bg-[#D4A24C] text-[#11141B]" onClick={()=>apply(choice)}>Replace</button>
     </>:null}

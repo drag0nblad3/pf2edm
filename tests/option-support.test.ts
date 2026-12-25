@@ -1,0 +1,59 @@
+/** The marks beside options (docs: README "Option status"): evidence rules, known answers, and where the legend shows. */
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {liveCode} from '../scripts/option-support/live-code';
+import {SupportDot, SupportLegend} from '../src/components/SupportMark';
+import {installOptionSupport, optionSupport, supportMark, type SupportData, type SupportKind, type SupportStatus} from '../src/lib/optionSupport';
+
+// Only code that acts on an option counts.
+const live = liveCode([`
+// src/lib/someRule.ts
+var TABLE = {
+  used: { id: "feats:aaaaaaaaaaaaaaaa", name: "Used Row" },
+  unread: { id: "feats:bbbbbbbbbbbbbbbb", name: "Unread Row" }
+};
+run(TABLE.used, "heritages:cccccccccccccccc/rule:1", heritage.includes("pearl"));
+var styles = { braggart: { skill: "intimidation" } };
+// src/data/characterBuilder/heritagePassives.json
+var rows = [{ sourceId: "heritages:dddddddddddddddd" }];
+// src/data/compendium/feats.json
+var feats = [{ sourceId: "feats:eeeeeeeeeeeeeeee", name: "Listed Only" }];
+`]);
+assert.ok(live.has('feats:aaaaaaaaaaaaaaaa', 'Used Row'));
+assert.ok(!live.has('feats:bbbbbbbbbbbbbbbb', 'Unread Row'), 'a table row nothing reads is not evidence');
+assert.ok(live.has('heritages:cccccccccccccccc'), 'a rule binding names its source');
+assert.ok(live.has('heritages:dddddddddddddddd'), 'an effect table is evidence');
+assert.ok(!live.has('feats:eeeeeeeeeeeeeeee', 'Listed Only'), 'a catalog is not evidence');
+assert.ok(live.keyed('Braggart') && live.heritageWord('Pearl') && !live.keyed('Fencer'));
+
+// Nothing is marked until the data is installed.
+assert.equal(supportMark('feat', 'Toughness'), '');
+installOptionSupport(JSON.parse(execFileSync('node', ['scripts/option-support/generate.mjs'], {encoding: 'utf8', maxBuffer: 2 ** 24})) as SupportData);
+const expected: [SupportKind, string, SupportStatus][] = [
+  ['feat', 'Toughness', 'complete'],
+  ['feat', 'Fleet', 'complete'],
+  ['feat', 'Double Slice', 'partial'],
+  ['feat', 'Split Shot', 'none'], // its helper is reached only by tests
+  ['feat', 'Siege Ritualist', 'none'], // only adds a line to the sheet
+  ['spell', 'Heal', 'complete'],
+  ['spell', 'Water Breathing', 'none'],
+  ['item', 'Longsword', 'complete'],
+  ['item', 'Elven Curve Blade', 'complete'], // built into a Strike when bought, though the builder does not offer it
+  ['heritage', 'Anvil Dwarf', 'partial'], // plays from heritagePassives.json
+  ['heritage', 'Ancient Elf', 'none'],
+  ['subclass', 'Braggart', 'partial'],
+  ['subclass', 'The Distant Grasp', 'partial'],
+  ['feature', 'Staff Nexus', 'none'],
+];
+for (const [kind, name, status] of expected) assert.equal(optionSupport(kind, name), status, `${kind} ${name}`);
+assert.equal(optionSupport('feat', 'A Feat Someone Made Up'), undefined);
+
+const dot = renderToStaticMarkup(createElement(SupportDot, {kind: 'spell', name: 'Water Breathing'}));
+assert.match(dot, /role="img" aria-label="Not yet functional"/);
+assert.equal(renderToStaticMarkup(createElement(SupportLegend)).match(/<li/g)?.length, 3);
+// The user asked for one legend, in character creation only.
+const shown = execFileSync('git', ['grep', '-c', '--untracked', '<SupportLegend', '--', 'src'], {encoding: 'utf8'}).trim();
+assert.equal(shown, 'src/components/CharacterBuilder.tsx:1');
+console.log('option support checks passed');

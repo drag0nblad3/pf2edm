@@ -2,6 +2,7 @@ import {
   PfsFaction,
   SkillKey,
 } from '../types/pf2e';
+import {supportMark} from '../lib/optionSupport';
 import { ALL_SKILLS } from '../lib/pf2eRules';
 import {
   BUILDER_ANCESTRIES,
@@ -53,7 +54,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                   >
                     {BUILDER_ANCESTRIES.map((a) => (
                       <option key={a.name} value={a.name}>
-                        {a.name} ({a.hp} HP · {a.speedFt} ft{a.rarity&&a.rarity!=='common'?` · ${a.rarity}`:''})
+                        {supportMark('ancestry',a.name)}{a.name} ({a.hp} HP · {a.speedFt} ft{a.rarity&&a.rarity!=='common'?` · ${a.rarity}`:''})
                       </option>
                     ))}
                   </select>
@@ -67,7 +68,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                   >
                     {selectedAncestry.heritages.map((h) => (
                       <option key={h.name} value={h.name}>
-                        {h.name}{h.manualReview?' · Review rules':''}
+                        {supportMark('heritage',h.name)}{h.name}
                       </option>
                     ))}
                   </select>
@@ -85,7 +86,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                     </label>}
                     <label className="block text-xs text-[#B4BAC6]">Innate cantrip
                       <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" disabled={!heritageTradition} value={draft.heritageMagic?.cantrip??''} onChange={e=>setDraft(prev=>({...prev,heritageMagic:{tradition:heritageTradition,cantrip:e.target.value}}))}>
-                        <option value="">Choose cantrip</option>{heritageCantrips.map(s=><option key={s.n} value={s.n}>{s.n}</option>)}
+                        <option value="">Choose cantrip</option>{heritageCantrips.map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}
                       </select>
                     </label>
                   </div>}
@@ -113,7 +114,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                 >
                   {BUILDER_BACKGROUNDS.map((b) => (
                     <option key={b.name} value={b.name}>
-                      {b.name} — {b.trainedSkill.toUpperCase()} &amp; {b.bonusFeat}
+                      {supportMark('background',b.name)}{b.name} — {b.trainedSkill.toUpperCase()} &amp; {b.bonusFeat}
                     </option>
                   ))}
                 </select>

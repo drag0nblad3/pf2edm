@@ -3,6 +3,7 @@ import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import {initializeCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {DmModeProvider} from './lib/dmMode';
+import {installOptionSupport} from './lib/optionSupport';
 import './index.css';
 
 if (import.meta.env.PROD) {
@@ -15,7 +16,10 @@ if (import.meta.env.PROD) {
 
 const root=createRoot(document.getElementById('root')!);
 root.render(<p role="status">Opening campaign saves…</p>);
-void initializeCampaignStorage().then(()=>{
+// The marks beside options are a guide, so the game opens without them if they fail to load. The dev server works
+// them out on request, which takes a while the first time, so it does not wait.
+const optionMarks=import('virtual:option-support').then(m=>installOptionSupport(m.default)).catch(error=>console.warn('Option status is unavailable.',error));
+void Promise.all([initializeCampaignStorage(),import.meta.env.PROD?optionMarks:undefined]).then(()=>{
  root.render(<DmModeProvider><App /></DmModeProvider>);
 }).catch(error=>{
  root.render(<main role="alert"><h1>Unable to open campaign saves</h1><p>{String(error)}</p><p>Your existing data has not been replaced. Close other game tabs and retry.</p><button onClick={()=>location.reload()}>Retry</button></main>);

@@ -1,4 +1,5 @@
 import {useState,useMemo} from 'react';
+import {SupportDot} from './SupportMark';
 import {searchEquipment,equipmentPrice} from '../lib/equipmentCompendium';
 export function EquipmentCompendiumPanel(){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[type,setType]=useState(''),[max,setMax]=useState(''),[common,setCommon]=useState(false),[limit,setLimit]=useState(30),[expanded,setExpanded]=useState<string|null>(null);
@@ -16,7 +17,7 @@ export function EquipmentCompendiumPanel(){
  <label className="flex items-center gap-1"><input type="checkbox" checked={common} onChange={e=>{setCommon(e.target.checked);setLimit(30);}}/> Common only</label>
  </div><p>{results.length} results</p>
  {results.slice(0,limit).map(e=><div className="border border-white/10 rounded p-2" key={e.id}>
- <button type="button" className="w-full flex justify-between text-left gap-2 text-white py-1" onClick={()=>setExpanded(expanded===e.id?null:e.id)}><span>{e.n} · Lv {e.l}</span><span>{equipmentPrice(e)||'—'}</span></button>
+ <button type="button" className="w-full flex justify-between text-left gap-2 text-white py-1" onClick={()=>setExpanded(expanded===e.id?null:e.id)}><span><SupportDot kind="item" name={e.n}/> {e.n} · Lv {e.l}</span><span>{equipmentPrice(e)||'—'}</span></button>
  <div>{e.type} · {e.ra} · {e.t.join(', ')} · {e.src}</div>
  {expanded===e.id&&<div className="mt-2 space-y-2"><div>Bulk {e.bulk??'—'} · {e.usage??'—'}</div><div className="whitespace-pre-line">{e.d||'Consult source'}</div>{Object.entries(e.stats).map(([k,v])=><div key={k}>{k}: {typeof v==='object'?JSON.stringify(v):String(v)}</div>)}<div className="text-[#E5B85C]">Review item effects before use.</div><input readOnly className="w-full bg-[#11141B] p-2 rounded font-mono" value={e.id} onFocus={ev=>ev.target.select()}/></div>}
  </div>)}

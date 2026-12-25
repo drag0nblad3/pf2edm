@@ -1,4 +1,6 @@
 import {createdDevotionOptions} from '../lib/archetypeLevelFourExistingGrants';
+import {supportMark} from '../lib/optionSupport';
+import {SupportDot} from './SupportMark';
 import {pirateTrainingGrant,pirateTrainingChildOptions,projectPirateTrainingChoice} from '../lib/pirateTraining';
 import {AncestryNaturalChoiceFields} from './AncestryNaturalChoiceFields';
 import { Check, Plus, X } from 'lucide-react';
@@ -126,7 +128,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                             : 'bg-[#11141B] border-white/10 text-[#B4BAC6] hover:border-white/25'
                         }`}
                       >
-                        <span>{featName}{issue && <span className="block text-[10px] text-[#9CA3AF]">{issue}</span>}</span>
+                        <span><SupportDot kind="feat" name={featName}/> {featName}{issue && <span className="block text-[10px] text-[#9CA3AF]">{issue}</span>}</span>
                         {active && <Check className="w-3.5 h-3.5 text-[#E5B85C] shrink-0" />}
                       </button>
                     );
@@ -138,7 +140,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                   <select value={draft.druidExploredOrder??''} onChange={e=>setDraft(prev=>({...prev,druidExploredOrder:e.target.value||undefined}))}
                     className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
                     <option value="">Choose an order</option>
-                    {Object.entries(DRUID_ORDERS).filter(([name])=>name!==draft.subclassName).map(([name,o])=><option key={name} value={name}>{name} — {o.feat}</option>)}
+                    {Object.entries(DRUID_ORDERS).filter(([name])=>name!==draft.subclassName).map(([name,o])=><option key={name} value={name}>{supportMark('subclass',name)}{name} — {o.feat}</option>)}
                   </select>
                   {exploration?<span className="block mt-1">Grants {exploration.order.feat} and order membership, not the initial skill or order spell.</span>:<span className="block mt-1 text-[#E5B85C]">A valid other order and available level-2 class feat slot are required.</span>}
                 </label>}
@@ -151,7 +153,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                         onChange={e=>{const id=e.target.value;setDraft(prev=>({...prev,reviewedGeneralChoices:[...(prev.reviewedGeneralChoices??[]).filter(p=>p.slotLabel!==slot.label),...(id?[{slotLabel:slot.label,documentId:id}]:[])]}));}}
                         className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
                         <option value="">Ordinary general pick / empty</option>
-                        {REVIEWED_GENERAL_FEATS.filter(f=>f.level<=slot.level).map(f=><option key={f.documentId} value={f.documentId}>{f.name} — Player Core</option>)}
+                        {REVIEWED_GENERAL_FEATS.filter(f=>f.level<=slot.level).map(f=><option key={f.documentId} value={f.documentId}>{supportMark('feat',f.name)}{f.name} — Player Core</option>)}
                       </select>
                     </label>
                   ))}
@@ -159,7 +161,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                 </div>
                 {generalTrainingActive&&<label className="block text-xs text-[#B4BAC6]">General Training — bonus 1st-level general feat (prerequisite-free choices)
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.generalTrainingChoice??''} onChange={e=>setDraft(prev=>({...prev,generalTrainingChoice:e.target.value}))}>
-                    <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{f.n}</option>)}
+                    <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{supportMark('feat',f.n)}{f.n}</option>)}
                   </select>
                 </label>}
                 {ancestrySkills.chosen.map(grant=><label key={grant.sourceId} className="block text-xs text-[#B4BAC6] mb-2">{grant.feat} — trained skill
@@ -176,7 +178,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                 </label>}
                 {activeAncestryMagic.map(n=><label key={n} className="block text-xs text-[#B4BAC6]">{n} — innate cantrip
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.ancestryMagicChoices?.[n]??''} onChange={e=>setDraft(prev=>({...prev,ancestryMagicChoices:{...prev.ancestryMagicChoices,[n]:e.target.value}}))}>
-                    <option value="">Choose cantrip</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic).map(s=><option key={s.n} value={s.n}>{s.n}</option>)}
+                    <option value="">Choose cantrip</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic).map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}
                   </select>
                 </label>)}
                 {fixedHeritageFeats(draft.ancestryName,draft.heritageName).length>0&&<p className="text-xs text-[#B4BAC6]">Heritage grants: {fixedHeritageFeats(draft.ancestryName,draft.heritageName).join(', ')}.</p>}
@@ -226,7 +228,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                           title="Remove"
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-md border border-[#D4A24C] bg-[#D4A24C]/20 text-xs text-[#F3F4F6]"
                         >
-                          {f} <X className="w-3 h-3" />
+                          <SupportDot kind="feat" name={f}/> {f} <X className="w-3 h-3" />
                         </button>
                       ))}
                   </div>
@@ -278,7 +280,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                           >
                             <span className="text-[#F3F4F6]">
                               <span className="text-[#9CA3AF] tabular-nums mr-2">Lvl {(idx + 1) * 2}</span>
-                              {fn}
+                              <SupportDot kind="feat" name={fn}/> {fn}
                             </span>
                             <button
                               type="button"
@@ -339,7 +341,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                   <select className="w-full px-3 py-2 mt-1 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                     value={livePreview.feats.find(f=>f.name==='Devout Magic')?.extra ?? ''}
                     onChange={e=>{const option=e.target.value;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,'Devout Magic':{option}}}));}}>
-                    {createdDevotionOptions(livePreview).map(name=><option key={name} value={name}>{name}</option>)}
+                    {createdDevotionOptions(livePreview).map(name=><option key={name} value={name}>{supportMark('spell',name)}{name}</option>)}
                   </select>
                 </label>
               )}
@@ -355,7 +357,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                       // remove only that generated record when testing a replacement.
                       const owner={...livePreview,feats:livePreview.feats.filter(f=>f.slot!=='Granted by Pirate Combat Training')};
                       return !!projectPirateTrainingChoice(owner,choice);
-                    }).map(choice=><option key={choice} value={choice}>{choice}</option>)}
+                    }).map(choice=><option key={choice} value={choice}>{supportMark('feat',choice)}{choice}</option>)}
                   </select>
                 </label>
               )}

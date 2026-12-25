@@ -1,7 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import {execFile} from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import {promisify} from 'util';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
@@ -12,6 +14,17 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      // How much of each option plays, worked out from the app's own code. A child process, so the dev server stays free.
+      {
+        name: 'option-support',
+        resolveId: (id: string) => (id === 'virtual:option-support' ? '\0' + id : undefined),
+        async load(id: string) {
+          if (id !== '\0virtual:option-support') return;
+          const script = path.resolve(__dirname, 'scripts/option-support/generate.mjs');
+          const {stdout} = await promisify(execFile)(process.execPath, [script], {maxBuffer: 16 * 1024 * 1024});
+          return `export default JSON.parse(${JSON.stringify(stdout)})`;
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
