@@ -1,3 +1,4 @@
+import {channelersStanceHealingBonus} from './classFeatsL4NonCoreCasters';
 import {movementAllowanceFt} from '../combat/reachability';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {checkCreatureLine} from '../combat/visibility';
@@ -202,7 +203,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   // Heal's reviewed native program settles one instantaneous healing leaf per
   // recipient; repeated/recurring spells need cast-instance evidence first.
   const blessed=source.id==='spells:rfZpqmj0AIIdkVIs'&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
-  return sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank)+blessed;
+  const healer=state.find(a=>a.id===originId)!;
+  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank))+blessed;
  },(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality||profile.vitality.touch)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);

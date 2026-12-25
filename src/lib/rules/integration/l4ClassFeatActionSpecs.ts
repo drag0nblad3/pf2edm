@@ -76,6 +76,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:cZa6br5C3Iyzqqi9:dismiss', feat: 'feats:cZa6br5C3Iyzqqi9', name: 'Dismiss Hardwood Armor', target: 'self', traits: ['concentrate'] },
   // Other books: alchemist, animist, commander, exemplar, gunslinger, inventor, rogue
   { id: 'feats:vEpM7qYZmBiwBiNT', name: 'Fermenting Liquors', target: 'creature', ally: true, traits: ['alchemist', 'healing', 'manipulate'] },
+  { id: 'feats:Gw8tjM91F6i3fOnR', name: 'Relinquish Control', target: 'self', traits: ['animist', 'apparition'], cost: 0 },
   { id: 'feats:oLE64eHT9sB82lTP', name: "Channeler's Stance", target: 'self', traits: ['animist', 'stance'] },
   { id: 'feats:vgR68JyGFRCcTSew', name: 'Channeled Protection', target: 'self', traits: ['animist', 'apparition', 'aura'] },
   { id: 'feats:9L0iFYeSCMvrzme4', name: 'Banner Twirl', target: 'self', traits: ['brandish', 'commander', 'manipulate'] },

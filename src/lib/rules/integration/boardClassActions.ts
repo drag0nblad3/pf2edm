@@ -1,3 +1,4 @@
+import {relinquishedActionIssue} from '../../animistPractices';
 import type {InfusionPick} from './weaponInfusion';
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
@@ -527,7 +528,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       const choose=(mode:SpellshapeMode)=>{
         const name=spellshapeName(mode),kind=spellshapeKind(mode)!,cost=spellshapeCost(mode);
         const healing=mode==='restorative-strike';
-        if(!canPay(activeCombatant,healing?2:1+cost)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind)).length)return;
+        if(!canPay(activeCombatant,healing?2:1+cost,'cast-a-spell')||relinquishedActionIssue(activeCombatant,'spellshape',spellshapeAction(kind,activeCombatant).traits)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind,activeCombatant)).length)return;
         const curse=cost||healing?undefined:curseboundProblem(activeCombatant);
         if(curse){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:curse+'.'});return;}
         setSpellshapeActive(mode);

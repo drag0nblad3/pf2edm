@@ -1,5 +1,7 @@
 import { CREATURE_COMFORTS, answerConditionResponse } from './conditionResponses';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
+import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
+import { consumeTurnStartTrigger, turnStartTriggerOpen } from './turnStartTriggers';
 import { RAGE, enterRage, rageIssue, rageOptions } from './rage';
 import { HAFT_STRIKER_STANCE, hasStrikingHaft } from './haftStriker';
 import { BORN_TO_THE_TREES } from './treeAdaptation';
@@ -491,6 +493,14 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const healed = applyCombatHealing([...r.state], target.id, 2 * r.actor.level, { nowSeconds: r.g.nowSeconds });
       r.note({ detail: `${target.name} recovers ${healed.restored} Hit Points`, targetId: target.id });
       return patch(healed.state, r.actor.id, (c) => ({ ...c, daily: { ...c.daily, actionReadyAt: { ...c.daily?.actionReadyAt, [id]: Number.MAX_SAFE_INTEGER } } }));
+    },
+  },
+  [RELINQUISH_CONTROL]: {
+    run(r) {
+      need(ownsPracticeFeat(r.actor, 'relinquishControl'), 'Relinquish Control is not acquired');
+      need(turnStartTriggerOpen(r.actor, RELINQUISH_CONTROL, r.g.turnOwnerId), 'Relinquish Control is only possible as your turn begins');
+      r.note({ detail: 'Until the start of your next turn, your apparition guards your will and limits what you can do' });
+      return patch(r.state, r.actor.id, (c) => ({ ...consumeTurnStartTrigger(c, RELINQUISH_CONTROL), sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, RELINQUISH_CONTROL, { targetId: c.id, option: 'active', duration: turns(c.id, 'start', 1) }) }));
     },
   },
   [NONCORE_CASTER_FEAT_SPECS.channelersStance.id]: {

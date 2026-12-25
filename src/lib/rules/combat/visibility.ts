@@ -1,3 +1,4 @@
+import {ownsPracticeFeat} from '../../animistPractices';
 import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
@@ -163,6 +164,7 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
  if(ownedArchetypeGrant(observer,'tactileFeedback')&&
     (target.hasPublishedSpells||target.spellcasters?.some(c=>c.spells.length)||target.focusSpells?.length||
      target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
+ if(target.traits?.some(t=>['spirit','undead'].includes(t.toLowerCase()))&&ownsPracticeFeat(observer,'apparitionSense')&&!checkCreatureLine(observer,target,tiles,30).blocked)return 'apparition sight';
  const native=ancestryScentRange(observer,target);
  const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
  const baseline=Math.max(native??0,draconic??0,ownedRuleSenseRange(observer,'scent')??0)||undefined;

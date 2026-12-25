@@ -29,7 +29,7 @@ import type {Combatant} from '../src/types/pf2e';
  assert.equal(circleIssue(changed,authority.ids[0],{...clock,round:2},actor.id),undefined);
 }
 
-import {ownsShamanPractice,SPIRIT_FAMILIAR,shamanEnhancedFamiliar} from '../src/lib/animistShaman';
+import {ownsShamanPractice,SPIRIT_FAMILIAR,shamanEnhancedFamiliar} from '../src/lib/animistPractices';
 import {familiarAbilityCountFor} from '../src/lib/restTracking';
 import {familiarOwnerStatistics} from '../src/lib/characterCompanionStats';
 import {reconcileClassFamiliarGrant} from '../src/lib/pf2eCompanions';

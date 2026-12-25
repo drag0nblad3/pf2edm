@@ -71,9 +71,9 @@ export function spellshapeSource(kind:SpellshapeKind,choice?:unknown):RuleSource
  return {id:feat?.sourceId??'spellshape:'+kind,kind:'feat',name};
 }
 /** The shape action's own published traits (manipulate or concentrate). */
-export function spellshapeAction(kind:SpellshapeKind){
- const feat=lookupCompendiumFeat(names[kind]);
- return {id:spellshapeSource(kind).id,traits:(feat?.t??['spellshape']).filter(t=>['manipulate','concentrate','spellshape'].includes(t))};
+export function spellshapeAction(kind:SpellshapeKind,caster?:Combatant){
+ const same=SAME_SHAPE[kind],feat=lookupCompendiumFeat(same&&caster&&!ownsSpellshape(caster,names[kind])?same:names[kind]);
+ return {id:feat?.sourceId??spellshapeSource(kind).id,traits:(feat?.t??['spellshape']).filter(t=>['apparition','manipulate','concentrate','spellshape'].includes(t))};
 }
 const withoutManipulate=(traits:readonly string[])=>traits.filter(t=>t.trim().toLowerCase()!=='manipulate');
 const hasDamage=(spell:SpellEntry)=>!!(spell.damageFormula||spell.damageComponents?.length);
@@ -116,12 +116,12 @@ export function spellshapeIssue(state:readonly Combatant[],caster:Combatant,kind
  if(caster.masterCombatantId||caster.companionKind||caster.defeated||caster.currentHp<=0||g.turnOwnerId!==caster.id)return 'Spellshapes are used on the caster\'s own turn';
  if(!shapeSpell(spell,kind,cost))return names[kind]+' does not apply to this spell';
  if(kind==='energy-ablation'&&!ablationEnergy(choice,spell))return 'Choose an energy type for Energy Ablation';
- const action=spellshapeAction(kind);
+ const action=spellshapeAction(kind,caster);
  if(combatActionRestrictions(caster,action).length)return names[kind]+' is restricted by a condition';
  // The shape is its own action: its Manipulate trigger and flat check need their own windows.
  if(action.traits.includes('manipulate')&&manipulateThreats(state,caster,{encounter:g.encounter,tileMap:g.tileMap,strike:g}).length)return names[kind]+' would provoke a reaction that has no window yet';
  if(actionDisruption(projectCombatConditions(caster),action))return names[kind]+' would need a flat check that has no window yet';
- if(spellshapeCost(choice)&&!planCombatActionDebit(state,caster.id,1))return 'No action left for '+names[kind];
+ if(spellshapeCost(choice)&&!planCombatActionDebit(state,caster.id,1,0,action.id))return 'No action left for '+names[kind];
 }
 export const ENERGY_ABLATION_SOURCE='energy-ablation';
 export const ELEMENTAL_DEFENSE_SOURCE='elemental-defense';
@@ -130,7 +130,8 @@ export const ELEMENTAL_DEFENSE_SOURCE='elemental-defense';
 export function payForSpellshape(state:readonly Combatant[],actorId:string,choice?:unknown,spell?:SpellEntry,rank?:number):Combatant[]{
  if(isKnownShape(choice))return state.map(a=>a.id===actorId?raiseCursebound(a):a);
  if(!spellshapeCost(choice))return [...state];
- const debit=planCombatActionDebit(state,actorId,1);
+ const shaper=state.find(a=>a.id===actorId),shape=spellshapeKind(choice);
+ const debit=planCombatActionDebit(state,actorId,1,0,shaper&&shape?spellshapeAction(shape,shaper).id:'ordinary');
  if(!debit)throw Error('Invalid spellshape debit');
  const paid=applyCombatActionDebit(state,debit);
  const kind=spellshapeKind(choice);

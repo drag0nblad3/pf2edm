@@ -160,7 +160,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(shapeRequested){
    const caster=state.find(c=>c.id===request.actorId);
    if(!shape||!shaped||!primitive&&!(shape==='in-tune'&&allyArea)||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation||spell.sustainedRepeat)return 'Spellshape unavailable for this cast';
-   const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell)??(planCombatActionDebit(state,caster.id,selection.actionCost+shapeActions)?undefined:'Not enough actions for the spellshape and the spell');
+   const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell)??(planCombatActionDebit(state,caster.id,selection.actionCost+shapeActions,0,'cast-a-spell')?undefined:'Not enough actions for the spellshape and the spell');
    if(issue)return issue;
   }
   if(request.choices?.castigation!==undefined&&(request.choices.castigation!==true||!castigation||!primitive))return 'Divine Castigation unavailable';

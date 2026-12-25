@@ -56,6 +56,7 @@ const groups:Group[]=[
    animistPractice('NRQOorKeZ310FXuk','Seer',animistFeat('0CjMvMLW6kL1TO6e','Apparition Sense','passive',['animist','divine'])),
    animistPractice('Zz7FPvmAaOpebHbu','Liturgist',animistFeat('M8jbV0il124Ve5oV','Circle of Spirits',1,['animist','apparition','concentrate'])),
    animistPractice('haYJQRVJ8RaA74nt','Shaman',animistFeat('8VvRnIQI2x9bmlmQ','Spirit Familiar (Animist)','passive',['animist'])),
+   animistPractice('k6c2gesVQ8QuEWGm','Medium',animistFeat('Gw8tjM91F6i3fOnR','Relinquish Control','free',['animist','apparition'])),
  ]},
  {className:'Necromancer',level:1,parentId:'class-features:lM2qUPIKrxDGp5HQ',name:'Fatal Method',flags:['fatalMethod'],options:[
    ...passive('necromancer','Pathfinder Impossible Magic',[['u9U4ySRgjX77gwsq','Reaper']]),
