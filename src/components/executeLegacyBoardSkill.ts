@@ -164,7 +164,7 @@ export function executeLegacyBoardSkill(ports:Ports,
 
     // 3. Escape (1◆ Attack — Athletics / Acrobatics / Unarmed vs Grappler Athletics DC with MAP!)
     if (kind === 'escape') {
-      if (!hasCondition(activeCombatant, 'Grabbed') && !hasCondition(activeCombatant, 'Restrained') && !hasCondition(activeCombatant, 'Immobilized') && !hasCondition(activeCombatant, 'Escape-bound Speed Penalty')) {
+      if (!hasCondition(activeCombatant, 'Grabbed') && !hasCondition(activeCombatant, 'Restrained') && !hasCondition(activeCombatant, 'Immobilized') && !hasCondition(activeCombatant, 'Escape-bound Speed Penalty') && !hasCondition(activeCombatant, 'Attached Larva')) {
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',

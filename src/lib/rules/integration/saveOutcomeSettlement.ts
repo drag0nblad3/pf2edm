@@ -1,3 +1,4 @@
+import {clearedByArea} from './attachedYoung';
 import {mayRedirectDamage} from './protectorsSacrifice';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {bindControlSaveRetry} from './reviewedSaveRetry';
@@ -66,6 +67,8 @@ export interface SaveOutcomeSettlementContext {
  /** Authoritative published spell ID (e.g. Harm / Heal) for spell-specific resistances. */
  spellSourceId?:string;
  damageSource?:DamageSourceContext;
+ /** The damage fills an area. */
+ area?:boolean;
  /** The owning transaction may suspend immediately before actual damage. */
  protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean})=>{state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}};
  /** Authoritative geometry for damage-triggered creature reactions. */
@@ -117,7 +120,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const breathEventId=context.damagingSaveEventId??context.applicationId;
  const afterBreath=context.criticalDamagingSave===true&&incoming>0&&breathEventId&&context.tileMap?final.map(a=>a.id===context.targetId?applyAquaticAirLoss(a,context.tileMap,breathEventId+':save:'+a.id,'critical-damaging-save'):a):final;
  const afterRupture=context.spell&&!environmental&&!protection?.lifelinkOwnerId?settleContainmentDamageRupture(beforeDamage,afterBreath,context.originId,context.targetId,result,context.containmentGeometry):afterBreath;
- return {...result,state:afterRupture,damageRecipientId:protection?.lifelinkOwnerId??context.targetId};
+ return {...result,state:context.area&&incoming>0?clearedByArea(afterRupture,context.targetId,result.damage):afterRupture,damageRecipientId:protection?.lifelinkOwnerId??context.targetId};
 }
 
 /** Single spell outcome owner for player and creature casts. Source binding,
@@ -132,7 +135,7 @@ export function settleSpellSaveOutcome(state:readonly Combatant[],spell:SpellEnt
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?spendNextSave(c,casterId):c);
  const nonlethal=spell.traits?.some(t=>t.trim().toLowerCase()==='nonlethal')===true;
- const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,...(spell.publishedSpellSourceId?{spellSourceId:spell.publishedSpellSourceId}:{}),originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,fallbackDamageType:spell.damageType??'force',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,containmentGeometry:g,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
+ const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,...(spell.publishedSpellSourceId?{spellSourceId:spell.publishedSpellSourceId}:{}),originId:casterId,applicationId,targetId,area:!!spell.areaRadiusFt||String(spell.targetType).startsWith('aoe'),turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,fallbackDamageType:spell.damageType??'force',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,containmentGeometry:g,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  const after=result.state.map(c=>{
   if(c.id!==targetId)return c;
   const immune=applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds});

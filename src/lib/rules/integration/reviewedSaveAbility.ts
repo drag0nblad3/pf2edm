@@ -1,3 +1,5 @@
+import {canDrown} from './aquaticBreath';
+import {waterInLungs} from './waterInLungs';
 import {empowerAfterHolyCast} from './afterHolyCast';
 import {thrownEmanation} from '../effects/compiledItemActivities';
 import {spendItemUse} from '../resolution/itemUses';
@@ -124,6 +126,7 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
    return result.ok?result.plan.targets:undefined;
  }
  if(d.target.kind==='multi-hostile')return;
+ const drowns=(t:Combatant)=>isOwnedSaveAbility(d)||!d.drowns||canDrown(t)&&!waterInLungs(t);
  const living=(t:Combatant)=>!d.livingOnly||!t.traits?.some(k=>k==='undead'||k==='construct');
  if(d.held){
   if(Object.keys(r.choices??{}).length||r.targetIds.length!==(d.target.kind==='area'?0:1))return;
@@ -133,7 +136,7 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  if(d.target.kind==='single-hostile'){
    if(r.targetIds.length!==1||Object.keys(r.choices??{}).length&&!(isOwnedSaveAbility(d)&&Object.keys(r.choices??{}).length===1&&d.damage.length===1&&r.choices?.damageMode===d.damage[0].type))return;
    const target=state.find(a=>a.id===r.targetIds[0]);
-   if(!target||target.defeated||target.mergedFamiliar||(isOwnedSaveAbility(d)?target.side===actor.side:target.side==='enemy')||!validateSpellPoint(actor,target,d.target.rangeFt,g.encounter,g.tileMap).ok)return;
+   if(!target||target.defeated||target.mergedFamiliar||(isOwnedSaveAbility(d)?target.side===actor.side:target.side==='enemy')||!drowns(target)||!validateSpellPoint(actor,target,d.target.rangeFt,g.encounter,g.tileMap).ok)return;
    return [{id:target.id,coverBonus:0}];
  }
  if(r.targetIds.length)return;
@@ -154,7 +157,7 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
   return state.filter(t=>!t.defeated&&!t.mergedFamiliar&&t.zFt===z&&occupiedSquareKeys(t).some(k=>cells.has(k))).map(t=>({id:t.id,coverBonus:0}));
  }
  const reaches=(t:Combatant)=>(!d.excludeSourceRoot||ownedEnemyPlacement(t,g.encounter)?.compendiumId!==d.excludeSourceRoot)&&(!d.hostileOnly||t.side!==actor.side)&&(!d.excludeRecipientTrait||!t.traits?.includes(d.excludeRecipientTrait))&&
-  living(t)&&(!d.groundedOnly||!isAirborne(t))&&(!d.requiresVisualOrigin||visualOriginVisible(t,actor,state,g));
+  living(t)&&drowns(t)&&(!d.groundedOnly||!isAirborne(t))&&(!d.requiresVisualOrigin||visualOriginVisible(t,actor,state,g));
  if(d.sharesSpace){
   if(Object.keys(r.choices??{}).length)return;
   return state.filter(t=>t.id!==actor.id&&!t.defeated&&!t.mergedFamiliar&&(t.zFt??0)===(actor.zFt??0)&&footprintsOverlap(actor,t)&&reaches(t)).map(t=>({id:t.id,coverBonus:0}));

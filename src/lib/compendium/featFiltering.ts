@@ -103,6 +103,11 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     if (font === 'harm' || pc.sanctification === 'Unholy') owned.add('harmful font');
     else owned.add('healing font');
   }
+  if (pc.className?.trim().toLowerCase() === 'thaumaturge') {
+    owned.add('exploit vulnerability');
+    owned.add('mortal weakness');
+    owned.add('personal antithesis');
+  }
   const skills: Partial<Record<SkillKey, ProficiencyRank>> = {};
   for (const [k, v] of Object.entries(pc.skills ?? {})) skills[k as SkillKey] = v.profRank;
   const knownSpells = new Set<string>();

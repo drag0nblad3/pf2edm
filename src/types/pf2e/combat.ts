@@ -11,6 +11,10 @@ export type ConditionName =
   | 'Lodged Projectile'
   | 'Impaled'
   | 'Escape-bound Speed Penalty'
+  /** Water in the lungs of a creature that breathes air. */
+  | 'Drowning'
+  /** Something small feeding on its host: escape-bound. */
+  | 'Attached Larva'
   | 'Compelled Wait'
   | 'Compelled Approach'
   | 'Compelled Flight'
@@ -314,6 +318,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** Ends as the creature leaves the lasting area whose id is `applicationId`, or as that area ends. */
+  endsOutsideArea?: true;
   /** Cannot be reduced while the escape-bound condition of the same application holds. */
   lockedByHold?: true;
   /** Ends as soon as the creature regains a Hit Point. */
@@ -326,6 +332,8 @@ export interface ConditionInstance {
   speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
+  /** Level of the creature behind it, for an incapacitation effect that is saved against again. */
+  sourceLevel?: number;
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** Source-directed voluntary movement; the granting effect owns expiry and action permissions. */

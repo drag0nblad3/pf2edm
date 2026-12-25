@@ -10,6 +10,7 @@ import {routeNativeDamageRequest,chooseNativeEnemyActivity} from '../lib/rules/i
 import {isNativeDrinkConsumable,routeNativeHealingConsumable} from '../lib/rules/integration/nativeHealingConsumable';
 import {routeNativeAuthoredDamageItem} from '../lib/rules/integration/nativeAuthoredDamageItem';
 import {routeNativeBlast,type BlastActionChoice} from '../lib/rules/integration/nativeElementalBlast';
+import {routeAnimatedTreeStrike,type AnimatedTreeChoice} from '../lib/rules/integration/animatedTreeStrike';
 import type {ReactionDecision} from '../lib/rules/core/contracts';
 import type {StrikeGeometry} from '../lib/rules/integration/atomicStrike';
 import type {Combatant} from '../types/pf2e';
@@ -66,6 +67,12 @@ export function createNativeDamageRoutes({dispatchBoardTransaction,activeCombata
     publishNativeActivity(route.result);
     return true;
   };
+ const tryAnimatedTree=(choice:AnimatedTreeChoice)=>{
+    const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked())return false;
+    const route=routeAnimatedTreeStrike(combatantSnapshot,'board:tree:'+(++pilotSequence.current),activeCombatant.id,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported'){setPilotError(route.reason);return false;}
+    return publishNativeActivity(route.result);
+ };
  const tryNativeForceFling=(request:ActionRequest)=>{
     const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked()||request.actorId!==activeCombatant.id)return false;
     const route=routeForceFling(combatantSnapshot,request,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
@@ -150,7 +157,7 @@ export function createNativeDamageRoutes({dispatchBoardTransaction,activeCombata
     if(native?.route.kind!=='native')return false;
     return publishNativeActivity(native.route.result);
  };
- return {tryFireSpellgun,tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility};
+ return {tryAnimatedTree,tryFireSpellgun,tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility};
 }
 
 /** Reconstruct only known native binders from the original committed state
