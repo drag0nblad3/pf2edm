@@ -28,7 +28,7 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'];
 /** Conditions that nothing takes away on its own: without a duration they are permanent. */
 const endless=new Set(['Blinded','Deafened','Dazzled']);
 /** What a spell does to a creature that is no printed condition. */
-const nativeConditions={'No Reactions':'native:no-reactions'};
+const nativeConditions={'No Reactions':'native:no-reactions','No Divine Spells':'native:no-divine-spells'};
 /** How long a condition from a save lasts. One counted from the caster's turn is a number of rounds. */
 function lifetime({durationRounds,expiresOn,expiresAt,sustainRounds},permanent=false){
  if(sustainRounds)return {duration:{kind:'maximum',value:sustainRounds,unit:'round'}};
@@ -54,7 +54,7 @@ function riders({conditions,forcedMovement},conditionIds,penalties=[],escapes=[]
 function chosen(casts,choices){
  const [{profiles,traits:_t,...shape},...others]=casts;
  if(others.some(({profiles:_p,traits:_u,...o})=>JSON.stringify(o)!==JSON.stringify(shape)))throw Error('Choices of one spell differ in more than their results');
- return {...shape,castChoice:{alternatives:choices.map(({key,label})=>({key,sourceLabel:label}))},profiles:Object.fromEntries(Object.keys(profiles).map(rank=>[rank,{alternatives:Object.fromEntries(casts.map((c,i)=>[choices[i].key,c.profiles[rank]]))}]))};
+ return {...shape,castChoice:{alternatives:choices.map(({key,label})=>({key,sourceLabel:label})),...(choices[0].decidedBy?{decidedBy:choices[0].decidedBy}:{})},profiles:Object.fromEntries(Object.keys(profiles).map(rank=>[rank,{alternatives:Object.fromEntries(casts.map((c,i)=>[choices[i].key,c.profiles[rank]]))}]))};
 }
 /** An area that grows every few ranks by the same number of feet. */
 function grown(ranks){

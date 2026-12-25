@@ -40,7 +40,7 @@ export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  assert.match(run('Frozen Fog',says(/for 1 minute/,'for 2 rounds')),/published/);
  assert.match(run('Veil of Spirits',says(/equal to half your level/,'equal to your level')),/weakness spirit/);
  assert.match(run('Veil of Spirits',says(/but the weakness is equal to your level/,'and falls silent')),/weakness spirit/);
- assert.match(run('Veil of Spirits',says(/weakness to spirit damage equal to half your level until the beginning of its next turn/,'weakness to spirit damage equal to half your level until the start of your next turn')),/until its own turn/);
+ assert.match(run('Veil of Spirits',says(/weakness to spirit damage equal to half your level until the beginning of its next turn/,'weakness to spirit damage equal to half your level until the start of your next turn')),/its start"}, published {"Dazzled":"\/1"}/);
  assert.match(run('Veil of Spirits',says(/isn't immune to spirit/,"isn't immune to fire")),/had to save/);
  // An area its caster moves: how far, how often, whom it then asks, and what the second save does.
  for(const [name,from,to] of [

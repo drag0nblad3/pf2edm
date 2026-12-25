@@ -139,7 +139,7 @@ export function castResourceLabel(plan:ReturnType<typeof planCastExecution>|unde
  if(option.kind==='prepared'||option.kind==='spontaneous')return 'Rank '+spell.rank+' slot';
  if(option.kind==='staff')return (option.staffCost??0)+' staff charges';
  if(option.kind==='innate')return 'Innate casting';
- if(option.kind==='repeat')return 'Sustain';
+ if(option.kind==='repeat')return spell.sustainedRepeat?.ownTraits?'Repeat the attack':'Sustain';
  if(option.kind==='scroll')return '1 scroll';
  if(option.kind==='wand')return "Today's use of the wand";
  if(option.kind==='item'&&itemSpellDrawsCard(spell.itemActivation))return '1 card';

@@ -14,7 +14,7 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
-import {degreeOf,published,type PublishedRank} from './fuzz-spell-saves';
+import {degreeOf,published,type PublishedRank,spanForCaster,spanOf} from './fuzz-spell-saves';
 
 type Point={x:number;y:number};
 const words=(html:string)=>html.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
@@ -74,7 +74,7 @@ export function checkMovedAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
     for(const c of now){
      const inside=c.id==='flier'&&!later?reachesFlier(at,c,size):within(at,c,size),met=asks&&inside&&!(living&&c.id==='bones')&&!((later?movedGrounded:grounded)&&c.id==='flier');
      if(health-c.currentHp!==(met?dealt:0))throw Error(when+': '+labels[degree]+' cost '+c.id+' '+(health-c.currentHp)+' HP, published '+(met?dealt:0));
-     const has=Object.fromEntries(c.conditions.filter(x=>x.name!=='Flying').map(x=>[x.name,(x.value??'')+'/'+(x.durationRounds??'')])),want=met?{...outcome.conditions}:{};
+     const has=Object.fromEntries(c.conditions.filter(x=>x.name!=='Flying').map(x=>[x.name,(x.value??'')+'/'+(spanOf(c,x,meId)??'')])),want=met?Object.fromEntries(Object.entries(outcome.conditions).map(([n,v])=>[n,c.id===meId?spanForCaster(v):v])):{};
      // Stunned in their own turn, the caster loses the action there and then.
      if(c.id===meId&&want.Stunned)delete want.Stunned;
      if(met&&later&&calm&&'Fleeing' in want){delete want.Fleeing;seen.add('no longer flees');}

@@ -179,5 +179,5 @@ for(const [root,item] of [["pathfinder-monster-core:7Uf4Q9w3dCDEV30e","aJ5Jw0ozW
  const sword=a.weapons.find(w=>!w.isRanged)!.id,hit=(from:typeof start,id:string)=>{const r=dispatchCombatAction(from,strikeRequest(id,a.id,foe.id,sword),from.revision,g,half),lost=(s:typeof start)=>s.state.find(c=>c.id===foe.id)!.currentHp;assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));return {snapshot:r.snapshot,lost:lost(from)-lost(r.snapshot)};};
  const after=hit(initialCombatantSnapshot(spent.result.snapshot.state.map(c=>c.id===foe.id?{...c,x:foe.x}:c)),'after'),plain=hit(start,'plain'),critical=plain.snapshot.receipts.at(-1)!.events.some(e=>e.data.degree==='criticalSuccess')?2:1;
  assert.equal(after.lost-plain.lost,3*critical);
- assert.equal(after.snapshot.state.find(c=>c.id===a.id)!.turnSourceUses?.length,1);
+ assert.equal(after.snapshot.state.find(c=>c.id===a.id)!.turnSourceUses?.filter(id=>!id.startsWith('turn:')).length,1,'its rule was used once');
 }

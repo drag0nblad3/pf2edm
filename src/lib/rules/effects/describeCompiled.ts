@@ -213,7 +213,12 @@ const afflictionLines=(d:Data):Lines=>['A failed save starts '+d.name+' ('+list(
  d.save[0].toUpperCase()+d.save.slice(1)+' save each stage',d.bleedHoldsSickened&&'Sickened can’t go below 1 while that bleeding lasts',d.immuneSeconds&&'A critical success makes the creature immune to '+d.name+' for '+spanText(d.immuneSeconds),
  d.immune&&'Immune: '+list([...d.immune.traits.map((t:string)=>'creatures with the '+t+' trait'),...d.immune.creatures.map((c:string)=>c+'s')],'and')];
 
-const choiceLine=(d:Data):string|false=>!!d.choice&&'If you choose '+d.choice.label.toLowerCase()+' as you cast it';
+/** A case the game decides, in words; anything else is the caster's choice. */
+const decidedLine:Record<string,readonly [met:string,not:string]>={
+ 'dealt-damage':['If you already dealt damage to an enemy this turn with a Strike or spell','If you have not dealt damage to an enemy this turn with a Strike or spell'],
+ 'target-casts-divine':['If the target can cast divine spells','If the target cannot cast divine spells'],
+};
+const choiceLine=(d:Data):string|false=>!!d.choice&&(d.choice.decidedBy?decidedLine[d.choice.decidedBy][d.choice.key===d.choice.decidedBy?0:1]:'If you choose '+d.choice.label.toLowerCase()+' as you cast it');
 const escapeLines=(r:Data):string[]=>Object.keys(degrees).filter(k=>r.escapes?.[k]?.length).map(k=>upper(degrees[k])+': can Escape to end '+list(r.escapes[k]));
 
 /** Each effect type the compiler can emit, in the reader's words. */

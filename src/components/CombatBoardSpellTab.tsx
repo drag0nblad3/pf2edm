@@ -107,7 +107,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     : opt.kind === 'item'
                                     ? `Item · Activate ${opt.spell.itemActivation?.activationName ?? ''}`
                                     : opt.kind === 'repeat'
-                                    ? 'Sustain to repeat'
+                                    ? opt.spell.sustainedRepeat?.ownTraits ? 'Repeat the attack' : 'Sustain to repeat'
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'

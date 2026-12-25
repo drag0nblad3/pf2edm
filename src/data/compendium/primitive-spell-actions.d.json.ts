@@ -35,7 +35,7 @@ export interface Program {
   areaWorseSaveTraits?: { all?: Array<string>; any?: Array<string>; };
   baseRank: number;
   cantrip: boolean;
-  castChoice?: { alternatives: Array<{ key: string; sourceLabel: string; }>; flag?: string; prompt?: string; rankSource?: string; };
+  castChoice?: { alternatives: Array<{ key: string; sourceLabel: string; }>; /** The game knows which it is: the second when the fact holds. */ decidedBy?: 'dealt-damage' | 'target-casts-divine'; flag?: string; prompt?: string; rankSource?: string; };
   castTraits?: Array<string>;
   conditionalDice?: boolean;
   contiguousSquares?: number;
@@ -77,7 +77,7 @@ export interface Program {
   skillDiversion?: boolean;
   sourceFingerprint: string;
   /** Each Sustain repeats the attack, for up to this many rounds. */
-  sustainRepeat?: { rounds: number; holdsTarget?: boolean; };
+  sustainRepeat?: { rounds: number; holdsTarget?: boolean; /** Only the first Sustain of a turn repeats it. */ onceATurn?: boolean; /** Repeated without Sustain, by one action on each later turn, this many times and with these traits. */ casts?: { count: number; traits: Array<string>; }; };
   sourceId: string;
   spellEffectCounteract?: boolean;
   sustainedArea?: boolean;

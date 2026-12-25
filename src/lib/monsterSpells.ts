@@ -20,7 +20,7 @@ export function publishedEnemyCantrip(name:string,level:number,notes:readonly st
 import {compiledCriticalRecharges} from './rules/imports/compiledCreatureStrikes';
 import casting from '../data/compendium/creature-spells.json';
 import {reviewedAtomicDirectSaveSource} from './pf2eRulesCompendium';
-type CastingTradition='arcane'|'divine'|'occult'|'primal';
+export type CastingTradition='arcane'|'divine'|'occult'|'primal';
 export interface CreatureSpellFact {name:string;itemId:string;entryId:string;spellSourceId:string;rank:number;dc:number;attack:number;dailyUses:number|null;tradition:string|null}
 /** A spell as its creature casts it. Rank 0 is a cantrip or a focus spell, which
  * rises with the creature. A pool is slots or focus points several spells share. */

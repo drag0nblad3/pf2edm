@@ -42,6 +42,55 @@ export function volleyRows(sources,excluded,fingerprint,checkProgram){
  });
 }
 
+/** A thrown or spat attack its caster makes again on later turns: by the first
+ * Sustain of each (Spectral Blade), or by an action of its own (Camel Spit, Biting Words). */
+export function repeatedAttackRows(sources,excluded,fingerprint,checkProgram){
+ const blade=/^<p>[^.]+\. You throw the blade when you Cast this Spell and the first time you Sustain this spell on subsequent turns, making a ranged spell attack against the AC of a creature within (\d+) feet\. On a hit, you deal (\d+)d(\d+) (\w+) damage \(or double damage on a critical hit\)\. These attacks ignore any circumstance bonuses the target has to AC\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+1\)<\/strong> The damage increases by (\d+)d(\d+)\.<\/p>$/;
+ const again=/^<p>[^.]+\. You can (?:spit at a foe once you finish|attack with your words once when you finish) Casting the Spell,? and can repeat the attack once on each of your subsequent turns by taking a single action, which has the ([a-z]+), ([a-z]+), and ([a-z]+) traits\. After your third (?:spit attack|attack total), the spell ends\.(?:<\/p>\s*<p>)? ?When you attack with [a-z ]+, make a ranged spell attack roll against a creature within (\d+) feet, dealing (\d+)d(\d+) (\w+) damage(?: and causing the target to be @UUID\[[^\]]+\.(Dazzled)\] for 1 round if you hit\. On a critical hit, you deal double damage and the target takes @Damage\[@item\.level\[persistent,(\w+)\]\] damage| if you hit \(or double damage on a critical hit\))\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+1\)<\/strong> The damage increases by (\d+)d(\d+)(, and the persistent damage on a critical hit is increased by 1)?\.<\/p>$/;
+ return [...own(sources,excluded,'You throw the blade when you Cast this Spell and the first time you Sustain'),...own(sources,excluded,'can repeat the attack once on each of your subsequent turns')].map(s=>{
+  const sys=s.system,html=sys.description.value,thrown=blade.exec(html),said=again.exec(html),base=sys.level.value,profiles={},[[id,part]=[],...rest]=Object.entries(sys.damage??{});
+  const [range,dice,die,type,...tail]=thrown?.slice(1)??said?.slice(4)??[],[dazzles,lasting,more,moreDie,grows]=thrown?[,,...tail]:tail,traits=said?.slice(1,4);
+  if(!range||!!dazzles!==!!grows||dazzles&&lasting!==type||traits?.some(t=>!sys.traits.value.includes(t))||die!==moreDie||rest.length||part?.formula!==dice+'d'+die||part.type!==type||part.category!==null||sys.heightening?.interval!==1||sys.heightening.damage?.[id]!==more+'d'+die||sys.range.value&&sys.range.value!==range+' feet'||!['','1 creature'].includes(sys.target.value)||sys.area||sys.defense||sys.duration.value!=='1 minute'||!sys.traits.value.includes('attack')||sys.duration.sustained)throw Error('Unread repeated attack '+s.id);
+  const dazzled={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:TkIyaNPgTZFBCCuh',name:'Dazzled',value:null,duration:{value:1,unit:'round'}}};
+  for(let rank=base;rank<=10;rank++){
+   const hit=multiplier=>[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:Number(dice)+(rank-base)*Number(more)+'d'+die,type}],multiplier,rounding:'whole-roll',...(dazzles&&multiplier===2?{persistent:[{formula:String(rank),type}]}:{})}},...(dazzles?[dazzled]:[])];
+   const steps=[{primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged',...(thrown?{reduceCircumstanceAC:4}:{})}},
+    {primitive:'composition.branch',input:{on:'attack-degree',branches:{criticalFailure:[],failure:[],success:hit(1),criticalSuccess:hit(2)}}}];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  return row(s,fingerprint,{rangeFt:Number(range),rangeText:sys.range.value,target:'enemy',targetText:sys.target.value,profiles,sustainRepeat:{rounds:10,...(thrown?{onceATurn:true}:{casts:{count:2,traits}})}});
+ });
+}
+
+/** Loose Time's Arrow: an extra action for its targets, for the named actions only. */
+export function quickeningRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+\. All affected targets are @UUID\[[^\]]+\.Quickened\]\. They can use the extra action only to (Step|Stride|Strike) or (Step|Stride|Strike)\.<\/p>$/;
+ return own(sources,excluded,'They can use the extra action only to').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),many=/^up to ([2-9]) creatures$/.exec(sys.target.value),profiles={};
+  if(!m||!many||sys.area||sys.defense||sys.requirements||Object.keys(sys.damage??{}).length||sys.heightening||!/^\d+ feet$/.test(sys.range.value)||sys.duration.value!=='until the end of your next turn'||sys.duration.sustained)throw Error('Unread quickening spell '+s.id);
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:nlCjDvLMf2EkV2dl',name:'Quickened',value:null,extraActions:m.slice(1).map(a=>a.toLowerCase()),duration:{boundary:'end',owner:'origin',turn:'next'}}}];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  return row(s,fingerprint,{target:'ally',targetText:sys.target.value,profiles,directCondition:true,targetRanks:Object.fromEntries(Object.keys(profiles).map(r=>[r,Number(many[1])]))});
+ });
+}
+
+/** Tidal Surge: a wave that carries its target where the caster points. */
+export function tidalRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+\. You move the target up to (\d+) feet in any direction along the ground or (\d+) feet through a body of water\. An unwilling target can attempt a Fortitude save, and it avoids being moved if it succeeds\.<\/p>$/;
+ return own(sources,excluded,'feet in any direction along the ground or').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),profiles={};
+  if(!m||sys.area||sys.defense?.save?.statistic!=='fortitude'||sys.defense.save.basic||sys.requirements||Object.keys(sys.damage??{}).length||sys.heightening||!/^\d+ feet$/.test(sys.range.value)||sys.target.value!=='1 creature'||sys.duration.value)throw Error('Unread wave spell '+s.id);
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:false}},
+    ...['criticalFailure','failure'].map(degree=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree},then:[{primitive:'movement.forced',input:{recipient:'recipient',direction:'chosen',feet:Number(m[1]),waterFeet:Number(m[2])}}]}}))];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  return row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles,directionChoice:'forced-movement',manualFollowups:['Moving a willing ally, who needs no save, is not offered; move that token by hand.']});
+ });
+}
+
 /** Protector Tree: an object in one square that takes damage for its neighbours. */
 export function guardianTreeRows(sources,excluded,fingerprint,checkProgram){
  const said=/^<p>A Medium tree suddenly grows in an unoccupied square within range\. The tree has AC 10 and (\d+) Hit Points\. Whenever an ally adjacent to the tree is hit by a Strike, the tree interposes its branches and takes the damage first\. Any additional damage beyond what it takes to reduce the tree to 0 Hit Points is dealt to the original target\. The tree isn't large enough to impede movement through its square\. If the tree is in soil and survives to the end of the spell's duration, it remains as an ordinary, non-magical tree and continues to grow and thrive\. The GM might determine that the tree disappears immediately in certain inhospitable situations\.<\/p><hr \/><p><strong>Heightened \(\+1\)<\/strong> The tree has an additional (\d+) Hit Points\.<\/p>$/;

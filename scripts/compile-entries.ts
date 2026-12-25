@@ -649,7 +649,7 @@ function chosenSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[strin
  if(!read||'refused' in read)return;
  const each=read.map(c=>({choice:c.choice,entry:onceSpell(c.spell as SourceDoc,source,override,excludedClauses,c.effects as SourceDoc[])})),kind=each[0].entry?.actions[0].effects[0].type;
  if(!['spell.save','spell.area'].includes(kind??'')||each.some(({entry})=>entry?.actions[0].effects[0].type!==kind))return;
- return {...each[0].entry!,unresolvedClauses:[...new Set(each.flatMap(({entry})=>entry!.unresolvedClauses))],
+ return {...each[0].entry!,unresolvedClauses:[...new Set([...each.flatMap(({entry})=>entry!.unresolvedClauses),...read.flatMap(c=>c.unplayed?notPlayed+c.unplayed:[])])],
   actions:each.map(({choice,entry})=>{const {id,costs,effects:done,...action}=entry!.actions[0];return {...action,id:id+':'+choice.key,costs:costs.map(c=>({...c,id:c.id+':'+choice.key})),effects:done.map(e=>({...e,id:e.id+':'+choice.key,data:{...e.data,choice:{...choice}}}))};})};
 }
 const saveSpell=(...[d,...rest]:Parameters<typeof onceSpell>)=>countedSpell(d,...rest)??chosenSpell(d,...rest)??onceSpell(d,...rest);
