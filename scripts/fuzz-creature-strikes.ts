@@ -19,6 +19,7 @@ import {chooseEnemyModifier} from '../src/lib/rules/integration/enemyModifierAct
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {reconcileConditionDependencies} from '../src/lib/rules/integration/conditionDependencies';
+import {INTERPOSE} from '../src/lib/rules/integration/interpose';
 import {empowerAfterHolyCast} from '../src/lib/rules/integration/afterHolyCast';
 import {STRIKE_CRITICAL_RECHARGE} from '../src/lib/rules/integration/publishedCriticalRecharge';
 import {enemySaveSpellId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
@@ -311,6 +312,37 @@ export function checkGuardEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
   }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
  }
  return {...none(),trials,accepted,gaps:failures.length||seen.size===6?[]:['not every case was exercised'],failures};
+}
+/** Stygian Guardian: cover for an ally against one attack. */
+export const publishedInterpose=(d:SourceDoc)=>{const n=[...textOf(d).matchAll(/\(\+(\d) circumstance bonus to AC\)/g)].map(m=>Number(m[1]));return {plain:n[0],greater:n[1]};};
+export function checkInterposeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=36,expect=publishedInterpose(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>(),edge=footprintWidth(brute);
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['beside','in the way','out of reach','no reaction','itself hit','declined'][trial%6],over=Math.floor(random.next()*6),label=entry.sourceId+' #'+trial+' '+way+' by '+over+': ';
+  try{
+   // The guardian stands at 15,15; the ally is beside it, or behind it from the archer.
+   const spot=way==='out of reach'?{x:35,y:35}:way==='in the way'?{x:15+edge,y:15}:{x:15,y:15+edge},from=way==='in the way'?{x:5,y:15}:{x:spot.x-8,y:spot.y};
+   const ally={...foe(1,20),id:'ally',side:'enemy',...spot} as Combatant,hit=way==='itself hit'?{...brute}:ally,guard={...brute,conditions:[],reactionAvailable:way!=='no reaction'} as Combatant;
+   const cover=way==='in the way'?1:0,ac=hit.ac+cover,bow={...brute.weapons[0],id:'bow',name:'Bow',isRanged:true,rangeIncrementFt:100,reachFt:undefined,attackEffects:[],traits:[],propertyRunes:[],damageComponents:undefined,damageType:'piercing',attackBonus:ac+over-11} as unknown as Combatant['weapons'][number];
+   const archer={...foe(0,20),...from,weapons:[bow],actionsRemaining:3} as Combatant,g=geometry(1,archer.id);
+   let r=dispatchCombatAction(initialCombatantSnapshot([guard,ally,archer]),strikeRequest('shot-'+trial,archer.id,hit.id,'bow'),0,g,{next:()=>.5}),offered=false;
+   for(let i=0;i<4&&r.snapshot.pending;i++){
+    const p=r.snapshot.pending as unknown as {request:{id:string};windowId:string;choices:{id:string;actionId:string}[]},choice=p.choices.find(c=>c.actionId===INTERPOSE);offered||=!!choice;
+    r=resumeCombatAction(r.snapshot,{id:'answer-'+trial+'-'+i,transactionId:p.request.id,windowId:p.windowId,choiceId:choice&&way!=='declined'?choice.id:null},r.snapshot.revision,g,{next:()=>.5});
+   }
+   if(!settled(r))throw Error('the shot did not settle: '+refusal(r));
+   const more=way==='in the way'?expect.greater-cover:expect.plain,able=!['out of reach','no reaction','itself hit'].includes(way),turns=able&&over<more;
+   if(offered!==turns)throw Error(offered?'was offered':'was not offered');
+   const degree=r.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack').at(-1)?.data.degree,used=turns&&way!=='declined';
+   if(degree!==(used?'failure':'success'))throw Error('the shot was a '+degree);
+   if(r.snapshot.state.find(c=>c.id===guard.id)!.reactionAvailable!==(way!=='no reaction'&&!used))throw Error('its reaction was '+(used?'kept':'spent'));
+   seen.add(way+turns);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||['besidetrue','in the waytrue','declinedtrue'].every(x=>seen.has(x))?[]:['not every case was exercised'],failures};
 }
 /** Biomineralize: a basic save for whoever lands a critical hit with a short weapon. */
 export const publishedRecoil=(d:SourceDoc)=>{const s=textOf(d),m=/dealing @Damage\[(\d+)d(\d+)\[(\w+)\]\]/.exec(s),c=/@Check\[(\w+)\|dc:(\d+)\|basic/.exec(s),p=/@Damage\[([\dd]+)\[persistent,(\w+)\]\] damage on a critical failure/.exec(s);return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3],save:String(c?.[1]),dc:Number(c?.[2]),bleed:p?p[1]+' '+p[2]:undefined,types:/deals (\w+) or (\w+) damage/.exec(s)?.slice(1)};};

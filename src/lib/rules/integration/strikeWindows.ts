@@ -8,6 +8,7 @@ import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
 import {FLASHY_DODGE_PAYMENT} from './swashbucklerReactions';
 import {SCARS_OF_STEEL_PAYMENT} from './scarsOfSteel';
 import {UNEXPECTED_SHIFT_PAYMENT} from './ancestryDamageReactions';
+import {INTERPOSE_PAYMENT,interposeOffers,type InterposeOffer} from './interpose';
 import {ENTRY_DEFENSE_PAYMENT,entryDefenseValues} from './entryDefenseReactions';
 import {L4_DEFENSIVE_REACTION_PAYMENT} from './l4DefensiveReactions';
 import {PUBLISHED_REACTION_PAYMENT} from './publishedReactions';
@@ -92,8 +93,8 @@ function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingS
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
    // Whether +2 circumstance AC (not stacking with the current circumstance bonus) changes the degree.
    const turns=(bonus:number)=>settlePendingStrikeRoll({...plan,ac:withCircumstanceAC(plan,bonus)}).degree!==degree;
-   const plusTwo=turns(2),defender=target(state,input.targetId),turning=defender?entryDefenseValues(defender).filter(turns):[];
-   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged,rangedWeapon:weapon.isRanged&&!weapon.traits.some(t=>t.toLowerCase()==='unarmed'),offGuard:plan.offGuard,...(plusTwo?{plusTwoCircumstanceChanges:true}:{}),...(turning.length?{turningDefenses:turning,sawAttacker:getTargetVisibilityState(plan.target,plan.attacker,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones).state!=='hidden'}:{})});
+   const plusTwo=turns(2),defender=target(state,input.targetId),turning=defender?entryDefenseValues(defender).filter(turns):[],interpose=defender?interposeOffers(state,defender,plan.attacker).filter(o=>turns(o.value)):[];
+   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged,rangedWeapon:weapon.isRanged&&!weapon.traits.some(t=>t.toLowerCase()==='unarmed'),offGuard:plan.offGuard,...(plusTwo?{plusTwoCircumstanceChanges:true}:{}),...(interpose.length?{interpose:json(interpose)}:{}),...(turning.length?{turningDefenses:turning,sawAttacker:getTargetVisibilityState(plan.target,plan.attacker,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones).state!=='hidden'}:{})});
    if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'reactive-shield',input,plan}),changes:[],events:[],trace:[]};
  }
  return settleCheck(state,input,plan,geometry,random);
@@ -322,6 +323,12 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    if(guardian.length){
      if(guardian.length!==1||guardian[0].data.eventId!==trigger.id||trigger.data.plusTwoCircumstanceChanges!==true)throw Error("Invalid Guardian's Deflection response");
      return settleCheck(state,phase.input,{...plan,ac:withCircumstanceAC(plan,2)},geometry,random);
+   }
+   const between=reactionChanges.filter(c=>c.type===INTERPOSE_PAYMENT);
+   if(between.length){
+     const [{entityId,data}]=between;
+     if(between.length!==1||data.eventId!==trigger.id||!(trigger.data.interpose as unknown as InterposeOffer[]|undefined)?.some(o=>o.reactorId===entityId&&o.value===data.value))throw Error('Invalid interposing response');
+     return settleCheck(state,phase.input,{...plan,ac:withCircumstanceAC(plan,Number(data.value))},geometry,random);
    }
    const defense=reactionChanges.filter(c=>c.type===ENTRY_DEFENSE_PAYMENT);
    if(defense.length){

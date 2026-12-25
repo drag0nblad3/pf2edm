@@ -41,6 +41,8 @@ export interface Guard {sourceId:string;name:string;ac:number;reflex?:true;/** I
 export interface AfterHolyCast {sourceId:string;name:string;formula:string;type:string;/** What the Strikes gain with it. */traits:readonly string[]}
 /** A save against damage for whoever lands a critical hit with a short weapon. */
 export interface CriticalRecoil {sourceId:string;name:string;trigger:readonly string[];save:'fortitude'|'reflex'|'will';dc:number;formula:string;type:string;/** On a critical failure. */persistent?:{formula:string;type:string}}
+/** Cover for an ally in its reach against one attack; more when it already stood in the way. */
+export interface Interpose {sourceId:string;name:string;ac:number;greaterAc:number}
 /** What damage from its own weakness does to it, and makes ready again. */
 export interface WeaknessAnswer {sourceId:string;name:string;weakness:string;bleed:string;ability:string}
 /** One Strike at a longer reach, stronger through an ally on the way. */
@@ -69,6 +71,7 @@ export const compiledSplits=read<Split>('creature.split');
 export const compiledLongStrikes=read<LongStrike>('strike.long');
 export const compiledCriticalRecoils=read<CriticalRecoil>('strike.critical-recoil');
 export const compiledWeaknessAnswers=read<WeaknessAnswer>('creature.weakness-answer');
+export const compiledInterposes=read<Interpose>('creature.interpose');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
 export const compiledCriticalRecharges=read<CriticalRecharge>('strike.critical-recharge');
