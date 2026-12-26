@@ -6,6 +6,8 @@ import type {EffectInvocation} from '../core/effectRegistry';
 import type {MovementPoint,MovementProgress} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {combatTerrainRoster,planTemporaryTerrainBalance,temporaryBalanceCells} from './temporaryBattlefieldTerrain';
+import {WINTER_SLEET,hasStanceTerrain} from './auraStanceTerrain';
+import {safeFromAura} from './safeElements';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {resolveCombatSkillCheck,resolveRolledEffectSave} from '../combat/statistics';
 import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
@@ -19,12 +21,15 @@ export const BALANCE_FALL='movement.balance-fall';
 export type BalanceFailureChoice='stop'|'fall';
 export const isBalanceFailureChoice=(v:unknown):v is BalanceFailureChoice=>v==='stop'||v==='fall';
 
-function zones(state:readonly Combatant[],g:GroundGeometry){
- return state.some(c=>c.temporaryTerrain?.some(z=>z.balance))?combatTerrainRoster(state,g.encounter).filter(z=>z.balance):[];
+/** Slick ground under this mover. A kineticist's own ice, and anyone its Safe Elements spare, is left alone. */
+function zones(state:readonly Combatant[],g:GroundGeometry,moverId?:string){
+ if(!state.some(c=>c.temporaryTerrain?.some(z=>z.balance)||hasStanceTerrain(c)))return [];
+ const spared=(ownerId:string)=>ownerId===moverId||safeFromAura(state.find(c=>c.id===ownerId)!,moverId!);
+ return combatTerrainRoster(state,g.encounter).filter(z=>z.balance&&!(z.sourceId===WINTER_SLEET&&moverId&&spared(z.originId)));
 }
 /** True when a route moves a ground mover onto a balance surface (planner guard). */
 export function routeMeetsBalanceSurface(state:readonly Combatant[],actor:Combatant,mode:string,points:readonly MovementPoint[],g:GroundGeometry){
- const z=zones(state,g);
+ const z=zones(state,g,actor.id);
  return !!z.length&&contactsGroundDuringMove(actor,mode)&&points.slice(1).some((to,i)=>!!planTemporaryTerrainBalance(z,g.encounter,g.tileMap,{...actor,...to},{...actor,...points[i]}));
 }
 /** Squares a successful Balance treats as difficult terrain for the rest of the move. */
@@ -44,7 +49,7 @@ export function balanceDifficultCells(state:readonly Combatant[],g:GroundGeometr
 export function beforeTerrainBalance(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource,g:GroundGeometry|undefined,progress:MovementProgress|undefined,mode:string){
  const actor=state.find(c=>c.id===i.action.context.actorId);
  if(!g||!actor||!progress||progress.balanceDegree||!BALANCE_MODES.has(mode)||!contactsGroundDuringMove(actor,mode))return;
- const z=zones(state,g);
+ const z=zones(state,g,actor.id);
  const contact=z.length?planTemporaryTerrainBalance(z,g.encounter,g.tileMap,{...actor,...to},{...actor,...from}):undefined;
  if(!contact)return;
  const natural=dieRollerFromRandom(random)(20);
