@@ -3,6 +3,7 @@ import {wornPassiveValue} from './rules/integration/wornResistanceEquipment';
 import {socialCheckSequence,resolveSocialCheckSequence} from './rules/exploration/socialCheckSequence';
 import { ancestrySocialCheckDC, ancestryAnimalCommunication, ancestryUndeadCommunication, ancestrySocialModifiers, ancestryPlantCommunication } from './ancestrySocialPassives';
 import {authoredInvestigationModifiers,authoredInvestigationRecallAdjustments} from './rules/exploration/investigationCases';
+import {classFeatTrapDisableRank} from './rules/combat/classFeatPassives';
 import {isDniFeat} from './compendium/contentDni';
 import {ownsLowLevelSource} from './rules/exploration/lowLevelSkillFeats';
 import {borrowFalseCreatureFact,publishedRecallSubject} from './rules/combat/falseRecall';
@@ -121,6 +122,20 @@ function creatureCommunication(actor:CharacterSheet,h:ExplorationHotspot){
  if(ancestryAnimalCommunication(actor,h.targetTraits))return 'Animal Communication';
  return hasRangerAnimalEmpathy(actor)||hasDruidEmpathy(actor,'animal')?'Animal Empathy':undefined;
 }
+/** The scene as the party sees it: options that wait on a flag stay out of sight until it is set. */
+export function revealedScene<T extends {type:string}|undefined>(node:T,flags:readonly string[]):T{
+  const scene=node as unknown as ExplorationScene|undefined;
+  if(scene?.type!=='exploration'||!scene.hotspots.some(h=>h.requiresFlag&&!flags.includes(h.requiresFlag)))return node;
+  return {...scene,hotspots:scene.hotspots.filter(h=>!h.requiresFlag||flags.includes(h.requiresFlag))} as unknown as T;
+}
+const RANK_NAMES={1:'trained',2:'expert',3:'master',4:'legendary'} as const;
+export const requiredRankLabel=(h:ExplorationHotspot)=>`Needs ${RANK_NAMES[h.requiredRank??1]} ${h.skill??'skill'}${h.checkAction==='disable-a-device'?' and a thieves’ toolkit':''}`;
+/** Some tasks need more than talent: a trap may ask for an expert or a master. */
+export function meetsRequiredRank(actor:CharacterSheet,hotspot:ExplorationHotspot,skill:SkillKey):boolean{
+  if(hotspot.requiredRank===undefined)return true;
+  const rank=effectiveExplorationSkillRank(actor,skill)??actor.skills[skill]?.profRank??0;
+  return classFeatTrapDisableRank({...actor,side:'pc'},hotspot.targetTraits,rank)>=hotspot.requiredRank*2;
+}
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
   if(!validActionContext(hotspot))return undefined;
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
@@ -146,6 +161,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
       if((hotspot.undeadEmpathy||hotspot.elementalEmpathy)&&skill!=='diplomacy')continue;
+      if(!meetsRequiredRank(actor,hotspot,skill))continue;
       const action=baseAuthoredSkillAction(hotspot.checkAction);
       const context={targetTraits:hotspot.targetTraits,performanceSpecialty:hotspot.performanceSpecialty};
       const base=explorationSkillModifier(actor,skill,action,context);
@@ -369,11 +385,13 @@ export function resolveDialogueNarration(opt:DialogueOption,actor:CharacterSheet
     let gmDetail: string | undefined;
     let actionSkill:SkillKey|undefined;
     let attemptMinutes:number|undefined;
+    let degree:import('../types/pf2e').DegreeOfSuccess|undefined;
 
     if (opt.skill || opt.isSecret || opt.dc!==undefined) {
       const attempt=resolveDialogueAttempt(opt,party,selectedPcId,roll);
       if(!attempt||attempt.actor.id!==actor.id)return;
       const check=attempt.check;
+      degree=check.degree;
       actionSkill=attempt.actionSkill;
       attemptMinutes=attempt.attemptMinutes;
       succeeded=attempt.succeeded;
@@ -382,5 +400,5 @@ export function resolveDialogueNarration(opt:DialogueOption,actor:CharacterSheet
       else text=`[${actor.name}: ${attempt.skillLabel} ${check.total} vs DC ${check.dc} → ${degreeLabel(check.degree)}] ${text}`;
     }
 
- return {text,succeeded,secret,gmDetail,actionSkill,attemptMinutes};
+ return {text,succeeded,secret,gmDetail,actionSkill,attemptMinutes,degree};
 }

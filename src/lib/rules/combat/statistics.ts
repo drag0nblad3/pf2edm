@@ -335,7 +335,7 @@ export function getEffectiveAttackBonus(
   const includedPotency=projectedDexItem.length&&knownPotency?weapon.potency!:0;
   const base=(alternate?.total??weapon.attackBonus)+(alternate?0:kickback.baseAttackAdjustment)-includedPotency;
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
-  const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget,opts?.mapCandidates);
+  const mapPenalty=weapon.hazardRoutine?0:computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget,opts?.mapCandidates);
   const owned=ownedCombatFlatModifiers(attacker,'attack',{
     snapshot:{...combatRollSnapshot(attacker,target,weapon,opts?.tileMap),traits:{weapon:weaponRollTraits(weapon)},
       flanking:opts?.defense?.flanked,targetOffGuard:opts?.defense?.isOffGuard,coverBonus:opts?.defense?.coverBonus},

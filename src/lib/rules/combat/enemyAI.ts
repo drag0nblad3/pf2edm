@@ -150,6 +150,8 @@ export function decideEnemyAction(
   const free=nativeGeometry?.strike&&chooseFreeStrikeFollowup(enemy,allCombatants,nativeGeometry.strike);
   if(free)return free;
   if (cannotAct(enemy) || combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return {type:'end'};
+  // A hazard's routine spreads its attacks: never the same creature twice in a turn.
+  if(enemy.weapons.length&&enemy.weapons.every(w=>w.hazardRoutine)&&enemy.targetsAttackedThisTurn?.length)allCombatants=allCombatants.filter(t=>t.id===enemy.id||!enemy.targetsAttackedThisTurn!.includes(t.id));
   if(enemy.actionsRemaining<=0){
     // The bonus pool is restricted, not a fourth unrestricted action. Use
     // the same native Strike and movement admission for the legal choices.

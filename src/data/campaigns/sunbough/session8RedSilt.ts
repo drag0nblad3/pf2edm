@@ -83,6 +83,13 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
   ],
   alternateRoutes: [
     {
+      fromNodeId: 's8-ssira-parley',
+      defaultTargetId: 's8-ssira-combat',
+      targetNodeId: 's8-red-silt-hub',
+      requiresFlag: 's8_ssira_leased',
+      label: 'Come to Terms With Ssira-Veth Over the Vase',
+    },
+    {
       fromNodeId: 's8-thiavo-parley',
       defaultTargetId: 's8-thiavo-combat',
       targetNodeId: 's8-red-silt-hub',
@@ -368,7 +375,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-const-goss',
               label: '[Diplomacy / Nature] Invite Goss and the shy Weavekin initiates to anchor the silk nodes together so the students own the triumph.',
               skill: 'diplomacy',
-              dc: 23,
+              dc: 24,
               setsFlag: 's8_arc_first_lectures',
               concludesConversation: true,
               outcomes: {
@@ -691,7 +698,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-onyija-ask-her-goals',
               label: '[Empathy] Hand her a water gourd and ask who she is training so relentlessly to protect.',
               skill: 'diplomacy',
-              dc: 23,
+              dc: 22,
               setsFlag: 's8_arc_sparring_and_study',
               concludesConversation: true,
               outcomes: {
@@ -829,7 +836,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-jumino-mediate',
               label: '[Diplomacy] Walk across the bridge beside Jumino, introduce his fifty years of botanical cures to Daren, and bridge their first honest conversation.',
               skill: 'diplomacy',
-              dc: 24,
+              dc: 25,
               setsFlag: 's8_arc_lifelong_student',
               concludesConversation: true,
               outcomes: {
@@ -975,6 +982,19 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       title: 'Road Encounter: Shaking Bones & The Storm-Cult Necromancers',
       location: 'Drowned Reaches Canyon Road (24×16)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.shakingBones),
+      allowPostCombatRecovery: true,
+      nextNodeId: 's8-road-tyrannosaur',
+    },
+    's8-road-tyrannosaur': {
+      id: 's8-road-tyrannosaur',
+      type: 'combat',
+      title: 'The Tyrant Gets Up',
+      location: 'Drowned Reaches Canyon Road (24×16)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.tyrannosaurRises),
+      victoryFlag: 's8_road_tyrannosaur_won',
+      victoryNarration:
+        'Bones the length of rowing boats slide back into the stream. Your students talk about nothing else for two days.',
       allowPostCombatRecovery: true,
       nextNodeId: 's8-kituva-crossroads',
     },
@@ -1123,6 +1143,15 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
           timeCostSegments: 1,
         },
         {
+          id: 'lead-s8-residential',
+          title: 'Residential Quarter (A4) · The Neighbours Who Never Left',
+          location: 'Red-Silt Residential Quarter (A4)',
+          category: 'Optional Combat',
+          description: 'Search the drowned townhouses, where the silt keeps shifting although there is no wind.',
+          targetNodeId: 's8-residential-combat',
+          timeCostSegments: 1,
+        },
+        {
           id: 'lead-s8-mural-hall',
           title: 'Mural Courtyard (A6) · Bog Mummy Amalgamation (Rune Bracelet & Mosaic Tile)',
           location: 'Red-Silt Collapsed Mural Hall (A6)',
@@ -1156,7 +1185,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             {
               id: 'opt-s8-thiavo-sense-1',
               label: '[Sense Motive] Pierce Thiavo’s first lie—check his boots, crates, and crossbowmen’s nervous glances.',
-              dc: 25,
+              dc: 30,
               isSecret: true,
               checkAction: 'sense-motive',
               stayOnTurn: true,
@@ -1237,6 +1266,19 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       allowPostCombatRecovery: true,
       nextNodeId: 's8-red-silt-hub',
     },
+    's8-residential-combat': {
+      id: 's8-residential-combat',
+      type: 'combat',
+      title: 'The Residential Quarter',
+      location: 'Ruins of Red-Silt · Residential Quarter',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.residentialMummies),
+      victoryFlag: 's8_residential_cleared',
+      victoryNarration:
+        'The last of them folds back into the silt. More shapes stir further down the street, but they stay down as long as you keep walking.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's8-red-silt-hub',
+    },
 
     // Red-Silt Sanctum A5: Spirit Naga Ssira-Veth
     's8-ssira-parley': {
@@ -1249,7 +1291,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         'Inside a surprisingly dry sandstone gallery lined with shelves of cracked amphorae coils **Ssira-Veth**, an iridescent Spirit Naga wearing jade collar-rings. Coiled protectively beside her tail rests a pristine **Cloud-Glazed Amphora Vase** painted with a smiling silver dragon sharing tea beside Sunbough’s founding willow!',
       startTurnId: 'turn-s8-ssira-1',
       returnNodeId: 's8-red-silt-hub',
-      nextNodeId: 's8-red-silt-hub',
+      nextNodeId: 's8-ssira-combat',
       turns: {
         'turn-s8-ssira-1': {
           id: 'turn-s8-ssira-1',
@@ -1277,7 +1319,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-ssira-diplomacy',
               label: '[Diplomacy] Offer to protect her gallery from Thiavo’s looters and sulfur eruptions if she lends you the dragon-painted vase to calm Ixama.',
               skill: 'diplomacy',
-              dc: 24,
+              dc: 28,
               setsFlag: 's8_ssira_leased',
               concludesConversation: true,
               outcomes: {
@@ -1317,6 +1359,19 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         },
       },
     },
+    's8-ssira-combat': {
+      id: 's8-ssira-combat',
+      type: 'combat',
+      title: 'The Keeper of the Sanctum',
+      location: 'Ruins of Red-Silt · Glazed Tile Sanctum (24×32)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.ssiraGallery),
+      victoryFlag: 's8_ssira_defeated',
+      victoryNarration:
+        'The naga’s coils go still among her porcelain. The cloud-glazed vase is standing where she left it, without a scratch.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's8-red-silt-hub',
+    },
 
     // Red-Silt Mural Courtyard A6: Bog Mummy Amalgamation
     's8-mural-combat': {
@@ -1351,7 +1406,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-mural-rubbing',
               label: '[Society / Arcana] Take full charcoal rubbings of the Draconic treaty verse alongside the Rune Bracelet and Mosaic Name Tile.',
               skill: 'arcana',
-              dc: 23,
+              dc: 20,
               setsFlag: 's8_relic_dragon_rune_bracelet',
               concludesConversation: true,
               outcomes: {

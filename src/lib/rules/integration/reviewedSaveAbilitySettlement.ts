@@ -36,7 +36,7 @@ import type {combatEffectClock} from './reviewedAuraBoundary';
 import type {createDamageWindows} from './nativeDamageWindows';
 
 /** One damage roll of several types is halved as one number, then divided. */
-export const scaleAbilityDamage=(base:readonly DamagePacket[],multiplier:0|0.5|1|2):DamagePacket[]=>
+export const scaleAbilityDamage=(base:readonly DamagePacket[],multiplier:0|0.5|1|1.5|2):DamagePacket[]=>
  scaleDamageRoll(base.map((p,i)=>({...p,source:String(i)})),multiplier,'whole-roll').components.map(({source:_source,...p})=>p).filter(p=>p.amount>0);
 /** One creature's save against an ability that is not a spell, with everything
  * that depends on who made the effect and who stands nearby. */

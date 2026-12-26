@@ -295,7 +295,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
               id: 'opt-s13-a9-arcana',
               label: '[Arcana / Crafting] Read the construct runes on the wardens’ chests to spot their lightning/electricity grounding vulnerability!',
               skill: 'arcana',
-              dc: 30,
+              dc: 25,
               setsFlag: 's13_wardens_analyzed',
               concludesConversation: true,
               outcomes: {
@@ -401,7 +401,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
             {
               id: 'opt-s13-gam-sense',
               label: '[Secret Sense Motive] Check whether Gambula genuinely intends harm or simply craves polite respect and relief from the cavern monsters below.',
-              dc: 29,
+              dc: 25,
               isSecret: true,
               checkAction: 'sense-motive',
               stayOnTurn: true,

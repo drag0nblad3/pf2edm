@@ -76,7 +76,7 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
  const drawn=/@Template\[(?:type:)?(\w+)\|distance:(\d+)/.exec(text),around=/(?:[Cc]reatures|[Ee]ach (?:enemy|creature)) within (\d+) feet/.exec(text);
  // Whoever is in its grip: one of them, or each of them.
  const squeezes=/Glossary\.Constrict\]/.test(text),needs=/Requirements (?:The|An?) [\w '’-]+? has (?:an?|at least one)? ?(?:living )?(?:creature )?Grabbed( or Restrained)?/.exec(text),held=squeezes||needs?.[1]?'either':needs?'grabbed':undefined;
- const template=squeezes||held&&/each of them/.test(text)?['','grip','0']:/swarm['’]s (?:space|area)|in its space, dealing/.test(text)?['','space','0']:drawn??(around?['','emanation',around[1]]:null);
+ const template=squeezes||held&&/each of them/.test(text)?['','grip','0']:/swarm['’]s (?:space|area)|in its space, dealing/.test(text)?['','space','0']:drawn??(/at each enemy adjacent to the troop/.test(text)?['','emanation','5']:around?['','emanation',around[1]]:null);
  const packetsIn=(raw:string)=>[...raw.matchAll(/([\dd+ ]+)\)?\[([a-z, ]+)\]/g)].map(m=>({formula:m[1].replace(/ /g,''),types:m[2].split(',')}));
  // Bleed is persistent whether or not the text repeats it.
  const lingers=(p:{types:string[]})=>p.types.includes('persistent')||p.types.includes('bleed');
@@ -93,7 +93,7 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
  if(section('Failure')!==undefined)degrees=labels.map(label=>{const failed=words(section('Failure')!),plain=words(section(label)??section(label.replace('Critical ','').replace(/^./,c=>c.toUpperCase()))!),s=/^ ?As failure, but for 1 minute/.test(plain)?failed.replace('1 round','1 minute'):plain,half=/half damage/.test(s)?1:/full damage/.test(s)?2:/double damage/.test(s)?4:0;return {half,conditions:conditionsIn(s),persistent:half?persistent.map(p=>p+['',' x0.5','','',' x2'][half]):[],...(movedIn(s)?{moved:movedIn(s)}:{})};});
  else{
   // The sentence about failing, or "must succeed ... or".
-  const said=words(html).split(/(?<=\.) /).find(s=>/\bfails?\b|^On a (?:critical )?failure/.test(s)||/must (?:each )?succeed|unless they succeed|to attempt a +save or become/.test(s))?.replace(/; those who critically succeed .*/,'')??'',onlyCritical=/critically fails?|^On a critical failure/.test(said);
+  const said=words(html).replace(/ become (\w+) for (\d+ rounds?)\. Creatures that critically fail become (\w+) for \2 instead\./,' become $1 ($3 on a critical failure) for $2.').split(/(?<=\.) /).find(s=>/\bfails?\b|^On a (?:critical )?failure/.test(s)||/must (?:each )?succeed|unless they succeed|to attempt a +save or become/.test(s))?.replace(/; those who critically succeed .*/,'')??'',onlyCritical=/critically fails?|^On a critical failure/.test(said);
   const worse=/\(([^()]*) on a critical failure\)/.exec(said)?.[1],plain=worse===undefined?said:said.replace(/\([^()]*critical failure\)/,'');
   const failure=conditionsIn(plain),far=movedIn(plain),farther=/^(?:or )?(\d+) feet$/.exec(worse??''),longer=worse===undefined?undefined:/^(?:or )?(\d+) (round|minute)s?$/.exec(worse);
   const critical=longer?Object.fromEntries(Object.entries(failure).map(([n,v])=>[n,v.split('/')[0]+'/'+Number(longer[1])*(longer[2]==='minute'?10:1)])):

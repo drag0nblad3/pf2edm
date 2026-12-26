@@ -48,6 +48,7 @@ function rawFlankedBy(
   const allies = allCombatants.flatMap((c) => bodiesOf(c).slice(c.id === attacker.id ? 1 : 0)).filter(
     (c) =>
       c.side === attacker.side &&
+      !(c.rivalry && attacker.rivalry && c.id !== attacker.id) &&
       (c.size !== 'Tiny' || tinyHasReach(c) || c.companionKind==='familiar'&&hasCondition(c,'Familiar Flowing Script')) &&
       !cannotAct(c) &&
       !hasCondition(c, 'Restrained') &&

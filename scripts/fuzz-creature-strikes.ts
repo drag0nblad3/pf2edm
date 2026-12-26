@@ -356,7 +356,7 @@ export function checkStrideStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:
  const failures:string[]=[],seen=new Set<string>(),share=.5;
  let accepted=0;
  for(let trial=0;trial<trials;trial++){
-  const far=3+Math.floor(random.next()*3),hits=trial%2===0,from=footprintWidth(brute),target={...foe(0,hits?1:brute.level+60),x:15+from+far-1,y:15} as Combatant,actor={...brute,actionsRemaining:3,attacksThisTurn:0} as Combatant;
+  const far=Math.max(3,1+Math.max(...brute.weapons.filter(w=>!w.isRanged).map(w=>w.reachFt??5))/5)+Math.floor(random.next()*3),hits=trial%2===0,from=footprintWidth(brute),target={...foe(0,hits?1:brute.level+60),x:15+from+far-1,y:15} as Combatant,actor={...brute,actionsRemaining:3,attacksThisTurn:0} as Combatant;
   try{
    const g=geometry(),chosen=chooseAuthoredCharge(actor,[actor,target],target,g as never);
    if(!chosen?.strike)throw Error('the creature never chooses it');

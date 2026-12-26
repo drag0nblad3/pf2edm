@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {hubLeadVisible,hubLeadAvailable} from '../lib/campaigns/hubProgress';
 import {
   ArrowRight,
@@ -28,7 +29,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                 </span>
               </div>
             </div>
-            <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
+            <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed whitespace-pre-line"><StoryText text={currentNode.narration}/></p>
           </div>
 
           {/* Interactive Single-Party-Token Absalom District Exploration Map */}
@@ -127,7 +128,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                           </span>
                         </div>
                         <h3 className="font-display text-sm md:text-base font-bold text-[#F3F4F6]">{lead.title}</h3>
-                        <p className="text-xs text-[#B4BAC6] leading-snug">{lead.description}</p>
+                        <p className="text-xs text-[#B4BAC6] leading-snug"><StoryText text={lead.description}/></p>
                       </div>
                       <button
                         type="button"

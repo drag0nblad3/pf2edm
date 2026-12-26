@@ -118,7 +118,7 @@ export interface EffectCheckModifier {
   /** Only ranged attack rolls, only spell attack rolls and spell DCs, or only saves against magic. */
   only?: ConditionCheck['only'];
 }
-export function effectCheckModifiers(effects: readonly ConditionEffect[], check: ConditionCheck): ConditionModifier[] {
+export function effectCheckModifiers(effects: readonly Pick<ConditionEffect,'name'|'checkModifiers'|'againstActorId'>[], check: ConditionCheck): ConditionModifier[] {
   return effects.flatMap(effect => {
     if (effect.againstActorId !== undefined && effect.againstActorId !== check.againstActorId) return [];
     return (effect.checkModifiers ?? []).filter(m => m.kind === check.kind && m.selector === check.selector && (m.only === undefined || m.only === check.only) && (m.attribute === undefined || m.attribute === check.attribute) && (m.anyEffectTraits===undefined || m.anyEffectTraits.some(t=>check.effectTraits?.some(v=>v.trim().toLowerCase()===t)))).map(m => ({source:effect.name,type:m.type,value:m.value}));

@@ -414,7 +414,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-kir-sense',
               label: '[Secret Sense Motive] Read the silent glances between Kiruka and Pillar-Elder Gondwa.',
-              dc: 30,
+              dc: 32,
               isSecret: true,
               checkAction: 'sense-motive',
               stayOnTurn: true,
@@ -432,7 +432,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-kir-diplomacy',
               label: '[Diplomacy] Frame Sunbough and Mzala as twin riverland guardians who both survived outside empires—proposing equal scholar-exchanges.',
               skill: 'diplomacy',
-              dc: 30,
+              dc: 32,
               setsFlag: 's12_kiruka_impressed',
               nextTurnId: 'turn-s12-kiruka-2',
               outcomes: {
@@ -464,7 +464,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-kir-evidence',
               label: '[Society] Hand over the Welcome Gift assassins’ brass signet privately to Kiruka so she can purge the hardline saboteur quietly.',
               skill: 'society',
-              dc: 29,
+              dc: 30,
               setsFlag: 's12_signet_given_kiruka',
               nextTurnId: 'turn-s12-kiruka-2',
               outcomes: {
@@ -550,7 +550,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-mw-asunna',
               label: '[Diplomacy / Asunna Synergy] Step forward with Lore-Keeper Asunna and lay out transparent Kafira river-tariff reciprocities!',
               skill: 'diplomacy',
-              dc: 29,
+              dc: 31,
               setsFlag: 's12_mbele_won_over',
               nextTurnId: 'turn-s12-mw-2',
               outcomes: {
@@ -566,7 +566,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-mw-mercantile',
               label: '[Crafting / Society] Audit Mbele’s glass-and-incense ledgers on the spot to spot an untapped export route to Julara and Kituva!',
               skill: 'crafting',
-              dc: 30,
+              dc: 29,
               setsFlag: 's12_mbele_won_over',
               nextTurnId: 'turn-s12-mw-2',
               outcomes: {
@@ -581,7 +581,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-mw-sense',
               label: '[Secret Sense Motive] Gauge whether Mbele secretly fears Inquisitor-Chief Temba Safu’s tax-spies more than Sunbough.',
-              dc: 29,
+              dc: 28,
               isSecret: true,
               checkAction: 'sense-motive',
               stayOnTurn: true,
@@ -653,7 +653,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-wekes-crafting',
               label: '[Crafting] Help Wekes restore a fractured pre-isolation relief plaque using clean Sunbough masonry-binding magic.',
               skill: 'crafting',
-              dc: 29,
+              dc: 34,
               setsFlag: 's12_wekes_won_over',
               concludesConversation: true,
               outcomes: {
@@ -667,7 +667,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-wekes-story',
               label: '[Diplomacy] Share the honest tale of freeing Julara and awakening Cloud Dragon Ixama’s ancient treaty.',
               skill: 'diplomacy',
-              dc: 30,
+              dc: 36,
               setsFlag: 's12_wekes_won_over',
               concludesConversation: true,
               outcomes: {
@@ -722,7 +722,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-pride-diplomacy',
               label: '[Diplomacy] Argue that open gates and Sunbough cultural ties weaken Wakena’s isolation far more safely than bloody street riots.',
               skill: 'diplomacy',
-              dc: 31,
+              dc: 33,
               setsFlag: 's12_radiant_pride_allied',
               concludesConversation: true,
               outcomes: {
@@ -738,7 +738,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-pride-religion',
               label: '[Religion] Speak reverently of the Elder Sun Gods—including lost Dajerma—proving Sunbough preserves the faiths Wakena tried to erase.',
               skill: 'religion',
-              dc: 30,
+              dc: 31,
               setsFlag: 's12_radiant_pride_allied',
               concludesConversation: true,
               outcomes: {
@@ -754,7 +754,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-pride-deception',
               label: '[Deception] Claim your embassy is strictly a cover to gather intelligence inside the Pyramid, fishing for their secret maps.',
               skill: 'deception',
-              dc: 31,
+              dc: 35,
               concludesConversation: true,
               outcomes: {
                 success:
@@ -790,7 +790,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-tz-sense',
               label: '[Secret Sense Motive] Probe the cold bitterness behind Temba Safu’s mention of Spear-Marshal Workana.',
-              dc: 31,
+              dc: 38,
               isSecret: true,
               checkAction: 'sense-motive',
               stayOnTurn: true,
@@ -808,7 +808,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-tz-realpolitik',
               label: '[Intimidation / Society] Speak crisp realpolitik—demonstrate how an orderly Sunbough treaty strengthens Mzala’s intelligence reach, earning Temba’s Black-Wax Favor!',
               skill: 'intimidation',
-              dc: 31,
+              dc: 38,
               setsFlag: 's12_temba_assassination_favor',
               nextTurnId: 'turn-s12-tz-2',
               outcomes: {
@@ -824,7 +824,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-tz-refuse-clean',
               label: '[Diplomacy] Keep firm Sunbough principles—refuse secret assassinations politely while pledging zero espionage against Mzala’s citizens.',
               skill: 'diplomacy',
-              dc: 30,
+              dc: 36,
               setsFlag: 's12_temba_clean_boundaries',
               nextTurnId: 'turn-s12-tz-2',
               outcomes: {
@@ -838,7 +838,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-tz-izenna-shield',
               label: '[Deception] Keep Instructor Izenna Mezitan completely out of the chancery and smoothly redirect Temba’s questions about Sunbough’s archaeology team.',
               skill: 'deception',
-              dc: 30,
+              dc: 38,
               nextTurnId: 'turn-s12-tz-2',
               outcomes: {
                 success:
@@ -859,7 +859,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-zubar-tunde',
               label: '[Religion / Tunde Synergy] Walk beside Lore-Keeper Tunde Osei to chant a reverent Sunbough remembrance hymn for Mzala’s fallen defenders!',
               skill: 'religion',
-              dc: 29,
+              dc: 35,
               setsFlag: 's12_zubar_won_over',
               concludesConversation: true,
               outcomes: {
@@ -891,7 +891,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-zubar-medicine',
               label: '[Medicine / Crafting] Offer Sunbough preservative oils to repair damp-damaged funeral shrouds in the lower crypt.',
               skill: 'medicine',
-              dc: 29,
+              dc: 35,
               setsFlag: 's12_zubar_won_over',
               concludesConversation: true,
               outcomes: {
@@ -904,7 +904,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
             {
               id: 'opt-s12-zubar-ask-wakena',
               label: '[Secret Sense Motive] Gently ask Zubar how Sol-King Wakena’s mind endures across endless centuries of undeath.',
-              dc: 30,
+              dc: 37,
               isSecret: true,
               checkAction: 'sense-motive',
               concludesConversation: true,
@@ -962,7 +962,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-work-kata-ruse',
               label: '[Deception / Warfare] Plant a Master Combat Ruse via a dazzling choreographed kata-exhibition—convincing Workana of fake weaknesses without risking real bruises! (Peaceful Bypass)',
               skill: 'deception',
-              dc: 32,
+              dc: 37,
               setsFlag: 's12_workana_ruse_set',
               concludesConversation: true,
               outcomes: {
@@ -978,7 +978,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-work-enter-ruse',
               label: '[Deception] Accept the live exhibition spar AND agree privately to weave subtle Combat Ruses into every exchange!',
               skill: 'deception',
-              dc: 29,
+              dc: 37,
               setsFlag: 's12_workana_ruse_planted_combat',
               concludesConversation: true,
               outcomes: {
@@ -992,7 +992,7 @@ export const SUNBOUGH_SESSION_12_MZALA_EMBASSY: SessionModule = {
               id: 'opt-s12-work-honor-spar',
               label: '[Athletics] Accept Workana’s challenge cleanly with full martial honor (keeping Coach Mafika back from the sideline so tempers stay cool).',
               skill: 'athletics',
-              dc: 29,
+              dc: 35,
               concludesConversation: true,
               outcomes: {
                 success:

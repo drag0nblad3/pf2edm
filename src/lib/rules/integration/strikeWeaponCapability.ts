@@ -30,7 +30,7 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow} from './dockhandBottle';
 import {lookupCreature,ruinousAcidStrike} from '../../bestiary';
 import {afflictionStrikeEffects,publishedAffliction} from '../imports/publishedAfflictions';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
-import {ancestryWeaponAdmissionTraits,supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon,publishedRangedDamageContext} from './strikeTraitAdmission';
+import {ancestryWeaponAdmissionTraits,publishedDescriptorTraits,supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon,publishedRangedDamageContext} from './strikeTraitAdmission';
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
 import {criticalSpecializationSupported} from './criticalSpecialization';
 import {fixedStrikeRange} from '../combat/weaponRange';
@@ -43,13 +43,16 @@ import {normalizeTraits,weaponAncestryTags} from '../traits/traitRegistry';
 import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
 import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
 
+/** The one on-hit entry is carried by the persistent damage itself. */
+const whilePersistentAttachment=(w:WeaponAttack)=>w.attackEffects?.length===1&&!!w.damageComponents?.some(d=>d.category==='persistent'&&d.whilePersistent?.entry===w.attackEffects![0]);
+
 /** Weapon-intrinsic gates shared by the pilot Strike gate and the campaign
  * census. They depend only on the owner, weapon and encounter placement, not
  * on turn, target or reaction context. */
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
  if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
  if(w.appliedPoison&&a.side==='pc'&&!riderCovered)return 'Applied poison delivery not available for this Strike';
- return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!constantStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!empoweredStrikeAttachment(a,w)&&!poisonToothStrike(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
+ return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!constantStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!empoweredStrikeAttachment(a,w)&&!poisonToothStrike(a,w)&&!whilePersistentAttachment(w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 /** A published injury poison on a physical Strike is settled by the separate
  * reviewed affliction rider, not by the piercing damage packet. Admit the
@@ -133,6 +136,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
   }
  }
  if(isReviewedThrownWeaponId(w.id)&&reviewedCarriedThrow(a)?.id!==w.id)return 'Unsupported weapon trait';
+ admitted=publishedDescriptorTraits(a,w,encounter,admitted);
  const rangedContext=publishedRangedDamageContext(a,w,encounter);
  const fixed=fixedStrikeRange(w);
  if(fixed&&'issue' in fixed)return fixed.issue;

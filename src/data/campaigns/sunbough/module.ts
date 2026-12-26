@@ -25,6 +25,7 @@ import { SUNBOUGH_BOOK3_ENCOUNTERS } from './encountersBook3';
 import { SUNBOUGH_BOOK4_ENCOUNTERS } from './encountersBook4';
 import { SUNBOUGH_BOOK5_ENCOUNTERS } from './encountersBook5';
 import { SUNBOUGH_BOOK6_ENCOUNTERS } from './encountersBook6';
+import { SUNBOUGH_GIFTS } from './gifts';
 import { SUNBOUGH_SESSION_1_ORIENTATION } from './session1Orientation';
 import { SUNBOUGH_SESSION_2_FIRST_TERM } from './session2FirstTerm';
 import { SUNBOUGH_SESSION_3_CAVERNS } from './session3Caverns';
@@ -115,7 +116,7 @@ const SUNBOUGH_ROADMAP: readonly CampaignActPlan[] = [
         levelRange: { min: 5, max: 6 },
         region: 'Kafira Bazaar, Canal Docks & Carnivorous Gardens',
         ventureCaptain: 'Captain Ayo & Council of Five Houses',
-        premise: 'Run a five-stage bazaar chase, repair a potter’s workshop, save street musicians, compete in the five-round Tall Tails storytelling contest, calm a haunted shed, and prune the Carnivorous Gardens.',
+        premise: 'Run a six-stage bazaar chase, repair a potter’s workshop, save street musicians, compete in the five-round Tall Tails storytelling contest, calm a haunted shed, and prune the Carnivorous Gardens.',
         continuityHooks: ['s5_all_commissions_done'],
       },
       {
@@ -1130,7 +1131,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book1-encounters',
     kind: 'encounter',
     referenceSlot: 'book1-core-combat-encounters',
-    mechanicalContract: '12 audited Monster Core encounters with Weak/Elite templates matching exact PF2e XP threat tiers across all 3 Book 1 chapters (Storage Barn Severe 1, Kitchen Low 2, Masking Hall Severe 2, Under-Library Caverns Low/Moderate/Severe 3, Welcome Walk Extreme 3).',
+    mechanicalContract: '20 audited encounters with Weak/Elite templates matching exact PF2e XP threat tiers across all 3 Book 1 chapters (Storage Barn Severe 1, Kitchen Low 2, Masking Hall Severe 2, Under-Library Caverns Low/Moderate/Severe 3, Welcome Walk Extreme 3).',
     replacementStrategy: 'pinned-foundry-mechanics-original-prose',
     bundledAssetsOnly: true,
   },
@@ -1138,7 +1139,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book2-encounters',
     kind: 'encounter',
     referenceSlot: 'book2-core-combat-encounters',
-    mechanicalContract: '24 audited Monster Core encounters spanning Levels 4–7 across Mada’s Menagerie, Kafira’s 10 civic commissions (Carnivorous Gardens, Furnace-Pot Forge, Singing Falls, Thieves’ Marsh, Woodcarver’s House), and the 11-room Flooded Manor climax with exact PF2e threat budgets.',
+    mechanicalContract: '35 audited encounters spanning Levels 4–7 across Mada’s Menagerie, Kafira’s 10 civic commissions (Carnivorous Gardens, Furnace-Pot Forge, Singing Falls, Thieves’ Marsh, Woodcarver’s House), and the 11-room Flooded Manor climax with exact PF2e threat budgets.',
     replacementStrategy: 'pinned-foundry-mechanics-original-prose',
     bundledAssetsOnly: true,
   },
@@ -1146,7 +1147,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book2-civic-subsystems',
     kind: 'subsystem',
     referenceSlot: 'book2-kafira-civic-service',
-    mechanicalContract: '5-stage Bazaar-to-Gardens chase, 5-round Tall Tails storytelling contest, Chime-Ringer coordination, nonlethal recapture/relocation/mercy tracks, and Attendant -> Conversant -> Lore-Speaker graduation arc.',
+    mechanicalContract: '6-stage Bazaar-to-Gardens chase, 5-round Tall Tails storytelling contest, Chime-Ringer coordination, nonlethal recapture/relocation/mercy tracks, and Attendant -> Conversant -> Lore-Speaker graduation arc.',
     replacementStrategy: 'original-custom-subsystem',
     bundledAssetsOnly: true,
   },
@@ -1154,7 +1155,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book3-encounters',
     kind: 'encounter',
     referenceSlot: 'book3-core-combat-encounters',
-    mechanicalContract: '27 audited Monster Core & NPC Core encounters spanning Levels 8–11 across Teacher Life, the Drowned Reaches road, Ruins of Red-Silt, Baobab Plains & Orchard, Prison of the Vacant Eye (Upper & Lower), Julara Alehouse (dynamic garrison scaling 4->2), and the Smuggler Caves climax on enlarged high-level tactical grids.',
+    mechanicalContract: '39 audited encounters spanning Levels 8–11 across Teacher Life, the Drowned Reaches road, Ruins of Red-Silt, Baobab Plains & Orchard, Prison of the Vacant Eye (Upper & Lower), Julara Alehouse (dynamic garrison scaling 4->2), and the Smuggler Caves climax on enlarged high-level tactical grids.',
     replacementStrategy: 'pinned-foundry-mechanics-original-prose',
     bundledAssetsOnly: true,
   },
@@ -1170,7 +1171,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book4-encounters',
     kind: 'encounter',
     referenceSlot: 'book4-core-combat-encounters',
-    mechanicalContract: '22 audited Monster Core / Monster Core 2 / NPC Core encounters spanning Levels 12–15 across Mzala (Welcome Gift & Workana Exhibition), the 3-floor Shrine of the Eclipse (Iron Wardens, Gambula fey, Sir Umanda, Dajerma Apotheosis, Shining Children, Flood-Wights, Azure Worms), Howling Canopy (Canopy Brawlers, Dread-Vine Stalkers, Gold Defenders), and the 5-wave Siege of Osibura (Sun-Vanguard, Living Sun-Spires, Workana, Avatar of Wakena) on enlarged 24x32 & 27x36 high-level grids.',
+    mechanicalContract: '22 audited encounters spanning Levels 12–15 across Mzala (Welcome Gift & Workana Exhibition), the 3-floor Shrine of the Eclipse (Iron Wardens, Gambula fey, Sir Umanda, Dajerma Apotheosis, Shining Children, Flood-Wights, Azure Worms), Howling Canopy (Canopy Brawlers, Dread-Vine Stalkers, Gold Defenders), and the 5-wave Siege of Osibura (Sun-Vanguard, Living Sun-Spires, Workana, Avatar of Wakena) on enlarged 24x32 & 27x36 high-level grids.',
     replacementStrategy: 'pinned-foundry-mechanics-original-prose',
     bundledAssetsOnly: true,
   },
@@ -1186,7 +1187,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book5-encounters',
     kind: 'encounter',
     referenceSlot: 'book5-core-combat-encounters',
-    mechanicalContract: '24 audited Monster Core / Monster Core 2 / NPC Core encounters spanning Levels 15–18 across the Faculty Semester (Raido-Kaan, River-Behemoth, Kafira Noodle Gimmerlings, Viper Vines, Iobani Plaza), Cathedral of the Hollow (Twin Demiliches, Entropy Choir, Crypt Spawn, Quelaunt, Taonor & Cinder-Eater, Arch-Lich Dwandor), Akitra & Selda (Bythos, Hatred Time-Stalker, Maruts, Time-Ravager, Grit-Stalker, Tan-Takna Camp, Skartik Cantina), and Red-Sand Pursuit & Mandibles of Ruin (Sand-Worm, Skulltaker, Mageslayers, Hyakume Lab, Chitin Queen Hatchery, Sovereign of Biting Swarms Bridge).',
+    mechanicalContract: '29 audited encounters spanning Levels 15–18 across the Faculty Semester (Raido-Kaan, River-Behemoth, Kafira Noodle Gimmerlings, Viper Vines, Iobani Plaza), Cathedral of the Hollow (Twin Demiliches, Entropy Choir, Crypt Spawn, Quelaunt, Taonor & Cinder-Eater, Arch-Lich Dwandor), Akitra & Selda (Bythos, Hatred Time-Stalker, Maruts, Time-Ravager, Grit-Stalker, Tan-Takna Camp, Skartik Cantina), and Red-Sand Pursuit & Mandibles of Ruin (Sand-Worm, Skulltaker, Mageslayers, Hyakume Lab, Chitin Queen Hatchery, Sovereign of Biting Swarms Bridge).',
     replacementStrategy: 'pinned-foundry-mechanics-original-prose',
     bundledAssetsOnly: true,
   },
@@ -1202,7 +1203,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book6-encounters',
     kind: 'encounter',
     referenceSlot: 'book6-core-combat-encounters',
-    mechanicalContract: '26 audited encounters (Monster Core / Monster Core 2 / NPC Core, plus authored Sun-Circle forces) spanning Levels 18–20 across The Barb (A1–A5), Protea Pavilion (B1–B7 incl. 5 Unshadowed mercy battles), The Endless Table (Potted Plant, Cat & Clock, The Drum, Ash Desert Snuffbox & Uncle Ember, Gourd Fortress & Scarlet Queen, Acid Lakeshore Ravelthread & Tarn Linnorm), The Unfurling (H1–K3), The Sun-Circle 3-wave containment ritual, and the Mind of the Sovereign 3-Aspect Level-20 finale.',
+    mechanicalContract: '31 audited encounters (official creatures plus authored Sun-Circle forces) spanning Levels 18–20 across The Barb (A1–A5), Protea Pavilion (B1–B7 incl. 5 Unshadowed mercy battles), The Endless Table (Potted Plant, Cat & Clock, The Drum, Ash Desert Snuffbox & Uncle Ember, Gourd Fortress & Scarlet Queen, Acid Lakeshore Ravelthread & Tarn Linnorm), The Unfurling (H1–K3), The Sun-Circle 3-wave containment ritual, and the Mind of the Sovereign 3-Aspect Level-20 finale, whose spell weaknesses, Evaluate checks and rival healing run in combat.',
     replacementStrategy: 'pinned-foundry-mechanics-original-prose',
     bundledAssetsOnly: true,
   },
@@ -1303,7 +1304,7 @@ export const SUNBOUGH_AP_MODULE: AdventurePathModule<SunboughApState> = {
     SUNBOUGH_SESSION_21_ENDLESS_TABLE,
     SUNBOUGH_SESSION_22_GOURD_AND_LARVA,
     SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN,
-  ],
+  ].map((session) => ({ ...session, gifts: SUNBOUGH_GIFTS[session.sessionNumber] })),
   adjustEncounter: adjustSunboughEncounter,
   stateLifecycle: {
     schemaVersion: 1,

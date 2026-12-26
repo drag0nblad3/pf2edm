@@ -2,6 +2,7 @@ import {reconcileApproachGrants} from './approachCompulsionLifecycle';
 import {syncContainmentPositions} from './internalContainment';
 import {reconcileTether} from './eidolonActions';
 import {reconcileLinkedCombatants} from './linkedCombatants';
+import {settleRivalFalls} from './rivalCreatures';
 import {reconcileMounts} from '../combat/mountedPair';
 import {reconcileExtractElement} from './kineticistExtractElement';
 import {syncFamiliarSpace} from './familiarSpace';
@@ -34,5 +35,5 @@ function shareBondedReaction(state:readonly Combatant[],updated:Combatant[]):Com
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[],nowSeconds?:number):Combatant[]{
   updated=reconcileTether(shareBondedReaction(state,reconcileApproachGrants(updated)));
   updated=settleSustainedTrees(releaseLeftAreas(syncContainmentPositions(syncFamiliarSpace(reconcileMounts(updated,state),state))));
-  return grantAuraRecovery(state,reconcileAncestryConditions(state,reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,reconcileLinkedCombatants(recordOrdinaryCombatDeaths(state,updated,nowSeconds))))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry).map(reconcileExtractElement).map(ensureAquaticUnconscious)),nowSeconds);
+  return grantAuraRecovery(state,reconcileAncestryConditions(state,reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,reconcileLinkedCombatants(settleRivalFalls(recordOrdinaryCombatDeaths(state,updated,nowSeconds),nowSeconds))))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry).map(reconcileExtractElement).map(ensureAquaticUnconscious)),nowSeconds);
 }

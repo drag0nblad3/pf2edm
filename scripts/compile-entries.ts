@@ -301,7 +301,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   cut(answers);
  }
  // Traits a poison may print and the live exposure honors.
- const traitIds:string[]=[...system.traits?.value??[]],venomous=traitIds.includes('poison')&&traitIds.every(t=>['poison','injury','acid','cold','divine','emotion','fear','fire','holy','incapacitation','mental','spirit','unholy'].includes(t));
+ const traitIds:string[]=[...system.traits?.value??[]],venomous=traitIds.includes('poison')&&traitIds.every(t=>['poison','injury','acid','cold','divine','emotion','fear','fire','holy','incapacitation','mental','spirit','unholy','virulent'].includes(t));
  // A heart on armor helps whoever wears that armor, as a worn item does.
  const heart=!root&&isSpellheart(d)?readSpellheart(d,effectNamed,plain,heartSpells(),source):undefined;
  const worn=heart?wornSourceRules(heart.armor.rules,heart.armor.text,override?.worn):!root&&isWorn(d)?wornSourceRules(system.rules??[],plain(html),override?.worn):undefined;
@@ -335,7 +335,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }
  const injury=use?.kind==='action'&&['alchemical','consumable','injury','poison'].every(t=>traitIds.includes(t))&&traitIds.every(t=>['alchemical','consumable','injury','poison','incapacitation','sleep'].includes(t));
  // A creature's venom has no action of its own: its Strike delivers it.
- const venom=!!root&&root.type==='npc'&&activation==='passive'&&!override&&!unresolved.length&&!published.length&&venomous?parseAfflictionEffects(text) as EffectDefinition[]|undefined:undefined;
+ const venom=!!root&&root.type==='npc'&&activation==='passive'&&(!override||Object.keys(override).every(k=>k==='flavor'))&&!unresolved.length&&!published.length&&venomous?(parseAfflictionEffects(text,override?.flavor) as EffectDefinition[]|undefined)?.map(e=>traitIds.includes('virulent')?{...e,data:{...e.data,virulent:true}}:e):undefined;
  // So does a disease, whose linked effect only marks the target.
  const disease=!venom&&!!root&&root.type==='npc'&&activation==='passive'&&!override&&!triggers.length&&!actions.length&&!published.length&&traitIds.includes('disease')&&traitIds.every(t=>['disease','divine','emotion','mental','fear','occult','primal','unholy'].includes(t))?parseDiseaseEffects(text.endsWith(' Effect: '+d.name)?text.slice(0,-(' Effect: '+d.name).length):text) as {effects:EffectDefinition[];unplayed:string[]}|undefined:undefined;
  if(disease)unresolved.length=0;

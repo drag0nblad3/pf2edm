@@ -107,8 +107,8 @@ function runBook3Tests() {
   assert.equal(SUNBOUGH_BOOK3_MAPS.smugglerCaves.gridWidth, 36);
   assert.equal(SUNBOUGH_BOOK3_MAPS.smugglerCaves.gridHeight, 24);
 
-  // 3. Verify all 27 Book 3 encounters compile cleanly with pinned Monster/NPC Core IDs & exact XP bands
-  assert.equal(SUNBOUGH_BOOK3_ENCOUNTERS.length, 27, 'Expected 27 Book 3 tactical encounters');
+  // 3. Verify all 39 Book 3 encounters compile cleanly with pinned Monster/NPC Core IDs & exact XP bands
+  assert.equal(SUNBOUGH_BOOK3_ENCOUNTERS.length, 39, 'Expected 39 Book 3 tactical encounters');
   const usedEncounterIds = new Set<string>();
   for (const spec of SUNBOUGH_BOOK3_ENCOUNTERS) {
     const xp = computeEncounterSpecXp(spec);
@@ -199,11 +199,11 @@ function runBook3Tests() {
     totalAlternateRoutes >= 6,
     `Expected >= 6 peaceful/nonlethal alternate routes across Book 3, got ${totalAlternateRoutes}`,
   );
-  // All 27 Book 3 encounters must be wired into Book 3 sessions!
+  // All 39 Book 3 encounters must be wired into Book 3 sessions!
   assert.equal(
     usedEncounterIds.size,
-    27,
-    `Expected all 27 Book 3 encounters wired into Sessions 8-11, got ${usedEncounterIds.size}`,
+    39,
+    `Expected all 39 Book 3 encounters wired into Sessions 8-11, got ${usedEncounterIds.size}`,
   );
 
   // 5. Compiled CampaignState ships with all Books 1-5 sessions (at least 15) in strict order
@@ -293,7 +293,7 @@ function runBook3Tests() {
   assert.equal(getKituvaRestorationTier(0).tier, 0);
 
   // Julara 4-faction scaling & Father Heverin redemption gate (<3 rejected, >=3 succeeds)
-  assert.deepEqual([0, 1, 2, 3, 4].map(computeJularaGarrisonCount), [10, 8, 6, 5, 4]);
+  assert.deepEqual([0, 1, 2, 3, 4].map(computeJularaGarrisonCount), [6, 6, 4, 4, 2]);
   assert.equal(dispatch({ type: 'RECRUIT_JULARA_FACTION', factionId: 'iron-tail-smiths' }).ok, true);
   assert.equal(dispatch({ type: 'RECRUIT_JULARA_FACTION', factionId: 'third-current-guild' }).ok, true);
   assert.equal(dispatch({ type: 'REDEEM_FATHER_HEVERIN' }).ok, false, 'Heverin requires >= 3 factions');
@@ -334,7 +334,7 @@ function runBook3Tests() {
   }
 
   console.log(
-    `[academy-ap-book3] PASS: ${diskMapsPresent}/16 Book 3 maps verified & enlarged, ${SUNBOUGH_BOOK3_ENCOUNTERS.length}/27 Book 3 encounters compiled & wired, ${totalTurns} dialogue turns & ${totalOptions} dialogue options (avg ${avgOptionsPerChoicePoint.toFixed(2)} options/choice point, ${totalSecretChecks} secret checks, ${totalAlternateRoutes} peaceful/alternate routes), all book3-expedition subsystem clocks & zero Paizo PI verified!`,
+    `[academy-ap-book3] PASS: ${diskMapsPresent}/16 Book 3 maps verified & enlarged, ${SUNBOUGH_BOOK3_ENCOUNTERS.length}/39 Book 3 encounters compiled & wired, ${totalTurns} dialogue turns & ${totalOptions} dialogue options (avg ${avgOptionsPerChoicePoint.toFixed(2)} options/choice point, ${totalSecretChecks} secret checks, ${totalAlternateRoutes} peaceful/alternate routes), all book3-expedition subsystem clocks & zero Paizo PI verified!`,
   );
 }
 

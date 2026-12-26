@@ -298,6 +298,8 @@ export type ConditionName =
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** A weakness its holder has while this lasts. */
+  grantsWeakness?: { type: string; value: number };
   /** The spell its caster Sustains to keep it, by name. */
   sustainedSpell?: string;
   /** Legacy ancestry effect choice payload (preserved for existing conditions). */
@@ -565,6 +567,8 @@ export interface EnemyAbility {
   frequency?: import('../../lib/rules/integration/abilityResources').AbilityFrequency;
   /** The same user cannot target this creature with this ability again this encounter. */
   oncePerTargetPerEncounter?: boolean;
+  /** The same user cannot target this creature with this ability again this round. */
+  oncePerTargetPerRound?: true;
   name: string;
   /** Published or explicitly authored ability rule identity, independent of display name. */
   ruleSlug?: string;
@@ -627,6 +631,8 @@ export interface EnemyStatblock {
   perception: number;
   saves: Record<SaveKey, number>;
   skills: Partial<Record<SkillKey, number>>;
+  /** Fights on its side's team but not with the others marked so: no flanking together, and as one falls each survivor regains this many Hit Points. */
+  rivalry?: { healing: number };
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;
   immunities?: string[];
@@ -761,6 +767,10 @@ export interface CombatObjective {
   dc?: number;
   /** DCs of single skills that differ from `dc`. */
   skillDcs?: Partial<Record<SkillKey, number>>;
+  /** Placement of the enemy this attempt studies. The first success tells the party its weaknesses. */
+  targetEnemyId?: string;
+  /** A hero may attempt only one objective of the same group each round. */
+  oncePerRoundGroup?: string;
   /** Traits of the attempt itself, such as concentrate. */
   traits?: string[];
   /** For sustain_rounds: who joins the enemies after each failed round, in order. The last one repeats. */
@@ -781,7 +791,9 @@ export interface CombatObjective {
     | 'enemies_frightened_1'
     | 'pc_blessed'
     | 'disable_hazards'
-    | 'enemy_boss_off_guard';
+    | 'enemy_boss_off_guard'
+    /** The studied enemy takes −2 to AC and saves against the spells it is weak to. */
+    | 'expose_spell_weakness';
   /** Optional session flag recorded on victory when completed. */
   setsFlagOnComplete?: string;
   /** Optional bonus loot added to encounter drops when completed. */
@@ -820,6 +832,8 @@ export interface CombatEncounterData {
   /** Individually placed ordinary objects, scoped to this encounter. */
   unattendedItems?: import('../../lib/rules/integration/unattendedItems').UnattendedItemPlacement[];
   pcSpawns: Array<{ x: number; y: number }>;
+  /** At most this many heroes may take part; the player picks who before the fight. */
+  maxHeroes?: number;
   enemies: EnemyStatblock[];
   lootDrops?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   /** Optional secondary or alternative combat objectives active during this encounter. */

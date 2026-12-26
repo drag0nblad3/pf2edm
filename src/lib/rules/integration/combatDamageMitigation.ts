@@ -1,3 +1,4 @@
+import {spellTradition,weaknessTradition} from '../spellcasting/spellWeakness';
 import {criticalHitResistance} from '../imports/archivedResistances';
 import {eidolonCriticalResistance} from './eidolonFeatures';
 import {ownedOriginResistances} from '../imports/ownedDefenseRules';
@@ -54,6 +55,9 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const curse=oracleCurseDefenses(target);
   const firstType=(extra?.packets?.[0]?.type??damageType).toLowerCase();
   const curseWeak=curse.weaknesses.flatMap(w=>w.type==='spells'?(extra?.spell?[{type:firstType,value:w.value}]:[]):[w]);
+  // A weakness to one tradition's spells applies once per spell, whatever it deals.
+  const allWeak=target.weaknesses??[],spellWeak=allWeak.filter(w=>weaknessTradition(w.type)),tradition=spellWeak.length&&extra?.spell&&source?spellTradition(source,{publishedSpellSourceId:extra.spellSourceId}):undefined;
+  const struck=tradition?spellWeak.filter(w=>weaknessTradition(w.type)===tradition):[];
   const kept=(list:{type:string;value:number}[]|undefined)=>(list??[]).filter(r=>!curse.suppressed.includes(r.type.toLowerCase()));
   const criticalHit=extra?.criticalAttack===true||extra?.criticalAttack===undefined&&input.isCrit===true&&(extra?.strike===true||extra?.physicalAttack===true);
   const skin=scopedSkinResistance(target,criticalHit);
@@ -73,7 +77,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const elementalTraitRes=elementalDef.filter(r=>originTraits.some(t=>t.trim().toLowerCase()===r.type)).reduce((best,r)=>Math.max(best,r.value),0);
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
-    weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses,...kineticAura.weaknesses],
+    weaknesses:[...allWeak.filter(w=>!spellWeak.includes(w)),...struck.map(w=>({type:firstType,value:w.value})),...curseWeak,...energy.weaknesses,...kineticAura.weaknesses],
     resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(oceansBalmResistances(target,extra?.nowSeconds)),...kept(produceResistance(target,extra?.nowSeconds)),...kept(energyAblationResistances(target)),...elementalDef,...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(ruledOrigin),...kept(kineticAura.resistances),...kept(cascadeResistances),...kept(wornContext),...kept(spellheartResistances(target,source,extra?.damageSource,direct)),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
@@ -97,7 +101,10 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // Persistent damage from a rune that ignores resistance keeps ignoring it.
   const ignoring=(extra?.persistentRecovery??[]).filter(c=>c.ignoresResistance).map(c=>({sourceId:'persistent-damage',defenseType:canonicalDamageType(c.damageType??'bleed')}));
   const damageSource=ignoring.length?{...extra?.damageSource,resistanceIgnores:[...extra?.damageSource?.resistanceIgnores??[],...ignoring]}:extra?.damageSource;
-  const ordinary = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
+  const settled = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
+  // What was learned is the weakness to those spells, not to the damage type this one dealt.
+  const bySpell=(type:string,value:number)=>struck.find(w=>canonicalDamageType(type)===canonicalDamageType(firstType)&&w.value===value&&!allWeak.some(o=>canonicalDamageType(o.type)===canonicalDamageType(type)&&o.value>=value));
+  const ordinary=struck.length?{...settled,weaknesses:settled.weaknesses.map(w=>({...w,type:bySpell(w.type,w.value)?.type??w.type}))}:settled;
   // Resistance to critical hits covers the hit as a whole; whatever already
   // resisted part of the same damage counts toward it, not on top of it.
   const against=criticalHit&&target.side==='enemy'?Math.min(ordinary.total,Math.max(0,criticalHitResistance(target.monsterSaveRoot?.parentId)-Math.max(0,...ordinary.resistances.map(r=>r.value)))):0;

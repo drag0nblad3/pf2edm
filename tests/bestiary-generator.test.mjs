@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {convert} from '../scripts/build-pf2e-bestiary.mjs';
+import {convert,picks} from '../scripts/build-pf2e-bestiary.mjs';
 const base=()=>({_id:'test',name:'Test',type:'npc',system:{details:{level:{value:1},publication:{license:'ORC',title:'Test'}},attributes:{hp:{max:24},ac:{value:15},speed:{value:35}},perception:{mod:7,senses:[]},saves:{fortitude:{value:6},reflex:{value:9},will:{value:5}},skills:{athletics:{base:6}},traits:{value:['animal']}},items:[{name:'Jaws',type:'melee',system:{bonus:{value:9},damageRolls:{x:{damage:'1d6+2',damageType:'piercing'}},range:null}}]});
 test('numeric fields and stable ID',()=>{const c=convert(base(),'pack');assert.equal(c.id,'pack:test');assert.equal(c.hp,24);assert.equal(c.strikes[0].damageBonus,2);assert.equal(c.skills.athletics,6);});
 test('keeps the open license and rejects invalid or unlicensed records',()=>{const d=base();d.system.details.publication.license='OGL';assert.equal(convert(d,'pack').license,'OGL');d.system.details.publication.license='';assert.equal(convert(d,'pack'),null);const e=base();delete e.system.saves.will;assert.equal(convert(e,'pack'),null);});
@@ -24,4 +24,10 @@ test('preserves all published attributes, alternate movement, languages and embe
  assert.equal(c.rawRules.system.details.publicNotes,undefined);
  assert.equal(d.system.details.publicNotes,'Excluded lore');
  assert.equal(convert(d,'pack').rawRules,undefined);
+});
+
+test('older packs import only the picked creatures',()=>{
+ const pack=Object.keys(picks)[0],[id]=Object.keys(picks[pack]);
+ assert.equal(convert(base(),pack),null);
+ assert.equal(convert({...base(),_id:id},pack).id,`${pack}:${id}`);
 });

@@ -110,6 +110,7 @@ export function spawnEncounterEnemies(
       hasFerocity: rawEnemy.compendiumId===orcScrapperRootId?false:features.hasFerocity,
       manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,
       weaknesses: enemy.weaknesses,
+      ...(enemy.rivalry?{rivalry:{...enemy.rivalry}}:{}),
       resistances,
       immunities: enemy.immunities ? [...enemy.immunities] : undefined,
       recallKnowledgeDC: enemy.recallKnowledgeDC,

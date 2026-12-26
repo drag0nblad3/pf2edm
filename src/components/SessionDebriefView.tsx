@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {usesMilestoneAdvancement} from '../lib/campaigns/milestoneAdvancement';
 import { ArrowRight, Award, Check, ChevronDown, ChevronRight, BookOpen, Feather, Compass, Copy, Shield, Sparkles } from 'lucide-react';
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
@@ -36,7 +37,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                 <Sparkles className="w-3.5 h-3.5" /> Chronicle Complete · {currentNode.location}
               </div>
               <h2 className="font-display text-2xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
-              <p className="text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.baseSummary}</p>
+              <p className="text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line"><StoryText text={currentNode.baseSummary}/></p>
               <p className="text-xs text-[#9CA3AF]">Session-length trial: {Math.round(trialActiveMs / 60000)} min active foreground time{trialTimingPartial ? ' (partial timing)' : ''} · {totalEarnedXp} earned XP · {xpLedger.filter(e => e.category === 'combat').length} completed combats · {xpLedger.filter(e => e.id.startsWith('xp-route-')).length} bypassed encounters. Time excludes background and prolonged inactivity; Lodge time is not included.</p>
             </div>
 

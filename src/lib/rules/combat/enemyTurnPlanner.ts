@@ -852,7 +852,7 @@ function generateCandidateSteps(
         tacticalBonus: appraisal.scoreDelta,
       });
 
-      const mapMult = mapPenaltyMultiplier(state.attacksMade, isAgileWeapon(bestWeapon));
+      const mapMult = bestWeapon.hazardRoutine ? 1 : mapPenaltyMultiplier(state.attacksMade, isAgileWeapon(bestWeapon));
       const baseDebuffSynergy = state.debuffSynergyBonusByTarget.get(pc.id) ?? 0;
       const debuffSynergy =
         state.debuffedTargetIds.has(pc.id)
@@ -936,7 +936,7 @@ function generateCandidateSteps(
           attackedThisTurn: Boolean(actor.targetsAttackedThisTurn?.includes(pc.id)) || state.attacksMade > 0,
           tacticalBonus: appraisal.scoreDelta,
         });
-        const mapMult = mapPenaltyMultiplier(state.attacksMade, isAgileWeapon(rangedWeapon));
+        const mapMult = rangedWeapon.hazardRoutine ? 1 : mapPenaltyMultiplier(state.attacksMade, isAgileWeapon(rangedWeapon));
         const baseDebuffSynergy = state.debuffSynergyBonusByTarget.get(pc.id) ?? 0;
         const debuffSynergy =
           state.debuffedTargetIds.has(pc.id)

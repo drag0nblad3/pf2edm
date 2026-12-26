@@ -100,9 +100,9 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
           options: [
             {
               id: 'opt-s21-drum-dance',
-              label: '[Performance / Acrobatics DC 39] Outshine Regent Reverie in the Grand Drum Dance!',
+              label: '[Performance / Acrobatics DC 35] Outshine Regent Reverie in the Grand Drum Dance!',
               skill: 'performance',
-              dc: 39,
+              dc: 35,
               setsFlag: 's21_shadow_recognition',
               concludesConversation: true,
               outcomes: {
@@ -148,9 +148,9 @@ export const SUNBOUGH_SESSION_21_ENDLESS_TABLE: SessionModule = {
           options: [
             {
               id: 'opt-s21-ash-rig',
-              label: '[Crafting / Survival DC 38] Coordinate the Sandsailer rigging plan and march out to excavate the Brass Snuffbox!',
+              label: '[Crafting / Survival DC 39] Coordinate the Sandsailer rigging plan and march out to excavate the Brass Snuffbox!',
               skill: 'crafting',
-              dc: 38,
+              dc: 39,
               setsFlag: 's21_sandsailer_built',
               concludesConversation: true,
               outcomes: {

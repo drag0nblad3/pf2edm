@@ -1,4 +1,4 @@
-import type { SkillKey, PfsFaction, RangerTerrain } from './core';
+import type { SaveKey, SkillKey, PfsFaction, RangerTerrain } from './core';
 import type { CombatEncounterData, RecallQuestionKey } from './combat';
 
 // ---------- Role-Play Choices, Character Notes & Reflection ----------
@@ -336,7 +336,25 @@ export interface DialogueTurn {
   options: DialogueOption[];
 }
 
+/**
+ * A conversation judged by points: every check in it is worth 2 on a critical
+ * success, 1 on a success and -1 on a critical failure, never below 0. The
+ * highest total wins when the conversation ends.
+ */
+export interface ConversationContest {
+  /** What one point is called, such as "Story Point". */
+  pointName: string;
+  rivals: Array<{ name: string; points: number; /** DC of the check that breaks a tie with this rival. */ tieDc: number }>;
+  tieSkill: SkillKey;
+  /** Set when the contest ends, won or lost. */
+  finishedFlag: string;
+  winFlag: string;
+  winText: string;
+  loseText: string;
+}
+
 export interface ConversationScene extends NodeRestRules {
+  contest?: ConversationContest;
   /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
   travelFromMinutes?:Record<string,number>;
   id: string;
@@ -420,6 +438,12 @@ export interface ExplorationHotspot {
   skill?: SkillKey;
   dc?: number;
   isSecret?: boolean;
+  /** Lowest proficiency that may attempt the check: 1 trained, 2 expert, 3 master, 4 legendary. */
+  requiredRank?: 1|2|3|4;
+  /** Offered only once this flag is set. */
+  requiresFlag?: string;
+  /** Choosing this sets off the scene's trap. */
+  springsTrap?: true;
   setFlagOnSuccess?: string;
   noticesSeedId?: string;
   lootFound?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
@@ -471,6 +495,42 @@ export interface OptionalPuzzle {
   failNarration?: string;
 }
 
+/** A trap a scene's options set off. The save, damage and lasting effects are
+ * played out on everyone it catches. */
+export interface SceneTrap {
+  name: string;
+  level: number;
+  /** A complex hazard is worth a creature of its level; a simple one a fifth of that. */
+  complex?: true;
+  traits: readonly string[];
+  /** Options in this exclusive group are the ways to deal with it. */
+  group: string;
+  /** Everyone, or only the character who was working on it. */
+  catches: 'party' | 'opener';
+  save: SaveKey;
+  dc: number;
+  /** Dealt once. A basic save scales it; otherwise a failure takes all of it and a success none. */
+  damage?: readonly { formula: string; type: string }[];
+  basicSave?: true;
+  /** Creatures that fail fall prone. */
+  prone?: true;
+  /** The character who set it off rolls twice and takes the worse result. */
+  openerMisfortune?: true;
+  /** Damage that repeats every round, by stage, with a new save each time. */
+  course?: {
+    maximumRounds?: number;
+    stages: readonly (readonly { formula: string; type: string }[])[];
+  };
+  /** Stays with creatures that fail, long after the trap is behind them. */
+  lasting?: {
+    name: string;
+    minutes: number;
+    clumsy?: number;
+    saveStatusPenalty?: { save: SaveKey; value: number };
+    weakness?: { type: string; value: number };
+  };
+}
+
 /** Source-backed authored hazard encounter; manual until the shared hazard
  * executor supports detection, disabling, triggers, routines and settlement. */
 export interface SceneHazardPlacement {
@@ -489,6 +549,8 @@ export interface SceneHazardPlacement {
 }
 
 export interface ExplorationScene extends NodeRestRules {
+  /** A trap this scene's options disable or set off. */
+  trap?: SceneTrap;
   /** Separate hazard encounters; not automatic tile damage or creature XP. */
   hazardPlacements?: SceneHazardPlacement[];
   /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
@@ -573,7 +635,10 @@ export interface ChaseObstacle {
   approaches: Array<{
     id: string;
     label: string;
-    skill: SkillKey;
+    /** Absent for a Perception check (`checkAction: 'seek'`). */
+    skill?: SkillKey;
+    /** Offered only once this flag is set. */
+    requiresFlag?: string;
     dc: number;
     flavor: string;
     checkAction?: ExplorationHotspot['checkAction'];
@@ -594,6 +659,9 @@ export interface ChaseScene extends NodeRestRules {
   maxRounds: number;
   xpReward?:number;
   quarryLeadStart: number;
+  /** The quarry clears one obstacle at the start of every round. It is caught when
+   * the party stands at the same obstacle, and gone once it clears the last. */
+  quarryPace?: 'one-obstacle-a-round';
   /** In-game minutes elapsed for this chase (defaults to 10 min). */
   durationMinutes?: number;
   obstacles: ChaseObstacle[];
@@ -717,7 +785,18 @@ export interface SessionAlternateRoute {
   label: string;
 }
 
+/** Something people hand the party for what it did, once its gate is met this session. */
+export interface SessionGift extends FlagGate {
+  id: string;
+  /** Who gives it, and why, in one sentence. */
+  thanks: string;
+  /** Given as soon as the party reaches this scene. */
+  atNodeId?: string;
+  items: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string; /** This many for every hero instead of one for the party. */ perHero?: number }>;
+}
+
 export interface SessionModule {
+  gifts?: readonly SessionGift[];
   advancementXp?: number;
   downtimeDays?: number;
   alternateRoutes?: SessionAlternateRoute[];

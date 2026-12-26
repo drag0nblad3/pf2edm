@@ -98,8 +98,19 @@ function runBook6Tests() {
   assert.equal(SUNBOUGH_BOOK6_MAPS.mindOfSovereign.gridWidth, 30);
   assert.equal(SUNBOUGH_BOOK6_MAPS.mindOfSovereign.gridHeight, 20);
 
-  // 3. Verify all 26 Book 6 encounters compile cleanly with exact PF2e severity & valid bounds
-  assert.equal(SUNBOUGH_BOOK6_ENCOUNTERS.length, 26, 'Expected 26 audited Book 6 encounters');
+  // 3. Verify all 31 Book 6 encounters compile cleanly with exact PF2e severity & valid bounds
+  assert.equal(SUNBOUGH_BOOK6_ENCOUNTERS.length, 31, 'Expected 31 audited Book 6 encounters');
+  const finale = compileEncounterSpec(SUNBOUGH_BOOK6_ENCOUNTERS.find((e) => e.id === 'b6-mind-of-the-sovereign')!);
+  for (const [id, spells] of [
+    ['b6-asp-hunger', ['divine spells', 'primal spells']],
+    ['b6-asp-insects', ['arcane spells', 'occult spells']],
+    ['b6-asp-immortality', ['arcane spells', 'primal spells']],
+  ] as const) {
+    const aspect = finale.enemies.find((e) => e.id === id)!;
+    assert.deepEqual(aspect.weaknesses?.map((w) => w.type), [...spells]);
+    assert.equal(aspect.rivalry?.healing, 100);
+    assert.equal(finale.objectives?.filter((o) => o.targetEnemyId === id && o.dc === 40).length, 1);
+  }
   // The campus screen reads the ritual's progress from the flags its three fights set.
   const waveFlags = ['w1', 'w2', 'w3'].map((wave) => {
     const node = SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN.nodes[`s23-combat-circle-${wave}`];
@@ -326,7 +337,7 @@ function runBook6Tests() {
   }
 
   console.log(
-    `Book 6 verification passed: 23/23 sessions audited, 26/26 encounters compiled & XP-checked, 15/15 maps verified (${customLiveCount} custom live), full subsystem & Zero-PI clean.`,
+    `Book 6 verification passed: 23/23 sessions audited, 31/31 encounters compiled & XP-checked, 15/15 maps verified (${customLiveCount} custom live), full subsystem & Zero-PI clean.`,
   );
 }
 

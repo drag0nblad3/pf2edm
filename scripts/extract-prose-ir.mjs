@@ -347,6 +347,11 @@ export function readSaveActivity(item,root,flavor=[],elsewhere=false){
   .replace(/^They are then (?=temporarily immune)/,'Creatures are then ').replace(/\. They are then (?=temporarily immune)/,'. Creatures are then ')
   .replace(/\bThe [a-z]+ can be heard for miles, but (each creature in an? @Template\[[^\]]*\] must) also /,(_,who)=>'E'+who.slice(1)+' ').replace(/ by fear(?=\.$)/,'')
   .replace(/; those who critically succeed are (?=temporarily immune)/,'. A creature that critically succeeds is ')
+  // A troop strikes at whoever stands beside it, and loses reach as it loses squares.
+  .replace(/ at each enemy adjacent to the troop\b/,' against each enemy in a @Template[emanation|distance:5]').replace(/\b(sunlight) or moonlight\b/,'$1')
+  .replace(/\breduced to 8 or fewer squares, this decreases\b/,'reduced to 2 or fewer segments, this area decreases')
+  // "Become A for 1 round. Creatures that critically fail become B for 1 round instead."
+  .replace(/ become (@UUID\[[^\]]*\]) for (\d+ rounds?)\. Creatures that critically fail become (@UUID\[[^\]]*\]) for \2 instead\./,' become $1 ($3 on a critical failure) for $2.')
   .replace(/; regardless of/,'. Regardless of').replace(/\b(All) enemy creatures\b/,'$1 enemies')
   .replace(/( an?| one) (creature|target) (within \d+ feet), (?:which|who) must /,'$1 $2 $3. The $2 must '),table));
  if(table.some(t=>t.k==='Localize'||t.k==='X'))return {reason:'unread-macro'};

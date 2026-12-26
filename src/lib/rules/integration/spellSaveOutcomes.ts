@@ -46,7 +46,7 @@ export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutc
 function validOutcome(value:unknown,allowForcedMovement:boolean):value is SpellSaveOutcome{
  return record(value)&&keys(value,['damageMultiplier','conditions','persistent','persistentRequiresCondition',...(allowForcedMovement?['forcedMovement']:[])])&&
    (value.forcedMovement===undefined||allowForcedMovement&&record(value.forcedMovement)&&keys(value.forcedMovement,['direction','feet','center'])&&(value.forcedMovement.center===undefined||value.forcedMovement.center===true&&value.forcedMovement.direction==='toward')&&['away','toward'].includes(String(value.forcedMovement.direction))&&positive(value.forcedMovement.feet)&&value.forcedMovement.feet<=60&&value.forcedMovement.feet%5===0)&&
-   typeof value.damageMultiplier==='number'&&[0,0.5,1,2].includes(value.damageMultiplier)&&
+   typeof value.damageMultiplier==='number'&&[0,0.5,1,1.5,2].includes(value.damageMultiplier)&&
    Array.isArray(value.conditions)&&value.conditions.every(validSpellOutcomeCondition)&&
    new Set(value.conditions.map(c=>c.name)).size===value.conditions.length&&
    (value.persistentRequiresCondition===undefined||typeof value.persistentRequiresCondition==='string'&&Array.isArray(value.persistent)&&value.persistent.length>0&&value.conditions.some(c=>c.name===value.persistentRequiresCondition))&&

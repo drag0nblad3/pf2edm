@@ -1,7 +1,7 @@
 import type {AttributeKey,WeaponGroup} from './core';
 import type {ConditionInstance,ConditionName} from './combat';
 
-export interface DamageComponent { formula: string; type: string; category?: string }
+export interface DamageComponent { formula: string; type: string; category?: string; /** The condition a creature has for as long as it takes this persistent damage, and the on-hit entry that says so. */ whilePersistent?: {name:'Clumsy'|'Enfeebled'|'Stupefied';value:number;entry:string} }
 export interface PersistentDamageComponent extends DamageComponent { persistentMultiplier?: 0.5 | 2; /** It ignores the target's resistance to its own type. */ ignoresResistance?: true; /** Status Speed penalty while this persistent damage lasts. */ speedPenaltyFt?: number; /** Removing the embedded material by Interact lowers the ongoing recovery DC. */ recoveryInteract?:true; expiresWithCondition?:ConditionInstance['expiresWithCondition']; counteractTarget?:ConditionInstance['counteractTarget'] }
 export interface DamagePacket { amount: number; type: string; precision?: number; /** Traits of this damage alone, such as holy. */ tags?:readonly string[]; defenseAlternative?:import('../../lib/rules/resolution/damage').ComponentDefenseAlternative }
 
@@ -42,6 +42,8 @@ export interface WeaponAttack {
   /** Explicit striking rune tier, independent of inherent damage dice. */
   striking?: 0|1|2|3;
   attackAttribute?: AttributeKey;
+  /** Part of a hazard's routine: no multiple attack penalty, and never the same creature twice in a turn. */
+  hazardRoutine?: true;
   /** Required hands for holding and attacking (bows occupy one hand but need a second to fire). */
   handsRequired?:0|1|2;
   attackHands?:0|1|2;

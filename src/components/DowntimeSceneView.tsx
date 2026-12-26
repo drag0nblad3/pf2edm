@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import React, { useState,useRef } from 'react';
 import { ArrowRight, Check, Coffee, Feather, MessageSquare, Undo2 } from 'lucide-react';
 import {
@@ -136,7 +137,7 @@ export const DowntimeSceneView: React.FC<DowntimeSceneViewProps> = ({
             <Coffee className="w-3.5 h-3.5" /> Downtime · {scene.location}
           </div>
           <h2 className="font-display text-xl font-bold text-[#F3F4F6]">{scene.title}</h2>
-          <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed whitespace-pre-line">{scene.narration}</p>
+          <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed whitespace-pre-line"><StoryText text={scene.narration}/></p>
         </div>
       </div>
 
@@ -239,7 +240,7 @@ export const DowntimeSceneView: React.FC<DowntimeSceneViewProps> = ({
               <div className="text-[11px] font-semibold text-[#E5B85C]">
                 {vignette.npcName} <span className="text-[#9CA3AF] font-normal">· {vignette.npcRole}</span>
               </div>
-              <p className="text-xs md:text-sm text-[#F3F4F6] leading-relaxed">{vignette.prompt}</p>
+              <p className="text-xs md:text-sm text-[#F3F4F6] leading-relaxed"><StoryText text={vignette.prompt}/></p>
             </div>
           </div>
 
@@ -290,7 +291,7 @@ export const DowntimeSceneView: React.FC<DowntimeSceneViewProps> = ({
               </div>
               <div className="rounded-lg bg-[#11141B] border border-white/10 p-2.5 text-xs md:text-sm text-[#F3F4F6] leading-relaxed">
                 <span className="text-[11px] font-semibold text-[#E5B85C] mr-1">{vignette.npcName}:</span>
-                {response.reply}
+                <StoryText text={response.reply}/>
               </div>
               {response.choice?.dmHook && (
                 <DmOnly>

@@ -21,6 +21,7 @@ const readSaveActivity=(i:unknown,root?:unknown,flavor?:readonly string[])=>read
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+import {reviewedGrabWeapon} from '../src/lib/rules/integration/monsterGrab';
 import {spendAbilityResource} from '../src/lib/rules/integration/abilityResources';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {reviewedSaveAbilityIssue} from '../src/lib/rules/integration/reviewedSaveAbility';
@@ -154,6 +155,7 @@ for(const [html,extra,reason] of [
 // passes the runtime validator, and is greenlit by native execution of each
 // degree of success.
 let checked=0;
+const unheld:string[]=[];
 for(const r of compiledSaveActivities){
  const root=lookupCreature(r.parentId);
  assert.ok(root,r.id);
@@ -166,6 +168,13 @@ for(const r of compiledSaveActivities){
  const d=bindPublishedMonsterSave(actor,'monster-save:'+r.parentId+'/'+owned[0].ruleSlug,g);
  assert.ok(d,r.id+' binds');
  assert.equal(reviewedSaveAbilityIssue(d),undefined,r.id);
+ // A squeeze needs a hold, and a few creatures grab with a Strike whose other
+ // on-hit effects have no owner yet. Those stay refused, never half-played.
+ if(d.held&&!actor.weapons.some(w=>reviewedGrabWeapon(actor,w))){
+  assert.deepEqual(abilityGreenlightIssues(actor,owned[0],encounter),['Holding weapon unavailable'],r.id);
+  unheld.push(root.name);
+  continue;
+ }
  assert.deepEqual(abilityGreenlightIssues(actor,owned[0],encounter),[],r.id);
  // Ordinary Elite adjustment is derived from the same pinned profile.
  // One adjustment on the first immediate packet; subsequent typed packets stay intact.
@@ -185,6 +194,7 @@ for(const r of compiledSaveActivities){
  checked++;
 }
 assert.ok(checked>=185,'catalog sample '+checked);
+assert.ok(unheld.length<=7,'squeezes with no native hold: '+unheld.join(', '));
 
 // 3. The headless check notices a compiled activity that differs from its text.
 const wanted=['pathfinder-monster-core:mEjCLVRt7iDiNZL6','pathfinder-monster-core:6IBevff4lJOFl539','pathfinder-monster-core:LN7MXD38Zs2bDoW6','pathfinder-monster-core:XgGeD4fz5m7nQQlN','pathfinder-monster-core-2:8ODfZdicnvx4iVjm','pathfinder-npc-core:1GaKFngjw3Fp93CV','pathfinder-monster-core:2mg30nJR6P3HJDSd','pathfinder-monster-core:Yadztw8CmYuWfA7k','pathfinder-monster-core-2:e0Jxg2AHeQSDGNnV','pathfinder-monster-core-2:plgIbSqjCRc7JFFF','pathfinder-monster-core:2SixuEUfKpEyfOEY','pathfinder-monster-core:h7je8nkscJQ2Ac8j'],roots=new Map<string,SourceDoc>();

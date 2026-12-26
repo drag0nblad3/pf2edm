@@ -116,6 +116,8 @@ export interface AdventurePathEncounterSpec {
   readonly ambientLight: LightLevel;
   readonly terrainTiles: readonly GridTile[];
   readonly pcSpawns: readonly { readonly x: number; readonly y: number }[];
+  /** At most this many heroes may take part, such as a two-person tournament bout. */
+  readonly maxHeroes?: number;
   readonly creatures: readonly CreatureReference[];
   /** Complete statblocks for creatures the pinned bestiary does not hold. */
   readonly authoredCreatures?: readonly EnemyStatblock[];

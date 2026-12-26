@@ -87,7 +87,7 @@ export function basicDamage(amount:number,degree:DegreeOfSuccess):number {
 }
 /** Independently scaled packets: callers with a shared mixed damage roll must
  * supply an explicit rounding policy to resolution/damage.scaleDamageRoll. */
-export function scaleSpellDamagePackets(packets:readonly DamagePacket[],multiplier:0|0.5|1|2):DamagePacket[]{
+export function scaleSpellDamagePackets(packets:readonly DamagePacket[],multiplier:0|0.5|1|1.5|2):DamagePacket[]{
  return packets.map(p=>({...p,amount:scaleDamage(p.amount,multiplier),...(p.precision===undefined?{}:{precision:scaleDamage(p.precision,multiplier)})})).filter(p=>p.amount>0);
 }
 export function scaleBasicPackets(packets:readonly DamagePacket[],degree:DegreeOfSuccess):DamagePacket[]{

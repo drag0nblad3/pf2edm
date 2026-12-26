@@ -119,9 +119,9 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
           options: [
             {
               id: 'opt-s19-race-ace',
-              label: '[Driving Lore / Crafting DC 33 with Speed Boost] Redline all four Sand-Skimmers across Legs 1–3 to bank 20+ Racing Points and bypass desert ambushes!',
+              label: '[Driving Lore / Crafting DC 35 with Speed Boost] Redline all four Sand-Skimmers across Legs 1–3 to bank 20+ Racing Points and bypass desert ambushes!',
               skill: 'crafting',
-              dc: 33,
+              dc: 35,
               setsFlag: 's19_race_clean_bypass',
               concludesConversation: true,
               outcomes: {
@@ -135,9 +135,9 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
             },
             {
               id: 'opt-s19-race-steady',
-              label: '[Survival / Nature DC 35] Conserve fuel across the Red Waste and fight through any apex predators barring the canyon track.',
+              label: '[Survival / Nature DC 36] Conserve fuel across the Red Waste and fight through any apex predators barring the canyon track.',
               skill: 'survival',
-              dc: 35,
+              dc: 36,
               concludesConversation: true,
               outcomes: {
                 success:
@@ -172,6 +172,19 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
       title: 'Pursuit Leg 2 · Scarlet Chasm: Akitran Skulltaker',
       location: 'Akitra · Scarlet Chasm Canyon Bridge',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.raceScarletSkulltaker),
+      nextNodeId: 's19-leg3-riveners-combat',
+    },
+    's19-leg3-riveners-combat': {
+      id: 's19-leg3-riveners-combat',
+      type: 'combat',
+      title: 'Pursuit Leg 3 · Ikesha Badlands: Ancient Riveners',
+      location: 'Akitra · Ikesha Badlands',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.raceBadlandsRiveners),
+      victoryFlag: 's19_leg3_riveners_won',
+      victoryNarration:
+        'The last rivener folds back into its trench. Beyond the red walls the ground begins to rise into the hive hills.',
+      allowPostCombatRecovery: true,
       nextNodeId: 's19-leg4-mageslayers-combat',
     },
 
@@ -184,6 +197,32 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
       title: 'Hivelands & Top Deck (D1–D3): Insectoid Mageslayers',
       location: 'Chitin Hivelands → Mandibles of Ruin Main Deck',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.raceHivelandsMageslayers),
+      nextNodeId: 's19-d2-main-deck-combat',
+    },
+    's19-d2-main-deck-combat': {
+      id: 's19-d2-main-deck-combat',
+      type: 'combat',
+      title: 'The Mandibles of Ruin: Main Deck (D2)',
+      location: 'The Mandibles of Ruin · Main Deck (D2)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.airshipMainDeck),
+      victoryFlag: 's19_d2_main_deck_won',
+      victoryNarration:
+        'The deckhands go on hauling their tubes. None of them seems to have noticed that their guards are gone.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's19-d3-forecastle-combat',
+    },
+    's19-d3-forecastle-combat': {
+      id: 's19-d3-forecastle-combat',
+      type: 'combat',
+      title: 'The Mandibles of Ruin: Forecastle (D3)',
+      location: 'The Mandibles of Ruin · Forecastle (D3)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.airshipForecastle),
+      victoryFlag: 's19_d3_forecastle_won',
+      victoryNarration:
+        'The escape craft hang untouched on either side of the bow. It is good to know where they are.',
+      allowPostCombatRecovery: true,
       nextNodeId: 's19-d4-lab-combat',
     },
 
@@ -236,9 +275,9 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
             },
             {
               id: 'opt-s19-brig-pods',
-              label: '[Thievery / Arcana DC 36] Unlock the D5 Rejuvenation Pods for a full 10-minute restoration before sealing the First Sun-Mage’s pact!',
+              label: '[Thievery DC 38] Unlock the D5 Rejuvenation Pods for a full 10-minute restoration before sealing the First Sun-Mage’s pact!',
               skill: 'thievery',
-              dc: 36,
+              dc: 38,
               setsFlag: 's19_first_sun_mage_pact',
               concludesConversation: true,
               outcomes: {

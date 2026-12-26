@@ -114,6 +114,10 @@ export interface Combatant {
   /** Alchemist formula book (Quick Alchemy choices). */
   formulaBook?: string[];
   abilities?: EnemyAbility[];
+  /** See EnemyStatblock; `settled` once its fall has healed the others. */
+  rivalry?: { healing: number; settled?: true };
+  /** Round of this creature's last attempt in each once-per-round objective group. */
+  objectiveRounds?: Record<string, number>;
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;
   immunities?: string[];

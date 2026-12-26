@@ -644,7 +644,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               id: 'opt-s14-stego-nature',
               label: '[Nature] Vault onto the orchard wall and weave a soothing primal cadence—matching the matriarch’s breathing to calm the whole herd!',
               skill: 'nature',
-              dc: 31,
+              dc: 32,
               setsFlag: 's14_stampede_rescued',
               concludesConversation: true,
               outcomes: {
@@ -660,7 +660,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               id: 'opt-s14-stego-athletics',
               label: '[Athletics / Acrobatics] Sprint across the terrace rail to hoist the trapped apprentices up onto the golden roof-boughs while redirecting the herd!',
               skill: 'athletics',
-              dc: 31,
+              dc: 32,
               setsFlag: 's14_stampede_rescued',
               concludesConversation: true,
               outcomes: {
