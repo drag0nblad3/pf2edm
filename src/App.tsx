@@ -698,7 +698,7 @@ export default function App() {
 
   return (
     <InspectProvider>
-      <div className="min-h-screen bg-[#11141B] text-[#F3F4F6] font-sans">
+      <div className="min-h-screen overflow-x-clip bg-[#11141B] text-[#F3F4F6] font-sans">
         <TopBar
           activeView={activeView}
           onNavigate={view=>{if(!settlementBusy.current)setActiveView(view);}}

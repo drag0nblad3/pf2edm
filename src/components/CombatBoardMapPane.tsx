@@ -124,7 +124,9 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
     if(g?.pointerId===e.pointerId){
       gesture.current=null;
       const p=point(e);
-      if(p&&g.kind==='spell'){if(context.mapFocus==='ability')context.selectAbilityAim(p.x,p.y);else if(context.mapFocus==='spell'){if(!g.moved&&p.x===g.start.x&&p.y===g.start.y&&g.targetId&&context.spellTargetingInfo.mode!=='tile')context.selectSpellTargetId(g.targetId);else context.selectSpellAim(p.x,p.y);}}
+      // A tap on a creature's piece picks that creature, though its art stands over the square behind.
+      const picked=!g.moved&&g.targetId&&context.areaAim?.pickable?.includes(g.targetId)?context.combatants.find(c=>c.id===g.targetId):undefined;
+      if(p&&g.kind==='spell'){if(context.mapFocus==='ability')picked?context.selectAbilityAim(picked.x,picked.y,picked.id):context.selectAbilityAim(p.x,p.y);else if(context.mapFocus==='spell'){if(!g.moved&&p.x===g.start.x&&p.y===g.start.y&&g.targetId&&context.spellTargetingInfo.mode!=='tile')context.selectSpellTargetId(g.targetId);else context.selectSpellAim(p.x,p.y);}}
       if(g.kind==='movement'&&!g.moved&&context.activeCombatant)context.handleTileClick(context.activeCombatant.x,context.activeCombatant.y);
     }
     pointers.current.delete(e.pointerId);onPointerUp(e);

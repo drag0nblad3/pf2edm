@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { CampaignVaultItem, CharacterSheet } from '../types/pf2e';
 
@@ -8,7 +8,8 @@ import { weaponCanHoldFundamentalRunes, detectVaultFundamentalRunes, Fundamental
 export function useRuneForge(vaultItems:CampaignVaultItem[],activeParty:CharacterSheet[],onTransferRune:(req:RuneTransferRequest)=>RuneTransferResult){
 
   // Grand Lodge Rune Forge (PF2e Fundamental Rune Transfer) state
-  const runeForgeRef = useRef<HTMLElement | null>(null);
+  /** Opened from a vault item: the forge shows over the vault. */
+  const [forgeOpen, setForgeOpen] = useState(false);
   const vaultItemsWithRunes = vaultItems
     .map((item) => ({ item, runes: detectVaultFundamentalRunes(item) }))
     .filter((entry) => entry.runes.length > 0);
@@ -63,7 +64,7 @@ export function useRuneForge(vaultItems:CampaignVaultItem[],activeParty:Characte
       setRuneVaultKind(match.runes[0].kind);
     }
     setRuneNotice(null);
-    runeForgeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setForgeOpen(true);
   };
 
   const handleExecuteRuneTransfer = () => {
@@ -114,5 +115,5 @@ export function useRuneForge(vaultItems:CampaignVaultItem[],activeParty:Characte
     });
   };
 
-  return {runeForgeRef,vaultItemsWithRunes,runeMode,setRuneMode,runeVaultItemId,setRuneVaultItemId,runeVaultKind,setRuneVaultKind,runeSrcPcId,setRuneSrcPcId,runeSrcWeaponId,setRuneSrcWeaponId,runeDstPcId,setRuneDstPcId,runeDstWeaponId,setRuneDstWeaponId,runeWeaponKind,setRuneWeaponKind,runeArmorKind,setRuneArmorKind,runeNotice,setRuneNotice,selectedVaultRuneEntry,activeVaultRune,runeSrcPc,runeSrcWeapon,runeDstPc,runeDstWeapon,jumpToVaultRuneTransfer,handleExecuteRuneTransfer};
+  return {forgeOpen,setForgeOpen,vaultItemsWithRunes,runeMode,setRuneMode,runeVaultItemId,setRuneVaultItemId,runeVaultKind,setRuneVaultKind,runeSrcPcId,setRuneSrcPcId,runeSrcWeaponId,setRuneSrcWeaponId,runeDstPcId,setRuneDstPcId,runeDstWeaponId,setRuneDstWeaponId,runeWeaponKind,setRuneWeaponKind,runeArmorKind,setRuneArmorKind,runeNotice,setRuneNotice,selectedVaultRuneEntry,activeVaultRune,runeSrcPc,runeSrcWeapon,runeDstPc,runeDstWeapon,jumpToVaultRuneTransfer,handleExecuteRuneTransfer};
 }

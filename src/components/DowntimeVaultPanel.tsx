@@ -9,6 +9,7 @@ import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
 import { DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
 import React, { useEffect, useState } from 'react';
+import { TapNotice } from './Sheet';
 import {DowntimeProjectPanel} from './DowntimeProjectPanel';
 import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles } from 'lucide-react';
 import { AttributeKey, CampaignState, CampaignVaultItem, CharacterSheet } from '../types/pf2e';
@@ -436,7 +437,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           </div>
 
           <label className="text-xs">Pay from <select value={funding} onChange={e=>setFunding(e.target.value==='personal'?'personal':'treasury')}><option value="treasury">Party treasury</option><option value="personal">Personal wallet ({wallet?(walletCopper(wallet)??0)/100+' gp equivalent':'not recorded'})</option></select></label>
-          {shopNotice && <p className="text-xs text-[#62C38E]">{shopNotice}</p>}
+          <TapNotice noticeKey={shopNotice}>{shopNotice}</TapNotice>
           {bargainTask&&<label className="block text-xs">Bargain Hunter: spend <select value={huntDays} onChange={e=>setBargainDays(Number(e.target.value))}>{Array.from({length:bargainBudget},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select> downtime day(s) seeking a discount (Diplomacy DC {bargainTask.dc}). The treasury pays any remaining price; insufficient funds after the check spend the days but buy nothing.</label>}
           <MerchantShop campaignId={campaign.id} sessionNumber={nextMerchantSession(campaign)} partyLevel={highestPartyLevel}
             gold={shopGold} personal={funding==='personal'} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}

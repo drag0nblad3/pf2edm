@@ -1,12 +1,16 @@
 import { Sparkles } from 'lucide-react';
-
+import {Sheet} from './Sheet';
 import {VaultRuneTransfer,type RuneForgeViewProps} from './VaultRuneTransfer';
 import {WeaponRuneTransfer,ArmorRuneTransfer} from './OwnedRuneTransfers';
-export function RuneForgePanel({forge,activeParty,treasuryGp}:RuneForgeViewProps){
- const {runeForgeRef,vaultItemsWithRunes,runeMode,setRuneMode,runeNotice,setRuneNotice}=forge;
+export function RuneForgePanel(props:RuneForgeViewProps){
+ const {forgeOpen,setForgeOpen}=props.forge;
+ if(!forgeOpen)return <RuneForge {...props}/>;
+ return <Sheet wide title="Rune Forge" onClose={()=>setForgeOpen(false)}><RuneForge {...props}/></Sheet>;
+}
+function RuneForge({forge,activeParty,treasuryGp}:RuneForgeViewProps){
+ const {vaultItemsWithRunes,runeMode,setRuneMode,runeNotice,setRuneNotice}=forge;
  return (
       <section
-        ref={runeForgeRef}
         className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/25 p-4 space-y-3"
       >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
