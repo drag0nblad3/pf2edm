@@ -7,16 +7,17 @@ import type { CharacterBuilderViewContext } from './CharacterBuilder';
 import { X } from 'lucide-react';
 
 export function CharacterBuilderClassDefaults({context}:{context:CharacterBuilderViewContext}) {
-  const {onCancel,step}=context;
+  const {onCancel,step,editing}=context;
   return (<>
       {/* Builder Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-white/10">
         <div>
           <h2 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6]">
-            PF2e Remastered Character Builder
+            {editing ? `Edit ${editing.name}` : 'PF2e Remastered Character Builder'}
           </h2>
           <p className="text-xs text-[#9CA3AF] mt-0.5">
-            Build a rules-legal Pathfinder Society agent directly in the Lodge—no Pathbuilder export required.
+            {editing ? 'Change any level 1 choice. Nothing is saved until you press Save Changes on the last step.'
+              : 'Build a rules-legal Pathfinder Society agent directly in the Lodge—no Pathbuilder export required.'}
           </p>
         </div>
         <button
@@ -25,11 +26,11 @@ export function CharacterBuilderClassDefaults({context}:{context:CharacterBuilde
           className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md bg-white/5 hover:bg-white/10 text-xs text-[#B4BAC6] whitespace-nowrap shrink-0"
         >
           <X className="w-3.5 h-3.5" />
-          <span>Close Builder</span>
+          <span>{editing ? 'Discard Changes' : 'Close Builder'}</span>
         </button>
       </div>
 
-      {step==='ancestry'&&<div className="rounded-lg border border-white/10 p-3 space-y-2">
+      {step==='ancestry'&&!editing&&<div className="rounded-lg border border-white/10 p-3 space-y-2">
         <p className="text-sm font-semibold text-[#F3F4F6]">Quick start</p>
         <div className="flex flex-wrap gap-2">
           <select aria-label="Default character class" value={context.draft.className}

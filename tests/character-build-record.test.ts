@@ -1,5 +1,7 @@
 import { builderSkillIncreases, skillIncreaseRanks, suggestedSkillIncreases } from '../src/lib/builderSkillIncreases';
 import { builderSteps, suggestedAncestryBoosts, suggestedBackgroundBoosts } from '../src/lib/characterBuilderSteps';
+import { builderWeaponRank } from '../src/lib/builderGearProficiency';
+import { ARMOR_CATALOG, BUILDER_CLASSES, WEAPON_CATALOG } from '../src/lib/pf2eBuilderData';
 import type { SkillKey } from '../src/types/pf2e';
 import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem } from '../src/lib/dailyResources';
 import { auditStartingGear, startingGearFundingIssue, withStartingGearWallet } from '../src/lib/startingGearBudget';
@@ -330,6 +332,19 @@ assert.equal(requiresLevelBoostChoices(buildCharacterSheetFromDraft(createRecomm
  assert.equal(skillIncreaseRanks({...base,skillIncreases:{3:'stealth',5:'stealth'}},['stealth']).ranks.stealth,4,'master waits for level 7');
  const suggested=suggestedSkillIncreases(base,['athletics','society']);
  assert.deepEqual(suggested,{3:'athletics',5:'society',7:'athletics'});
+}
+
+// The gear lists hide what the character is untrained with, by the sheet's own ranks.
+{
+ const rank=(draft:ReturnType<typeof createRecommendedDraft>,id:string)=>builderWeaponRank(WEAPON_CATALOG.find(w=>w.id===id)!,{...draft,feats:buildCharacterSheetFromDraft(draft).feats});
+ for(const {name} of BUILDER_CLASSES){
+  const draft=createRecommendedDraft(name,1),armor=ARMOR_CATALOG.find(a=>a.id===draft.armorId)!;
+  for(const id of [draft.primaryWeaponId,draft.secondaryWeaponId])if(id)assert.ok(rank(draft,id)>0,name+' starts trained with '+id);
+  assert.ok(buildCharacterSheetFromDraft(draft).sheetDetails!.proficiencies!.armor![armor.category]!>0,name+' starts trained in '+armor.id);
+ }
+ const wizard={...createRecommendedDraft('Wizard',1),selectedFeats:[]};
+ assert.equal(rank(wizard,'longsword'),0);
+ assert.equal(rank({...wizard,ancestryName:'Human',selectedFeats:['Weapon Proficiency']},'longsword'),2,'a feat that trains a weapon keeps it in the list');
 }
 
 // The class comes after ancestry and background, so its suggestions fit both.

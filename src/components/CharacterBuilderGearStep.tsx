@@ -1,14 +1,38 @@
 import { auditStartingGear } from '../lib/startingGearBudget';
 import { supportMark } from '../lib/optionSupport';
 import { championStartingWeaponAllowed } from '../lib/rules/progression/championDeity';
-import { getClassWeaponRank } from '../lib/pf2eClassProgression';
+import { builderWeaponRank } from '../lib/builderGearProficiency';
 import { ARMOR_CATALOG, SHIELD_CATALOG, WEAPON_CATALOG } from '../lib/pf2eBuilderData';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 export function CharacterBuilderGearStep({context}: {context:CharacterBuilderViewContext}) {
-  const { draft, setDraft, livePreview } = context;
+  const { draft, setDraft, livePreview, dedicationPreview, deityBenefits, proficientOnly, setProficientOnly } = context;
   const funding=auditStartingGear(livePreview);
+  const armorRanks = livePreview.sheetDetails?.proficiencies?.armor;
+  const weapons = WEAPON_CATALOG.filter(w=>championStartingWeaponAllowed(draft,w.id)).map(w => ({
+    ...w,
+    // A cleric is trained with the deity's favored weapon.
+    proficient: !!deityBenefits?.weaponIds.includes(w.id) || builderWeaponRank(w, {
+      className: draft.className, level: draft.level, subclassName: draft.subclassName,
+      fighterWeaponGroup: draft.className === 'Fighter' ? draft.fighterWeaponGroup : undefined,
+      feats: livePreview.feats, versatileChoices: draft.versatileChoices, dedications: dedicationPreview,
+    }) > 0,
+  }));
+  const armors = ARMOR_CATALOG.map(a => ({ ...a, proficient: (armorRanks?.[a.category] ?? 2) > 0 }));
+  // Gear already chosen stays in its list, marked, so the filter never changes a choice.
+  const listed = <T extends { id: string; proficient: boolean }>(items: T[], chosenId?: string) =>
+    items.filter(i => !proficientOnly || i.proficient || i.id === chosenId);
+  const untrained = (i: { proficient: boolean }) => i.proficient ? '' : ' · Not proficient';
+  if (context.editing?.gearChanged) return (
+    <p className="rounded-md border border-white/15 p-3 text-sm text-[#F3F4F6]">
+      {context.editing.name}'s gear has changed since creation, so it stays exactly as it is. Change it in the Inventory tab of the character sheet.
+    </p>
+  );
   return (
     <div className="space-y-4">
+              <label className="flex min-h-[44px] items-center gap-3 text-sm text-[#F3F4F6]">
+                <input type="checkbox" checked={proficientOnly} onChange={e => setProficientOnly(e.target.checked)} className="h-5 w-5" />
+                Show only weapons and armor I'm proficient with
+              </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Primary Weapon</label>
@@ -17,9 +41,9 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     onChange={(e) => setDraft({ ...draft, primaryWeaponId: e.target.value })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
-                    {WEAPON_CATALOG.filter(w=>championStartingWeaponAllowed(draft,w.id)).map((w) => (
+                    {listed(weapons, draft.primaryWeaponId).map((w) => (
                       <option key={w.id} value={w.id}>
-                        {supportMark('item',w.name)}{w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
+                        {supportMark('item',w.name)}{w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){untrained(w)}
                       </option>
                     ))}
                   </select>
@@ -32,9 +56,9 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     <option value="">None</option>
-                    {WEAPON_CATALOG.filter(w=>championStartingWeaponAllowed(draft,w.id)).map((w) => (
+                    {listed(weapons, draft.secondaryWeaponId).map((w) => (
                       <option key={w.id} value={w.id}>
-                        {supportMark('item',w.name)}{w.name} (1d{w.die} {w.damageType}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
+                        {supportMark('item',w.name)}{w.name} (1d{w.die} {w.damageType}){untrained(w)}
                       </option>
                     ))}
                   </select>
@@ -46,15 +70,15 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     onChange={(e) => setDraft({ ...draft, armorId: e.target.value })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
-                    {ARMOR_CATALOG.map((a) => (
+                    {listed(armors, draft.armorId).map((a) => (
                       <option key={a.id} value={a.id}>
-                        {supportMark('item',a.name)}{a.name} (+{a.acBonus} AC, DEX cap +{a.dexCap})
+                        {supportMark('item',a.name)}{a.name} (+{a.acBonus} AC, DEX cap +{a.dexCap}){untrained(a)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Shield</label>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Shield <span className="font-normal">(needs no proficiency)</span></label>
                   <select
                     value={draft.shieldId}
                     onChange={(e) => setDraft({ ...draft, shieldId: e.target.value })}

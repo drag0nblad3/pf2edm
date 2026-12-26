@@ -67,13 +67,14 @@ import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import {chosenHeritageFeat,chosenHeritageLandSpeed,chosenHeritageTraits,heritageSkillChoice} from './heritageChoices';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision, projectOwnedAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
-import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
+import { builderWeaponRank } from './builderGearProficiency';
+import { classArmorCategories, dedicationExtra, resolveDedications, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { alchemistResearchField,hasAlchemicalSciences } from './alchemistClass';
@@ -511,9 +512,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item||!championStartingWeaponAllowed(draft,item.id)) return null;
-    const profCategory = familiarCategory(dedications, item);
-    const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName,draft.versatileChoices)) as ProficiencyRank;
-    const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
+    const weaponProf = builderWeaponRank(item, { className: cls.name, level: lvl, subclassName: draft.subclassName, fighterWeaponGroup, feats, versatileChoices: draft.versatileChoices, dedications });
     const fistTraits=item.id==='fist'&&(ironFists||ferrousoul)?[...new Set([...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),...(ironFists?['Shove']:[]),...(ferrousoul?['Modular']:[])])]:undefined;
     return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(martialArtist||otherFistUpgrade||ferrousoul?Math.max(6,getClassFistDie(cls.name)):getClassFistDie(cls.name)):undefined,traits:fistTraits,lethalUnarmed:otherLethalUnarmed});
   };

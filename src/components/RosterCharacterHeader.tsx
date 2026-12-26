@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, ImagePlus, Link2, RefreshCw, Trash2, Wand2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, ImagePlus, Link2, RefreshCw, Pencil, Trash2, Wand2 } from 'lucide-react';
 import type { CharacterSheet } from '../types/pf2e';
 import { resolveRequestedTokenAsset } from '../data/tokenAssets';
 import { compressUploadedPortraitFile, getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
@@ -102,10 +102,13 @@ export function useRosterPortraitStudio(selected: CharacterSheet | undefined, on
 
 interface RosterCharacterHeaderProps {
   selected: CharacterSheet;
-  rosterSize: number;
   targetPartyLevel: number;
   onUpdateCharacter: (char: CharacterSheet) => void;
   onDeleteCharacter: (id: string) => void;
+  /** Absent when this character can't be reopened in the builder. */
+  onEdit?: () => void;
+  /** On an expedition now: no editing or deleting until it ends. */
+  away: boolean;
   pathbuilder: ReturnType<typeof useRosterPathbuilder>;
   portrait: ReturnType<typeof useRosterPortraitStudio>;
   showIconicPlanFor: string | null;
@@ -113,12 +116,14 @@ interface RosterCharacterHeaderProps {
 }
 
 export function RosterCharacterHeader({
-  selected, rosterSize, targetPartyLevel, onUpdateCharacter, onDeleteCharacter,
+  selected, targetPartyLevel, onUpdateCharacter, onDeleteCharacter, onEdit, away,
   pathbuilder, portrait, showIconicPlanFor, setShowIconicPlanFor,
 }: RosterCharacterHeaderProps) {
   const { setUpdateFighterGroup, setShowUpdateMerge, setUpdatePbId, setUpdateDoctrine, setPendingMerge, setUpdateError } = pathbuilder;
   const { portraitNote, setPortraitNote, showPortraitUrlBox, setShowPortraitUrlBox, showSpriteStudio, setShowSpriteStudio, portraitUrlDraft, setPortraitUrlDraft,
     showPortraitStudio, setShowPortraitStudio, handleRequestTokenArt, handleUploadPortraitFile, handleApplyPortraitUrl } = portrait;
+  const [deletingId, setDeletingId] = useState<string>();
+  const action = 'inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-medium whitespace-nowrap disabled:opacity-40';
   return (
     <div className="flex flex-col gap-2.5 pb-3 border-b border-white/10">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
@@ -205,18 +210,25 @@ export function RosterCharacterHeader({
             <RefreshCw className="w-3.5 h-3.5 shrink-0" />
             <span>Update Pathbuilder</span>
           </button>
-          {rosterSize > 4 && (
-            <button
-              type="button"
-              onClick={() => onDeleteCharacter(selected.id)}
-              className="inline-flex items-center gap-1 px-2 py-1.5 min-h-[34px] rounded-md bg-white/5 hover:bg-[#E26A66]/20 text-xs text-[#9CA3AF] hover:text-[#E26A66]"
-              title="Remove agent from Lodge"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
+          {onEdit && (
+            <button type="button" onClick={onEdit} disabled={away} className={`${action} text-[#F3F4F6]`}>
+              <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
             </button>
           )}
+          <button type="button" onClick={() => setDeletingId(selected.id)} disabled={away} className={`${action} text-[#E26A66]`}>
+            <Trash2 className="w-3.5 h-3.5 shrink-0" /> Delete
+          </button>
         </div>
       </div>
+
+      {away && <p className="text-xs text-[#B4BAC6]">{selected.name} is on an expedition. Finish it to edit or delete this character.</p>}
+      {deletingId === selected.id && !away && (
+        <div role="alertdialog" aria-label={`Delete ${selected.name}`} className="flex flex-wrap items-center gap-2 rounded-md border border-[#E26A66]/50 p-3 text-sm text-[#F3F4F6]">
+          <p className="w-full">Delete {selected.name}, with all their gear and progress? This can't be undone.</p>
+          <button type="button" onClick={() => { setDeletingId(undefined); onDeleteCharacter(selected.id); }} className={`${action} text-[#E26A66]`}>Delete {selected.name}</button>
+          <button type="button" onClick={() => setDeletingId(undefined)} className={`${action} text-[#F3F4F6]`}>Keep</button>
+        </div>
+      )}
 
       {getIconicPlan(selected) && showIconicPlanFor === selected.id && (
         <section className="rounded-lg border border-[#62C38E]/30 bg-[#11141B] p-3 space-y-2">

@@ -128,6 +128,8 @@ jobs:
         run: bun tests/character-archetype-mechanics.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/character-build-record.test.ts
+      - name: Editing level 1 characters
+        run: bun tests/character-edit.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun test tests/builder-companion-art.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}

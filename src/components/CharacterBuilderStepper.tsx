@@ -23,7 +23,7 @@ export function CharacterBuilderStepper({context}: {context:CharacterBuilderView
               ref={s.id===step?active:undefined}
               type="button"
               aria-current={s.id===step?'step':undefined}
-              aria-label={status?`${s.label}, ${status}`:s.label}
+              aria-label={status?`${s.label}, ${status}`:undefined}
               onClick={() => goTo(s.id)}
               className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
                 step === s.id

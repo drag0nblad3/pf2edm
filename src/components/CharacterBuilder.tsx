@@ -64,7 +64,8 @@ import {championStartingWeaponAllowed} from '../lib/rules/progression/championDe
 import {ownsSplinterFaith,splinterChoice,withSplinterFaith} from '../lib/rules/spellcasting/splinterFaith';
 import {createdDomainFeats,domainFeatOptions} from '../lib/rules/spellcasting/domainFeats';
 import {bindNativeClericDomain,clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
-import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import {restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import type { CharacterEdit } from '../lib/editCharacter';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
 interface CharacterBuilderProps {
@@ -72,6 +73,9 @@ interface CharacterBuilderProps {
   onCreate: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
   onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>string|undefined;
   restrictedCreationPending?:boolean;
+  /** Reopen a level 1 character instead of making a new one. */
+  editing?: CharacterEdit;
+  onSaveEdit?: (draft: CharacterBuilderDraft, pick: RestrictedSpellSelection | undefined, keepArt: boolean) => string | undefined;
   onCancel: () => void;
   /** Campaign uses the Free Archetype variant rule. */
   freeArchetype?: FreeArchetypeRule;
@@ -95,16 +99,17 @@ const ATTRS: Array<{ key: AttributeKey; label: string }> = [
   { key: 'cha', label: 'CHA' },
 ];
 
-function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }: CharacterBuilderProps) {
+function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRestricted, restrictedCreationPending=false, editing, onSaveEdit, onCancel, freeArchetype = false }: CharacterBuilderProps) {
   const [step, setStep] = useState<BuilderStep>('ancestry');
   const [featTab, setFeatTab] = useState<FeatTab>('ancestry');
   const [featPrompt, setFeatPrompt] = useState<string>();
-  const [choices, setDraft] = useState<CharacterBuilderDraft>(() => ({ ...createRecommendedDraft('Fighter', startingLevel), skillIncreases: {} }));
+  const [choices, setDraft] = useState<CharacterBuilderDraft>(() => editing?.draft ?? { ...createRecommendedDraft('Fighter', startingLevel), skillIncreases: {} });
   // The campaign's rule travels with the draft, so every audit and build sees it.
   const draft = useMemo<CharacterBuilderDraft>(() => ({ ...choices, freeArchetypeRule: freeArchetype }), [choices, freeArchetype]);
-  const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken>();
+  const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken | undefined>(editing?.restricted);
   const restrictedScope=restrictedSpellSelectionScope(draft);
-  useEffect(()=>{setRestrictedSelection(undefined);setDraft(d=>d.clericDomain||d.clericSanctification?{...d,clericDomain:undefined,clericSanctification:undefined}:d);},[restrictedScope]);
+  const confirmedScope=useRef(restrictedScope);
+  useEffect(()=>{if(confirmedScope.current===restrictedScope)return;confirmedScope.current=restrictedScope;setRestrictedSelection(undefined);setDraft(d=>d.clericDomain||d.clericSanctification?{...d,clericDomain:undefined,clericSanctification:undefined}:d);},[restrictedScope]);
   const [faError, setFaError] = useState<string | null>(null);
   const [spellBrowserRank, setSpellBrowserRank] = useState<number | null>(null);
 
@@ -131,8 +136,10 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     const sheet = buildCharacterSheetFromDraft(draft, undefined, (r) => { dedications = r; });
     return [sheet, dedications] as const;
   }, [draft]);
-  const pcSpriteState = useBuilderPcSprite(livePreview);
+  const pcSpriteState = useBuilderPcSprite(livePreview, !!editing?.draft.pcSprite);
+  const openedSprite = useRef(pcSpriteState.selection);
   const [skipSpriteArt,setSkipSpriteArt]=useState(false);
+  const [proficientOnly,setProficientOnly]=useState(true);
   const restrictedPick=resolveRestrictedSpellSelection(draft,restrictedSelection);
   const chosenDeity=restrictedPick?.kind==='font'?restrictedPick.deityId:undefined;
   const deityBenefits=chosenDeity?clericDeityBenefits(chosenDeity):undefined;
@@ -472,6 +479,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     need(champion && (!selectedChampionDeity(draft.className, draft.subclassName, draft.championDeity) || !championDevotionSpell(draft, draft.level)), 'class', 'Choose a legal Champion deity, sanctification, skill and devotion spell.');
     need(!validTaggedConstructionChoices(draft.className, draft.level, draft.taggedClassChoices ?? []) && identity?.step !== 'class', 'class', 'Complete the mandatory class choices.');
     need(draft.className === 'Wizard' && (!draft.wizardThesis || draft.wizardThesis === 'Experimental Spellshaping' && !wizardThesisFeatGrant('Wizard', draft.wizardThesis, draft.wizardExperimentalFeat)), 'class', 'Choose an arcane thesis and its required feat.');
+    // New clerics only: saved and imported characters never pass through here.
+    need(draft.className === 'Cleric' && onCreateRestricted && !restrictedPick && restrictedSpellSelectionOptions(draft).length, 'class', 'Choose a deity and Divine Font. Every cleric needs one.');
     const innovation = innovationConstructionIssue(livePreview);
     if (innovation) need(true, /primary weapon/.test(innovation) ? 'gear' : 'class', innovation);
     const boosts = validAncestryBoosts(draft.ancestryFreeBoosts, draft.useAlternateAncestryBoosts ? [] : selectedAncestry.fixedBoosts, requiredAncestryFree);
@@ -538,11 +547,17 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     if (issues.length) { goTo(issues[0].step, issues[0].tab); return; }
     setFeatError(null);
     if(restrictedCreationPending)return;
-    if(!skipSpriteArt&&!pcSpriteState.bakedUrl){setFeatError('Character sprite is still loading or unavailable. Choose another sprite or use the default token before creating.');return;}
+    const keepArt=!!editing&&!skipSpriteArt&&JSON.stringify(openedSprite.current)===JSON.stringify(pcSpriteState.selection);
+    if(!keepArt&&!skipSpriteArt&&!pcSpriteState.bakedUrl){setFeatError('Character sprite is still loading or unavailable. Choose another sprite or use the default token before creating.');return;}
     const creationDraft={...draft,pcSprite:skipSpriteArt?undefined:pcSpriteState.selection,portraitUrl:skipSpriteArt?undefined:pcSpriteState.bakedUrl};
+    if(editing&&onSaveEdit){
+      const issue=onSaveEdit(creationDraft,resolveRestrictedSpellSelection(draft,restrictedSelection),keepArt);
+      if(issue)setFeatError(issue);
+      return;
+    }
     if(restrictedSelection){
       const pick=resolveRestrictedSpellSelection(draft,restrictedSelection);
-      if(!pick||!onCreateRestricted){setStep('class');setFeatError('Restricted selection is stale or unavailable. Confirm it again.');return;}
+      if(!pick||!onCreateRestricted){setStep('class');setFeatError((draft.className==='Wizard'?'Your arcane school choice':'Your deity and Divine Font choice')+' was cleared by a class, subclass or level change. Choose it again.');return;}
       const issue=onCreateRestricted(creationDraft,pick);
       if(issue)setFeatError(issue);
       return;
@@ -557,7 +572,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     onCreate(baseSheet);
   };
 
-  return { pcSpriteState, skipSpriteArt, setSkipSpriteArt, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, featTab, featPrompt, setFeatPrompt, featSlots, classArchetypeFeats, recommendedFeats, issues, openPicks, goTo, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, splinter, domainFeatPicks, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, startingSkills, heritageExpertSkill, skillIncreaseSlots, featError, pickFeat, removeFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
+  return { editing, pcSpriteState, skipSpriteArt, setSkipSpriteArt, proficientOnly, setProficientOnly, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, featTab, featPrompt, setFeatPrompt, featSlots, classArchetypeFeats, recommendedFeats, issues, openPicks, goTo, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, splinter, domainFeatPicks, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, startingSkills, heritageExpertSkill, skillIncreaseSlots, featError, pickFeat, removeFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
 }
 
 export type CharacterBuilderViewContext = ReturnType<typeof useCharacterBuilderController>;
@@ -589,7 +604,7 @@ const STEP_VIEWS: Record<BuilderStep, React.FC<{ context: CharacterBuilderViewCo
 
 export const CharacterBuilder: React.FC<CharacterBuilderProps> = (props) => {
   const context = useCharacterBuilderController(props);
-  const { restrictedCreationPending, STEPS, step, goTo, issues, featError, handleFinish } = context;
+  const { restrictedCreationPending, STEPS, step, goTo, issues, featError, handleFinish, editing } = context;
   const position = STEPS.findIndex((s) => s.id === step);
   const next = STEPS[position + 1], StepView = STEP_VIEWS[step];
   const here = step === 'review' ? [] : issues.filter((i) => i.step === step);
@@ -646,7 +661,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = (props) => {
                 className="inline-flex items-center gap-2 px-3 sm:px-5 py-2.5 min-h-[44px] whitespace-nowrap rounded-md bg-[#62C38E] hover:bg-[#74D49F] text-[#11141B] text-sm font-semibold"
               >
                 <UserCheck className="w-4 h-4" />
-                <span>Create Agent &amp; Add to Lodge</span>
+                <span>{editing ? 'Save Changes' : <>Create Agent &amp; Add to Lodge</>}</span>
               </button>
             )}
           </div>

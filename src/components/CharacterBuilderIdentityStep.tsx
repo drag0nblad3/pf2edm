@@ -18,7 +18,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
                   />
                 </div>
-                <div>
+                {!context.editing && <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Starting Level (1–20)</label>
                   <select
                     value={draft.level}
@@ -31,7 +31,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                       </option>
                     ))}
                   </select>
-                </div>
+                </div>}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

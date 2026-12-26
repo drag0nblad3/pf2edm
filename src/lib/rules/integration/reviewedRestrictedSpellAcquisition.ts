@@ -46,9 +46,10 @@ function expectedRequest(sheet:CharacterSheet,pick:RestrictedSpellSelection):Res
   featureId:pick.kind==='curriculum'?catalog.features.arcaneSchool:catalog.features.divineFont});
 }
 /** Native creation boundary. The user must explicitly select the archived
- * source; the caller independently reviews access, acquisition and choice.
+ * source. The builder offers only common deities and schools, so it accepts the
+ * player's pick; a future uncommon option needs its own access review here.
  * A recommended school name, a matching source record, or a saved stamp
- * is never sufficient. No production UI invokes this candidate yet. */
+ * is never sufficient. */
 export function buildReviewedRestrictedSpellCharacter(draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
  review:RestrictedSpellReviewPort,identity?:{id:string;createdAt:string}){
  // Do not bypass explicitly selected general feats in the standalone route.
@@ -99,9 +100,9 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  * approvals refer to the exact same generated owner. The host must persist
  * both journals atomically, or discard this result. */
 export function buildCombinedReviewedSpellCharacter(draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
- review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[]){
+ review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[],identity?:{id:string;createdAt:string}){
  let landSpeedObservation:NativeBuilderLandSpeedObservation|undefined;
- const general=buildReviewedGeneralCharacter(draft,reviewedGeneral,o=>{landSpeedObservation=o;});
+ const general=buildReviewedGeneralCharacter(draft,reviewedGeneral,o=>{landSpeedObservation=o;},identity);
  if(!general.ok)return {ok:false as const,reason:'general:'+general.reason};
  const restricted=bindNewRestrictedSpellCharacter(general.sheet,draft,pick,review);
  if(!restricted.ok)return restricted;
