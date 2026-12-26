@@ -47,10 +47,10 @@ function plan(state:readonly Combatant[],actorId:string,c:AnimatedTreeChoice,g:S
  });
  const label=strike.name,seen=getTargetVisibilityState(attacker,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(seen.flatCheckDC&&roll(20)<seen.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check'};
- const natural=roll(20),total=natural+strike.dc-10+Math.max(0,...nextAttackModifiers(target,attacker,state).map(m=>m.value));
+ const natural=roll(20),total=natural+strike.dc-10+Math.max(0,...nextAttackModifiers(target,attacker,state,true).map(m=>m.value));
  const ac=getEffectiveAC(target,attacker,[...state],g.tileMap,{ranged:false}).ac,degree=evaluateDegreeOfSuccess(natural,total,ac),critical=degree==='criticalSuccess';
  const amount=degree==='success'||critical?rollFormula(strike.formula,roll).total*(critical?2:1):0;
- return {state:working.map(a=>a.id===target.id?spendNextAttackHelp(a,attacker,state):a),label,check:{natural,total,ac,degree},
+ return {state:working.map(a=>a.id===target.id?spendNextAttackHelp(a,attacker,state,true):a),label,check:{natural,total,ac,degree},
   damage:amount?[{targetId:target.id,type:c.damageType,amount,isCrit:critical,magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:['plant','wood']}}]:[]};
 }
 /** What each of the caster's trees can hit now, for its buttons. */

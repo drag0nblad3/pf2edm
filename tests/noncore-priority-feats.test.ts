@@ -5,14 +5,12 @@ import {
   setBodyguardCharge,
   bodyguardChargeId,
   guardianTauntPenaltyForTargets,
-  settleShoulderCheck,
   chooseCoveringStanceAlly,
   coveringStanceAcBonus,
   isHamperedDifficultTerrain,
   resolveShieldingTaunt,
   settleTauntingStrikeTaunt,
   resolveArmoredCourage,
-  notSoFastOutcome,
   proudNailExtraDice,
   resolveShieldedAttrition,
   blockedFromAllyMoveReactions,
@@ -146,13 +144,6 @@ gState = settlePaidTaunt([...gState, otherAlly], 'g1', 'e1', 'g1', geom, 'audito
 assert.equal(guardianTauntContributions(gState, 'e1', ['a1'], true).modifiers[0]?.value, -2);
 assert.equal(guardianTauntContributions(gState, 'e1', ['a2'], true).modifiers[0]?.value, -1);
 
-// Shoulder Check: success/crit success/crit failure Off-Guard
-const scHit = settleShoulderCheck([guardian, foe], 'g1', 'e1', 'success');
-assert.ok(hasCondition(scHit.find((c) => c.id === 'e1')!, 'Off-Guard'));
-const scCf = settleShoulderCheck([guardian, foe], 'g1', 'e1', 'criticalFailure');
-assert.ok(hasCondition(scCf.find((c) => c.id === 'g1')!, 'Off-Guard'));
-assert.equal(settleShoulderCheck([{ ...guardian, wornArmorCategory: 'light' }, foe], 'g1', 'e1', 'success').find((c) => c.id === 'e1')!.conditions.length, 0);
-
 // Covering Stance: +1 lesser cover while adjacent, clears when leaving adjacency
 const inStance = (id: string) => ({ ...guardian, stanceState: { active: { id, effectIds: [id] } } });
 const cov = chooseCoveringStanceAlly([inStance(GUARDIAN_FEAT_IDS.coveringStance), ally], 'g1', 'a1')!;
@@ -165,10 +156,6 @@ assert.equal(coveringStanceAcBonus(applyLegacyMovementPlacement(movedCov, movedC
 const hamp = [inStance(GUARDIAN_FEAT_IDS.hamperingStance), foe];
 assert.equal(isHamperedDifficultTerrain(hamp, foe, 2, 2), true);
 assert.equal(isHamperedDifficultTerrain(hamp, ally, 2, 2), false);
-assert.deepEqual(notSoFastOutcome(hamp[0], 'criticalSuccess'), { disrupted: true, speedPenaltyFt: 0 });
-assert.deepEqual(notSoFastOutcome(hamp[0], 'success'), { disrupted: false, speedPenaltyFt: 10 });
-assert.deepEqual(notSoFastOutcome(hamp[0], 'failure'), { disrupted: false, speedPenaltyFt: 5 });
-assert.equal(notSoFastOutcome(guardian, 'success'), undefined);
 
 // Shielding Taunt & Taunting Strike
 const st = resolveShieldingTaunt([guardian, foe], 'g1', 'e1', 'g1', geom)!;

@@ -69,10 +69,10 @@ function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:S
  const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,t.id,visibility)&&roll(20)<visibility.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check'};
  const shape=infusedBlast(a,c.infusion,t.id,creatureDistanceFt(a,t),weaponTurnId(a,g.turnOwnerId,g.round));
- const jinxed=!!attackMisfortune(a),first=roll(20),natural=jinxed?Math.min(first,roll(20)):first,mod=impulseAttackModifier(a)!+computeMAP(a.attacksThisTurn-(paid?1:0),shape.agile?['agile']:[])+shape.attack-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+Math.max(0,...[...monsterHunterCandidates(a,'Monster Hunter',t.id),...nextAttackModifiers(t,a,state)].map(m=>m.value),shape.circumstance);
+ const jinxed=!!attackMisfortune(a),first=roll(20),natural=jinxed?Math.min(first,roll(20)):first,mod=impulseAttackModifier(a)!+computeMAP(a.attacksThisTurn-(paid?1:0),shape.agile?['agile']:[])+shape.attack-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+Math.max(0,...[...monsterHunterCandidates(a,'Monster Hunter',t.id),...nextAttackModifiers(t,a,state,c.mode==='melee')].map(m=>m.value),shape.circumstance);
  const ac=getEffectiveAC(t,a,[...state],g.tileMap,{ranged:c.mode==='ranged',extraModifiers:extractedImpulseDefense(a,t)}).ac,total=natural+mod,degree=evaluateDegreeOfSuccess(natural,total,ac);
  if(c.mode!=='ranged')working=spendFlankingIllusion(working,t.id,a.id);
- working=working.map(x=>x.id===a.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Hunter',t.id)}:x.id===t.id?{...spendNextAttackHelp(x,a,state),conditions:consumeMonsterHunterReward(spendNextAttackHelp(x,a,state).conditions,'Monster Warden',a.id)}:x);
+ working=working.map(x=>x.id===a.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Hunter',t.id)}:x.id===t.id?{...spendNextAttackHelp(x,a,state,c.mode==='melee'),conditions:consumeMonsterHunterReward(spendNextAttackHelp(x,a,state,c.mode==='melee').conditions,'Monster Warden',a.id)}:x);
  working=settleJinxedAttack(working,a,degree,jinxed,r.id,roll,g.turnOwnerId).state;
  working=recordInfusedBlast(working,a,c.infusion,r.id,t.id,degree,weaponTurnId(a,g.turnOwnerId,g.round));
  const critical=degree==='criticalSuccess',hit=degree==='success'||critical;

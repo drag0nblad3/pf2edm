@@ -30,10 +30,10 @@ type Destination={x:number;y:number;surface:boolean;cost:number};
 /** Shallow soil only: full swept footprint, level floor, no water, stone,
  * structures or uncertain hazardous substrate. Vertical transition costs 5 ft.
  * Cardinal paths are a conservative supported subset; no arbitrary tunneling. */
-export function burrowDestinations(state:readonly Combatant[],a:Combatant,g:GroundGeometry|undefined):Destination[]{
+export function burrowDestinations(state:readonly Combatant[],a:Combatant,g:GroundGeometry|undefined,movementPenaltyFt=0):Destination[]{
  const speed=reviewedBurrowSpeed(a),under=a.burrowDepthFt===5;
  if(!g?.strike||g.strike.turnOwnerId!==a.id||!speed||cannotAct(a)||a.currentHp<=0||a.mountedOnId||a.mountedRiderId||a.masterCombatantId||a.companionKind||containedById(a)||state.some(c=>containedById(c)===a.id)||hasCondition(a,'Flying')||hasCondition(a,'Prone')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||combatActionRestrictions(a,{id:BURROW,traits:['move']}).length||g.strike.regeneration?.grants.length)return [];
- const budget=movementAllowanceFt(a,state,'stride',speed,5,g.strike.nowSeconds),floor=a.zFt??0;
+ const budget=movementAllowanceFt(a,state,'stride',speed,5,g.strike.nowSeconds,movementPenaltyFt),floor=a.zFt??0;
  const soil=(x:number,y:number)=>footprintCells({...a,x,y,burrowDepthFt:undefined}).every(p=>{
   const t=g.tileMap.get(tileKey(p.x,p.y));
   return p.x>=0&&p.y>=0&&p.x<g.encounter.gridWidth&&p.y<g.encounter.gridHeight&&getTileElevationFt(p.x,p.y,g.tileMap)===floor&&(!t||t.terrain==='open'&&(!t.floorMaterial||t.floorMaterial==='earth'));
@@ -52,9 +52,9 @@ export function burrowDestinations(state:readonly Combatant[],a:Combatant,g:Grou
  // Never enter a layer that has no currently legal surface exit.
  return under?out:out.filter(p=>canPlaceFootprint({...a,x:p.x,y:p.y,burrowDepthFt:undefined},g.encounter,g.tileMap,state));
 }
-export function planBurrowDestination(state:readonly Combatant[],actorId:string,x:unknown,y:unknown,surface:unknown,g?:GroundGeometry){
+export function planBurrowDestination(state:readonly Combatant[],actorId:string,x:unknown,y:unknown,surface:unknown,g?:GroundGeometry,movementPenaltyFt=0){
  const a=state.find(c=>c.id===actorId);
- return a&&typeof surface==='boolean'&&burrowDestinations(state,a,g).find(d=>d.x===x&&d.y===y&&d.surface===surface);
+ return a&&typeof surface==='boolean'&&burrowDestinations(state,a,g,movementPenaltyFt).find(d=>d.x===x&&d.y===y&&d.surface===surface);
 }
 export function applyBurrowChange(state:readonly Combatant[],change:StateChange,g:GroundGeometry|undefined):Combatant[]{
  const d=change.data,p=planBurrowDestination(state,change.entityId,d.x,d.y,d.surface,g);

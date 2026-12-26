@@ -105,6 +105,7 @@ export type ConditionName =
   | 'Crossbow Crack Shot'
   | 'Fake Out'
   | 'Set-Up Strike'
+  | 'Shoulder Check'
   | 'Jinxed Attack'
   | "Slayer's Strike"
   | 'Distracting Pratfall'
@@ -449,7 +450,7 @@ export interface ConditionInstance {
   /** Its next attack roll is rolled twice for the lower result, and hurts it on a failure. */
   attackMisfortune?: import('../../lib/rules/combat/attackMisfortune').AttackMisfortune;
   /** Helps the next attack against this creature by someone other than `sourceId`, which spends it. */
-  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;alliesOf?:import('./combatant').Combatant['side'];/** Helps only `sourceId` and whoever is this close to it. */withinFt?:number};
+  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;/** Restrict the benefit to one attacker. */attackerId?:string;/** Restrict the benefit to melee attack rolls. */meleeOnly?:true;alliesOf?:import('./combatant').Combatant['side'];/** Helps only `sourceId` and whoever is this close to it. */withinFt?:number};
   /** Circumstance penalties to this creature's DCs against single Athletics maneuvers. */
   maneuverPenalties?: Readonly<Partial<Record<'disarm'|'grapple'|'reposition'|'shove'|'trip',number>>>;
   /** Removed after `vsId` makes its next melee attack (Feint). */

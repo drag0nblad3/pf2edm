@@ -151,7 +151,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
     const used=spendAttackMisfortune(revealed(consumeFeintAttackEffects(a,String(d.targetId),data.rangeMode==='melee')));
     return {...used,conditions:consumeWhispersOfWeakness(consumeMonsterHunterReward(removeCondition(used.conditions,'Sure Strike'),'Monster Hunter',String(d.targetId)),String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
    }
-   if(a.id===d.targetId){const used=spendEsotericWarden(spendNextAttackHelp(consumeOverextendingFeint(a,change.entityId),attacker,state),change.entityId,'ac');return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
+   if(a.id===d.targetId){const used=spendEsotericWarden(spendNextAttackHelp(consumeOverextendingFeint(a,change.entityId),attacker,state,data.rangeMode==='melee'),change.entityId,'ac');return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
    return a;
   });
  }};

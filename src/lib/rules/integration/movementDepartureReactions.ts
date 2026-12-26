@@ -1,4 +1,4 @@
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {Json,RuleEvent,ReactionChoice} from '../core/contracts';
 import type {MovementWindowPorts} from './movementWindows';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -7,10 +7,21 @@ import {approachStrikeReactionCandidates,beginApproachStrikeReaction,isApproachS
 import type {GroundGeometry} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
 import {checkCreatureLine} from '../combat/visibility';
-import {reactiveStrikeCandidates,reactionStrikeDisrupts} from './legacyReactiveStrike';
+import {reactiveStrikeCandidates,reactionStrikeDisrupts,movementStrikeOutcome} from './legacyReactiveStrike';
 import {markDisruptingReaction} from './manipulateReactionDriver';
 import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
+type OutcomeContinuation={kind:'movement-strike-outcome-v1';inner:Json;degree?:DegreeOfSuccess;parent:RuleEvent};
+function markMovementStrikeOutcome(result:ReturnType<typeof beginStrikePhase>,choice:ReactionChoice,parent:RuleEvent,prior?:DegreeOfSuccess){
+ const receipt=result.changes?.find(c=>c.type==='strike.check'&&c.entityId===choice.reactorId);
+ const degree=(receipt?.data.degree??prior) as DegreeOfSuccess|undefined;
+ const outcome=movementStrikeOutcome(choice.actionId,degree);
+ if(!outcome)throw Error('Missing movement reaction outcome profile');
+ if(result.status==='window')return {...result,continuation:{kind:'movement-strike-outcome-v1',inner:result.continuation,parent,...(degree?{degree}:{})} as unknown as Json};
+ const events=[...result.events??[]];
+ if(outcome.penaltyFt)events.push({id:choice.id+':move-speed',type:'movement.speedLimit',transactionId:parent.transactionId,actorId:parent.actorId,actionId:choice.actionId,targetIds:[parent.actorId],parentEventId:parent.id,data:{movementSpeedPenaltyFt:outcome.penaltyFt}});
+ return {...result,events,disruptsTrigger:outcome.disrupt};
+}
 // Local lookup: importing basicCombatPayment here closes an import cycle
 // through basicCombatRegistry (desperatePrayerDefinition before initialization).
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
@@ -54,10 +65,17 @@ return {
     if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
     const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
     const phase=beginStrikePhase(state,{instance:child,targetId:selected.targetId,weaponId:selected.weapon.id,parentEventId:event.id,movementReaction:event.type==='movement.leave'},geometry.strike,random);
+    if(movementStrikeOutcome(choice.actionId))return markMovementStrikeOutcome(phase,choice,event);
     return reactionStrikeDisrupts(choice.actionId,'move')?markDisruptingReaction(phase,false,true):phase;
   },
   resumeReaction:(state,_action,choice,continuation,outcome,random)=>{
     if(!geometry?.strike)throw Error('Nested Strike geometry unavailable');
+    if(movementStrikeOutcome(choice.actionId)){
+      const saved=continuation as unknown as OutcomeContinuation;
+      if(saved.kind!=='movement-strike-outcome-v1'||saved.parent.id!==choice.eventId||saved.degree!==undefined&&!['success','failure','criticalSuccess','criticalFailure'].includes(saved.degree))throw Error('Invalid movement strike outcome continuation');
+      const result=outcome.disrupted?{status:'finished' as const,changes:[],events:[],trace:[] as const}:resumeStrikePhase(state,saved.inner,outcome.event,geometry.strike,random);
+      return markMovementStrikeOutcome(result,choice,saved.parent,saved.degree);
+    }
     const disrupting=reactionStrikeDisrupts(choice.actionId,'move');
     const saved=disrupting?continuation as unknown as {kind:string;critical:boolean;inner:Json}:undefined;
     if(saved&&(saved.kind!=='manipulate-strike-v1'||typeof saved.critical!=='boolean'))throw Error('Invalid disrupting reaction continuation');

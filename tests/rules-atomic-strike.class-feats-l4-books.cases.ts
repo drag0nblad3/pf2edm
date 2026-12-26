@@ -1,3 +1,5 @@
+import {nextAttackHelp,spendNextAttackHelp} from '../src/lib/rules/combat/nextAttack';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import {classStanceRequest} from '../src/lib/rules/integration/classStanceActions';
 import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentByName} from '../src/lib/equipmentCompendium';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
@@ -36,6 +38,36 @@ const blade=hero.weapons[0];
 /** In a battle form, as far as its follow-up feats look. */
 const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[{name:'Battle Form',applicationId:'form'}]} as Partial<Combatant>;
 
+// Shoulder Check: only its chosen attacker and melee attacks receive the opening.
+{
+ const fist={...blade,id:'fist',name:'Fist',weaponCategory:'unarmed' as const,group:'brawling' as const,traits:['unarmed'],damageType:'bludgeoning' as const,damageDie:4 as const};
+ const g=base('Guardian',['Shoulder Check'],{wornArmorCategory:'medium',weapons:[fist,blade],heldWeaponHands:{[blade.id]:1},shieldHeld:true});
+ const t={...foe,ac:25},ally={...hero,id:'other',x:0,y:4};
+ const id=idOf('Shoulder Check');
+ assert.ok(allowed([g,t],id,fist.id));
+ assert.ok(!allowed([g,t],id,blade.id));
+ assert.ok(!allowed([{...g,wornArmorCategory:'light'},t],id,fist.id));
+ assert.ok(!allowed([{...g,feats:[]},t],id,fist.id));
+ const hit=play([g,t,ally],id,fist.id,.35);
+ assert.equal(hit.me.actionsRemaining,2);
+ assert.equal(hit.me.attacksThisTurn,1);
+ assert.ok(nextAttackHelp(hit.foe,hit.me,hit.snapshot.state,true).some(c=>c.name==='Shoulder Check'));
+ assert.ok(!getEffectiveAC(hit.foe,hit.me,hit.snapshot.state,geometry.tileMap,{ranged:true}).isOffGuard);
+ assert.ok(getEffectiveAC(hit.foe,hit.me,hit.snapshot.state,geometry.tileMap,{ranged:false}).isOffGuard);
+ assert.equal(nextAttackHelp(hit.foe,ally,hit.snapshot.state,true).length,0);
+ assert.equal(nextAttackHelp(spendNextAttackHelp(hit.foe,hit.me,hit.snapshot.state,false),hit.me,hit.snapshot.state,true).length,1);
+ const next=dispatchCombatAction(hit.snapshot,strikeRequest('shoulder-followup','hero','e1',fist.id),hit.snapshot.revision,geometry,{next:()=>.35}).snapshot;
+ assert.equal(next.state.find(c=>c.id==='e1')!.conditions.some(c=>c.name==='Shoulder Check'),false);
+ const critical=play([g,t],id,fist.id,.99);
+ assert.equal(spendNextAttackHelp(critical.foe,critical.me,critical.snapshot.state,true).conditions.some(c=>c.name==='Shoulder Check'),true);
+ const later=tickConditionDurations(critical.snapshot.state,['hero'],'end').combatants;
+ assert.ok(later.find(c=>c.id==='e1')!.conditions.some(c=>c.name==='Shoulder Check'));
+ assert.ok(!tickConditionDurations(later,['hero'],'end').combatants.find(c=>c.id==='e1')!.conditions.some(c=>c.name==='Shoulder Check'));
+ const backfire=play([{...g,weapons:[{...fist,attackBonus:0},blade]},t],id,fist.id,0);
+ assert.ok(nextAttackHelp(backfire.me,backfire.foe,backfire.snapshot.state,true).some(c=>c.name==='Shoulder Check'));
+ assert.equal(nextAttackHelp(backfire.me,ally,backfire.snapshot.state,true).length,0);
+ console.log('Shoulder Check: native Strike, armor/weapon admission, scoped melee opening, one-use/expiry and critical failure');
+}
 // Set-Up Strike, Guiding Shot: the next attack by someone else is helped, and spends the help.
 {
  const ally={...hero,id:'ally',name:'Ally',x:1,y:1,feats:[],actionsRemaining:3,attacksThisTurn:0} as Combatant;

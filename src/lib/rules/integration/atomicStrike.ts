@@ -492,7 +492,7 @@ export function resolvePilotStrike(
     {source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},
     {source:"Hunter's Aim",type:'circumstance',value:aim?2:0},
     {source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},
-    ...nextAttackModifiers(target,attacker,state),
+    ...nextAttackModifiers(target,attacker,state,!weapon.isRanged),
     ...late
   ]}).bonus;
  const bonus=attackBonus(),guide=attacker.side==='pc'&&geometry.outcomeWindows&&mode!=='subordinate'?ampedGuidanceCasters(state,attacker.id,geometry.tileMap)[0]:undefined,statusLift=guide?attackBonus([ampedGuidanceBonus(guide)])-bonus:0;
@@ -506,7 +506,7 @@ export function resolvePilotStrike(
  const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,checkRoll,{fortune,misfortune,substitution,degreeAdjustments});
  if(lizard)append('strike.consume-draft-assist',lizard.id,{});
  if(defended)append('strike.consume-defense',targetId,{});
-  if(nextAttackHelp(target,attacker,state).length)append('strike.next-attack-spent',targetId,{actorId:attacker.id});
+  if(nextAttackHelp(target,attacker,state,!weapon.isRanged).length)append('strike.next-attack-spent',targetId,{actorId:attacker.id,melee:!weapon.isRanged});
  const afterCast=mode==='ordinary'&&instance.actionId===STRIKE?afterCastStrike(attacker,geometry):undefined;
  if(afterCast){const c:StateChange={id:instance.id+':after-cast',type:'strike.turn-source-use',entityId:attacker.id,source:afterCast.source,data:{}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  const plan:PendingStrikeCheck={
@@ -587,6 +587,15 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
   if(hit&&strikeVariant(instance.actionId)?.recalls)append('strike.recall-offer',attacker.id,{targetId,bonus:check.degree==='criticalSuccess'?2:0});
   if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?(check.degree==='criticalSuccess'?2:0):-1});
   if(strikeVariant(instance.actionId)?.afterStrike)append('strike.followup-action',attacker.id,{targetId,variantId:instance.actionId});
+ const outcomeVariant=strikeVariant(instance.actionId);
+ for(const [index,{recipient,condition}] of (outcomeVariant?.outcomeConditions?.(attacker,target,check.degree)??[]).entries()){
+  const subject=recipient==='attacker'?attacker:target;
+  if(explicitConditionImmunity(subject,condition))continue;
+  const rider:StateChange={id:instance.id+':outcome:condition:'+index,type:'strike.condition',entityId:subject.id,source:outcomeVariant!.source,data:{condition:json(condition)}};
+  working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+  events.push({...event(instance,'condition.apply',subject.id,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
+ }
+
  // A finisher always ends panache and locks further attack actions this turn.
  if(finisherIds.includes(instance.actionId)){const c=finisherSpentChange(instance.id+':finisher-spent',attacker.id,instance.actionId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Retreating Finisher failure: the chosen free Step.

@@ -18,6 +18,7 @@ const labels:Record<string,string>={
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:defend-mount':'Defend Mount — take the attack instead',
  'reaction:reactive-strike':'Reactive Strike',
+ 'feats:46mkvetP7cdi7LO0':'Not So Fast! (Strike; slows or disrupts the move)',
  'reaction:stand-still':'Stand Still (Strike; a critical hit disrupts the move)',
  'reaction:disrupt-prey':'Disrupt Prey (Strike; a critical hit disrupts the action)',
  'reaction:champions-reaction':"Champion's Reaction",

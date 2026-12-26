@@ -11,6 +11,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import type {StrikeDamageContributions} from './strikeContributions';
 import {PERFECT_FINISHER} from './swashbucklerFinishers';
 import {channelSmiteSlots} from './vitalityRiders';
+import {weaponEquipmentSource} from '../../weaponEquipmentFacts';
 import type {StrikeVariant} from './strikeVariants';
 
 /** Feats that read "make a Strike" and publish what it gains behind a switch
@@ -22,7 +23,7 @@ interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'|'snapsAllyOut'|'afterStrike'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'|'snapsAllyOut'|'afterStrike'|'outcomeConditions'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -39,6 +40,17 @@ const formFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack,types:readonly string
  return !a.battleForm?'You must be in a battle form':!last?.hit||last.targetId!==t.id||!deals(used)?'Your last action must be a Strike that dealt '+types.join(' or ')+' damage to this creature':deals(w)?undefined:'Use an unarmed attack that deals '+types.join(' or ')+' damage';
 };
 const rows:readonly PublishedStrike[]=[
+ {id:'feats:HtLFPJeL0QTDLEfq',name:'Shoulder Check',cost:1,traits:['guardian'],needs:(a,_t,w)=>
+  a.wornArmorCategory!=='medium'&&a.wornArmorCategory!=='heavy'?'Requires medium or heavy armor':
+  w.isRanged||!(unarmed(w)&&w.name==='Fist'||['Gauntlet','Spiked Gauntlet'].includes(weaponEquipmentSource(w)?.n??''))?'Strike with a fist or gauntlet':undefined,
+  rest:{outcomeConditions:(a,t,degree)=>{
+   if(degree==='failure')return [];
+   const backfire=degree==='criticalFailure',lasting=degree!=='success';
+   return [{recipient:backfire?'attacker':'target',condition:{name:'Shoulder Check',sourceId:a.id,
+    nextAttack:{offGuard:true,attackerId:backfire?t.id:a.id,meleeOnly:true,...(lasting?{lasting:true as const}:{})},
+    durationRounds:lasting?2:1,expiresOnId:a.id,expiresAt:'end'}}];
+  }}},
+
  {id:'feats:Um5owecqPW17dtl2',name:'Taunting Strike',cost:1,traits:['flourish','guardian'],needs:()=>undefined,
   rest:{afterStrike:{actionId:'actions:4DYFJ4TUsNkgFBDb',mode:'visual'}}},
  {id:'feats:gVXefUaMzg7S1vpm',name:'Knock Sense',cost:1,traits:['champion','fighter'],
