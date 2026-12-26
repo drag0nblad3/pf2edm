@@ -87,6 +87,12 @@ import {ownsFirstThresholdJunction,kineticistJunctionResistances} from '../src/l
  const trained=picks[17].split('train ')[1] as keyof typeof pc.skills,base=buildCharacterSheetFromDraft(high(18,{}));
  assert.equal(pc.skills[trained].profRank,2);
  assert.equal(pc.skills[trained].modifier,base.skills[trained].modifier+20);
+ // A later threshold can expand an element an earlier one added.
+ {
+  const forked:Record<number,string>={5:options(5,{}).find(o=>o.startsWith('Fork: Earth — '))!};
+  forked[9]=options(9,forked).find(o=>o.startsWith('Expand: Earth skill — '))!;
+  assert.deepEqual(openGateThresholds(buildCharacterSheetFromDraft(high(9,forked))),[]);
+ }
  // Forked elements open later class feat slots, not earlier ones.
  const audit=(level:number)=>auditClassFeatSlots({...high(level,picks),selectedFeats:['Flying Flame','Burning Jet','Tremor']}).unmatched;
  assert.deepEqual(audit(8),['Tremor']);

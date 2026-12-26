@@ -10,7 +10,7 @@ import {addMissingGateImpulse,chooseGateImpulse,draftGateImpulses,gateImpulseOpt
 export function KineticGateFields({draft,setDraft}:{draft:CharacterBuilderDraft;setDraft:Dispatch<SetStateAction<CharacterBuilderDraft>>}){
  const gates=draftGateImpulses(draft);
  if(!gates.length)return null;
- return <div className="space-y-2" data-testid="kinetic-gate-impulses">
+ return <div className="sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 items-start" data-testid="kinetic-gate-impulses">
   {gates.map(({slot,impulse},i)=><label key={slot.label} className="block text-xs font-medium text-[#B4BAC6]">Gate impulse {i+1} ({slot.elements.join(', ')})
    <select value={impulse??''} disabled={i>0&&!impulse&&!gates[i-1].impulse&&slot.elements[0]===gates[i-1].slot.elements[0]}
     onChange={e=>{const pick=e.target.value;setDraft(prev=>({...prev,selectedFeats:chooseGateImpulse(prev,slot.label,pick)}));}}
@@ -19,7 +19,7 @@ export function KineticGateFields({draft,setDraft}:{draft:CharacterBuilderDraft;
     {gateImpulseOptions(slot).map(n=><option key={n} value={n} disabled={n!==impulse&&draft.selectedFeats.includes(n)}>{supportMark('feat',n)}{n}</option>)}
    </select>
   </label>)}
-  <p className="text-xs text-[#9CA3AF]">{kineticGateSummary(draft.subclassName)}</p>
+  <p className="sm:col-span-2 text-xs text-[#9CA3AF]">{kineticGateSummary(draft.subclassName)}</p>
   {draft.level>=5&&<GateThresholdFields draft={draft} setDraft={setDraft}/>}
  </div>;
 }

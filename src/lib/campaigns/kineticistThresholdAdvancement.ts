@@ -127,7 +127,7 @@ export function createdThresholdOptions(level:number,builtAt:(level:number)=>Cha
 export function withCreatedThresholds(sheet:CharacterSheet,picks:ThresholdPicks|undefined,builtAt:(level:number)=>CharacterSheet):CharacterSheet{
  if(sheet.className!=='Kineticist'||!picks)return sheet;
  let pc=sheet;
- for(const edge of acquiredClassFeatureEdges(sheet.className,sheet.level)){
+ for(const edge of acquiredClassFeatureEdges(sheet.className,sheet.level).sort((a,b)=>a.level-b.level)){
   const at=edge.level,value=picks[at],record=edge.id===parentAt(at)?passiveClassEdgeFeat(edge):undefined;
   if(!record||!value)continue;
   const staged={...pc,level:at},settled=settleKineticistFork({...builtAt(at-1),id:pc.id},staged,value);
