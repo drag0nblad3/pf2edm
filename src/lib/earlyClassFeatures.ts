@@ -239,6 +239,10 @@ export const KINETIC_GATES: readonly string[] = [
 export function kineticGateElements(subclass: string): string[] {
   return KINETIC_ELEMENTS.filter(e => new RegExp(`\\b${e}\\b`, 'i').test(subclass));
 }
+/** An impulse can be learned only when the gate channels every element it uses. */
+export function gateChannelsImpulse(traits: readonly string[], elements: readonly string[]): boolean {
+  return KINETIC_ELEMENTS.every(e => !traits.includes(e.toLowerCase()) || elements.includes(e));
+}
 
 // ---------------------------------------------------------------- Combat helpers
 

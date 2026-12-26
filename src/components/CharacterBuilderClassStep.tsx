@@ -4,6 +4,8 @@ import { EidolonBuildFields } from './EidolonBuildFields';
 import { DragonBreathChoiceFields } from './DragonBreathChoiceFields';
 import { TaggedClassChoiceFields } from './TaggedClassChoiceFields';
 import { recommendedWitchBook } from '../lib/pf2eBuilderData';
+import {KineticGateFields} from './KineticGateFields';
+import {keepGateImpulses} from '../lib/kineticGate';
 import { PSYCHIC_SUBCONSCIOUS, psychicSubconscious, psychicMind, type PsychicSubconscious } from '../data/characterBuilder/classes';
 import { WIZARD_THESES, EXPERIMENTAL_SPELLSHAPE_FEATS, wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
 import type { WizardThesis } from '../types/pf2e';
@@ -55,6 +57,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                         ...prev,
                         subclassName: sub,
                         eidolonBuild: undefined,
+                        ...(selectedClass.name==='Kineticist'?{selectedFeats:keepGateImpulses(prev.selectedFeats,sub)}:{}),
                         druidExploredOrder: sub===prev.druidExploredOrder?undefined:prev.druidExploredOrder,
                         keyAbility:selectedClass.name==='Rogue'&&!rogueKeyAbilities(sub).includes(prev.keyAbility)?'dex':prev.keyAbility,
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
@@ -81,6 +84,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                   </select>
                 </div>
                 <ChampionChoiceFields draft={draft} setDraft={setDraft}/>
+                <KineticGateFields draft={draft} setDraft={setDraft}/>
                 <TaggedClassChoiceFields draft={draft} setDraft={setDraft}/>
                 <EidolonBuildFields draft={draft} setDraft={setDraft}/>
                 <DragonBreathChoiceFields draft={draft} setDraft={setDraft}/>

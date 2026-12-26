@@ -1,6 +1,7 @@
 import { createRecommendedDraft, builderLockedSkills, builderFreeSkillBudget, computeDraftAttributes } from './pf2eBuilderData';
 import { ancestryLanguagePlan } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
+import { defaultGateImpulses } from './kineticGate';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 
 /** Shared starting template for quick creation. No level-two sheets are downscaled. */
@@ -22,5 +23,6 @@ export function createClassDefaultDraft(className: string, level = 1): Character
     draft.selectedFeats = [...new Set([...draft.selectedFeats, 'Haughty Obstinacy',
       ...(draft.heritageName === 'Versatile Human' ? ['Toughness'] : [])])];
   }
+  if (draft.className === 'Kineticist') draft.selectedFeats = [...defaultGateImpulses(draft.subclassName), ...draft.selectedFeats];
   return draft;
 }
