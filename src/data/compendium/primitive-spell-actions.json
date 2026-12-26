@@ -186125,6 +186125,850 @@
    ]
   },
   {
+   "sourceId": "spells:eSL5hVT9gXrnRLtd",
+   "sourceFingerprint": "c8f366c1e94d953ecfc5d578a4cd767a420f92b6127aebc0e0890c71044a6cd4",
+   "name": "Spout",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "manipulate",
+    "water"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "2d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "3d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "4d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "5d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "6d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "7d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "8d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "9d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "10d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "11d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:AJh5ex99aV6VTggg",
+           "name": "Off-Guard",
+           "value": null,
+           "duration": {
+            "boundary": "end",
+            "owner": "origin",
+            "turn": "next"
+           }
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "areaSquare": true,
+   "manualFollowups": [
+    "You can change this spell's area to a @Template[burst|distance:5], provided you center the burst in a body of water.",
+    "This body of water can be as small as a pond or creek, but not as small as a puddle or bathtub."
+   ]
+  },
+  {
    "sourceId": "spells:eob29LrDMH2IoeAj",
    "sourceFingerprint": "32d551e9d4417fb1ec069f1823e6bf78b6ab71acd51a3b43a620237e72e208d3",
    "name": "Conjured Clockwork",

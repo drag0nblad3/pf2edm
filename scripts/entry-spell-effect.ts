@@ -220,8 +220,9 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
 function besideRules(text:string):{text:string;wears?:SpellGrant;grants:readonly SpellGrant[];unplayed:readonly string[]}{
  let wears:SpellGrant|undefined;const grants:SpellGrant[]=[],unplayed:string[]=[];
  const left=text.replace(/ ?Each time the target is hit by an? ([a-z]+), ([a-z]+), or ([a-z]+) attack, [a-z ]+['’]s duration decreases by (\d+) minutes?\./,(_,...m:string[])=>{wears={on:'hit',damageTypes:m.slice(0,3),seconds:Number(m[3])*60};return '';})
-  .replace(/ ?Each time the target takes damage to which the spell grants resistance or weakness, reduce the duration by (\d+) minutes?\./,(_,n:string)=>{wears={on:'damage',seconds:Number(n)*60};return '';})
+  .replace(/ ?Each time the target takes damage to which (?:the spell|[a-z ]+) grants resistance(?: or weakness)?, reduce the duration(?: of the spell)? by (\d+) minutes?\./,(_,n:string)=>{wears={on:'damage',seconds:Number(n)*60};return '';})
   .replace(/The target becomes Concealed, has no scent, and can['’]t bleed\. They gain/,()=>{grants.push({kind:'concealed'},{kind:'damage-defense',defense:'immunity',damageType:'bleed',value:1});unplayed.push('The target has no scent.');return 'The target gains';})
+  .replace(/, has no scent, and can['’]t bleed\./,()=>{grants.push({kind:'damage-defense',defense:'immunity',damageType:'bleed',value:1});unplayed.push('The target has no scent.');return '.';})
   .replace(/\bThe resistances and weaknesses (increase by \d+)\./,'The resistances $1, and the weaknesses $1.');
  return {text:left,...(wears?{wears}:{}),grants,unplayed};
 }
