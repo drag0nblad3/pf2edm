@@ -1,3 +1,4 @@
+import {acupunctureModifiers} from './acupuncture';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord} from '../../types/pf2e';
 import {formulaBookCapacity,formulaChoices} from './formulas';
 import {lookupEquipment} from '../equipmentCompendium';
@@ -34,7 +35,7 @@ function context(c:CampaignState,actorId:string,sourceId:string,days:number){
  const pc=c.roster.find(p=>p.id===actorId);if(!pc)return;
  const offer=inventionChoices(pc).find(o=>o.sourceId===sourceId),rank=researchRank(pc),budget=getDowntimeBudget(c,pc),balance=merchantCopper(c.treasuryGp??24);
  if(!offer||!rank||!budget.sessionNumber||days>budget.remaining||balance===undefined||balance<offer.priceCopper)return;
- const modifier=toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft'));
+ const modifier=toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft'),acupunctureModifiers(pc));
  if(!Number.isSafeInteger(modifier))return;
  const task={priceCopper:offer.priceCopper,itemLevel:offer.level,actorLevel:pc.level,rank,modifier,dc:getLevelDC(offer.level),requestedDays:days,setupDays:2 as const};
  return {pc,offer,budget,balance,task};

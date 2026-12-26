@@ -9,7 +9,7 @@ import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PA
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
 import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
-import { consumeTurnStartTrigger, turnStartTriggerOpen } from './turnStartTriggers';
+import { DIABOLIC_CERTITUDE, consumeTurnStartTrigger, isDevil, turnStartTriggerOpen } from './turnStartTriggers';
 import { RAGE, enterRage, rageIssue, rageOptions } from './rage';
 import { HAFT_STRIKER_STANCE, hasStrikingHaft } from './haftStriker';
 import { BORN_TO_THE_TREES } from './treeAdaptation';
@@ -105,6 +105,7 @@ import { danceSeason, MASQUERADE_STANCE, masqueradeResistances, SEASON_TRAITS } 
 import { grantedMoveOptions, projectGrantedMove } from './delegatedTacticMovement';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
+import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
 import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
 
@@ -176,6 +177,8 @@ interface Behaviour {
   readonly run: Execute;
   /** Choices the player makes before paying, in the order offered. */
   readonly modes?: (r: Omit<Run, 'ask' | 'note' | 'roll' | 'mode'>) => readonly { key: string; label: string }[];
+  /** What to say when there is nothing to choose. */
+  readonly nothing?: string;
   /** The choice is a map square, checked by run(). */
   readonly freeMode?: true;
 }
@@ -364,6 +367,14 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return settled;
     },
   }])),
+  ...Object.fromEntries(Object.entries(SKILL_FEAT_ACTIONS).map(([id, action]): [string, Behaviour] => [id, {
+    ...(action.modes ? { modes: action.modes, nothing: action.nothing } : {}),
+    run(r) {
+      const settled = action.run(r);
+      if (typeof settled === 'string') throw new Unavailable(settled);
+      return settled;
+    },
+  }])),
   [GUARDIAN_FEAT_IDS.coveringStance]: {
     run(r) {
       guardianFeat(r, 'covering stance', 2);
@@ -402,6 +413,19 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         ...mark(c, MAGUS_FEAT_IDS.magusAnalysis, target.id, 'immune', { kind: 'daily-preparations', actorId: c.id }),
         spellstrikeSpent: false,
         combatAssessmentOffer: { id: `magus-analysis:${target.id}:${r.g.round ?? 1}`, targetId: target.id, bonus: hit ? 1 : 0 },
+      }));
+    },
+  },
+  [DIABOLIC_CERTITUDE]: {
+    run(r) {
+      const target = targetOf(r);
+      need(turnStartTriggerOpen(r.actor, DIABOLIC_CERTITUDE, r.g.turnOwnerId), 'Diabolic Certitude is only possible as your turn begins');
+      need(isDevil(target), 'Choose a devil');
+      requireSight(r, target, Infinity);
+      r.note({ detail: `Recall Knowledge about ${target.name}`, targetId: target.id });
+      return patch(r.state, r.actor.id, (c) => ({
+        ...consumeTurnStartTrigger(c, DIABOLIC_CERTITUDE),
+        combatAssessmentOffer: { id: `diabolic-certitude:${target.id}:${r.g.round ?? 1}`, targetId: target.id, bonus: 0, certain: true as const },
       }));
     },
   },
@@ -1636,7 +1660,7 @@ function execute(state: readonly Combatant[], actorId: string, actionId: string,
   const base = { state, actor, spec, target, g, afterUnleash: inputs.afterUnleash, afterSlotRank: inputs.afterSlotRank, started, lastStrike: inputs.lastStrike ?? (started ? actor.strikeBeforeThisAction : actor.lastActionStrike) };
   if (behaviour.modes) {
     const options = behaviour.modes(base);
-    need(options.length, 'Nothing to choose for ' + spec.name);
+    need(options.length, behaviour.nothing ?? 'Nothing to choose for ' + spec.name);
     need(options.some((o) => o.key === inputs.mode), 'Choose an option for ' + spec.name);
   }
   const rows: ResultRow[] = [], answers = [...inputs.answers];

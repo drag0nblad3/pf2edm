@@ -1,3 +1,4 @@
+import {noteDivineHealing,ownsMortalHealing} from '../rules/integration/divineHealing';
 import type {CharacterSheet,Combatant,ConditionInstance,DailyResources,SpellcasterProfile} from '../../types/pf2e';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {sessionVitality,sessionDeathMaximum,sessionRecoveryDc,projectSessionVitality,planSessionRecoveryRound,settleSessionHealing} from '../rules/integration/sessionVitality';
@@ -25,7 +26,7 @@ import {ancestrySourceFacts} from '../characterSourceFacts';
 
 type Conditions=Record<string,ConditionInstance[]>;
 export type EmergencyAction={actorId:string;targetId:string;kind:'first-aid'|'dose'|'stabilize'|'heal'|'scroll';itemId?:string;rank?:number};
-type State={party:readonly CharacterSheet[];hp:Record<string,number>;conditions:Conditions;heroPoints:Record<string,number>;used:Record<string,string[]>;casters?:Record<string,SpellcasterProfile[]>;daily?:Record<string,DailyResources>};
+type State={party:readonly CharacterSheet[];hp:Record<string,number>;conditions:Conditions;heroPoints:Record<string,number>;used:Record<string,string[]>;casters?:Record<string,SpellcasterProfile[]>;daily?:Record<string,DailyResources>;/** Campaign time. */nowSeconds?:number};
 const canonical=(s:string)=>s.toLowerCase().replace(/[’']/g,"'").trim();
 const heldHands=(pc:CharacterSheet)=>ensureCharacterInventory(pc).filter(i=>i.carryState==='held').reduce((n,i)=>n+(i.hands??1),0);
 export function canAssist(pc:CharacterSheet){
@@ -143,6 +144,7 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
   const actor=projectSessionParty(s.party,s.hp,s.conditions).find(p=>p.id===action.actorId)!,target=s.party.find(p=>p.id===action.targetId)!;
   const before=sessionVitality(target,hp[target.id],conditions[target.id]??[]);
   let after:Vitality=before;
+  const healedBy=(casterIndex:number)=>{if(casters[actor.id]?.[casterIndex]?.tradition==='divine'&&after.hp>before.hp&&s.nowSeconds!==undefined&&s.party.some(ownsMortalHealing))daily[target.id]=noteDivineHealing(daily[target.id]??target.daily,s.nowSeconds);};
   if(action.kind==='first-aid'){
    const dc=sessionRecoveryDc(target,before.dying)+5,check=resolveCheck({baseModifier:challengeModifier(actor,'medicine'),dc},roll);
    if(check.degree==='success'||check.degree==='criticalSuccess')after={...before,dying:0,wounded:before.wounded+1};
@@ -166,6 +168,7 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
    const amount=Math.max(0,rollReviewedFormula(vitalSpellDice({...actor,side:'pc'},'heal',rank),roll)+rank*8+
     sorcerousPotency({...actor,side:'pc'},plan.option.kind,rank)-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
    after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});
+   healedBy(plan.option.casterIndex);
    messages.push(actor.name+' casts rank '+rank+' Heal on '+target.name+' ('+(after.hp-before.hp)+' HP).');
   }else if(action.kind==='scroll'){
    const {item,option}=healScrolls(actor,casters[actor.id],projectSessionConsumables(actor.consumables,used[actor.id]??[])).find(h=>h.item.id===action.itemId)!,rank=option.spell.rank;
@@ -175,6 +178,7 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
    }
    const amount=Math.max(0,rollReviewedFormula(vitalSpellDice({...actor,side:'pc'},'heal',rank),roll)+rank*8-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
    after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});
+   healedBy(option.casterIndex);
    messages.push(actor.name+' reads '+item.name+' for '+target.name+' ('+(after.hp-before.hp)+' HP).');
   }else{
    const item=projectSessionConsumables(actor.consumables,used[actor.id]??[]).find(i=>i.id===action.itemId)!;

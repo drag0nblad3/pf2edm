@@ -13,6 +13,8 @@ export function spendTimedAction(actor:Combatant,key:string,clock:AbilityClock,s
  return clock.nowSeconds===undefined?spent:{...spent,daily:spendAbsoluteAction(spent.daily,key,clock.nowSeconds,seconds)};
 }
 
+/** Cooldowns under this prefix outlast a night's rest (dailyResources.ts). */
+export const OUTLASTS_REST='month:';
 /** Campaign activities and encounters share one absolute deadline. Missing
  * campaign time never grants an extra use to the exploration caller. */
 export function absoluteActionReady(daily:DailyResources|undefined,key:string,now:number|undefined,seconds:number,standalone=false):boolean{
