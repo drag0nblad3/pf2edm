@@ -1,3 +1,4 @@
+import { ReadMore } from './ReadMore';
 import {StoryText} from './StoryText';
 import {infiltrationMinutes} from '../lib/campaigns/challengeRewards';
 import {infiltrationCheckDelta,offerInfiltrationReroll,settleInfiltrationCheck} from '../lib/campaigns/infiltrationProgress';
@@ -231,16 +232,16 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
 
   return (
     <div className="rounded-2xl bg-[#161B26] border border-[#D4A24C]/35 overflow-hidden shadow-2xl">
-      <div className="relative p-5 border-b border-white/10 bg-gradient-to-r from-[#121722] via-[#182032] to-[#121722]">
+      <div className="relative p-3 md:p-5 border-b border-white/10 bg-gradient-to-r from-[#121722] via-[#182032] to-[#121722]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="text-[11px] uppercase tracking-widest text-[#E5B85C] font-semibold flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5" /> PF2e Timed Infiltration Subsystem · Beat {beat}
+              <Compass className="w-3.5 h-3.5" /> Infiltration · Beat {beat}
             </div>
-            <h2 className="text-xl font-bold text-[#F3F4F6] mt-0.5">{scene.title}</h2>
+            <h2 className="max-md:hidden text-xl font-bold text-[#F3F4F6] mt-0.5">{scene.title}</h2>
             <p className="text-xs text-[#9CA3AF]">{scene.location}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="max-md:w-full grid grid-cols-2 gap-2 md:gap-3">
             <div className="rounded-lg bg-[#11141B] border border-[#62C38E]/35 px-3 py-1.5 text-center min-w-[110px]">
               <div className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">Infiltration</div>
               <div className="text-sm font-bold font-mono text-[#62C38E]">
@@ -263,7 +264,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
             </div>
           </div>
         </div>
-        <p className="text-xs text-[#D1D5DB] leading-relaxed mt-3 whitespace-pre-line"><StoryText text={scene.narration}/></p>
+        <ReadMore lines={3} className="text-[13px] text-[#D1D5DB] leading-relaxed mt-2 whitespace-pre-line"><StoryText text={scene.narration}/></ReadMore>
 
         {/* Awareness Threshold Chips */}
         <div className="flex flex-wrap gap-1.5 mt-3">
@@ -286,7 +287,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
         </div>
       </div>
 
-      <div className="p-5 space-y-4">
+      <div className="p-3 md:p-5 space-y-3 md:space-y-4">
         {/* Step 1: Choose Entry Vector */}
         {!vectorId && outcome === 'active' && (
           <div className="space-y-3">

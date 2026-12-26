@@ -1,4 +1,5 @@
 import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
+import {vanishedAtSpell} from './spellAnswer';
 import {SEND_ITEM_LEAF} from './thoughtfulGift';
 import {tetheredCreature} from './astralTether';
 import {warpedCaster,warpedState,type WarpPoint} from './warpSpace';
@@ -193,7 +194,8 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
   if(!sc||!Number.isSafeInteger(sc.attackBonus)||sanctifiedVsHoly(profile.row.traits,caster,target))return 'Attack statistic or sanctification not migrated';
   // Failed targeting must still count as an attack. Retain the existing route
   // until the native gate has that shared attack-attempt transition.
-  if(getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).flatCheckDC)return 'Attack targeting flat check not migrated';
+  // A target that this very cast turned invisible has had its flat check already.
+  if(!vanishedAtSpell(target)&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).flatCheckDC)return 'Attack targeting flat check not migrated';
  }
  const saveType=profile.vitality?(damaging?'fortitude':undefined):spell.saveType;
  // Save responses open the ordinary save windows when the board offers them.

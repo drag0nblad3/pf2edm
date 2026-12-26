@@ -252,20 +252,3 @@ function kindredPlantModifiers(actor:Owner,skill:string,action:string,target:Set
 export function ancestryUndeadCommunication(actor:Owner):boolean{
  return ancestryIdentity(actor.ancestry)==='skeleton'&&!!ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Undead Empathy',sourceId:'feats:2abNd2shBjF2kz2S'},revision);
 }
-/** Folksy Patter (feats:0YXRPqCaOQ3G73hh): DC 20 Perception to decode 3-word
- * coded message (-5 if halfling, -5 if listener has Folksy Patter; eavesdroppers
- * roll vs speaker's Deception DC). */
-export function folksyPatterDecodeDc(speaker:Owner,listener?:Partial<Owner>):{dc:number;eavesdropperUsesDeceptionDc:true;senseMotiveApplies:true}|undefined{
- if(!matchesAncestryFeat(['halfling'],speaker.ancestry,speaker.heritage)||!ownedFixedAncestrySource(speaker.feats,speaker.level,{feat:'Folksy Patter',sourceId:'feats:0YXRPqCaOQ3G73hh'},revision))return undefined;
- const listenerIsHalfling=!!listener?.ancestry&&matchesAncestryFeat(['halfling'],listener.ancestry,listener.heritage??'');
- const listenerKnowsPatter=!!listener?.feats&&typeof listener.level==='number'&&!!ownedFixedAncestrySource(listener.feats,listener.level,{feat:'Folksy Patter',sourceId:'feats:0YXRPqCaOQ3G73hh'},revision);
- const dc=20-(listenerIsHalfling?5:0)-(listenerKnowsPatter?5:0);
- return {dc,eavesdropperUsesDeceptionDc:true,senseMotiveApplies:true};
-}
-/** Charmed Sleep (feats:61X88ODYwZtwH6np): while asleep, transform into a tiny
- * inanimate object with +4 status bonus to Impersonate Deception (adding level even if untrained). */
-export function charmedSleepImpersonateBonus(actor:Owner,sleeping:boolean):{statusBonus:4;addLevelIfUntrained:true;impersonateObject:true}|undefined{
- if(!sleeping||!matchesAncestryFeat(['sprite'],actor.ancestry,actor.heritage))return undefined;
- return ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Charmed Sleep',sourceId:'feats:61X88ODYwZtwH6np'},revision)
-  ?{statusBonus:4,addLevelIfUntrained:true,impersonateObject:true}:undefined;
-}

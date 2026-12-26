@@ -168,6 +168,11 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - **Left out:** Tumbling Lumber does not flatten difficult terrain yet.
 - **Wood kineticist next:** Command Elemental, Extended Kinesis.
 
+**Session enemies, Session 10 (started 2026-12-26).** Placed creatures only.
+- **The stygira could not attack.** Its only Strike carries Stone Curse, which had no owner, so the chasm-span boarders were blocked every time. `strikeSaveRiderGrammar.ts` now reads it: Slowed 1 or 2 for the rest of the fight. Not played: petrified at 0 Hit Points, carrying the curse past the fight, and the 8 hours of sunlight that lift it.
+- **Simulated party, Session 10** (4 fights, seeds 42–44): 9 victories, 1 defeat, 2 not settled within the round limit, none blocked; before this 3 were blocked.
+- **Next, by what is placed:** Cinder Dispersal (elananx), Combat Grab and Wings of Flame (ifrit), Arcane Slam and Spinning Toss (champion automaton), Implacable Curse, Mumbletongue and Gray Aura (bodach), Gem Gaze and Light Sickness (stygira), Create Gadget (gadgeteer). Check first which of these older owners already play.
+
 **Session enemies, Session 9 (user, 2026-12-25).** Placed creatures only.
 - **Printed defenses the bestiary left out.** `imports/archivedResistances.ts` reads physical and all-damage resistances whose exceptions are materials or physical types ("except adamantine"), and resistance to critical hits. This reaches every creature with such a row, not only Session 9's. Planar fast healing is on: every fight is away from the creature's home plane.
 - **Deaths that do something.** `save.death` (`deathBlast.ts`): a death can come from anything, so the blast is its own transaction right after it, chosen by the board and the simulator. A fight is not over before it (`useTacticalObjectives`, `unsettled`). A burst is measured from the whole space of the body. A creature that was only knocked out does not explode. Final Blasphemy is a three-action harm at the rank the creature has prepared.
@@ -176,8 +181,17 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - **Two general faults.** A creature inside another had no square, so the water check called it submerged and gave it resistance 5 to acid and fire. A line from a space larger than one square always started in the same row, so foes level with the other rows could not be hit.
 - **Simulated party, Session 9** (5 fights, seeds 42–44): 10 victories, 5 defeats, none blocked; the same totals as before. The party loses the crucible overlook every time.
 - **Ruling (user, 2026-12-25):** the striding fire's Burning Rush deals no damage. Neither the book's listing nor Foundry gives any. What is left to play: a straight Stride up to double its Speed without reactions, a DC 24 Reflex save for each creature it was adjacent to, Prone on a critical failure, recharge 1d4 rounds.
-- **Unfinished, noted for later (user, 2026-12-25):** Burning Rush as ruled above (striding fire); Fume and Extinguishing Aversion (brimorak); Alter Dweomer and Dweomer Leap (dweomercat); Adhesive Mass, and more than one creature inside Engulf (living tar); Clawed Feet and Statue (gargoyle); Crystalline Dust Form (axiomite); Burrowing Pounce (adamantine dragon, only while it is burrowed).
-- **Next:** Session 10, or the unfinished list, as the user chooses.
+- **Leftovers, part 1 (2026-12-26).**
+  - Burning Rush: `creature.rush` (`rush.ts`), up to double Speed as two Strides end to end without reactions, then one save for everyone beside the way, its own allies included. Rulings: a straight line is one of the grid's eight directions; the saves come after the movement.
+  - Fume: `creature.cloud` (`creatureCloud.ts`), met like the area of a spell (`boundSpellArea` reads it too). Ruling: "adjacent" is a burst that touches the creature's space and does not cover it.
+  - Smoke Vision: `creature.smoke-vision` for the 27 bestiary creatures that print it. Clouds now say whether they are smoke; the mist of a spell and a sandstorm are not.
+  - Extinguishing Aversion: `creature.water-aversion` (`waterAversion.ts`). Reading taken: whatever damage a water effect deals douses it. Not played: ordinary water, water effects without damage, and full immersion.
+  - Simulated party: the same totals (10 victories, 5 defeats, none blocked); the enemies used Fume three times and Burning Rush once. Census unchanged at 732/234/541.
+- **Leftovers, part 2 (2026-12-26).**
+  - Alter Dweomer: `creature.spell-answer` (`spellAnswer.ts`), inside the cast, after it holds and before it does anything, for casts through `atomicSpellEffect` and `atomicSpellSave`. The next use ends the last one. Not played: Dismiss; spells that still go through the board's older route or a casting of their own (Force Fang, Force Fling, hexes) draw no answer.
+  - A target that turned invisible in the middle of the cast has the ordinary flat check for a hidden creature. A spell attack that fails it does not yet raise the multiple attack penalty.
+- **Still unfinished:** Dweomer Leap (dweomercat; Pounce and a Stride cover the same ground up to 70 feet); Adhesive Mass, and more than one creature inside Engulf (living tar); Crystalline Dust Form (axiomite); Burrowing Pounce (adamantine dragon: it needs to be burrowed, and nothing makes it burrow). Waiting for the user: Clawed Feet (the board has no altitude, so nothing is ever "below") and Statue (gargoyle).
+- **Next:** Session 10, below, or the rest of the unfinished list.
 
 **Session enemies, Session 8 (user, 2026-12-24).** Placed creatures only, on top of the Sessions 6–7 branches.
 - **Diseases from a Strike.** `affliction.expose` also reads a creature's disease: an onset, day-long stages, no maximum duration, and a higher DC to end persistent bleed damage (condition `Recovery Penalty`). Bogwid Fever and Nervous Consumption had no owner, so the bogwid's and the nucol's only Strike was refused.

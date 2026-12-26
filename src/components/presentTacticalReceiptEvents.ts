@@ -4,6 +4,8 @@ import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
 import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
 import {VITALITY_RIDER,VITALITY_RIDER_NAMES} from '../lib/rules/integration/vitalityRiders';
+import {CREATURE_CLOUD} from '../lib/rules/integration/temporaryBattlefieldTerrain';
+import {SPELL_ANSWER} from '../lib/rules/integration/spellAnswer';
 import {TRAIL_LAID} from '../lib/rules/integration/trailStride';
 import type {TemporaryTerrainGrant} from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import {INTERPOSE_PAYMENT} from '../lib/rules/integration/interpose';
@@ -49,6 +51,16 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(change.type==='strike.unexpected-shift'){
           const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
           if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:'Unexpected Shift',detail:'Flat check '+change.data.natural+' against DC 16: '+(Number(change.data.resistance)>0?'resistance '+change.data.resistance+' to this damage, and Dazzled for 1 round.':'no effect.')});
+          continue;
+        }
+        if(change.type===SPELL_ANSWER){
+          const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:change.source.name+' ↺',detail:'Answers the '+String(change.data.tradition)+' spell: '+String(change.data.gains)+'.'});
+          continue;
+        }
+        if(change.type===CREATURE_CLOUD){
+          const maker=combatantSnapshot.state.find(c=>c.id===change.entityId),ground=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
+          if(maker)pushLog({actorName:maker.name,side:maker.side,action:change.source.name,detail:'Fills '+ground.cells.length+' squares with smoke for '+(ground.duration.remaining===10?'1 minute':ground.duration.remaining+' rounds')+'. Whoever enters it or begins a turn there saves against DC '+ground.saveDC+'.'});
           continue;
         }
         if(change.type===TRAIL_LAID){
