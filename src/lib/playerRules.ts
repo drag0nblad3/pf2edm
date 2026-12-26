@@ -107,6 +107,12 @@ export function consumeGuidance(conditions:ConditionInstance[]):ConditionInstanc
  if(!conditions.some(c=>c.name==='Guidance Armed')||!conditions.some(c=>c.name==='Guidance'))return conditions;
  return conditions.filter(c=>c.name!=='Guidance'&&c.name!=='Guidance Armed');
 }
+/** A skill check may also hold a surge (integration/skillSurge.ts); status bonuses do not add up. */
+export const skillGuidanceBonus=(conditions:ConditionInstance[]):number=>Math.max(guidanceBonus(conditions),...conditions.filter(c=>c.name==='Skill Surge').map(c=>c.value??0));
+export const consumeSkillGuidance=(conditions:ConditionInstance[]):ConditionInstance[]=>{
+ const left=consumeGuidance(conditions);
+ return left.some(c=>c.name==='Skill Surge')?left.filter(c=>c.name!=='Skill Surge'):left;
+};
 export function weaponPotency(w:WeaponAttack):number {
  return w.potency??Number(w.name.match(/^\+(\d+)\b/)?.[1]??0);
 }

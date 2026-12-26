@@ -18,8 +18,12 @@ import {featActionIssue,featActionOffer,featActionRequest} from './featActionOff
 import type {Json} from '../core/contracts';
 import type {SocialChoice} from './nativeSocialChecks';
 import {demoralizeRequest,feintRequest,socialStyleAvailable} from './ordinaryTacticalActions';
+import {modeOptions,type MapChoiceOption} from './boardMapChoice';
 type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encounter'|'tileMap'|'lightSources'|'darknessZones'|'storedCombatants'|'setCombatants'|'pushLog'|'round'|'dispatchBoardTransaction'|'pilotSequence'|'setBoardChoice'|'startAreaAim'>;
-type Choose=(title:string,labels:readonly string[],onPick:(index:number)=>void)=>void;
+type Choose=(title:string,options:readonly (string|MapChoiceOption)[],onPick:(index:number)=>void)=>void;
+const named=(creatures:readonly Pick<Combatant,'id'|'name'>[]):MapChoiceOption[]=>creatures.map(c=>({label:c.name,targetId:c.id}));
+/** Ask on the board. One legal answer is not a choice. */
+const chooser=(setBoardChoice:Ports['setBoardChoice']):Choose=>(title,options,onPick)=>options.length===1||!setBoardChoice?onPick(0):setBoardChoice({title,options:options.map(o=>typeof o==='string'?{label:o}:o),onPick});
 /** Actions from the shared class feat table: ask for every open choice (which
  * version, whom, how), then dispatch. One legal answer is not a choice. */
 export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedFeatSourceId'>,actor:Combatant,{boardStrikeGeometry,selectedTarget,storedCombatants:state,pushLog,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}:Ports):boolean{
@@ -27,7 +31,7 @@ export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedF
     const specs=L4_CLASS_FEAT_ACTION_SPECS.filter(s=>!s.triggered&&(feat.publishedFeatSourceId?l4ActionFeatId(s)===feat.publishedFeatSourceId:!s.feat&&s.name.toLowerCase()===name));
     if(!specs.length)return false;
     const geometry=boardStrikeGeometry(),g=geometry.strike;
-    const choose:Choose=(title,labels,onPick)=>labels.length===1||!setBoardChoice?onPick(0):setBoardChoice({title,options:labels.map(label=>({label})),onPick});
+    const choose=chooser(setBoardChoice);
     const refuse=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:feat.name,detail});
     const issueFor=(s:L4ActionSpec,targetId?:string)=>l4ActionNeedsSquare(s.id)&&s.target==='self'?undefined:l4ActionIssue(state,actor.id,s.id,targetId,l4ActionModes(state,actor.id,s.id,targetId,g)[0]?.key,g);
     const targetsFor=(s:L4ActionSpec)=>s.target==='self'?[]:l4ActionTargets(state,actor.id,s.id,g);
@@ -51,13 +55,13 @@ export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedF
           if(issue){refuse(issue);return;}
           dispatchBoardTransaction(l4ClassFeatRequest('board:class-feat:'+(++pilotSequence.current),actor.id,spec.id,target?[target.id]:[],mode===undefined?undefined:{mode}),geometry);
         };
-        if(modes.length)choose(feat.name+(target?': '+target.name:''),modes.map(m=>m.label),i=>dispatch(modes[i].key));
+        if(modes.length)choose(feat.name+(target?': '+target.name:''),modeOptions(modes,feat.name),i=>dispatch(modes[i].key));
         else dispatch();
       };
       if(spec.target==='self'){send();return;}
       const chosen=targets.find(t=>t.id===selectedTarget?.id);
       if(chosen)send(chosen);
-      else choose(feat.name+': choose a target',targets.map(t=>t.name),i=>send(targets[i]));
+      else choose(feat.name+': choose a target',named(targets),i=>send(targets[i]));
     });
     return true;
 }
@@ -96,7 +100,7 @@ function handleFeatActionOffer(feat:ImportedFeat,actor:Combatant,{boardStrikeGeo
     }
     const offer=featActionOffer(feat);
     if(!offer)return false;
-    const geometry=boardStrikeGeometry(),choose:Choose=(title,labels,onPick)=>labels.length===1||!setBoardChoice?onPick(0):setBoardChoice({title,options:labels.map(label=>({label})),onPick});
+    const geometry=boardStrikeGeometry(),choose=chooser(setBoardChoice);
     const request=(targetIds:readonly string[],choices?:Record<string,Json>)=>featActionRequest('board:feat-action:'+(++pilotSequence.current),actor.id,offer,targetIds,choices);
     const issue=(targetIds:readonly string[],choices?:Record<string,Json>)=>featActionIssue(state,featActionRequest('preview:feat-action',actor.id,offer,targetIds,choices),geometry);
     const send=(targetIds:readonly string[],choices?:Record<string,Json>)=>{const refused=issue(targetIds,choices);if(refused)refuse(refused);else dispatchBoardTransaction(request(targetIds,choices),geometry);};
@@ -122,14 +126,14 @@ function handleFeatActionOffer(feat:ImportedFeat,actor:Combatant,{boardStrikeGeo
     const most=offer.target==='creatures'?offer.most?.(actor)??1:1,chosen=legal.find(t=>t.id===selectedTarget?.id);
     if(most===1||legal.length===1){
       if(chosen)send([chosen.id]);
-      else choose(feat.name+': choose a target',legal.map(t=>t.name),i=>send([legal[i].id]));
+      else choose(feat.name+': choose a target',named(legal),i=>send([legal[i].id]));
       return true;
     }
     // One creature at a time, until the player stops or the limit is reached.
     const pick=(ids:readonly string[]):void=>{
       const left=legal.filter(t=>!ids.includes(t.id));
       if(ids.length>=most||!left.length||!setBoardChoice){send(ids.length?ids:[left[0].id]);return;}
-      setBoardChoice({title:feat.name+': '+(ids.length?ids.length+' of '+most+' chosen':'choose up to '+most),options:[...(ids.length?[{label:'Go'}]:[]),...left.map(t=>({label:t.name}))],
+      setBoardChoice({title:feat.name+': '+(ids.length?ids.length+' of '+most+' chosen':'choose up to '+most),options:[...(ids.length?[{label:'Go'}]:[]),...named(left)],
         onPick:i=>{if(ids.length&&i===0)send(ids);else pick([...ids,left[i-(ids.length?1:0)].id]);}});
     };
     pick(chosen?[chosen.id]:[]);

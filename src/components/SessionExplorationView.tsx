@@ -19,7 +19,7 @@ import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, trapRetryNotes, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter , openOutfitter } = context;
+  const { session, party, liveParty, comebackPlace, recordComeback, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, trapRetryNotes, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter , openOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: EXPLORATION ==================== */}
       {currentNode.type === 'exploration' && (
@@ -43,6 +43,8 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
                 onAdvanceTime={advanceExplorationTime}
+                comebackPlace={comebackPlace}
+                onComeback={recordComeback}
                 hotspots={currentNode.hotspots}
                 hotspotResults={hotspotResults}
                 hotspotGmDetails={hotspotGmDetails}

@@ -21,7 +21,8 @@ import { activityChildInvocation, movementChildFacts } from './activityChild';
 import { planGroundMovement, type GroundGeometry, type GroundPlan } from './groundMovement';
 import type { StrikeGeometry } from './atomicStrike';
 import {GOBLIN_SONG_IMMUNITY,WARPED_REFLECTION_IMMUNITY,SUDDEN_TERROR_IMMUNITY,DANCE_OF_THE_MOUSEDEER_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
-import { consumeGuidance } from '../../playerRules';
+import { settleSquawk } from './squawk';
+import { consumeSkillGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
 import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding,DIRTY_TRICK,dirtyTrickBinding,ownsDirtyTrick,NO_CAUSE_FOR_ALARM,noCauseForAlarmBinding} from './socialSkillActions';
 import {CREATE_DIVERSION,createDiversionBinding,DISTRACTING_PERFORMANCE,distractingPerformanceBinding} from './createDiversion';
@@ -1812,8 +1813,12 @@ export function applyAncestryActionChange(
     if(!debit)throw Error('Invalid skill attack MAP owner');
     return applyCombatActionDebit(state,debit);
   }
+  if (change.type === 'ancestry.squawk') {
+    if (typeof d.targetId !== 'string' || typeof d.encounterId !== 'string') throw Error('Invalid Squawk! receipt');
+    return settleSquawk(state, change.entityId, d.targetId, change.id, { encounterId: d.encounterId, ...(typeof d.nowSeconds === 'number' ? { nowSeconds: d.nowSeconds } : {}) });
+  }
   if (change.type === 'ancestry.consume-guidance') {
-    return state.map((c) => (c.id === change.entityId ? { ...c, conditions: consumeGuidance(c.conditions) } : c));
+    return state.map((c) => (c.id === change.entityId ? { ...c, conditions: consumeSkillGuidance(c.conditions) } : c));
   }
   if(change.type==='ancestry.prepared-skill-aid'||change.type==='ancestry.consume-cooperation'){
     const actor=state.find(c=>c.id===change.entityId),target=state.find(c=>c.id===d.targetId&&!c.defeated);
