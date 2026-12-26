@@ -5,6 +5,7 @@ import {ChaseApproachCards} from './ChaseApproachCards';
 import {infiltrationApproachCheck,rollChaseApproach,type ChaseApproach} from '../lib/campaigns/infiltrationSkillChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useState } from 'react';
+import { Sheet, TapNotice } from './Sheet';
 import {
   ArrowRight,
   Check,
@@ -342,8 +343,14 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
         </div>
       )}
 
+      <TapNotice noticeKey={pendingReroll ? null : latestLog?.id} tone="plain">
+        {latestLog && <><strong>{latestLog.actor}:</strong> <StoryText text={latestLog.text}/></>}
+      </TapNotice>
+
       {/* Hero Point Reroll Banner */}
       {pendingReroll && (
+        <Sheet title="Reroll with a Hero Point?">
+        {latestLog && <p className="text-sm text-[#D1D5DB]"><strong>{latestLog.actor}:</strong> <StoryText text={latestLog.text}/></p>}
         <div className="rounded-lg bg-[#D4A24C]/15 border border-[#D4A24C]/55 p-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs md:text-sm text-[#F3F4F6]">
             <strong className="text-[#E5B85C]">Hero Point Available:</strong> Spend 1 Hero Point for{' '}
@@ -368,6 +375,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
             </button>
           </div>
         </div>
+        </Sheet>
       )}
 
       {/* Active Obstacle & Approaches */}
