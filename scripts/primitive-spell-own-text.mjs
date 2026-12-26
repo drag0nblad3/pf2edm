@@ -1,11 +1,11 @@
 /** Spells that say something no other spell says, each read whole from its own
  * text. A sentence, number or overlay that differs stops the generator. The
  * programs they give are made of the same steps as every other spell's. */
-const row=(s,fingerprint,extra)=>{
+export const row=(s,fingerprint,extra)=>{
  const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip');
  return {sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:cantrip?0:sys.level.value,cost:Number(sys.time.value),rangeFt:Number.parseInt(sys.range.value),cantrip,focus:traits.includes('focus'),traits,traditions:sys.traits.traditions,...extra};
 };
-const own=(sources,excluded,mark)=>[...sources.values()].filter(s=>s.type==='spell'&&s.parentId===null&&!excluded.has(s.id)&&s.publication.remaster&&(s.system?.description?.value??'').includes(mark));
+export const own=(sources,excluded,mark)=>[...sources.values()].filter(s=>s.type==='spell'&&s.parentId===null&&!excluded.has(s.id)&&s.publication.remaster&&(s.system?.description?.value??'').includes(mark));
 
 /** Several rays or splinters, each its own attack at its own target. The
  * multiple attack penalty rises only after the last roll (`volley`). */
@@ -150,9 +150,9 @@ export function deliveryRows(sources,excluded,fingerprint,checkProgram){
   ...rows('You teleport one object of light',gift,rank=>({primitive:'effect.send-held-item',input:{recipient:'recipient',maxBulk:rank>=5?1:.1}}),{farther:{rank:3,rangeFt:500}})];
 }
 
-const degreeSave=(statistic,basic=false)=>({primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic,actor:'recipient',basic}});
-const onDegree=(degree,then)=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree},then}});
-const allRanks=(s,checkProgram,stepsAt)=>Object.fromEntries(Array.from({length:11-s.system.level.value},(_,i)=>s.system.level.value+i).map(rank=>{const steps=stepsAt(rank);checkProgram(steps,s.id,rank);return [String(rank),steps];}));
+export const degreeSave=(statistic,basic=false)=>({primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic,actor:'recipient',basic}});
+export const onDegree=(degree,then)=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree},then}});
+export const allRanks=(s,checkProgram,stepsAt)=>Object.fromEntries(Array.from({length:11-s.system.level.value},(_,i)=>s.system.level.value+i).map(rank=>{const steps=stepsAt(rank);checkProgram(steps,s.id,rank);return [String(rank),steps];}));
 
 /** What a save leaves counts only between its target and the caster: a penalty
  * against them alone, a creature that can't be hostile to them (Charming Push),

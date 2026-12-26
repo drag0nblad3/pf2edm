@@ -116660,161 +116660,6 @@
    ]
   },
   {
-   "sourceId": "spells:IERHT6v4o5ISvuJG",
-   "sourceFingerprint": "cf659342832a2763a6f9f0a3e6fc253d0fc607f713440bff8b4aad11453d3e43",
-   "name": "Halcyon Mists",
-   "publication": "Pathfinder Lost Omens Rival Academies",
-   "baseRank": 1,
-   "cost": 2,
-   "rangeFt": 30,
-   "cantrip": false,
-   "focus": true,
-   "traits": [
-    "concentrate",
-    "focus",
-    "manipulate",
-    "water"
-   ],
-   "traditions": [],
-   "target": "ally",
-   "targetText": "1 willing living creature",
-   "profiles": {
-    "1": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "1d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "2": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "2d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "3": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "3d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "4d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "5d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "6d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "7d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "8d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "9d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "vitality.temporary-hp",
-      "input": {
-       "recipient": "recipient",
-       "formula": "10d8",
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ]
-   },
-   "manualFollowups": [
-    "Choose and end one applicable persistent acid, bleed, fire, poison, or void damage source manually. Apply the target's obvious concealment until the beginning of its next turn; it cannot be used to Hide. These riders are not automated. Temporary HP uses the linked Foundry effect's one-round turn-start lifetime on the ordinary origin clock; recipient-turn synchronization with concealment is not yet verified."
-   ]
-  },
-  {
    "sourceId": "spells:Wi2HcreCfujKiCvW",
    "sourceFingerprint": "0283474a56273de666f60bec9b2cad9f1197f446986530b3e37675f3adb47483",
    "name": "Whirling Flames",
@@ -225611,6 +225456,1420 @@
    "directionChoice": "forced-movement",
    "manualFollowups": [
     "Moving a willing ally, who needs no save, is not offered; move that token by hand."
+   ]
+  },
+  {
+   "sourceId": "spells:cCFDnmFB1EGeQUeA",
+   "sourceFingerprint": "91c900877114abf778470f959d1a53fbb0e6fde90d0ac0aa4090dc99c9e3597b",
+   "name": "Friendly Push",
+   "publication": "Pathfinder Lost Omens Shining Kingdoms",
+   "baseRank": 1,
+   "cost": 1,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "focus",
+    "manipulate",
+    "wizard"
+   ],
+   "traditions": [],
+   "target": "ally",
+   "targetText": "1 willing creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 10
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 10
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 10
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 20
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 20
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 20
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 30
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 30
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 30
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "movement.forced",
+      "input": {
+       "recipient": "recipient",
+       "direction": "chosen",
+       "feet": 30
+      }
+     }
+    ]
+   },
+   "directCondition": true,
+   "directionChoice": "forced-movement",
+   "sustainRepeat": {
+    "rounds": 10
+   },
+   "manualFollowups": [
+    "Sending the creature straight up, and its fall, are not offered."
+   ]
+  },
+  {
+   "sourceId": "spells:cQgPIohUja0DUiRL",
+   "sourceFingerprint": "4b9c87dd90919b9a55830967c3cd3f72832f25058ae345ff3cc9b62c3db0106b",
+   "name": "Grasping Vine",
+   "publication": "Pathfinder Lost Omens Rival Academies",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "focus",
+    "manipulate",
+    "plant",
+    "wizard",
+    "wood"
+   ],
+   "traditions": [],
+   "target": "enemy",
+   "targetText": "1 unattended object of up to 8 Bulk, or Medium or smaller creature that is currently on the ground",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "movement.forced",
+         "input": {
+          "recipient": "recipient",
+          "direction": "chosen",
+          "feet": 10
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:kWc1fhmv9LBiTuei",
+          "name": "Grabbed",
+          "value": null,
+          "duration": {
+           "boundary": "end",
+           "owner": "origin",
+           "turn": "next"
+          },
+          "escapeDC": "spell-dc"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "directionChoice": "forced-movement",
+   "manualFollowups": [
+    "The grab lasts the full minute without being Sustained. Repositioning the target 5 feet on a Sustain, attacking the vine (AC 15, 10 Hit Points) and moving an object are not offered."
+   ]
+  },
+  {
+   "sourceId": "spells:IERHT6v4o5ISvuJG",
+   "sourceFingerprint": "cf659342832a2763a6f9f0a3e6fc253d0fc607f713440bff8b4aad11453d3e43",
+   "name": "Halcyon Mists",
+   "publication": "Pathfinder Lost Omens Rival Academies",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "focus",
+    "manipulate",
+    "water"
+   ],
+   "traditions": [],
+   "target": "ally",
+   "targetText": "1 willing living creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "1d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "2d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "3d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "4d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "5d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "6d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "7d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "8d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "9d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "10d8",
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:DmAIPqOBomZ7H95W",
+       "name": "Concealed",
+       "value": null,
+       "duration": {
+        "boundary": "start",
+        "owner": "recipient",
+        "turn": "next"
+       }
+      }
+     }
+    ]
+   },
+   "directCondition": true,
+   "manualFollowups": [
+    "End one source of persistent acid, bleed, fire, poison or void damage on the target by hand."
    ]
   },
   {
