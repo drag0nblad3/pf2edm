@@ -1,3 +1,4 @@
+import {skillIncreaseRanks} from './builderSkillIncreases';
 import {commanderExpansionOptions,TACTICAL_EXPANSION} from './commanderTactics';
 import {detectMagicExplorationRank} from './rules/exploration/utilitySpellAccess';
 import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
@@ -344,12 +345,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
   const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl,ancestrySkills.locked,builderFreeSkillBudget(draft,mods.int)+training.replacements):undefined;
   for(const feat of feats){const skill=skillTrainingChoice(feat.name,feat.extra);if(skill&&feat.category==='Skill'&&feat.slot&&!feat.isFreeArchetype)baseTrained.add(skill);}
+  const heritageExpertSkill=heritageSkillChoice(anc.name,heritage.name)?.expertAt5?ancestrySkills.heritageChoice:undefined;
+  const chosenRanks=cls.name!=='Rogue'&&draft.skillIncreases?skillIncreaseRanks(draft,baseTrained,heritageExpertSkill).ranks:undefined;
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
   for (const sk of ALL_SKILLS) {
     const isTrained=baseTrained.has(sk.key);
     const heritageExpert=lvl>=5&&heritageSkillChoice(anc.name,heritage.name)?.expertAt5&&ancestrySkills.heritageChoice===sk.key;
     const rangerIncrease = cls.name==='Ranger' && lvl>=3 && (draft.rangerLevelThreeSkill ?? 'survival')===sk.key;
-    baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
+    baseSkillRanks[sk.key] = (chosenRanks ? chosenRanks[sk.key] : rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
       : cls.name==='Ranger' ? Math.max(rangerIncrease ? (isTrained?4:2) : isTrained?2:0, isTrained&&heritageExpert?4:0)
       : isTrained ? (heritageExpert||lvl >= 3 && !isAdditionalClass(cls.name) && cls.name!=='Thaumaturge' && cls.name!=='Summoner' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
   }

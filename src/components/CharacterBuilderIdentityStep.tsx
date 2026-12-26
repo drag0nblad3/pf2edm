@@ -1,21 +1,11 @@
-import {
-  PfsFaction,
-  SkillKey,
-} from '../types/pf2e';
-import {supportMark} from '../lib/optionSupport';
-import { ALL_SKILLS } from '../lib/pf2eRules';
-import {
-  BUILDER_ANCESTRIES,
-  BUILDER_BACKGROUNDS,
-} from '../lib/pf2eBuilderData';
-import {LANGUAGE_ACCESS} from '../data/characterBuilder/languages';
+import { supportMark } from '../lib/optionSupport';
+import { BUILDER_ANCESTRIES, BUILDER_BACKGROUNDS } from '../lib/pf2eBuilderData';
+import { AncestryNaturalChoiceFields } from './AncestryNaturalChoiceFields';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilderViewContext}) {
-  const { FACTIONS, step, draft, setDraft, selectedAncestry, selectedBackground, tradition, languagePlan, heritageMagic, heritageTradition, heritageCantrips, lockedSkills, handleAncestryChange, handleBackgroundChange } = context;
-  return (<>
-          {/* STEP 1: Identity, Ancestry, Background & Story */}
-          {step === 1 && (
+  const { draft, setDraft, selectedAncestry, selectedBackground, heritageMagic, heritageTradition, heritageCantrips, handleAncestryChange, handleBackgroundChange } = context;
+  return (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
@@ -44,7 +34,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Ancestry</label>
                   <select
@@ -90,18 +80,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                       </select>
                     </label>
                   </div>}
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Pathfinder Faction</label>
-                  <select
-                    value={draft.faction}
-                    onChange={(e) => setDraft({ ...draft, faction: e.target.value as PfsFaction })}
-                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
-                  >
-                    {FACTIONS.map((f) => (
-                      <option key={f} value={f}>{f}</option>
-                    ))}
-                  </select>
+                  <div className="mt-2 space-y-2"><AncestryNaturalChoiceFields context={context} part="heritage"/></div>
                 </div>
               </div>
 
@@ -123,52 +102,6 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#E5B85C]">Languages — {languagePlan.selected.length}/{Math.min(languagePlan.maximum,languagePlan.options.length)} extra choices</p>
-                <p className="text-[11px] text-[#9CA3AF]">Starting: {languagePlan.base.join(', ')}. {languagePlan.ordinaryMaximum} ancestry/Intelligence choices{languagePlan.multilingual?` + ${languagePlan.multilingual} from Multilingual`:''}. In the Inner Sea, Common is Taldane.</p>
-                <p className="text-xs text-[#B4BAC6]">Regional familiarity and language exposure (select those your character has; this does not increase the number of languages)</p>
-                <div className="flex flex-wrap gap-1">{LANGUAGE_ACCESS.map(a=>{const active=draft.languageAccess?.includes(a.id);return <button type="button" key={a.id} onClick={()=>setDraft(prev=>({...prev,languageAccess:active?(prev.languageAccess??[]).filter(id=>id!==a.id):[...(prev.languageAccess??[]),a.id]}))} className={`px-2 py-1 border rounded text-xs ${active?'bg-[#62C38E]/15 border-[#62C38E]/40':'bg-[#11141B] border-white/10'}`}>{a.label}</button>;})}</div>
-                <div className="flex flex-wrap gap-1">{languagePlan.options.map(n=>{
-                  const active=languagePlan.selected.includes(n);
-                  return <button type="button" key={n} data-builder-language={n} aria-pressed={active} disabled={!languagePlan.selectable.includes(n)}
-                    onClick={()=>setDraft(prev=>({...prev,additionalLanguages:active?languagePlan.selected.filter(l=>l!==n):[...languagePlan.selected,n]}))}
-                    className={`px-2 py-2 border rounded text-xs ${active?'bg-[#62C38E]/15 border-[#62C38E]/40':'bg-[#11141B] border-white/10'}`}>{n}</button>;
-                })}</div>
-              </div>
-
-              {/* Story Identity Fields (woven into campaign dialogues & recaps) */}
-              {draft.className==='Ranger' && draft.level>=3 && <label className="block text-xs text-[#B4BAC6]">Level 3 skill increase
-                <select value={draft.rangerLevelThreeSkill??'survival'} onChange={e=>setDraft(prev=>({...prev,rangerLevelThreeSkill:e.target.value as SkillKey}))} className="block w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
-                  {ALL_SKILLS.map(sk=><option key={sk.key} value={sk.key}>{sk.label} — {lockedSkills.has(sk.key)||draft.trainedSkills.includes(sk.key)?'Expert':'Trained'}</option>)}
-                </select>
-              </label>}
-              <div className="pt-2 border-t border-white/10 space-y-2.5">
-                <div className="text-xs font-semibold text-[#E5B85C]">
-                  Appearance &amp; Story Identity (Woven into Chronicle Scenes)
-                </div>
-                <input
-                  type="text"
-                  value={draft.physicalDescription}
-                  onChange={(e) => setDraft({ ...draft, physicalDescription: e.target.value })}
-                  placeholder="Physical description: armor, cloak, scars, Wayfinder, demeanor..."
-                  className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
-                />
-                <textarea
-                  rows={2}
-                  value={draft.backgroundSummary}
-                  onChange={(e) => setDraft({ ...draft, backgroundSummary: e.target.value })}
-                  placeholder="Short background: where on Golarion they hail from and why they joined the Society..."
-                  className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
-                />
-                <input
-                  type="text"
-                  value={draft.personalHooks}
-                  onChange={(e) => setDraft({ ...draft, personalHooks: e.target.value })}
-                  placeholder="Optional personal hooks: rivals, missing mentors, faction secrets..."
-                  className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
-                />
-              </div>
             </div>
-          )}
-  </>);
+  );
 }

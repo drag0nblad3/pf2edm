@@ -22,10 +22,10 @@ try{
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Pathfinder Roster',exact:true}).click();
  await page.getByRole('button',{name:'Build Character',exact:true}).click();
  await page.getByPlaceholder(/e\.g\. Kaelen of Absalom/).fill(name);
- await page.getByRole('button',{name:/^2\. Class/}).click();
- await page.getByText('Class',{exact:true}).locator('..').locator('select').selectOption('Wizard');
+ await page.getByRole('button',{name:/^Class/}).click();
+ await page.getByLabel('Class',{exact:true}).selectOption('Wizard');
  await page.getByLabel('Arcane thesis').selectOption('Spell Substitution');
- await page.getByRole('button',{name:/^1\. Identity/}).click();
+ await page.getByRole('button',{name:/^Skills & Languages/}).click();
  // Extra languages follow the final Int modifier, so pick them after choosing Wizard.
  for(let i=0;i<8;i++){
   const label=page.getByText(/^Languages — \d+\/\d+ extra choices$/);
@@ -34,11 +34,10 @@ try{
   if(!m||m[1]===m[2])break;
   await page.locator('[data-builder-language][aria-pressed="false"]:enabled').first().click();
  }
- await page.getByRole('button',{name:'3. Skills & Feats',exact:true}).click();
  await completeFreeSkillChoices(page);
- await page.getByRole('button',{name:'4. Gear & Spells',exact:true}).click();
+ await page.getByRole('button',{name:/^Class/}).click();
  await page.getByLabel('Confirm reviewed curriculum').selectOption({label:'School of Battle Magic'});
- await page.getByRole('button',{name:'5. Review',exact:true}).click();
+ await page.getByRole('button',{name:'Review',exact:true}).click();
  const create=page.getByRole('button',{name:'Create Agent & Add to Lodge',exact:true});
  let reviewText='';
  page.once('dialog',async d=>{reviewText=d.message();await d.dismiss();});
