@@ -10,7 +10,7 @@ export function createSeelah(now: string): CharacterSheet {
     name: 'Seelah',
     ancestry: 'Human',
     heritage: 'Versatile Human',
-    background: 'Street Urchin',
+    background: 'War Orphan',
     className: 'Champion',
     subclass: 'Justice Cause of Iomedae',
     level: 2,
