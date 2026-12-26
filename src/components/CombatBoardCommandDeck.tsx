@@ -67,7 +67,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
               </button>
             </div>
           ) : activeCombatant?.side === 'pc' && !guestTurn ? (
-            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 flex flex-col flex-1 min-h-0 overflow-hidden">
+            <div className="combat-command-deck rounded-xl bg-[#1A1F2B] border border-white/10 flex flex-col flex-1 min-h-0 overflow-hidden">
               <CombatBoardActiveHeader context={context}/>
               <CombatBoardCompanionStrip context={context}/>
 
