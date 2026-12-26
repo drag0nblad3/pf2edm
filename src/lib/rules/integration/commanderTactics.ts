@@ -3,7 +3,8 @@ import {PINCER_ATTACK,ownsCommanderTacticGrant,settlePincerAttack,NAVAL_TRAINING
 export {GATHER_TO_ME,gatherStrideOptions,pincerStepOptions,DEFENSIVE_RETREAT,defensiveRetreatOptions,PASSAGE_OF_LINES,projectAdjacentSwap} from './delegatedTacticMovement';
 export {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticAuthority';
 import {COMMANDERS_COMPANION_SOURCE} from '../../pf2eCompanions';
-import {commanderBannerReady} from './commanderBanner';
+import {commanderBannerReady,commanderBannerBearer} from './commanderBanner';
+import {plantedBannerCorner} from './classFeatsL4NonCoreMartial';
 import {planEquipmentAction,applyEquipmentChange,manipulateThreats} from './equipmentActionPlan';
 import {actionDisruption} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
@@ -45,13 +46,19 @@ function owns(a:Combatant,id:string){
  return !a.defeated&&!!def&&!!a.daily?.preparedTactics?.includes(def.source.name)&&ownsCommanderTacticGrant(a,id,def.costs[0].amount);
 }
 export function commanderPrepared(a:Combatant,id:string){return owns(a,id);}
-export function commanderTacticBannerReady(a:Combatant,id:string){return commanderBannerReady(a,definitions.some(d=>d.id===id&&d.traits.action.some(t=>t.id==='brandish')));}
+export function commanderTacticBannerReady(a:Combatant,id:string,state:readonly Combatant[]=[a]){
+ const brandish=definitions.some(d=>d.id===id&&d.traits.action.some(t=>t.id==='brandish'));
+ return plantedBannerCorner(a)?!brandish&&!a.defeated:commanderBannerReady(a,brandish,state);
+}
 export function commanderSignalRecipients(state:readonly Combatant[],a:Combatant,g:StrikeGeometry){
- if(!commanderBannerReady(a))return [];
+ if(plantedBannerCorner(a))return state.filter(b=>!b.defeated&&isCommanderSquadmate(a,b)&&
+  !b.conditions.some(c=>c.name==='Deafened'||c.name==='Unconscious')&&creatureDistanceFt(a,b)<=30&&!checkCreatureLine(a,b,g.tileMap,30).blocked);
+ const banner=commanderBannerBearer(state,a);
+ if(!banner)return [];
  const lights=combatLightsForState(g.lightSources,state);
  return state.filter(b=>!b.defeated&&isCommanderSquadmate(a,b)&&
-  creatureDistanceFt(a,b)<=30&&!checkCreatureLine(a,b,g.tileMap,30).blocked&&
-  (a.id===b.id||getTargetVisibilityState(b,a,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden'));
+  creatureDistanceFt(banner,b)<=30&&!checkCreatureLine(banner,b,g.tileMap,30).blocked&&
+  (banner.id===b.id||getTargetVisibilityState(b,banner,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden'));
 }
 function paidReactionSource(a:Combatant,b:Combatant,p:Choice,g:StrikeGeometry){return p.drilled?drilledSource:commanderCompanionReactionReady(a,b,g.turnOwnerId)?COMMANDERS_COMPANION_SOURCE:undefined;}
 function childId(s:Selection,p:Choice){return s.actionId===STRIKE_HARD?STRIKE:s.actionId===RELOAD_TACTIC?reload:movementTactic(s.actionId)?movementChild(s.actionId):p.weaponId?WEAPON_PARRY:raise;}
@@ -61,7 +68,7 @@ function readyDefense(a:Combatant,p:Choice){
 }
 export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:StrikeGeometry|undefined){
  const a=state.find(b=>b.id===s.commanderId);
- if(!g||!a||g.turnOwnerId!==a.id||!owns(a,s.actionId)||!commanderTacticBannerReady(a,s.actionId)||!s.bannerConfirmed||g.reviewedAuras)return 'Requires the prepared tactic and confirmed visible banner on the Commander’s turn';
+ if(!g||!a||g.turnOwnerId!==a.id||!owns(a,s.actionId)||!commanderTacticBannerReady(a,s.actionId,state)||!s.bannerConfirmed||g.reviewedAuras)return 'Requires the prepared tactic and confirmed legal banner or planted auditory signal on the Commander’s turn';
  const traits=definitions.find(d=>d.id===s.actionId)!.traits.action.map(t=>t.id);
  if(combatActionRestrictions(a,{id:s.actionId,traits}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Commander cannot signal';
  if(!s.recipients.length||new Set(s.recipients.map(p=>p.recipientId)).size!==s.recipients.length||(s.actionId===STRIKE_HARD||s.actionId===COORDINATING_MANEUVERS)&&s.recipients.length!==1||s.recipients.filter(p=>p.drilled).length>1)return 'Select eligible consenting squadmates';
@@ -125,7 +132,7 @@ function delegatedInstance(state:readonly Combatant[],s:Selection,p:Choice,paren
 export function applyDrilledReaction(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined){
  const d=change.data,commander=state.find(a=>a.id===d.commanderId),ally=state.find(a=>a.id===change.entityId);
  const companion=change.type==='tactic.restricted-reaction'&&change.source.id===COMMANDERS_COMPANION_SOURCE;
- if(!companion&&(change.type!=='tactic.drilled-reaction'||change.source.id!==drilledSource)||!g||!commander||!ally||typeof d.actionId!=='string'||typeof d.parentId!=='string'||typeof d.childId!=='string'||typeof d.tacticId!=='string'||!(companion?commanderCompanionReactionReady(commander,ally,g.turnOwnerId):drilledReady(commander,g))||commander.id===ally.id||g.turnOwnerId!==commander.id||freeMovementTactic(d.tacticId)||!owns(commander,d.tacticId)||!commanderTacticBannerReady(commander,d.tacticId)||!commanderSignalRecipients(state,commander,g).some(a=>a.id===ally.id)||change.id!==d.childId+(companion?':restricted':':drilled')||d.childId!==JSON.stringify([d.parentId,ally.id,d.actionId])||!(d.tacticId===STRIKE_HARD?d.actionId===STRIKE:d.tacticId===RELOAD_TACTIC?d.actionId===reload:movementTactic(d.tacticId)?d.actionId===movementChild(d.tacticId):d.actionId===raise||d.actionId===WEAPON_PARRY))throw Error('Invalid Drilled Reactions grant');
+ if(!companion&&(change.type!=='tactic.drilled-reaction'||change.source.id!==drilledSource)||!g||!commander||!ally||typeof d.actionId!=='string'||typeof d.parentId!=='string'||typeof d.childId!=='string'||typeof d.tacticId!=='string'||!(companion?commanderCompanionReactionReady(commander,ally,g.turnOwnerId):drilledReady(commander,g))||commander.id===ally.id||g.turnOwnerId!==commander.id||freeMovementTactic(d.tacticId)||!owns(commander,d.tacticId)||!commanderTacticBannerReady(commander,d.tacticId,state)||!commanderSignalRecipients(state,commander,g).some(a=>a.id===ally.id)||change.id!==d.childId+(companion?':restricted':':drilled')||d.childId!==JSON.stringify([d.parentId,ally.id,d.actionId])||!(d.tacticId===STRIKE_HARD?d.actionId===STRIKE:d.tacticId===RELOAD_TACTIC?d.actionId===reload:movementTactic(d.tacticId)?d.actionId===movementChild(d.tacticId):d.actionId===raise||d.actionId===WEAPON_PARRY))throw Error('Invalid Drilled Reactions grant');
  const policy:RestrictedReactionPolicy={grantorId:commander.id,recipientId:ally.id,sourceId:change.source.id,occurrenceId:d.childId,actionIds:[d.actionId],encounterId:g.encounter.id,scope:{kind:'window',windowId:d.parentId}};
  const clock={encounterId:g.encounter.id,windowId:d.parentId};
  const action={id:d.actionId,traits:childTraits(d.actionId)};

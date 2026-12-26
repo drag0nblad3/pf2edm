@@ -1,3 +1,4 @@
+import { Sheet, useMediaQuery } from './Sheet';
 import {StoryText} from './StoryText';
 import {mapExitVisible} from '../lib/campaigns/sceneRoutes';
 import {hubLeadVisible} from '../lib/campaigns/hubProgress';
@@ -91,7 +92,7 @@ interface ExplorationMapBoardProps {
   onDiscoverMarker?: (markerId: string) => void;
   // Optional Outfitter Shop hook for provisioner waypoints
   partyGoldGp?: number;
-  onOpenOutfitter?: React.MouseEventHandler<HTMLElement>;
+  onOpenOutfitter?: () => void;
   // Role-play choices made on inline dialogue
   storyChoices?: StoryChoiceRecord[];
   onRecordChoice?: (spec: StoryChoiceSpec, actor: CharacterSheet, sourceName: string) => void;
@@ -140,6 +141,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     y: mapConfig.startYPct,
   });
   const [prevPos, setPrevPos] = useState<{ x: number; y: number } | null>(null);
+  const sideBySide = useMediaQuery('(min-width: 1024px), (orientation: landscape) and (max-height: 580px)');
   const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
   const [visitedMarkerIds, setVisitedMarkerIds] = useState<string[]>([]);
   const [showDirectory, setShowDirectory] = useState(false);
@@ -273,7 +275,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.querySelector('[aria-modal="true"]')) return;
       const step = 4.5;
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         e.preventDefault();
@@ -378,6 +380,387 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const renderMarkerIcon = (m:ExplorationMapMarker,resolved:boolean)=>markerIcon(m,resolved,isMarkerSecret,hubLeads);
   const markerToneClass = (m:ExplorationMapMarker,resolved:boolean,isActive:boolean)=>markerTone(m,resolved,isActive,isMarkerSecret);
   const buildMarkerInspect = (m:ExplorationMapMarker)=>markerInspect(m,isMarkerResolved,isMarkerSecret,hotspots,hubLeads,location);
+
+  const chatLog = useRef<HTMLDivElement>(null);
+  const answers = Object.values(inlineOptionResults).filter((r) => r.sceneId === sceneId && r.markerId === activeMarkerId).length;
+  const readAnswers = useRef({ markerId: activeMarkerId, count: answers });
+  // A new answer lands at the end of the landmark's talk: show it from its first line.
+  useEffect(() => {
+    const before = readAnswers.current;
+    readAnswers.current = { markerId: activeMarkerId, count: answers };
+    const box = chatLog.current, entry = box?.lastElementChild;
+    if (!box || !entry || before.markerId !== activeMarkerId || answers <= before.count) return;
+    box.scrollTop += entry.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [activeMarkerId, answers]);
+
+  const agentPicker = (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-[#9CA3AF] shrink-0">
+            Agent:
+          </span>
+          <button
+            type="button"
+            {...longPressProps(() => ({
+              title: 'Auto (Best Bonus)',
+              subtitle: 'Smart Skill Routing',
+              accent: 'gold',
+              sections: [
+                {
+                  heading: 'How Auto Works',
+                  body: 'Automatically assigns whichever Pathfinder agent has the highest modifier for each out-of-combat skill check or perception roll.',
+                },
+              ],
+            }))}
+            onClick={() => onSelectPc('auto')}
+            className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              isAutoBest
+                ? 'bg-[#D4A24C] text-[#11141B]'
+                : 'bg-[#11141B] text-[#F3F4F6] border border-white/10 hover:bg-white/5'
+            }`}
+            title="Automatically use the party member with the highest bonus for each skill check"
+          >
+            <Sparkles className="w-3 h-3 shrink-0" />
+            <span>Auto</span>
+          </button>
+          {party.map((pc) => (
+            <button
+              key={pc.id}
+              type="button"
+              {...longPressProps(() => buildCharacterInspect(pc))}
+              onClick={() => onSelectPc(pc.id)}
+              className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                !isAutoBest && activePc.id === pc.id
+                  ? 'bg-[#D4A24C] text-[#11141B]'
+                  : 'bg-[#11141B] text-[#F3F4F6] border border-white/10 hover:bg-white/5'
+              }`}
+              title={`${pc.name} (hold to inspect sheet)`}
+            >
+              {renderAvatar(pc.portraitUrl, pc.name, pc.portraitColor, 'w-4 h-4 rounded-full shrink-0')}
+              <span>{pc.name}</span>
+            </button>
+          ))}
+        </div>
+  );
+
+  const landmarkPanel = activeMarker && (
+          <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/40 p-3 space-y-2.5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5 min-w-0">
+                {(activeMarker.npcId || activeMarker.npcName) &&
+                  (() => {
+                    const src = resolveNpcPortrait(activeMarker.npcId, activeMarker.npcName);
+                    return renderAvatar(
+                      src,
+                      activeMarker.npcName || activeMarker.label,
+                      '#3B4A66',
+                      'w-10 h-10 rounded-full ring-2 ring-[#D4A24C]/65 shrink-0'
+                    );
+                  })()}
+                <div className="min-w-0">
+                  <div className="text-[11px] text-[#E5B85C] font-medium">
+                    {activeMarker.npcName
+                      ? `${activeMarker.npcName}${activeMarker.npcRole ? ` · ${activeMarker.npcRole}` : ''}`
+                      : activeMarker.subtitle || activeMarker.kind.replace('_', ' ')}
+                  </div>
+                  {sideBySide && <h3 className="font-display text-base font-bold text-[#F3F4F6]">
+                    {activeMarker.label}
+                  </h3>}
+                </div>
+              </div>
+              {isMarkerResolved(activeMarker) && (
+                <span className="text-[11px] font-medium text-[#62C38E] shrink-0">Explored</span>
+              )}
+            </div>
+
+            {activeMarker.eventText && (
+              <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">
+                {activeMarker.eventText}
+              </p>
+            )}
+
+            {onOpenOutfitter &&
+              (activeMarker.id === 'hub-mk-outfitter' || activeMarker.npcId === 'npc-bramble') && (
+                <div className="pt-0.5">
+                  <button
+                    type="button"
+                    onClick={onOpenOutfitter}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      Browse Provisioner &amp; Buy Supplies
+                      {partyGoldGp !== undefined ? ` (${partyGoldGp} gp)` : ''}
+                    </span>
+                  </button>
+                </div>
+              )}
+
+            {/* Case 1: Linked Exploration Hotspot (Skill Check / Loot) */}
+            {activeHotspot && (() => {
+              const hsCheck = resolveExplorationCheck(activeHotspot, party, selectedPcId);
+              const hsActor = hsCheck?.actor ?? resolveSkillActor(activeHotspot.skill);
+              const assurance=resolveExplorationAssurance(activeHotspot,party,selectedPcId);
+              return (
+                <div className="space-y-2 pt-0.5">
+                  <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed">
+                    {activeHotspot.description}
+                    {!hotspotResults[activeHotspot.id] && !activeHotspot.squeeze && (
+                      <span className="whitespace-nowrap text-[#E5B85C]"> · {formatDuration(hotspotMinutes(activeHotspot,hsCheck?.actor,hsCheck?.actionSkill))}</span>
+                    )}
+                  </p>
+                  {hotspotResults[activeHotspot.id] ? (
+                    <div className="text-xs md:text-sm text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded-md p-2.5 leading-relaxed">
+                      <StoryText text={hotspotResults[activeHotspot.id]}/>
+                      {dmMode && hotspotGmDetails[activeHotspot.id] && (
+                        <div className={`mt-1 text-[11px] ${DM_DIM_TEXT_CLASS}`}>
+                          <DmTag /> {hotspotGmDetails[activeHotspot.id]}
+                        </div>
+                      )}
+                    </div>
+                  ) : activeHotspot.squeeze ? (
+                    <p className="text-xs text-[#E5B85C]">Use the Tight passages panel to choose a Pathfinder and resolve Squeeze.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1"><button
+                      type="button"
+                      {...longPressProps(() => ({
+                        title: activeHotspot.label,
+                        subtitle: activeHotspot.skill
+                          ? `${(hsCheck?.label ?? activeHotspot.skill).toUpperCase()} Check${activeHotspot.isSecret ? ' (Secret)' : ''}`
+                          : 'Exploration Inspection',
+                        badge: activeHotspot.skill
+                          ? formatMod(hsCheck?.modifier ?? 0)
+                          : undefined,
+                        accent: 'gold',
+                        stats: [
+                          { label: 'Point Agent', value: hsActor.name },
+                          ...(activeHotspot.skill
+                            ? [
+                                {
+                                  label: 'Skill Bonus',
+                                  value: formatMod(hsCheck?.modifier ?? 0),
+                                },
+                                {
+                                  label: 'Difficulty',
+                                  value: activeHotspot.isSecret ? 'Secret DC' : `DC ${(hsCheck?.dc ?? activeHotspot.dc) ?? '—'}`,
+                                },
+                                ...(activeHotspot.isSecret
+                                  ? [{ label: 'True DC', value: `DC ${(hsCheck?.dc ?? activeHotspot.dc) ?? '—'}`, dmOnly: true }]
+                                  : []),
+                              ]
+                            : []),
+                        ],
+                        sections: [
+                          { heading: 'Investigation', body: activeHotspot.description },
+                          ...(activeHotspot.isSecret
+                            ? [
+                                {
+                                  heading: 'Secret Check Rule',
+                                  body: 'The GM rolls secretly behind the screen. On a Critical Failure, you may receive plausible misinformation.',
+                                },
+                              ]
+                            : []),
+                        ],
+                      }))}
+                      disabled={requiresExplorationCheck(activeHotspot)&&!hsCheck}
+                      onClick={() => onInspectHotspot?.(activeHotspot.id)}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] min-w-0 max-w-full rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer"
+                    >
+                      {!activeHotspot.skill && <Search className="w-3.5 h-3.5 shrink-0" />}
+                      <span className="flex min-w-0 items-baseline gap-[0.35em]">
+                        {activeHotspot.animalEmpathy&&!hsCheck?'Requires Ranger Animal Empathy':activeHotspot.requiredRank&&!hsCheck?requiredRankLabel(activeHotspot):activeHotspot.springsTrap?'Go ahead':activeHotspot.skill
+                          ? <CheckLine actor={hsActor.name} label={hsCheck?.label ?? activeHotspot.skill} modifier={hsCheck?.modifier ?? 0} dc={activeHotspot.isSecret ? undefined : hsCheck?.dc ?? activeHotspot.dc}/>
+                          : `Inspect with ${hsActor.name}`}
+                        {dmMode && activeHotspot.isSecret && (
+                          <span className="shrink-0 whitespace-nowrap opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
+                        )}
+                      </span>
+                    </button>{assurance&&<button type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,true)} className="min-w-0 max-w-full px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]"><CheckLine actor={assurance.actor.name} label={assurance.label}>Assurance {assurance.fixedTotal}{activeHotspot.isSecret?' (Secret)':''}</CheckLine></button>}{lockShotChoices?.(activeHotspot).map(shot=><button key={shot.actor.id+shot.weaponId} type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,false,{pcId:shot.actor.id,weaponId:shot.weaponId})} className="min-w-0 max-w-full px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]"><CheckLine actor={shot.actor.name} label={shot.label} modifier={shot.modifier} dc={shot.dc}/></button>)}</div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Case 2: Unified Inline Multi-Topic Chat Log + Remaining Choices */}
+            {activeMarker.inlineDialogue && (() => {
+              const askedIds=Object.keys(inlineOptionResults).filter(key=>inlineOptionResults[key].sceneId===sceneId&&inlineOptionResults[key].markerId===activeMarker.id);
+              const remainingOptions=activeMarker.inlineDialogue.options.filter(opt=>isInlineOptionAvailable(activeMarker,opt));
+              return (
+                <div className="space-y-2 pt-0.5">
+                  <div ref={chatLog} className="rounded-lg bg-[#1A1F2B] border border-white/10 p-2.5 space-y-2 max-h-60 overflow-y-auto">
+                    <div className="text-xs md:text-sm text-[#F3F4F6] leading-relaxed whitespace-pre-line">
+                      <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] font-semibold mb-0.5">
+                        {activeMarker.npcName || activeMarker.label}
+                      </div>
+                      <StoryText text={activeMarker.inlineDialogue.greeting}/>
+                    </div>
+                    {askedIds.map((optId) => {
+                      const entry = inlineOptionResults[optId];
+                      if (!entry) return null;
+                      return (
+                        <div key={optId} className="space-y-1.5 pt-1.5 border-t border-white/10">
+                          <div className="text-xs text-[#9CA3AF] leading-relaxed">
+                            <span className="font-semibold text-[#E5B85C]">{entry.pcName}:</span>{' '}
+                            {entry.question}
+                          </div>
+                          <div
+                            className={`text-xs md:text-sm leading-relaxed whitespace-pre-line ${
+                              entry.isSecret ? 'text-[#E5B85C] italic' : 'text-[#D1D5DB]'
+                            }`}
+                          >
+                            <span className="text-[10px] uppercase tracking-wider text-[#9CA3AF] font-semibold mr-1.5">
+                              {entry.speaker}:
+                            </span>
+                            <StoryText text={entry.text}/>
+                          </div>
+                          {dmMode && entry.gmDetail && (
+                            <div className={`text-[11px] ${DM_DIM_TEXT_CLASS}`}>
+                              <DmTag /> {entry.gmDetail}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {remainingOptions.length > 0 && (
+                    <div className="space-y-1.5">
+                      {remainingOptions.map((opt) => {
+                        const actor=inlineDialogueActor(opt,inlineSpeakers(activeMarker,opt),selectedPcId);
+                        if(!actor)return null;
+                        const check=resolveDialogueCheck(opt,inlineSpeakers(activeMarker,opt),actor.id);
+                        const mod=check?.modifier??0, skillLabel=check?.label;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            {...longPressProps(() => ({
+                              title: opt.label,
+                              subtitle: `${activeMarker.npcName || activeMarker.label}${opt.topicTag ? ` · ${opt.topicTag}` : ''}`,
+                              badge: check ? formatMod(mod) : 'Free',
+                              accent: 'gold',
+                              stats: [
+                                { label: 'Speaker', value: actor.name },
+                                ...(check
+                                  ? [
+                                      { label: 'Skill', value: `${skillLabel} ${formatMod(mod)}` },
+                                      { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
+                                      ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
+                                    ]
+                                  : [{ label: 'Check', value: 'No roll required' }]),
+                              ],
+                              sections: [
+                                {
+                                  heading: 'Dialogue Approach',
+                                  body: check
+                                    ? opt.isSecret
+                                      ? `Attempts a Secret ${skillLabel} check using ${actor.name}'s modifier (${formatMod(mod)}).`
+                                      : `Attempts an open ${skillLabel} check (${formatMod(mod)}) against DC ${opt.dc}.`
+                                    : 'Direct conversation question — no skill check required.',
+                                },
+                              ],
+                            }))}
+                            onClick={() => handleInlineDialogueOption(activeMarker, opt)}
+                            className="w-full text-left px-3 py-2 min-h-[38px] rounded-md border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-[#1A1F2B] hover:bg-white/5 border-white/15 text-[#F3F4F6] cursor-pointer"
+                          >
+                            <span className="text-xs font-semibold flex items-center gap-1.5 flex-wrap">
+                              <MessageSquare className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />
+                              {opt.topicTag && (
+                                <span className="text-[11px] font-medium text-[#E5B85C]">
+                                  {opt.topicTag} ·
+                                </span>
+                              )}
+                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                              {opt.choice && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
+                                  title="A role-play decision. The chronicle remembers it."
+                                >
+                                  <Feather className="w-2.5 h-2.5" />
+                                  {opt.choice.scope === 'character' ? `${actor.name}'s choice` : 'Choice'}
+                                </span>
+                              )}
+                            </span>
+                            {check && (
+                              <CheckLine actor={isAutoBest ? actor.name : undefined} label={skillLabel ?? ''} modifier={mod} dc={opt.isSecret ? undefined : opt.dc}
+                                className="text-[11px] text-[#E5B85C] sm:max-w-[60%] sm:shrink-0">
+                                {dmMode && opt.isSecret && (
+                                  <span className={DM_DIM_TEXT_CLASS}>[DM: DC {opt.dc}]</span>
+                                )}
+                              </CheckLine>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Case 3: Hub Lead Launch */}
+            {activeHubLead && onSelectHubLead && (
+              <div className="space-y-2 pt-0.5">
+                <div className="text-[11px] text-[#9CA3AF]">
+                  {activeHubLead.category} · {activeHubLead.location} ·{' '}
+                  {visitedLeadIds.includes(activeHubLead.id)
+                    ? 'Completed'
+                    : `${activeHubLead.timeCostSegments} Time Segment`}
+                </div>
+                <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed">
+                  {activeHubLead.description}
+                </p>
+                {(() => {
+                  const visited = visitedLeadIds.includes(activeHubLead.id);
+                  const outOfTime=Boolean(activeHubLead.requiresFlag&&!sessionFlags.includes(activeHubLead.requiresFlag))||(!visited&&timeRemaining!==undefined&&activeHubLead.timeCostSegments>timeRemaining);
+                  return (
+                    <button
+                      type="button"
+                      disabled={outOfTime}
+                      onClick={() => onSelectHubLead(activeHubLead)}
+                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                    >
+                      <span>
+                        {visited
+                          ? 'Revisit Location'
+                          : outOfTime
+                          ? 'Unavailable'
+                          : `Enter ${activeHubLead.title}`}
+                      </span>
+                      {!outOfTime && <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
+                    </button>
+                  );
+                })()}
+              </div>
+            )}
+
+            {/* Case 4: Exit / Climax Scene Transition */}
+            {(activeMarker.kind === 'exit' || activeMarker.kind === 'climax') &&
+              activeMarker.targetNodeId &&
+              onNavigateNode && (() => {
+                const lockReason =
+                  activeMarker.kind === 'climax' ? climaxLockedReason : exitLockedReason;
+                return (
+                  <div className="pt-0.5 space-y-1.5">
+                    {lockReason && (
+                      <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/12 border border-[#D4A24C]/35 rounded-md px-2.5 py-1.5">
+                        {lockReason}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      disabled={Boolean(lockReason)}
+                      onClick={() => onNavigateNode(activeMarker.targetNodeId!)}
+                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-xs md:text-sm font-semibold whitespace-nowrap cursor-pointer"
+                    >
+                      <span>{activeMarker.subtitle || `Proceed to ${activeMarker.label}`}</span>
+                      {!lockReason && <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
+                    </button>
+                  </div>
+                );
+              })()}
+          </div>
+  );
 
   return (
     <div className="rounded-xl bg-[#1A1F2B] border border-white/10 overflow-hidden">
@@ -603,57 +986,11 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
       {/* Active Point-of-Interest Interaction Panel (Bottom on Portrait, Right on Landscape & Desktop) */}
       <div className="explore-panel-col p-2.5 sm:p-3 space-y-2.5 bg-[#1A1F2B] border-t lg:border-t-0 lg:border-l border-white/10">
-        {/* Compact Single-Row Point Agent Picker */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-[#9CA3AF] shrink-0">
-            Agent:
-          </span>
-          <button
-            type="button"
-            {...longPressProps(() => ({
-              title: 'Auto (Best Bonus)',
-              subtitle: 'Smart Skill Routing',
-              accent: 'gold',
-              sections: [
-                {
-                  heading: 'How Auto Works',
-                  body: 'Automatically assigns whichever Pathfinder agent has the highest modifier for each out-of-combat skill check or perception roll.',
-                },
-              ],
-            }))}
-            onClick={() => onSelectPc('auto')}
-            className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              isAutoBest
-                ? 'bg-[#D4A24C] text-[#11141B]'
-                : 'bg-[#11141B] text-[#F3F4F6] border border-white/10 hover:bg-white/5'
-            }`}
-            title="Automatically use the party member with the highest bonus for each skill check"
-          >
-            <Sparkles className="w-3 h-3 shrink-0" />
-            <span>Auto</span>
-          </button>
-          {party.map((pc) => (
-            <button
-              key={pc.id}
-              type="button"
-              {...longPressProps(() => buildCharacterInspect(pc))}
-              onClick={() => onSelectPc(pc.id)}
-              className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                !isAutoBest && activePc.id === pc.id
-                  ? 'bg-[#D4A24C] text-[#11141B]'
-                  : 'bg-[#11141B] text-[#F3F4F6] border border-white/10 hover:bg-white/5'
-              }`}
-              title={`${pc.name} (hold to inspect sheet)`}
-            >
-              {renderAvatar(pc.portraitUrl, pc.name, pc.portraitColor, 'w-4 h-4 rounded-full shrink-0')}
-              <span>{pc.name}</span>
-            </button>
-          ))}
-        </div>
+        {agentPicker}
 
         {/* Newly Discovered / Unlocked Waypoint Banner */}
         {discoveryToast && (
-          <div className="rounded-lg bg-[#0E2430] border border-[#67D5E8]/45 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="max-lg:portrait:fixed max-lg:portrait:z-[70] max-lg:portrait:inset-x-3 max-lg:portrait:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] rounded-lg bg-[#0E2430] border border-[#67D5E8]/45 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-start gap-2 min-w-0">
               <Eye className="w-4 h-4 text-[#67D5E8] shrink-0 mt-0.5" />
               <div className="min-w-0">
@@ -693,325 +1030,13 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
           </div>
         )}
 
-        {/* Selected Landmark Panel */}
-        {activeMarker && (
-          <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/40 p-3 space-y-2.5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex items-start gap-2.5 min-w-0">
-                {(activeMarker.npcId || activeMarker.npcName) &&
-                  (() => {
-                    const src = resolveNpcPortrait(activeMarker.npcId, activeMarker.npcName);
-                    return renderAvatar(
-                      src,
-                      activeMarker.npcName || activeMarker.label,
-                      '#3B4A66',
-                      'w-10 h-10 rounded-full ring-2 ring-[#D4A24C]/65 shrink-0'
-                    );
-                  })()}
-                <div className="min-w-0">
-                  <div className="text-[11px] text-[#E5B85C] font-medium">
-                    {activeMarker.npcName
-                      ? `${activeMarker.npcName}${activeMarker.npcRole ? ` · ${activeMarker.npcRole}` : ''}`
-                      : activeMarker.subtitle || activeMarker.kind.replace('_', ' ')}
-                  </div>
-                  <h3 className="font-display text-base font-bold text-[#F3F4F6]">
-                    {activeMarker.label}
-                  </h3>
-                </div>
-              </div>
-              {isMarkerResolved(activeMarker) && (
-                <span className="text-[11px] font-medium text-[#62C38E] shrink-0">Explored</span>
-              )}
-            </div>
-
-            {activeMarker.eventText && (
-              <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">
-                {activeMarker.eventText}
-              </p>
-            )}
-
-            {onOpenOutfitter &&
-              (activeMarker.id === 'hub-mk-outfitter' || activeMarker.npcId === 'npc-bramble') && (
-                <div className="pt-0.5">
-                  <button
-                    type="button"
-                    onClick={onOpenOutfitter}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
-                  >
-                    <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      Browse Provisioner &amp; Buy Supplies
-                      {partyGoldGp !== undefined ? ` (${partyGoldGp} gp)` : ''}
-                    </span>
-                  </button>
-                </div>
-              )}
-
-            {/* Case 1: Linked Exploration Hotspot (Skill Check / Loot) */}
-            {activeHotspot && (() => {
-              const hsCheck = resolveExplorationCheck(activeHotspot, party, selectedPcId);
-              const hsActor = hsCheck?.actor ?? resolveSkillActor(activeHotspot.skill);
-              const assurance=resolveExplorationAssurance(activeHotspot,party,selectedPcId);
-              return (
-                <div className="space-y-2 pt-0.5">
-                  <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed">
-                    {activeHotspot.description}
-                    {!hotspotResults[activeHotspot.id] && !activeHotspot.squeeze && (
-                      <span className="whitespace-nowrap text-[#E5B85C]"> · {formatDuration(hotspotMinutes(activeHotspot,hsCheck?.actor,hsCheck?.actionSkill))}</span>
-                    )}
-                  </p>
-                  {hotspotResults[activeHotspot.id] ? (
-                    <div className="text-xs md:text-sm text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded-md p-2.5 leading-relaxed">
-                      <StoryText text={hotspotResults[activeHotspot.id]}/>
-                      {dmMode && hotspotGmDetails[activeHotspot.id] && (
-                        <div className={`mt-1 text-[11px] ${DM_DIM_TEXT_CLASS}`}>
-                          <DmTag /> {hotspotGmDetails[activeHotspot.id]}
-                        </div>
-                      )}
-                    </div>
-                  ) : activeHotspot.squeeze ? (
-                    <p className="text-xs text-[#E5B85C]">Use the Tight passages panel to choose a Pathfinder and resolve Squeeze.</p>
-                  ) : (
-                    <div className="flex flex-wrap gap-1"><button
-                      type="button"
-                      {...longPressProps(() => ({
-                        title: activeHotspot.label,
-                        subtitle: activeHotspot.skill
-                          ? `${(hsCheck?.label ?? activeHotspot.skill).toUpperCase()} Check${activeHotspot.isSecret ? ' (Secret)' : ''}`
-                          : 'Exploration Inspection',
-                        badge: activeHotspot.skill
-                          ? formatMod(hsCheck?.modifier ?? 0)
-                          : undefined,
-                        accent: 'gold',
-                        stats: [
-                          { label: 'Point Agent', value: hsActor.name },
-                          ...(activeHotspot.skill
-                            ? [
-                                {
-                                  label: 'Skill Bonus',
-                                  value: formatMod(hsCheck?.modifier ?? 0),
-                                },
-                                {
-                                  label: 'Difficulty',
-                                  value: activeHotspot.isSecret ? 'Secret DC' : `DC ${(hsCheck?.dc ?? activeHotspot.dc) ?? '—'}`,
-                                },
-                                ...(activeHotspot.isSecret
-                                  ? [{ label: 'True DC', value: `DC ${(hsCheck?.dc ?? activeHotspot.dc) ?? '—'}`, dmOnly: true }]
-                                  : []),
-                              ]
-                            : []),
-                        ],
-                        sections: [
-                          { heading: 'Investigation', body: activeHotspot.description },
-                          ...(activeHotspot.isSecret
-                            ? [
-                                {
-                                  heading: 'Secret Check Rule',
-                                  body: 'The GM rolls secretly behind the screen. On a Critical Failure, you may receive plausible misinformation.',
-                                },
-                              ]
-                            : []),
-                        ],
-                      }))}
-                      disabled={requiresExplorationCheck(activeHotspot)&&!hsCheck}
-                      onClick={() => onInspectHotspot?.(activeHotspot.id)}
-                      className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] min-w-0 max-w-full rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer"
-                    >
-                      {!activeHotspot.skill && <Search className="w-3.5 h-3.5 shrink-0" />}
-                      <span className="flex min-w-0 items-baseline gap-[0.35em]">
-                        {activeHotspot.animalEmpathy&&!hsCheck?'Requires Ranger Animal Empathy':activeHotspot.requiredRank&&!hsCheck?requiredRankLabel(activeHotspot):activeHotspot.springsTrap?'Go ahead':activeHotspot.skill
-                          ? <CheckLine actor={hsActor.name} label={hsCheck?.label ?? activeHotspot.skill} modifier={hsCheck?.modifier ?? 0} dc={activeHotspot.isSecret ? undefined : hsCheck?.dc ?? activeHotspot.dc}/>
-                          : `Inspect with ${hsActor.name}`}
-                        {dmMode && activeHotspot.isSecret && (
-                          <span className="shrink-0 whitespace-nowrap opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
-                        )}
-                      </span>
-                    </button>{assurance&&<button type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,true)} className="min-w-0 max-w-full px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]"><CheckLine actor={assurance.actor.name} label={assurance.label}>Assurance {assurance.fixedTotal}{activeHotspot.isSecret?' (Secret)':''}</CheckLine></button>}{lockShotChoices?.(activeHotspot).map(shot=><button key={shot.actor.id+shot.weaponId} type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,false,{pcId:shot.actor.id,weaponId:shot.weaponId})} className="min-w-0 max-w-full px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]"><CheckLine actor={shot.actor.name} label={shot.label} modifier={shot.modifier} dc={shot.dc}/></button>)}</div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {/* Case 2: Unified Inline Multi-Topic Chat Log + Remaining Choices */}
-            {activeMarker.inlineDialogue && (() => {
-              const askedIds=Object.keys(inlineOptionResults).filter(key=>inlineOptionResults[key].sceneId===sceneId&&inlineOptionResults[key].markerId===activeMarker.id);
-              const remainingOptions=activeMarker.inlineDialogue.options.filter(opt=>isInlineOptionAvailable(activeMarker,opt));
-              return (
-                <div className="space-y-2 pt-0.5">
-                  <div className="rounded-lg bg-[#1A1F2B] border border-white/10 p-2.5 space-y-2 max-h-60 overflow-y-auto">
-                    <div className="text-xs md:text-sm text-[#F3F4F6] leading-relaxed whitespace-pre-line">
-                      <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] font-semibold mb-0.5">
-                        {activeMarker.npcName || activeMarker.label}
-                      </div>
-                      <StoryText text={activeMarker.inlineDialogue.greeting}/>
-                    </div>
-                    {askedIds.map((optId) => {
-                      const entry = inlineOptionResults[optId];
-                      if (!entry) return null;
-                      return (
-                        <div key={optId} className="space-y-1.5 pt-1.5 border-t border-white/10">
-                          <div className="text-xs text-[#9CA3AF] leading-relaxed">
-                            <span className="font-semibold text-[#E5B85C]">{entry.pcName}:</span>{' '}
-                            {entry.question}
-                          </div>
-                          <div
-                            className={`text-xs md:text-sm leading-relaxed whitespace-pre-line ${
-                              entry.isSecret ? 'text-[#E5B85C] italic' : 'text-[#D1D5DB]'
-                            }`}
-                          >
-                            <span className="text-[10px] uppercase tracking-wider text-[#9CA3AF] font-semibold mr-1.5">
-                              {entry.speaker}:
-                            </span>
-                            <StoryText text={entry.text}/>
-                          </div>
-                          {dmMode && entry.gmDetail && (
-                            <div className={`text-[11px] ${DM_DIM_TEXT_CLASS}`}>
-                              <DmTag /> {entry.gmDetail}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {remainingOptions.length > 0 && (
-                    <div className="space-y-1.5">
-                      {remainingOptions.map((opt) => {
-                        const actor=inlineDialogueActor(opt,inlineSpeakers(activeMarker,opt),selectedPcId);
-                        if(!actor)return null;
-                        const check=resolveDialogueCheck(opt,inlineSpeakers(activeMarker,opt),actor.id);
-                        const mod=check?.modifier??0, skillLabel=check?.label;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            {...longPressProps(() => ({
-                              title: opt.label,
-                              subtitle: `${activeMarker.npcName || activeMarker.label}${opt.topicTag ? ` · ${opt.topicTag}` : ''}`,
-                              badge: check ? formatMod(mod) : 'Free',
-                              accent: 'gold',
-                              stats: [
-                                { label: 'Speaker', value: actor.name },
-                                ...(check
-                                  ? [
-                                      { label: 'Skill', value: `${skillLabel} ${formatMod(mod)}` },
-                                      { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
-                                      ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
-                                    ]
-                                  : [{ label: 'Check', value: 'No roll required' }]),
-                              ],
-                              sections: [
-                                {
-                                  heading: 'Dialogue Approach',
-                                  body: check
-                                    ? opt.isSecret
-                                      ? `Attempts a Secret ${skillLabel} check using ${actor.name}'s modifier (${formatMod(mod)}).`
-                                      : `Attempts an open ${skillLabel} check (${formatMod(mod)}) against DC ${opt.dc}.`
-                                    : 'Direct conversation question — no skill check required.',
-                                },
-                              ],
-                            }))}
-                            onClick={() => handleInlineDialogueOption(activeMarker, opt)}
-                            className="w-full text-left px-3 py-2 min-h-[38px] rounded-md border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-[#1A1F2B] hover:bg-white/5 border-white/15 text-[#F3F4F6] cursor-pointer"
-                          >
-                            <span className="text-xs font-semibold flex items-center gap-1.5 flex-wrap">
-                              <MessageSquare className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />
-                              {opt.topicTag && (
-                                <span className="text-[11px] font-medium text-[#E5B85C]">
-                                  {opt.topicTag} ·
-                                </span>
-                              )}
-                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
-                              {opt.choice && (
-                                <span
-                                  className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
-                                  title="A role-play decision. The chronicle remembers it."
-                                >
-                                  <Feather className="w-2.5 h-2.5" />
-                                  {opt.choice.scope === 'character' ? `${actor.name}'s choice` : 'Choice'}
-                                </span>
-                              )}
-                            </span>
-                            {check && (
-                              <CheckLine actor={isAutoBest ? actor.name : undefined} label={skillLabel ?? ''} modifier={mod} dc={opt.isSecret ? undefined : opt.dc}
-                                className="text-[11px] text-[#E5B85C] sm:max-w-[60%] sm:shrink-0">
-                                {dmMode && opt.isSecret && (
-                                  <span className={DM_DIM_TEXT_CLASS}>[DM: DC {opt.dc}]</span>
-                                )}
-                              </CheckLine>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {/* Case 3: Hub Lead Launch */}
-            {activeHubLead && onSelectHubLead && (
-              <div className="space-y-2 pt-0.5">
-                <div className="text-[11px] text-[#9CA3AF]">
-                  {activeHubLead.category} · {activeHubLead.location} ·{' '}
-                  {visitedLeadIds.includes(activeHubLead.id)
-                    ? 'Completed'
-                    : `${activeHubLead.timeCostSegments} Time Segment`}
-                </div>
-                <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed">
-                  {activeHubLead.description}
-                </p>
-                {(() => {
-                  const visited = visitedLeadIds.includes(activeHubLead.id);
-                  const outOfTime=Boolean(activeHubLead.requiresFlag&&!sessionFlags.includes(activeHubLead.requiresFlag))||(!visited&&timeRemaining!==undefined&&activeHubLead.timeCostSegments>timeRemaining);
-                  return (
-                    <button
-                      type="button"
-                      disabled={outOfTime}
-                      onClick={() => onSelectHubLead(activeHubLead)}
-                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
-                    >
-                      <span>
-                        {visited
-                          ? 'Revisit Location'
-                          : outOfTime
-                          ? 'Unavailable'
-                          : `Enter ${activeHubLead.title}`}
-                      </span>
-                      {!outOfTime && <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
-                    </button>
-                  );
-                })()}
-              </div>
-            )}
-
-            {/* Case 4: Exit / Climax Scene Transition */}
-            {(activeMarker.kind === 'exit' || activeMarker.kind === 'climax') &&
-              activeMarker.targetNodeId &&
-              onNavigateNode && (() => {
-                const lockReason =
-                  activeMarker.kind === 'climax' ? climaxLockedReason : exitLockedReason;
-                return (
-                  <div className="pt-0.5 space-y-1.5">
-                    {lockReason && (
-                      <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/12 border border-[#D4A24C]/35 rounded-md px-2.5 py-1.5">
-                        {lockReason}
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      disabled={Boolean(lockReason)}
-                      onClick={() => onNavigateNode(activeMarker.targetNodeId!)}
-                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-xs md:text-sm font-semibold whitespace-nowrap cursor-pointer"
-                    >
-                      <span>{activeMarker.subtitle || `Proceed to ${activeMarker.label}`}</span>
-                      {!lockReason && <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
-                    </button>
-                  </div>
-                );
-              })()}
-          </div>
-        )}
+        {/* Selected landmark: beside the map where there is room, over it on phones */}
+        {activeMarker && (sideBySide ? landmarkPanel : (
+          <Sheet title={activeMarker.label} onClose={() => setActiveMarkerId(null)}>
+            {agentPicker}
+            {landmarkPanel}
+          </Sheet>
+        ))}
 
         {/* Collapsible Landmark Quick-Travel Directory */}
         <div className="pt-1 border-t border-white/10">

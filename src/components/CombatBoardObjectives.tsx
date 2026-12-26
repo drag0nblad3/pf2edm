@@ -2,19 +2,21 @@ import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {formatMod} from '../lib/pf2eRules';
 import {enemyHpPercent,objectiveAttemptIssue,objectiveCheck,objectiveInRange,objectiveRequiredSuccesses} from '../lib/combatObjectives';
 
-/** Keep secondary objectives out of the aiming and decision surfaces. */
+/** The button's words: how many are done, the nearest deadline, and one that still needs a success this round. */
+export function objectivesSummary({encounter,round,objectiveProgress,completedObjectiveIds}:TacticalBoardViewContext){
+ const objectives=encounter.objectives??[];
+ const deadlines=objectives.filter(o=>!completedObjectiveIds.includes(o.id)&&o.maxRound!==undefined&&round<=o.maxRound).map(o=>o.maxRound!);
+ return {
+  total:objectives.length,done:completedObjectiveIds.length,
+  roundsLeft:deadlines.length?Math.max(0,Math.min(...deadlines)-round+1):undefined,
+  unheld:objectives.find(o=>o.kind==='sustain_rounds'&&objectiveProgress[o.id]!==round),
+ };
+}
+
 export function CombatBoardObjectives({context}:{context:TacticalBoardViewContext}){
- const {encounter,round,objectiveProgress,completedObjectiveIds,activeCombatant,combatants,battleOutcome,handleAttemptObjective,mapPresentation}=context;
- const deadlines=(encounter.objectives??[]).filter(o=>!completedObjectiveIds.includes(o.id)&&o.maxRound!==undefined&&round<=o.maxRound).map(o=>o.maxRound!);
- const deadline=deadlines.length?Math.min(...deadlines):undefined;
- const unheld=encounter.objectives?.find(o=>o.kind==='sustain_rounds'&&objectiveProgress[o.id]!==round);
- return <>
-              {/* Secondary Combat Objectives Floating Strip */}
-              {mapPresentation.showSecondary && encounter.objectives && encounter.objectives.length > 0 && battleOutcome === 'active' && (
-                <details open={encounter.objectives.some(o=>o.kind==='sustain_rounds')||undefined} className="pointer-events-auto max-w-full rounded-lg bg-[#11141B]/95 border border-white/15 text-xs px-2 py-1">
-                  <summary className="cursor-pointer py-1 text-[#E5B85C]">{unheld&&<strong className="text-[#FCA5A5]">{unheld.title}: no success yet this round · </strong>}Objectives · {completedObjectiveIds.length}/{encounter.objectives.length}{deadline!==undefined?' · '+Math.max(0,deadline-round+1)+' rounds left':''}</summary>
-                  <div className="max-h-32 overflow-auto flex flex-wrap gap-1.5 py-1">
-                  {encounter.objectives.map((obj) => {
+ const {encounter,round,objectiveProgress,completedObjectiveIds,activeCombatant,combatants,battleOutcome,handleAttemptObjective}=context;
+ return <div className="flex flex-wrap gap-1.5 p-1.5">
+                  {(encounter.objectives ?? []).map((obj) => {
                     const done = completedObjectiveIds.includes(obj.id);
                     const expired = !done && Boolean(obj.maxRound && round > obj.maxRound);
                     const prog = obj.kind === 'survive_rounds' ? Math.min(round, obj.requiredSuccesses ?? 3) : objectiveProgress[obj.id] ?? 0;
@@ -70,10 +72,5 @@ export function CombatBoardObjectives({context}:{context:TacticalBoardViewContex
                       </div>
                     );
                   })}
-                  </div>
-                </details>
-              )}
-
-
- </>;
+ </div>;
 }

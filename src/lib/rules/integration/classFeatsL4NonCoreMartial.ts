@@ -120,12 +120,12 @@ export function applyHostileTargetHistory(state:readonly Combatant[],change:Stat
 /** The corner the banner stands in, or undefined while it is carried. */
 export function plantedBannerCorner(commander: Combatant): { x: number; y: number } | undefined {
   const at = exclusiveScopedEffect(commander.sourceScopedEffects ?? [], commander.id, NONCORE_MARTIAL_FEAT_SPECS.plantBanner.id)?.option.split(',').map(Number);
-  return at ? { x: at[0], y: at[1] } : undefined;
+  return at&&at.length===2&&at.every(Number.isSafeInteger)&&ownsNonCoreMartialFeat(commander,'plantBanner')&&commander.commanderBanner?.itemId==='class-commander-banner'&&!commander.commanderBanner.companionId ? { x: at[0], y: at[1] } : undefined;
 }
 /** Whether a creature is in the burst around the planted banner. */
 export function plantedBannerContains(commander: Combatant, c: Combatant, radiusFt: number, g: { encounter: Pick<CombatEncounterData, 'gridWidth' | 'gridHeight'>; tileMap: Map<string, GridTile> }): boolean {
   const at = plantedBannerCorner(commander);
-  if (!at) return false;
+  if (!at||at.x<0||at.y<0||at.x>g.encounter.gridWidth||at.y>g.encounter.gridHeight) return false;
   const cells = getBurstCells(at.x, at.y, radiusFt, g.encounter, g.tileMap);
   const corner = { ...at, zFt: getTileElevationFt(at.x, at.y, g.tileMap) };
   return areaCatches({ shape: 'burst', sizeFt: radiusFt, origin: corner, aim: corner, cells }, c, []);

@@ -202,6 +202,7 @@ export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         <div
           ref={overlayRef}
           role="dialog"
+          data-inspect-overlay
           aria-modal="true"
           aria-label={`Inspect ${detail.title}`}
           onClick={closeInspect}

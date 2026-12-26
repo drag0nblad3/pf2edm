@@ -310,3 +310,23 @@ console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Run
  const jumped=play(state,long,15);
  assert.deepEqual([jumped.hero.x,jumped.hero.actionsRemaining,jumped.hero.attacksThisTurn],[5,1,1]);
 }
+
+// A movement activity can compose an acquired alternate Speed with an ordinary
+// Leap and maneuver; the child keeps the true movement mode and cost.
+{
+ const tackle=row('Flying Tackle'),target=foe({x:6,y:2});
+ for(const mode of ['climb','swim','fly'] as const){
+  const guardian=hero('Guardian','Flying Tackle',{alternateSpeeds:{[mode]:20}}),kind=`${mode}-leap` as MoveKind;
+  const savedTiles=new Map(tileMap);
+  try{
+   if(mode==='climb')for(const x of [3,4,5,6,7])tileMap.set(`${x},2`,{x,y:2,terrain:'open',elevationFt:10});
+   if(mode==='swim')for(const x of [1,2,3])tileMap.set(`${x},2`,{x,y:2,terrain:'water'});
+   const foeAt=mode==='climb'?{...target,zFt:10}:target,state=[guardian,foeAt];
+   const path=route(state,kind,'3,2'),selection:MoveActivitySelection={actorId:'hero',actionId:tackle.id,move:kind,path,leapTo:'5,2',at:path.length-1,maneuver:{targetId:'foe',actionId:'basic:trip'}};
+   const done=play(state,selection,10);
+   assert.deepEqual([done.hero.x,done.hero.actionsRemaining,done.hero.attacksThisTurn],[5,1,1],mode);
+   assert.ok(done.foe.conditions.some(c=>c.name==='Prone'),mode);
+   denied([{...guardian,alternateSpeeds:undefined},foeAt],selection);
+  } finally{tileMap.clear();for(const [key,tile] of savedTiles)tileMap.set(key,tile);}
+ }
+}

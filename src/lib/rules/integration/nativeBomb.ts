@@ -77,7 +77,6 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if(c.kind==='quick'&&(quickAlchemyProblem(actor,g.turnOwnerId)||actor.consumables?.some(i=>i.id===createdId(r))))return 'Quick Bomber unavailable';
  const item=itemFor(actor,c,r,g);
  if(!item||item.category!=='bomb'||!item.damageFormula||item.autoHit)return 'Unsupported bomb item';
- if(long&&bombSave(item.equipmentSourceId))return 'Longshanks Slam with a secondary save rider requires its own splash-independent targeting rule';
  if(item.additive!==undefined&&item.additive!==SMOKE_BOMB_ADDITIVE||c.smokeCorner!==undefined&&(item.additive!==SMOKE_BOMB_ADDITIVE||!footprintCorners(target).some(p=>p.x===c.smokeCorner!.x&&p.y===c.smokeCorner!.y)))return 'Invalid bomb additive choice';
  if(c.kind==='draw'&&!quickBombDraw(actor,item))return 'Quick Bomber requires an accessible carried bomb and a free hand';
  if(c.kind==='held'&&item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry&&(item.riderManual||!heldConsumableLink(actor,item)))return item.riderManual??'Draw the owned bomb before throwing it.';
@@ -104,7 +103,12 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
  // A primary hit combines direct and splash and needs component-level IWR.
  const alchemical=isPublishedBomb(source)&&source.t.includes('alchemical');
  const profile=bombSave(item.equipmentSourceId);
- const saveRiders:PlannedAttackSaveRider[]=profile?splashRecipients(state,target,p.plan.degree,profile.radiusFt===5&&selectiveSplash,g.tileMap,profile.radiusFt)
+ // The compiled splash-dependent save (hit or splash, with improved
+ // outcomes for splash recipients) cannot be inflicted by suppressed splash.
+ // An independently exploding area (e.g. deafening stone) still saves.
+ const noSplash=!!slam(c)&&profile?.splashedImprove===true;
+ const recipients=profile?(noSplash?(p.plan.degree==='success'||p.plan.degree==='criticalSuccess'?[target]:[]):splashRecipients(state,target,p.plan.degree,profile.radiusFt===5&&selectiveSplash,g.tileMap,profile.radiusFt)):[];
+ const saveRiders:PlannedAttackSaveRider[]=profile?recipients
    .map(recipient=>({targetId:recipient.id,save:profile.save,dc:profile.dc,traits:profile.traits,outcomes:profile.outcomes,
      ...(profile.splashedImprove&&(recipient.id!==target.id||p.plan.degree==='failure')?{upgrade:true as const}:{})})):[];
  const terrainGrant=smokeCloud(actor,target,item,c,r,g);

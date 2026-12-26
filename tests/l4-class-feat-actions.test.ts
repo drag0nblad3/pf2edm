@@ -36,7 +36,8 @@ import { resolveSpellArea, spellAreaTargets } from '../src/lib/rules/integration
 import { applyLegacyMovementPlacement } from '../src/lib/rules/combat/legacyBoardMovement';
 import { settleTurnBoundary } from '../src/lib/rules/integration/turnBoundary';
 import { projectStrikeState } from '../src/lib/rules/integration/combatReadProjection';
-import { auraSaveModifiers } from '../src/lib/rules/integration/commanderBannerAura';
+import { auraSaveModifiers,commanderBannerAffects } from '../src/lib/rules/integration/commanderBannerAura';
+import { commanderSignalRecipients,commanderTacticBannerReady,RELOAD_TACTIC,STRIKE_HARD } from '../src/lib/rules/integration/commanderTactics';
 import { unleashPsyche } from '../src/lib/rules/integration/psychicPsyche';
 
 const specFor = (name: string) => L4_CLASS_FEAT_ACTION_SPECS.find((s) => s.name === name)!;
@@ -253,8 +254,20 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const commander = actor({ className: 'Commander', level: 8, commanderBanner: { itemId: 'class-commander-banner', worn: true }, feats: [...sheet.feats.filter((f) => f.category === 'Feature'), feat('Plant Banner'), feat("Banner's Inspiration")] });
   const planted = run([commander, ally, foe], 'Plant Banner', [], { mode: '5,5' });
   assert.deepEqual([planted.other('ally').tempHp, planted.other('foe').tempHp], [12, 0]);
+  const distant=actor({id:'distant',x:11,y:5});
+  const plantedOwner=planted.other('actor');
+  assert.ok(commanderBannerAffects([...planted.state,distant],plantedOwner,distant,geometry('actor').strike));
+  const squadOwner={...plantedOwner,daily:{preparedTactics:['Reload!'],commanderSquadmateIds:['source-ally']}};
+  const squad={...ally,sourceCharacterId:'source-ally'};
+  assert.equal(commanderTacticBannerReady(squadOwner,RELOAD_TACTIC),true);
+  assert.equal(commanderTacticBannerReady(squadOwner,STRIKE_HARD),false);
+  assert.ok(commanderSignalRecipients([squadOwner,squad],squadOwner,geometry('actor').strike).some(c=>c.id===squad.id));
+  assert.ok(!commanderSignalRecipients([squadOwner,{...squad,conditions:[{name:'Deafened'}]}],squadOwner,geometry('actor').strike).some(c=>c.id===squad.id));
   const spent = planted.state.map((c) => (c.id === 'ally' ? { ...c, tempHp: 2 } : c));
   assert.equal(renewPlantedBannerTempHp(spent, ['ally'], { encounter, tileMap }).find((c) => c.id === 'ally')!.tempHp, 12);
+  const reset=planted.state.map(c=>c.id==='actor'?{...c,actionsRemaining:3}:c);
+  const retrieved=run(reset,'Plant Banner',[],{mode:'retrieve'});
+  assert.equal(renewPlantedBannerTempHp(retrieved.state.map(c=>c.id==='ally'?{...c,tempHp:2}:c),['ally'],{encounter,tileMap}).find(c=>c.id==='ally')!.tempHp,2);
   const scared = actor({ ...ally, conditions: [{ name: 'Frightened', value: 2, sourceId: 'foe', effectSave: { save: 'will', dc: 18, traits: ['mental', 'fear'] } }] });
   const roused = run([commander, scared], "Banner's Inspiration", [], { answer: 'Ally: no new save' });
   assert.equal(getConditionValue(roused.other('ally'), 'Frightened'), 1);

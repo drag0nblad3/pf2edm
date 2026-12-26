@@ -167,11 +167,12 @@ import {CAPTIVATING_CHARM,exemplarSparkRequest} from '../src/lib/rules/integrati
  assert.equal(dispatchCombatAction(swarm,req,0,g,{next:()=>{throw Error('Immune Charm recipient');}}).snapshot.revision,0);
 }
 
-import {projectCommanderBanner,COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
+import {projectCommanderBanner,COMMANDER_BANNER_ITEM,setCommanderBannerCompanion,commanderBannerBearer,commanderBannerReady} from '../src/lib/rules/integration/commanderBanner';
 import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
 import {commanderTacticRequest,STRIKE_HARD,RELOAD_TACTIC} from '../src/lib/rules/integration/commanderTactics';
 import {COMMANDERS_COMPANION_SOURCE} from '../src/lib/pf2eCompanions';
-import {commanderSignalRecipients} from '../src/lib/rules/integration/commanderTactics';
+import {commanderSignalRecipients,projectAdjacentSwap} from '../src/lib/rules/integration/commanderTactics';
+import {commanderBannerAffects} from '../src/lib/rules/integration/commanderBannerAura';
 import {minionCommandRequest} from '../src/lib/rules/integration/minionCommand';
 {
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Commander',1),selectedFeats:["Commander's Companion"],attachCompanion:false,companionSubtype:'Wolf'});
@@ -181,6 +182,21 @@ import {minionCommandRequest} from '../src/lib/rules/integration/minionCommand';
  const animal:Combatant={...hero,id:'companion-wolf',companionKind:'animal_companion',masterCombatantId:commander.id,companionGrantSourceId:comp.companionGrantSourceId,sourceCharacterId:undefined,actionsRemaining:0,reactionAvailable:false,commandedThisTurn:false};
  const encounter={...defensiveGeometry.encounter,id:'companion-tactic'};
  const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id,defensiveWindows:false,outcomeWindows:false}};
+ const mountedBanner=setCommanderBannerCompanion(sheet,comp.id)!;
+ assert.ok(mountedBanner&&projectCommanderBanner(mountedBanner)?.companionId==='comb-comp-'+comp.id);
+ assert.equal(setCommanderBannerCompanion(sheet,'unknown'),undefined);
+ const bearer={...animal,id:'comb-comp-'+comp.id,x:7,y:1};
+ const attached={...commander,commanderBanner:projectCommanderBanner(mountedBanner),heldItemHands:{},carriedItems:ordinaryCombatItems(mountedBanner)};
+ assert.equal(commanderBannerBearer([attached,bearer],attached)?.id,bearer.id);
+ assert.equal(commanderBannerReady(attached,true,[attached,bearer]),false);
+ assert.equal(commanderBannerBearer([attached,{...bearer,companionGrantSourceId:undefined}],attached),undefined);
+ assert.equal(commanderBannerBearer([attached],attached),undefined);
+ assert.ok(commanderSignalRecipients([attached,bearer],attached,g.strike).some(c=>c.id===bearer.id));
+ const nearBanner={...hero,id:'near-banner',x:7,y:2};
+ const bannerGeometry={...g.strike,encounter:{...encounter,gridWidth:10,gridHeight:10,ambientLight:'bright' as const}};
+ assert.ok(commanderBannerAffects([attached,bearer,nearBanner],attached,nearBanner,bannerGeometry));
+ assert.equal(commanderBannerAffects([attached,{...bearer,defeated:true},nearBanner],attached,nearBanner,bannerGeometry),false);
+ assert.equal(projectCommanderBanner(setCommanderBannerCompanion(mountedBanner,undefined)!)?.worn,true);
  const req=commanderTacticRequest('companion-strike',{commanderId:commander.id,actionId:STRIKE_HARD,bannerConfirmed:true,recipients:[{recipientId:animal.id,weaponId:sword.id}],targetId:enemy.id});
  const initial=initialCombatantSnapshot([commander,animal,enemy]);
  assert.ok(commanderSignalRecipients(initial.state,commander,g.strike).some(c=>c.id===animal.id));
@@ -304,4 +320,18 @@ import {redirectDamageRecipient,rawGuardianRedirectPackets} from '../src/lib/rul
  const blocked=initialCombatantSnapshot([enemy,ally,{...commander,conditions:[{name:'Immobilized'}]}]);
  const result=dispatchCombatAction(blocked,strikeRequest('immobile-swap',enemy.id,ally.id,sword.id),0,defensiveGeometry,rng);
  assert.ok(!pendingCombatPrompt(result.snapshot));
+}
+
+// Shared adjacent swap geometry handles actual open tiles and matching large footprints.
+{
+ const a={...hero,id:'large-a',size:'Large' as const,x:1,y:1};
+ const b={...hero,id:'large-b',size:'Large' as const,x:3,y:1};
+ const encounter={...defensiveGeometry.encounter,gridWidth:8,gridHeight:8};
+ const tileMap=new Map<string,import('../src/types/pf2e').GridTile>();
+ for(let x=0;x<8;x++)for(let y=0;y<8;y++)tileMap.set(x+','+y,{x,y,terrain:'open'});
+ const g={...defensiveGeometry.strike,encounter,tileMap};
+ const result=projectAdjacentSwap([a,b],a.id,b.id,g);
+ assert.deepEqual(result?.map(c=>[c.id,c.x,c.y]),[[a.id,3,1],[b.id,1,1]]);
+ tileMap.set('2,2',{x:2,y:2,terrain:'difficult'});
+ assert.equal(projectAdjacentSwap([a,b],a.id,b.id,g),undefined);
 }

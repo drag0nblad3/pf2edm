@@ -646,6 +646,25 @@ import {alchemistBombSplash as splashAmount} from '../src/lib/rules/integration/
  assert.equal(two.result.snapshot.state[0].actionsRemaining,1);
  assert.equal(nativeSlam(initialCombatantSnapshot([owner,{...target,size:'Small'}]),'same-size',owner.id,target.id,choice,g,rng(.99)).kind,'unsupported');
  assert.equal(nativeSlam(initialCombatantSnapshot([{...owner,feats:owner.feats?.filter(f=>f.name!=='Longshanks Slam')},target]),'unowned-slam',owner.id,target.id,choice,g,rng(.99)).kind,'unsupported');
+ // A hit-or-splash save targets only the hit when the activity suppresses splash.
+ const skunkOwner={...owner,formulaBook:[...(owner.formulaBook??[]),'Skunk Bomb']};
+ const skunkChoice={...choice,choice:{mode:'consumable' as const,formula:'Skunk Bomb'},longshanks:{combine:false}};
+ const weak={...target,saves:{fortitude:-20,reflex:0,will:0},ac:10};
+ const skunk=nativeSlam(initialCombatantSnapshot([skunkOwner,weak,near]),'slam-skunk',owner.id,target.id,skunkChoice,g,rng(.99,.5,.01));
+ assert.ok(skunk.kind==='native'&&skunk.result.status==='completed',JSON.stringify(skunk));
+ assert.ok(skunk.result.snapshot.state[1].conditions.some(c=>c.name==='Sickened'));
+ assert.ok(!skunk.result.snapshot.state[2].conditions.some(c=>c.name==='Sickened'));
+ assert.equal(skunk.result.snapshot.state[2].currentHp,near.currentHp);
+ const missed=nativeSlam(initialCombatantSnapshot([skunkOwner,{...weak,ac:100},near]),'slam-skunk-miss',owner.id,target.id,skunkChoice,g,rng(.5));
+ assert.ok(missed.kind==='native'&&missed.result.status==='completed');
+ assert.ok(!missed.result.snapshot.state[1].conditions.some(c=>c.name==='Sickened'));
+ const stoneOwner={...owner,formulaBook:[...(owner.formulaBook??[]),'Blasting Stone']};
+ const stoneChoice={...choice,choice:{mode:'consumable' as const,formula:'Blasting Stone'},longshanks:{combine:false}};
+ const weakNear={...near,saves:{fortitude:-20,reflex:0,will:0}};
+ const stone=nativeSlam(initialCombatantSnapshot([stoneOwner,weak,weakNear]),'slam-stone',owner.id,target.id,stoneChoice,g,rng(.99,.5,.01));
+ assert.ok(stone.kind==='native'&&stone.result.status==='completed',JSON.stringify(stone));
+ assert.ok(stone.result.snapshot.state[2].conditions.some(c=>c.name==='Deafened'));
+ assert.equal(stone.result.snapshot.state[2].currentHp,weakNear.currentHp);
  const bomb={...alchemicalItemByName("Alchemist's Fire (Lesser)")!,id:"calculated",quantity:1,usedThisSession:0};
  assert.equal(splashAmount(owner,bomb),Math.max(bomb.splashDamage??0,owner.playerAttributes?.int??0));
  assert.equal(splashAmount({...owner,feats:owner.feats?.filter(f=>f.name!=='Calculated Splash')},bomb),bomb.splashDamage);

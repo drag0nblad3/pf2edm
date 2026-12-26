@@ -1,3 +1,4 @@
+import {COMMANDER_BANNER_ITEM,commanderBannerCompanions,setCommanderBannerCompanion} from '../lib/rules/integration/commanderBanner';
 import {spellCards} from '../lib/rules/effects/inscribedItems';
 import {supportMark} from '../lib/optionSupport';
 import {SupportDot} from './SupportMark';
@@ -15,6 +16,7 @@ import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gri
 import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
 import { containerLoad,containerRule,ownedDrinkStack,inventoryStorageOptions } from '../lib/inventoryContainers';
 import React, { useMemo, useState } from 'react';
+import { TapNotice } from './Sheet';
 import { AlertTriangle, Backpack, Hand, Plus, Sparkles, Trash2, Weight } from 'lucide-react';
 import type { CharacterSheet, InventoryItemEntry, ItemCarryState } from '../types/pf2e';
 import {
@@ -189,6 +191,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
         </div>
       </div>
 
+      <TapNotice noticeKey={notice} tone="warn">{notice}</TapNotice>
       {notice && (
         <div className="flex items-center justify-between gap-2 rounded-lg bg-amber-500/10 border border-amber-500/40 px-3 py-2 text-xs text-amber-200">
           <span className="inline-flex items-center gap-1.5">
@@ -306,6 +309,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                       {describeWornItem(wornRule).join(', ')}
                     </div>
                   )}
+                  {item.id===COMMANDER_BANNER_ITEM&&(item.affixedToCompanionId||commanderBannerCompanions(selected).length>0)&&<label className="block text-[11px] text-[#B4BAC6]">Banner location <select value={item.affixedToCompanionId??''} onChange={e=>{const next=setCommanderBannerCompanion(selected,e.target.value||undefined);if(next){onUpdateCharacter(next);setNotice(null);}else setNotice('Choose your carried banner and a present companion granted by Commander’s Companion.');}} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5"><option value="">Worn by commander</option>{commanderBannerCompanions(selected).map(c=><option key={c.id} value={c.id}>{c.name} (harness)</option>)}</select></label>}
                   {talisman&&<RosterTalismanAffix selected={selected} item={item} items={summary.items} onUpdateCharacter={onUpdateCharacter} setNotice={setNotice}/>}
                   {item.quantity===1&&needsWornForm(item)&&<label className="block text-[11px] text-amber-300">Which energy does this item resist? It cannot be changed afterward. <select aria-label={'Energy for '+item.name} value="" onChange={e=>{const result=recordWornForm(selected,item.id,e.target.value);if(result.ok)onUpdateCharacter(result.sheet);else setNotice(result.reason);}} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{wornForms(item.equipmentSourceId).map(f=><option key={f} value={f}>{f}</option>)}</select></label>}
                   {item.quantity===1&&needsWandSpell(item)&&<label className="block text-[11px] text-amber-300">{spellCards(item.equipmentSourceId)?'Which cantrip is on these cards':'Which spell is in this wand'}? It cannot be changed afterward. <select aria-label={'Spell for '+item.name} value="" onChange={e=>{const result=recordWandSpell(selected,item.id,e.target.value);if(result.ok)onUpdateCharacter(result.sheet);else setNotice(result.reason);}} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{wandSpellChoices(item).map(s=><option key={s} value={s}>{supportMark('spell',s)}{s}</option>)}</select></label>}

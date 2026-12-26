@@ -9,8 +9,8 @@ const browser=await chromium.launch({headless:true});
 const key='wayfinder_chronicle_slots_v1';
 const url='http://localhost:8765/pf2edm/';
 
-// Session 1 on a phone: the provisioner's button on the map brings the shop, which
-// renders above the scene, into view; a purchase debits the purse; closing returns.
+// Session 1 on a phone: tapping a landmark and then its provisioner button opens each
+// over the map, a purchase debits the purse, and closing leaves the page where it was.
 async function checkSessionShop(){
  const context=await browser.newContext({viewport:{width:390,height:844}});
  const page=await context.newPage();
@@ -39,23 +39,70 @@ async function checkSessionShop(){
  await page.reload({waitUntil:'networkidle',timeout:60000});
  await page.locator('button:enabled',{hasText:'Resume Session 1'}).last().click();
  await page.locator('button:visible',{hasText:'Quartermaster Bra'}).first().click();
- const browse=page.getByRole('button',{name:/Browse Provisioner/});
- await browse.evaluate(e=>e.scrollIntoView({block:'center'}));
- const before=await browse.boundingBox();
- await browse.click();
- const shop=page.getByRole('region',{name:'Outfitter shop'});
+ const inView=async(sheet,name)=>{
+  await sheet.waitFor();
+  const box=await sheet.boundingBox();
+  assert.ok(box.y>=0&&box.y+box.height<=845,`${name} opens on screen (${box.y} to ${box.y+box.height})`);
+ };
+ const scroll=await page.evaluate(()=>window.scrollY);
+ const landmark=page.getByRole('dialog',{name:/Quartermaster Bramble/});
+ await inView(landmark,'the landmark');
+ await landmark.getByRole('button',{name:/Browse Provisioner/}).click();
+ const shop=page.getByRole('dialog',{name:'Outfitter shop'});
+ await inView(shop,'the shop');
  const purse=shop.getByText(/^Party Purse:/);
- await purse.waitFor();
- const top=(await shop.boundingBox()).y;
- assert.ok(top>=0&&top<200,`the shop opens in view (top ${top})`);
  const gold=await purse.textContent();
  await shop.getByRole('button',{name:/^Buy (supply|to vault)$/}).first().click();
- await page.waitForFunction(old=>![...document.querySelectorAll('span')].some(e=>e.textContent===old),gold);
- await shop.getByRole('button',{name:'Close shop'}).click();
+ await page.getByRole('status').filter({hasText:/^Bought /}).waitFor();
+ assert.notEqual(await purse.textContent(),gold);
+ await shop.getByRole('button',{name:'Close'}).click();
  await shop.waitFor({state:'detached'});
- await page.waitForTimeout(200);
- const after=await browse.boundingBox();
- assert.ok(Math.abs(after.y-before.y)<4,`closing returns to the map (${before.y} to ${after.y})`);
+ await landmark.getByRole('button',{name:'Close'}).click();
+ await landmark.waitFor({state:'detached'});
+ assert.equal(await page.evaluate(()=>window.scrollY),scroll,'the page did not move');
+ await context.close();
+}
+// The battle map on a phone: every spot takes a tap for the square drawn there, wherever the map
+// has been dragged or zoomed to, and the map's own buttons stay off it.
+async function checkBattleMap(){
+ const context=await browser.newContext({viewport:{width:412,height:915},hasTouch:true,isMobile:true});
+ const page=await context.newPage();
+ page.setDefaultTimeout(20000);
+ await page.goto(url,{waitUntil:'networkidle',timeout:60000});
+ await page.getByRole('navigation',{name:/navigation/i}).getByRole('button',{name:/Arena/}).locator('visible=true').first().click();
+ const map=page.locator('[data-map-surface]');
+ await map.waitFor();
+ await page.getByRole('button',{name:'End Turn'}).waitFor();
+ await page.waitForTimeout(800);
+ assert.equal(await map.getByRole('button',{name:/Fit full map|Center on active|Map display options|Recap|Objectives|^Actions$/}).count(),0,'no map buttons on the map');
+ const client=await context.newCDPSession(page);
+ const touch=(type,...points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
+ const box=await map.boundingBox(),mid=[box.x+box.width/2,box.y+box.height/2];
+ const layer=()=>map.locator('[data-inspect-skip]').evaluate(e=>e.style.transform);
+ for(const [dx,dy] of [[0,0],[-70,45],[55,60],[40,-80],[-65,-50]]){
+  if(dx){
+   const before=await layer();
+   await touch('touchStart',mid);
+   for(let i=1;i<=6;i++)await touch('touchMove',[mid[0]+dx*i/3,mid[1]+dy*i/3]);
+   await page.waitForTimeout(80);
+   await touch('touchEnd');
+   assert.notEqual(await layer(),before,'a drag moves the map');
+  }
+  const missed=await page.evaluate(([x,y,w,h])=>{
+   const out=[];
+   for(let i=8;i<w-8;i+=23)for(let j=70;j<h-80;j+=19){
+    const stack=document.elementsFromPoint(x+i,y+j),drawn=stack.some(e=>e.closest('[data-square]'));
+    if(drawn&&!stack[0].closest('[data-square],[data-combatant-id],[data-map-control]'))out.push([i,j]);
+   }
+   return out;
+  },[box.x,box.y,box.width,box.height]);
+  assert.deepEqual(missed,[],`taps land on the squares under them after dragging ${dx},${dy}`);
+ }
+ await touch('touchStart',[mid[0]-30,mid[1]],[mid[0]+30,mid[1]]);
+ for(let i=1;i<=6;i++)await touch('touchMove',[mid[0]-30-4*i,mid[1]],[mid[0]+30+4*i,mid[1]]);
+ await touch('touchEnd');
+ await page.waitForTimeout(600);
+ assert.doesNotMatch(await layer(),/scale/,'the board is redrawn sharp once a pinch ends');
  await context.close();
 }
 try{
@@ -126,6 +173,7 @@ try{
  assert.deepEqual(restored.restrictedSpellJournal,saved.restrictedSpellJournal);
  assert.deepEqual(restored.roster.find(c=>c.id===sheet.id).spellcasters[0].curriculum,sheet.spellcasters[0].curriculum);
  await checkSessionShop();
+ await checkBattleMap();
  if(errors.length)throw Error(errors.join('\n'));
- console.log('Browser: player-made cleric of Nethys and school wizard, atomic journal and reload, and Session 1 shop passed.');
+ console.log('Browser: player-made cleric of Nethys and school wizard, atomic journal and reload, Session 1 shop and battle map touches passed.');
 }finally{await browser.close();}

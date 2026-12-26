@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Sheet } from '../Sheet';
 import {
   Award,
   Crown,
@@ -108,7 +109,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
 
           <button
             type="button"
-            onClick={() => setShowMapLedger((v) => !v)}
+            onClick={() => setShowMapLedger(true)}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#314239] bg-[#233029] hover:border-[#40B584] text-xs font-medium text-[#F4F1E8] cursor-pointer"
           >
             <MapIcon className="w-3.5 h-3.5 text-[#D49226]" />
@@ -180,16 +181,11 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
 
       {/* Collapsible 15-Map Readiness Ledger */}
       {showMapLedger && (
-        <div className="rounded-xl bg-[#1B241F] border border-[#314239] p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="text-sm font-semibold text-[#F4F1E8]">
-              Book 6 Battlemap Pack ({ALL_SUNBOUGH_BOOK6_MAPS.length} Maps)
-            </h4>
-            <span className="text-xs text-[#A8B5AD] font-mono">
+        <Sheet wide title="Book 6 Battlemap Pack" onClose={() => setShowMapLedger(false)}>
+          <span className="text-xs text-[#A8B5AD] font-mono">
               {liveMapsCount} custom gridless live · {ALL_SUNBOUGH_BOOK6_MAPS.length - liveMapsCount}{' '}
               bundled fallback queued
             </span>
-          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
             {ALL_SUNBOUGH_BOOK6_MAPS.map((m) => {
               const isCustom = hasOwnBook6Art(m);
@@ -215,7 +211,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
               );
             })}
           </div>
-        </div>
+        </Sheet>
       )}
 
       {/* SUBVIEW 1: CEREMONY, BRACELET & BUILDING BRIDGES LUNCHEON */}

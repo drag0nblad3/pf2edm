@@ -1,7 +1,8 @@
 import type {BattleMapSpriteId} from '../../../data/battleMapSpriteMetadata';
 import type {Combatant,MapLightSource} from '../../../types/pf2e';
 import {hasCondition} from '../combat/conditionState';
-import {COMMANDER_BANNER_ITEM} from './commanderBanner';
+import {COMMANDER_BANNER_ITEM,commanderBannerBearer} from './commanderBanner';
+import {plantedBannerCorner} from './classFeatsL4NonCoreMartial';
 import {combatLightsForState} from './wispAbilities';
 import {footprintWidth} from '../combat/gridGeometry';
 
@@ -36,11 +37,12 @@ export function projectBoardClassEntitySprites(actors:readonly Combatant[],dmMod
   if(a.defeated||(!dmMode&&a.side==='enemy'))continue;
   const down=hasCondition(a,'Dying')||hasCondition(a,'Unconscious');
   if(a.commanderBanner?.itemId===COMMANDER_BANNER_ITEM){
+   const bearer=commanderBannerBearer(actors,a),planted=plantedBannerCorner(a);
    const held=!a.commanderBanner.worn&&a.heldItemHands?.[COMMANDER_BANNER_ITEM]===1;
-   out.push({
+   if(bearer||planted||!a.commanderBanner.companionId)out.push({
     id:`banner:${a.id}`,
     spriteId:down?'cmd_banner_tattered':held?'cmd_banner_gold_crimson':'cmd_banner_blue_compass',
-    x:a.x,y:a.y,offsetXRatio:-0.34,offsetYRatio:-0.26,scale:0.74,opacity:down?0.8:0.96,
+    x:planted?.x??bearer?.x??a.x,y:planted?.y??bearer?.y??a.y,offsetXRatio:-0.34,offsetYRatio:-0.26,scale:0.74,opacity:down?0.8:0.96,
     label:`${a.name}’s Banner`,
    });
   }

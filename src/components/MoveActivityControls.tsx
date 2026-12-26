@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 import {
-  activityFirearms, MANEUVERS, endManeuverTargets, moveActivityLeapRoutes, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, ownsMoveActivity, planMoveActivity, graspable, swapPartners,
+  activityFirearms, MANEUVERS, moveThenLeap,canUseActivityMovement, endManeuverTargets, moveActivityLeapRoutes, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, ownsMoveActivity, planMoveActivity, graspable, swapPartners,
   type MoveActivity, type MoveActivitySelection,
 } from '../lib/rules/integration/moveActivities';
 import { creatureDistanceFt } from '../lib/rules/combat/gridGeometry';
@@ -18,7 +18,7 @@ function MoveActivityPanel({ row, context }: { row: MoveActivity; context: Tacti
   const routes = !row.swaps ? all : all.filter((r) => { const [x, y] = r.path.at(-1)!.split(',').map(Number); return state.some((c) => c.id !== a.id && c.side === a.side && !c.defeated && creatureDistanceFt({ ...a, x, y }, c) <= 5); });
   const path = routes.find((r) => r.path.join(' ') === routeKey)?.path;
   const guns = row.fires ? activityFirearms(a) : [], firearmId = guns.length === 1 ? guns[0].id : guns.find((w) => w.id === gun)?.id;
-  const moved: MoveActivitySelection | undefined = path ? { actorId: a.id, actionId: row.id, move: moveKind, path: [...path], ...(leapTo&&moveKind==='stride-leap'?{leapTo}:{}), ...(firearmId ? { firearmId } : {}) } : undefined;
+  const moved: MoveActivitySelection | undefined = path ? { actorId: a.id, actionId: row.id, move: moveKind, path: [...path], ...(leapTo&&moveThenLeap(moveKind)?{leapTo}:{}), ...(firearmId ? { firearmId } : {}) } : undefined;
   const partners = moved && row.swaps ? swapPartners(state, moved, g) : [], partner = partners.length === 1 ? partners[0] : partners.find((c) => c.id === ally);
   const base = moved && { ...moved, ...(partner ? { swapWithId: partner.id } : {}) };
   const prey = base && row.then.kind === 'grapple-bite' ? graspable(state, base, g) : [], held = prey.find((c) => c.id === followKey);
@@ -38,7 +38,7 @@ function MoveActivityPanel({ row, context }: { row: MoveActivity; context: Tacti
     <div className="text-xs font-semibold">{row.name} · {row.cost} {row.cost === 1 ? 'action' : 'actions'}</div>
     <div className="text-[10px] text-[#9CA3AF]">{row.text}{plan && !plan.ok ? ' ' + plan.reason : ''}</div>
     {row.moves.length > 1 && <select aria-label={row.name + ' move'} className={select} value={moveKind} onChange={(e) => { setMoveKind(e.target.value as typeof moveKind); pickRoute(''); }}>
-      {row.moves.map((m) => <option key={m.kind} value={m.kind}>{m.label}</option>)}</select>}
+      {row.moves.filter(m=>canUseActivityMovement(a,m.kind,g.strike?.nowSeconds??g.nowSeconds)).map((m) => <option key={m.kind} value={m.kind}>{m.label}</option>)}</select>}
     {guns.length > 1 && <select aria-label={row.name + ' firearm'} className={select} value={gun} onChange={(e) => setGun(e.target.value)}>
       <option value="">Firearm to fire</option>
       {guns.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}
@@ -46,7 +46,7 @@ function MoveActivityPanel({ row, context }: { row: MoveActivity; context: Tacti
       <option value="">Move to</option>
       {routes.map((r) => <option key={r.path.join(' ')} value={r.path.join(' ')}>Square {r.path.at(-1)}{r.foes.length ? ' through ' + r.foes.map((f) => f.name).join(', ') : ''}</option>)}
     </select>
-    {moved&&moveKind==='stride-leap'&&<select aria-label={row.name+' Leap landing'} className={select} value={leapTo} onChange={e=>{setLeapTo(e.target.value);setFollowKey('');}}>
+    {moved&&moveThenLeap(moveKind)&&<select aria-label={row.name+' Leap landing'} className={select} value={leapTo} onChange={e=>{setLeapTo(e.target.value);setFollowKey('');}}>
       <option value="">Leap to</option>
       {moveActivityLeapRoutes(state,moved,g).map(key=><option key={key} value={key}>Square {key}</option>)}
     </select>}
