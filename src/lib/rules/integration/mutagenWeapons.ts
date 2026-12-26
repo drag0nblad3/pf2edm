@@ -2,7 +2,7 @@ import {weaponReady} from '../../playerEquipmentRules';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import {getClassWeaponRank,getWeaponSpecializationBonus} from '../../pf2eClassProgression';
 import {compiledMutagen} from '../effects/compiledMutagens';
-import {actorHandwrapsRunes} from './handwrapsRunes';
+import {actorHandwrapsRunes,applyHandwrapsToUnarmedWeapon} from './handwrapsRunes';
 import {liveEffectRules,type LiveEffectOwner,type LiveEffectRule} from '../imports/liveEffectRules';
 import {wornStrikes} from './wornResistanceEquipment';
 import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
@@ -34,7 +34,7 @@ function bestialEffect(conditions:readonly ConditionInstance[]){
  * unarmed attack, with the runes of the handwraps they wear. */
 function plainFist(a:Combatant){
  const {str,dex}=a.playerAttributes!,runes=actorHandwrapsRunes(a);
- if(!Number.isSafeInteger(str)||!Number.isSafeInteger(dex)||runes?.propertyRunes.length)return;
+ if(!Number.isSafeInteger(str)||!Number.isSafeInteger(dex))return;
  const rank=getClassWeaponRank(a.className!,a.level,'unarmed','brawling',a.playerFighterWeaponGroup,a.playerSubclass);
  if(rank!==2&&rank!==4&&rank!==6&&rank!==8)return;
  const specialization=getWeaponSpecializationBonus(a.className!,a.level,rank),potency=runes?.potency??0,striking=runes?.striking??0,better=dex>str;
@@ -43,7 +43,7 @@ function plainFist(a:Combatant){
  return {fist,rank,potency,str,dex,specialization};
 }
 /** Exact unarmed baseline, not a weapon-name guess. Refuse ambiguous potency,
- * unknown or special damage, property runes, alternate proficiency, and
+ * unknown or special damage, property runes the handwraps do not explain, alternate proficiency, and
  * unverified NPC attacks. Class progression supplies independent rank/spec. */
 function baseline(a:Combatant){
  if(a.side!=='pc'||a.masterCombatantId||!a.className||!a.playerAttributes||!Number.isSafeInteger(a.level)||a.level<1||a.level>20)return;
@@ -52,8 +52,8 @@ function baseline(a:Combatant){
  const ordinary=all.filter(w=>w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&!w.requiresStance&&!w.requiresBeastkinHybrid&&!w.bestialRageAttack&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.damageType==='bludgeoning');
  if(!all.length)return plainFist(a);
  if(!ordinary.length)return;
- const w=ordinary[0],potency=w.potency;
- if(!Number.isSafeInteger(potency)||potency!<0||potency!>4||all.some(x=>x.potency!==potency||x.propertyRunes.length>0))return;
+ const w=ordinary[0],potency=w.potency,lent=actorHandwrapsRunes(a)?.propertyRunes??[];
+ if(!Number.isSafeInteger(potency)||potency!<0||potency!>4||all.some(x=>x.potency!==potency||x.propertyRunes.some(r=>!lent.includes(r.name))))return;
  const attr=w.attackAttribute,str=a.playerAttributes.str;
  if((attr!=='str'&&attr!=='dex')||!Number.isSafeInteger(str)||!Number.isSafeInteger(a.playerAttributes[attr]))return;
  const rank=w.attackBonus-a.playerAttributes[attr]-a.level-potency!;
@@ -161,5 +161,7 @@ export function mutagenWeaponAvailable(conditions:readonly ConditionInstance[],w
 export function verifiedMutagenWeapon(a:Combatant,w:WeaponAttack):boolean{
  if(!isGrant(w))return true;
  const expected=reconcileMutagenWeapons(a).weapons.find(k=>k.id===w.id);
- return !!expected&&JSON.stringify(expected)===JSON.stringify(w);
+ // Handwraps lend their property runes to every unarmed attack when it is read.
+ const runes=actorHandwrapsRunes(a);
+ return !!expected&&[expected,...(runes?[applyHandwrapsToUnarmedWeapon(expected,runes)]:[])].some(k=>JSON.stringify(k)===JSON.stringify(w));
 }

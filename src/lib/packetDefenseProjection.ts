@@ -5,6 +5,7 @@ import {affixedTalismanWeaknesses} from './rules/effects/compiledTalismans';
 import {coatingResistances} from './rules/effects/compiledCoatings';
 import {projectDamageImmunities} from './rules/effects/damageImmunitySuppression';
 import {archetypeVoidResistance} from './rules/imports/archetypeGrants';
+import {wieldedResistances} from './rules/imports/wieldedItems';
 import {wornEquipmentResistances} from './rules/integration/wornResistanceEquipment';
 import {armorPropertyResistances} from './rules/integration/propertyRuneCatalog';
 import {timedConsumableResistances,timedConsumableWeaknesses} from './rules/integration/timedConsumableEffects';
@@ -60,7 +61,7 @@ export function projectPacketDefenses(target:Defenses,clock?:CompiledEffectClock
  const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...ruled.weaknesses,...timed.weaknesses,...timedConsumableWeaknesses(target.conditions??[]),...affixedTalismanWeaknesses(target.conditions??[]),...psychic.weaknesses,...(target.conditions??[]).flatMap(c=>c.grantsWeakness??[]),...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
  const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
  const voidResistance=archetypeVoidResistance(target);
- const resistances=strongest([...(target.resistances??[]),...ownedResistances,...wornEquipmentResistances(target).filter(r=>!suppressed.includes(r.type)),...armorPropertyResistances(target.wornArmorPropertyRunes).filter(r=>!suppressed.includes(r.type)),...(voidResistance&&!suppressed.includes('void')?[{type:'void',value:voidResistance}]:[]),...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...[...timedConsumableResistances(target.conditions??[]),...coatingResistances(target.conditions)].filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
+ const resistances=strongest([...(target.resistances??[]),...ownedResistances,...[...wornEquipmentResistances(target),...wieldedResistances(target)].filter(r=>!suppressed.includes(r.type)),...armorPropertyResistances(target.wornArmorPropertyRunes).filter(r=>!suppressed.includes(r.type)),...(voidResistance&&!suppressed.includes('void')?[{type:'void',value:voidResistance}]:[]),...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...[...timedConsumableResistances(target.conditions??[]),...coatingResistances(target.conditions)].filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
 
  const materialResistances=[...(timed.materialResistances??[]),...ruled.materialResistances,...(target.battleForm?.materialResistances??[]),...publishedResistances(target)].filter(r=>!suppressed.includes(r.type));
  return {immunities,weaknesses,resistances,...(materialResistances.length?{materialResistances}:{})};

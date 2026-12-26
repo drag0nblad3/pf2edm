@@ -62,5 +62,5 @@ for(const row of searchEquipment({type:'weapon',maxLevel:1}).filter(r=>r.t.inclu
   assert.equal(out.state.find(c=>c.id===actor.id)!.weapons[0].loaded,!actor.weapons[0].isRanged||!actor.weapons[0].reload,row.n+': only the gun uses the shot');
  }
 }
-assert.deepEqual(names.sort(),['Axe Musket','Black Powder Knuckle Dusters','Bow Staff','Cane Pistol','Dagger Pistol','Gun Sword','Hammer Gun','Mikazuki','Rapier Pistol','Three-peaked Tree','Triggerbrand']);
+assert.deepEqual(names.sort(),['Axe Musket','Black Powder Knuckle Dusters','Bow Staff','Cane Pistol','Dagger Pistol','Gun Sword','Hammer Gun','Mikazuki','Piercing Wind','Rapier Pistol','Three-peaked Tree','Triggerbrand']);
 console.log('Combination weapons: two forms, Spring the Trap and Touch and Go');

@@ -29,7 +29,7 @@ import {FIRE_SPELLGUN,routeNativeSpellgun} from './nativeSpellgun';
 import {routeNativeBomb,THROW_BOMB,QUICK_BOMBER,type BombChoice} from './nativeBomb';
 import {routePlayerSaveAbility,ENERGY_MUTAGEN_BURST} from './playerSaveAbilities';
 import {ITEM_ACTIVITY} from '../effects/compiledItemActivities';
-import {LENT_ACTIVITY} from './reviewedSaveAbilityDefinition';
+import {LENT_ACTIVITY,WORN_ACTIVITY} from './reviewedSaveAbilityDefinition';
 import {DRAGONBLOOD_BREATH_KEY} from './ancestryAuthority';
 import type {ActionRequest,ReactionDecision,RandomSource} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -133,6 +133,10 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const aimed=typeof choices?.aimX==='number'&&typeof choices.aimY==='number'?{aim:{x:choices.aimX,y:choices.aimY}}:undefined,lent=actionId!==ENERGY_MUTAGEN_BURST,spent=actionId.startsWith(ITEM_ACTIVITY);
    if(targetIds.length||Object.keys(choices??{}).length!==(aimed?2:0)||!aimed&&!lent)throw Error('Invalid pending area aim');
    route=routePlayerSaveAbility(snapshot,id,actorId,spent?{kind:'item-activity',sourceId:actionId.slice(ITEM_ACTIVITY.length),...aimed}:lent?{kind:'lent-activity',sourceId:actionId.slice(LENT_ACTIVITY.length),...aimed}:{kind:'energy-mutagen',...aimed!},g,random,decision);
+ }else if(actionId.startsWith(WORN_ACTIVITY)){
+   const aimed=typeof choices?.aimX==='number'&&typeof choices.aimY==='number'?{aim:{x:choices.aimX,y:choices.aimY}}:undefined;
+   if(targetIds.length>1||aimed&&targetIds.length||Object.keys(choices??{}).length!==(aimed?2:0))throw Error('Invalid pending item activity');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'worn-activity',useId:actionId.slice(WORN_ACTIVITY.length),...aimed,...(targetIds.length?{targetId}:{})},g,random,decision);
  }else if(actionId==='actions:dwA0wfUaRf4aT0eB'){
    const mode=choices?.damageMode;
    if(mode!=='piercing'&&mode!=='bludgeoning'&&mode!=='slashing')throw Error('Invalid dart mode');

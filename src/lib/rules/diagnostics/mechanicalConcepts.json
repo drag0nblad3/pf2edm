@@ -5294,5 +5294,29 @@
     "integrationEvidence": [
       "Unarmed attacks of worn, invested grafts are built with the wearer's own unarmed proficiency and handwraps."
     ]
+  },
+  {
+    "id": "equipment.item-save-power",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornUses.ts",
+      "symbol": "wornSaveUses"
+    },
+    "testCandidate": "tests/character-inventory-worn-resistance.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/playerSaveAbilities.ts: worn-activity runs the shared save ability and records the item's use"
+    ]
+  },
+  {
+    "id": "equipment.wielded-bonus",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/wieldedItems.ts",
+      "symbol": "wieldedItems"
+    },
+    "testCandidate": "tests/rules-staff-casting.cases.ts",
+    "integrationEvidence": [
+      "src/lib/packetDefenseProjection.ts and src/lib/rules/combat/statistics.ts: resistances, skills and saves of the item in hand"
+    ]
   }
 ]

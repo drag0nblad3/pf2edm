@@ -2,8 +2,8 @@
 // one name per fact, no hand-operated toggles, and only what the item's own
 // text states. Reviewed corrections live in ir-overrides.json.
 import type {RuleElement} from '../src/lib/rules/core/contracts';
-import {bombSplashOnFailure,canonicalWornOption,ignoresBombCover,isLoreSelector,resonantFact,madeForFact,ignoresSneakCover,wornSelectors} from '../src/lib/rules/imports/wornRules';
-import {statesBombCover,statesBombSplash,statesChosenResistance,statesResonance,statesDexterityCap,statesResistance,statesRule,statesSpeed,statesUnarmedAttack,withoutExceptions} from './entry-worn-grammar.mjs';
+import {bombSplashOnFailure,healSpellBonus,persistentRecovery,canonicalWornOption,ignoresBombCover,isLoreSelector,resonantFact,madeForFact,ignoresSneakCover,wornSelectors} from '../src/lib/rules/imports/wornRules';
+import {statesBombCover,statesBombSplash,statesChosenResistance,statesResonance,statesDexterityCap,statesHealSpellBonus,statesPersistentRecovery,statesResistance,statesRule,statesSpeed,statesUnarmedAttack,withoutExceptions} from './entry-worn-grammar.mjs';
 
 /** `text` is an exact sentence of the item. Without a `rule` it confirms the
  * published one; with a `rule` the sentence says something the archive's rule
@@ -56,7 +56,7 @@ export function wornSourceRules(published:readonly unknown[],text:string,correct
 /** A reviewed mark that is not a number, such as seeing through cover. */
 export const isWornMark=(raw:unknown):raw is {selector:string;option:string;predicate:unknown}=>(raw as Rule|undefined)?.key==='RollOption'&&(raw as Rule).option===ignoresSneakCover;
 type OwnRule={key:string;type:string;data:RuleElement['data']};
-const statesOwn=(text:string,{type,data}:OwnRule):boolean=>type==='Strike'?statesUnarmedAttack(text,data):type==='BaseSpeed'?statesSpeed(text,data):type===ignoresBombCover?statesBombCover(text):type===bombSplashOnFailure?statesBombSplash(text,data.value):statesDexterityCap(text,data.value);
+const statesOwn=(text:string,{type,data}:OwnRule):boolean=>type==='Strike'?statesUnarmedAttack(text,data):type==='BaseSpeed'?statesSpeed(text,data):type===ignoresBombCover?statesBombCover(text):type===healSpellBonus?statesHealSpellBonus(text,data.value):type===persistentRecovery?statesPersistentRecovery(text,data):type===bombSplashOnFailure?statesBombSplash(text,data.value):statesDexterityCap(text,data.value);
 /** An unarmed attack the item gives its wearer, exactly as an ordinary melee one is published. */
 function wornStrike({key,label,img:_img,...rest}:Rule):OwnRule|undefined{
  const {category,damage,group,slug,traits,...more}=rest,base=(damage as {base?:Record<string,unknown>}|undefined)?.base;
@@ -74,6 +74,10 @@ export function wornOwnRule(raw:unknown):OwnRule|undefined{
  if(key==='FlatModifier'&&selector==='alchemical-bomb-base-damage'&&rest.damageCategory==='splash'&&rest.type==='item'&&Number.isSafeInteger(value)&&/^\["[a-z-]+-failure"\]$/.test(JSON.stringify(rest.predicate))&&Object.keys(rest).length===3)
   return {key:'bomb-splash',type:bombSplashOnFailure,data:{type:'item',value:value as number}};
  if(key==='EphemeralEffect'&&rest.selectors==='alchemical-bomb-base-attack-roll'&&JSON.stringify(rest.predicate)==='["target:cover-level:lesser"]')return {key:'bomb-cover',type:ignoresBombCover,data:{}};
+ if(key==='FlatModifier'&&selector==='healing'&&rest.type==='item'&&Number.isSafeInteger(value)&&JSON.stringify(rest.predicate)==='["item:type:spell","item:slug:heal"]'&&Object.keys(rest).length===2)
+  return {key:'heal-spell',type:healSpellBonus,data:{type:'item',value:value as number}};
+ const lasting=key==='ItemAlteration'&&rest.property==='pd-recovery-dc'&&rest.mode==='downgrade'&&rest.itemType==='condition'?/^\["item:damage:type:([a-z]+)"\]$/.exec(JSON.stringify(rest.predicate)):null;
+ if(lasting&&Number.isSafeInteger(value)&&Object.keys(rest).length===4)return {key:'recovery',type:persistentRecovery,data:{damageType:lasting[1],dc:value as number}};
  if(Object.keys(rest).length)return;
  if(key==='DexterityModifierCap'&&selector===undefined&&Number.isSafeInteger(value)&&(value as number)>=0)return {key:'dexterity-cap',type:key,data:{value:value as number}};
  const share=/^@actor\.system\.movement\.speeds\.land\.value(?:\*(0\.\d+))?$/.exec(String(value));

@@ -9,7 +9,7 @@ import {combinationWeapons} from '../lib/rules/integration/pairedHandOwnership';
 import {pairedActivityRequest} from '../lib/rules/integration/basicCombatActions';
 import {TUNNEL_WALL,tunnelWallAvailable,TENACIOUS,tenaciousActive,tenaciousRequirements} from '../lib/rules/integration/fighterStances';
 import {tranceActions,tranceAvailable} from '../lib/rules/integration/spiritTrance';
-import {lentActivities,ambientDartModes} from '../lib/rules/integration/playerSaveAbilities';
+import {lentActivities,wornActivities,ambientDartModes} from '../lib/rules/integration/playerSaveAbilities';
 import {CombatBoardConsumables} from './CombatBoardConsumables';
 import {saveLines} from '../lib/rules/effects/describeCompiled';
 import {abilityResourceIssue} from '../lib/rules/integration/abilityResources';
@@ -56,8 +56,8 @@ import {createDiversionRequest,spokenDiversionEligible,distractingPerformanceReq
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 /** An area a dose or form lends its user; the map takes over once it is chosen. */
-function AreaAbilityRow({name,actions,lines,waiting,disabled,onUse}:{name:string;actions:number;lines:readonly string[];waiting?:boolean;disabled:boolean;onUse:()=>void}){
-  return <div className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">{name} ({actions}◆)</p>{lines.map(l=><p key={l}>{l}</p>)}{waiting&&<p>Not ready yet.</p>}<button type="button" disabled={disabled} className="w-full rounded border p-2 disabled:opacity-40" onClick={onUse}>Aim {name}</button></div>;
+function AreaAbilityRow({name,actions,lines,waiting,disabled,label='Aim '+name,onUse}:{name:string;label?:string;actions:number;lines:readonly string[];waiting?:boolean;disabled:boolean;onUse:()=>void}){
+  return <div className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">{name} ({actions}◆)</p>{lines.map(l=><p key={l}>{l}</p>)}{waiting&&<p>Not ready yet.</p>}<button type="button" disabled={disabled} className="w-full rounded border p-2 disabled:opacity-40" onClick={onUse}>{label}</button></div>;
 }
 export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
   const { encounter,round,turnOwner,inspect, longPressProps, startAreaAim, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment, dispatchBoardTransaction,pilotSequence,tryNativeAbility,inspectedTile } = context;
@@ -110,6 +110,11 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             {lent.map(({sourceId,name,activity})=>{
                               const waiting=!!abilityResourceIssue(activeCombatant.abilityResources,activeCombatant.id,LENT_ACTIVITY+sourceId,activity.frequency,{encounterId:encounter.id,round});
                               return <AreaAbilityRow key={sourceId} name={name} actions={activity.actions} lines={saveLines(activity)} waiting={waiting} disabled={waiting||!canPay(activeCombatant,activity.actions)} onUse={()=>startAreaAim({kind:'lent-activity',sourceId})}/>;
+                            })}
+                            {actionTab==='tactics'&&wornActivities(activeCombatant,boardStrikeGeometry().strike?.nowSeconds).map(({activity,ready})=>{
+                              const useId=activity.spendUse!.useId,direct=activity.target.kind!=='area',foe=selectedTarget&&selectedTarget.side!==activeCombatant.side?selectedTarget:undefined;
+                              return <AreaAbilityRow key={activity.id} name={activity.source.name} actions={activity.actions} lines={saveLines(activity)} waiting={!ready} disabled={!ready||!canPay(activeCombatant,activity.actions)||direct&&!foe} {...(direct?{label:foe?'Use on '+foe.name:'Select an enemy first'}:{})}
+                                onUse={()=>direct?tryNativeAbility({kind:'worn-activity',useId,targetId:foe!.id}):startAreaAim({kind:'worn-activity',useId})}/>;
                             })}
                             {energyBurst&&<AreaAbilityRow name="Energy Mutagen Burst" actions={2} lines={[energyBurst.dice+'d6 '+energyBurst.type+' · 30-foot cone · basic Reflex DC '+energyBurst.dc,'Ends the dose']} disabled={!canPay(activeCombatant,2)} onUse={()=>startAreaAim({kind:'energy-mutagen'})}/>}
                             <div className="grid grid-cols-2 gap-1.5">
