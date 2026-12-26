@@ -122,7 +122,7 @@ export function nameCandidates(text: string): string[] {
   const whole = text.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}+]+/u, '').replace(/[^\p{L}\p{N})!?]+$/u, '');
   const out = new Set<string>();
   const add = (name: string) => { if (name.length > 1 && name.length <= 80 && !name.includes(':')) out.add(name); };
-  for (const base of [whole, whole.includes(': ') ? whole.slice(whole.lastIndexOf(': ') + 2) : '']) {
+  for (const base of [whole, whole.split(': ').length === 2 ? whole.split(': ')[1] : '']) {
     add(base);
     const bare = base.replace(/\s*\([^)]*\)$/, '');
     add(bare);

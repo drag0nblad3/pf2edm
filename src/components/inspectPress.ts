@@ -49,16 +49,18 @@ function wordAt(target: Element, x: number, y: number): InspectDetail | undefine
   return undefined;
 }
 
-/** The one thing a row stands for: its own tag, the only tag inside it, or a name near its start. */
+/** The one thing a row stands for: its own tag, the only tag inside it, or the name it starts with. */
 function rowDetail(el: Element): InspectDetail | undefined {
   const own = el.getAttribute('data-inspect');
   if (own) return detailForRef(own);
   const tags = new Set([...el.querySelectorAll('[data-inspect]')].map((t) => t.getAttribute('data-inspect')!));
   if (tags.size === 1) return detailForRef([...tags][0]);
   if (tags.size > 1 || !el.matches(ROW)) return undefined;
-  const texts = [...textNodes(el, 4).flatMap((n) => [n.data, ...pieces(n.data).map((p) => p.text)]).slice(0, 4),
-    chosen(el), ...[...el.querySelectorAll('select')].slice(0, 1).map(chosen)];
-  for (const text of texts) { const hit = text && detailForText(text); if (hit) return hit; }
+  const first = textNodes(el, 1)[0]?.data ?? '', select = el.matches('label') ? el.querySelector('select') : null;
+  for (const text of [first, ...pieces(first).map((p) => p.text), chosen(select ?? el)]) {
+    const hit = text && detailForText(text);
+    if (hit) return hit;
+  }
   return undefined;
 }
 /** A tooltip that says more than the element shows. A phone has no other way to read it. */

@@ -75,5 +75,5 @@ for(const [shown,title,kind] of [
   assert.ok(found?.subtitle?.includes(kind),`${shown}: ${found?.subtitle}`);
   assert.ok(found.sections.some(s=>s.body.length>20),shown+' has rules text');
 }
-for(const plain of ['Hide','Medium','Horizon Hunters','Save draft','You find a fireball scorch on the wall.'])assert.equal(detailForText(plain),undefined,plain);
+for(const plain of ['Hide','Medium','Horizon Hunters','Save draft','Kyra: Scout · Ezren: Avoid Notice','You find a fireball scorch on the wall.'])assert.equal(detailForText(plain),undefined,plain);
 assert.equal(detailForRef(inspectRef('subclass','Thief'))?.title,'Thief');
