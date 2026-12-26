@@ -6,7 +6,7 @@ export const BUILDER_BACKGROUNDS: BackgroundOption[] = [
   { name: 'Farmhand', boostOptions: ['con','wis'], trainedSkill: 'athletics', loreName: 'Farming Lore', bonusFeat: 'Assurance (Athletics)', summary: 'Trained in farm work and seasonal cycles.' },
   { name: 'Merchant', boostOptions: ['cha','int'], trainedSkill: 'diplomacy', loreName: 'Mercantile Lore', bonusFeat: 'Bargain Hunter', summary: 'Experienced trader and negotiator.' },
   { name: 'Hunter', boostOptions: ['dex','wis'], trainedSkill: 'survival', loreName: 'Tanning Lore', bonusFeat: 'Survey Wildlife', summary: 'Experienced in stalking and preparing game.' },
-  { name:'Street Urchin',boostOptions:['con','dex'],trainedSkill:'thievery',loreName:'Absalom Lore',loreChoice:true,bonusFeat:'Pickpocket',summary:'Survived on the streets of a major city.' },
+  { name:'Street Urchin',boostOptions:['con','dex'],trainedSkill:'thievery',loreName:'Absalom Lore',loreChoice:true,bonusFeat:'',omittedFeat:'Pickpocket',summary:'Survived on the streets of a major city.' },
   { name:'Nomad',boostOptions:['con','wis'],trainedSkill:'survival',loreName:'Hills Lore',loreChoice:true,bonusFeat:'Assurance (Survival)',summary:'Traveled far and learned to survive in the wild.' },
   { name:'Cultist',boostOptions:['cha','int'],trainedSkill:'occultism',loreName:'Cult Lore',loreChoice:true,bonusFeat:'Schooled in Secrets',summary:'Learned the rites and secrets of a cult.' },
   { name:'Martial Disciple',boostOptions:['str','dex'],trainedSkill:'acrobatics',loreName:'Warfare Lore',martialTrainingChoice:true,bonusFeat:'Cat Fall',summary:'Studied martial arts and military disciplines.' },
@@ -19,7 +19,7 @@ export const BUILDER_BACKGROUNDS: BackgroundOption[] = [
   { name: 'Criminal', boostOptions: ['dex', 'int'], trainedSkill: 'stealth', loreName: 'Underworld Lore', bonusFeat: 'Experienced Smuggler', summary: 'Sharp-eyed infiltrator familiar with back-alley plots.' },
   { name: 'Acrobat', boostOptions: ['str', 'dex'], trainedSkill: 'acrobatics', loreName: 'Circus Lore', bonusFeat: 'Cat Fall', summary: 'Agile performer comfortable on ledges and rooftops.' },
   { name: 'Noble', boostOptions: ['int', 'cha'], trainedSkill: 'society', loreName: 'Heraldry Lore', bonusFeat: 'Courtly Graces', summary: 'Well-connected diplomat versed in Absalom politics.' },
-  { name: 'Animal Whisperer', boostOptions: ['wis', 'cha'], trainedSkill: 'nature', loreName: 'Plains Lore', bonusFeat: 'Train Animal', summary: 'Natural bond with beasts and loyal companions.' },
+  { name: 'Animal Whisperer', boostOptions: ['wis', 'cha'], trainedSkill: 'nature', loreName: 'Plains Lore', bonusFeat: '', omittedFeat: 'Train Animal', summary: 'Natural bond with beasts and loyal companions.' },
   { name: 'Entertainer', boostOptions: ['dex', 'cha'], trainedSkill: 'performance', loreName: 'Theater Lore', bonusFeat: 'Fascinating Performance', summary: 'Charismatic storyteller who sways crowds.' },
   { name: 'Herbalist', boostOptions: ['con', 'wis'], trainedSkill: 'nature', loreName: 'Herbalism Lore', bonusFeat: 'Natural Medicine', summary: 'Forager of poultices, remedies, and botanical cures.' },
 ];

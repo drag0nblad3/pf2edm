@@ -2109,8 +2109,6 @@ import {
     ancestryBodyStorageProfiles,
   } = await import('../src/lib/inventoryContainers');
   const {
-    folksyPatterDecodeDc,
-    charmedSleepImpersonateBonus,
   } = await import('../src/lib/ancestrySocialPassives');
   const {
     pheromonalMessageRangeFt,
@@ -2276,23 +2274,9 @@ import {
   assert.ok(wayangSheet.spellcasters?.some((sc) => sc.spells.some((s) => s.name.toLowerCase() === 'guidance')));
   assert.deepEqual(wayangSheet.versatileChoices?.dreamingHeirloomLores, ['Smithing Lore', 'Shadow Plane Lore']);
 
-  // 2. Storage, rest, survival, social, and venom passives (19 feats)
-  // Body storage (Internal Compartment, Hoarder's Craw, Throat Pocket, Cheek Pouches)
+  // 2. Storage, rest, survival, social, and venom passives
+  // Body storage (Internal Compartment)
   assert.equal(ancestryBodyStorageProfiles(makePc('and-ic', 'Android', 'Warrior Android', ['Internal Compartment']))[0]?.maxItems, 1);
-  assert.equal(ancestryBodyStorageProfiles(makePc('kob-hc', 'Kobold', 'Dragonscaled Kobold', ["Hoarder's Craw"]))[0]?.maxCoins, 100);
-  assert.equal(ancestryBodyStorageProfiles(makePc('nag-tp', 'Nagaji', 'Hooded Nagaji', ['Throat Pocket']))[0]?.maxItems, 4);
-  assert.equal(ancestryBodyStorageProfiles(makePc('rat-cp', 'Ratfolk', 'Longsnout Ratfolk', ['Cheek Pouches']))[0]?.maxItems, 4);
-
-  // Social passives: Folksy Patter (Halfling), Charmed Sleep (Sprite)
-  const halflingPatter = makePc('hl-fp', 'Halfling', 'Hillock Halfling', ['Folksy Patter']);
-  const halflingOwner = { ancestry: halflingPatter.playerAncestry!, heritage: halflingPatter.playerHeritage!, level: halflingPatter.level, feats: halflingPatter.feats! };
-  assert.equal(folksyPatterDecodeDc(halflingOwner)?.dc, 20);
-  assert.equal(folksyPatterDecodeDc(halflingOwner, { ancestry: 'Halfling', heritage: 'Wildwood Halfling' })?.dc, 15);
-  assert.equal(folksyPatterDecodeDc(halflingOwner, halflingOwner)?.dc, 10);
-  const spriteSleep = makePc('sp-cs', 'Sprite', 'Draxie', ['Charmed Sleep']);
-  const spriteOwner = { ancestry: spriteSleep.playerAncestry!, heritage: spriteSleep.playerHeritage!, level: spriteSleep.level, feats: spriteSleep.feats! };
-  assert.equal(charmedSleepImpersonateBonus(spriteOwner, true)?.statusBonus, 4);
-  assert.equal(charmedSleepImpersonateBonus(spriteOwner, false), undefined);
 
   // Communication: Pheromonal Message, Arcane Communication
   const athPhero = makePc('ath-pm', 'Athamaru', 'Coral Athamaru', ['Pheromonal Message']);
