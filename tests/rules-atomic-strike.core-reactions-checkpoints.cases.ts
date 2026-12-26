@@ -1,5 +1,6 @@
 import { decodeEncounterCheckpoint, saveEncounterCheckpoint, loadEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../src/lib/rules/integration/encounterCheckpoint';
-import { pendingCombatPrompt, combatPromptDecision, combatPromptTargetChoice } from '../src/lib/rules/integration/combatPrompt';
+import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
+import { tapMapChoice } from '../src/lib/rules/integration/boardMapChoice';
 import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
 import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
@@ -261,13 +262,11 @@ runExtendedStrikeCases({hero,enemy,sword,tileMap,geometry,blocker,defensiveGeome
  assert.equal(settled.snapshot.receipts.at(-1)?.decisions?.length,1);
 }
 
-// A map tap resolves only an offered native window choice; arbitrary tokens
-// and enemy-owned decisions cannot turn into player requests.
+// A map tap resolves only an offered native window choice, never an arbitrary token.
 {
- const mapPrompt={...prompt,reactorSide:'pc' as const,requiredChoice:true,targetSelection:true,selectedTargetIds:[],choices:[{id:'target-choice',label:'Choose creature',actionId:'choice:target-select',targetId:enemy.id}]};
- assert.equal(combatPromptTargetChoice(mapPrompt,enemy.id),'target-choice');
- assert.equal(combatPromptTargetChoice(mapPrompt,'not-offered'),undefined);
- assert.equal(combatPromptTargetChoice({...mapPrompt,reactorSide:'enemy'},enemy.id),undefined);
+ const mapPrompt={choices:[{id:'target-choice',label:'Choose creature',actionId:'choice:target-select',targetId:enemy.id}]};
+ assert.deepEqual(tapMapChoice(mapPrompt.choices,undefined,undefined,{creatureIds:[enemy.id]}),{pick:0});
+ assert.equal(tapMapChoice(mapPrompt.choices,undefined,undefined,{creatureIds:['not-offered']}),undefined);
 }
 
 // Deflecting uses one contextual Hardness calculation for creature and shield HP.

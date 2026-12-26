@@ -58,7 +58,7 @@ interface CombatantStandeeTokenProps {
   impactCue?: (TokenImpactCue & { id: string }) | null;
   isCasting?: boolean;
   richVfx?: boolean;
-  onSelect: () => void;
+  onSelect: (at: { clientX: number; clientY: number }) => void;
 }
 
 export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
@@ -168,7 +168,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
       {...tokenLongPress}
       onClick={(e) => {
         e.stopPropagation();
-        onSelect();
+        onSelect(e);
       }}
       style={{
         left: leftPx,

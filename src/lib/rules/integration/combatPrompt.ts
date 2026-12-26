@@ -1,4 +1,5 @@
 import {championChoiceVariant} from './championStrikeReaction';
+import {squareGroup,type MapChoiceSquare} from './boardMapChoice';
 import type { Combatant } from '../../../types/pf2e';
 import {talismanActivationLabel} from './talismanStock';
 import type { RuleSnapshot } from '../core/transactions';
@@ -124,7 +125,7 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
   const c=state.find(a=>a.id===choice.reactorId),cause=c?.championCause;
   const names:Record<string,string>={justice:'Retributive Strike',redemption:'Glimpse of Redemption',liberation:'Liberating Step',grandeur:'Flash of Grandeur',obedience:'Iron Command',desecration:'Selfish Shield',iniquity:'Destructive Vengeance'};
   const v=championChoiceVariant(choice);
-  const extra=v.kind==='stupefied'?' (Weight of Guilt: Stupefied 2)':v.kind==='persistent'?' (Iron Repercussions: persistent mental)':v.kind==='retreat'?' (ally Escapes and Steps away)':v.kind==='step'?` (Nimble Reprisal: Step to ${v.x},${v.y})`:'';
+  const extra=v.kind==='stupefied'?' (Weight of Guilt: Stupefied 2)':v.kind==='persistent'?' (Iron Repercussions: persistent mental)':v.kind==='retreat'?' (ally Escapes and Steps away)':v.kind==='step'?` (Nimble Reprisal: Step to ${v.x+1}, ${v.y+1})`:'';
   return (c?.name??'Champion')+' — '+(cause&&names[cause]?names[cause]:base)+extra;
  }
  if(choice.actionId!=='actions:vhO1f7oTD2s3Ncg9')return base;
@@ -146,6 +147,12 @@ function actionName(actionId:string,actor:Combatant|undefined,changes:readonly S
  const slug=/[/:]([a-z][a-z-]*)$/.exec(actionId)?.[1];
  return slug?title(slug):/[:[\]{}]/.test(actionId)?'action':actionId;
 }
+/** Where a choice would put someone. Its name carries the square, counted from 1 as players read it. */
+function choiceSquare(label:string,known:MapChoiceSquare|undefined):{square?:MapChoiceSquare}{
+ if(known)return {square:known};
+ const at=/ to (?:square )?\(?(\d+), ?(\d+)\)?/.exec(label);
+ return at?{square:{x:Number(at[1])-1,y:Number(at[2])-1,group:squareGroup(label)}}:{};
+}
 export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  const pending=snapshot.pending;
  if(!pending)return null;
@@ -157,7 +164,6 @@ export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  const actionId=pending.request.actionId;
  const rootActor=pending.workingState.find(c=>c.id===pending.request.actorId);
  const actionLabel=actionName(actionId,rootActor,pending.changes);
- const squareOf=(c:typeof first)=>{const square=c.decisionLabel?undefined:reactionSpellSquare(pending.workingState,c,trigger);return square?{square}:{};};
  return {transactionId:pending.request.id,windowId:pending.windowId,revision:snapshot.revision,
    reactorId:first.reactorId,reactorName:reactor?.name??'Creature',reactorSide:reactor?.side,
    rootActorName:rootActor?.name??'Creature',actionId:pending.request.actionId,
@@ -165,19 +171,11 @@ export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
    selectedTargetIds:trigger?.type==='action.choice'&&first.actionId==='choice:target-select'?trigger.targetIds:[],
    targetSelection:first.decisionLabel!==undefined&&pending.choices.some(c=>c.decisionTargetId!==undefined),
    position:rootActor?{x:rootActor.x,y:rootActor.y}:undefined,
-   choices:pending.choices.map(c=>({id:c.id,label:c.decisionLabel??reactionSpellLabel(pending.workingState,c,trigger)??reactionLabel(c,pending.workingState),actionId:c.actionId,targetId:c.decisionTargetId,...squareOf(c)}))};
+   choices:pending.choices.map(c=>({id:c.id,label:c.decisionLabel??reactionSpellLabel(pending.workingState,c,trigger)??reactionLabel(c,pending.workingState),actionId:c.actionId,targetId:c.decisionTargetId,...choiceSquare(c.decisionLabel??reactionLabel(c,pending.workingState),c.decisionLabel?undefined:reactionSpellSquare(pending.workingState,c,trigger))}))};
 }
 /** IDs are bound to the observed window, not to any mutable selected unit. */
 export function combatPromptDecision(prompt:NonNullable<ReturnType<typeof pendingCombatPrompt>>,choiceId:string|null):ReactionDecision{
  if(choiceId===null&&prompt.requiredChoice)throw Error('Choose an offered action option');
  if(choiceId!==null&&!prompt.choices.some(c=>c.id===choiceId))throw Error('Choice not offered');
  return {id:JSON.stringify([prompt.transactionId,prompt.windowId,choiceId]),transactionId:prompt.transactionId,windowId:prompt.windowId,choiceId};
-}
-
-/** Map clicks are only another presentation of the current offered choice.
- * Never turn an arbitrary map creature into a new action or target. */
-export function combatPromptTargetChoice(prompt:ReturnType<typeof pendingCombatPrompt>,targetId:string):string|undefined{
- if(!prompt?.targetSelection||prompt.reactorSide==='enemy')return;
- const matches=prompt.choices.filter(c=>c.targetId===targetId);
- return matches.length===1?matches[0].id:undefined;
 }

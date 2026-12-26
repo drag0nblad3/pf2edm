@@ -95,7 +95,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     let areaCovered:{cells:Iterable<string>;origin:{x:number;y:number}}|undefined;
     // Ask the player for one missing pick, then cast again with it.
     const picks=selection?.picks??{},shapeKind=spellshapeKind(spellshapeActive);
-    const ask=<T,>(title:string,options:readonly {label:string;value:T;square?:BoardChoiceSquare}[],apply:(v:T)=>CastPicks)=>ports.setBoardChoice({title,options,onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,picks:{...picks,...apply(options[i].value)}})});
+    const ask=<T,>(title:string,options:readonly {label:string;value:T;square?:BoardChoiceSquare;targetId?:string}[],apply:(v:T)=>CastPicks)=>ports.setBoardChoice({title,options,onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,picks:{...picks,...apply(options[i].value)}})});
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;
     // A chosen spellshape is paid with the cast it shapes (one more action).
@@ -249,7 +249,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(shapeKind==='in-tune'&&picks.shapeCreature===undefined){
       const allies=shapeSpell(spell,'in-tune',cost)?inTuneAllies(combatantSnapshot.state,activeCombatant):[];
       if(!allies.length){pushLog({actorName:activeCombatant.name,side:'pc',action:'In Tune',detail:shapeSpell(spell,'in-tune',cost)?'No willing ally is within 60 feet.':'In Tune shapes a composition with an emanation.'});return;}
-      ask('In Tune: spread from',allies.map(a=>({label:a.name,value:a.id})),shapeCreature=>({shapeCreature}));return;
+      ask('In Tune: spread from',allies.map(a=>({label:a.name,value:a.id,targetId:a.id})),shapeCreature=>({shapeCreature}));return;
     }
     // Snowdrift Spell: the player picks which affected creature on the ground the snow piles around.
     const snowOn=(request:ActionRequest):ActionRequest|undefined=>{
@@ -262,7 +262,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(shapeKind!=='snowdrift')return request;
       const targets=snowdriftTargets(combatantSnapshot.state,request.targetIds),id=picks.shapeCreature??(targets.length===1?targets[0].id:undefined);
       if(id!==undefined)return withSpellshape(request,`snowdrift:${id}`);
-      if(targets.length)ask('Snowdrift Spell: pile snow around',targets.map(a=>({label:a.name,value:a.id})),shapeCreature=>({shapeCreature}));
+      if(targets.length)ask('Snowdrift Spell: pile snow around',targets.map(a=>({label:a.name,value:a.id,targetId:a.id})),shapeCreature=>({shapeCreature}));
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Snowdrift Spell',detail:'The spell affects no creature on the ground.'});
       return undefined;
     };
@@ -377,7 +377,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       // Security: the champion may spend 2 actions to give one ally in the aura a companion shield.
       if(cost===1&&picks.devotionFeat===undefined&&devotionFeatsFor(activeCombatant,spell.publishedSpellSourceId).includes('security')){
        const allies=securityAllies(combatantSnapshot.state,activeCombatant);
-       if(allies.length){ask(spell.name,[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...allies.map(a=>({label:'Security (2 actions): companion shield for '+a.name,value:{kind:'security' as const,allyId:a.id}}))],devotionFeat=>({devotionFeat}));return;}
+       if(allies.length){ask(spell.name,[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...allies.map(a=>({label:'Security (2 actions): companion shield for '+a.name,value:{kind:'security' as const,allyId:a.id},targetId:a.id}))],devotionFeat=>({devotionFeat}));return;}
       }
       const effectId='board:spell-effect:'+(++pilotSequence.current),effectCast={...castChoice,actionCost:cost};
       const plain=compiledAllyArea(spell)?compiledAllySpellRequest(effectId,effectCast,combatantSnapshot.state,spell,geometry,directedCone?.aim,shapeKind==='in-tune'?`in-tune:${picks.shapeCreature!}`:lingerNative?'lingering':undefined):compiledEffectSpellRequest(effectId,effectCast,selectedTargets?.map(t=>t.id)??recipient.id);
@@ -417,7 +417,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(moves.length){ask('Propelling Sorcery',moves,bloodMove=>({bloodMove}));return;}
       const blooded=shapedRequest&&bloodPick?withBloodMagic(shapedRequest,bloodPick,picks.bloodMove??undefined):shapedRequest;
       const communalCandidates=blooded&&!primitiveProfile.area&&!primitiveProfile.emanation&&picks.communalHealingId===undefined?communalHealingOptions(combatantSnapshot.state,activeCombatant.id,spell.publishedSpellSourceId,blooded.targetIds,primitiveProfile.rangeFt):[];
-      if(communalCandidates.length){ask('Communal Healing',[...communalCandidates.map(c=>({label:'Also heal '+c.name+' ('+c.currentHp+'/'+c.maxHp+' HP)',value:c.id as string|null})),{label:'No second creature',value:null}],communalHealingId=>({communalHealingId}));return;}
+      if(communalCandidates.length){ask('Communal Healing',[...communalCandidates.map(c=>({label:'Also heal '+c.name+' ('+c.currentHp+'/'+c.maxHp+' HP)',value:c.id as string|null,targetId:c.id})),{label:'No second creature',value:null}],communalHealingId=>({communalHealingId}));return;}
       const communed=blooded&&picks.communalHealingId?{...blooded,choices:{...blooded.choices,communalHealingId:picks.communalHealingId}}:blooded;
       // Divine Castigation is the player's choice when a recipient carries the opposing sanctification trait.
       const castigation=communed&&primitiveProfile.vitality?castigationKind(activeCombatant):undefined;

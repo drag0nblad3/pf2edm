@@ -174,6 +174,7 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
         const isSpellPreview = context.mapFocus==='spell'&&(spellTargetingInfo.previewCells.has(k)||(boardAim?.x===x&&boardAim?.y===y))||context.mapFocus==='ability'&&(!!abilityAimPreview?.area.cells.has(k)||!!abilityAimReady&&abilityAimDraft?.aim?.x===x&&abilityAimDraft.aim.y===y);
         const isPath=context.mapPresentation.showMovement&&(drawnPath??movementPreview?.path)?.includes(k);
         const invalidRoute=!!drawnPath&&!movementPreview;
+        const isChoice=context.mapChoice?.squares.has(k),isChosen=context.mapChoice?.aim?.x===x&&context.mapChoice.aim.y===y;
         const isDestination=context.mapPresentation.showMovement&&movementAim?.x===x&&movementAim?.y===y;
         return (
           <GridTile
@@ -186,8 +187,8 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                             : highRules
                             ? 'border-slate-950/[0.28] shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.12)]'
                             : 'border-slate-950/[0.18] shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.07)]'
-                        } ${bgClass} ${
-                          isSpellPreview
+                        } ${isChoice ? '' : bgClass} ${
+                          isChosen ? 'ring-2 ring-inset ring-[#F5C563] bg-[#F5C563]/60 z-[6] cursor-pointer' : isChoice ? 'ring-2 ring-inset ring-[#62C38E] bg-[#62C38E]/35 z-[6] cursor-pointer' : isSpellPreview
                             ? 'bg-[#F5C563]/18 cursor-crosshair z-[6]'
                             : isPath&&invalidRoute ? 'ring-2 ring-inset ring-red-400 bg-red-500/30 z-[6]' : isDestination ? 'ring-2 ring-inset ring-cyan-200 bg-cyan-500/60 z-[6]' : isPath ? 'bg-cyan-500/12 z-[6]' : reach
                             ? 'ring-1 ring-inset ring-[#62C38E]/25 bg-[#62C38E]/12 cursor-pointer'
