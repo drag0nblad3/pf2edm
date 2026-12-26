@@ -1,4 +1,4 @@
-import type {Combatant,CombatEncounterData,CombatObjective,EnemyStatblock,GridTile,MonsterSaveRoot} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,EnemyStatblock,GridTile,MonsterSaveRoot} from '../../../types/pf2e';
 import type {RuleSnapshot} from '../core/transactions';
 import {enemyCreatureSize,instantiateCreature} from '../../bestiary';
 import {expectedMonsterSaveRoots} from '../imports/monsterSaveModifiers';
@@ -16,17 +16,20 @@ export interface LinkedCombatant {
  spawnX:number;spawnY:number;status:'linked'|'released'|'extinguished';
  /** Half of a split creature: the placement both halves come from. */
  splitFrom?:string;
- /** Called by an objective nobody sustained in this round of the fight. */
+ /** Called in this round of the fight, by an objective nobody sustained or by one of the enemies. */
  reinforces?:{objectiveId:string;round:number;stage:number};
 }
 const policyFor=(link:LinkedCombatant)=>link.sourceId===shadow.sourceId?shadow:undefined;
 const placementId=(link:LinkedCombatant)=>'linked:'+link.occurrenceId;
 const actorId=(link:LinkedCombatant)=>'comb-en-'+placementId(link)+'-'+link.placementIndex;
 const reinforcements=(state:readonly Combatant[],objectiveId:string)=>state.filter(a=>a.linkedCombatant?.reinforces?.objectiveId===objectiveId);
+type Waves=Pick<CombatEncounterData,'enemies'|'objectives'|'calls'>;
+/** Who an unsustained objective or a caller brings in, in order. */
+const waveOf=(encounter:Waves|undefined,id:string):readonly EnemyStatblock[]=>encounter?.objectives?.find(o=>o.id===id)?.reinforcements??encounter?.calls?.find(c=>c.id===id)?.creatures??[];
 const rootFor=(link:LinkedCombatant)=>{const policy=policyFor(link);if(!policy)throw Error('Unknown linked creature source');return link.status==='released'?policy.releasedRoot:policy.linkedRoot;};
-function placement(link:LinkedCombatant,encounter?:Pick<CombatEncounterData,'enemies'|'objectives'>):EnemyStatblock{
+function placement(link:LinkedCombatant,encounter?:Waves):EnemyStatblock{
  if(link.reinforces){
-  const {objectiveId,stage}=link.reinforces,wave=encounter?.objectives?.find(o=>o.id===objectiveId)?.reinforcements??[],template=wave[Math.min(stage,wave.length-1)];
+  const {objectiveId,stage}=link.reinforces,wave=waveOf(encounter,objectiveId),template=wave[Math.min(stage,wave.length-1)];
   if(!template)throw Error('Unknown reinforcement source');
   return {...template,id:placementId(link),spawnX:link.spawnX,spawnY:link.spawnY,conditionalFlag:undefined,spawnOnlyIfFlag:undefined};
  }
@@ -44,7 +47,7 @@ export function projectLinkedCombatantEncounter(encounter:CombatEncounterData,st
  if(!links.length)return encounter;
  const base=encounter.enemies.filter(e=>!links.some(l=>e.id===placementId(l)));
  if(links.some((l,i)=>l.placementIndex!==base.length+i))throw Error('Invalid linked creature placement order');
- return {...encounter,enemies:[...base,...links.map(l=>placement(l,{enemies:base,objectives:encounter.objectives}))]};
+ return {...encounter,enemies:[...base,...links.map(l=>placement(l,{...encounter,enemies:base}))]};
 }
 export function planLinkedCombatant(state:readonly Combatant[],creator:Combatant,subject:Combatant,encounter:CombatEncounterData,tiles:Map<string,GridTile>,occurrenceId:string):LinkedCombatant|undefined{
  if(creator.monsterSaveRoot?.parentId!==shadow.creatorRoot||!occurrenceId||state.some(a=>a.linkedCombatant?.occurrenceId===occurrenceId||a.linkedCombatant?.subjectId===subject.id&&a.linkedCombatant.status==='linked'))return;
@@ -63,10 +66,10 @@ export function planSplitCombatant(state:readonly Combatant[],whole:Combatant,en
 export function createSplitCombatant(state:readonly Combatant[],link:LinkedCombatant,hp:number,encounter:CombatEncounterData,tiles:Map<string,GridTile>):Combatant[]{
  return createLinkedCombatant(state,link,projectLinkedCombatantEncounter(encounter,state),tiles).map(a=>a.id===actorId(link)?{...a,currentHp:Math.min(a.maxHp,hp)}:a);
 }
-/** The next creature an unsustained objective calls, at its authored place or the nearest free one. */
-export function planReinforcement(state:readonly Combatant[],encounter:CombatEncounterData,objective:CombatObjective,round:number,tiles:Map<string,GridTile>):LinkedCombatant|undefined{
- const wave=objective.reinforcements;
- if(!wave?.length)return;
+/** The next creature an unsustained objective or a caller brings in, at its authored place or the nearest free one. */
+export function planReinforcement(state:readonly Combatant[],encounter:CombatEncounterData,objective:{id:string},round:number,tiles:Map<string,GridTile>):LinkedCombatant|undefined{
+ const wave=waveOf(encounter,objective.id);
+ if(!wave.length)return;
  const stage=reinforcements(state,objective.id).length,template=wave[Math.min(stage,wave.length-1)],placementIndex=projectLinkedCombatantEncounter(encounter,state).enemies.length;
  const body={x:template.spawnX,y:template.spawnY,size:enemyCreatureSize(template),spaceSquares:template.spaceSquares};
  const pos=nearestLegalAnchor(body,encounter,tiles,state);
@@ -122,7 +125,8 @@ function reinforcementRoots(arrivals:readonly Combatant[],encounter:CombatEncoun
  const expected=new Map(roots),last=new Map<string,number>();
  for(const a of [...arrivals].sort((x,y)=>x.linkedCombatant!.placementIndex-y.linkedCombatant!.placementIndex)){
   const l=a.linkedCombatant!,{objectiveId,round,stage}=l.reinforces!,p=placement(l,encounter),earlier=arrivals.filter(b=>b.linkedCombatant!.reinforces!.objectiveId===objectiveId&&b.linkedCombatant!.placementIndex<l.placementIndex).length;
-  if(encounter.objectives?.find(o=>o.id===objectiveId)?.kind!=='sustain_rounds'||stage!==earlier||!Number.isSafeInteger(round)||round<=(last.get(objectiveId)??0)||l.occurrenceId!=='reinforcement:'+objectiveId+':'+round||l.status!=='released'||
+  const call=encounter.calls?.find(c=>c.id===objectiveId);
+  if((call?stage>=call.creatures.length:encounter.objectives?.find(o=>o.id===objectiveId)?.kind!=='sustain_rounds')||stage!==earlier||!Number.isSafeInteger(round)||round<=(last.get(objectiveId)??0)||l.occurrenceId!=='reinforcement:'+objectiveId+':'+round||l.status!=='released'||
    a.side!=='enemy'||a.id!==actorId(l)||a.sourceEnemyId!==placementId(l)||![l.placementIndex,l.spawnX,l.spawnY].every(Number.isSafeInteger))throw Error('Invalid reinforcement');
   if(a.recallCreatureId!==p.compendiumId||a.level!==p.level||a.maxHp!==p.maxHp||a.ac!==p.ac||JSON.stringify(a.saves)!==JSON.stringify(p.saves)||JSON.stringify(a.abilities)!==JSON.stringify(p.abilities))throw Error('Reinforcement profile differs from source');
   last.set(objectiveId,round);

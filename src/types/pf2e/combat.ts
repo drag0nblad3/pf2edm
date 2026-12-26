@@ -642,6 +642,8 @@ export interface EnemyStatblock {
   turnEndVolley?: TurnEndVolley;
   /** An old enemy who steps between this creature and the party. */
   oldNemesis?: OldNemesis;
+  /** Placement of the object this creature was drawn from: breaking that slows it, destroying that ends it. */
+  boundTo?: string;
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;
   immunities?: string[];
@@ -761,6 +763,16 @@ export interface MonsterSaveRoot {
   placementId: string;
   actorId: string;
 }
+/** The first creature is called at once; each later one when the last has fallen or the caller is badly hurt. */
+export interface CreatureCall {
+  id: string;
+  callerId: string;
+  /** The caller stops waiting for the last one to fall below this many Hit Points. */
+  callerHpBelow: number;
+  /** What the log says it does. */
+  label: string;
+  creatures: EnemyStatblock[];
+}
 export interface CombatObjective {
   id: string;
   title: string;
@@ -846,6 +858,10 @@ export interface CombatEncounterData {
   enemies: EnemyStatblock[];
   /** Friends who fight beside the party this once. The game runs them; nothing they spend or suffer outlasts the fight. */
   guests?: import('../pf2e').CharacterSheet[];
+  /** Creatures one of the enemies brings in by spending three actions. */
+  calls?: CreatureCall[];
+  /** The fight is won once this enemy falls, whoever else still stands. */
+  decidedByEnemyId?: string;
   /** Levels of foes an ally drove off before the fight. They still earn their XP. */
   drivenOffLevels?: number[];
   lootDrops?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;

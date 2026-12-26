@@ -46,6 +46,7 @@ import type { DedicationResult } from '../lib/archetypeDedications';
 import { elementalEvolutionOptions } from '../lib/playerRules';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
+import { openGateThresholds } from '../lib/campaigns/kineticistThresholdAdvancement';
 import { draftGateImpulses } from '../lib/kineticGate';
 import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
 import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, generalTrainingOptions, versatileFeatLanguages } from '../lib/ancestryFeatEffects';
@@ -502,6 +503,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     need(draft.className === 'Barbarian' && draft.selectedFeats.some((f) => canonicalFeatName(f) === 'elemental evolution') && !elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage ?? ''), 'feats', 'Select the additional damage type for Elemental Evolution.', 'class');
     need(draft.className === 'Wizard' && slotAudit.unmatched.length, 'feats', 'No eligible wizard class feat slot for: ' + slotAudit.unmatched.join(', '), 'class');
     need(draftGateImpulses(draft).some((g) => !g.impulse), 'class', 'Choose both impulses your kinetic gate gives you.');
+    const openGates = draft.className === 'Kineticist' ? openGateThresholds(livePreview) : [];
+    need(openGates.length, 'class', `Choose your Gate's Threshold for level ${openGates.join(', ')}.`);
     need(draft.className === 'Kineticist' && slotAudit.unmatched.length, 'feats', 'No kineticist feat slot, or no gate to the right element, for: ' + slotAudit.unmatched.join(', '), 'class');
     need(rangerFavoredTerrainGranted(draft) && !validRangerTerrain(draft.rangerFavoredTerrain), 'feats', 'Choose a favored terrain.', 'class');
     need(selectedRangerWardenSpells(draft).length !== rangerWardenChoiceCount(draft), 'feats', 'Choose one distinct initial warden spell for each Initiate Warden feat.', 'class');

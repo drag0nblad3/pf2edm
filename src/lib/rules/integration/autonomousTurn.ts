@@ -7,6 +7,8 @@ import {moveRequest,strikeRequest,standRequest,type CombatantSnapshot} from './b
 import {planGroundMovement,type GroundGeometry} from './groundMovement';
 import {strikePilotIssues} from './atomicStrike';
 
+/** Something that can still hurt the party, unlike a bare object. */
+export const threatens=(t:Combatant)=>t.side==='enemy'&&!t.defeated&&t.currentHp>0&&(t.weapons.length>0||!!t.abilities?.length);
 const live=(a:Combatant)=>!a.defeated&&a.currentHp>0;
 const distance=(a:Pick<Combatant,'x'|'y'>,b:Pick<Combatant,'x'|'y'>)=>getPf2eDistanceFt(a.x,a.y,b.x,b.y);
 /** What someone nobody is steering does next besides casting: a deliberately
@@ -22,7 +24,7 @@ export function autonomousRequest(s:CombatantSnapshot,a:Combatant,g:GroundGeomet
   const dest=[...computeReachableCells(a,g.encounter,g.tileMap,s.state,'crawl').keys()].map(k=>k.split(',').map(Number)).find(([x,y])=>canStandInFootprint({...a,x,y},s.state));
   return dest&&planGroundMovement(s.state,a.id,'crawl',dest[0],dest[1],g).route==='resolver'?moveRequest(id,a.id,'crawl',dest[0],dest[1]):undefined;
  }
- const enemies=s.state.filter(t=>t.side==='enemy'&&live(t)).sort((x,y)=>distance(a,x)-distance(a,y));
+ const enemies=s.state.filter(threatens).sort((x,y)=>distance(a,x)-distance(a,y));
  for(const target of enemies){
   const weapons=[...a.weapons].sort((x,y)=>y.attackBonus-x.attackBonus);
   const weapon=weapons.find(w=>strikePilotIssues(s.state,a.id,target.id,w.id,g.strike!,'ordinary',1).length===0);

@@ -9,11 +9,17 @@ import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encoun
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {chooseOffensiveSpell} from '../src/lib/rules/integration/autonomousSpells';
 import {autonomousRequest} from '../src/lib/rules/integration/autonomousTurn';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {callCreature,dueCall} from '../src/lib/rules/integration/calledCreatures';
+import {linkedCombatantCheckpoint} from '../src/lib/rules/integration/linkedCombatants';
+import {restrictedSpellSessionAuthority} from '../src/lib/rules/integration/restrictedSpellSession';
+import {settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
+import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {nemesisBlocks,nemesisRoundPasses} from '../src/lib/rules/integration/oldNemesis';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import type {ConvLogEntry} from '../src/lib/campaigns/sessionProgress';
-import type {CombatScene,ConversationScene,DegreeOfSuccess,SessionGift} from '../src/types/pf2e';
+import type {Combatant,CombatScene,ConversationScene,DegreeOfSuccess,SessionGift} from '../src/types/pf2e';
 
 const session=(n:number)=>SUNBOUGH_AP_MODULE.sessions!.find(s=>s.sessionNumber===n)!;
 const speaker={...createCampaignState().roster[0],id:'a',name:'A'};
@@ -119,4 +125,36 @@ const due=(gifts:readonly SessionGift[],flags:string[],extra:Partial<Parameters<
  for(let i=0;i<3;i++)away=nemesisRoundPasses(away);
  assert.equal(away.awayRounds,0);
  assert.equal(nemesisBlocks(before,[{...hero,currentHp:1},boss],hero.id,()=>20),undefined);
+}
+
+// The boss of the bridge draws its spirits out of the cannons, and the cannons can be broken.
+{
+ const state={...createCampaignState(),campaignDefinitionId:SUNBOUGH_AP_MODULE.id};
+ const bridge=adjustApEncounter(SUNBOUGH_AP_MODULE,state,(session(19).nodes['s19-d8-bridge-combat'] as CombatScene).encounter,[]);
+ const tiles=new Map(),start=initializeEncounterWithExploration([speaker],bridge,[],'none',[],new SeededRandom(1)).combatants;
+ const by=(all:readonly Combatant[],id:string)=>all.find(c=>c.sourceEnemyId===id)!,boss=by(start,'b5-sovereign-swarms-1');
+ const ready=(all:readonly Combatant[],over:Partial<Combatant>={})=>all.map(c=>c.id===boss.id?{...c,actionsRemaining:3,...over}:c);
+ assert.ok(!start.some(c=>c.boundTo));
+ assert.equal(callCreature(ready(start,{actionsRemaining:2}),bridge,1,tiles,boss.id),undefined);
+ const first=callCreature(ready(start),bridge,1,tiles,boss.id)!;
+ assert.equal(first.arrival.name,'Soulshredded Cannon Spirit (Port)');
+ assert.equal(by(first.state,'b5-sovereign-swarms-1').actionsRemaining,0);
+ linkedCombatantCheckpoint({...initialCombatantSnapshot(first.state)},bridge,undefined);
+ // The second waits for the first to fall, or for the boss to be badly hurt.
+ assert.equal(dueCall(ready(first.state),bridge,boss.id),undefined);
+ assert.ok(dueCall(ready(first.state,{currentHp:199}),bridge,boss.id));
+ const hit=(all:Combatant[],id:string,rawDamage:number)=>applyCombatDamage(all,{targetId:by(all,id).id,rawDamage,damageType:'force'},undefined,()=>1).state;
+ const cracked=hit(first.state,'b5-soul-cannon-port',95),spirit=(all:readonly Combatant[])=>all.find(c=>c.id===first.arrival.id)!;
+ assert.equal(spirit(cracked).conditions.find(c=>c.name==='Slowed')?.value,1);
+ const gone=hit(cracked,'b5-soul-cannon-port',95);
+ assert.equal(spirit(gone).defeated,true);
+ const second=callCreature(ready(gone),bridge,3,tiles,boss.id)!;
+ assert.equal(second.arrival.name,'Soulshredded Cannon Spirit (Starboard)');
+ assert.equal(dueCall(ready(second.state,{currentHp:1}),bridge,boss.id),undefined);
+ // The ship falls with its master, whoever still stands.
+ assert.equal(encounterOutcome(second.state,bridge,[]),'active');
+ assert.equal(encounterOutcome(ready(second.state,{currentHp:0,defeated:true}),bridge,[]),'victory');
+ const authority=restrictedSpellSessionAuthority({...state,roster:[speaker]},[speaker]);assert.ok(authority.ok);
+ const settled=settleEncounter({party:[speaker],combatants:ready(second.state,{currentHp:0,defeated:true}),initialRestrictedAuthority:authority.authority,encounter:bridge,completedObjectiveIds:[],battleOutcome:'victory',round:4,encounterStartSeconds:undefined,consumablesUsedByPc:{},adjudicationNotes:[]});
+ assert.ok(settled.ok,settled.ok?'':settled.reason);
 }
