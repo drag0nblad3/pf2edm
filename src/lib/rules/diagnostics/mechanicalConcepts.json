@@ -5161,5 +5161,41 @@
     "integrationEvidence": [
       "A spell aimed at the creature is answered by its tradition, after the cast holds and before it does anything"
     ]
+  },
+  {
+    "id": "damage.weapon-infusion",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/weaponInfusions.ts",
+      "symbol": "weaponInfusions"
+    },
+    "testCandidate": "tests/domain-spells.cases.ts",
+    "integrationEvidence": [
+      "A spell adds typed dice to one named weapon, for one Strike or for its duration"
+    ]
+  },
+  {
+    "id": "save.put-off-effect",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/suppressedRelease.ts",
+      "symbol": "releasePutOff"
+    },
+    "testCandidate": "tests/put-off-saves.cases.ts",
+    "integrationEvidence": [
+      "What a failed save leaves waits until the holder's next turn starts, and is gone if its source no longer reaches"
+    ]
+  },
+  {
+    "id": "check.misfortune-condition",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/attackMisfortune.ts",
+      "symbol": "rollSkillDie"
+    },
+    "testCandidate": "tests/check-misfortune.cases.ts",
+    "integrationEvidence": [
+      "Attack rolls and skill checks rolled twice for the worse result, once or each time"
+    ]
   }
 ]

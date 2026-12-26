@@ -20,6 +20,7 @@ import { isCompanionSpriteUri, resolveCompanionSpriteUri } from '../data/compani
 
 import {ANIMAL_COMPANION_PRESETS,EIDOLON_PRESETS,nativeEidolonPreset} from './companionPresets';
 import {ALL_SKILLS} from './pf2eRules';
+import {RANGER_FAVORED_TERRAINS,validRangerTerrain} from './rules/integration/rangerTerrain';
 import {eidolonSpellcaster} from './eidolonMagic';
 import {dragonEidolonTradition} from './rules/integration/eidolonBreathChoice';
 import {eidolonAttackBonus,eidolonAttacks,eidolonBaseStatistics,validEidolonBuild,type EidolonBuild} from './eidolonPresets';
@@ -441,6 +442,24 @@ export function ownsFaithfulSteed(className:string,level:number,feats:readonly I
 export function faithfulSteedTrait(owner:{className:string;level:number;feats:readonly ImportedFeat[];sanctification?:string},comp:CompanionProfile):'holy'|'unholy'|undefined{
  if(comp.kind!=='animal_companion'||comp.companionGrantSourceId!==FAITHFUL_STEED_SOURCE||!ownsFaithfulSteed(owner.className,owner.level,owner.feats))return undefined;
  return owner.sanctification==='Holy'?'holy':owner.sanctification==='Unholy'?'unholy':undefined;
+}
+/** Acclimated Mount (Battlecry! champion 4): the mount ignores difficult terrain
+ * in one kind of land. An expert in Survival can pray for another each day. */
+export const ACCLIMATED_MOUNT={feat:'Acclimated Mount',sourceId:'feats:YINlDvUs1ptiIMHe'} as const;
+type MountOwner=Pick<CharacterSheet,'className'|'level'|'feats'|'companions'>&Partial<Pick<CharacterSheet,'skills'|'daily'>>;
+const acclimatedFeat=(pc:MountOwner)=>pc.className.trim().toLowerCase()==='champion'?pc.feats.find(f=>f.category==='Class'&&f.name===ACCLIMATED_MOUNT.feat&&f.level<=pc.level):undefined;
+const steedOf=(pc:MountOwner)=>pc.companions?.find(c=>c.companionGrantSourceId===FAITHFUL_STEED_SOURCE);
+/** Water needs a mount that swims, and sky one that flies. */
+export function acclimatedTerrains(pc:MountOwner){
+ const steed=steedOf(pc);
+ return RANGER_FAVORED_TERRAINS.filter(t=>t==='aquatic'?!!steed?.mountSpeeds?.swim:t==='sky'?!!steed?.mountSpeeds?.fly:true);
+}
+export const changesAcclimatedMount=(pc:MountOwner):boolean=>!!acclimatedFeat(pc)&&(pc.skills?.survival?.profRank??0)>=4;
+export function acclimatedMountTerrain(pc:MountOwner,comp:CompanionProfile):Pick<Combatant,'rangerFavoredTerrain'>{
+ const feat=acclimatedFeat(pc);
+ if(!feat||comp.companionGrantSourceId!==FAITHFUL_STEED_SOURCE)return {};
+ const terrain=(changesAcclimatedMount(pc)?pc.daily?.ancestryPreparationChoices?.[ACCLIMATED_MOUNT.sourceId]:undefined)??feat.extra;
+ return validRangerTerrain(terrain)&&acclimatedTerrains(pc).includes(terrain)?{rangerFavoredTerrain:terrain}:{};
 }
 export function ownsClassFamiliarGrant(className:string,level:number,feats:readonly ImportedFeat[]):boolean{
  return !!specializedFamiliarGrant({className,level,feats:[...feats]})||ownsSpiritFamiliar(className,level,feats)||['wizard','magus','sorcerer','thaumaturge'].includes(className.trim().toLowerCase())&&!isDniFeat('Familiar',sharedFamiliarSource)&&

@@ -7,6 +7,7 @@ import {detectionFor} from '../combat/stealthDetection';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
 import {movementAllowanceFt,reviewedFlySpeed,type ReachableCell} from '../combat/reachability';
 import {reactiveStrikeCandidates,movementSuppressesReactions} from './legacyReactiveStrike';
+import {picksRecipientWeapon} from '../../compendium/primitiveSpellDisplay';
 import {forceBarrageProjectiles,planProjectileAllocation} from './spellAllocation';
 import {spellTargetCount,resolveSpellTargetSelection} from './spellTargetSelection';
 import type {BoardMoveMode} from './combatTargetingPreview';
@@ -57,8 +58,7 @@ export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:Rea
 export function previewSpellTargetPick(actor:Combatant,spell:SpellEntry,cost:number,target:Combatant,ids:readonly string[],actors:readonly Combatant[],rangeFt:number,encounter:CombatEncounterData,tiles:Map<string,GridTile>):
  {ok:true;targetIds?:string[];weaponTargetId?:string}|{ok:false;reason:string}{
  if(!visiblePlanningTarget(actor,target))return {ok:false,reason:'Target is not available'};
- const name=spell.name.toLowerCase();
- if(name==='runic weapon'||name==='magic weapon')return {ok:true,weaponTargetId:target.id};
+ if(picksRecipientWeapon(spell))return {ok:true,weaponTargetId:target.id};
  const projectile=forceBarrageProjectiles(spell,actor.level,cost);
  if(projectile){
    const next=[...ids,target.id],p=planProjectileAllocation(projectile,actor,next,actors,rangeFt,encounter,tiles,true);

@@ -72,6 +72,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   set('Advanced Warden Spells', d.rangerAdvancedWardenSpells);
   set('Mastermind Skill', d.rogueMastermindSkill);
   set('Methodology Skill', d.investigatorMethodologySkill);
+  if (d.palatineCantrips) set('Palatine Detective Cantrips', [d.palatineCantrips.divine, d.palatineCantrips.occult].filter((n): n is string => !!n));
   set('Multifarious Muse', d.bardAdditionalMuse);
   set('Oracle Mystery Lore', d.oracleLore);
   set('Elemental Evolution', d.elementalEvolutionDamage);

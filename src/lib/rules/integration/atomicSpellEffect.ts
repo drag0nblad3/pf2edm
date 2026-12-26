@@ -1,3 +1,5 @@
+import {vengeanceOath} from '../combat/championOaths';
+import {isLiving} from '../../spellEffects';
 import {answerSpell} from './spellAnswer';
 import {canReceiveItem,sendsItem} from './thoughtfulGift';
 import {benefitsCaster,tetheredCreature} from './astralTether';
@@ -63,7 +65,7 @@ import {costs,actionId,selectionFor,withBonusType} from './compiledSpellRequests
 import {effectiveSpellRank as castRank,resolveSpellDC} from './spellChecks';
 import {planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,inTuneOrigin,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
-import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
+import {castigationKind,withCastigation,withVengeanceOath,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {devotionFeatChoice,devotionFeatIssue,withDevotionFeat,DEVOTION_FEAT_DEBIT} from './devotionFeats';
 import {afterSpellheartCast,grantSpellheart} from '../effects/spellhearts';
@@ -116,8 +118,12 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  // Divine Castigation: the cleric adds their holy/unholy trait to Heal/Harm.
  const castigation=request.choices?.castigation===true&&owner&&shapedProfile?.vitality?castigationKind(owner):undefined;
  const castigated=shapedProfile&&castigation?withCastigation(shapedProfile,castigation):shapedProfile;
+ // A champion's oath of vengeance: Lay on Hands harms the sworn enemy.
+ const vowed=request.targetIds.length===1?snapshot.state.find(c=>c.id===request.targetIds[0]):undefined;
+ const oath=owner&&vowed&&vowed.side!==owner.side&&isLiving(vowed)?vengeanceOath(owner,vowed.id,spell?.publishedSpellSourceId):undefined;
+ const sworn=castigated&&oath?withVengeanceOath(castigated,oath):castigated;
  // Directed Channel: an invalid aim leaves no profile, so the cast is refused.
- const directed=castigated&&owner&&request.choices?.directedChannel!==undefined?withDirectedChannel(castigated,owner,request.choices.directedChannel):castigated;
+ const directed=sworn&&owner&&request.choices?.directedChannel!==undefined?withDirectedChannel(sworn,owner,request.choices.directedChannel):sworn;
  // Cruelty/Mercy lower the feat's leaves into the devotion program.
  const profile=request.choices?.devotionFeat===undefined?directed:devotion&&directed?withDevotionFeat(directed,devotion):undefined;
  const castSpell=shaped??spell;

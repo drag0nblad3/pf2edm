@@ -1,3 +1,4 @@
+import {checkMisfortune,rollSkillDie} from '../combat/attackMisfortune';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import {cooperationModifiers} from '../imports/archetypeGrants';
@@ -150,7 +151,8 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       const aid=!support&&c.targetIds.length===1?planPreparedAid(state,actor,()=>roll(20),policy.skill):undefined;
       if(aid)changes.push({id:i.occurrenceId+':prepared-aid',type:'ancestry.prepared-skill-aid',entityId:aid.aider.id,source,
         data:{helpedId:actor.id,targetId:c.targetIds[0],action:task,skill:policy.skill,natural:aid.natural,degree:aid.degree}});
-      const natural=roll(20);
+      const natural=rollSkillDie(actor,roll);
+      if(checkMisfortune(actor))changes.push({id:i.occurrenceId+':misfortune',type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:'Ill Omen'}});
       if(support)changes.push({id:i.occurrenceId+':familiar-aid',type:'familiar.spend-aid',entityId:actor.id,source,
         data:{skill:policy.skill,aider:support.aider.id,ability:support.ability.id}});
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});

@@ -209,7 +209,7 @@ export function tickConditionDurations(
         { kind: 'turn', actorId: clockId, boundary: phase });
       const outlasts=remaining?undefined:outlastingSpellShield(c,cond);
       if(outlasts)conds.push(outlasts);
-      else if (!remaining) { expired.push({ combatantId: c.id, name: cond.name }); conds.push(...cond.suppressed ?? []); }
+      else if (!remaining) { expired.push({ combatantId: c.id, name: cond.name }); for(const waiting of cond.suppressed??[])conds.splice(0,conds.length,...addOrUpdateCondition(conds,waiting)); }
       else if (remaining.kind === 'turns') conds.push({ ...cond, durationRounds: remaining.remaining });
       else throw Error('Unexpected turn duration');
     }

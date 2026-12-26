@@ -32,6 +32,7 @@ import {guildDuty} from './guildDuty';
 import {empoweredStrikeDamage} from './afterHolyCast';
 import {retaliationGrip} from './retaliatoryStrike';
 import {MORTAL_VOW_SOURCE,mortalVowDamage,duelistDamage,slayerFollowUp} from './bespellStrikes';
+import {weaponInfusionDamage} from '../combat/weaponInfusions';
 import {divineInfusionDamage} from './spellshapeRiders';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
 import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';
@@ -543,7 +544,7 @@ export function resolvePilotStrike(
    ...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),
    ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
-   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon,target)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...bombMixDamage(weapon),...divineInfusionDamage(attacker,weapon),...mortalVowDamage(attacker,target),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon),...(afterCast?[afterCast.damage]:[]),...empoweredStrikeDamage(attacker),...[guildDuty(attacker,weapon,geometry.encounter)].flatMap(d=>d?[{category:'ordinary' as const,damageType:weapon.damageType,formula:d.formula}]:[]),...(instance.actionId===LONG_STRIKE?longStrikeDamage(attacker,target,readState):[])]),
+   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon,target)),duelistDamage(attacker,weapon,target)),[...ammunitionStrikeDamage(attacker,weaponId,target),...bombMixDamage(weapon),...divineInfusionDamage(attacker,weapon),...weaponInfusionDamage(attacker,weaponId),...mortalVowDamage(attacker,target),...channelSmiteDamage(attacker,target,options.expendSlot),...slayerFollowUp(attacker,target,weapon),...(afterCast?[afterCast.damage]:[]),...empoweredStrikeDamage(attacker),...[guildDuty(attacker,weapon,geometry.encounter)].flatMap(d=>d?[{category:'ordinary' as const,damageType:weapon.damageType,formula:d.formula}]:[]),...(instance.actionId===LONG_STRIKE?longStrikeDamage(attacker,target,readState):[])]),
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
  };
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};

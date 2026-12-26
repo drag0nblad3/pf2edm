@@ -1,3 +1,4 @@
+import {PUT_OFF_CHOICE} from '../combat/suppressedEffects';
 import {INEVITABLE_RETURN,deathPlacementOwners,settleDeathPlacement,type DeathPlacementGeometry} from './ownedDeathReaction';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,ReactionChoice,ReactionDecision,RuleEvent,Json,RandomSource,ResolutionOutput,EventResolution} from '../core/contracts';
@@ -5,6 +6,7 @@ import {AMPED_GUIDANCE} from './ampedGuidance';
 import type {DieRoller} from '../resolution/checks';
 import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactionEligibility';
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,applyUnexpectedShiftPayment,resilientChassisEligible,payResilientChassis,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
+import {anyDamageReactions,applyPublishedReaction,publishedReactionChanges} from './publishedReactions';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {PROTECTORS_SACRIFICE,applySacrificePayment,sacrificeCasters,sacrificePayment} from './protectorsSacrifice';
 import {REACTION_SPELL_WINDOW,offerReactionSpells,type ReactionSpellOffer} from './reactionSpells';
@@ -65,7 +67,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
   chooseSaveAfterRoll:postCheck,
   /** A reaction, the target's or an ally's, that rerolls or lifts this save. Each creature takes one per transaction. */
   chooseSaveReroll(reactor:Combatant,target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},actionId:string){
-   if(rerolled.has(reactor.id)||reactor.side!=='pc'||reactor.defeated||!actionId.startsWith('fortune:save-reroll:')&&actionId!==AMPED_GUIDANCE)return false;
+   if(rerolled.has(reactor.id)||reactor.side!=='pc'||reactor.defeated||!actionId.startsWith('fortune:save-reroll:')&&actionId!==AMPED_GUIDANCE&&actionId!==PUT_OFF_CHOICE)return false;
    const taken=offer('save',reactor.id,actionId,target.id,'check.after',{window:'hero',kind:'save',natural:check.natural,total:check.rollTotal,dc:check.dc,degree:check.degree});
    if(taken)rerolled.add(reactor.id);
    return taken;
@@ -130,6 +132,15 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
      working=applyUnexpectedShiftPayment(working,change);
      if(Number(change.data.resistance)>0)phaseFamiliarResistance=Number(change.data.resistance);
     }
+   }
+   const answering=working.find(c=>c.id===targetId),clock={encounterId:'',round:0,...(nowSeconds===undefined?{}:{nowSeconds})};
+   if(phaseFamiliarResistance===undefined&&answering&&amount>0)for(const actionId of anyDamageReactions(answering,working.find(c=>c.id===request.actorId),packets,clock)){
+    const windowId=prefix+':damage-window:'+(offset+index);
+    if(!offer('damage',targetId,actionId,targetId,'damage.before',{window:'published-reaction',amount,label}))continue;
+    const [change]=publishedReactionChanges(windowId+':answer',answering,actionId,windowId,request.actorId,undefined,clock);
+    working=applyPublishedReaction(working,change);
+    phaseFamiliarResistance=Number(change.data.value);
+    break;
    }
    // Survival reactions (Orc Ferocity, Ferocity Mimicry) and survival talismans: offered after any declined protection, on the actual post-IWR amount (as in Strikes).
    // Only owners that pass lethality also apply the accepted reaction to the damage.

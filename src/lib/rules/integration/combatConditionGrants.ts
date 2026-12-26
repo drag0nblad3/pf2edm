@@ -1,3 +1,4 @@
+import {putOffCondition} from '../combat/suppressedEffects';
 import {ancestryFrightenedGrantReduction,ownsVigorousHealth} from '../../ancestryCombatPassives';
 import {ownsAuraOfCourage} from '../combat/classFeatPassives';
 import {compiledSpellEventValue,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
@@ -32,6 +33,8 @@ export function projectCombatConditionGrants(actor:Combatant,grants:readonly Con
    const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,undefined,FRIGHTENED_ACQUISITION_REDUCTION,{nowSeconds})+ancestryFrightenedGrantReduction(actor)):0;
    const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
    if(reduction&&reduced.value===0)continue;
+   const waiting=putOffCondition(conditions,reduced);
+   if(waiting){conditions=waiting;continue;}
    const treatment=applyPreparedConditionTreatment(conditions,reduced);
    const introspection=guidedIntrospectionTreatment(actor,treatment.conditions,treatment.incoming,{nowSeconds});
    actor=introspection.actor;

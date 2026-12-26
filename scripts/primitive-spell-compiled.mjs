@@ -29,7 +29,7 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'];
 /** Conditions that nothing takes away on its own: without a duration they are permanent. */
 const endless=new Set(['Blinded','Deafened','Dazzled']);
 /** What a spell does to a creature that is no printed condition. */
-const nativeConditions={'No Reactions':'native:no-reactions','No Divine Spells':'native:no-divine-spells'};
+const nativeConditions={'No Reactions':'native:no-reactions','No Divine Spells':'native:no-divine-spells','Ill Omen':'native:ill-omen'};
 /** How long a condition from a save lasts. One counted from the caster's turn is a number of rounds. */
 function lifetime({durationRounds,expiresOn,expiresAt,sustainRounds},permanent=false){
  if(sustainRounds)return {duration:{kind:'maximum',value:sustainRounds,unit:'round'}};
@@ -78,7 +78,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
   const effect=action.effects[0],stays=effect.type==='spell.area';
   const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,draws,grips,ranks,initial,rounds,sustained,difficult,concealment,affliction,first,gain,spares,effectTraits}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
   // A failed save starts the spell's affliction; its result is the first stage.
-  const catches=!affliction?[]:['failure','criticalFailure',...(affliction.immuneSeconds?['criticalSuccess']:[])],expose=d=>catches.includes(d)?[{primitive:'affliction.expose',input:{recipient:'recipient',affliction:entry.sourceId,degree:d}}]:[];
+  const catches=!affliction?[]:['failure','criticalFailure',...(affliction.immuneSeconds?['criticalSuccess']:[])],expose=d=>catches.includes(d)?[{primitive:'affliction.expose',input:{recipient:'recipient',affliction:entry.sourceId+(choice?'/'+choice.key:''),degree:d}}]:[];
   const hurts=ranks.some(r=>r.damage.length),lasting=ranks.some(r=>degrees.some(d=>r.outcomes[d].persistent)),check={primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save,actor:'recipient',basic}};
   // One basic packet, or none, leaves only conditions to tell apart by degree.
   const conditionsOnly=!hurts&&!lasting,plain=!inArea&&basic&&!lasting&&ranks.every(r=>r.damage.length===1);

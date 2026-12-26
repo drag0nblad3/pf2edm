@@ -1,3 +1,4 @@
+import {putOffEffectOf} from '../combat/suppressedEffects';
 import type {Combatant,ConditionName,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcomes} from '../../../types/pf2e';
 import type {Json,RuleEvent,StateChange} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
@@ -152,7 +153,8 @@ const onceHeld=(c:Combatant):Combatant=>c.conditions.some((k,i)=>c.conditions.sl
  * is the damage already rolled for everyone in an area. */
 export function settleAuraContact(state:readonly Combatant[],contact:AuraContact,g:Geometry,id:string,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>,shared?:readonly DamagePacket[]){
  const {aura:d,ownerId,recipientId}=contact,origin=state.find(c=>c.id===ownerId)!,target=state.find(c=>c.id===recipientId)!;
- const context={save:d.save,traits:d.traits,magical:d.magical,turnOwnerId:g.turnOwnerId,...(d.source.kind==='spell'?{spell:true}:{})},clock=combatEffectClock(state,g);
+ const putOff=d.penalties||d.entangles||d.grips||d.jinx?undefined:putOffEffectOf(d,id);
+ const context={save:d.save,traits:d.traits,magical:d.magical,turnOwnerId:g.turnOwnerId,...(putOff?{putOff}:{}),...(d.source.kind==='spell'?{spell:true}:{})},clock=combatEffectClock(state,g);
  const cover=d.save==='reflex'&&d.source.kind!=='spell'?getAreaCoverBonus(target,origin.x,origin.y,g.tileMap):0;
  const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveAbilitySave(state,d,origin,subject,natural,cover,extra,g,clock),natural,dc:d.dc}),roll,windows,!!windows,state,g.tileMap);
  const paid=applyNativeSaveResponses(state,recipientId,context,saveResponseData(check),!!windows);

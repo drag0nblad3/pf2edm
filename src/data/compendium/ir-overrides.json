@@ -3723,6 +3723,106 @@
    "flavor": [
     "You know how to swiftly escape from harm."
    ]
+  },
+  "spells:7CUgqHunmHfW2lC5": {
+   "unplayed": [
+    "If a creature affected by parch drinks a liquid, such as a swig of water or a potion, the spell ends.",
+    "Affected creatures that have the water trait or are made primarily of liquid, as well as affected creatures that can't drink, can end the effect as a two-action activity, which has the concentrate trait.",
+    "If used on a creature that has the water trait or a creature made primarily of liquid (such as many oozes), the creature uses the outcome for one degree of success worse than the result.",
+    "Creatures whose bodies contain no significant moisture (such as earth elementals) are immune to parch."
+   ],
+   "restated": [
+    {
+     "printed": "Fortitude save; if used on",
+     "said": "Fortitude save. If used on"
+    },
+    {
+     "printed": "Dazzled] as long as it has this penalty.",
+     "said": "Dazzled] for 1 minute."
+    }
+   ]
+  },
+  "spells:rVhHaWqUsVUO4GuY": {
+   "flavor": [
+    "Your touch disrupts the connection between body and soul, possibly forcing the soul out of the body altogether."
+   ],
+   "unplayed": [
+    "You can allow allies to choose the degree of success instead of rolling a saving throw.",
+    "The target's soul exits its body, remains fully aware, incorporeal and invisible, and can fly at a Speed of 60 feet until the body stops being stunned.",
+    "Heightened (+3) If a willing ally chooses to critically fail, they can stay in soul form for 1 additional round."
+   ],
+   "restated": [
+    {
+     "printed": "{Stunned 1} as its soul briefly loses its connection to their body.",
+     "said": "{Stunned 1}."
+    },
+    {
+     "printed": "The target's soul exits its body and the target's body becomes stunned for 1 round. While their body is stunned in this way, the target remains fully aware in soul form; they simply can't consciously move their body (though the body makes basic instinctual defensive movements). The target's soul has the incorporeal trait, is @UUID[Compendium.pf2e.conditionitems.Item.Invisible], and has a fly Speed of 60 feet. It can't attack, cast spells, or attempt any skill checks that require a physical body, and it must always maintain line of effect to the target's body. When the target's body ceases being stunned, the target's soul instantly returns to their body as the target wakes.",
+     "said": "The target is @UUID[Compendium.pf2e.conditionitems.Item.Stunned] for 1 round. The target's soul exits its body, remains fully aware, incorporeal and invisible, and can fly at a Speed of 60 feet until the body stops being stunned."
+    }
+   ]
+  },
+  "spells:6GjJtLJnwC18Y0aZ": {
+   "flavor": [
+    "With a wave of the hand, you cause all creatures in the area to see the world around them as if a gauzy film had been lifted away to expose the truth that lies below their perceived reality.",
+    "Natural features they can see grow twisted and horrendous, structures appear distorted and ruined, and objects seem warped and alien.",
+    "This alternate vision fades quickly, but the glimpse beyond the natural world lingers for the spell's duration."
+   ],
+   "unplayed": [
+    "Aberrations or worshippers of Outer Gods or Great Old Ones gain a +1 status bonus to Will saving throws and attack rolls for 1 minute.",
+    "It can't reduce the value of its frightened condition below 1 as long as it remains stupefied by this spell."
+   ],
+   "restated": [
+    {
+     "printed": "Aberrations or worshippers of Outer Gods or Great Old Ones are bolstered by this vision of warped reality and gain a +1 status bonus to Will saving throws and attack rolls for 1 minute, while all other creatures must attempt a Will saving throw.",
+     "said": "Aberrations or worshippers of Outer Gods or Great Old Ones gain a +1 status bonus to Will saving throws and attack rolls for 1 minute. All creatures in the area other than aberrations must attempt a Will saving throw."
+    },
+    {
+     "printed": "is stupefied 1 for 1 minute and",
+     "said": "is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 1 minute and"
+    }
+   ]
+  },
+  "spells:NkeLctXo9FLGnDhi": {
+   "unplayed": [
+    "At stage 3, the target can't recover from the condition until they are cured.",
+    "Heightened (5th) The divine plague disease gains the virulent trait. The condition value for the clumsy, enfeebled, or stupefied condition is 2 instead of 1"
+   ],
+   "restated": [
+    {
+     "printed": "stupefied 1 and the target can't recover from the condition until they are cured (1 day)",
+     "said": "stupefied 1 (1 day)"
+    },
+    {
+     "printed": "Your deity sends wracking plagues.",
+     "said": "Your deity sends wracking plagues. At stage 3, the target can't recover from the condition until they are cured."
+    },
+    {
+     "printed": "afflicted with stage 1 divine plague",
+     "said": "afflicted with divine plague at stage 1"
+    },
+    {
+     "printed": "afflicted with stage 2 divine plague",
+     "said": "afflicted with divine plague at stage 2"
+    }
+   ]
+  },
+  "spells:cOjlzWerBwbPWVkX": {
+   "flavor": [
+    "The blessings of your god make your feet faster and your movements more fluid."
+   ],
+   "native": [
+    "You gain a +5-foot status bonus to your Speed and ignore difficult terrain.",
+    "As part of casting agile feet, you can Stride, Step, or [[/act tumble-through]]; you can instead Burrow, Climb, Fly, or Swim if you have the appropriate Speed."
+   ]
+  },
+  "spells:gwOYh5zMVZB0HNcT": {
+   "flavor": [
+    "Divine grace ensure that nothing can keep you prisoner or hold you back."
+   ],
+   "native": [
+    "You immediately escape from every magical effect that has you Immobilized or Grabbed unless the effect is of a higher rank than your unimpeded stride spell. You then Stride. During this movement, you ignore difficult terrain and any circumstance or status penalties to your Speed."
+   ]
   }
  }
 }

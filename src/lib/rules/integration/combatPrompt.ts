@@ -39,6 +39,7 @@ const labels:Record<string,string>={
  'feats:3EtlXNK4vc44R3Gm':'Reactive Dismissal (your eidolon takes less damage and unmanifests)',
  'reaction:void-siphon':'Void Siphon (resist void damage)',
  'reaction:emergency-targe':'Emergency Targe (Raise a Shield)',
+ 'reaction:put-off-save':'Double Take — ignore the effect until your next turn starts, then critically fail',
  'reaction:charmed-life':'Charmed Life (+2 save)',
  'reaction:divine-aegis':'Divine Aegis (+1 save vs nondivine magic)',
  'reaction:prepared-counteract':'Counter Escape — expend prepared slot',

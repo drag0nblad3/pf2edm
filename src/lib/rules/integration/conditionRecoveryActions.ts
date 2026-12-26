@@ -111,6 +111,20 @@ export function escapeRolledStatistic(actor:Combatant,condition:ConditionInstanc
  const map=escapeMapPenalty(actor,skill,actor.attacksThisTurn,computeMAP(actor.attacksThisTurn,[]));
  return {skill,map,total:resolveCombatSkillCheck(actor,skill,extra,'escape','escape',target?{traits:target.traits}:undefined).total+map};
 }
+const MAGICAL=new Set(['magical','arcane','divine','occult','primal']);
+/** End every magical hold of this rank or lower without a check. A creature's
+ * own magical ability has half its level, rounded up, as its rank. */
+export function releaseMagicalHolds(actor:Combatant,state:readonly Combatant[],rank:number):Combatant{
+ const rankOf=(c:ConditionInstance)=>{
+  if(c.counteractTarget?.kind==='spell')return c.counteractTarget.rank;
+  const level=c.effectTraits?.some(t=>MAGICAL.has(t))?c.counteractTarget?.level??state.find(a=>a.id===c.sourceId)?.level:undefined;
+  return level===undefined?undefined:Math.ceil(level/2);
+ };
+ const held=()=>next.conditions.find(c=>!refused.has(c)&&['Immobilized','Grabbed','Restrained'].includes(c.name)&&(rankOf(c)??Infinity)<=rank),refused=new Set<ConditionInstance>();
+ let next=actor;
+ for(let c=held();c;c=held()){next=settleEscapeConditions(next,c,'success');if(next.conditions.includes(c))refused.add(c);}
+ return next;
+}
 /** Settle roll-owned effects after the selected restraint's outcome. Fixed
  * proficiency checks never spend Guidance or a modifier-only task reward. */
 export function settleEscapeRollRewards(actor:Combatant,condition:ConditionInstance,state:readonly Combatant[],skill:'athletics'|'acrobatics',assured:boolean):Combatant{

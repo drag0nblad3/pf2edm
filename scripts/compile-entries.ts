@@ -80,7 +80,7 @@ for(const c of dni.clauseExclusions)if(c.status==='DNI')clauses.set(c.id,[...(cl
  * the engine itself plays while the spell runs (sustainedGifts.ts and the readers of `spellRunning`);
  * `worn` settles a worn item's rule by its own text.
  * A correction that no longer applies is an error. */
-export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly string[];readonly unplayed?:readonly string[];readonly native?:readonly string[];readonly worn?:readonly WornCorrection[];readonly printed?:readonly string[]}>>;
+export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly string[];readonly unplayed?:readonly string[];readonly native?:readonly string[];readonly worn?:readonly WornCorrection[];readonly printed?:readonly string[];/** Passages of a spell in the words the readers know, beside the printed ones. */readonly restated?:readonly {readonly printed:string;readonly said:string}[]}>>;
 /** What one glossary text says, for creature abilities whose whole text is a
  * link to it. The text comes from Foundry's own language file, pinned beside
  * the archive, and goes through the same grammar as any other ability. */
@@ -189,13 +189,19 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
 
 /** All of them, or nothing. */
 const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
+/** The spell with each reviewed passage said the way the readers know. */
+export function restated(d:SourceDoc,passages:NonNullable<EntryOverrides[string]['restated']>):SourceDoc{
+ const value=passages.reduce((html,{printed,said})=>{if(html.split(printed).length!==2)throw Error('Stale correction: '+d.id+' '+printed);return html.replace(printed,()=>said);},String(d.system.description?.value??''));
+ return {...d,system:{...d.system,description:{...d.system.description,value}}};
+}
 export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,spellEffects:readonly SourceDoc[]=[],effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined,areaOf:(link:string)=>string|undefined=()=>undefined,spellNamed:(name:string)=>SourceDoc|undefined=()=>undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
  const empty={rules:[],actions:[],triggers:[],resources:[]};
- if(override&&(Object.keys(override).some(k=>!['flavor','unplayed','native','worn','printed'].includes(k))||!override.flavor?.length&&!override.unplayed?.length&&!override.native?.length&&!override.worn?.length&&!override.printed?.length||override.worn&&(root||!isWorn(d)&&!isSpellheart(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
+ if(override&&(Object.keys(override).some(k=>!['flavor','unplayed','native','worn','printed','restated'].includes(k))||!override.flavor?.length&&!override.unplayed?.length&&!override.native?.length&&!override.worn?.length&&!override.printed?.length&&!override.restated?.length||override.restated&&(root||d.type!=='spell')||override.worn&&(root||!isWorn(d)&&!isSpellheart(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
  if(isExcluded(d,root))return {...base,status:'dni',unresolvedClauses:[],...empty};
+ if(override?.restated)d=restated(d,override.restated);
  const system=d.system,unresolved:string[]=[],resources:CompiledResource[]=[],triggers:CompiledTrigger[]=[],actions:ActionDefinition[]=[];
  let html=typeof system.description?.value==='string'?system.description.value:'';
  const source={id:d.id,kind,name:d.name,...(d.publication?.remaster===undefined?{}:{edition:d.publication.remaster?'remaster' as const:'legacy' as const})};
@@ -689,7 +695,7 @@ const saveSpell=(...[d,...rest]:Parameters<typeof onceSpell>)=>countedSpell(d,..
 function onceSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
  const {system}=d,reviewed=override?.unplayed??[],afflicts=readSpellAffliction(d);
  if(afflicts&&'refused' in afflicts)return;
- const once=readSpellSave(afflicts?.spell??d,override?.flavor,reviewed,effects),met='refused' in once&&!afflicts?readSpellArea(d,override?.flavor,reviewed,effects):once,read='refused' in met&&!afflicts?readSpellGround(d,override?.flavor,reviewed):met;
+ const once=readSpellSave(afflicts?.spell??d,override?.flavor,reviewed,effects,afflicts?'held':false),met='refused' in once&&!afflicts?readSpellArea(d,override?.flavor,reviewed,effects):once,read='refused' in met&&!afflicts?readSpellGround(d,override?.flavor,reviewed):met;
  if('refused' in read)return;
  const kind=!('save' in read.data)?'ground':'on' in read.data?'area':'save';
  return {status:'partial',rules:[],triggers:[],resources:[],

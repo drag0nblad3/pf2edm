@@ -109,8 +109,11 @@ export function canReceiveVitalDamage(polarity:VitalityPolarity,target:VitalityR
  const cursed=target.conditions!==undefined&&target.level!==undefined&&oracleCurseDefenses({...target,conditions:target.conditions,level:target.level}).suppressed.includes(polarity);
  return cursed||(polarity==='vitality'?receivesVoidHealing(target):isLiving(target));
 }
-/** castigation: Divine Castigation's added holy/unholy trait; creatures with the opposing trait take damage. */
-export function vitalityEffectMode(polarity:VitalityPolarity,target:VitalityRecipient,willing:boolean,area=false,castigation?:'holy'|'unholy'):'heal'|'damage'|'none' {
+/** castigation: Divine Castigation's added holy/unholy trait; creatures with the opposing trait take damage.
+ * 'sworn' is a champion's oath against this one creature. */
+export type Castigation='holy'|'unholy'|'sworn';
+export function vitalityEffectMode(polarity:VitalityPolarity,target:VitalityRecipient,willing:boolean,area=false,castigation?:Castigation):'heal'|'damage'|'none' {
+ if(castigation==='sworn')return 'damage';
  if(castigation&&target.traits?.some(t=>t.toLowerCase()===(castigation==='holy'?'unholy':'holy')))return 'damage';
  const voidSpell=polarity==='void',undead=receivesVoidHealing(target),living=isLiving(target);
  if(voidSpell?undead:living)return willing||area?'heal':canReceiveVitalDamage(polarity,target)?'damage':'none';

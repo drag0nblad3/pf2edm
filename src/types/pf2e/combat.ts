@@ -27,6 +27,8 @@ export type ConditionName =
   | 'Speed Penalty'
   | 'No Reactions'
   | 'No Divine Spells'
+  /** Attack rolls and skill checks are rolled twice for the worse result: the next one at 1, every one at 2. */
+  | 'Ill Omen'
   | 'Recovery Penalty'
   | 'Disease Inoculation'
   | 'Distracting Feint'
@@ -81,6 +83,7 @@ export type ConditionName =
   | 'Bespelled Strikes'
   | 'Sanctify Armament'
   | 'Divine Infusion'
+  | 'Infused Weapon'
   | 'Restorative Strike'
   | 'Extravagant Parry'
   | 'Antagonized'
@@ -112,6 +115,8 @@ export type ConditionName =
   | 'Devoted Guardian'
   | 'Anointed'
   | 'Unimpeded'
+  /** Difficult terrain costs nothing extra, and `value` feet are added to the land Speed as a status bonus. */
+  | 'Quick Footed'
   | 'Turn Start Trigger'
   | 'Sustained Gift'
   | 'Blinded'
@@ -309,6 +314,8 @@ export interface ConditionInstance {
   magicalSleep?:true;
   /** Conditions held back until this one ends; their own clocks stand still. */
   suppressed?: ConditionInstance[];
+  /** The effect whose conditions wait here, and how far it reaches. */
+  putOff?: import('../../lib/rules/combat/suppressedEffects').PutOffEffect;
   /** Its caster's Hit Points pass to the holder at the start of the caster's turns. */
   painLink?: true;
   /** Resistance to damage from spells that adds to the stance's own. Once its time is up it lasts as long as
@@ -390,6 +397,8 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
+  /** What a spell adds to Strikes with the weapon `weaponId`, or to the next one only. */
+  weaponInfusion?: import('../../lib/rules/combat/weaponInfusions').WeaponInfusion;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
   /** The damage type of the Potion of Resistance that was drunk. */

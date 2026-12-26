@@ -1,3 +1,4 @@
+import {PUT_OFF_CHOICE,type PutOffEffect} from '../combat/suppressedEffects';
 import {AMPED_GUIDANCE,ampedGuidanceBonus,ampedGuidanceCasters,payAmpedGuidance} from './ampedGuidance';
 import {spendNextSave} from './monsterHunter';
 import {canRecognizeSpell,resolveSpellRecognition,RECOGNIZE_SPELL,type SpellRecognitionContext} from './spellRecognition';
@@ -24,7 +25,7 @@ import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffect
 /** turnOwnerId: whose turn it is, for effects lasting "until the end of your next turn". */
 /** spellTradition/targeted/originId/encounterId: facts about a triggering spell (Blood Rising). */
 /** sourceKind: a haunt (Root Magic); spells use spell:true. recognition: Recognize Spell facts. */
-export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;sourceKind?:'haunt';fromUndead?:boolean;recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string}
+export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;sourceKind?:'haunt';fromUndead?:boolean;recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string;/** Set when the effect can wait until the target's next turn. */putOff?:PutOffEffect}
 /** Root Magic wards against spells and haunts only. */
 const rootMagicKind=(c:SaveResponseContext)=>c.spell===true?'spell' as const:c.sourceKind;
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
@@ -45,6 +46,8 @@ export interface SaveResponseReceipt {
  saveReroll?:{reactorId:string;feat:string;first:DegreeOfSuccess};
  /** The psychic whose amped Guidance turned the final result. */
  ampedGuidance?:string;
+ /** The effect put off until the start of the next turn; it then counts as critically failed. */
+ putOff?:PutOffEffect;
 }
 /** Reactions that reroll a failed save with +1 circumstance, or the bonus the row names. `ally`: used by
  * someone within 30 feet of the creature that failed, which is then immune to
@@ -121,8 +124,19 @@ function canSing(a:Combatant,c:SaveResponseContext){
  return c.traits.some(t=>t.toLowerCase()==='fear')&&tenaciousActive(a)&&
   !!ownedArchetypeGrant(a,'stalwartSong')&&combatReactionEligible(a);
 }
+/** A reaction to a failed save that puts the effect off until the start of the
+ * creature's next turn. It then takes hold as if critically failed, unless the
+ * creature is out of its reach by then. */
+export const PUT_OFF_SAVE={id:'feats:Zgau1J17u6WOzNfV',name:'Double Take',against:'visual'} as const;
+export const canPutOffSave=(a:Combatant,traits:readonly string[]):boolean=>a.side==='pc'&&!a.masterCombatantId&&!a.defeated&&traits.some(t=>t.trim().toLowerCase()===PUT_OFF_SAVE.against)&&
+ ownsPublishedFeat(a,PUT_OFF_SAVE.id)&&!a.daily?.classFeatureDailyUses?.includes(PUT_OFF_SAVE.id)&&combatReactionEligible(a);
+export function putOffSave(a:Combatant,effect:PutOffEffect):Combatant{
+ const paid=spendCombatReaction(a);
+ return {...paid,daily:{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],PUT_OFF_SAVE.id]},
+  conditions:[...paid.conditions,{name:'Suppressed Effect',putOff:{...effect},suppressed:[],note:PUT_OFF_SAVE.name,sourceId:a.id,applicationId:'put-off:'+effect.castId,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]};
+}
 export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
- return compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||canInspiring(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
+ return !!c.putOff&&canPutOffSave(a,c.traits)||compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||canInspiring(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
 }
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
@@ -185,7 +199,13 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
   }
  }
  /** Last of all, an ally's amped Guidance may lift the result that stands. */
- const settled=(check:C,used:readonly NumericModifier[]=extra):C&{ampedGuidance?:string}=>{
+ const settled=(check:C,used:readonly NumericModifier[]=extra,reactor?:string):C&{ampedGuidance?:string;putOff?:PutOffEffect}=>{
+  const stands=guided(check,used);
+  // Losing interest in the effect is for whoever has just failed for good.
+  return enabled&&windows&&context.putOff&&stands.degree==='failure'&&reactor!==actor.id&&canPutOffSave(actor,context.traits)&&windows.chooseSaveReroll(actor,actor,stands,PUT_OFF_CHOICE)
+   ?{...stands,degree:'criticalFailure',putOff:{...context.putOff}}:stands;
+ };
+ const guided=(check:C,used:readonly NumericModifier[]):C&{ampedGuidance?:string}=>{
   if(!enabled||!windows||!tileMap||check.degree!=='failure'&&check.degree!=='criticalFailure')return check;
   for(const caster of ampedGuidanceCasters(around.map(a=>a.id===actor.id?actor:a),actor.id,tileMap)){
    const lifted=resolve(actor,check.natural,[...used,ampedGuidanceBonus(caster)]);
@@ -211,7 +231,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
    if(!windows.chooseSaveReroll(reactor,actor,first,rerollId(feat)))continue;
    const used:NumericModifier[]=[...extra,{source:feat.id,type:feat.bonus??'circumstance',value:1}],again=resolve(actor,roll(20),used);
    const kept=feat.keepsHigher&&degrees.indexOf(again.degree)>degrees.indexOf(first.degree)?first:feat.keepsHigher&&again.degree===first.degree&&again.rollTotal<first.rollTotal?first:again;
-   return {...settled(kept,kept===first?extra:used),...receipt,saveReroll:{reactorId:reactor.id,feat:feat.id,first:first.degree}};
+   return {...settled(kept,kept===first?extra:used,reactor.id),...receipt,saveReroll:{reactorId:reactor.id,feat:feat.id,first:first.degree}};
   }
   return {...settled(first),...receipt};
  }
@@ -221,7 +241,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
 }
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
- return {...charmed,...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...charmed,...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction,...(receipt.ancestrySaveReaction==='Unwavering Resilience'&&receipt.degree==='criticalSuccess'?{ancestrySaveTempHp:true}:{})}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -248,6 +268,14 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
  if(data.ampedGuidance!==undefined){
   if(!enabled)throw Error('Invalid amped Guidance receipt');
   state=payAmpedGuidance(state,data.ampedGuidance,targetId);
+ }
+ const waits=data.putOff as unknown as PutOffEffect|undefined;
+ if(waits!==undefined){
+  const target=state.find(a=>a.id===targetId);
+  // A reaction of the target's own before the roll would have used up this one.
+  if(!enabled||!target||typeof waits.castId!=='string'||waits.rangeFt!==undefined&&!Number.isSafeInteger(waits.rangeFt)||!canPutOffSave(target,context.traits)||
+   [data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction].some(x=>x!==undefined))throw Error('Invalid put-off save receipt');
+  state=state.map(a=>a.id===targetId?putOffSave(a,waits):a);
  }
  const root=data.rootMagicSpent;
  if(root!==undefined){

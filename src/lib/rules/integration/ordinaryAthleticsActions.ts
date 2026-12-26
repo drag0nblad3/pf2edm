@@ -1,3 +1,4 @@
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {charmedBy} from '../combat/charmed';
 import {ampedGuidanceCasters} from './ampedGuidance';
 import {criticalShoveFt} from '../../earlyClassFeatures';
@@ -221,7 +222,8 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
    conditions=consumeMonsterHunterReward(consumeGuidance(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
   }
   if(bravado&&validDegree(degree))conditions=panacheAfterBravado(conditions,degree,c.id);
-  return spell?spendGift({...used,conditions},spell):{...used,conditions};
+  const settled=fixed||flatFailure?{...used,conditions}:spendCheckMisfortune({...used,conditions});
+  return spell?spendGift(settled,spell):settled;
  });
  if(kind==='grapple'&&validDegree(degree))next=settleOrdinaryGrapple(next,actor.id,target.id,degree,reach,freeHand);
  if(kind==='shove'&&validDegree(degree)){
@@ -266,7 +268,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce,lunge,partOfDash,devised}=plan,roll=dieRollerFromRandom(random),source=d.source;
   const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
-  const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??roll(20);
+  const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??rollSkillDie(actor,roll);
   const total=blocked?null:fixed?.total??natural!+modifier;
   const degree=blocked?'flatFailure':fixed?.degree??(plan.spell===ANEMOS?evaluateCheckDegree(natural!,total!,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural!,total!,dc),undefined,target));
   const profile=ordinaryTripDamageProfile(actor,degree,ranged,kind==='trip'&&harderFall);

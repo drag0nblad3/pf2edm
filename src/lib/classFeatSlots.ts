@@ -5,6 +5,7 @@ import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFil
 import { MAGUS_HYBRID_STUDIES, MONK_FIRST_LEVEL_FEATS, gateChannelsImpulse, kineticGateElements } from './earlyClassFeatures';
 import { championCauseGrant } from './rules/progression/champion';
 import type { SkillKey } from '../types/pf2e';
+import {PALATINE_DEDICATION,PALATINE_DETECTIVE,isPalatineDetective} from './palatineDetectiveSource';
 
 /** Pinned ORC class-features archive: Druidic Order (8STJEFVJISujgpMR).
  * Order Explorer grants the feat only; Order Magic is a level-4 choice. */
@@ -24,7 +25,7 @@ export function druidOrder(className:string,subclassName:string):DruidOrder|unde
   return key ? DRUID_ORDERS[key] : undefined;
 }
 
-export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' | 'evolution';
+export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' | 'evolution' | 'palatine';
   /** Kineticist: the elements an impulse in this slot may use. */
   elements?: string[] }
 export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[]; druidExploredOrder?: string; wizardThesis?:string; wizardExperimentalFeat?:string;
@@ -82,6 +83,7 @@ export function subclassFeatGrants(className: string, subclassName: string): str
     if(sub==='empiricism')return ['Empiricism Methodology','Expeditious Inspection'];
     if(sub==='forensic medicine')return ['Forensic Medicine Methodology','Forensic Acumen','Battle Medicine'];
     if(sub==='interrogation')return ['Interrogation Methodology','No Cause for Alarm'];
+    if(sub==='palatine detective')return [PALATINE_DETECTIVE,'Quick Identification'];
     if(sub==='alchemical sciences')return ['Alchemical Sciences Methodology','Alchemical Crafting','Quick Tincture'];
   }
   if (cls === 'cleric' && sub.includes('cloistered')) return ['Domain Initiate'];
@@ -100,7 +102,7 @@ export function classFeatSlots(d: ClassFeatSelection): ClassFeatSlot[] {
   if (FIRST_LEVEL.has(cls) && !monkFirstFeatChosen) slots.push({level:1,label:'Class Feat 1'});
   // Evolution Feat (class-features:IPcdQAwJk0aZe5mg): one evolution feat at 1st level.
   if (cls === 'summoner') slots.push({level:1,label:'Evolution Feat',restriction:'evolution'});
-  for (let level=2;level<=Math.min(20,d.level);level+=2) slots.push({level,label:'Class Feat '+level});
+  for (let level=2;level<=Math.min(20,d.level);level+=2) slots.push({level,label:'Class Feat '+level,...(level===2&&isPalatineDetective(d.className,d.subclassName)?{restriction:'palatine' as const}:{})});
   if (cls==='barbarian' && sub.includes('fury')) slots.push({level:1,label:'Fury Instinct',restriction:'class'});
   if (cls==='wizard' && sub.includes('unified magical theory')) slots.push({level:1,label:'Unified Magical Theory',restriction:'class'});
   if (d.ancestryName.toLowerCase()==='human' && d.selectedFeats.some(n=>canonicalFeatName(n)==='natural ambition'))
@@ -137,6 +139,7 @@ export function auditClassFeatSlots(d: ClassFeatSelection) {
   const fits = (choice: typeof choices[number], slot: ClassFeatSlot) => {
     if(choice.feat.l>slot.level) return false;
     if(slot.elements&&choice.feat.t.includes('impulse')&&!gateChannelsImpulse(choice.feat.t,slot.elements)) return false;
+    if(slot.restriction==='palatine') return choice.feat.sourceId===PALATINE_DEDICATION;
     if(slot.restriction==='class') return choice.kind==='class';
     if(slot.restriction==='impulse') return choice.kind==='class' && choice.feat.t.includes('impulse');
     if(slot.restriction==='evolution') return choice.kind==='class' && choice.feat.t.includes('evolution');

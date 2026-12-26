@@ -9,6 +9,7 @@ import {energyAblationResistances,elementalDefenseResistances} from './spellshap
 import {oceansBalmResistances} from './kineticistHealingEffects';
 import {kineticAuraDamageDefenses} from './kineticistAuraJunctions';
 import {ongoingSelfishnessResistance} from '../progression/champion';
+import {oathOfTheDefenderResistance} from '../combat/championOaths';
 import {innerFireResistance} from '../combat/monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {levelSixResistances} from '../combat/levelSixClassFeats';
@@ -47,7 +48,8 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const effectTraits=extra?.damageSource?.directEffectTraits;
   const direct=!extra?.falling&&!extra?.persistentRecovery?.length&&(!extra?.persistentOrigin||effectTraits!==undefined);
   const ongoing=source&&direct?ongoingSelfishnessResistance(target,source.id):0;
-  const reactionResistance=Math.max(extra?.reactionResistance??0,ongoing);
+  // Oath of the Defender covers any damage the sworn creature deals, once per hit, as resistance to all of it.
+  const reactionResistance=Math.max(extra?.reactionResistance??0,ongoing,direct?oathOfTheDefenderResistance(prev,target,source):0);
   // Cobra Stance: poison resistance equal to half level.
   const poisonResistance=stancePoisonResistance(target),inner=innerFireResistance(target,activeClassStance(target)),fireResistance=Math.max(inner,stanceFireResistance(target));
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;

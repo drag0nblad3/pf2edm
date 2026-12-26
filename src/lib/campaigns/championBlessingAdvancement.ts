@@ -1,6 +1,6 @@
 import type {CharacterSheet,ImportedFeat,ChampionArmamentRune} from '../../types/pf2e';
 import {SHIELD_CATALOG,WEAPON_CATALOG} from '../../data/characterBuilder/equipment';
-import {projectBlessedShield,blessedArmamentFromNativeBase,championArmamentRunes} from '../rules/progression/champion';
+import {projectBlessedShield,blessedArmamentFromNativeBase,championArmamentRunes,championArmamentRunesFor} from '../rules/progression/champion';
 import {acquiredCatalogWeapon} from '../inventoryWeapon';
 import {classLevelFeatureRequirements} from '../characterSourceFacts';
 
@@ -38,11 +38,12 @@ function eligibleWeaponIds(pc:CharacterSheet):string[]{
    w.weaponCategory===catalog.category&&w.group===catalog.group;
  }).map(w=>w.id);
 }
+const runesFor=(pc:CharacterSheet,weaponId:string)=>championArmamentRunesFor(pc.weapons.find(w=>w.id===weaponId)!);
 /** Restrict equipment-dependent choices to reviewed native equipment shapes.
  * Swiftness remains available without an item. Offer only executable runes. */
 export function championBlessingOptions(pc:CharacterSheet):string[]{
  if(pc.source!=='builder'||pc.className!=='Champion'||pc.level!==2||pc.championBlessing)return [];
- return [...(nativeBaseShield(pc)?['shield']:[]),'swiftness',...eligibleWeaponIds(pc).flatMap(id=>championArmamentRunes.map(rune=>'armament:'+id+(rune==='Ghost Touch'?'':':'+rune)))];
+ return [...(nativeBaseShield(pc)?['shield']:[]),'swiftness',...eligibleWeaponIds(pc).flatMap(id=>runesFor(pc,id).map(rune=>'armament:'+id+(rune==='Ghost Touch'?'':':'+rune)))];
 }
 export function settleChampionBlessing(before:CharacterSheet,staged:CharacterSheet,value:string):
  {character:CharacterSheet;child:ImportedFeat}|undefined{
@@ -58,7 +59,7 @@ export function settleChampionBlessing(before:CharacterSheet,staged:CharacterShe
  }else{
   const [weaponId,runeName='Ghost Touch']=value.slice('armament:'.length).split(':');
   const rune=championArmamentRunes.find(r=>r===runeName);
-  if(!rune||!eligibleWeaponIds(staged).includes(weaponId))return;
+  if(!rune||!eligibleWeaponIds(staged).includes(weaponId)||!runesFor(staged,weaponId).includes(rune))return;
   kind='armament';character={...staged,weapons:staged.weapons.map(w=>w.id===weaponId?blessedArmamentFromNativeBase(w,rune):w),
    championBlessing:{kind:'armament',weaponId,rune,grantTracked:true}};
  }
@@ -76,7 +77,7 @@ export function championArmamentDailyOptions(pc:CharacterSheet):{value:string;la
  !pc.feats.some(f=>f.category==='Feature'&&f.level===3&&f.name==='Blessed Armament'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===children.armament.id)))return [];
  const marks=pc.weapons.flatMap(w=>w.propertyRunes.filter(r=>r.grantedBy==='champion-blessing').map(r=>({weaponId:w.id,rune:r.name})));
  if(marks.length>1||marks.some(m=>m.weaponId!==b.weaponId||m.rune!==b.rune))return [];
- return eligibleWeaponIds(pc).flatMap(id=>championArmamentRunes.map(rune=>({value:JSON.stringify([id,rune]),label:pc.weapons.find(w=>w.id===id)!.name+' — '+rune})));
+ return eligibleWeaponIds(pc).flatMap(id=>runesFor(pc,id).map(rune=>({value:JSON.stringify([id,rune]),label:pc.weapons.find(w=>w.id===id)!.name+' — '+rune})));
 }
 export function settleChampionArmamentDaily(pc:CharacterSheet,value:string):CharacterSheet|undefined{
  if(!championArmamentDailyOptions(pc).some(o=>o.value===value))return;
