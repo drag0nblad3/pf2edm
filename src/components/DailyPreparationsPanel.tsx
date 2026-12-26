@@ -11,6 +11,7 @@ import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffen
 import {ownsSkinIkon} from '../lib/rules/imports/scopedClassRules';
 import {apparitionAccessSpells} from '../lib/rules/spellcasting/archetypeAnimist';
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
+import {useStatePerKey} from './useStatePerKey';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
 import { selectArcaneBond,arcaneBondChoices,hasArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
@@ -100,15 +101,16 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       withOptions.find((w) => w.opts.preparedCasters.length || w.opts.featChoices.length)?.pc.id ?? characters[0]?.id ?? ''
   );
   const [editingSlot, setEditingSlot] = useState<SlotRef | null>(null);
-  const [choosingFeat, setChoosingFeat] = useState<string | null>(null);
   const [polymathBrowser,setPolymathBrowser]=useState<{pcId:string;casterIndex:number}|null>(null);
-  const [bookSearch, setBookSearch] = useState('');
-  const [cantripBrowser, setCantripBrowser] = useState<number | null>(null);
-  const [famSearch, setFamSearch] = useState('');
-  const [staffSearch, setStaffSearch] = useState('');
-  const [tacticSearch, setTacticSearch] = useState('');
 
   const active = withOptions.find((w) => w.pc.id === activeId) ?? withOptions[0];
+  const owner = active?.pc.id ?? '';
+  const [choosingFeat, setChoosingFeat] = useStatePerKey<string | null>(owner, null);
+  const [cantripBrowser, setCantripBrowser] = useStatePerKey<number | null>(owner, null);
+  const [bookSearch, setBookSearch] = useStatePerKey(owner, '');
+  const [famSearch, setFamSearch] = useStatePerKey(owner, '');
+  const [staffSearch, setStaffSearch] = useStatePerKey(owner, '');
+  const [tacticSearch, setTacticSearch] = useStatePerKey(owner, '');
   if (!active) return null;
   const { pc, opts } = active;
   const draft = drafts[pc.id];
@@ -403,6 +405,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
               </div>
               {cantripBrowser === ci && (
                 <SpellBrowser
+                  key={pc.id}
                   title={`${sc.tradition} cantrips`}
                   preset={{
                     traditions: [sc.tradition === 'innate' ? 'arcane' : sc.tradition],
@@ -695,6 +698,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
             </div>
             {choosingFeat === choice.id && (
               <FeatBrowser
+                key={pc.id}
                 title={`${choice.label}: fighter feats up to level ${choice.maxFeatLevel}`}
                 context={ctx}
                 preset={{ kinds: ['class'], className: choice.className ?? 'any', levelMax: choice.maxFeatLevel }}

@@ -29,7 +29,7 @@ const OWN_CONTROL = new Set<string | undefined>([
 ]);
 const isImpulse = (f: ImportedFeat) => f.combatActionKey === 'elemental_blast' || !!f.traits?.some((t) => t.toLowerCase() === 'impulse');
 export const hasOwnControl = (feat: { publishedFeatSourceId?: string }) => OWN_CONTROL.has(feat.publishedFeatSourceId);
-export function buildTacticalActionList(activeCombatant:Combatant|undefined,activeActionsRemaining:number,actionQuery:ActionListQuery,pinnedActions:Record<string,string[]>,setPinnedActions:React.Dispatch<React.SetStateAction<Record<string,string[]>>>){
+export function buildTacticalActionList(activeCombatant:Combatant|undefined,activeActionsRemaining:number,featQuery:ActionListQuery,spellQuery:ActionListQuery,pinnedActions:Record<string,string[]>,setPinnedActions:React.Dispatch<React.SetStateAction<Record<string,string[]>>>){
   const castOptions: CastOption[] = activeCombatant && activeCombatant.side === 'pc' ? buildCastOptions(activeCombatant) : [];
   const playable = (activeCombatant?.feats ?? []).filter(
     (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey) && !hasOwnControl(f)
@@ -47,7 +47,7 @@ export function buildTacticalActionList(activeCombatant:Combatant|undefined,acti
     });
   };
   const actionCostOf = (a: unknown) => (typeof a === 'number' ? a : a === 'reaction' || a === 'free' ? 0 : 2);
-  const visible = (feats: ImportedFeat[]) => feats
+  const visible = (feats: ImportedFeat[], query: ActionListQuery) => feats
     .filter((f) =>
       matchesActionQuery(
         {
@@ -57,11 +57,11 @@ export function buildTacticalActionList(activeCombatant:Combatant|undefined,acti
           traits: f.traits,
           usable: activeActionsRemaining >= actionCostOf(f.customRule?.actions ?? f.actions),
         },
-        actionQuery
+        query
       )
     )
     .sort((a, b) => Number(pinnedSet.has(`feat:${b.name}`)) - Number(pinnedSet.has(`feat:${a.name}`)));
-  const visibleFeats = visible(activeFeats), visibleImpulses = visible(impulses);
+  const visibleFeats = visible(activeFeats, featQuery), visibleImpulses = visible(impulses, spellQuery); // impulses are listed in the Spells tab
   const castRankKey = (o: CastOption) => (o.kind === 'cantrip' ? 0 : o.kind === 'focus' ? -1 : o.defaultRank ?? o.spell.rank);
   const spellRanksPresent = Array.from(new Set(castOptions.map(castRankKey))).sort((a, b) => (a < 0 ? 99 : a) - (b < 0 ? 99 : b));
   const visibleCasts = castOptions
@@ -74,7 +74,7 @@ export function buildTacticalActionList(activeCombatant:Combatant|undefined,acti
           usable: o.usable && activeActionsRemaining >= (typeof o.spell.actions === 'number' ? o.spell.actions : 1),
           rank: castRankKey(o),
         },
-        actionQuery
+        spellQuery
       )
     )
     .sort(
