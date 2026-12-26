@@ -7,7 +7,8 @@ import {ownedActivatedRules} from '../imports/ownedCheckRules';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {hasScopedEffect,refreshScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
-import {hasCondition,unseenStateFor} from '../combat/conditionState';
+import {THEORETICAL_ACUMEN,acumenAgainst,spendAcumen} from './theoreticalAcumen';
+import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
 import {classOrSpellDC,resolveCombatSkillCheck,resolveEffectiveSave,resolveRolledEffectSave} from '../combat/statistics';
 import type {AbilityClock} from './abilityResources';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
@@ -44,6 +45,8 @@ interface PublishedReaction {
  id:string;name:string;window:'targeting'|'hit'|'damage';
  traits:readonly string[];
  per?:'ten-minutes'|'hour'|'day'|'attacker-day';
+ /** Costs no reaction. */
+ free?:true;
  when(defender:Combatant,facts:StrikeReactionFacts):boolean;
  after?:(defender:Combatant)=>Combatant;
  /** The attack rolls against this DC instead of AC. */
@@ -99,6 +102,10 @@ const rows:readonly PublishedReaction[]=[
  {id:'feats:KYTSvAEqK7KAyVwi',name:"Hunter's Defense",window:'targeting',traits:['tripkee'],per:'hour',
   when:(_d,f)=>f.aware&&!!f.attacker.traits?.some(t=>PRIMAL.includes(t.trim().toLowerCase())),
   dc:{label:'Nature DC',of:d=>10+resolveCombatSkillCheck(d,'nature').total}},
+ {id:THEORETICAL_ACUMEN,name:'Theoretical Acumen',window:'targeting',traits:['gnome'],free:true,
+  when:(d,f)=>!!acumenAgainst(d,f.attacker.id),
+  dc:{label:'recalled skill DC',of:d=>10+(d.conditions.find(c=>c.name==='Theoretical Acumen')?.value??0)},
+  after:d=>({...d,conditions:spendAcumen(d.conditions)})},
  {id:'feats:H95Gh2nKUp9NKFuR',name:'Shadow Blending',window:'targeting',traits:['fetchling','illusion','occult','shadow'],
   when:(_d,f)=>f.shadowed===true,flatDc:2},
  {id:'feats:6ZM8ZtLa4wwkrVJE',name:'Spray Ink',window:'damage',traits:['merfolk'],per:'hour',
@@ -143,6 +150,7 @@ const rows:readonly PublishedReaction[]=[
   // "For 1 round" must cost the action the text describes, so it lasts through the owner's next turn.
   after:d=>applyCombatConditionGrants(d,[{name:'Slowed',value:1,sourceId:d.id,applicationId:'feats:Yjet0FGAHPx7gjod:slowed',durationRounds:1,expiresOnId:d.id,expiresAt:'end'}])},
 ];
+export const publishedReactionIds=rows.map(r=>r.id);
 const prefix='reaction:published:';
 export const PUBLISHED_REACTION_PAYMENT='strike.published-reaction';
 const rowOf=(actionId:string)=>actionId.startsWith(prefix)?rows.find(r=>r.id===actionId.slice(prefix.length)):undefined;
@@ -158,7 +166,7 @@ function published(r:PublishedReaction,d:Combatant,weapon:WeaponAttack|undefined
 const PERIOD={'ten-minutes':600,hour:3600} as const;
 function ready(r:PublishedReaction,d:Combatant,attackerId:string,clock:AbilityClock):boolean{
  const action=actionOf(r,d);
- return d.side==='pc'&&!d.masterCombatantId&&d.id!==attackerId&&!d.defeated&&ownsPublishedFeat(d,r.id,['Class','Archetype','Ancestry'])&&combatReactionEligible(d,action)&&canConcentrateWhileRaging(d,action.traits,action.id)&&
+ return d.side==='pc'&&!d.masterCombatantId&&d.id!==attackerId&&!d.defeated&&ownsPublishedFeat(d,r.id,['Class','Archetype','Ancestry'])&&(r.free?!cannotAct(d):combatReactionEligible(d,action))&&canConcentrateWhileRaging(d,action.traits,action.id)&&
   (r.per!=='hour'&&r.per!=='ten-minutes'||timedActionReady(d,r.id,clock,PERIOD[r.per]))&&
   (r.per!=='day'||!d.daily?.classFeatureDailyUses?.includes(r.id));
 }
@@ -194,7 +202,7 @@ export function publishedReactionChanges(id:string,d:Combatant,actionId:string,e
  if(r.roll&&natural===undefined)throw Error('Missing reaction roll');
  const degree=r.roll?.of(d,attacker,natural!).degree,attackerId=attacker.id,strike=r.strike?.change??(degree&&r.roll!.strike?.(degree));
  const source={id:r.id,kind:'feat' as const,name:r.name};
- return [{id,type:PUBLISHED_REACTION_PAYMENT,entityId:d.id,source,data:{eventId,attackerId,...effect,...(degree?{natural:natural!,degree}:{}),...(strike?{strike}:{}),encounterId:clock.encounterId,round:clock.round,...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}},
+ return [{id,type:PUBLISHED_REACTION_PAYMENT,entityId:d.id,source,data:{eventId,attackerId,...effect,...(r.free?{free:true}:{}),...(degree?{natural:natural!,degree}:{}),...(strike?{strike}:{}),encounterId:clock.encounterId,round:clock.round,...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}},
   ...(r.per==='attacker-day'&&r.roll?.immune?.(degree!)!==false?[sourceImmunityChange(id+':once',source,d.id,attackerId,immunityClock(clock))]:[])];
 }
 /** The d20 a reaction needs, and what the log says about it. */
@@ -204,14 +212,14 @@ export function publishedReactionResult(actionId:string,d:Combatant,attacker:Com
  return result&&{name:r!.name,degree:result.degree,detail:result.label+' '+result.total+' vs DC '+result.dc+' (d20 '+natural+')'};
 }
 export function applyPublishedReaction(state:readonly Combatant[],change:StateChange):Combatant[]{
- const r=rows.find(x=>x.id===change.source.id),d=state.find(c=>c.id===change.entityId),{eventId,attackerId,value,encounterId,round,nowSeconds,natural,degree}=change.data,attacker=state.find(c=>c.id===attackerId);
- if(change.type!==PUBLISHED_REACTION_PAYMENT||!r||!d||typeof eventId!=='string'||!eventId||!attacker||
+ const r=rows.find(x=>x.id===change.source.id),d=state.find(c=>c.id===change.entityId),{eventId,attackerId,value,encounterId,round,nowSeconds,natural,degree,free}=change.data,attacker=state.find(c=>c.id===attackerId);
+ if(change.type!==PUBLISHED_REACTION_PAYMENT||!r||!d||typeof eventId!=='string'||!eventId||!attacker||free!==r.free||
   typeof value!=='number'||!(r.dc||r.flatDc||r.marks||r.roll||r.strike?value===0:value>0)||typeof encounterId!=='string'||typeof round!=='number'||nowSeconds!==undefined&&typeof nowSeconds!=='number')throw Error('Invalid published reaction receipt');
  const clock:AbilityClock={encounterId,round,...(nowSeconds!==undefined?{nowSeconds}:{})};
  if(!ready(r,d,attacker.id,clock))throw Error('Published reaction unavailable');
  const rolled=r.roll&&typeof natural==='number'?r.roll.of(d,attacker,natural).degree:undefined;
  if(!!r.roll!==!!rolled||rolled!==degree)throw Error('Published reaction roll mismatch');
- let paid=spendCombatReaction(d,actionOf(r,d));
+ let paid=r.free?d:spendCombatReaction(d,actionOf(r,d));
  if(r.per==='hour'||r.per==='ten-minutes')paid=spendTimedAction(paid,r.id,clock,PERIOD[r.per]);
  if(r.per==='day')paid={...paid,daily:{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],r.id]}};
  if(r.after)paid=r.after(paid);

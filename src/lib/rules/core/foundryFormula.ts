@@ -8,6 +8,7 @@ const comparisons = new Map<string, Test['operator']>([
 ]);
 const functions = new Set(comparisons.values());
 const abilities = /^@actor\.abilities\.(str|dex|con|int|wis|cha)\.mod$/;
+const defenseRank = /^@actor\.system\.proficiencies\.defenses\.(unarmored|light|medium|heavy)\.rank$/;
 const skillRank = /^@actor\.system\.skills\.([a-z]+)\.rank$/;
 const skillNames = new Set(['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine',
   'nature','occultism','performance','religion','society','stealth','survival','thievery']);
@@ -20,6 +21,8 @@ function factName(path: string): string {
     case '@item.rank': case 'item|rank': return 'item:rank';
   }
   if (path === '@actor.system.perception.rank') return 'self:perception:rank';
+  const defense = defenseRank.exec(path);
+  if (defense) return 'self:defense:' + defense[1] + ':rank';
   const skill = skillRank.exec(path);
   if (skill && skillNames.has(skill[1])) return 'self:skill:' + skill[1] + ':rank';
   const ability = abilities.exec(path);

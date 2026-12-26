@@ -67,7 +67,7 @@ import { bardSkillForAction,bestBamboozlingSkill } from '../lib/rules/integratio
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import {ownedSkillDegree} from '../lib/rules/imports/ownedCheckRules';
 import { inheritedActionCheckDegree } from '../lib/rules/imports/inheritedCheckEffects';
-import {guidanceBonus,consumeGuidance,panacheAfterBravado,swashbucklerBravado,stylishBonus,activeSkillStratagem,weaponReady,availableHands} from '../lib/playerRules';
+import {skillGuidanceBonus,consumeSkillGuidance,panacheAfterBravado,swashbucklerBravado,stylishBonus,activeSkillStratagem,weaponReady,availableHands} from '../lib/playerRules';
 import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
 import { stylishCombatantBonus } from '../lib/rules/integration/dedicationCombatEffects';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
@@ -456,12 +456,12 @@ export function executeLegacyBoardSkill(ports:Ports,
       ...(isAttackManeuver?monsterHunterCandidates(activeCombatant,'Monster Hunter',target.id):[]),
       {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
-      {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
+      {source:'guidance',type:'status',value:skillGuidanceBonus(activeCombatant.conditions)},
       ...(bonus?[bonus]:[]),
     ]).total;
     const plainMod=fixed?0:modifierWith();
     let effectiveMod=plainMod;
-    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
+    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     const rolledDegreeOf=(n:number)=>{

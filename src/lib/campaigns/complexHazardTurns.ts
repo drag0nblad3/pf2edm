@@ -2,8 +2,9 @@ import type {Combatant} from '../../types/pf2e';
 import {planPersistentDamageBatch} from '../rules/integration/persistentDamage';
 import {applyCombatDamage} from '../rules/integration/combatDamage';
 import {getConditionValue,recoverLiveActorTurn,tickConditionDurations,reduceLiveCondition} from '../rules/combat/conditionState';
-import {ownedRecoveryCheckDC,settleDyingRecovery,settleHeroicRecovery} from '../rules/integration/dyingState';
-import {resolveCheck,type DieRoller} from '../rules/resolution/checks';
+import {ownedRecoveryCheckDC,settleHeroicRecovery} from '../rules/integration/dyingState';
+import {rollDyingRecovery} from '../rules/integration/chanceDeath';
+import type {DieRoller} from '../rules/resolution/checks';
 import {advanceCombatOwnedEffects} from '../rules/integration/liveCompiledEffects';
 import {ancestryFrightenedReduction} from '../ancestryFeatEffects';
 
@@ -18,7 +19,7 @@ export function startHazardPcTurn(actors:Combatant[],id:string,roll:DieRoller,he
   let actor=a;
   if(!actor.defeated&&getConditionValue(actor,'Dying')>0){
    if(heroic){const settled=settleHeroicRecovery(actor);if(settled)actor=settled;}
-   else actor=settleDyingRecovery(actor,resolveCheck({baseModifier:0,dc:ownedRecoveryCheckDC(actor,getConditionValue(actor,'Dying'))},roll).degree).actor;
+   else actor=rollDyingRecovery(actor,ownedRecoveryCheckDC(actor,getConditionValue(actor,'Dying')),roll).actor;
   }
   return {...recoverLiveActorTurn(actor),reactionAvailable:false,attacksThisTurn:0,diagonalStepsThisTurn:0};
  });

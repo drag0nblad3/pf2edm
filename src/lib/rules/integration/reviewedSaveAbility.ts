@@ -1,3 +1,4 @@
+import {movementSaveContext} from './deadweightMutagenRules';
 import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {canDrown} from './aquaticBreath';
 import {waterInLungs} from './waterInLungs';
@@ -76,13 +77,13 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 /** The save window's view of the triggering effect: for an enemy spell, its
  * casting tradition, whether it targets (not an area) and who cast it. */
 function saveResponseContext(d:SaveAbility,g:StrikeGeometry,state:readonly Combatant[],originId:string):SaveResponseContext{
- const base={save:d.save,traits:d.traits,magical:d.magical,spell:isEnemySaveSpell(d),turnOwnerId:g.turnOwnerId};
+ const base={save:d.save,traits:d.traits,magical:d.magical,spell:isEnemySaveSpell(d),turnOwnerId:g.turnOwnerId,originId,inflicts:movementSaveContext(d.outcomes).inflictedConditions};
  if(!isEnemySaveSpell(d))return base;
  const spell=d.nativeAbility.spell,origin=state.find(a=>a.id===originId);
  const root=origin&&ownedEnemyPlacement(origin,g.encounter)?.compendiumId,creature=root?lookupCreature(root):undefined;
  const tradition=spell.tradition==='arcane'||spell.tradition==='divine'||spell.tradition==='occult'||spell.tradition==='primal'?spell.tradition:
   root&&creature?publishedEnemySpellTradition(root,d.nativeAbility.name,!!spell.isCantrip,creature.notes??[]):undefined;
- return {...base,...(tradition?{spellTradition:tradition}:{}),targeted:spell.targetType==='singleEnemy'||spell.targetType==='multiEnemy',originId,encounterId:g.encounter.id};
+ return {...base,...(tradition?{spellTradition:tradition}:{}),targeted:spell.targetType==='singleEnemy'||spell.targetType==='multiEnemy',encounterId:g.encounter.id};
 }
 export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number};aim2?:{x:number;y:number};path?:{x:number;y:number}[]}):ActionRequest{
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y,...(choice.aim2?{aim2X:choice.aim2.x,aim2Y:choice.aim2.y}:{}),...(choice.path?{path:choice.path.map(p=>({x:p.x,y:p.y}))}:{})}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
