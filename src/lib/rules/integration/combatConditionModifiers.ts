@@ -56,7 +56,9 @@ const targetRollBindings:readonly {sourceId:string;option:string;selectors:reado
 export function targetScopedRollModifiers(actor:Owner,selector:TargetRoll,targetId?:string):NumericModifier[]{
  if(!actor.id||!targetId)return [];
  const relative=selector==='attack'?liveCompiledModifiers({id:actor.id,compiledEffects:actor.compiledEffects},'attack-other-than-origin',undefined,undefined,targetId):[];
- return [...relative,...(actor.sourceScopedEffects??[]).flatMap(effect=>{
+ // A spell's penalty to damage rolls against its caster alone.
+ const against=selector==='damage'?effectCheckModifiers(projectCombatConditions(actor).filter(e=>e.againstActorId===targetId),{kind:'damage',selector:'attack',againstActorId:targetId}):[];
+ return [...relative,...against,...(actor.sourceScopedEffects??[]).flatMap(effect=>{
   if(effect.ownerId!==actor.id||!isValidScopedEffect(effect))return [];
   const rule=targetRollBindings.find(b=>b.sourceId===effect.sourceId&&b.option===effect.option&&b.selectors.includes(selector));
   if(!rule||effect.duration.kind!=='turns')return [];
@@ -78,18 +80,21 @@ export function proudCheckpointIssue(state:readonly Combatant[],recipient:Combat
  }
 }
 /** The roll already includes the previous status bonus. Add only the change
- * in its typed stack, once per positive single-type damage roll. No type is
- * invented for mixed damage and no damage is created from a zero roll. */
+ * in its typed stack, once per positive damage roll. A bonus to mixed damage
+ * needs a type nobody states, so only a penalty reaches it. No damage is
+ * created from a zero roll. */
 export function applyTargetScopedDamageModifiers(packets:readonly DamagePacket[],actor:Owner,targetId:string,existingStatusBonus=0):DamagePacket[]{
  const scoped=targetScopedRollModifiers(actor,'damage',targetId);
  const result=packets.map(p=>({...p}));
- if(!scoped.length||actor.id===targetId||new Set(result.map(p=>p.type)).size!==1||result.some(p=>(p.precision??0)>0))return result;
+ if(!scoped.length||actor.id===targetId)return result;
+ const mixed=new Set(result.map(p=>p.type)).size!==1||result.some(p=>(p.precision??0)>0);
  const total=result.reduce((sum,p)=>sum+p.amount,0);
  if(total<=0)return result;
  const delta=stackModifiers([{source:'existing-status-damage',type:'status',value:existingStatusBonus},...scoped]).total-existingStatusBonus;
  let change=Math.max(1,total+delta)-total;
+ if(change>0&&mixed)return result;
  if(change>0){const first=result.find(p=>p.amount>0);if(first)first.amount+=change;}
- else for(const p of result){if(change===0)break;const take=Math.min(p.amount,-change);p.amount-=take;change+=take;}
+ else for(const p of result){if(change===0)break;const take=Math.min(p.amount,-change);p.amount-=take;if(p.precision)p.precision=Math.min(p.precision,p.amount);change+=take;}
  return result;
 }
 /** Effect check modifiers that apply only against one origin (condition

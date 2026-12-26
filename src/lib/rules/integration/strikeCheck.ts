@@ -1,3 +1,4 @@
+import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {lensDistanceFt} from '../combat/distortionLens';
 import {compiledSoundSuppressed} from '../effects/compiledEffects';
 import {aquaticRangeIncrement} from '../combat/waterMovement';
@@ -22,6 +23,7 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0,fixedMeleeRangeFt?:number,nowSeconds?:number):StrikePreflight{
  const reject=(reason:string,message?:string):StrikePreflight=>({allowed:false,reason,message});
  if(!planCombatActionDebit(state,attacker.id,actionCost,0,basic?'strike':'ordinary',weapon.id))return reject('no-actions');
+ if(charmedBy(attacker,target.id))return reject('charmed',CHARMED_ISSUE);
  if(attacker.finisherUsed&&actionCost>0)return reject('finisher-lock');
  if(attacker.side==='pc'&&attacker.devisedTargetId===target.id&&(attacker.stratagemMode==='skill'||attacker.stratagemMode==='pending'))return reject('stratagem','Resolve your stratagem choice first; Skill Stratagem prohibits Strikes against this target.');
  if(compiledSoundSuppressed(attacker,{nowSeconds})&&(weapon.damageType.toLowerCase()==='sonic'||weapon.traits.some(t=>['sonic','auditory'].includes(t.toLowerCase()))))return reject('silence','Silence prohibits this sonic or auditory Strike.');

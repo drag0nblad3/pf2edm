@@ -1,3 +1,4 @@
+import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {vanishedAtSpell} from './spellAnswer';
 import {SEND_ITEM_LEAF} from './thoughtfulGift';
 import {tetheredCreature} from './astralTether';
@@ -143,7 +144,7 @@ export function supportsNativeSpellAttackWard(profile:BoundPlan,deliveryId?:stri
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
  // Single-recipient spell attacks use the same ward save owner as Strikes.
  // Other attack programs still fail closed rather than ignoring the ward.
- if(caster.side!==target.side&&caster.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return 'Charmed: hostile action against the source forbidden';
+ if(caster.side!==target.side&&charmedBy(caster,target.id))return CHARMED_ISSUE;
  if(profile.row.traits.includes('attack')){const ward=attackWardIssue(state,caster.id,target.id,attackWardTurnId(g.round,g.turnOwnerId),supportsNativeSpellAttackWard(profile,deliveryId));if(ward)return ward;}
  if(profile.row.areaBreathingOnly===true&&recipientBreathing(target)===undefined)return 'Unknown recipient respiration';
  if(('conditionalDice' in profile.row||profile.row.areaTraitPersistent===true||!!profile.row.areaWorseSaveTraits)&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return 'Unknown recipient traits';
@@ -266,7 +267,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const stabilize=nativePrimitiveStabilize(lookup,eligible);
  const illumination=nativePrimitiveIllumination(lookup,eligible);
  const armedBonus=nativePrimitiveArmedCheckBonus(lookup,eligible);
- const linked=nativePrimitiveLinkedCondition(lookup,eligible,g.turnOwnerId,profile.chosenFoeId);
+ const linked=nativePrimitiveLinkedCondition(lookup,eligible,g.turnOwnerId,profile.chosenFoeId,castDC);
  const splash=nativePrimitiveSplash(lookup,g);
  const ward=nativePrimitiveAttackWard(lookup,eligible,()=>castDC);
  const weaponDamage=nativePrimitiveWeaponStrikeDamage(lookup,eligible,g,caster=>ownedSpellStatistic(caster,plan)?.ability);

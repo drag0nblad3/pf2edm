@@ -57,7 +57,8 @@ export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}
           {pilotError&&<div role="alert" className="text-xs text-red-300">{pilotError}</div>}
           {resolverPending.reactorSide==='enemy'&&!pilotError?<div className="text-xs text-[#B4BAC6]">Resolving enemy decision…</div>:(
             <div className="flex flex-wrap gap-1">
-              {resolverPending.choices.map((choice,i)=><button ref={i===0?focusInPlace:undefined} key={choice.id} type="button" className="min-h-10 px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] text-xs font-bold" onClick={()=>respondToPilot(choice.id)}>{choice.label}</button>)}
+              <BoardChoiceSquares choice={{title:'',options:resolverPending.choices,onPick:()=>{}}} viewer={storedCombatants.find(c=>c.id===resolverPending.reactorId)} combatants={storedCombatants} onPick={i=>respondToPilot(resolverPending.choices[i].id)}/>
+              {resolverPending.choices.map((choice,i)=>choice.square?null:<button ref={i===0?focusInPlace:undefined} key={choice.id} type="button" className="min-h-10 px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] text-xs font-bold" onClick={()=>respondToPilot(choice.id)}>{choice.label}</button>)}
               {!resolverPending.requiredChoice&&<button type="button" className="min-h-10 px-2 py-1 rounded bg-white/10 text-xs text-white" onClick={()=>respondToPilot(null)}>{resolverPending.roll?'Keep roll':'Decline'}</button>}
             </div>
           )}
