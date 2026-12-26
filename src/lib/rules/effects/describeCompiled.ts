@@ -264,8 +264,9 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  },
  'spell.reaction':(d,rank)=>{
   const r=atRank(d.ranks,rank);
-  return ['Rank '+r.rank+' · '+(d.target==='self'?'yourself':'yourself or 1 ally within '+d.rangeFt+' ft'),'When '+(d.strike?'a Strike':'an attack or effect')+' would deal '+(d.damageTypes?list(d.damageTypes,'or')+' ':'')+'damage to '+(d.target==='self'?'you':'the target'),
-   'Resistance '+r.value+(d.plusStrength?' + your Strength modifier':'')+' to '+(d.chooses?'one of '+list(d.resists,'or'):d.resists[0]==='all'?'all damage':list(d.resists))+(d.exceptMaterials?' (except '+list(d.exceptMaterials)+')':'')+(d.lasting?' until the target’s next turn starts':' against it')+(d.initialOnly?', but not to its persistent damage':'')];
+  return ['Rank '+r.rank+' · '+(d.target==='self'?'yourself':(d.target==='ally'?'':'yourself or ')+'1 ally within '+d.rangeFt+' ft'),'When '+(d.strike?'a Strike':d.attackOrSpell?'an attack or spell':'an attack or effect')+' would deal '+(d.damageTypes?list(d.damageTypes,'or')+' ':'')+'damage to '+(d.target==='self'?'you':'the target'),
+   d.teleport&&'Teleport'+(d.target==='self'?'':' the target')+' up to '+d.teleport.feet+' ft'+(d.teleport.closer?' closer to you':''),
+   'Resistance '+(d.equalsLevel?'equal to your level':r.value)+(d.plusStrength?' + your Strength modifier':'')+' to '+(d.chooses?'one of '+list(d.resists,'or'):d.resists[0]==='all'?'all damage':list(d.resists))+(d.exceptMaterials?' (except '+list(d.exceptMaterials)+')':'')+(d.lasting?' until the target’s next turn starts':' against it')+(d.initialOnly?', but not to its persistent damage':'')];
  },
  'spell.aura':(d,rank)=>{
   const r=atRank(d.ranks,rank);

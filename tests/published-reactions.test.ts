@@ -10,6 +10,12 @@ import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integra
 import {planCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
 import {applyHappenedBefore,chosenInitiativeCircumstance,initiativeActionsFor} from '../src/lib/rules/integration/initiativeFreeActions';
 import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+import type {ActionRequest} from '../src/lib/rules/core/contracts';
+import {SAVOR_THE_HUNT,openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
+import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {conditionInteractChoices,conditionInteractRequest} from '../src/lib/rules/integration/conditionInteractRecovery';
 import {sourceImmunityBlocks} from '../src/lib/rules/integration/combatSourceImmunity';
 
 const w=(patch:Partial<WeaponAttack>)=>({id:'w',name:'Weapon',attackBonus:20,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],weaponCategory:'martial',group:'sword',...patch}) as unknown as WeaponAttack;
@@ -97,6 +103,101 @@ for(const [level,value] of [[9,6],[13,8],[17,10]]){
  assert.ok(!has(struck(a,'w',undefined,42,{...foe,weapons:[{...sword,attackBonus:60,damageType:'fire'}]}),'Hardening'),'physical damage only');
 }
 
+// Hunter's Defense: a beast's attack rolls against Nature instead of AC, once per hour.
+{
+ const wolf={...foe,traits:['animal']} as Combatant,a=owner("Hunter's Defense",{playerAncestry:'Tripkee',playerHeritage:'Other',ac:5,skills:{nature:60}},'Ancestry');
+ const plain=struck(a,'w',undefined,42,wolf,1000),r=struck(a,'w',"Hunter's Defense",42,wolf,1000);
+ assert.ok(plain.offered.includes("Hunter's Defense (the attack rolls against your Nature DC of 70 instead of your AC)"),plain.offered.join());
+ assert.ok(plain.d.currentHp<300&&r.d.currentHp===300,'the Nature DC turns the hit into a miss');
+ assert.equal(r.d.reactionAvailable,false);
+ assert.equal(struck({...a,ac:99,skills:{nature:-60}},'w',"Hunter's Defense",42,wolf,1000).d.currentHp<300,true,'a worse DC is used too');
+ const later=(now:number,round:number)=>has(struck({...r.d,reactionAvailable:true},'w',undefined,42,{...wolf,actionsRemaining:3},now,round),"Hunter's");
+ assert.deepEqual([later(1006,2),later(4600,601)],[false,true]);
+ assert.ok(!has(struck(a,'w',undefined),"Hunter's"),'not against other creatures');
+ assert.ok(!has(struck({...a,conditions:[{name:'Blinded'}]},'w',undefined,42,wolf),"Hunter's"),'you must see it');
+}
+// Shadow Blending: the flat check for dim light is DC 7, not 5.
+{
+ const a=owner('Shadow Blending',{playerAncestry:'Fetchling',playerHeritage:'Other'},'Ancestry'),flat=(r:ReturnType<typeof struck>)=>r.receipt.events.find(e=>e.data.kind==='flat')?.data;
+ assert.ok(!has(struck(a,'w',undefined),'Shadow'),'not in bright light');
+ encounter.ambientLight='dim';
+ let turned=0;
+ for(let s=1;s<=60;s++){
+  const plain=struck(a,'w',undefined,s),r=struck(a,'w','Shadow Blending',s);
+  assert.ok(has(plain,'Shadow Blending (the flat check to target you is 2 harder)'),plain.offered.join());
+  assert.equal(r.d.reactionAvailable,false);
+  const missed=flat(r);if(missed){assert.equal(missed.dc,7);if(!flat(plain))turned++;}
+ }
+ assert.ok(turned>0,'a 5 or 6 now misses');
+ assert.ok(!has(struck(a,'w',undefined,42,{...foe,vision:'darkvision'} as Combatant),'Shadow'),'no flat check, no reaction');
+ encounter.ambientLight='bright';
+ assert.ok(!has(struck({...a,conditions:[{name:'Concealed'}]},'w',undefined),'Shadow'),'only light counts');
+}
+// Spray Ink: a melee hit leaves the attacker dazzled until it spends an Interact action.
+{
+ const a=owner('Spray Ink',{playerAncestry:'Merfolk',playerHeritage:'Cecaelia Merfolk'},'Ancestry'),r=struck(a,'w','Spray Ink',42,crit),plain=struck(a,'w',undefined,42,crit);
+ assert.ok(has(plain,'Spray Ink'),plain.offered.join());
+ assert.equal(r.d.currentHp,plain.d.currentHp,'the hit still lands');
+ assert.equal(r.d.reactionAvailable,false);
+ const [ink]=conditionInteractChoices(r.foe);
+ assert.deepEqual([ink?.name,ink?.durationRounds],['Dazzled',undefined]);
+ const wiped=dispatchCombatAction(initialCombatantSnapshot([r.d,r.foe]),conditionInteractRequest('wipe','foe',ink.applicationId!),0,geo('foe'),new SeededRandom(1)).snapshot.state.find(c=>c.id==='foe')!;
+ assert.deepEqual([wiped.conditions.some(c=>c.name==='Dazzled'),wiped.actionsRemaining],[false,r.foe.actionsRemaining-1]);
+ assert.ok(!has(struck(a,'b',undefined,42,{...crit,weapons:[{...bow,attackBonus:60}]}),'Spray'),'melee only');
+}
+// Answers to something that just happened: the settlement marks who can answer, and the answer is an action.
+{
+ const kin=(feat:string,ancestry:string,patch:Partial<Combatant>={})=>owner(feat,{playerAncestry:ancestry,playerHeritage:'Other',skills:{intimidation:30,performance:30},skillRanks:{intimidation:4,performance:4},...patch},'Ancestry');
+ const weak={...foe,saves:{fortitude:0,reflex:0,will:0},vision:'darkvision'} as Combatant,get=(s:readonly Combatant[],id:string)=>s.find(c=>c.id===id)!;
+ const act=(state:readonly Combatant[],request:ActionRequest,roll:number,turn='pc',now?:number,round=1,pick?:string)=>{
+  const g=geo(turn,now,round),random={next:()=>(roll-.5)/20};
+  let run=dispatchCombatAction(initialCombatantSnapshot([...state]),request,0,g,random);
+  for(let i=0;i<4&&run.snapshot.pending;i++){
+   const prompt=pendingCombatPrompt(run.snapshot)!,choice=prompt.choices.find(c=>pick!==undefined&&c.label.startsWith(pick));
+   run=resumeCombatAction(run.snapshot,combatPromptDecision(prompt,choice?.id??null),run.snapshot.revision,g,random) as typeof run;
+  }
+  return {state:run.snapshot.state,ok:run.snapshot.revision>0,detail:JSON.stringify((run.route as {result?:{issues?:unknown}}).result?.issues??run.route).slice(0,400)};
+ };
+ const open=(s:readonly Combatant[],now?:number,round=1)=>openConditionResponses(s,{encounterId:'enc',round,...(now===undefined?{}:{nowSeconds:now})});
+ const answer=(s:readonly Combatant[],mode:string,roll=10,turn='pc',now?:number,round=1,pick?:string)=>{const [o]=open(s,now,round);assert.ok(o,'nothing to answer');return act(s,l4ClassFeatRequest('answer'+(++n),o.actorId,o.actionId,[],{mode}),roll,turn,now,round,pick);};
+ const scare=(a:Combatant,now?:number,round=1,roll=15)=>{const r=act([a,weak],{id:'scare'+(++n),actorId:'pc',actionId:'basic:demoralize',targetIds:['foe']},roll,'pc',now,round);assert.ok(r.ok,r.detail);return r.state;};
+
+ // Savor the Hunt, from a real Demoralize: half your level until your next turn, once per hour.
+ const hunter=kin('Savor the Hunt','Bugbear'),scared=scare(hunter,1000);
+ assert.equal(get(scared,'foe').conditions.some(c=>c.name==='Frightened'),true);
+ assert.deepEqual(open(scared,1000).map(o=>[o.name,o.uses.length]),[['Savor the Hunt',1]]);
+ const fed=answer(scared,'use',10,'pc',1000).state,kept=answer(scared,'skip',10,'pc',1000).state;
+ assert.deepEqual([get(fed,'pc').tempHp,get(fed,'pc').temporaryHpTurnDuration?.remaining,get(fed,'pc').reactionAvailable,open(fed,1000).length],[7,1,false,0]);
+ assert.deepEqual([get(kept,'pc').tempHp,get(kept,'pc').reactionAvailable,open(kept,1000).length],[0,true,0]);
+ const rested={...get(fed,'pc'),reactionAvailable:true,tempHp:0,demoralizedTargetIds:[],actionsRemaining:3} as Combatant;
+ assert.deepEqual([open(scare(rested,1006,2),1006,2).length,open(scare(rested,4600,601),4600,601).length],[0,1],'once per hour');
+ assert.equal(open(scare({...hunter,skills:{intimidation:-30}},1000),1000).length,0,'only when it works');
+ assert.equal(open(scare({...hunter,tempHp:20},1000),1000).length,0,'nothing to gain');
+ assert.equal(open(settleCombatConditionGrants([hunter,{...weak,id:'other'} as Combatant,weak],'foe',[{name:'Frightened',value:1}],{sourceId:'other',applicationId:'x'})).length,0,'someone else did it');
+ assert.ok(!act([hunter,weak],l4ClassFeatRequest('early','pc',SAVOR_THE_HUNT,[],{mode:'use'}),10).ok,'not without its trigger');
+
+ // Razzle-Dazzle: a free action that adds a round to your own dazzle.
+ const gnome=kin('Razzle-Dazzle','Gnome',{reactionAvailable:false}),dazzle=(durationRounds?:number)=>settleCombatConditionGrants([gnome,weak],'foe',[{name:'Dazzled',...(durationRounds?{durationRounds,expiresOnId:'pc',expiresAt:'start' as const}:{})}],{sourceId:'pc',applicationId:'flash'});
+ assert.equal(get(answer(dazzle(1),'use').state,'foe').conditions.find(c=>c.name==='Dazzled')?.durationRounds,2);
+ assert.equal(get(answer(dazzle(1),'skip').state,'foe').conditions.find(c=>c.name==='Dazzled')?.durationRounds,1);
+ assert.equal(open(dazzle()).length,0,'no duration to extend');
+
+ // Polymorphic Escape: DC 16 flat check, then an optional Step.
+ const shifter=kin('Polymorphic Escape','Yaoguai',{x:3,y:3}),grab=settleCombatConditionGrants([shifter,{...weak,x:4,y:3}],'pc',[{name:'Grabbed',sourceId:'foe',spellDC:20}]);
+ const free=answer(grab,'use',16,'foe',undefined,1,'Step west').state,stay=answer(grab,'use',16,'foe',undefined,1,"Don't move").state,held=answer(grab,'use',15,'foe').state;
+ assert.deepEqual([get(free,'pc').conditions.length,get(free,'pc').x,get(free,'pc').reactionAvailable],[0,2,false]);
+ assert.equal(get(stay,'pc').conditions.length,0);
+ assert.deepEqual([get(held,'pc').conditions.map(c=>c.name),get(held,'pc').reactionAvailable],[['Grabbed'],false]);
+ assert.equal(open(settleCombatConditionGrants([shifter,weak],'pc',[{name:'Frightened',value:1}])).length,0);
+
+ // Keep the Party Going: an ally drops, and a Performance check helps you or an ally within 30 feet.
+ const faun=kin('Keep the Party Going','Faun'),ally={...pc,id:'ally',name:'Ally',x:2,currentHp:5} as Combatant,far={...pc,id:'far',name:'Far',x:7,y:7} as Combatant;
+ const drop=(who:string)=>applyCombatDamage([faun,ally,far,weak],{targetId:who,rawDamage:6,damageType:'slashing',isCrit:false},'foe',()=>10).state,down=drop('ally');
+ assert.deepEqual(open(down).map(o=>o.uses.map(u=>u.mode)),[['pc','ally']],'the far ally is out of range');
+ assert.equal(open(drop('far')).length,0,'still standing');
+ assert.deepEqual([answer(down,'pc',15,'foe'),answer(down,'pc',5,'foe')].map(r=>get(r.state,'pc').tempHp),[28,14]);
+ assert.equal(get(answer(down.map(c=>c.id==='pc'?{...c,skills:{performance:0}}:c),'pc',10,'foe').state,'pc').tempHp,0);
+}
 // Piercing Doom spends a point of doomed for void damage.
 {
  const a=owner('Piercing Doom',{conditions:[{name:'Doomed',value:2}],weapons:[{...sword,attackBonus:60}]},'Archetype'),id='feats:4bKTV1UHBP3qSjzr';

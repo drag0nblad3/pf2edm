@@ -20,7 +20,7 @@ import { knownKineticElements } from '../src/lib/playerRules';
 import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 import {
   MONK_STANCES, MAGUS_HYBRID_STUDIES, KINETIC_GATES, MONK_FIRST_LEVEL_FEATS, classStanceState, stanceFortitudeBonus, stancePoisonResistance, activeClassStance, stanceStrikeProblem, stanceAcModifiers,
-  stanceSpeedModifierFt, arcaneCascadeStrikeDamage, arcaneCascadeSpellResistance, inexorableIronTempHp, withSpellResistance,
+  stanceSpeedModifierFt, arcaneCascadeStrikeDamage, spellDamageResistance, inexorableIronTempHp, withSpellResistance,
   arcaneCascadeAmount, kineticGateElements, stanceAthleticsModifiers, stanceManeuverDefense, stanceClimbDegree, floodStanceRemaining, expireFloodStance, stanceFireResistance, stanceDeceptionModifiers, stanceFeintDefense,
 } from '../src/lib/earlyClassFeatures';
 import { validateStrike } from '../src/lib/rules/integration/strikeCheck';
@@ -316,7 +316,7 @@ assert.deepEqual(hit.extraPackets, [{ amount: 1, type: 'force' }]);
 assert.deepEqual(planStrikeDamage(magusC, target, weapon, [magusC, target], 1, true, false, false, undefined, () => 4).extraPackets, [{ amount: 2, type: 'force' }]);
 assert.equal(planStrikeDamage({ ...magusC, stanceState: undefined }, target, weapon, [magusC, target], 1, false, false, false, undefined, () => 4).extraPackets.length, 0);
 assert.equal(arcaneCascadeStrikeDamage(magusC, { ...weapon, isRanged: true }, false), undefined);
-assert.equal(arcaneCascadeSpellResistance(magusC), 1);
+assert.equal(spellDamageResistance(magusC), 1);
 assert.deepEqual(withSpellResistance([{ amount: 6, type: 'fire' }, { amount: 1, type: 'fire' }, { amount: 3, type: 'cold' }], 1),
   [{ amount: 5, type: 'fire' }, { amount: 1, type: 'fire' }, { amount: 2, type: 'cold' }]);
 // Inexorable Iron: half level (min 1) temp HP with a two-handed melee grip.

@@ -33,7 +33,7 @@ const classification = (id: string, scopes: readonly TraitScope[]): TraitDefinit
 /** Weapon ancestry descriptors are proficiency/access facts, not damage riders. */
 export const weaponAncestryTags:ReadonlySet<string>=new Set(['elf','dwarf','goblin','halfling','gnome','orc','kobold','kholo','tripkee','jotunborn','catfolk','tengu','hobgoblin']);
 const definitions: TraitDefinition[] = [
-  ...['tripkee','jotunborn','catfolk','tengu','hobgoblin'].map(id=>classification(id,weapon)),
+  ...['jotunborn','catfolk','tengu','hobgoblin'].map(id=>classification(id,weapon)),
   m('attack', action, 0, [['attack-history','C'],['attack-permission','A']]),
   m('manipulate', action, 0, [['manipulate-permission','D'],['manipulate-trigger','E']]),
   // Secret rolls carry a visibility contract, not an extra action permission.
@@ -89,7 +89,7 @@ const definitions: TraitDefinition[] = [
     // Creature categories with inherent rules must not be declared inert.
   ...['construct','undead','ooze','swarm','incorporeal'].filter(id=>!['swarm','incorporeal'].includes(id))
     .map(id => m(id,['creature','feat','spell','effect'],2,[['creature-type-applicability','D']])),
-  ...['aberration','animal','beast','celestial','dragon','elemental','fey','fiend','fungus','humanoid','monitor','human','elf','dwarf','goblin','halfling','gnome','orc','kobold','giant','dinosaur','demon','devil','daemon','archon','leshy','minotaur','aeon','angel','azata','nymph','psychopomp','hag','skeleton','zombie','protean','troll','gremlin','kholo','velstrac','sahkil','nephilim'].map(id => classification(id,all)),
+  ...['aberration','animal','beast','celestial','dragon','elemental','fey','fiend','fungus','humanoid','monitor','human','elf','dwarf','goblin','halfling','gnome','orc','kobold','giant','dinosaur','demon','devil','daemon','archon','leshy','minotaur','aeon','angel','azata','nymph','psychopomp','hag','skeleton','zombie','protean','troll','gremlin','kholo','velstrac','sahkil','nephilim','bugbear','faun','tripkee','yaoguai'].map(id => classification(id,all)),
   m('plant',all,2,[['trait-context','A']]),
   m('spirit',all,2,[['trait-context','A']]),
   ...['acid','air','cold','earth','electricity','fire','force','metal','sonic','water','wood','void','vitality','holy','unholy','sanctified','light','darkness','shadow','magical','alchemical'].map(id => m(id,all,2,[['trait-context','A']])),

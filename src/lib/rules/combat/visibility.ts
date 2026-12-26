@@ -204,7 +204,7 @@ function sensedVisibilityState(
   rangedAttack=false,
   forStealthShelter=false,
   nowSeconds?:number
-): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string } {
+): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string; /** The light that causes it. */ light?: 'dim' | 'dark' } {
   // The visibility calculation supplies the sense/geometry facts. The universal
   // targeting mechanic supplies the base DC; ancestry effects modify that DC.
   const dc=(detection:Detection,concealed:boolean)=>{
@@ -257,6 +257,7 @@ function sensedVisibilityState(
     return {
       state: 'hidden',
       flatCheckDC: hiddenDC,
+      light: 'dark',
       reason: `Target is in Darkness (${vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
@@ -279,6 +280,7 @@ function sensedVisibilityState(
     return {
       state: 'concealed',
       flatCheckDC: concealedDC,
+      light: 'dim',
       reason: `Target is in Dim Light (Normal vision → Concealed, DC ${concealedDC} flat check)`,
     };
   }

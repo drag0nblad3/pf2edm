@@ -70,7 +70,7 @@ function SlottedFeats({context,tab}:{context:CharacterBuilderViewContext;tab:Exc
   const levels=(open.length?open:slots).map(s=>s.level);
   const granted=tab==='ancestry'?fixedHeritageFeats(draft.ancestryName,draft.heritageName)
     :tab==='class'?[...selectedClass.autoFeats,...subclassFeatGrants(draft.className,draft.subclassName)]
-    :tab==='skill'?[selectedBackground.bonusFeat].filter(Boolean):[];
+    :tab==='skill'?[selectedBackground.bonusFeat]:[];
   return <>
     {slots.length===0&&<p className="text-sm text-[#B4BAC6]">{FIRST_SLOT[tab]}</p>}
     {spare.length>0&&full&&<p className="text-sm text-[#B4BAC6]">Your open {spare[0].label} slot can also hold a skill feat.</p>}

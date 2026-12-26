@@ -1,4 +1,5 @@
 import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
+import { WIZARD_SCHOOLS } from '../../lib/rules/spellcasting/wizardSchoolFocus';
 import type { ClassOption } from './types';
 import { ADDITIONAL_CLASS_OPTIONS } from './additionalClasses';
 import { MONK_FIRST_LEVEL_FEATS, MAGUS_HYBRID_STUDIES, KINETIC_GATES, SUMMONER_LINK_FOCUS_SPELL } from '../../lib/earlyClassFeatures';
@@ -96,7 +97,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Wizard',
     hpPerLevel: 6,
     keyAbilities: ['int'],
-    subclasses: ['School of Battle Magic', 'School of Ars Grammatica', 'School of Civic Wizardry', 'School of Mentalism', 'School of Protean Form', 'School of the Boundary', 'School of Unified Magical Theory'],
+    subclasses: [...WIZARD_SCHOOLS],
     perceptionRank: 2,
     saves: { fortitude: 2, reflex: 2, will: 4 },
     weaponProfLvl1: 2,

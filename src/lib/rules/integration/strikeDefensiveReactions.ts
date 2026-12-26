@@ -44,6 +44,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {RandomSource,ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import {compiledDefenseTriggered} from '../effects/compiledDefenses';
 import {triggerOptions as o} from '../core/triggerOptions.mjs';
+import {getStrikeVisibilityState} from '../combat/visibility';
 import {getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC} from '../../combatEngine';
 import {cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
 import {INTERPOSE,interposeChoices,interposePayment} from './interpose';
@@ -203,7 +204,8 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(regular&&mayHavePublishedReaction(t)&&!geometry.regeneration?.grants.length&&(trigger.data.window==='targeting'||trigger.data.window==='damage'&&Array.isArray(trigger.data.packets))){
    const weapon=a.weapons.find(w=>w.id===trigger.data.weaponId);
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
-   for(const actionId of publishedReactionActions(t,trigger.data.window,{attacker:a,weapon,aware:vis.state!=='hidden',offGuard:getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:weapon?.isRanged===true}).isOffGuard,
+   const seen=getStrikeVisibilityState(a,t,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon?.isRanged===true,false,geometry.nowSeconds);
+   for(const actionId of publishedReactionActions(t,trigger.data.window,{attacker:a,weapon,shadowed:seen.flatCheckDC>0&&!!seen.light&&!hasCondition(a,'Sure Strike'),aware:vis.state!=='hidden',offGuard:getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:weapon?.isRanged===true}).isOffGuard,
      critical:trigger.data.critical===true,ranged:trigger.data.rangedWeapon===true,packets:trigger.data.packets as unknown as PendingStrikeDamage['packets']|undefined},reactionClock(geometry)))
      choices.push({id:JSON.stringify([trigger.id,t.id,actionId]),eventId:trigger.id,reactorId:t.id,actionId});
  }

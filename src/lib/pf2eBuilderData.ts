@@ -62,6 +62,7 @@ import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { withCreatedDevotion } from './archetypeLevelFourExistingGrants';
 import { withCreatedArchetypeFocus } from './rules/spellcasting/archetypeChosenFocus';
+import { withCreatedMakeshiftStaff } from './rules/spellcasting/makeshiftStaff';
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
@@ -757,6 +758,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   sheet=withCreatedDevotion(sheet,draft.dedicationChoices?.['Devout Magic']?.option);
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
   else sheet=authoredTorchStock({...sheet,equipmentSourceIds:{...sheet.equipmentSourceIds,Torch:TORCH_SOURCE}});
+  sheet=withCreatedMakeshiftStaff(sheet,draft.makeshiftStaff);
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,chosenHeritageLandSpeed(anc.name,heritage.name,versatile.choices.heritage,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt)),feats,sheet.speedFt));
   Object.assign(sheet,classLores(sheet,[]));

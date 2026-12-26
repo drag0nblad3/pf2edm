@@ -303,6 +303,8 @@ export interface DailyFeatChoice {
   /** Picker limits. */
   className?: string;
   maxFeatLevel: number;
+  /** Offer only spellshape feats. */
+  spellshapeOnly?: true;
 }
 
 export interface DailyPrepOptions {
@@ -348,6 +350,18 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
       description: 'Choose a second fighter feat, of 14th level or lower.',
       className: 'fighter',
       maxFeatLevel: 14,
+    });
+  }
+  // Experimental Spellshaping (class-features:89zWKD2CN7nRu2xp).
+  if (pc.className === 'Wizard' && pc.wizardThesis === 'Experimental Spellshaping' && pc.level >= 4) {
+    const maxFeatLevel = Math.floor(pc.level / 2);
+    featChoices.push({
+      id: 'experimental-spellshaping',
+      label: 'Experimental Spellshaping',
+      description: `Choose one wizard spellshape feat of level ${maxFeatLevel} or lower. You can use it until your next daily preparations.`,
+      className: 'wizard',
+      maxFeatLevel,
+      spellshapeOnly: true,
     });
   }
 

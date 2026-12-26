@@ -19,7 +19,8 @@ function policy(v:unknown){
  if(!isRecord(v)||!['origin','recipient'].includes(String(v.recipient))||v.rounds!==null&&(typeof v.rounds!=='number'||!Number.isSafeInteger(v.rounds)||v.rounds<1||v.rounds>4800))return;
  if(exact(v,['recipient','rounds','formula'])&&isReviewedAmountFormula(v.formula))return {recipient:v.recipient,rounds:v.rounds,formula:v.formula,multiplier:1,each:false};
  if(v.recipient==='origin'&&v.per==='living-target'&&exact(v,['recipient','rounds','formula','per'])&&isReviewedAmountFormula(v.formula))return {recipient:v.recipient,rounds:v.rounds,formula:v.formula,multiplier:1,each:true};
- if(v.recipient==='origin'&&(exact(v,['recipient','rounds'])||exact(v,['recipient','rounds','multiplier'])&&v.multiplier===.5))return {recipient:v.recipient,rounds:v.rounds,formula:undefined,multiplier:v.multiplier===.5?.5:1,each:false};
+ const lethal=v.when==='recipient-at-0-hp',keys=['recipient','rounds',...(lethal?['when']:[])];
+ if(v.recipient==='origin'&&(exact(v,keys)||exact(v,[...keys,'multiplier'])&&v.multiplier===.5))return {recipient:v.recipient,rounds:v.rounds,formula:undefined,multiplier:v.multiplier===.5?.5:1,each:false,...(lethal?{lethal}:{})};
 }
 /** Grant the origin a single pool from a target-scoped damage receipt.
  * The normal registry provides the prior value and outcome gate; no second
@@ -55,7 +56,9 @@ export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|
    const {instance,originId,targetId,living,actor,data}=invoke(state,v);
    const dice:{sides:number;value:number}[]=[];
    const roll=(formula:string)=>rollReviewedFormula(formula,sides=>{const value=checkedDie(dieRollerFromRandom(random),sides);dice.push({sides,value});return value;});
-   const raw=data.formula===undefined?v.inputValue:living?living.reduce(sum=>sum+roll(data.formula!),0):roll(data.formula);
+   // "If the creature is reduced to 0 Hit Points ... you gain": any other target gives nothing.
+   const spared='lethal' in data&&data.lethal&&state.find(a=>a.id===targetId)!.currentHp>0;
+   const raw=data.formula===undefined?spared?0:v.inputValue:living?living.reduce(sum=>sum+roll(data.formula!),0):roll(data.formula);
    if(!amount(raw))throw Error('Missing native temporary HP amount');
    const granted=Math.floor(raw*data.multiplier);
    return {status:'continue',events:[],trace:[],changes:[{id:v.occurrenceId+':temporary-hp',type,entityId:actor.id,source:v.action.definition.source,
@@ -67,8 +70,8 @@ export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|
   if(authority?.ordinaryTemporaryHp&&op.scope==='action')return policy(d)?.each?{ok:true,data:d}:{ok:false,reason:'Invalid temporary HP for each living creature'};
   if(!authority?.ordinaryTemporaryHp||review.action.target.min!==1||review.action.target.max!==1||op.scope!=='target')return {ok:false,reason:'Temporary HP requires one reviewed recipient'};
   if(exact(d,['recipient','rounds','formula']))return policy(d)?{ok:true,data:d}:{ok:false,reason:'Invalid temporary HP formula'};
-  if(!exact(d,['recipient','rounds','valueOutput','producerId',...(Object.hasOwn(d,'multiplier')?['multiplier']:[])])||!['damage','hp-lost','capped-damage','total-hp-lost'].includes(String(d.valueOutput))&&!/^damage-[a-z]+$/.test(String(d.valueOutput))||!isNonemptyString(d.producerId))return {ok:false,reason:'Expected exact numeric receipt'};
-  const data={recipient:d.recipient,rounds:d.rounds,...(d.multiplier!==undefined?{multiplier:d.multiplier}:{})};
+  if(!exact(d,['recipient','rounds','valueOutput','producerId',...(Object.hasOwn(d,'multiplier')?['multiplier']:[]),...(Object.hasOwn(d,'when')?['when']:[])])||!['damage','hp-lost','capped-damage','total-hp-lost'].includes(String(d.valueOutput))&&!/^damage-[a-z]+$/.test(String(d.valueOutput))||!isNonemptyString(d.producerId))return {ok:false,reason:'Expected exact numeric receipt'};
+  const data={recipient:d.recipient,rounds:d.rounds,...(d.multiplier!==undefined?{multiplier:d.multiplier}:{}),...(d.when!==undefined?{when:d.when}:{})};
   return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid temporary HP duration or recipient'};
  }},mutate(state,change){
   const d=change.data;

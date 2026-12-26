@@ -127,4 +127,5 @@ User-directed: "Move some buttons off the combat map" and make dragging, zooming
 User-directed: "Everything you suggested or asked about should be DNI except Inspired Memory". 45 general, skill and ancestry feats up to level 5 joined `content-dni.json`.
 
 - Sign Language is now DNI. Other communication content stays eligible, as decided on 2026-12-21.
-- Street Urchin (Pickpocket) and Animal Whisperer (Train Animal) lose their feat, with no replacement. `omittedFeat` in `backgrounds.ts` keeps the published name, and the builder says the feat is not used.
+- **A background is DNI when a feat it always grants is DNI** (user, same day). 70 published backgrounds joined the list, among them Street Urchin and Animal Whisperer. `query-dni.mjs --add-entry` records them along with the feat (`scripts/dni-backgrounds.mjs`), and `dni-rechoice.test.ts` fails if one is missing. A background that lets the player choose among feats stays while another choice is left.
+- Seelah is a War Orphan now: the same boosts and Thievery training as Street Urchin, with Underworld Lore and Dirty Trick. Characters already saved with one of these backgrounds keep it.

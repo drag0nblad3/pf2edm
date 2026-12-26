@@ -6,7 +6,7 @@ import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
 import { COIN_VALUES, purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
 import { recordedCompendiumBulk, ensureCharacterInventory, inferCategoryFromRecord } from '../lib/inventorySynthesis';
-import { inventoryStorageOptions } from '../lib/inventoryContainers';
+import { inventoryStorageOptions, ownsPackRat } from '../lib/inventoryContainers';
 import { addInventoryItem, setInventoryWornSource } from '../lib/inventoryState';
 import { searchEquipment, lookupEquipment, lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
@@ -55,7 +55,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
     return q.length < 2 ? [] : searchEquipment({ query: q }).slice(0, 6);
   }, [newName]);
 
-  const storageOptions=useMemo(()=>inventoryStorageOptions(ensureCharacterInventory(selected)),[selected]);
+  const storageOptions=useMemo(()=>inventoryStorageOptions(ensureCharacterInventory(selected),ownsPackRat(selected)),[selected]);
   const effectiveCategory=newCategory==='auto'?inferCategoryFromRecord(newName,sourceId?lookupEquipment(sourceId):lookupEquipmentByName(newName)):newCategory;
   const canPack=newCarryState==='stowed'&&effectiveCategory!=='container'&&storageOptions.length>0;
 

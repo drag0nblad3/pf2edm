@@ -72,6 +72,8 @@ export interface CharacterBuilderDraft {
   investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';
   wizardThesis?: WizardThesis;
   wizardExperimentalFeat?: string;
+  /** Staff Nexus: the two spellbook spells in the makeshift staff. */
+  makeshiftStaff?: {cantrip?:string;spell?:string};
   psychicSubconscious?: PsychicSubconscious;
   psychicSignatures?: Record<number,string>;
   keyAbility: AttributeKey;

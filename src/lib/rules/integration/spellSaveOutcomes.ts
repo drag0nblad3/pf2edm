@@ -1,3 +1,4 @@
+import {markCausedConditions} from './conditionResponses';
 import {isCommandedCondition} from '../effects/commandedTurn';
 import {withMentalEffectSave,withCounteractOrigin} from '../effects/effectSaveOrigin';
 import {applyCombatConditionGrants,type ConditionGrantOrigin} from './combatConditionGrants';
@@ -12,7 +13,7 @@ const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure',
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,allowed:readonly string[])=>Object.keys(v).every(k=>allowed.includes(k));
 const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-const supportedConditions=new Set(['Drowning','Teleport Blocked','No Reactions','No Divine Spells','Quickened','Homing Beacon','Calmed','Boosted','Reinforced','Unfettered','Phased Cover','Glimpse Weakness','Glimpse Weakness (Amp)','Deeply Calmed','Calming Urges','Invisible','Revealing Light','Compelled Wait','Compelled Approach','Compelled Flight','Compelled Release','Compelled Prone','Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Fascinated','Prone','Confused','Off-Guard','Immobilized','Grabbed','Restrained','Paralyzed','Charmed','Unconscious','Encumbered','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
+const supportedConditions=new Set(['Drowning','Teleport Blocked','No Reactions','No Divine Spells','Quickened','Homing Beacon','Calmed','Boosted','Reinforced','Unfettered','Phased Cover','Concealed','Glimpse Weakness','Glimpse Weakness (Amp)','Deeply Calmed','Calming Urges','Invisible','Revealing Light','Compelled Wait','Compelled Approach','Compelled Flight','Compelled Release','Compelled Prone','Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Fascinated','Prone','Confused','Off-Guard','Immobilized','Grabbed','Restrained','Paralyzed','Charmed','Unconscious','Encumbered','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
 const valuedConditions=new Set(['Boosted','Reinforced','Unfettered','Invisible','Phased Cover','Glimpse Weakness','Glimpse Weakness (Amp)','Compelled Wait','Compelled Approach','Compelled Flight','Compelled Release','Compelled Prone','Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
@@ -162,7 +163,7 @@ export function applySpellOutcomeConditions(target:Combatant,conditions:readonly
  return applyCombatConditionGrants(target,grants,undefined,peer,regenerating,nowSeconds);
 }
 export function settleSpellOutcomeConditions(state:readonly Combatant[],targetId:string,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false,nowSeconds?:number):Combatant[]{
- return settleLinkedVitality(state,targetId,(c,peer)=>applySpellOutcomeConditions(c,conditions,origin,peer,regenerating,nowSeconds));
+ return [...markCausedConditions(state,settleLinkedVitality(state,targetId,(c,peer)=>applySpellOutcomeConditions(c,conditions,origin,peer,regenerating,nowSeconds)))];
 }
 
 /** Amped Daze explicitly applies its weakness before initial damage. Keep this
