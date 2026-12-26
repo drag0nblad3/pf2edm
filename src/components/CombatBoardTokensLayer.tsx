@@ -29,6 +29,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
     }
     return map;
   }, [vfxEvents, displayedCombatants]);
+  const pickable = context.mapFocus === 'ability' ? context.areaAim?.pickable : undefined;
   const activeCasting = context.mapFocus === 'spell' && Boolean(pendingSpellCast);
   return (<>
               {/* Localized Warm Flickering Light Sources */}
@@ -59,13 +60,14 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                 .filter((c) => !c.defeated)
                 .map((c) => {
                   const isActive = activeCombatant?.id === c.id;
-                  const isTarget = context.resolverPending?.targetSelection ? context.resolverPending.selectedTargetIds.includes(c.id) : context.mapFocus==='spell'&&context.areaExclusionLimit>0?context.areaExcludedIds.includes(c.id): context.mapFocus==='spell' && pendingSpellCast ? multiSpellTargetIds.includes(c.id)||context.spellAimTargetId===c.id||spellTargetingInfo.mode==='tile'&&!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
+                  const isTarget = context.resolverPending?.targetSelection ? context.resolverPending.selectedTargetIds.includes(c.id) : context.mapFocus==='spell'&&context.areaExclusionLimit>0?context.areaExcludedIds.includes(c.id): context.mapFocus==='spell' && pendingSpellCast ? multiSpellTargetIds.includes(c.id)||context.spellAimTargetId===c.id||spellTargetingInfo.mode==='tile'&&!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : pickable ? context.areaAim!.targetIds.includes(c.id) : selectedTargetId === c.id;
                   const flanked = Boolean(
                     activeCombatant &&
                       c.side !== activeCombatant.side &&
                       isFlankedBy(c, displayedCombatants.find(a=>a.id===activeCombatant.id)??activeCombatant, displayedCombatants)
                   );
                   const isSpellTargetable = context.resolverPending?.targetSelection&&context.resolverPending.reactorSide!=='enemy' ? context.resolverPending.choices.some(o=>o.targetId===c.id) :
+                    pickable ? pickable.includes(c.id) :
                     context.mapFocus==='spell' && Boolean(pendingSpellCast) &&
                     (context.areaExclusionLimit>0?context.areaExclusionCandidates.some(t=>t.id===c.id):spellTargetingInfo.validTargets.some((t) => t.id === c.id));
                   return (
@@ -82,7 +84,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                       routeMotion={motions[c.id]}
                       isSpellTargetable={isSpellTargetable}
                       highRules={context.mapLayerMode==='rules_high'}
-                      spellTargetTone={spellTargetingInfo.mode === 'ally' ? 'ally' : 'enemy'}
+                      spellTargetTone={(pickable ? c.side !== 'enemy' : spellTargetingInfo.mode === 'ally') ? 'ally' : 'enemy'}
                       impactCue={impactByUnit.get(c.id) ?? null}
                       isCasting={isActive && activeCasting}
                       richVfx={richVfx}
@@ -90,6 +92,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                         if(context.resolverPending?.targetSelection){context.selectPendingTarget(c.id);return;}
                         if(context.mapFocus==='spell'&&context.areaExclusionLimit>0){context.toggleAreaExclusion(c.id);return;}
                         if(context.mapFocus==='spell'&&context.spellTargetingInfo.mode!=='tile'&&context.spellTargetingInfo.mode!=='fixed'){context.selectSpellTargetId(c.id);return;}
+                        if(pickable){context.selectAbilityAim(c.x,c.y,c.id);return;}
                         handleTileClick(c.x,c.y);
                       }}
                     />
