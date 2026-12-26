@@ -361,3 +361,4 @@ import {isAirborne} from '../src/lib/rules/combat/groundContact';
 }
 import './monster-rules.death-blasts-and-engulf.cases';
 import './monster-rules.rushes-and-smoke.cases';
+import './monster-rules.landings-and-tar.cases';

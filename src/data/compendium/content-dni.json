@@ -20636,6 +20636,24 @@
       "note": "User-directed 2026-12-26: sends a message by rat to a distant place. No replacement."
     },
     {
+      "id": "pathfinder-monster-core:cvfIkEF6xmWn2soN#DsvyLX53TeuZHMQ3",
+      "name": "Clawed Feet",
+      "root": "pathfinder-monster-core:cvfIkEF6xmWn2soN",
+      "ability": "Clawed Feet",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Approved by the user 2026-12-26: the board has no altitude, so a perched or landing gargoyle's Strike never differs."
+    },
+    {
+      "id": "pathfinder-monster-core:cvfIkEF6xmWn2soN#9bomxaBEHSLvRrkq",
+      "name": "Statue",
+      "root": "pathfinder-monster-core:cvfIkEF6xmWn2soN",
+      "ability": "Statue",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Approved by the user 2026-12-26: a statue disguise does nothing once a fight has started."
+    },
+    {
       "id": "backgrounds:1W1MSkqSi7ysK6Hv",
       "name": "Bachuan Revolutionary",
       "status": "DNI",
