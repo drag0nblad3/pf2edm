@@ -81,6 +81,7 @@ import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/character
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
 import { PAIRED_WEAPON, WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
+import { kineticGateSummary } from './kineticGate';
 import { isArchetypeStance, isMonkStance, monkStanceAttack, MONK_STANCES } from './earlyClassFeatures';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
@@ -181,7 +182,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     addFeat('Mystic Strikes','Feature',3);
   }
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
-  if (cls.name==='Kineticist') { addFeat('Kinetic Aura','Feature',1); addFeat('Base Kinesis','Feature',1); }
+  if (cls.name==='Kineticist') {
+    addFeat('Kinetic Gate','Feature',1);
+    const gate=feats.find(f=>f.name==='Kinetic Gate');
+    if(gate)Object.assign(gate,{extra:draft.subclassName,summary:kineticGateSummary(draft.subclassName),ruleStatus:'resolved'});
+    addFeat('Kinetic Aura','Feature',1); addFeat('Base Kinesis','Feature',1);
+  }
   if (lvl>=3&&cls.name==='Kineticist') addFeat('Extract Element','Feature',3);
   if (lvl>=5&&cls.name==='Monk') addFeat('Expert Strikes','Feature',5);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
