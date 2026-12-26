@@ -7058,6 +7058,33 @@
       "sourceId": "spells:0zU8CPejjQFnhZFI",
       "sourceFingerprint": "d79085729f6c61516392e8ca87442845e7699a9140e1b4405805b188eb9b6d40",
       "skillDiversion": true
+    },
+    {
+      "sourceId": "spells:W37iBXLsY2trJ1rS",
+      "sourceFingerprint": "5cc91b0a89843d56bf9b595afda5efc30557b90c0af721fc27d25bbd92ee920d",
+      "target": "self",
+      "weaponInfusion": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:qlz0sJIvqc0FdUdr",
+          "fingerprint": "397767e7b9a324b9a0fe788d7f93ef313ee84cf5f97cfdffa2b419bfb7c6912e"
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:YKexU7BkwNq4ESCc",
+      "sourceFingerprint": "8cb46c9ff0021b189b5ef72814452705985ad3336f093e345eaef2539da07b95",
+      "target": "ally",
+      "weaponInfusion": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:CDNKDV3UsAp95D1m",
+          "fingerprint": "48e8a070a532514d5730db8cd8791338ad678c7c0f36579934199a21414cf188"
+        }
+      ],
+      "manualFollowups": [
+        "The game does not check that the weapon is made of metal."
+      ]
     }
   ]
 }

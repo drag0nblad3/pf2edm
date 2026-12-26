@@ -132,6 +132,8 @@ const penalized:readonly [RegExp,string,string][]=[
  [/^will (?:saves|saving throws)$/i,'Will saves','will'],[/^reflex (?:saves|saving throws)$/i,'Reflex saves','reflex'],[/^fortitude (?:saves|saving throws)$/i,'Fortitude saves','fortitude'],
  [/^(?:saves|saving throws|all saves|all saving throws)$/i,'saving throws','saving-throw'],[/^skill checks$/i,'skill checks','skill-check'],
 ];
+/** Every check and DC the game rolls against or for a creature by a statistic of its own. */
+const ALL_CHECKS='AC and attack rolls and saving throws and skill checks and Perception checks';
 /** Damage only some creatures in the area take beside everyone's: "creatures with the holy trait take an additional 10 spirit damage", "plus an additional 8d4 void damage to living creatures". */
 const extra=/(?:; creatures with the (\w+) trait take|, plus) an additional @Damage\[((?:[^[\]]|\[[^\]]*\])*)\](?: damage)?(?: to (undead|living) creatures)?(?=\.)/;
 /** A hold with a length that an Escape also ends. */
@@ -157,8 +159,8 @@ function takePenalties(line:string,own:PenaltyEnd|undefined):{line:string;penalt
  const lead='(?:,? (?:and|but) (?:the (?:target|creature) |it )?(?:also )?(?:(?:takes|has|gains) )?| (?:also )?(?:takes|has|gains) )';
  // "is clumsy 1 and takes a –10-foot penalty for 1 minute": the one length is of both.
  const both=(said:string|undefined,at:number)=>said&&/ (?:is|becomes) (?!unaffected)(?:(?! for \d| until |[.;]).)*$/.test(line.slice(0,at).replace(/@UUID\[[^\]]*\]/g,'@'))?' '+said:'';
- let left=line.replace(new RegExp(lead+'an? [–-](\\d+)(?:-foot)? (status|circumstance) penalty to ([A-Za-z ]+?)'+until+'(?=[.,;]| and )','g'),(all,n,type,to,said,count,unit,at)=>{
-  const end=endOf(said,count,unit,own,holds),names=String(to).split(/,? and /).map(t=>penalized.find(([words])=>words.test(t.trim()))?.[1]);
+ let left=line.replace(new RegExp(lead+'an? [–-](\\d+)(?:-foot)? (status|circumstance) penalty to (its checks and DCs|[A-Za-z ]+?)'+until+'(?=[.,;]| and )','g'),(all,n,type,to,said,count,unit,at)=>{
+  const end=endOf(said,count,unit,own,holds),names=String(to).replace(/^its checks and DCs$/,ALL_CHECKS).split(/,? and |, /).map(t=>penalized.find(([words])=>words.test(t.trim()))?.[1]);
   if(!end||names.includes(undefined)){lost=true;return all;}
   penalties.push(...names.map(selector=>({kind:'modifier' as const,selector:selector!,type,value:-Number(n),until:end})));return both(said,at);
  }).replace(new RegExp(lead+'weakness (?:(\\d+) to ([a-z]+)|to ([a-z]+) (\\d+))'+until+'(?=[.,;]| and )','g'),(all,n,to,to2,n2,said,count,unit,at)=>{
@@ -173,7 +175,7 @@ function takePenalties(line:string,own:PenaltyEnd|undefined):{line:string;penalt
   penalties.push({kind:'weakness',damageType,value:half?'half-level':'level',until:end});return both(said,at);
  });
  if(lost)return;
- left=left.replace(/^((?:Critical )?(?:Success|Failure) (?:The (?:target|creature)|It))\.$/,'$1 is unaffected.');
+ left=left.replace(/^((?:Critical )?(?:Success|Failure) (?:The (?:target|creature)|It))\.$/,'$1 is unaffected.').replace(/^((?:Critical )?(?:Success|Failure) The (?:target|creature)) and (?=(?:is|becomes) )/,'$1 ');
  return {line:left,penalties};
 }
 /** Whether Foundry's linked effects say the same as the penalties read from
@@ -275,7 +277,9 @@ export function asBurst(spell:LinkedSource):LinkedSource{
 }
 /** The spell as one save at every rank the text settles, or why not. */
 export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[],met:boolean|'held'=false):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
- const spell=asBurst(printed),{system}=spell,save=system.defense?.save,traits:readonly string[]=system.traits?.value??[],height=(system.heightening&&{...system.heightening}) as {-readonly [K in keyof Heightening]:Heightening[K]}|undefined;
+ const spell=asBurst(printed),{system}=spell,
+  // A save the data calls basic though the spell deals no damage has results of its own.
+  save=system.defense?.save&&{...system.defense.save,basic:system.defense.save.basic&&Object.keys(system.damage??{}).length>0},traits:readonly string[]=system.traits?.value??[],height=(system.heightening&&{...system.heightening}) as {-readonly [K in keyof Heightening]:Heightening[K]}|undefined;
  if(!save)return {refused:'no save'};
  if(![1,2,3].includes(Number(system.time?.value)))return {refused:'cost'};
  if(system.publication?.remaster!==true)return {refused:'not a Remaster spell'};
@@ -292,7 +296,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
   if(area.details&&area.details!==area.value+'-foot-radius '+area.type||aim||!['burst','cone','line','emanation'].includes(area.type)||area.type==='burst'!==!!feet||range&&area.type!=='burst')return {refused:'area'};
   target={kind:'area',shape:area.type as 'burst',rangeFt:area.type==='burst'?feet:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})};
  }else{
-  const who=/^(?:1|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))(?: with a land Speed greater than yours)?$/.exec(aim);
+  const who=/^(?:1|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))(?: with a land Speed greater than yours| that has a soul)?$/.exec(aim);
   if(!who||!feet)return {refused:'target '+aim+' / '+range};
   living=!!who[2];most=Number(who[1]??1);target={kind:'creature',rangeFt:feet};
  }
@@ -303,9 +307,10 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
  const lingering=saidPersistent(told,rises,system.damage);
  if(lingering&&height)height.damage={...height.damage,said:lingering.more};
  let last=10;
- const unplayed:string[]=[...(traits.includes('morph')?['Conflicts with other morph effects are not checked.']:[]),...(told.some(l=>l.includes(' and unsecured objects in the area move'))?['Unsecured objects are not moved.']:[])],targetSteps:(readonly [number,number])[]=[];
+ const unplayed:string[]=[...(traits.includes('morph')?['Conflicts with other morph effects are not checked.']:[]),...(told.some(l=>l.includes(' and unsecured objects in the area move'))?['Unsecured objects are not moved.']:[]),...(told.some(l=>l.includes('penalty to its checks and DCs'))?['Its spell and class DCs are not lowered.']:[])],targetSteps:(readonly [number,number])[]=[];
  let weaker:{readonly every:number;readonly by:number;readonly multiplied?:true}|undefined,wider:{readonly every:number;readonly by:number}|undefined;
  for(const printed of rises){
+  if(left.includes(labelled(printed)))continue;
   const {line,every,by,multiplied}=weaknessStep(printed);
   if(every&&by)weaker={every,by,...(multiplied?{multiplied}:{})};
   if(!line)continue;
@@ -356,7 +361,8 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
    s=s.replace(/ You gain temporary Hit Points equal to the ([a-z]+) damage the target takes \(after applying resistances, weaknesses, and the like\)\. You lose any remaining temporary Hit Points after (\d+) (minute|round)s?\./,(all,type,n,unit)=>{if(!DAMAGE_TYPES.has(type)||area)return all;gain={damageType:type,rounds:Number(n)*spans[unit]};return '';})
     .replace(/ You gain (\d+d\d+) temporary Hit Points for every living creature in the (?:area|line|cone|burst|emanation)(?:, as ([^.@]*))?\. The temporary Hit Points last for (\d+) (minute|round)s?\./,(all,formula,tale,n,unit)=>{if(!area||tale&&!story(tale.replace(/\bdamaged\b/,'')))return all;gain={formula,per:'living',rounds:Number(n)*spans[unit]};return '';})
     // "All enemies within the area other than dragons ...; to these enemies, the spell is a fear effect."
-    .replace(/\bAll enemies within the area other than ([a-z]+)s must attempt an? (\w+) save; to these enemies, ([\w' ]+) is an? ([a-z]+) effect\./,(all,kin,kind,name,trait)=>{if(name!==spell.name.toLowerCase()||!SAVE_TRAITS.has(trait))return all;spares=kin;effectTraits.add(trait);return 'All enemies in the area must attempt a '+kind+' save.';});
+    .replace(/\bAll enemies within the area other than ([a-z]+)s must attempt an? (\w+) save; to these enemies, ([\w' ]+) is an? ([a-z]+) effect\./,(all,kin,kind,name,trait)=>{if(name!==spell.name.toLowerCase()||!SAVE_TRAITS.has(trait))return all;spares=kin;effectTraits.add(trait);return 'All enemies in the area must attempt a '+kind+' save.';})
+    .replace(/\bAll creatures in the area other than ([a-z]+)s must attempt an? (\w+) saving throw\./,(_,kin,kind)=>{spares=kin;return 'All creatures in the area must attempt a '+kind+' save.';});
    s=s.replace(/^An affected creature attempts /,'Each creature in the area attempts ').replace(/\b(Each creature) and object(?= in the area\b)/,'$1')
     .replace(/\bAll creatures(?: and unsecured objects)? in the area move towards? the center, depending on their (\w+) saving throws\./,'All creatures in the area must attempt a $1 save.')
     .replace(/\b(half|full|double) the (?:[a-z]+ )?damage/g,'$1 damage').replace(/\byour next turn\b/g,'the caster’s next turn')

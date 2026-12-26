@@ -54,6 +54,7 @@ import {constructSpellDefense} from '../integration/constructCompanion';
 import {innovationArmorModifiers,innovationArmorSpellDefense} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
+import {weaponInfusionAttack} from '../integration/nativePrimitiveWeaponRuneUpgrade';
 import {scopedClassModifiers,crashWeaponModifiers} from '../imports/scopedClassRules';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {coveringArmor} from '../effects/createdArmor';
@@ -352,6 +353,7 @@ export function getEffectiveAttackBonus(
     ...tauntAttackModifiers(attacker,target),
     ...ammunitionAttackModifiers(attacker,weapon.id,target??undefined),
     ...crashWeaponModifiers(attacker,weapon.id),
+    ...weaponInfusionAttack(attacker,weapon.id),
     ...ancestryWeaponAttackModifiers(attacker,weapon.id),
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},

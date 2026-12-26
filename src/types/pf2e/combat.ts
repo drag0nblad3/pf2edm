@@ -81,6 +81,7 @@ export type ConditionName =
   | 'Bespelled Strikes'
   | 'Sanctify Armament'
   | 'Divine Infusion'
+  | 'Infused Weapon'
   | 'Restorative Strike'
   | 'Extravagant Parry'
   | 'Antagonized'
@@ -112,6 +113,8 @@ export type ConditionName =
   | 'Devoted Guardian'
   | 'Anointed'
   | 'Unimpeded'
+  /** Difficult terrain costs nothing extra, and `value` feet are added to the land Speed as a status bonus. */
+  | 'Quick Footed'
   | 'Turn Start Trigger'
   | 'Sustained Gift'
   | 'Blinded'
@@ -384,6 +387,8 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
+  /** What a spell adds to Strikes with the weapon `weaponId`, or to the next one only. */
+  weaponInfusion?: import('../../lib/rules/integration/nativePrimitiveWeaponRuneUpgrade').WeaponInfusion;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
   /** The damage type of the Potion of Resistance that was drunk. */

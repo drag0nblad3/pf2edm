@@ -421,3 +421,4 @@ import {buildCastOptions} from '../src/lib/spellcasting';
  console.log('Desperate Prayer passed');
 }
 import './champion-oaths.cases';
+import './domain-spells.cases';

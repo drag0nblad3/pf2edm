@@ -166,7 +166,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.row.targetText==='1 creature with a land Speed greater than yours'&&movementAllowanceFt(target,state,'stride',undefined,5,g.nowSeconds)<=movementAllowanceFt(caster,state,'stride',undefined,5,g.nowSeconds))return 'Requires a target faster than the caster';
  if(profile.row.targetText==='1 living or undead creature'&&!isLiving(target)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires living or undead recipient';
  if(['1 willing undead creature','1 undead creature'].includes(profile.row.targetText)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires undead recipient';
- if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target)&&!(profile.row.target==='enemy'&&profile.row.targetText==='1 living creature'&&spell.damageType==='void'&&canReceiveVitalDamage('void',target)))return 'Requires living recipient';
+ if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature','1 living creature that has a soul'].includes(profile.row.targetText))&&!isLiving(target)&&!(profile.row.target==='enemy'&&profile.row.targetText==='1 living creature'&&spell.damageType==='void'&&canReceiveVitalDamage('void',target)))return 'Requires living recipient';
  if(profile.row.targetText==='1 creature of Medium size or smaller'&&creatureSizeRank(target.size)>creatureSizeRank('Medium'))return 'Requires a Medium or smaller creature';
  const held=heldRepeatTarget(caster,spell);
  if(held!==undefined&&held!==target.id)return 'Only the creature this spell already holds';
@@ -269,7 +269,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const ward=nativePrimitiveAttackWard(lookup,eligible,()=>castDC);
  const weaponDamage=nativePrimitiveWeaponStrikeDamage(lookup,eligible,g,caster=>ownedSpellStatistic(caster,plan)?.ability);
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
- const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible);
+ const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible),infusion=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'infusion');
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC,chosen.aim);
  const guardianTree=nativePrimitiveGuardianTree(lookup,g,areaCells,castDC);
  const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>counteractModifier(origin,plan),profile.counteractEffectId);
@@ -345,6 +345,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('damage.weapon-strike',weaponDamage);
  native.register('effect.next-attack-fortune',fortune.contract);
  native.register('effect.weapon-rune-upgrade',runes.contract);
+ native.register('effect.weapon-infusion',infusion.contract);
  native.register('terrain.zone',terrain.contract);
  native.register('object.guardian-tree',guardianTree.contract);
  native.register('counteract.light',lightCounteract.contract);
@@ -447,6 +448,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-attack-ward':return ward.mutate(state,change);
    case 'primitive.native-next-attack-fortune':return fortune.mutate(state,change);
    case 'primitive.native-weapon-rune-upgrade':return runes.mutate(state,change);
+   case 'primitive.native-weapon-infusion':return infusion.mutate(state,change);
    case NATIVE_TERRAIN_CHANGE:return terrain.mutate(state,change);
    case SPELL_TREE_CHANGE:return guardianTree.mutate(state,change);
    case LIGHT_COUNTERACT_CHANGE:return lightCounteract.mutate(state,change);

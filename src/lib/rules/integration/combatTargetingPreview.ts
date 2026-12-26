@@ -14,6 +14,7 @@ import {jumpCells} from '../combat/jumping';
 import {runUpJumpCells} from './runUpJump';
 import { computeSquareLightLevel } from '../combat/visibility';
 import { vitalSpellMode } from '../../spellEffects';
+import { picksRecipientWeapon } from '../../compendium/primitiveSpellDisplay';
 import { runicWeaponEligible } from '../../playerRules';
 import { validateSpellPoint, spellAreaShape, resolveSpellArea, spellAreaTargets } from './spellTargeting';
 
@@ -88,7 +89,7 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
       if (!visiblePlanningTarget(activeCombatant,c)||mode==='fixed') return false;
       if(lower==='guidance'&&hasCondition(c,'Guidance Immunity'))return false;
       if(lower==='heal animal'&&!(c.companionKind==='animal_companion'||c.traits?.includes('animal')))return false;
-      if(['runic weapon','magic weapon'].includes(lower)&&!c.weapons.some(runicWeaponEligible))return false;
+      if(picksRecipientWeapon(spell)&&!c.weapons.some(runicWeaponEligible))return false;
       if(['heal','harm','lay on hands'].includes(lower)) {
         if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
       } else {
