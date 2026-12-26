@@ -33,8 +33,8 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // Guardian
   { id: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance', target: 'self', traits: ['guardian', 'stance'] },
   { id: 'feats:sMKUJQ29CYYoB7b0:cover', feat: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance (cover an ally)', target: 'creature', ally: true, traits: ['guardian'], cost: 0, triggered: true },
-  { id: 'feats:UKXaMhb9qlPYw1HD', name: 'Hampering Stance', target: 'self', traits: ['guardian', 'stance'] },
-  { id: 'feats:qD5At83TIxznCwPg', name: 'Shielding Taunt', target: 'creature', traits: ['auditory', 'concentrate', 'guardian'] },
+  { id: 'feats:UKXaMhb9qlPYw1HD', name: 'Hampering Stance', target: 'self', traits: ['aura', 'guardian', 'stance'] },
+  { id: 'feats:qD5At83TIxznCwPg', name: 'Shielding Taunt', target: 'creature', traits: ['flourish', 'guardian'] },
   { id: 'feats:eje2BkIpxCrf39E9', name: 'Armored Courage', target: 'self', traits: ['concentrate', 'guardian'] },
   // Magus
   { id: 'feats:X9AkydrMdFwg7qIn', name: 'Spell Parry', target: 'self', traits: ['magus'] },

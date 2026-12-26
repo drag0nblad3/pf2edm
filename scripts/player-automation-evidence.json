@@ -2157,5 +2157,60 @@
     "note": "Optional initiative-triggered replacement of one eligible prepared tactic with another genuinely acquired tactic in the folio; no new grant, duplicate, or capacity increase. Revalidated against live daily projection. Reviewed for level 1–4 folios.",
     "test": "tests/rules-atomic-strike.class-feats-l4.cases.ts",
     "testMarker": "ADAPTIVE_STRATAGEM,pc.id"
+  },
+  {
+    "kind": "feat",
+    "name": "Tactical Expansion",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/pf2eBuilderData.ts",
+    "marker": "commanderExpansionChoices",
+    "note": "Native builder persists each acquired level slot and two distinct eligible tactics; advancement supports repeating with a distinct pair; the actual folio grows, prepared capacity does not. Rejects duplicate pairs and over-budget slots. Legacy one-pair drafts remain readable.",
+    "test": "tests/integration-early-class-progression.commander.cases.ts",
+    "testMarker": "Tactical Expansion: repeat acquisition"
+  },
+  {
+    "kind": "feat",
+    "name": "Armored Regiment Training",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/campaigns/explorationTime.ts",
+    "marker": "party.some(ownsArmoredRegimentTraining)",
+    "note": "Native party travel uses the ordinary unpenalized armor Speed baseline with an exact owning Commander; normal travel uses the source-worn armor Speed with Strength relief. Encumbrance remains independent. Shared inventory and rest owners reduce heavy armor Bulk and waive armor sleep fatigue. Legacy imported totals are not rewritten where their baseline is ambiguous.",
+    "test": "tests/campaign-exploration.test.ts",
+    "testMarker": "Armored Regiment Training: source-owned travel relief"
+  },
+  {
+    "kind": "feat",
+    "name": "Shielding Taunt",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/guardianFollowups.ts",
+    "marker": "resolveShieldingTaunt",
+    "note": "One action and one Flourish; shield must be wielded. Raise Shield first, then source-owned auditory Taunt; deafened actor rolls the subordinate DC 5 flat check, which does not undo the raised shield. Target hearing, range and line are enforced; Taunt and shield use their normal clocks.",
+    "test": "tests/noncore-priority-feats.test.ts",
+    "testMarker": "const disrupted=resolveShieldingTaunt"
+  },
+  {
+    "kind": "feat",
+    "name": "Hampering Stance",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/combat/hamperingStanceTerrain.ts",
+    "marker": "hamperingStanceDifficultKeys",
+    "note": "Native stance grants dynamic five-foot difficult terrain to enemies only; current footprint, elevation and line of effect apply, no effect after stance ends or owner is defeated. The shared path search and paid movement traversal double cost and prevent Step.",
+    "test": "tests/l4-hampering-and-hurl.test.ts",
+    "testMarker": "enemy moving into hampered square pays 10 ft"
+  },
+  {
+    "kind": "feat",
+    "name": "Efficient Alchemy (Alchemist)",
+    "source": "Pathfinder Player Core 2",
+    "status": "engine",
+    "path": "src/lib/campaigns/crafting.ts",
+    "marker": "function craftBatchLimit",
+    "note": "Exact acquired class feat raises Advanced Alchemy daily capacity to 6 + Intelligence and doubles ordinary alchemical consumable batches without additional setup or downtime per batch. Each dose has ordinary ingredient cost and subsequent crafting progress is unchanged; magical potions and other gear are unaffected.",
+    "test": "tests/campaign-crafting.cases.ts",
+    "testMarker": "Owned Efficient Alchemy doubles legal alchemical batches"
   }
 ]

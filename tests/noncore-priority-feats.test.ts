@@ -161,6 +161,18 @@ assert.equal(isHamperedDifficultTerrain(hamp, ally, 2, 2), false);
 const st = resolveShieldingTaunt([guardian, foe], 'g1', 'e1', 'g1', geom)!;
 assert.equal(st[0].actionsRemaining, 2);
 assert.ok(hasCondition(st[0], 'Shield Raised'));
+assert.equal(st[0].flourishUsed,true);
+assert.equal(resolveShieldingTaunt(st,'g1','e1','g1',geom),undefined);
+const deaf = {...guardian, conditions:[{name:'Deafened' as const}]};
+const disrupted=resolveShieldingTaunt([deaf,foe],'g1','e1','g1',geom,()=>4)!;
+assert.ok(hasCondition(disrupted[0],'Shield Raised'));
+assert.equal(disrupted[0].flourishUsed,true);
+assert.ok(!disrupted[0].sourceScopedEffects?.some(e=>e.sourceId===TAUNT));
+const successful=resolveShieldingTaunt([deaf,foe],'g1','e1','g1',geom,()=>5)!;
+assert.ok(successful[0].sourceScopedEffects?.some(e=>e.sourceId===TAUNT));
+const unheard=resolveShieldingTaunt([guardian,{...foe,conditions:[{name:'Deafened'}]}],'g1','e1','g1',geom)!;
+assert.ok(hasCondition(unheard[0],'Shield Raised'));
+assert.ok(!unheard[0].sourceScopedEffects?.some(e=>e.sourceId===TAUNT));
 const ts = settleTauntingStrikeTaunt([guardian, foe], 'g1', 'e1', 'g1', geom)!;
 assert.ok(ts[0].sourceScopedEffects?.some((e) => e.sourceId === TAUNT && e.option === 'visual'));
 

@@ -127,10 +127,20 @@ function ClassFeatChoices({context}:{context:CharacterBuilderViewContext}){
                       </label>}
                     </div>}
                 </div>}
-                {draft.className==='Commander'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='tactical expansion')&&<label className="block text-xs">Tactical Expansion: choose two additional tactics
-                  <select className="w-full bg-[#11141B] border border-white/15 rounded p-2" value={draft.commanderExpansionChoice??''} onChange={e=>setDraft(prev=>({...prev,commanderExpansionChoice:e.target.value}))}>
-                    <option value="">Choose tactics</option>{commanderExpansionOptions({...livePreview,feats:livePreview.feats.filter(f=>f.publishedFeatSourceId!==TACTICAL_EXPANSION)}).map(pair=><option key={pair} value={pair}>{pair}</option>)}
-                  </select></label>}
+                {draft.className==='Commander'&&livePreview.feats.some(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION)&&(()=>{
+                  const expansions=livePreview.feats.filter(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION).sort((a,b)=>a.level-b.level);
+                  const choices=draft.commanderExpansionChoices??[draft.commanderExpansionChoice??''];
+                  const repeated={...draft,selectedFeats:[...draft.selectedFeats,'Tactical Expansion']};
+                  const repeatAudit=auditClassFeatSlots(repeated);
+                  return <div className="space-y-2">
+                    {expansions.map((f,i)=><label key={f.id} className="block text-xs">Tactical Expansion (level {f.level}): choose two additional tactics
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2" value={f.extra??''} onChange={e=>{const next=[...choices];next[i]=e.target.value;setDraft(prev=>({...prev,commanderExpansionChoices:next}));}}>
+                        <option value="">Choose tactics</option>{commanderExpansionOptions({...livePreview,level:f.level,feats:livePreview.feats.filter(other=>other.publishedFeatSourceId!==TACTICAL_EXPANSION||other.level<f.level)}).map(pair=><option key={pair} value={pair}>{pair}</option>)}
+                      </select></label>)}
+                    {expansions.every(f=>f.extra)&&commanderExpansionOptions(livePreview).length>0&&repeatAudit.unmatched.length===0&&repeatAudit.assigned.has(repeated.selectedFeats.length-1)&&<button type="button" className="text-xs underline" onClick={()=>setDraft(repeated)}>Take Tactical Expansion again</button>}
+                    {expansions.length>1&&<button type="button" className="text-xs underline" onClick={()=>setDraft(prev=>{const selections=[...prev.selectedFeats];selections.splice(selections.findLastIndex(n=>canonicalFeatName(n)==='tactical expansion'),1);return {...prev,selectedFeats:selections,commanderExpansionChoices:choices.slice(0,-1)};})}>Remove one Tactical Expansion</button>}
+                  </div>;
+                })()}
                 {draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&<label className="block text-xs">Elemental Evolution damage type<select className="block w-full rounded border bg-[#11141B] p-2" value={draft.elementalEvolutionDamage??''} onChange={e=>setDraft(prev=>({...prev,elementalEvolutionDamage:e.target.value}))}><option value="">Choose an additional damage type</option>{elementalEvolutionOptions(draft.subclassName).map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
   </>);
 }

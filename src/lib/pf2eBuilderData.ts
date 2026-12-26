@@ -139,7 +139,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if (!name) return;
     // Assurance, Additional Lore and Skill Training are distinct per chosen skill.
     const canonical = generalSkillFeatIdentity(name);
-    const key = slot&&(cls.name==='Ranger'&&['initiate warden','advanced warden'].includes(canonical)||canonical==='armor proficiency') ? `${canonical}:${slot}` : canonical;
+    const key = slot&&(cls.name==='Ranger'&&['initiate warden','advanced warden'].includes(canonical)||cls.name==='Commander'&&canonical==='tactical expansion'||canonical==='armor proficiency') ? `${canonical}:${slot}` : canonical;
     if (seen.has(key)) return;
     seen.add(key);
     const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;
@@ -256,11 +256,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       if(!assigned||key==='order explorer'&&exploration?.index!==index)continue;
       if(key==='enhanced familiar'&&order.companion!=='familiar')continue;
     }
+    if(cls.name==='Commander'&&hit.sourceId===TACTICAL_EXPANSION&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
-    if(cls.name==='Commander'&&hit.sourceId===TACTICAL_EXPANSION&&assigned&&draft.commanderExpansionChoice){
-      const f=feats.find(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION);
-      if(f&&commanderExpansionOptions({source:'builder',className:'Commander',level:assigned.level,feats}).includes(draft.commanderExpansionChoice))f.extra=draft.commanderExpansionChoice;
-    }
+  }
+  if(cls.name==='Commander'){
+    const pairs=draft.commanderExpansionChoices??[draft.commanderExpansionChoice??''];
+    feats.filter(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION&&f.slot).sort((a,b)=>a.level-b.level).forEach((f,i)=>{
+      if(commanderExpansionOptions({source:'builder',className:'Commander',level:f.level,feats}).includes(pairs[i]))f.extra=pairs[i];
+    });
   }
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
   if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');

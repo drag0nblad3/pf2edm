@@ -342,7 +342,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return enterFeatStance(r);
     },
   },
-  [GUARDIAN_FEAT_IDS.shieldingTaunt]: { run: (r) => alreadyPaid(r, (s) => resolveShieldingTaunt(s, r.actor.id, targetOf(r).id, r.g.turnOwnerId ?? r.actor.id, r.g)) },
+  [GUARDIAN_FEAT_IDS.shieldingTaunt]: { run: (r) => alreadyPaid(r, (s) => resolveShieldingTaunt(s, r.actor.id, targetOf(r).id, r.g.turnOwnerId ?? r.actor.id, r.g, r.roll, detail=>r.note({detail}))) },
   [GUARDIAN_FEAT_IDS.armoredCourage]: {
     run: (r) => alreadyPaid(r, (s) => resolveArmoredCourage(s, r.actor.id, { encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds === undefined ? {} : { nowSeconds: r.g.nowSeconds }) })),
   },

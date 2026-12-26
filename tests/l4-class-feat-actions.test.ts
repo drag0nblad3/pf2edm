@@ -108,7 +108,11 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.ok(hamperingStanceDifficultKeys(foe, hampering.state, tileMap).size === 8);
   const sheet = buildCharacterSheetFromDraft(createRecommendedDraft('Guardian', 1));
   const shielded = { ...guardian, feats: [...sheet.feats.filter((f) => f.category === 'Feature'), ...guardian.feats!], shieldHeld: true, shield: { name: 'Steel Shield', acBonus: 2, hardness: 5, maxHp: 20, currentHp: 20, brokenThreshold: 10 } } as Combatant;
-  assert.ok(hasCondition(run([shielded, foe], 'Shielding Taunt', ['foe']).me, 'Shield Raised'));
+  const shielding=run([shielded, foe], 'Shielding Taunt', ['foe']);
+  assert.ok(hasCondition(shielding.me, 'Shield Raised'));
+  assert.equal(shielding.me.flourishUsed,true);
+  assert.equal(shielding.me.actionsRemaining,2);
+  denied(shielding.state,'Shielding Taunt',['foe']);
   const brave = run([guardian, foe], 'Armored Courage').me;
   assert.deepEqual([brave.tempHp, getConditionValue(brave, 'Frightened')], [4, 0]);
   assert.equal(run([{ ...guardian, tempHp: 9 }, foe], 'Armored Courage').me.tempHp, 9, 'larger temporary Hit Points are kept');

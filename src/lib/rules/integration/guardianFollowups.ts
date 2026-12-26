@@ -9,7 +9,9 @@ import { grantCombatTemporaryHp } from './combatTemporaryHp';
 import { type AbilityClock } from './abilityResources';
 import { shieldIssues } from './basicCombatActionIssues';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
-import { settlePaidTaunt, tauntedEnemy, type tauntIssue } from './guardianActions';
+import { settlePaidTaunt, tauntedEnemy, tauntIssue, tauntTraits, TAUNT } from './guardianActions';
+import { projectCombatConditions } from './combatConditionProjection';
+import { actionDisruption } from '../effects/conditionChecks';
 
 type Geometry = NonNullable<Parameters<typeof tauntIssue>[4]>;
 
@@ -128,16 +130,29 @@ export function resolveShieldingTaunt(
   targetId: string,
   turnOwnerId: string,
   g: Geometry,
+  roll?: (sides: number) => number,
+  note?: (detail: string) => void,
 ): Combatant[] | undefined {
   const guardian = state.find((c) => c.id === guardianId);
-  if (!guardian || !ownsGuardian(guardian, GUARDIAN_FEAT_IDS.shieldingTaunt, 'Shielding Taunt', 2)) return undefined;
+  if (!guardian || guardian.flourishUsed || !ownsGuardian(guardian, GUARDIAN_FEAT_IDS.shieldingTaunt, 'Shielding Taunt', 2)) return undefined;
   if (shieldIssues(state, guardianId).some((i) => i.code !== 'already-raised')) return undefined;
+  const issue = tauntIssue(state, guardianId, targetId, turnOwnerId, g, 'auditory');
+  if (issue && issue !== 'The enemy cannot perceive that Taunt') return undefined;
+  const disruption = actionDisruption(projectCombatConditions(guardian), {id: TAUNT, traits: tauntTraits('auditory')});
+  if (disruption && !roll) return undefined;
   const debit = planCombatActionDebit(state, guardianId, 1);
   if (!debit) return undefined;
-  const paid = applyCombatActionDebit(state, debit);
-  const taunted = settlePaidTaunt(paid, guardianId, targetId, turnOwnerId, g, 'auditory');
-  if (!taunted) return undefined;
-  return settleCombatConditionGrants(taunted, guardianId, [{ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start', expiresOnId: guardianId }]);
+  const paid = applyCombatActionDebit(state, debit).map(c=>c.id===guardianId?{...c,flourishUsed:true}:c);
+  const raised = settleCombatConditionGrants(paid, guardianId, [{ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start', expiresOnId: guardianId }]);
+  // The Flourish is the parent activity; an auditory flat check disrupts
+  // only the subordinate Taunt, never the already completed Raise a Shield.
+  if (disruption) {
+    const natural=roll!(20);
+    note?.('Taunt flat check: '+natural+' vs DC '+disruption.dc);
+    if (natural<disruption.dc) return raised;
+  }
+  if (issue) { note?.(issue); return raised; }
+  return settlePaidTaunt(raised, guardianId, targetId, turnOwnerId, g, 'auditory')??raised;
 }
 
 // --- Taunting Strike (L2, 1 action; Strike resolved by caller, visual Taunt always applied) ---
