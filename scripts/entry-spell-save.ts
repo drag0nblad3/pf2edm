@@ -62,7 +62,7 @@ function plainer(line:string,lasts:string|undefined):string{
   .replace(/ by the [a-z ]+(?= for \d+ (?:round|minute))/,'').replace(/ \(the DC is your spell DC\)/,'').replace(/, whichever comes first(?=\.)/,'')
   .replace(/, and (feels [^.@]*)\. The (?:target|creature) also (?:becomes|is) /,(all,tale)=>story(tale)?' and becomes ':all)
   .replace(new RegExp(', but it can attempt to '+ACT+' with an Escape DC equal to your spell DC\\.$'),all=>lasts?' for '+lasts+' or until it Escapes.':all)
-  .replace(/^((?:Critical )?(?:Success|Failure) The (?:target|creature) (?:is|becomes) @UUID\[[^\]]+\](?:\{[^}]*\})?)\.$/,(_,body)=>lasts?body+' for '+lasts+'.':body+'.');
+  .replace(/^((?:Critical )?(?:Success|Failure) The (?:target|creature) (?:is|becomes) @UUID\[[^\]]+\.((?!Stunned|Frightened|Sickened|Drained|Doomed|Fatigued|Prone)[A-Za-z-]+)\](?:\{[^}]*\})?)\.$/,(_,body)=>lasts?body+' for '+lasts+'.':body+'.');
 }
 /** Who, how much and against which save, in one sentence of a spell. */
 function clause(sentence:string):{damage?:string;save?:string;who?:string}|undefined{
