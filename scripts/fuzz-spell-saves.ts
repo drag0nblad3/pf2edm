@@ -46,7 +46,12 @@ function sustainedIn(own:string):Record<string,string>{
  return Object.fromEntries(Object.entries({...conditionsIn(whole.replace(/can['’]t use (?:actions or )?reactions(?: for 1 round)?/g,'')),...(still?{'No Reactions':'/'}:{}),...(helpless?{Stunned:'/1'}:{})}).map(([name,v])=>[name,v.endsWith('/')&&!wane.has(name)?v+'sustained':v]));
 }
 /** The statistics a penalty names. Longer names come first. */
-const penalized:Readonly<Record<string,readonly string[]>>={speeds:['all-speeds'],'its speeds':['all-speeds'],'all its speeds':['all-speeds'],'its speed':['land-speed'],attacks:['attack'],'attack rolls':['attack']};
+const penalized:Readonly<Record<string,readonly string[]>>={speeds:['all-speeds'],'its speeds':['all-speeds'],'all its speeds':['all-speeds'],'its speed':['land-speed'],attacks:['attack'],'attack rolls':['attack'],/* AC, attack rolls, every save and skill, and Perception. */'its checks and dcs':['ac','attack','fortitude','reflex','will','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery','perception']};
+/** The document without what the review leaves out of play, where that would read as a result of its own. */
+const heard=(doc:SourceDoc):SourceDoc=>{
+ const html=String(doc.system.description.value),said=html.replace(/ as long as it has this penalty/,' for 1 minute').replace(/ While their body is stunned in this way[\s\S]*?the target wakes\./,'');
+ return said===html?doc:{...doc,system:{...doc.system,description:{...doc.system.description,value:said}}} as SourceDoc;
+};
 /** Every penalty and weakness in a degree's words, each with its end. `rise` is what the rank adds to a weakness. */
 function penaltiesIn(text:string,length:string,rise:number,level=NaN):string[]{
  const end=(rest:string)=>{
@@ -90,7 +95,7 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
   const raw=section(label)??'',own=words(raw),whole=(said:string):string=>{const like=/^As (?:a )?(success|failure)\b/i.exec(said)?.[1]??(longest&&/It then takes the effects of a (failure)/.exec(said)?.[1]);return (like?whole(words(section(like[0].toUpperCase()+like.slice(1))??''))+' ':'')+said;},said=whole(own).replace(/@Damage\S+/g,''),half=/half (?:the initial |the persistent \w+ )?damage/.test(said)?1:/double (?:initial |the persistent \w+ )?damage/.test(said)?4:/full (?:persistent \w+ )?damage/.test(said)||damage.some(([formula,type])=>raw.replace(/@Damage\[(\w+)\[(\w+)\]\]/,'$1 $2').includes('takes '+formula+' '+type+' damage.'))?2:0;
   // Told to last as long as the spell, or only how they end early.
   const whileCast=length!=='no stated end'&&/for the spell['’]s duration|until (?:it|they) Interact|Escape DC equal to your spell DC/.test(said),told=conditionsIn(said);
-  return {half,conditions:{...(longest?sustainedIn(said):whileCast?Object.fromEntries(Object.entries(told).map(([n,v])=>[n,v.endsWith('/')?v+length:v])):told),...(/can['’]t cast divine spells for 1 round/.test(said)?{'No Divine Spells':'/1'}:{})},persistent:[...(/no persistent/.test(said)?[]:left(half)),...(always?[]:inline(raw)).map(p=>scale(p.formula,p.fixed?grows?.[2]:undefined,grows?Math.floor((rank-base)/Number(grows[1])):0)+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),drawn:Number(/(?:moves|drawn) (\d+) feet toward the center/.exec(said)?.[1]??(/drawn to the center/.test(said)?system.area.value:0)),penalties:penaltiesIn(said,length,rise,level).map(p=>/the weakness is doubled/.test(said)?p.replace(/^(weakness \w+ )(\d+)/,(_,to,n)=>to+2*Number(n)):p),...(/until (?:it|they) (?:Interacts?|uses? an Interact action)\b/.test(said)?{cleared:['Immobilized','Dazzled'].filter(n=>new RegExp('\\b'+n+'\\b','i').test(said))}:{}),...(/ or until (?:it|they) (?:Escapes?\b|\[\[\/act escape)|with an Escape DC equal to your spell DC/i.test(said)?{held:['Immobilized','Grabbed','Restrained'].filter(n=>new RegExp('\\b'+n+'\\b','i').test(said))}:{})};
+  return {half,conditions:{...(longest?sustainedIn(said):whileCast?Object.fromEntries(Object.entries(told).map(([n,v])=>[n,v.endsWith('/')?v+length:v])):told),...(/can['’]t cast divine spells for 1 round/.test(said)?{'No Divine Spells':'/1'}:{}),...(/attack roll or skill check, it must roll twice and use the worse result/.test(said)?{'Ill Omen':(/Every time/.test(said)?2:1)+'/'+length}:{})},persistent:[...(/no persistent/.test(said)?[]:left(half)),...(always?[]:inline(raw)).map(p=>scale(p.formula,p.fixed?grows?.[2]:undefined,grows?Math.floor((rank-base)/Number(grows[1])):0)+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),drawn:Number(/(?:moves|drawn) (\d+) feet toward the center/.exec(said)?.[1]??(/drawn to the center/.test(said)?system.area.value:0)),penalties:penaltiesIn(said,length,rise,level).map(p=>/the weakness is doubled/.test(said)?p.replace(/^(weakness \w+ )(\d+)/,(_,to,n)=>to+2*Number(n)):p),...(/until (?:it|they) (?:Interacts?|uses? an Interact action)\b/.test(said)?{cleared:['Immobilized','Dazzled'].filter(n=>new RegExp('\\b'+n+'\\b','i').test(said))}:{}),...(/ or until (?:it|they) (?:Escapes?\b|\[\[\/act escape)|with an Escape DC equal to your spell DC/i.test(said)?{held:['Immobilized','Grabbed','Restrained'].filter(n=>new RegExp('\\b'+n+'\\b','i').test(said))}:{})};
  });
  let targets=1;
  for(const [,at,n] of words(html).matchAll(/Heightened \((\d+)\w\w\) You can target up to (\w+) creatures/g))if(rank>=Number(at))targets=Number(n)||counts.indexOf(n)+1;
@@ -125,6 +130,8 @@ export function chosenDocs(doc:SourceDoc):{key:string;doc:SourceDoc;fact?:Fact}[
  const html=String(doc.system.description.value),types=/Choose one type of damage from the following list: ([^.]+)\./.exec(html)?.[1].match(/[a-z]+/g)?.filter(t=>t!=='or');
  const with_=(key:string,value:string,more:object={})=>({key,doc:{...doc,system:{...doc.system,...more,description:{value}}} as SourceDoc});
  if(types)return types.map(t=>with_(t,html.replace(/Choose one type of damage[^.]+\./,'').replaceAll('the chosen damage type',t)));
+ const plagues=/When you Cast the Spell, decide whether the disease inflicts the (\w+), (\w+), or (\w+) condition\./.exec(html);
+ if(plagues)return plagues.slice(1).map(name=>with_(name,html.replace(plagues[0],'').replace(/@UUID\[[^\]]*\]\{(\w+ \d)\}/g,'$1').replace(/afflicted with stage (\d) ([a-z ]+)\./g,'afflicted with $2 at stage $1.').replace(/clumsy 1, enfeebled 1, or stupefied 1( and the target can['’]t recover from the condition until they are cured)?/gi,name+' 1').replace(/<strong>Heightened[\s\S]*/,'')));
  const other=Object.values(doc.system.overlays??{}).map(o=>(o as {system:Record<string,any>}).system).filter(o=>o.damage);
  const beasts=/ The damage is either (.*?) based on the animal that was conjured[^.]*\./.exec(html);
  if(beasts)return beasts[1].match(/[a-z]+ing/g)!.map(t=>with_(t,html.replace(beasts[0],''),other.find(o=>(Object.values(o.damage)[0] as {type:string}).type===t)!));
@@ -196,7 +203,8 @@ export function checkEach(entry:CompiledEntry,doc:SourceDoc,check:(doc:SourceDoc
 }
 const together=(each:readonly ReactionResult[]):ReactionResult=>({trials:each.reduce((n,r)=>n+r.trials,0),accepted:each.reduce((n,r)=>n+r.accepted,0),disrupted:0,gaps:[...new Set(each.flatMap(r=>r.gaps))],failures:each.flatMap(r=>r.failures)});
 /** The harness's own tests change the document, never the entry. */
-export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96):ReactionResult{
+export function checkSpellSaveEntry(entry:CompiledEntry,printed:SourceDoc,random:RandomSource,trials=96):ReactionResult{
+ const doc=heard(printed);
  if(chosenDocs(doc))return checkEach(entry,doc,(d,choice,fact)=>checkSpellSaveCount(entry,d,random,trials,false,choice,fact));
  const docs=countedDocs(doc);
  if(entry.actions.map(a=>a.costs[0].amount).join()!==docs.map(d=>d.system.time.value).join())return {trials:0,accepted:0,disrupted:0,gaps:[],failures:[entry.sourceId+': it can be cast with other counts of actions']};
@@ -212,7 +220,7 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
  const psi=listed?.length||focus?undefined:Object.keys(minds).find(m=>psychicPsiNames(m,20).includes(doc.name));
  let sickness:ReturnType<typeof publishedSpellAffliction>;
  try{sickness=publishedSpellAffliction(doc,dc);published(doc,base);}catch(error){return {trials:0,accepted:0,disrupted:0,gaps:[],failures:[entry.sourceId+': '+(error as Error).message]};}
- const spared=/Creatures that have the (\w+) trait and ([a-z ]+)s are immune/.exec(text)??/All enemies within the area other than (\w+)s must/.exec(text);
+ const spared=/Creatures that have the (\w+) trait and ([a-z ]+)s are immune/.exec(text)??/All enemies within the area other than (\w+)s must/.exec(text)??/([Aa]berration)s or worshippers of [^.]*? while all other creatures must/.exec(text);
  // An effect that says it is of a kind the spell itself is not; what the caster gains from it.
  const also=/ is a (\w+) effect\./.exec(text)?.[1],drain=/You gain temporary Hit Points equal to the (\w+) damage the target takes/.exec(text)?.[1],sap=/You gain (\d+)d(\d+) temporary Hit Points for every living creature in/.exec(text);
  const lasting=/temporary Hit Points (?:after|last for) (\d+) (minute|round)s?\./.exec(text),feeds=lasting?Number(lasting[1])*(lasting[2]==='minute'?10:1):undefined;

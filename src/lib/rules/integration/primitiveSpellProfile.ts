@@ -1,3 +1,4 @@
+import type {Castigation} from '../../spellEffects';
 import {isDirgeHarm} from '../spellcasting/necromancerAcquisition';
 import {lowerCommandOrder} from '../effects/commandedTurn';
 import {lowerChosenDirection} from '../../compendium/primitiveDirectionChoice';
@@ -138,7 +139,7 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  const linkedRecipient='linkedRecipient' in row&&row.linkedRecipient==='eidolon'?'eidolon' as const:undefined;
  const nativeOnly=!!psiForm||!!row.castChoice?.decidedBy||!!activation||row.linkedCondition===true||row.delivery===true||'skillDiversion' in row&&row.skillDiversion===true||'directCondition' in row&&row.directCondition===true||'spellEffectCounteract' in row&&row.spellEffectCounteract===true||touch||!!multiArea||innate||('selfHealing' in row&&row.selfHealing===true)||'legacy' in row&&row.legacy===true||row.areaUndeadOnly===true||row.areaLivingOnly===true||row.areaBreathingOnly===true||row.areaTraitPersistent===true||row.allDegreeImmunity===true||hasPrimitiveOwnedConditionTiming(steps)||areaTerrain||row.areaConditionOnly===true||row.areaRecipients==='enemies'||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||!!spellManeuverOf(steps)||isForbiddenThought(row.sourceId)||hasPrimitiveForcedMovement(steps)||hasKindOnlyDamage(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||saveProgram&&hasPrimitiveTimedPenalty(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
- const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void',castigation:undefined as 'holy'|'unholy'|undefined,touch}:undefined;
+ const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void',castigation:undefined as Castigation|undefined,touch}:undefined;
  const emanation=!!vitality&&cost===3;
  // "It deals your choice of cold or fire damage and gains the appropriate trait."
  const gains=selected&&programChoice!==undefined&&isRecord(row.castChoice)&&(row.castChoice as Record<string,unknown>).addsTrait===true;

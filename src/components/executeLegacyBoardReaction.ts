@@ -24,6 +24,7 @@ import { playSfx } from '../lib/sfx';
 import { physicalDamage, reduceDamagePackets } from '../lib/damagePackets';
 import type { DefensiveReactionChoice } from '../types/pf2e';
 import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, recordOngoingSelfishness, championReprisalDice, viciousVengeanceBonus, ironCommandEligible, ironCommandDecision, grandeurReveal, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
+import {oathReactionResistance,recordOathReaction} from '../lib/rules/combat/championOaths';
 import {canOfferReaction,championReactionInRange,weaponReady} from '../lib/playerRules';
 import {
   vfxColorForDamageType,
@@ -101,9 +102,9 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
         });
       } else if (pr.type === 'champions_reaction') {
         const cause = reactor.championCause;
-        const res = cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level);
         const protectedUnit = combatants.find(c => c.id === targetId);
         const foe = combatants.find(c => c.id === pr.triggerActorId);
+        const res = (cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level))+(foe?oathReactionResistance(reactor,foe):0);
         const preview=(target:Combatant,reactionResistance?:number)=>resolveCombatDamageMitigation(combatants,target,{targetId:target.id,rawDamage:dmg,damageType:pr.damageType??'slashing',isCrit:pr.isCrit,extra:{nowSeconds,packets,attackerId:foe?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,...pr.originalDamageContext,criticalAttack:pr.criticalAttack===true,magical:pr.magicalDamage,reactionResistance,aquaticResistance:submergedWaterFootprint(target,tileMap)}}).total;
         if (protectedUnit && foe && protectedUnit.side!=='enemy' && foe.side==='enemy' && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && preview(protectedUnit)>0 &&
             (cause!=='obedience'||ironCommandEligible(foe)) &&
@@ -149,7 +150,7 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === reactor.id
-              ? { ...recordOngoingSelfishness(recordChampionSelfReaction(c,foe.id,turnOwner?.id===c.id),foe.id,turnOwner?.id), reactionAvailable: false }
+              ? { ...recordOngoingSelfishness(recordChampionSelfReaction(recordOathReaction(c,foe,turnOwner?.id===c.id),foe.id,turnOwner?.id===c.id),foe.id,turnOwner?.id), reactionAvailable: false }
               : c.id === pr.triggerActorId && cause==='grandeur'
               ? grandeurReveal(c,reactor,turnOwner?.id===reactor.id)
               : c.id === pr.triggerActorId && kneelFoe

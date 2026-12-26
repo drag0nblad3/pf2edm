@@ -28,12 +28,14 @@ const knockdownPlan=(free:boolean):Binding['plan']=>(state,actorId,targetId,g)=>
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===a.lastStrikeHit?.weaponId);
  return a&&t&&w?{a,t,w}:undefined;
 };
-const binding=new Map<string,Binding>([
+let bindings:ReadonlyMap<string,Binding>|undefined;
+/** Built on first use: these definitions live in files that can load after this one. */
+const bindingFor=(id:string)=>(bindings??=new Map<string,Binding>([
  [MONSTER_GRAB,{definition:monsterGrabDefinition,policy:holdPolicy,weapon:reviewedGrabWeapon,plan:readGrab}],
  [IMPROVED_GRAB,{definition:improvedGrabDefinition,policy:holdPolicy,weapon:(a,w)=>publishedManeuverWeapon(a,w,'improved-grab'),plan:(s,a,t,g)=>readGrab(s,a,t,g,true)}],
  [WOLF_KNOCKDOWN,{definition:wolfKnockdownDefinition,policy:pronePolicy,weapon:reviewedWolfJaws,plan:knockdownPlan(false)}],
  [IMPROVED_KNOCKDOWN,{definition:improvedKnockdownDefinition,policy:pronePolicy,weapon:(a,w)=>publishedManeuverWeapon(a,w,'improved-knockdown'),plan:knockdownPlan(true)}],
-]);
+])).get(id);
 const degrees=new Set(['criticalSuccess','success','failure','criticalFailure','flatFailure']);
 const equal=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
 function deal(state:readonly Combatant[],a:Combatant,t:Combatant,amount:number,roll:DieRoller,regeneration?:RegenerationDamageAuthority){
@@ -44,7 +46,7 @@ function deal(state:readonly Combatant[],a:Combatant,t:Combatant,amount:number,r
  * checks the exact source and weapon occurrence; replay consumes that hit once.
  * Holds retain their existing origin-owned clock and reach reconciliation. */
 function applyFollowupOutcome(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,g?:StrikeGeometry):Combatant[]{
- const d=change.data,b=binding.get(change.source.id),a=state.find(c=>c.id===change.entityId),t=state.find(c=>c.id===d.targetId),w=a?.weapons.find(v=>v.id===d.weaponId);
+ const d=change.data,b=bindingFor(change.source.id),a=state.find(c=>c.id===change.entityId),t=state.find(c=>c.id===d.targetId),w=a?.weapons.find(v=>v.id===d.weaponId);
  if(change.type!==STRIKE_FOLLOWUP||!b||!equal(change.source,b.definition.source)||!a||!t||!w||!b.weapon(a,w)||
     Object.keys(d).length!==(d.regenerationBound===true?7:6)+(d.innerFireDice===undefined?0:1)+(d.twist===undefined?0:1)||!degrees.has(String(d.degree))||typeof d.renew!=='boolean'||
     typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice)||
@@ -95,7 +97,7 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
 const newlyHeld=(state:readonly Combatant[],id:string,holderId:string)=>!!state.find(c=>c.id===id)?.conditions.some(c=>c.sourceId===holderId&&(c.name==='Grabbed'||c.name==='Restrained'));
 export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  function read(state:readonly Combatant[],i:EffectInvocation){
-  const b=binding.get(i.action.definition.id),ctx=i.action.context;
+  const b=bindingFor(i.action.definition.id),ctx=i.action.context;
   if(!b||!equal(i.action.definition,b.definition)||!equal(i.effect,b.definition.effects[0])||ctx.targetIds.length!==1||
      !ctx.instance||ctx.instance.mode!=='ordinary'||i.targetId!==undefined)return;
   const plan=b.plan(state,ctx.actorId,ctx.targetIds[0],g);

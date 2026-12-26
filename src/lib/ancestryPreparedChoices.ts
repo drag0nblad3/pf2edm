@@ -2,6 +2,8 @@ import type {CharacterSheet,Combatant,DailyResources,SkillKey} from '../types/pf
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ALL_SKILLS} from './pf2eRules';
+import {DAILY_OATHS,oathKinds} from './rules/combat/championOaths';
+import {ACCLIMATED_MOUNT,acclimatedTerrains,changesAcclimatedMount} from './pf2eCompanions';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Owner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'>&{feats:readonly CharacterSheet['feats'][number][]};
@@ -47,11 +49,26 @@ export function preparedSkillProjection(pc:Partial<Owner>&Pick<CharacterSheet,'d
  const proficiencyDelta=pc.level!+2;
  return {rank:2 as const,base:base+proficiencyDelta,sourceId:source.sourceId,proficiencyDelta};
 }
-export function validAncestryPreparationChoices(pc:Owner&Partial<Pick<CharacterSheet,'skills'|'className'>>,choices:DailyResources['ancestryPreparationChoices']):Record<string,string>{
+/** Class feats sworn or prayed for each day: a champion's oaths, and the land
+ * an expert's Acclimated Mount is used to. */
+type ClassPreparer=Owner&Partial<Pick<CharacterSheet,'skills'|'className'|'sanctification'|'companions'>>;
+export function classPreparedOptions(pc:ClassPreparer):{feat:string;sourceId:string;label:string;note:string;options:readonly string[]}[]{
+ const className=pc.className;
+ if(className?.trim().toLowerCase()!=='champion')return [];
+ const oaths=DAILY_OATHS.filter(o=>pc.feats.some(f=>f.category==='Class'&&f.name===o.feat&&f.level<=pc.level))
+  .map(o=>({...o,label:'creatures you swear against',note:'Holds until your next daily preparations.',options:oathKinds(pc.sanctification)}));
+ const owner={...pc,className,feats:[...pc.feats]};
+ return changesAcclimatedMount(owner)?[...oaths,{...ACCLIMATED_MOUNT,label:'terrain your mount is used to',note:'Without a choice today, it keeps the terrain picked with the feat.',options:acclimatedTerrains(owner)}]:oaths;
+}
+export function validAncestryPreparationChoices(pc:ClassPreparer,choices:DailyResources['ancestryPreparationChoices']):Record<string,string>{
  const result=Object.fromEntries(ancestryPreparedResistanceOptions(pc).flatMap(row=>{
   const selected=choices?.[row.sourceId];
   return selected&&row.options.includes(selected)?[[row.sourceId,selected] as const]:[];
  }));
+ for(const row of classPreparedOptions(pc)){
+  const selected=choices?.[row.sourceId];
+  if(selected&&row.options.includes(selected))result[row.sourceId]=selected;
+ }
  const skills=ancestryPreparedSkillOptions(pc);
  for(const row of ancestryPreparedSkillSources(pc)){
   const selected=choices?.[row.sourceId];
@@ -61,7 +78,7 @@ export function validAncestryPreparationChoices(pc:Owner&Partial<Pick<CharacterS
 }
 /** Resolve random daily choices only at the actual daily refresh boundary.
  * Repeated sheet normalization and modal rendering must never reroll. */
-export function refreshAncestryPreparationChoices(pc:Owner&Partial<Pick<CharacterSheet,'skills'|'className'>>,choices:DailyResources['ancestryPreparationChoices'],random:()=>number=Math.random):Record<string,string>{
+export function refreshAncestryPreparationChoices(pc:ClassPreparer,choices:DailyResources['ancestryPreparationChoices'],random:()=>number=Math.random):Record<string,string>{
  const next=validAncestryPreparationChoices(pc,choices);
  for(const row of ancestryPreparedResistanceOptions(pc)){
   if(!row.randomDaily)continue;

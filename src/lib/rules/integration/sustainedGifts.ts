@@ -8,10 +8,10 @@ import {hasScopedEffect,refreshScopedEffect,removeScopedSource} from '../effects
  * pays for it where every action is paid (combatActionDebit.ts). */
 export const SUSTAINED_GIFT='Sustained Gift' as const;
 export const RIVER='spells:ew4ToaTU3o8ahKio',ANEMOS='spells:x2Gf3lt64eoMocMd',DARK_FORM='spells:wTldMJx0vyBAehrI',PROPHETS='spells:h2DLv8TQV0Z83tQp',
- GARDEN='spells:w4M6Vqvq8k6MOFvj',EARTHS_BILE='spells:PrlR2sLWeiuTcPF2',STORE_TIME='spells:FZMVLL7HvasjiM6D',MIRRORS='spells:cuKVbWWNzJj1GDpZ',EMBODIMENT='spells:X4On99Nti8gjWywG',WORKSHOP='spells:rzcXUF5YmJYxgxEa',WHISPERS='spells:t1e3U2eluRsp2izf',FOREST_FORM='spells:BhJtCTLbngvZm8EA';
+ GARDEN='spells:w4M6Vqvq8k6MOFvj',EARTHS_BILE='spells:PrlR2sLWeiuTcPF2',STORE_TIME='spells:FZMVLL7HvasjiM6D',MIRRORS='spells:cuKVbWWNzJj1GDpZ',EMBODIMENT='spells:X4On99Nti8gjWywG',WORKSHOP='spells:rzcXUF5YmJYxgxEa',WHISPERS='spells:t1e3U2eluRsp2izf',FOREST_FORM='spells:BhJtCTLbngvZm8EA',AGILE_FEET='spells:cOjlzWerBwbPWVkX',UNIMPEDED_STRIDE='spells:gwOYh5zMVZB0HNcT';
 export const GARDEN_PULSE=GARDEN+':pulse',TOXIC_PROPHECY=PROPHETS+':toxic-prophecy',BILE_BURST=EARTHS_BILE+':burst',CHANGE_SHAPE=FOREST_FORM+':change-shape';
 interface GiftProfile {readonly name:string;/** Casting the spell gives it too. */readonly cast:boolean;/** Every Sustain, not only the first each round. */readonly each?:true;
- /** The actions it pays for; one of them. */readonly actions:readonly string[];/** What the caster is told they can do now. */readonly offer:string}
+ /** The actions it pays for; one of them. */readonly actions:readonly string[];/** What the caster is told they can do now. */readonly offer:string;/** What the caster has until the end of the turn. */readonly until?:Pick<ConditionInstance,'name'|'value'>}
 const profiles:Readonly<Record<string,GiftProfile>>={
  [RIVER]:{name:'River Carving Mountains',cast:true,each:true,actions:['stride','burrow','climb','fly','swim'],offer:'Stride for free now, or Burrow, Climb, Fly or Swim with that Speed. The squares you enter become difficult terrain.'},
  [ANEMOS]:{name:'Gift of the Anemos',cast:true,each:true,actions:['step','shove','leap'],offer:'Step, jump 10 feet, or Shove a creature within 10 feet with your spell attack modifier, for free now.'},
@@ -21,6 +21,8 @@ const profiles:Readonly<Record<string,GiftProfile>>={
  [EARTHS_BILE]:{name:'Earth’s Bile',cast:true,actions:[BILE_BURST],offer:'Choose a 10-foot burst within 30 feet.'},
  [FOREST_FORM]:{name:'Darkened Forest Form',cast:false,each:true,actions:[CHANGE_SHAPE],offer:'You can change to another of its shapes now.'},
  [STORE_TIME]:{name:'Store Time',cast:true,actions:[],offer:'You have a bonus reaction for an animist or apparition reaction.'},
+ [AGILE_FEET]:{name:'Agile Feet',cast:true,actions:['stride','step','tumble','burrow','climb','fly','swim'],offer:'Stride, Step or Tumble Through for free now, or Burrow, Climb, Fly or Swim with that Speed. You ignore difficult terrain and have 5 more feet of Speed this turn.',until:{name:'Quick Footed',value:5}},
+ [UNIMPEDED_STRIDE]:{name:'Unimpeded Stride',cast:true,actions:['stride'],offer:'Stride for free now, ignoring difficult terrain and any circumstance or status penalties to your Speed.'},
  [MIRRORS]:{name:'Trickster’s Mirrors',cast:true,each:true,actions:[],offer:''},
 };
 /** In a battle form of the spell, each Sustain gives a Strike instead. */
@@ -40,12 +42,12 @@ export function openGift(actor:Combatant):{sourceId:string;name:string;offer:str
 /** The open gift that pays for this one-action activity. */
 export function giftPaying(actor:Combatant,kind:string):string|undefined{
  const gift=openGift(actor),action=plain(kind);
- if(!gift?.actions.includes(action)||gift.sourceId===RIVER&&(action==='climb'||action==='swim'||action==='fly')&&!actor.alternateSpeeds?.[action])return;
+ if(!gift?.actions.includes(action)||(gift.sourceId===RIVER||gift.sourceId===AGILE_FEET)&&(action==='climb'||action==='swim'||action==='fly')&&!actor.alternateSpeeds?.[action])return;
  return gift.sourceId;
 }
 export const giftOpenFor=(actor:Combatant|undefined,sourceId:string)=>!!actor&&openGift(actor)?.sourceId===sourceId;
 /** Actions the spell also changes: the gift stays marked in use until they are done. */
-const shaped=(sourceId:string,action:string|undefined)=>sourceId===RIVER||sourceId===ANEMOS&&(action==='shove'||action==='leap')||sourceId===DARK_FORM&&action!=='strike';
+const shaped=(sourceId:string,action:string|undefined)=>sourceId===RIVER||sourceId===UNIMPEDED_STRIDE||sourceId===ANEMOS&&(action==='shove'||action==='leap')||sourceId===DARK_FORM&&action!=='strike';
 /** Used, by this action when it paid for one. */
 export function spendGift<T extends Combatant>(actor:T,sourceId:string,kind?:string):T{
  const action=kind===undefined?undefined:plain(kind);
@@ -58,6 +60,8 @@ export const closeGifts=<T extends Pick<Combatant,'conditions'>>(actor:T):T=>act
 export const giftInUse=(actor:Combatant|undefined,sourceId:string):boolean=>!!actor?.conditions?.some(c=>isGift(c)&&c.sourceId===sourceId&&c.value===1);
 /** This action is, or would be, the one the spell pays for and changes. */
 export const giftShapes=(actor:Combatant,sourceId:string,kind:string):boolean=>giftInUse(actor,sourceId)||giftPaying(actor,kind)===sourceId&&shaped(sourceId,plain(kind));
+/** This movement ignores difficult terrain and typed Speed penalties. */
+export const stridesUnimpeded=(actor:Combatant,mode:string):boolean=>mode==='stride'&&!!actor.conditions?.some(isGift)&&giftShapes(actor,UNIMPEDED_STRIDE,'stride');
 /** The gust carries its caster 10 feet, however far they could Leap themselves. */
 export const gustLeapFt=(actor:Combatant):number|undefined=>giftShapes(actor,ANEMOS,'leap')?10:undefined;
 /** The serpents' advice: Dubious Knowledge while they offer it, then until the end of the turn. */
@@ -84,6 +88,7 @@ export function giveGift(state:readonly Combatant[],actorId:string,sourceId:stri
   if(sourceId===MIRRORS){const count=on==='cast'?1:mirrorCount(next)+1;next=withMirrors(next,Math.min(3,count));}
   else if(!profile.each)until(GIVEN);
   if(sourceId===STORE_TIME)until(BONUS);
+  if(profile.until)next={...next,conditions:[...next.conditions.filter(c=>c.name!==profile.until!.name),{...profile.until,sourceId:actorId,applicationId:sourceId,durationRounds:1,expiresOnId:actorId,expiresAt:'end'}]};
   if(profile.actions.length)next={...next,conditions:[...next.conditions,{name:SUSTAINED_GIFT,sourceId,applicationId:'gift:'+sourceId,durationRounds:1,expiresOnId:actorId,expiresAt:'end'}]};
   return next;
  });

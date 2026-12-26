@@ -143,6 +143,8 @@ function lengthAt(doc:SourceDoc,rank:number):number{
  const text=lastsAt(doc,rank);
  if(/^until (?:the next time you make your|your next) daily preparations/.test(text))return 86400;
  if(/^until the start of your next turn$/.test(text))return 6;
+ // Over within the turn it is cast; the shortest length an effect can have.
+ if(/^(?:until the end of the current turn)?$/.test(text))return 6;
  const m=/^(\d+) (round|minute|hour)s?/.exec(text);
  if(!m)throw Error('No oracle for '+text);
  return Number(m[1])*seconds[m[2]];
