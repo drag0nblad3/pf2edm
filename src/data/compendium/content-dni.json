@@ -20319,6 +20319,321 @@
       "status": "DNI",
       "reason": "free-form-creation",
       "note": "User-directed 2026-12-25: shapes unworked wood into a rough form of the caster's choice. Its Session 6 use (bridging the Surge Pool) was removed; Water Walk, Safe Passage and Fly still do that. No replacement."
+    },
+    {
+      "id": "feats:7WBIXGqZbAKbqEU6",
+      "name": "Named Artillery",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: needs a siege weapon. No campaign places one, and siege weapons are not modeled. No replacement."
+    },
+    {
+      "id": "feats:5ttqjN59TWIMImc3",
+      "name": "Myth Hunter",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: lowers mythic resistance, which is not modeled on any creature. No replacement."
+    },
+    {
+      "id": "feats:ZC9C6rxPJKrw6Ktx",
+      "name": "In Plain Sight",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: needs an Assumed Role, which is not modeled. No replacement."
+    },
+    {
+      "id": "feats:jDdOqFmZLwE4dblQ",
+      "name": "Pickpocket",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: Steal and Palm an Object against a guarded pocket are not modeled. No replacement."
+    },
+    {
+      "id": "feats:hVZbnsDuXihggylt",
+      "name": "Subtle Theft",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: changes who notices a Steal, which is not modeled. No replacement."
+    },
+    {
+      "id": "feats:7Hx0i4VchvwrIOV5",
+      "name": "Gear Gnash",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: enemies never try to disable a character's snares. No replacement."
+    },
+    {
+      "id": "feats:nowEaHgIyij7im8F",
+      "name": "Train Animal",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "User-directed 2026-12-26: the GM sets the DC, the time and what the animal can learn. No replacement."
+    },
+    {
+      "id": "feats:zdjPTg6vRwg8r2Lm",
+      "name": "Aura Sight",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "User-directed 2026-12-26: reads attitudes, moods and general health over a minute of watching, which scenes do not encode. No replacement."
+    },
+    {
+      "id": "feats:HWEtnPFdlQ6iumAd",
+      "name": "Inner Sea Privateer",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "User-directed 2026-12-26: recognizes ships, flags and false colors at sea. No campaign asks for it. No replacement."
+    },
+    {
+      "id": "feats:NADqgn78Rvl7TUG8",
+      "name": "Sociable Vow",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "User-directed 2026-12-26: depends on whether a social scene serves a freely worded vow. No replacement."
+    },
+    {
+      "id": "feats:NMbOfl885pn0Yzu9",
+      "name": "Prepare Elemental Medicine",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "User-directed 2026-12-26: the GM decides which elemental imbalance the patient has. No replacement."
+    },
+    {
+      "id": "feats:EmIV9haKFrBRB43E",
+      "name": "Pei Zing Adept",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only extends Prepare Elemental Medicine, which is DNI. No replacement."
+    },
+    {
+      "id": "feats:qaiwbAb1PaKrZ2O0",
+      "name": "Energy Fortification",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only extends Prepare Elemental Medicine, which is DNI. No replacement."
+    },
+    {
+      "id": "feats:7F3sTNRoNsQgD8tX",
+      "name": "Backup Disguise",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a personal disguise of the player's own design, with no use in the authored scenes. No replacement."
+    },
+    {
+      "id": "feats:SZ8J3NbtiizFaNzz",
+      "name": "Change of Face",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only replaces the disguise kit when Impersonating. No replacement."
+    },
+    {
+      "id": "feats:EZrxp0XxYh9rjghB",
+      "name": "Embed Aeon Stone",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only hides an aeon stone from notice and theft, which are not modeled. No replacement."
+    },
+    {
+      "id": "feats:8NnIrUijGD2Chl55",
+      "name": "Speedrun Strats",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: an April Fools blog joke, not a rule in ordinary play. No replacement."
+    },
+    {
+      "id": "feats:aAoFc10cOpxGypOY",
+      "name": "Sign Language",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "User-directed 2026-12-26: signed speech has no effect in play: scenes do not limit spoken language, and it is hard to use in combat. No replacement."
+    },
+    {
+      "id": "feats:nJ3EBRat9yUgeWwv",
+      "name": "Automatic Writing",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "User-directed 2026-12-26: answers any untrained Lore question of the player's choice after ten minutes. No replacement."
+    },
+    {
+      "id": "feats:f0s3WwaJN5f2UTYY",
+      "name": "Reverse Engineering",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: taking an item apart for its formula is not modeled. No replacement."
+    },
+    {
+      "id": "feats:61X88ODYwZtwH6np",
+      "name": "Charmed Sleep",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a disguise as an object while asleep, with no use in the authored scenes. No replacement."
+    },
+    {
+      "id": "feats:0YXRPqCaOQ3G73hh",
+      "name": "Folksy Patter",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "User-directed 2026-12-26: freely worded coded messages that only bystanders could fail to understand. No replacement."
+    },
+    {
+      "id": "feats:Pox93XMBaFmeLIDM",
+      "name": "Cheek Pouches",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only another place to carry light items, drawn at the usual cost. No replacement."
+    },
+    {
+      "id": "feats:XVrpC00xqwm9mO9W",
+      "name": "Throat Pocket",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only another place to carry light items, drawn at the usual cost. No replacement."
+    },
+    {
+      "id": "feats:nJTQIUGjzZcDsBHw",
+      "name": "Hoarder's Craw",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only another place to hide coins, which nobody searches for. No replacement."
+    },
+    {
+      "id": "feats:kpn4R65YlD38iAIS",
+      "name": "Ritual Reversion",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: becoming an ordinary plant, like One with Plants, which is DNI. No replacement."
+    },
+    {
+      "id": "feats:tL3Xu0C981AdrjVh",
+      "name": "Immobile Form",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a disguise as a motionless object or plant. No replacement."
+    },
+    {
+      "id": "feats:0WPoejtMjqsahdyW",
+      "name": "Statue Form",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a disguise as a statue or sign. No replacement."
+    },
+    {
+      "id": "feats:WPz97m5FNlbLIQ6p",
+      "name": "Long-Nosed Form",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a human disguise with no use in the authored scenes. No replacement."
+    },
+    {
+      "id": "feats:twnZopGlB392hmqH",
+      "name": "Project Persona",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: changes only how armor looks, to the player's design. No replacement."
+    },
+    {
+      "id": "feats:IsNs6hXQm9pJcXB1",
+      "name": "Clever Shadow",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: simple Interact actions within the usual reach. No replacement."
+    },
+    {
+      "id": "feats:VLCAFIXzUtiv1VuE",
+      "name": "Flexible Tail",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: simple Interact actions within the usual reach. No replacement."
+    },
+    {
+      "id": "feats:aVRuchEAJIvnd70k",
+      "name": "Skillful Tail",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: simple Interact actions within the usual reach. No replacement."
+    },
+    {
+      "id": "feats:EIbppwlEu11ltC7n",
+      "name": "Reflective Pocket",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only another place to carry one light item. No replacement."
+    },
+    {
+      "id": "feats:3uuP1MYBdLAXE7VL",
+      "name": "Call the First Tools",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: conjures any simple tool the player names. No replacement."
+    },
+    {
+      "id": "feats:lqZzStaRrX6WqQtd",
+      "name": "Ponpoko",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only lets the belly stand in for an instrument. No replacement."
+    },
+    {
+      "id": "feats:wRIX0I4DPqebMGqh",
+      "name": "Coral Growth",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: food, drink and daily soaking are not modeled. No replacement."
+    },
+    {
+      "id": "feats:OslV3jav9PGFMB1A",
+      "name": "Metabolic Control",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: starvation and thirst over a week are not modeled. No replacement."
+    },
+    {
+      "id": "feats:QHmODlkNgCvcXqPz",
+      "name": "Chemical Trail",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: helps only with Sense Direction, which no scene calls for. No replacement."
+    },
+    {
+      "id": "feats:kCUG6ASYyXhu12lR",
+      "name": "Extend Self Into the World",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "User-directed 2026-12-26: senses all movement within 500 feet after ten minutes, beyond any map. No replacement."
+    },
+    {
+      "id": "feats:FGrIFDobGRFBPOuM",
+      "name": "Dwarven Reinforcement",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: an hour of work to harden a door or object, which encounters do not call for. No replacement."
+    },
+    {
+      "id": "feats:969mPoiYANzV2261",
+      "name": "Ratfolk Roll",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: needs a slope to roll down. Maps have no inclines. No replacement."
+    },
+    {
+      "id": "feats:jSZJWYHZU3hnGRcp",
+      "name": "Tunnel Roll",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: needs a slope to roll down. Maps have no inclines. No replacement."
+    },
+    {
+      "id": "feats:N6NRFuPvlBE1Awc2",
+      "name": "Unassuming Heroes",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "User-directed 2026-12-26: befriends a stray animal with a treat, which scenes do not model. No replacement."
+    },
+    {
+      "id": "feats:8MMYFIudSDkdo8cx",
+      "name": "Rat Magic",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "User-directed 2026-12-26: sends a message by rat to a distant place. No replacement."
     }
   ],
   "clauseExclusions": [

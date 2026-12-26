@@ -1690,17 +1690,6 @@
   },
   {
     "kind": "feat",
-    "name": "Chemical Trail",
-    "source": "Pathfinder Howl of the Wild",
-    "status": "partial",
-    "path": "src/lib/rules/exploration/authoredSkillActions.ts",
-    "marker": "feats:QHmODlkNgCvcXqPz",
-    "note": "Explicit authored Survival Sense Direction and Reorient checks receive typed +1 circumstance. Navigation saves and campaign hotspot adoption remain unverified.",
-    "test": "tests/campaign-ancestry-skill-access.cases.ts",
-    "testMarker": "Chemical Trail"
-  },
-  {
-    "kind": "feat",
     "name": "Aquatic Conversationalist",
     "source": "Pathfinder Lost Omens Ancestry Guide",
     "status": "partial",
