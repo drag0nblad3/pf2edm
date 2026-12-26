@@ -103,7 +103,8 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
    if(gain?.per)steps.push({primitive:'vitality.temporary-hp',input:{recipient:'origin',formula:gain.formula,per:'living-target',duration:{value:gain.rounds,unit:'round'}}});
    if(stays){
     if(!initial)steps.length=0;
-    steps.unshift({primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:difficult===true,...(concealment?{concealment:true}:{}),contact:{entry:entry.sourceId,rank,...(choice?{choice:choice.key}:{})},duration:{...(sustained?{sustained:true}:{}),value:rounds,unit:'round'}}});
+    const hasContact=effect.data.on?.length||sustained||effect.data.lingering||effect.data.moves||effect.data.repeats;
+    steps.unshift({primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:difficult===true,...(concealment?{concealment:true}:{}),...(hasContact?{contact:{entry:entry.sourceId,rank,...(choice?{choice:choice.key}:{})}}:{}),duration:{...(sustained?{sustained:true}:{}),value:rounds,unit:'round'}}});
    }
    checkProgram(steps,entry.sourceId,rank);profiles[String(rank)]=steps;
   }

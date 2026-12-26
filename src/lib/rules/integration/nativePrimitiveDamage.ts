@@ -105,7 +105,7 @@ function groupedPolicy(v:unknown){
 }
 type SharedPersistentPacket=PersistentDamageComponent&{recipientAnyTraits?:string[]};
 const traitSet=(v:unknown):v is string[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(t=>typeof t==='string'&&/^[a-z][a-z0-9-]*$/.test(t))&&new Set(v).size===v.length;
-const sharedPersistentPacket=(v:unknown):v is SharedPersistentPacket=>persistentPacket(v)||exact(v,['formula','type','recipientAnyTraits'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&traitSet(v.recipientAnyTraits);
+const sharedPersistentPacket=(v:unknown):v is SharedPersistentPacket=>validPersistent(v)||exact(v,['formula','type','recipientAnyTraits'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&traitSet(v.recipientAnyTraits);
 const sharedPersistent=(v:unknown):v is SharedPersistentPacket[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(sharedPersistentPacket)&&new Set(v.map(p=>p.type)).size===v.length;
 /** Match reviewed traits before settlement and strip predicate metadata. */
 export function activePersistent(packets:readonly SharedPersistentPacket[],recipient:Combatant):PersistentDamageComponent[]{

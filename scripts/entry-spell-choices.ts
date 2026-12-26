@@ -93,8 +93,23 @@ function byCase(spell:LinkedSource,html:string,effects:readonly LinkedSource[]):
  return [{choice:{key:'ordinary',label:found.plain,decidedBy:found.by},effects,spell:retold({...spell,system:plain} as LinkedSource,each(false))},
   {choice:{key:found.by,label:found.met,decidedBy:found.by},effects,spell:retold({...spell,system:plain} as LinkedSource,grown,{damage:{[id]:{...own,formula:bigger}},heightening:{...plain.heightening,damage:{[id]:step}}})}];
 }
+/** "The divine power within the flames scorches the spirit as well; a creature takes spirit damage instead of fire damage from divine immolation if that would be more detrimental to the creature (as determined by the GM)." */
+function byInstead(spell:LinkedSource,html:string,effects:readonly LinkedSource[]):readonly ChosenSpell[]|{refused:string}|undefined{
+ const alt=/ ?[^.<>@\d]+; a creature takes ([a-z]+) damage instead of ([a-z]+) damage from [^.<>@\d]+ if that would be more detrimental to the creature \(as determined by the GM\)\./.exec(html);
+ if(!alt)return;
+ const [,to,from]=alt,plain=spell.system as Fields,parts=Object.entries((plain.damage??{}) as Record<string,Fields>);
+ if(!parts.length||!parts.every(([,p])=>p.type===from))return {refused:'unread alternative damage'};
+ const stripped=html.replace(alt[0],''),swapped=stripped.replaceAll(' '+from+' damage',' '+to+' damage').replaceAll(','+from+']',','+to+']').replaceAll('['+from+']','['+to+']');
+ const swappedDmg=Object.fromEntries(parts.map(([id,p])=>[id,{...p,type:to}]));
+ const note='In tabletop play the GM chooses whether '+to+' or '+from+' damage is more detrimental to each creature; here the caster chooses the damage type.';
+ const graded=/<strong>Failure<\/strong>/.test(html)&&plain.defense?.save?.basic?{defense:{...plain.defense,save:{...plain.defense.save,basic:false}}}:{};
+ return [
+  {choice:named(from),effects,unplayed:note,spell:retold(spell,stripped,graded)},
+  {choice:named(to),effects,unplayed:note,spell:retold(spell,swapped,{...graded,damage:swappedDmg})},
+ ];
+}
 /** The spell once for each choice, or undefined for a spell without one. */
 export function spellChoices(spell:LinkedSource,effects:readonly LinkedSource[]):readonly ChosenSpell[]|{refused:string}|undefined{
  const html=String(spell.system.description?.value??'').replace(/&nbsp;/g,' ');
- return byType(spell,html,effects)??byKind(spell,html,effects)??byForm(spell,html,effects)??byCase(spell,html,effects);
+ return byType(spell,html,effects)??byKind(spell,html,effects)??byForm(spell,html,effects)??byInstead(spell,html,effects)??byCase(spell,html,effects);
 }
