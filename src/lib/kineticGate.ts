@@ -15,17 +15,17 @@ type GateDraft=Pick<CharacterBuilderDraft,'className'|'subclassName'|'ancestryNa
 
 /** What a single gate adds besides its two impulses. */
 const IMPULSE_JUNCTIONS:Readonly<Record<string,string>>={
- Air:'Stride up to half your Speed, or Step.',
- Earth:'+1 circumstance bonus to AC until the start of your next turn.',
+ Air:'You can Stride up to half your Speed, or Step.',
+ Earth:'You gain a +1 circumstance bonus to AC until the start of your next turn.',
  Fire:'The impulse\'s fire damage die grows by one step.',
  Metal:'Creatures that touch you or hit you in melee without reach take damage equal to half your level (minimum 1) until the start of your next turn.',
- Water:'Move one creature the impulse affected 5 feet.',
- Wood:'Temporary Hit Points equal to your level until the start of your next turn.',
+ Water:'You can move one creature the impulse affected 5 feet.',
+ Wood:'You gain temporary Hit Points equal to your level until the start of your next turn.',
 };
 export function kineticGateSummary(gate:string):string{
  const elements=kineticGateElements(gate);
  return elements.length===1
-  ?`Two 1st-level ${elements[0].toLowerCase()} impulses and the ${elements[0].toLowerCase()} impulse junction, once per round when you use a ${elements[0].toLowerCase()} impulse of 2 or more actions: ${IMPULSE_JUNCTIONS[elements[0]]}`
+  ?`Two 1st-level ${elements[0].toLowerCase()} impulses and the ${elements[0].toLowerCase()} impulse junction, once per round when you use a ${elements[0].toLowerCase()} impulse of 2 or more actions. ${IMPULSE_JUNCTIONS[elements[0]]}`
   :`One 1st-level ${elements.map(e=>e.toLowerCase()).join(' impulse and one 1st-level ')} impulse. A dual gate has no impulse junction at 1st level.`;
 }
 const gateSlots=(d:GateDraft)=>classFeatSlots(d).filter((s):s is GateSlot=>GATE_LABEL.test(s.label)&&!!s.elements);
