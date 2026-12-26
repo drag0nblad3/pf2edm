@@ -238,11 +238,12 @@ function respond(r: Run, trigger: string) {
   need(taken, trigger);
   return taken!;
 }
-const bounceAction = { id: BOUNCE_BOOST, traits: ['tripkee'], reaction: true as const };
+// Read when called: jumping.ts may still be loading when this module runs.
+const bounceAction = () => ({ id: BOUNCE_BOOST, traits: ['tripkee'], reaction: true as const });
 /** Whether `ally` could answer the jump `jumper` is about to make. */
 export const canBounceBoost = (ally: Combatant, jumper: Combatant) =>
   ally.id !== jumper.id && ally.side === jumper.side && !ally.defeated && ally.currentHp > 0 && creatureDistanceFt(ally, jumper) <= 5 && !bounceBoost(jumper) &&
-  ownsPublishedFeat(ally, BOUNCE_BOOST, ['Ancestry']) && combatReactionEligible(ally, bounceAction);
+  ownsPublishedFeat(ally, BOUNCE_BOOST, ['Ancestry']) && combatReactionEligible(ally, bounceAction());
 /** Stance entry through the shared stance slot, so only one stance is ever active. */
 function enterFeatStance(r: Run, again = false): Combatant[] {
   const id = l4ActionFeatId(r.spec);
@@ -708,7 +709,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(canBounceBoost(r.actor, target) && r.g.turnOwnerId === target.id, 'Bounce Boost needs an adjacent ally about to jump and your reaction');
       const rank = r.actor.skillRanks?.athletics ?? 0, bonus = Math.max(1, rank / 2);
       r.note({ detail: `+${bonus} to ${target.name}'s jump this turn, and 5 feet farther on a success`, targetId: target.id });
-      return patch(patch(r.state, r.actor.id, (c) => spendCombatReaction(c, bounceAction)), target.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, BOUNCE_BOOST, { targetId: r.actor.id, option: String(bonus), duration: turns(c.id, 'end', 1) }) }));
+      return patch(patch(r.state, r.actor.id, (c) => spendCombatReaction(c, bounceAction())), target.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, BOUNCE_BOOST, { targetId: r.actor.id, option: String(bonus), duration: turns(c.id, 'end', 1) }) }));
     },
   },
   [STRATEGIC_REPOSE]: {
