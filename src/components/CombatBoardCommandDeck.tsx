@@ -9,7 +9,7 @@ import { ConditionName } from '../types/pf2e';
 import { getConditionValue, hasCondition } from '../lib/combatEngine';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 type ActionTab = TacticalBoardViewContext['actionTab'];
-import { CombatBoardActiveHeader } from './CombatBoardActiveHeader';
+import { CombatBoardActiveChoices, CombatBoardActiveHeader } from './CombatBoardActiveHeader';
 import { CombatBoardCompanionStrip } from './CombatBoardCompanionStrip';
 import { CombatBoardStrikeTab } from './CombatBoardStrikeTab';
 import { CombatBoardMovementTab } from './CombatBoardMovementTab';
@@ -22,8 +22,22 @@ import { CombatBoardLogTab } from './CombatBoardLogTab';
 export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewContext}) {
   const { onDefeat,victoryNarration,round, setMoveMode, actionTab, setActionTab, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
   const actions = useRef<HTMLDivElement>(null);
-  // Another tab or creature starts at the top of its list.
-  useLayoutEffect(() => { if (actions.current) actions.current.scrollTop = 0; }, [actionTab, activeCombatant?.id, showAdjudicate]);
+  const tabContent = useRef<HTMLDivElement>(null);
+  const openChoices = useRef<string[]>([]);
+  const bringToTop = (element: HTMLElement | null) => {
+    const list = actions.current;
+    if (list && element) list.scrollTop += element.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  };
+  // Another tab starts at the top of its own list, another creature at the top of everything.
+  useLayoutEffect(() => bringToTop(tabContent.current), [actionTab, showAdjudicate]);
+  useLayoutEffect(() => { if (actions.current) actions.current.scrollTop = 0; }, [activeCombatant?.id]);
+  // A choice the player just opened (Elemental Blast, Battle Medicine) sits above the list they tapped it in.
+  useLayoutEffect(() => {
+    const shown = [...(actions.current?.querySelectorAll<HTMLElement>('[data-deck-choice]') ?? [])];
+    const opened = shown.find((e) => !openChoices.current.includes(e.dataset.deckChoice!));
+    openChoices.current = shown.map((e) => e.dataset.deckChoice!);
+    if (opened) bringToTop(opened);
+  });
   const guestTurn=isEncounterGuest(context.encounter,activeCombatant);
   const autonomous=!!activeCombatant&&autonomousConstructAction(activeCombatant);
   return (<>
@@ -55,14 +69,15 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
           ) : activeCombatant?.side === 'pc' && !guestTurn ? (
             <div className="rounded-xl bg-[#1A1F2B] border border-white/10 flex flex-col flex-1 min-h-0 overflow-hidden">
               <CombatBoardActiveHeader context={context}/>
-              <NativeAuraSustainBar context={context}/>
-              <EntreatSpiritControl context={context}/>
-
               <CombatBoardCompanionStrip context={context}/>
 
               {/* Dying Recovery Override OR 6-Tab Command Deck */}
               {hasCondition(activeCombatant, 'Dying') ? (
-                <div className="p-3 space-y-2 flex-1 overflow-y-auto">
+                <div ref={actions} className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+                  <CombatBoardActiveChoices context={context}/>
+                  <NativeAuraSustainBar context={context}/>
+                  <EntreatSpiritControl context={context}/>
+                  <div className="p-3 space-y-2">
                   <p className="text-xs text-[#E26A66]">
                     {activeCombatant.name} is Dying {getConditionValue(activeCombatant, 'Dying')}! Roll a Recovery Check or spend Hero Points to stabilize.
                   </p>
@@ -84,6 +99,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                       </button>
                     )}
                   </div>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -103,6 +119,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                         key={t.id}
                         type="button"
                         onClick={() => {
+                          if (actionTab === t.id) bringToTop(tabContent.current);
                           setActionTab(t.id);
                           setShowAdjudicate(false);
                           if (t.id !== 'move') setMoveMode('none');
@@ -119,8 +136,12 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                     ))}
                   </div>
 
-                  {/* Scrollable Action Area (Inner scroll only — outer page NEVER scrolls!) */}
-                  <div ref={actions} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1.5">
+                  {/* Everything below the tabs scrolls together, so no class control can push the list out of view. */}
+                  <div ref={actions} className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+                    <CombatBoardActiveChoices context={context}/>
+                    <NativeAuraSustainBar context={context}/>
+                    <EntreatSpiritControl context={context}/>
+                    <div ref={tabContent} className="p-2 space-y-1.5">
                     {showAdjudicate&&!autonomous ? (
                       <div className="space-y-2 text-xs">
                         <div className="flex items-center justify-between">
@@ -183,6 +204,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
               <CombatBoardLogTab context={context}/>
                       </>
                     )}
+                    </div>
                   </div>
                 </>
               )}
