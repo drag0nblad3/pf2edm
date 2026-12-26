@@ -1,7 +1,7 @@
 import type {Combatant,OldNemesis} from '../../../types/pf2e';
 import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {resolveRolledEffectSave} from '../combat/statistics';
-import {addOrUpdateCondition} from '../combat/conditionState';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {degreeLabel} from '../../pf2eRules';
 
 export const nemesisRoundPasses=(n:OldNemesis):OldNemesis=>({...n,awayRounds:Math.max(0,(n.awayRounds??0)-1)});
@@ -12,8 +12,7 @@ export function nemesisBlocks(before:readonly Combatant[],after:readonly Combata
  const hero=before.find(c=>c.id===targetId),foe=before.find(c=>c.oldNemesis&&!c.defeated&&c.currentHp>0),nemesis=foe?.oldNemesis;
  if(!foe||!nemesis||nemesis.awayRounds||hero?.side!=='pc'||hero.companionKind==='familiar'||hero.currentHp<=0||(after.find(c=>c.id===targetId)?.currentHp??1)>0)return;
  const reach=resolveFlatCheck(nemesis.flatDc,roll),
-  change=(state:readonly Combatant[],text:string,next:Partial<OldNemesis>={},frightened=0)=>state.map(c=>c.id!==foe.id?c:{...c,
-   ...(frightened?{conditions:addOrUpdateCondition(c.conditions,{name:'Frightened',value:frightened},c.hasBravery)}:{}),
+  change=(state:readonly Combatant[],text:string,next:Partial<OldNemesis>={},frightened=0)=>(frightened?settleCombatConditionGrants(state,foe.id,[{name:'Frightened',value:frightened}]):state).map(c=>c.id!==foe.id?c:{...c,
    oldNemesis:{...nemesis,...next,reports:[...(nemesis.reports??[]),text]}});
  if(!reach.success){
   const awayRounds=roll(4);

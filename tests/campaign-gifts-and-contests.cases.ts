@@ -111,6 +111,7 @@ const due=(gifts:readonly SessionGift[],flags:string[],extra:Partial<Parameters<
  const before=[hero,boss],after=[{...hero,currentHp:0},boss];
  const saved=nemesisBlocks(before,after,hero.id,sides=>sides===20?11:4)!;
  assert.equal(saved.saved,true);assert.equal(saved.state[0].currentHp,10);
+ assert.ok(nemesisBlocks(before,after,hero.id,sides=>sides===20?11:4)!.state[1].conditions.some(c=>c.name==='Frightened'));
  const lost=nemesisBlocks(before,after,hero.id,sides=>sides===20?10:3)!;
  assert.equal(lost.saved,false);assert.equal(lost.state[0].currentHp,0);
  assert.equal(nemesisBlocks([hero,lost.state[1]],after,hero.id,()=>20),undefined);
