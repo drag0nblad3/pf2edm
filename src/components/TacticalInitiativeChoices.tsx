@@ -36,7 +36,7 @@ export function TacticalInitiativeChoices({props,render}:{props:TacticalCombatBo
    <span><span className="font-semibold text-white">{pc.name}: After You.</span> Don't roll initiative. Go last and gain panache.</span>
   </label>)}
   {freeActions.map(({pc,profile})=>{const entry=initiativeActionEntry(profile.key,pc.id);const enemyName=(e:typeof enemies[number]['e'],idx:number)=>e.name+(enemies.filter(x=>x.e.name===e.name).length>1?' #'+(enemies.filter(x=>x.e.name===e.name).findIndex(x=>x.idx===idx)+1):'');
-   const options=profile.options?.(pc)??(profile.target?enemies.filter(({e})=>profile.target!(pc,e.traits??[])).map(({e,idx})=>({id:String(idx),label:enemyName(e,idx)})):undefined);
+   const options=profile.options?.(pc)??(profile.target?enemies.filter(({e})=>profile.target!(pc,e.traits??[])).flatMap(({e,idx})=>profile.targetChoices?profile.targetChoices.map(choice=>({id:idx+'/'+choice.id,label:enemyName(e,idx)+' · '+choice.label})):[{id:String(idx),label:enemyName(e,idx)}]):undefined);
    if(options)return <label key={entry} className="flex flex-col gap-1 text-sm text-slate-200">
    <span><span className="font-semibold text-white">{pc.name}: {profile.label}.</span> {profile.summary(pc)}</span>
    <select className="rounded bg-[#11141B] border border-white/15 px-2 py-1.5 text-xs" value={actionTargets[entry]??''} onChange={e=>setActionTargets(prev=>({...prev,[entry]:e.target.value}))}>
