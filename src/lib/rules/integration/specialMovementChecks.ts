@@ -16,7 +16,7 @@ import {bestCommanderWarfareCheck} from './commanderWarfareLore';
 import {derivedSpeedFraction} from '../combat/derivedSpeeds';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed} from './constructCompanion';
-import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance,longJumpDC} from '../combat/jumping';
+import {BOUNCE_BOOST,bounceBoost,spendBounceBoost,jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance,longJumpDC} from '../combat/jumping';
 import {getTileElevationFt,tileKey} from '../combat/gridGeometry';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {RuleEvent,StateChange,RandomSource} from '../core/contracts';
@@ -102,16 +102,18 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',dc)):undefined;
  if(assured&&!fixed)return result([],[],true);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
- const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor)],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total;
+ const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor),{source:BOUNCE_BOOST,type:'circumstance',value:bounceBoost(actor)}],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total;
  const degree=fixed?.degree??evaluateCheckDegree(natural,total,dc);
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,geometry.strike?.nowSeconds??geometry.nowSeconds),requested=cells.get(tileKey(to.x,to.y));
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined;
  const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false})];
  const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',degree,total,dc,natural,assured,landingFt:landing?.cell.cost??0})];
  const prone=degree==='criticalFailure'?[mutation(i,'jump-prone','movement.landing-prone',{})]:[];
- if(!landing)return result([...changes,...prone],events,true);
+ // The boost stays until the landing is settled: it is what lets the jump reach that far.
+ const after=[...prone,...(bounceBoost(actor)?[mutation(i,'jump-boost','movement.boost-spent',{})]:[])];
+ if(!landing)return result([...changes,...after],events,true);
  const [x,y]=landing.key.split(',').map(Number);
- return {...result(changes,events),destination:{x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)},afterPlacement:prone};
+ return {...result(changes,events),destination:{x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)},afterPlacement:after};
 }
 /** Sneak has one secret roll, compared with each relevant observer at the
  * actual endpoint, including a route truncated by damage or a reaction. */
@@ -149,6 +151,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
  return state.map(c=>{
    if(c.id!==change.entityId)return c;
    if(change.type==='movement.landing-prone')return applyCombatConditionGrants(c,[{name:'Prone'}],undefined,undefined,false,nowSeconds);
+   if(change.type==='movement.boost-spent')return spendBounceBoost(c);
    if(change.type==='movement.reveal')return {...c,conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')};
    if(change.type==='movement.skill-result'){
      if(!['success','criticalSuccess','failure','criticalFailure'].includes(String(d.degree)))throw Error('Invalid movement degree');

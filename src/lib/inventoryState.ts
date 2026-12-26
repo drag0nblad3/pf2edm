@@ -13,7 +13,7 @@ import {torchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {mundaneArmorRecord,specificArmorRecord} from './equipmentCompendium';
 import { characterBulkProjection } from './inventoryEncumbrance';
-import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack } from './inventoryContainers';
+import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack, ownsPackRat } from './inventoryContainers';
 import { equipmentUnitPrice, isPublishedSplashVial, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
 import { publishedBombItem } from './alchemistClass';
 import { acquiredMundaneWeapon, acquiredMundaneShield, acquiredSturdyShield, acquiredReviewedMagicShield } from './inventoryWeapon';
@@ -96,7 +96,7 @@ export function setInventoryItemCarryState(
   if(drink&&nextState==='worn')return {ok:false,reason:'Hold or stow a drink dose rather than wearing it.'};
   if(drink&&target.containerId&&target.quantity>1&&nextState==='held'){
    const parents=items.filter(i=>i.id===target.containerId),parent=parents[0];
-   if(parents.length!==1||!containerRule(parent)||parent.carryState==='dropped'||parent.containerId||containerCapacityIssue(items.map(i=>i.id===itemId?{...i,carryState:'stowed' as const}:i),parent.id))return {ok:false,reason:'Resolve the packed drink container and its capacity before drawing a dose.'};
+   if(parents.length!==1||!containerRule(parent)||parent.carryState==='dropped'||parent.containerId||containerCapacityIssue(items.map(i=>i.id===itemId?{...i,carryState:'stowed' as const}:i),parent.id,ownsPackRat(sheet)))return {ok:false,reason:'Resolve the packed drink container and its capacity before drawing a dose.'};
   }
   if (nextState === 'held') {
     const weapon = sheet.weapons.find(w => w.id === target.linkedWeaponId);
@@ -141,7 +141,7 @@ export function setInventoryItemCarryState(
       : i
   );
 
-  const capacityIssue=target.category==='container'?containerReservedCapacityIssue(nextItems,target.id):target.containerId&&nextState==='stowed'?containerCapacityIssue(nextItems,target.containerId):undefined;
+  const capacityIssue=target.category==='container'?containerReservedCapacityIssue(nextItems,target.id,ownsPackRat(sheet)):target.containerId&&nextState==='stowed'?containerCapacityIssue(nextItems,target.containerId,ownsPackRat(sheet)):undefined;
   if(capacityIssue)return {ok:false,reason:capacityIssue};
   let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
@@ -399,7 +399,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   if (!target || target.linkedWeaponId || target.linkedShield || isAffixed(target)) return sheet;
   const nextQty = Math.max(0, target.quantity + delta);
   if((target.aeonSocketId||items.some(i=>i.containerId===itemId||i.aeonSocketId===itemId))&&nextQty!==1)return sheet;
-  if(target.containerId&&nextQty>target.quantity&&containerReservedCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId))return sheet;
+  if(target.containerId&&nextQty>target.quantity&&containerReservedCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId,ownsPackRat(sheet)))return sheet;
 
   if (target.linkedConsumableId) {
     const nextConsumables = sheet.consumables.map((c) =>
@@ -428,7 +428,7 @@ export function setInventoryContainer(sheet:CharacterSheet,itemId:string,contain
   if(item.aeonSocketId||items.some(i=>i.aeonSocketId===item.id)||item.category==='container'||item.carryState!=='stowed'||item.invested)return {ok:false,reason:'Only stowed, non-container equipment can be packed.'};
  }
  const next=items.map(i=>i.id===itemId?{...i,containerId}:i);
- const issue=containerId?containerReservedCapacityIssue(next,containerId):undefined;
+ const issue=containerId?containerReservedCapacityIssue(next,containerId,ownsPackRat(sheet)):undefined;
  if(issue)return {ok:false,reason:issue};
  return {ok:true,sheet:{...sheet,inventory:next}};
 }

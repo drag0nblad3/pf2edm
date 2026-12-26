@@ -1,3 +1,4 @@
+import {markCausedConditions} from './conditionResponses';
 import {isCommandedCondition} from '../effects/commandedTurn';
 import {withMentalEffectSave,withCounteractOrigin} from '../effects/effectSaveOrigin';
 import {applyCombatConditionGrants,type ConditionGrantOrigin} from './combatConditionGrants';
@@ -162,7 +163,7 @@ export function applySpellOutcomeConditions(target:Combatant,conditions:readonly
  return applyCombatConditionGrants(target,grants,undefined,peer,regenerating,nowSeconds);
 }
 export function settleSpellOutcomeConditions(state:readonly Combatant[],targetId:string,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false,nowSeconds?:number):Combatant[]{
- return settleLinkedVitality(state,targetId,(c,peer)=>applySpellOutcomeConditions(c,conditions,origin,peer,regenerating,nowSeconds));
+ return [...markCausedConditions(state,settleLinkedVitality(state,targetId,(c,peer)=>applySpellOutcomeConditions(c,conditions,origin,peer,regenerating,nowSeconds)))];
 }
 
 /** Amped Daze explicitly applies its weakness before initial damage. Keep this
