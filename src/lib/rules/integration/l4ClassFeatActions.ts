@@ -35,6 +35,8 @@ import { updateCombatantsWithEnemyIntel } from '../combat/enemyDeduction';
 import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import type { EffectDuration } from '../effects/durations';
 import { enterStance } from '../effects/stances';
+import { BOUNCE_BOOST, bounceBoost } from '../combat/jumping';
+import { combatReactionEligible, spendCombatReaction } from './combatReactionDebit';
 import { acquiredClassFeat } from '../../playerClassFeatOwnership';
 import { panacheAfterBravado } from '../../playerRules';
 import { curseboundProblem, raiseCursebound } from '../../oracleClass';
@@ -236,6 +238,11 @@ function respond(r: Run, trigger: string) {
   need(taken, trigger);
   return taken!;
 }
+const bounceAction = { id: BOUNCE_BOOST, traits: ['tripkee'], reaction: true as const };
+/** Whether `ally` could answer the jump `jumper` is about to make. */
+export const canBounceBoost = (ally: Combatant, jumper: Combatant) =>
+  ally.id !== jumper.id && ally.side === jumper.side && !ally.defeated && ally.currentHp > 0 && creatureDistanceFt(ally, jumper) <= 5 && !bounceBoost(jumper) &&
+  ownsPublishedFeat(ally, BOUNCE_BOOST, ['Ancestry']) && combatReactionEligible(ally, bounceAction);
 /** Stance entry through the shared stance slot, so only one stance is ever active. */
 function enterFeatStance(r: Run, again = false): Combatant[] {
   const id = l4ActionFeatId(r.spec);
@@ -693,6 +700,15 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const degree = evaluateCheckDegree(natural, total, dc), amount = degree === 'criticalSuccess' ? 2 * actor.level : degree === 'success' ? actor.level : 0;
       r.note({ detail: `Performance ${total} vs DC ${dc}${amount ? `: ${amount} temporary Hit Points for 1 minute` : ''}`, degree, targetId: r.mode });
       return amount ? patch(state, r.mode!, (c) => grantCombatTemporaryHp(c, amount, KEEP_THE_PARTY_GOING, undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'start', remaining: 10 })) : state;
+    },
+  },
+  [BOUNCE_BOOST]: {
+    run(r) {
+      const target = targetOf(r);
+      need(canBounceBoost(r.actor, target) && r.g.turnOwnerId === target.id, 'Bounce Boost needs an adjacent ally about to jump and your reaction');
+      const rank = r.actor.skillRanks?.athletics ?? 0, bonus = Math.max(1, rank / 2);
+      r.note({ detail: `+${bonus} to ${target.name}'s jump this turn, and 5 feet farther on a success`, targetId: target.id });
+      return patch(patch(r.state, r.actor.id, (c) => spendCombatReaction(c, bounceAction)), target.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, BOUNCE_BOOST, { targetId: r.actor.id, option: String(bonus), duration: turns(c.id, 'end', 1) }) }));
     },
   },
   [STRATEGIC_REPOSE]: {

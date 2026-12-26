@@ -1662,8 +1662,6 @@ import {
   applyKeepUpAppearances,
   squawkEligible,
   applySquawk,
-  bounceBoostEligible,
-  applyBounceBoost,
   suddenMindfulnessEligible,
   applySuddenMindfulness,
   chanceDeathEligible,
@@ -1873,12 +1871,6 @@ import {
   const squawkTengu = makePc('sq-t', 'Tengu', 'Skyborn Tengu', ['Squawk!']);
   assert.equal(squawkEligible(squawkTengu, 'diplomacy', 'criticalFailure', pleaFoe, { encounterId: encounter.id }), true);
   assert.equal(applySquawk(squawkTengu, 'diplomacy', 'criticalFailure', pleaFoe, { encounterId: encounter.id }).degree, 'failure');
-
-  const bounceTrip = makePc('bnc-t', 'Tripkee', 'Windweb Tripkee', ['Bounce Boost'], { skillRanks: { athletics: 4 } });
-  assert.equal(bounceBoostEligible(bounceTrip, guideAlly, 5, 'long-jump'), true);
-  const bncRes = applyBounceBoost(bounceTrip, guideAlly, 5, 'long-jump');
-  assert.equal(bncRes.modifier.value, 2);
-  assert.equal(bncRes.extraDistanceFt, 5);
 
   const mindVanara = makePc('mind-v', 'Vanara', 'Ragdyan Vanara', ['Sudden Mindfulness']);
   assert.equal(suddenMindfulnessEligible(mindVanara, 'success', ['Dazzled']), true);

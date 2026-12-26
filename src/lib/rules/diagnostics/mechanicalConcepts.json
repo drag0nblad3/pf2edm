@@ -4798,7 +4798,8 @@
     },
     "testCandidate": "tests/rules-atomic-strike.barbarian-rage.cases.ts",
     "integrationEvidence": [
-      "A table of reactions to gaining a condition (Creature Comforts)"
+      "A table of reactions to gaining a condition (Creature Comforts, Polymorphic Escape)",
+      "The same table answers a condition the owner gives another creature (Savor the Hunt, Razzle-Dazzle) and an ally reduced to 0 Hit Points (Keep the Party Going): tests/published-reactions.test.ts"
     ]
   },
   {

@@ -335,19 +335,6 @@ export function applySquawk(actor:Combatant,skill:SkillKey,degree:DegreeOfSucces
  return {actor:spendCombatReaction(actor),degree:'failure'};
 }
 
-/** Bounce Boost (feats:rR4uViPbbKRzf9TE, Tripkee ↺):
- * Adjacent ally High Jumps or Long Jumps -> +1/+2/+3/+4 circ by Athletics rank + +2 ft High / +5 ft Long distance. */
-export function bounceBoostEligible(actor:Combatant,ally:Combatant,distanceFt:number,jumpKind:'high-jump'|'long-jump'):boolean{
- return actor.id!==ally.id&&(actor.side==='enemy')===(ally.side==='enemy')&&distanceFt<=5&&(jumpKind==='high-jump'||jumpKind==='long-jump')&&
-  canSpendAncestryReaction(actor)&&ownsReactionFeat(actor,'tripkee','Bounce Boost','feats:rR4uViPbbKRzf9TE');
-}
-export function applyBounceBoost(actor:Combatant,ally:Combatant,distanceFt:number,jumpKind:'high-jump'|'long-jump'):{actor:Combatant;modifier:NumericModifier;extraDistanceFt:number}{
- if(!bounceBoostEligible(actor,ally,distanceFt,jumpKind))throw Error('Bounce Boost reaction is not eligible');
- const rank=actor.skillRanks?.athletics??0;
- const bonus=rank>=8?4:rank>=6?3:rank>=4?2:1;
- return {actor:spendCombatReaction(actor),modifier:{source:'feats:rR4uViPbbKRzf9TE',type:'circumstance',value:bonus},extraDistanceFt:jumpKind==='high-jump'?2:5};
-}
-
 /** Sudden Mindfulness (feats:qT68NpouO667sUMA, Vanara ↺):
  * Success on save vs Fascinated or Dazzled -> critical success, and causing creature is Off-Guard to you until end of next turn. */
 export function suddenMindfulnessEligible(actor:Combatant,degree:DegreeOfSuccess,inflictedConditions?:readonly string[]):boolean{
