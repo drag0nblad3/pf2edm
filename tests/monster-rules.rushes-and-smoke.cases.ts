@@ -4,7 +4,7 @@ import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
 import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
 import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
-import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {terrainConcealmentZones} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {loadEncounterCheckpoint,saveEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
@@ -73,4 +73,14 @@ const roundTrip=(b:ReturnType<typeof board>,snapshot:{receipts:readonly unknown[
  const second=fear('primal',[{...me,reactionAvailable:true},first.snapshot.state[1]]),now=second.snapshot.state[0];
  assert.deepEqual([now.tempHp,now.compiledEffects],[10,undefined]);
 }
-console.log('Burning Rush, Fume, Smoke Vision and Alter Dweomer passed.');
+{ // Stone Curse: the stygira's only Strike slows whoever it wounds, for the rest of the fight.
+ const b=board('pathfinder-monster-core-2:7kiT6lveGXWzNo23'),scratch=(fortitude:number,ac=5)=>{
+  const run=dispatchCombatAction(initialCombatantSnapshot([b.me,b.foe('prey',11,10,{ac,saves:{fortitude,reflex:0,will:0}})]),strikeRequest('scratch',b.me.id,'prey',b.me.weapons[0].id),0,b.geometry(),{next:()=>.5});
+  assert.ok(run.route.route==='resolver'&&run.route.result.status==='completed',JSON.stringify(run.route).slice(0,300));
+  assert.equal(roundTrip(b,run.snapshot),'loaded');
+  return run.snapshot.state[1].conditions.map(c=>c.name+(c.value??'')+(c.durationRounds??'')).join();
+ };
+ // A roll of 11 against DC 25.
+ assert.deepEqual([scratch(14),scratch(13),scratch(4),scratch(4,60)],['','Slowed1','Slowed2','']);
+}
+console.log('Burning Rush, Fume, Smoke Vision, Alter Dweomer and Stone Curse passed.');
