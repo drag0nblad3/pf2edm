@@ -1,3 +1,4 @@
+import {noteCast} from './recentCasts';
 import {heldBy} from './conditionDependencies';
 import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
@@ -163,5 +164,5 @@ export function applyTeleportChange(state:readonly Combatant[],change:StateChang
  const owned=actor&&innate?ownedInnateTeleport(actor):undefined;
  if(change.type!==TELEPORT_EFFECT||(!innate&&!equal(change.source,source))||!actor||(innate&&!owned)||Object.keys(d).length!==(innate||preserveHidden?8:7)||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||(innate&&d.nowSeconds!==null&&typeof d.nowSeconds!=='number')||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>(innate?innatePolicy.rangeFt:teleportPolicy.rangeFt)||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||teleportActorIssue(actor,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined},innate,preserveHidden)||!destinationClear(actor,state,d.x,d.y)||state.some(c=>c.conditions.some(k=>heldBy(k,actor.id))))throw Error('Invalid teleport delta');
  const resources=spendAbilityResource(actor.abilityResources,actor.id,owned?.key??ASTRAL_BLINK,owned?.frequency??policy,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined});
- return applyNonTraversalPlacement(state,actor.id,{x:d.x,y:d.y,zFt:actor.zFt}).map(c=>c.id===actor.id?{...c,abilityResources:resources}:c);
+ return applyNonTraversalPlacement(innate?noteCast(state,actor.id):state,actor.id,{x:d.x,y:d.y,zFt:actor.zFt}).map(c=>c.id===actor.id?{...c,abilityResources:resources}:c);
 }

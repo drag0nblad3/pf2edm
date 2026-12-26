@@ -1,3 +1,4 @@
+import {noteCast} from './recentCasts';
 import {brokenAt,markBrokenShield} from './conditionResponses';
 import {strikeVariant} from './strikeVariants';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
@@ -264,7 +265,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const focus=actor&&typeof d.weaponId==='string'&&typeof d.spellId==='string'&&typeof d.eventId==='string'&&change.source.id==='basic:strike'?ownedStrikeFocusReroll(actor,d.weaponId,d.spellId):undefined;
    if(!actor||!focus)throw Error('Strike focus reroll unavailable');
    const paid=spendCombatReaction(actor,{id:focus.sourceId,traits:focus.spell.traits??['concentrate']});
-   return state.map(c=>c.id===actor.id?{...paid,focusPointsCurrent:(actor.focusPointsCurrent??0)-1}:c);
+   return noteCast(state.map(c=>c.id===actor.id?{...paid,focusPointsCurrent:(actor.focusPointsCurrent??0)-1}:c),actor.id);
  }
  if(change.type==='strike.hero'){
    const actor=state.find(c=>c.id===change.entityId);
