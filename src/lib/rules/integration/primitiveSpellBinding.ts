@@ -112,7 +112,7 @@ function ownedSpellStatistic(actor:Combatant,plan:Debit):{attackBonus:number;abi
   return sc?.castingType==='innate'&&(plan.castKind==='innate'||plan.castKind==='cantrip')?sc:undefined;
  }
  const devotion=championDevotionStatistic(actor.className,plan.spell.name,plan.spell.isFocus===true,actor.level,actor.playerAttributes?.cha);
- return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?actor.spellcasters.findIndex(c=>!c.activates):-1];
+ return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||(plan.castKind==='cantrip'||plan.castKind==='repeat')&&plan.spell.isFocus?actor.spellcasters.findIndex(c=>!c.activates):-1];
 }
 /** A counteract modifier is the spell attack modifier. An item that states only a spell DC gives it as that DC minus 10. */
 function counteractModifier(origin:Combatant,plan:Debit):number|undefined{
@@ -393,13 +393,13 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    return {status:'continue',changes:shield.changes,events:shield.events,trace:[]};
   }
  });
- // A spell whose Sustain repeats the attack stays with its caster, hit or miss.
- const repeatTail:EffectDefinition|undefined='sustainRepeat' in row&&(attackProducers.length===1||'skillDiversion' in row)?
+ // A spell whose Sustain repeats the attack, or moves an ally again, stays with its caster, hit or miss.
+ const repeatTail:EffectDefinition|undefined='sustainRepeat' in row&&(attackProducers.length===1||'skillDiversion' in row||row.target==='ally'&&'directionChoice' in row)?
   {id:'sustained-repeat',type:SUSTAINED_REPEAT_CHANGE,scope:'target',data:{},...(attackProducers.length?{when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:{})}:undefined;
  if(repeatTail)native.effects.register({type:repeatTail.type,targetScoped:true,
   validate(_state,v){return v.effect.id===repeatTail.id?[]:[{code:'sustained-repeat-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
   begin(state,v){
-   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&!caster.conditions.some(c=>c.carriesFromId===v.targetId&&c.applicationId?.includes(v.action.context.instance!.rootId))&&sustainedRepeatChange(caster,v.targetId,row,spell,spell.rank,plan.casterIndex,profile.programChoice,v.occurrenceId,v.action.definition.source);
+   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&!caster.conditions.some(c=>c.carriesFromId===v.targetId&&c.applicationId?.includes(v.action.context.instance!.rootId))&&sustainedRepeatChange(caster,v.targetId,row,spell,spell.rank,plan.casterIndex,row.castChoice?profile.programChoice:undefined,v.occurrenceId,v.action.definition.source);
    return {status:'continue',changes:change?[change]:[],events:[],trace:[]};
   }
  });

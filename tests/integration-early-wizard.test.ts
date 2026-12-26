@@ -1,3 +1,5 @@
+import './school-focus-spells.cases';
+import './wizard-theses.cases';
 import assert from 'node:assert/strict';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { applyPf2eLevelUp } from '../src/lib/campaignEngine';

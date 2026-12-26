@@ -13,6 +13,8 @@ import { sorcererFreeChoices, sorcererGiftChoiceLimit, sorcererGiftName } from '
 import { oracleFreeChoiceLimit, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { SpellBrowser } from './RulesBrowser';
+import { MakeshiftStaffFields } from './MakeshiftStaffFields';
+import { ownsMakeshiftStaff } from '../lib/rules/spellcasting/makeshiftStaff';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 export function CharacterBuilderSpellsStep({context}: {context:CharacterBuilderViewContext}) {
   const { SPELL_PICK_ROWS, draft, setDraft, spellBrowserRank, setSpellBrowserRank, selectedClass, tradition, livePreview, bloodline, patron, maxSpellRank, toggleInList } = context;
@@ -157,6 +159,7 @@ export function CharacterBuilderSpellsStep({context}: {context:CharacterBuilderV
                       </div>
                     );
                   })}
+                  {ownsMakeshiftStaff(livePreview)&&<MakeshiftStaffFields pc={livePreview} value={draft.makeshiftStaff} onChange={makeshiftStaff=>setDraft(prev=>({...prev,makeshiftStaff}))}/>}
                 </div>
               )}
   </>);

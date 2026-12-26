@@ -24,6 +24,7 @@ import {
   PfsFaction,
   SkillKey,
 } from '../types/pf2e';
+import { ownsMakeshiftStaff, validMakeshiftSpells } from '../lib/rules/spellcasting/makeshiftStaff';
 import { wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
 import {
   BUILDER_ANCESTRIES,
@@ -527,6 +528,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       const funding = startingGearFundingIssue(livePreview);
       if (funding) need(true, 'gear', funding);
     }
+    need(ownsMakeshiftStaff(livePreview) && !validMakeshiftSpells(livePreview, draft.makeshiftStaff), 'spells', 'Choose the cantrip and 1st-rank spell in your makeshift staff.');
     need(!validDirgeDraft(draft, livePreview.feats), 'spells', 'Choose all distinct eligible spells for your dirge. Harm is granted separately.');
     const order = STEPS.map((s) => s.id);
     return found.sort((a, b) => order.indexOf(a.step) - order.indexOf(b.step));

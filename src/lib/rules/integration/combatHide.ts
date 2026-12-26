@@ -27,7 +27,8 @@ export function ownsSlinkInShadows(actor:Combatant):boolean{
 }
 export type ShelterFrom=(observer:Combatant)=>StealthShelter;
 export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry,mode:'hide'|'sneak'='hide'):ShelterFrom{
- const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
+ // Concealment a spell wraps around a creature is obvious, which is not enough to Hide.
+ const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected'&&!(c.name==='Concealed'&&c.counteractTarget?.kind==='spell'))};
  const lights=combatLightsForState(g.lightSources,state);
  const specialShelter=ownsSlinkInShadows(actor)&&footprintInCastShadow(actor,state,g.encounter,g.tileMap,lights);
  return observer=>mode==='hide'&&checkCreatureLine(observer,seen,g.tileMap).blocked?{cover:0,concealed:false}:{

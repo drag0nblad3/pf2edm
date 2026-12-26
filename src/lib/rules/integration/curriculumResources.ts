@@ -2,6 +2,7 @@ import {dragonArcanaPreparation} from '../spellcasting/dragonArcana';
 import type {ImportedFeat} from '../../../types/pf2e';
 import type {PreparedSlot,SpellcasterProfile} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
+import {preparedSlotRank} from '../spellcasting/dailySlotUses';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {approvedClericPreparation} from './clericDomains';
 import {fontSlotSpellAllowed} from './fontChoice';
@@ -97,9 +98,13 @@ export function fillUnspentOrdinaryPreparations(sc:SpellcasterProfile):Spellcast
  if(!curriculumShapeValid(sc))return sc;
  const known=sc.spells.filter(s=>!s.isCantrip&&!s.isFocus&&s.rank>0);
  const slots=Object.fromEntries(Object.entries(sc.preparedSlots??{}).map(([r,list])=>{
-  const rank=Number(r),at=known.filter(s=>s.rank===rank),lower=known.filter(s=>s.rank<rank).sort((a,b)=>b.rank-a.rank);
-  const pool=at.length?at:lower;let i=0;
-  return [r,list.map(s=>s.font||s.curriculum||s.expended||s.spellName||!pool.length?s:{...s,spellName:pool[i++%pool.length].name})];
+  let i=0;
+  return [r,list.map(s=>{
+   if(s.font||s.curriculum||s.expended||s.spellName)return s;
+   const rank=preparedSlotRank(s,Number(r)),at=known.filter(k=>k.rank===rank),lower=known.filter(k=>k.rank<rank).sort((a,b)=>b.rank-a.rank);
+   const pool=at.length?at:lower;
+   return pool.length?{...s,spellName:pool[i++%pool.length].name}:s;
+  })];
  }));
  return {...sc,preparedSlots:slots};
 }
@@ -165,7 +170,7 @@ export function resliceReviewedCurriculum(previous:SpellcasterProfile,incoming:S
   const old=previous.preparedSlots?.[r]??[],ordinary=old.filter(s=>!s.curriculum),count=incoming.slotsMax[r];
   if(ordinary.filter(s=>s.expended).length>count)return;
   const retained=ordinary.length>count?[...ordinary.filter(s=>s.expended),...ordinary.filter(s=>!s.expended)].slice(0,count):ordinary;
-  const list:PreparedSlot[]=retained.map(s=>({...s,spellName:knows(s.spellName,r)?s.spellName:null}));
+  const list:PreparedSlot[]=retained.map(s=>({...s,spellName:knows(s.spellName,preparedSlotRank(s,r))?s.spellName:null}));
   while(list.length<count)list.push({spellName:null,expended:false});
   const restricted=old.find(s=>s.curriculum);
   list.push({curriculum:true,expended:restricted?.expended??false,

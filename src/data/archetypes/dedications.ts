@@ -1,3 +1,4 @@
+import {WIZARD_SCHOOLS} from '../../lib/rules/spellcasting/wizardSchoolFocus';
 import {SORCERER_BLOODLINES} from './sorcererBloodlines';
 import {CLERIC_DEDICATION_DEITIES} from './clericDeities';
 export {CLERIC_DEDICATION_DEITIES} from './clericDeities';
@@ -448,7 +449,7 @@ export const DEDICATIONS: DedicationDefinition[] = [
     summary: 'Spellbook with 4 arcane cantrips, prepare 2 a day (Intelligence); trained in Arcana; choose a school.',
     skills: [{ kind: 'train', skill: 'arcana' }],
     spellcasting: { tradition: 'arcane', castingType: 'prepared', ability: 'int', cantripsKnown: 4, cantripsPrepared: 2 },
-    option: { label: 'Arcane school', choices: opt(['School of Ars Grammatica', 'School of Battle Magic', 'School of Civic Wizardry', 'School of Mentalism', 'School of Protean Form', 'School of the Boundary', 'School of Unified Magical Theory']) },
+    option: { label: 'Arcane school', choices: opt([...WIZARD_SCHOOLS]) },
   },
 
   ...GENERAL_DEDICATIONS,

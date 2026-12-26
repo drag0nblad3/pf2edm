@@ -14,6 +14,8 @@ import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePrepa
 import {useStatePerKey} from './useStatePerKey';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
+import {DailySlotUses} from './DailySlotUses';
+import {blendedCantrips,preparationsOpen,preparedSlotRank,slotsInUse,takeBackSlot} from '../lib/rules/spellcasting/dailySlotUses';
 import { selectArcaneBond,arcaneBondChoices,hasArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
 
 import React, { useMemo, useState } from 'react';
@@ -41,6 +43,7 @@ import { contextFromCharacter } from '../lib/rulesFilter';
 import { canPrepareMaskFreeze, removeFamiliarChoice } from '../lib/characterCompanionStats';
 import { advancedAlchemyCapacity, advancedAlchemyPicks } from '../lib/alchemistClass';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
+import type { CompendiumFeat } from '../lib/pf2eRulesCompendium';
 
 export interface DailyPrepPatch {
   spellcasters: SpellcasterProfile[];
@@ -56,6 +59,7 @@ export interface DailyPrepPatch {
   rootMagicRecipientId?:string;
 }
 
+const isSpellshapeFeat = (f: CompendiumFeat) => f.t.includes('spellshape');
 const FAMILIAR_ABILITIES = listFamiliarAbilities();
 const ALL_STAVES = listStaves();
 
@@ -176,11 +180,16 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   const updateDaily = (fn: (d: DailyResources) => DailyResources) =>
     setDrafts((prev) => ({ ...prev, [pc.id]: { ...prev[pc.id], daily: fn(prev[pc.id].daily ?? {}) } }));
 
-  const chooseStaff = (name: string | null) =>
+  const chooseStaff = (name: string | null) => {
+    // Once spells or charges are spent, the day's staff is settled.
+    if (daily.staff && draft.spellcasters.some((sc) => slotsInUse(sc,'staff').length > 0 && !preparationsOpen(sc,daily.staff))) return;
     updateDaily((d) => {
-      const keep = name && d.staff?.name === name ? d.staff : prepareStaff({ spellcasters: draft.spellcasters }, name);
+      const keep = name && d.staff?.name === name ? d.staff : prepareStaff({ spellcasters: draft.spellcasters }, name ?? null, d.staff);
       return { ...d, staff: keep };
     });
+    // Without a staff, the slots put into it come back.
+    if (!name) setDrafts((prev) => ({ ...prev, [pc.id]: { ...prev[pc.id], spellcasters: prev[pc.id].spellcasters.map((sc) => slotsInUse(sc,'staff').reduce((s,r)=>takeBackSlot(s,r,'staff'),sc)) } }));
+  };
 
   const toggleFolio = (name: string, max: number) =>
     updateDaily((d) => {
@@ -313,7 +322,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       {opts.preparedCasters.map((ci) => {
         const sc = draft.spellcasters[ci];
         const entitlement=archetypeCasterEntitlement({...pc,feats:draft.feats},sc);
-        const cantripMax=entitlement?.cantripsPrepared??(sc.castingSource==='archetype'?(sc.preparedCantrips?.length??0):mainCantripMax);
+        const cantripMax=entitlement?.cantripsPrepared??(sc.castingSource==='archetype'?(sc.preparedCantrips?.length??0):mainCantripMax+blendedCantrips(sc));
         const fullList = preparesFromFullList(sc, pc.className);
         const book = rankedSpells(sc);
         return (
@@ -421,6 +430,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 />
               )}
             </div>
+            <DailySlotUses pc={{...pc,feats:draft.feats,companions:draft.companions,spellcasters:draft.spellcasters}} caster={sc} daily={daily}
+              onChange={(caster,next)=>{updateCaster(ci,()=>caster);updateDaily(()=>next);}}/>
             {sc.curriculum && (
               <div className="rounded-md border border-[#9DB4FF]/30 p-2 space-y-1">
                 <label className="text-[11px] text-[#9DB4FF]">
@@ -434,7 +445,10 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 </label>
               </div>
             )}
-            {slotRanks(sc).map((rank) => (
+            {slotRanks(sc).map((rank) => {
+              const edited=editingSlot?.pcId===pc.id&&editingSlot.casterIndex===ci&&editingSlot.rank===rank?sc.preparedSlots?.[rank]?.[editingSlot.slot]:undefined;
+              const slotRank=edited?preparedSlotRank(edited,rank):rank;
+              return (
               <div key={rank} className="space-y-1">
                 <div className="text-[10px] uppercase tracking-wide text-[#9CA3AF]">Rank {rank}</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
@@ -442,6 +456,13 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                     const ref: SlotRef = { pcId: pc.id, casterIndex: ci, rank, slot: si };
                     const isEditing =
                       editingSlot?.pcId === pc.id && editingSlot.casterIndex === ci && editingSlot.rank === rank && editingSlot.slot === si;
+                    if (slot.dayUse) {
+                      return (
+                        <div key={si} className="rounded-md border border-dashed border-white/15 px-2 py-1.5 text-xs text-[#9CA3AF]">
+                          Given up today: {slot.dayUse==='staff'?'staff charges':slot.dayUse==='cantrips'?'two cantrips':'a higher slot'}
+                        </div>
+                      );
+                    }
                     if (slot.curriculum) {
                       return (
                         <label key={si} className="rounded-md border border-[#9DB4FF]/30 p-2 text-xs text-[#9DB4FF]">
@@ -505,6 +526,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                           ) : (
                             <span className="text-[#6B7280] italic">Empty slot — choose a spell</span>
                           )}
+                          {slot.blendedRank !== undefined && <span className="ml-1 text-[10px] text-[#E5B85C]">blended, rank {slot.blendedRank}</span>}
                           {slot.expended && <span className="ml-1 text-[10px] text-[#9CA3AF]">(cast)</span>}
                         </button>
                         {slot.spellName && !slot.expended && (
@@ -567,7 +589,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                       </div>
                       <div className="max-h-56 overflow-y-auto space-y-0.5">
                         {book
-                          .filter((s) => s.rank <= rank && s.name.toLowerCase().includes(bookSearch.toLowerCase()))
+                          .filter((s) => s.rank <= slotRank && s.name.toLowerCase().includes(bookSearch.toLowerCase()))
                           .sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name))
                           .map((s) => (
                             <button
@@ -582,19 +604,20 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                               <span className="truncate"><SupportDot kind="spell" name={s.name}/> {s.name}</span>
                               <span className="text-[10px] text-[#9CA3AF] shrink-0">
                                 R{s.rank}
-                                {s.rank < rank ? ` → heightened to ${rank}` : ''}
+                                {s.rank < slotRank ? ` → heightened to ${slotRank}` : ''}
                               </span>
                             </button>
                           ))}
-                        {book.filter((s) => s.rank <= rank).length === 0 && (
-                          <p className="text-[11px] text-[#9CA3AF] p-1">No spellbook spells of rank {rank} or lower.</p>
+                        {book.filter((s) => s.rank <= slotRank).length === 0 && (
+                          <p className="text-[11px] text-[#9CA3AF] p-1">No spellbook spells of rank {slotRank} or lower.</p>
                         )}
                       </div>
                     </div>
                   )
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         );
       })}
@@ -699,7 +722,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
             {choosingFeat === choice.id && (
               <FeatBrowser
                 key={pc.id}
-                title={`${choice.label}: fighter feats up to level ${choice.maxFeatLevel}`}
+                title={`${choice.label}: ${choice.className ?? ''} feats up to level ${choice.maxFeatLevel}`}
+                poolFilter={choice.spellshapeOnly ? isSpellshapeFeat : undefined}
                 context={ctx}
                 preset={{ kinds: ['class'], className: choice.className ?? 'any', levelMax: choice.maxFeatLevel }}
                 slotLevel={choice.maxFeatLevel}
