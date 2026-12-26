@@ -57,6 +57,7 @@ import { ACT_TOGETHER, DEFEND_SUMMONER, MANIFEST_EIDOLON, SHRINK_DISMISS, SHRINK
 import { GUARDIAN_FEAT_IDS, chooseCoveringStanceAlly, resolveArmoredCourage, resolveShieldingTaunt } from './guardianFollowups';
 import { MAGUS_FEAT_IDS, resolveSpellParry } from './magusFollowups';
 import { THAUMATURGE_FEAT_IDS, isDevotedToDeity } from './thaumaturgeFollowups';
+import { callWizardlyTools } from './callWizardlyTools';
 import { CORE_FINISH_FEAT_SPECS, ownsCoreFinishFeat } from './classFeatsL4CoreFinish';
 import { CORE_REST_FEAT_SPECS, ownsCoreRestFeat } from './classFeatsL4CoreRest';
 import {
@@ -398,6 +399,15 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const hands = equipImplement(r.actor, true);
       need(hands, 'You need a free hand and an implement');
       return patch(r.state, r.actor.id, (c) => ({ ...c, ...hands! }));
+    },
+  },
+  [CORE_FINISH_FEAT_SPECS.callWizardlyTools.id]: {
+    run(r) {
+      const called = callWizardlyTools(r.actor);
+      need('hands' in called, 'issue' in called ? called.issue : '');
+      const { hands, name } = called as Extract<typeof called, { hands: unknown }>;
+      r.note({ detail: `${name} appears in their hand` });
+      return patch(r.state, r.actor.id, (c) => ({ ...c, ...hands }));
     },
   },
   [ARRAY]: {
