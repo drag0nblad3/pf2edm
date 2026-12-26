@@ -125,14 +125,15 @@ export function timedSpellCases(runtime:readonly CompiledEntry[],docs:readonly S
   if(review?.native&&!(review.printed&&linked))continue;
   const effect=all.find(d=>d.name===linked)!;
   // A sense and a Speed differ by what they are, not by a bonus; light is listed as not played.
-  interface Changed {key:string;value?:unknown;selector?:string;diceNumber?:unknown;property?:string;choices?:unknown[];fist?:boolean;damage?:object}
+  interface Changed {key:string;value?:unknown;type?:unknown;selector?:string;diceNumber?:unknown;property?:string;choices?:unknown[];fist?:boolean;damage?:object}
   const more=(v:unknown)=>typeof v==='string'?v+'+1':Number(v)+1,changed=(rule:Changed):object|undefined=>rule.key==='Sense'?{...rule,range:30,selector:rule.selector==='scent'?'tremorsense':'scent'}:
    rule.key==='BaseSpeed'?{...rule,selector:rule.selector==='fly'?'climb':'fly'}:rule.key==='ChoiceSet'?{...rule,choices:rule.choices!.slice(1)}:rule.key==='DamageDice'?{...rule,diceNumber:more(rule.diceNumber)}:
+   rule.key==='Immunity'?{...rule,type:rule.type==='bleed'?'poison':'bleed'}:
    rule.key==='Strike'?rule.fist?undefined:{...rule,damage:{base:{dice:3,die:'d12',damageType:'slashing'}}}:rule.property==='traits'?{...rule,value:'sweep'}:rule.property==='damage-dice-faces'?undefined:{...rule,value:more(rule.value)};
   // Not played: light, a new size or trait for the creature, the magical trait of a fist, a bonus that depends on the venue, a holy caster's trait and labels that change nothing alone.
   const unheld=(rule:Changed)=>['TokenLight','RollOption','CreatureSize','ActorTraits'].includes(rule.key)||rule.value==='magical'||/terrain:|parent:origin:/.test(JSON.stringify(rule));
-  // Darkvision beside it sees all that low-light vision does, so only a different sense is caught.
-  const covered=(rule:Changed)=>rule.selector==='low-light-vision'&&effect.system.rules.some((r:Changed)=>r.selector==='darkvision');
+  // Darkvision beside it sees all that low-light vision does, so only a different sense is caught; bleed immunity stated in the text is caught by the prose mutation above.
+  const covered=(rule:Changed)=>rule.selector==='low-light-vision'&&effect.system.rules.some((r:Changed)=>r.selector==='darkvision')||rule.key==='Immunity'&&rule.type==='bleed'&&/can['’]t bleed/.test(spell.system.description.value);
   const stated=(rules:unknown[])=>JSON.stringify(ownShape({...effect,system:{...effect.system,rules}}).system.rules),elsewhere=(i:number)=>review?.native&&stated(effect.system.rules)===stated(effect.system.rules.filter((_:unknown,at:number)=>at!==i));
   for(const [i,rule] of effect.system.rules.entries())if(!unheld(rule)&&!elsewhere(i))for(const swap of new Set([changed(rule),...(covered(rule)?[]:[undefined])])){
    const rules=[...effect.system.rules];

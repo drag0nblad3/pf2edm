@@ -22,7 +22,7 @@ export type CasterGain={readonly rounds:number}&({readonly damageType:string}|{r
 export interface SpellSaveRank {/** Conditions of a degree that the creature ends with an Interact. */readonly interacts?:Readonly<Record<string,readonly string[]>>;readonly penalties?:Readonly<Record<string,readonly SavePenalty[]>>;/** Conditions of a degree that an Escape against the spell DC ends. */readonly escapes?:Readonly<Record<string,readonly string[]>>;readonly rank:number;readonly damage:readonly SpellDamage[];readonly sizeFt?:number;readonly targets?:number;readonly outcomes:Json}
 export interface SpellSave {
  readonly save:'fortitude'|'reflex'|'will';readonly basic:boolean;
- readonly target:{readonly kind:'creature';readonly rangeFt:number}|{readonly kind:'area';readonly shape:'burst'|'cone'|'line'|'emanation';readonly rangeFt:number;/** A cylinder: how tall it stands. */readonly heightFt?:number};
+ readonly target:{readonly kind:'creature';readonly rangeFt:number}|{readonly kind:'area';readonly shape:'burst'|'cone'|'line'|'emanation';readonly rangeFt:number;/** A cylinder: how tall it stands. */readonly heightFt?:number;/** A 5-foot cube (single square). */readonly square?:true};
  /** Some result moves creatures toward the center of the area. */readonly draws?:true;
  /** What the caster gains from it. */ readonly gain?:CasterGain;/** Creatures with this trait are left out. */readonly spares?:string;/** Traits it has beside those of the spell. */readonly effectTraits?:readonly string[];
  readonly hostileOnly?:true;readonly livingOnly?:true;readonly groundedOnly?:true;readonly immunity?:Json;readonly ranks:readonly SpellSaveRank[];
@@ -293,8 +293,9 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
  const range=String(system.range?.value??'').trim(),feet=range==='touch'?5:Number(/^(\d+) feet$/.exec(range)?.[1]),aim=String(system.target?.value??'').trim(),area=system.area as {type:string;value:number;details?:string;heightFt?:number}|null;
  let target:SpellSave['target'],living=false,most=1;
  if(area){
-  if(area.details&&area.details!==area.value+'-foot-radius '+area.type||aim||!['burst','cone','line','emanation'].includes(area.type)||area.type==='burst'!==!!feet||range&&area.type!=='burst')return {refused:'area'};
-  target={kind:'area',shape:area.type as 'burst',rangeFt:area.type==='burst'?feet:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})};
+  const square=area.type==='cube'&&area.value===5;
+  if(area.details&&area.details!==area.value+'-foot-radius '+area.type||aim||!square&&!['burst','cone','line','emanation'].includes(area.type)||(area.type==='burst'||square)!==!!feet||range&&area.type!=='burst'&&!square)return {refused:'area'};
+  target={kind:'area',shape:(square?'burst':area.type) as 'burst',rangeFt:area.type==='burst'||square?feet:area.value,...(area.heightFt?{heightFt:area.heightFt}:{}),...(square?{square:true as const}:{})};
  }else{
   const who=/^(?:1|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))(?: with a land Speed greater than yours| that has a soul)?$/.exec(aim);
   if(!who||!feet)return {refused:'target '+aim+' / '+range};
@@ -366,7 +367,8 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
    s=s.replace(/^An affected creature attempts /,'Each creature in the area attempts ').replace(/\b(Each creature) and object(?= in the area\b)/,'$1')
     .replace(/\bAll creatures(?: and unsecured objects)? in the area move towards? the center, depending on their (\w+) saving throws\./,'All creatures in the area must attempt a $1 save.')
     .replace(/\b(half|full|double) the (?:[a-z]+ )?damage/g,'$1 damage').replace(/\byour next turn\b/g,'the caster’s next turn')
-    .replace(/ (?:and|, and is|and is) immune to (?:this spell|the spell|[\w' ]+) for /,' and temporarily immune for ');
+    .replace(/ (?:and|, and is|and is) immune to (?:this spell|the spell|[\w' ]+) for /,' and temporarily immune for ')
+    .replace(/ is disoriented by [^.,@]+, becoming (?=@UUID)/,' becomes ');
    if(/^@UUID\[Compendium\.pf2e\.spell-effects\.Item\.[^\]]*\]$/.test(s))return [];
    s=s.replace(/; (on a (?:critical )?failure,)/,(_,on)=>'. O'+on.slice(1)).replace(/^(On a|If) /,'$1 ');
    if(traits.includes('auditory'))s=s.replace(/ (?:that|who) can hear(?: you)?(?= must)/,'');
