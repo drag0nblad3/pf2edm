@@ -174,7 +174,8 @@ export interface FuzzReport {
  readonly partly:readonly string[];
  /** Worn items whose constant bonuses the live owner applied exactly. */
  readonly worn:{readonly cases:number;readonly bonuses:number;readonly verified:readonly string[]};
- /** A creature's constant abilities, each checked on its own Strikes and saves. */
+ /** What always applies and is never activated: a creature's constant abilities, each
+  * checked on its own Strikes and saves, and what a magic weapon adds to its hits. */
  readonly constant:{readonly cases:number;readonly verified:readonly string[]};
  /** Every executable entry once. `text`: ran clean, but part of its text is not compiled. */
  readonly dispositions:Readonly<Record<'verified'|'text'|'data'|'engine',number>>;
@@ -237,7 +238,8 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
     const r=checkWeaponEntry(e,d);
     failures.push(...r.failures);
     for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;
-    if(!r.failures.length&&!r.gaps.length)verified.add(e.sourceId);
+    constant.cases+=r.trials;
+    if(!r.failures.length&&!r.gaps.length){constant.verified.push(e.sourceId);verified.add(e.sourceId);}
    }
   }else if(e.rules.length&&!spellheartUsage(e.worn?.usage)){
    // Worn rules are compared after the reviewed corrections; the check below reads the raw ones.
