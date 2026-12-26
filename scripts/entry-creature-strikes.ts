@@ -1,6 +1,7 @@
 // Abilities that are nothing but the creature's own Strikes: several of them in
 // one activity (Draconic Frenzy), or what a critical hit restores (Draconic
 // Momentum). The whole text must fit; anything else said leaves it unread.
+import type {Json} from '../src/lib/rules/core/contracts';
 import type {SourceDoc} from './compile-entries';
 import type {SpellSlots} from '../src/lib/rules/imports/compiledCreatureStrikes';
 
@@ -100,6 +101,28 @@ export function readAttachedYoung(text:string,slug:string,items:readonly SourceD
 export function readTrail(text:string):{formula:string;damageType:string;rounds:number}|undefined{
  const m=/^The [\w -]+ Strides, trailing ([a-z]+) in each square (?:it|they) exits?\. The \1 burn for 1 minute\. A creature on the ground that enters a square with burning \1 or begins its turn in one takes @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage\.$/.exec(text);
  return m?{formula:m[2],damageType:m[3],rounds:10}:undefined;
+}
+/** "Strides up to double its Speed in a straight line. Its movement during this Stride doesn't trigger reactions. …" */
+export function readRush(text:string):{save:string;dc:number;recharge:number;outcomes:Record<string,Json>}|undefined{
+ const said=/^(?:[^.@\d]+\. )?The ([\w -]+) Strides up to double its Speed in a straight line\. Its movement during this Stride doesn['’]t trigger reactions\. Any creature the \1 was adjacent to at any point during this Stride must attempt a @Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\] save\. If it critically fails, it['’]s knocked Prone[^.@\d]*\. The \1 can['’]t use [\w ]+ for \[\[\/gmr 1d(4|6) #rounds\]\]\{1d\4 rounds\}\.$/.exec(text.replace(/\s+/g,' ').trim());
+ // A basic save against no damage: only a critical failure does anything.
+ const none={damageMultiplier:0,conditions:[]};
+ return said?{save:said[2],dc:Number(said[3]),recharge:Number(said[4]),outcomes:{criticalSuccess:none,success:none,failure:none,criticalFailure:{damageMultiplier:0,conditions:[{name:'Prone'}]}}}:undefined;
+}
+/** "Emits a cloud of thick black smoke in a 10-foot burst adjacent to them. The cloud remains for 1 minute. …" */
+export function readCloud(text:string,level:number,seconds:number):Record<string,Json>|undefined{
+ const said=/^Effect The ([\w -]+) emits a cloud of [\w ]*smoke in a @Template\[burst\|distance:(\d+)\] adjacent to them\. The cloud remains for 1 minute\. All creatures within the smoke become Concealed, and all creatures outside the smoke become concealed to creatures within it\. A creature that enters or begins its turn within the smoke (?:it )?must succeed at a @Check\[(fortitude|reflex|will)\|dc:(\d+)\] save or become Sickened (\d) \(Sickened (\d) on a critical failure\)\.$/.exec(text.replace(/\s+/g,' ').trim());
+ if(!said||seconds%6)return;
+ const result=(value?:number)=>({damageMultiplier:0,conditions:value?[{name:'Sickened',value}]:[]});
+ return {save:said[3],basic:false,dc:Number(said[4]),target:{kind:'area',shape:'burst',rangeFt:5},on:['enter','start'],initial:false,rounds:10,concealment:true,smoke:true,cooldownRounds:seconds/6,
+  ranks:[{rank:Math.ceil(level/2),sizeFt:Number(said[2]),damage:[],outcomes:{criticalSuccess:result(),success:result(),failure:result(Number(said[5])),criticalFailure:result(Number(said[6]))}}]};
+}
+/** "The brimorak ignores the concealed condition from smoke." */
+export const readSmokeVision=(text:string):boolean=>/^(?:Smoke doesn['’]t impair (?:an? |the )?[\w ]+['’]s vision; (?:they|it) ignores?|The [\w ]+ ignores) (?:the Concealed condition|Concealment) from smoke(?:, including the ash they create with their Breath Weapon)?\.$/.test(text.replace(/\s+/g,' ').trim());
+/** "Dousing a brimorak with water, … causes no physical harm to the fiend but deals 3d6 mental damage. Fully immersing …" */
+export function readWaterAversion(text:string):{formula:string;type:string;unplayed:string[]}|undefined{
+ const said=/^Dousing an? ([\w -]+) with water, either ordinary water or from a water effect, causes no physical harm to the [a-z]+ but deals @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage\.( Fully immersing the \1 in water deals @Damage\[\d+d\d+\[\3\]\] damage per round\.)$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{formula:said[2],type:said[3],unplayed:['Ordinary water, or a water effect that deals no damage.',said[4].trim()]}:undefined;
 }
 export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;acAgainstRanged?:number}|undefined{
  const said=/^(?:([^.]+)\. )?(?:It|They|The [\w ]+?|[A-Z]\w+) gains? a \+([12]) circumstance bonus to AC( and Reflex(?: saves)?)? until the start of (?:its|their) next turn\.?(?: This bonus increases to \+(\d) against physical ranged attacks\.)?$/.exec(text.replace(/\s+/g,' ').trim());

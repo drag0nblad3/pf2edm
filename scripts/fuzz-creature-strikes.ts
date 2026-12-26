@@ -39,8 +39,8 @@ import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
 import {grantTurnReactions} from '../src/lib/rules/integration/extraReactions';
 import {person,placementGap,type ReactionResult} from './fuzz-reaction-entries';
 
-const none=()=>({trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]});
-const textOf=(d:SourceDoc)=>String(d.system.description?.value).replace(/<[^>]*>/g,' ').replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
+export const none=()=>({trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]});
+export const textOf=(d:SourceDoc)=>String(d.system.description?.value).replace(/<[^>]*>/g,' ').replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
 const words=['','one','two','three','four'],show=(v:unknown)=>JSON.stringify(v);
 export interface PublishedSeries {/** Once per turn, for one action. */quick?:true;names:string[];upTo:boolean;penalty:number;apart:boolean;later:boolean;asOne:boolean}
 export function publishedSeries(d:SourceDoc):PublishedSeries{
@@ -49,7 +49,7 @@ export function publishedSeries(d:SourceDoc):PublishedSeries{
  return {names:names.length?names:listed??[],upTo:/\bup to\b/.test(first),penalty:-Number(/at a -(\d) penalty/.exec(first)?.[1]??0),apart:/\bdiff?erent (?:target|creature)/.test(first),later:/penalty doesn['’]t increase until/.test(text),...(/once per turn/i.test(textOf(d))&&d.system.actions?.value===1?{quick:true as const}:{}),asOne:/as (?:only )?one attack/.test(text)};
 }
 /** The creature alone on a board, and four people in reach around it. */
-function board(root:string){
+export function board(root:string){
  const encounter={id:'strikes',title:'Strikes',gridWidth:40,gridHeight:40,ambientLight:'bright',enemies:[instantiateCreature({compendiumId:root,id:'brute',spawnX:15,spawnY:15})],terrainTiles:[],pcSpawns:[]} as unknown as CombatEncounterData;
  const made=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,brute={...made,x:15,y:15,zFt:0} as Combatant,tileMap=buildTileMap([]),edge=footprintWidth(brute);
  const geometry=(round=1,owner=brute.id)=>({encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId:owner,nowSeconds:600+6*round,defensiveWindows:true,outcomeWindows:true}});
@@ -58,8 +58,8 @@ function board(root:string){
  return {brute,geometry,foe,encounter};
 }
 type Run=ReturnType<typeof dispatchCombatAction>;
-const settled=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='completed';
-const refusal=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='rejected'?show(r.route.result.issues.map(i=>i.message)):r.route.route;
+export const settled=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='completed';
+export const refusal=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='rejected'?show(r.route.result.issues.map(i=>i.message)):r.route.route;
 
 export function checkSeriesEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=32,expect:PublishedSeries=publishedSeries(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],published=lookupCreature(root),gap=placementGap(root);
