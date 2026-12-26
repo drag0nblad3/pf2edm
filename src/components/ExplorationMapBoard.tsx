@@ -455,10 +455,11 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
               touchAction: zoomScale > 1 ? 'pan-x pan-y' : 'pan-y',
             }}
           >
+            {/* Clipped, so the pulsing torchlight and edge labels never add and remove scrollbars around the map. */}
             <div
               ref={mapStageRef}
               onClick={handleStageClick}
-              className="relative mx-auto cursor-crosshair"
+              className="relative mx-auto cursor-crosshair overflow-hidden"
           style={{
             width: `${zoomScale * 100}%`,
             aspectRatio: mapConfig.aspectRatio || '16 / 9',
