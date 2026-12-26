@@ -35,6 +35,11 @@ import { SUNBOUGH_SESSION_3_CAVERNS } from '../src/data/campaigns/sunbough/sessi
 
 function runBook1Tests() {
   // 1. All 11 remade map entries are defined with calibrated dimensions, present on disk, and pass through resolveBattlemapAsset untouched
+  assert.doesNotMatch(
+    fs.readFileSync('src/data/campaigns/sunbough/maps.ts', 'utf8'),
+    /['"`]\/assets\//,
+    'Map URLs must start with the base path, or they 404 on GitHub Pages (/pf2edm/)',
+  );
   assert.equal(ALL_SUNBOUGH_MAPS.length, 11, 'Expected all 11 Book 1 remade maps in catalog');
   let diskMapsPresent = 0;
   for (const map of ALL_SUNBOUGH_MAPS) {
