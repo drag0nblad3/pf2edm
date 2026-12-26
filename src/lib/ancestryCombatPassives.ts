@@ -412,11 +412,15 @@ export function ancestryWeaponAttackModifiers(attacker:Pick<Combatant,'condition
  const out:NumericModifier[]=[];
  if(attacker.conditions.some(c=>c.name==='Ambersoul Sap'&&(!c.vsId||c.vsId===weaponId)))
   out.push({source:'feats:4fK5Ydicz76coNkj',type:'circumstance',value:-1});
- return [...out,...avengeInGloryDamageModifiers(attacker)];
+ return [...out,...avengeInGloryDamageModifiers(attacker),...celebrationModifiers(attacker)];
 }
 /** Avenge in Glory (feats:gKDRnsBPBdhJB0FI): +1 circumstance bonus to attack and damage rolls while its temporary Hit Points last. */
 export function avengeInGloryDamageModifiers(attacker:Pick<Combatant,'tempHp'|'temporaryHpSource'>):NumericModifier[]{
  return attacker.tempHp>0&&attacker.temporaryHpSource==='feats:gKDRnsBPBdhJB0FI'?[{source:'feats:gKDRnsBPBdhJB0FI',type:'circumstance',value:1}]:[];
+}
+/** Hasty Celebration (feats:Rb3ndqSyDUa6KvOL): +2 circumstance to the attack and damage rolls of allies who saw it. */
+export function celebrationModifiers(attacker:Pick<Combatant,'conditions'>):NumericModifier[]{
+ return attacker.conditions.some(c=>c.name==='Hasty Celebration')?[{source:'feats:Rb3ndqSyDUa6KvOL',type:'circumstance',value:2}]:[];
 }
 /** Elemental Assault (feats:OKSsFlHY5UKc4dKu): active Strikes deal +1d6 matching elemental damage. */
 export function elementalAssaultDamage(attacker:Pick<Combatant,'conditions'>):{formula:'1d6';type:'electricity'|'bludgeoning'|'fire'|'cold'}|undefined{
