@@ -4,7 +4,7 @@ import {resolveCombatSkillCheck} from '../combat/statistics';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
 import {cooperationModifiers,consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
-import {guidanceBonus,consumeGuidance} from '../../playerRules';
+import {skillGuidanceBonus,consumeSkillGuidance} from '../../playerRules';
 import {computeMAP} from '../../pf2eRules';
 import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
 import {ancestrySickenedRecoveryBonus} from '../../ancestryCombatPassives';
@@ -106,7 +106,7 @@ function escapeCreature(condition:ConditionInstance,state:readonly Combatant[]){
 }
 export function escapeRolledStatistic(actor:Combatant,condition:ConditionInstance,state:readonly Combatant[],skill:'athletics'|'acrobatics',bonus:readonly NumericModifier[]=[]){
  const target=escapeCreature(condition,state);
- const extra=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...bonus,
+ const extra=[{source:'guidance',type:'status' as const,value:skillGuidanceBonus(actor.conditions)},...bonus,
   ...(target?[...cooperationModifiers(actor,target.id,'escape',skill),...recallSubjectCheckModifiers(actor,target.id),...targetScopedRollModifiers(actor,'skill',target.id)]:[])];
  const map=escapeMapPenalty(actor,skill,actor.attacksThisTurn,computeMAP(actor.attacksThisTurn,[]));
  return {skill,map,total:resolveCombatSkillCheck(actor,skill,extra,'escape','escape',target?{traits:target.traits}:undefined).total+map};
@@ -131,7 +131,7 @@ export function settleEscapeRollRewards(actor:Combatant,condition:ConditionInsta
  if(assured)return actor;
  const target=escapeCreature(condition,state);
  const conditions=target?consumeCriticalCooperation({...actor,conditions:consumeRecallSubjectCheck(actor,target.id)},target.id,'escape',skill):actor.conditions;
- return {...actor,conditions:consumeGuidance(conditions)};
+ return {...actor,conditions:consumeSkillGuidance(conditions)};
 }
 export function settleEscapeConditions(actor:Combatant,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree,context?:{skill:string;creatureId?:string}):Combatant{
  const index=actor.conditions.indexOf(selected);

@@ -41,6 +41,7 @@ import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackW
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {REACTION_SPELL_WINDOW,reactionSpellResistances} from './reactionSpells';
 import {SACRIFICE_PAYMENT} from './protectorsSacrifice';
+import {DELIBERATE_DEATH_PAYMENT,deliberateDeathStrike} from './deliberateDeath';
 import {defensiveCandidates,applyDefensiveReaction,applyCringePenalty} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
@@ -414,7 +415,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const deflect=reactionChanges.filter(c=>c.type===DEFLECT_PROJECTILE_PAYMENT);
    if(deflect.length>1||deflect.length&&(fan.length||flashy.length||!accepted||!attacker||deflect[0].entityId!==t.id||deflect[0].data.attackerId!==attacker.id||deflect[0].data.eventId!==trigger.id))throw Error('Invalid Deflect Projectile receipt');
    const l4=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT||c.type===PUBLISHED_REACTION_PAYMENT);
-   if(l4.length>1||l4.length&&(fan.length||flashy.length||deflect.length||!accepted||l4[0].entityId!==t.id||l4[0].data.eventId!==trigger.id))throw Error('Invalid L4 defensive reaction receipt');
+   if(l4.length>1||l4.length&&(fan.length||flashy.length||deflect.length||!accepted&&l4[0].data.free!==true||l4[0].entityId!==t.id||l4[0].data.eventId!==trigger.id))throw Error('Invalid L4 defensive reaction receipt');
    // The attacker pulls the blow: the action is spent and nothing is rolled.
    if(l4[0]?.data.strike==='wasted')return {status:'finished',changes:planHostileConditionExpiry(state,phase.input.instance.id,phase.input.instance.actorId,[phase.input.targetId],strikeSource,true),events:[],trace:[]};
    const l4AcBonus=l4.length?Number(l4[0].data.value??0):0;
@@ -459,6 +460,14 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   return finishDamageAndSplash(state,phase.input,{...phase.plan,phaseFamiliarResistance:Number(paid.data.resistance)},geometry,random);
  }
  if(phase.kind==='damage'&&trigger.data.window==='ferocity'){
+   const lastBlow=reactionChanges.find(c=>c.type===DELIBERATE_DEATH_PAYMENT&&c.entityId===t.id);
+   if(lastBlow){
+    if(lastBlow.data.eventId!==trigger.id)throw Error('Invalid Deliberate Death receipt');
+    const foe=target(state,phase.input.instance.actorId),headless={...geometry,defensiveWindows:false,outcomeWindows:false},weapon=foe&&deliberateDeathStrike(state,t,foe,geometry);
+    if(!foe||!weapon)throw Error('Deliberate Death has no Strike');
+    const parent=phase.input.instance,struck=resolvePilotStrike(state,{id:trigger.id+':deliberate-death',rootId:parent.rootId,parentId:parent.id,actorId:t.id,actionId:STRIKE,mode:'reaction'},foe.id,weapon.id,headless,random,{reactionPaid:true});
+    return finishDamageAndSplash(struck.state,phase.input,phase.plan,geometry,random,struck.changes,struck.events);
+   }
    return finishDamageAndSplash(state,phase.input,{...phase.plan,orcFerocity:t.orcFerocityChoice},geometry,random);
  }
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');

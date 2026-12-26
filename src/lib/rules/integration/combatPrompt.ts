@@ -56,6 +56,8 @@ const labels:Record<string,string>={
  'reaction:unexpected-shift':'Unexpected Shift — DC 16 flat check to resist this damage',
  'reaction:resilient-chassis':'Resilient Chassis — temporary HP (once per day)',
  'spells:rQYob0QMJ0I1U2sU':"Protector's Sacrifice — spend 1 Focus Point and reaction",
+ 'feats:tP8pws78OOmobWjB':'Willing Death — take 1 + your level of this damage yourself (once per day)',
+ 'feats:30e9SdbmI3t5OJQE':'Deliberate Death — Strike the attacker before you fall (once per day)',
  'actions:vhO1f7oTD2s3Ncg9':'Intercept Attack — take physical damage instead',
  'reaction:orc-ferocity':'Ferocity (stay at 1 HP, once per day)',
  'reaction:reactive-shield':'Reactive Shield',
@@ -82,6 +84,10 @@ const labels:Record<string,string>={
  "fortune:ancestry-save:Cat's Luck":"Cat's Luck — roll again and keep better result",
  'fortune:ancestry-skill:Halfling Luck':'Halfling Luck — reroll',
  "fortune:ancestry-skill:Cat's Luck":"Cat's Luck — roll again and keep better result",
+ 'reaction:squawk':'Squawk! (reaction) — a failure instead of a critical failure',
+ "fortune:ancestry-skill:Let's Try That Again":"Let's Try That Again (reaction, once per day) — reroll",
+ 'reaction:ancestry-save:Empty Vessel':'Empty Vessel (reaction, once per day)',
+ 'reaction:ancestry-save:Theoretical Acumen':'Theoretical Acumen — use the skill you identified it with',
  'fortune:ancestry-skill:Spiritual Guides':'Spiritual Guides (reaction) — reroll',
 };
 /** Decode only the server-created Intercept choice for display. The

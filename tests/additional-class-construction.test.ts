@@ -283,8 +283,11 @@ assert.deepEqual(acquiredClassChoiceRanks('Necromancer',1,reaper.feats),{martial
 assert.deepEqual(acquiredClassChoiceRanks('Necromancer',1,necromancer.feats),{});
 assert.equal(reaper.sheetDetails?.proficiencies?.armor?.medium,2);
 assert.equal(nativeAncestryWeaponRank('Necromancer',1,{name:'Longsword',category:'martial',group:'sword',traits:[]},reaper.feats),2);
+assert.deepEqual(acquiredClassChoiceRanks('Necromancer',10,reaper.feats),{martial:2,medium:2});
 assert.equal(acquiredClassChoiceRanks('Necromancer',11,reaper.feats).martial,4);
+assert.deepEqual(acquiredClassChoiceRanks('Necromancer',12,reaper.feats),{martial:4,medium:2});
 assert.equal(acquiredClassChoiceRanks('Necromancer',13,reaper.feats).medium,4);
+assert.deepEqual(acquiredClassChoiceRanks('Necromancer',13,necromancer.feats),{});
 
 
 // Combat transaction cases are run by the same character regression entry.

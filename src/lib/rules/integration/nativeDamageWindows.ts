@@ -8,7 +8,7 @@ import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactio
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,applyUnexpectedShiftPayment,resilientChassisEligible,payResilientChassis,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {anyDamageReactions,applyPublishedReaction,publishedReactionChanges} from './publishedReactions';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
-import {PROTECTORS_SACRIFICE,applySacrificePayment,sacrificeCasters,sacrificePayment} from './protectorsSacrifice';
+import {applySacrificePayment,sacrificeOffers,sacrificePayment} from './protectorsSacrifice';
 import {REACTION_SPELL_WINDOW,offerReactionSpells,type ReactionSpellOffer} from './reactionSpells';
 import type {ReactionResistance} from './combatDamageInput';
 import {consumeMagicShieldBlock} from './magicShieldBlock';
@@ -148,10 +148,10 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    // After a magical Shield Block only what still gets through counts.
    let left=Math.max(0,amount-(magicShieldHardness??phaseFamiliarResistance??0)),sacrifice:{casterId:string;amount:number}|undefined;
    // Protector's Sacrifice: another creature takes part of what is left on itself.
-   if(lethality&&mitigatedAmount!==undefined)for(const casterId of sacrificeCasters(working,targetId,left)){
-    if(!offer('damage',casterId,PROTECTORS_SACRIFICE,targetId,'damage.before',{window:'protectors-sacrifice',amount:left,label}))continue;
-    const eventId=prefix+':damage-window:'+(offset+index-1),choice={id:JSON.stringify([eventId,casterId,PROTECTORS_SACRIFICE]),eventId,reactorId:casterId,actionId:PROTECTORS_SACRIFICE};
-    const paid=sacrificePayment(working,choice,{id:eventId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'damage.before',data:{window:'protectors-sacrifice',amount:left}},roll(20));
+   if(lethality&&mitigatedAmount!==undefined)for(const {casterId,actionId} of sacrificeOffers(working,targetId,left)){
+    if(!offer('damage',casterId,actionId,targetId,'damage.before',{window:'protectors-sacrifice',amount:left,label}))continue;
+    const eventId=prefix+':damage-window:'+(offset+index-1),choice={id:JSON.stringify([eventId,casterId,actionId]),eventId,reactorId:casterId,actionId};
+    const paid=sacrificePayment(working,choice,{id:eventId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'damage.before',data:{window:'protectors-sacrifice',amount:left}},()=>roll(20));
     working=applySacrificePayment(working,paid);
     if(Number(paid.data.amount)>0){sacrifice={casterId,amount:Number(paid.data.amount)};left-=sacrifice.amount;}
     break;

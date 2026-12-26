@@ -40,7 +40,8 @@ import {advancePersistentAfflictions,afflictionTitle} from './afflictionConditio
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {encounterRoundSeconds} from './encounterTime';
-import {settleDyingRecovery,settleHeroicRecovery,ownedRecoveryCheckDC} from './dyingState';
+import {settleHeroicRecovery,ownedRecoveryCheckDC} from './dyingState';
+import {recoveryRollText,rollDyingRecovery} from './chanceDeath';
 import {hasCondition,getConditionValue} from '../combat/conditionState';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 
@@ -92,9 +93,9 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
      event('turn.recover',owner.id,{label:'Heroic Recovery',detail:'Spent remaining Hero Points to stabilize without increasing Wounded.'});
    }else{
      const dc=ownedRecoveryCheckDC(owner,getConditionValue(owner,'Dying'));
-     const natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc),result=settleDyingRecovery(owner,degree,regeneration.preventsDeath(owner));
+     const result=rollDyingRecovery(owner,dc,roll,regeneration.preventsDeath(owner)),{natural,degree}=result;
      working=working.map(c=>c.id===owner.id?result.actor:c);
-     event('turn.recover',owner.id,{label:'Recovery Check',natural,dc,degree,dying:result.value,detail:'Flat check '+natural+' vs DC '+dc+'; '+degree+' (Dying '+result.value+').' });
+     event('turn.recover',owner.id,{label:'Recovery Check',natural,dc,degree,dying:result.value,detail:recoveryRollText(result)+'Flat check '+natural+' vs DC '+dc+'; '+degree+' (Dying '+result.value+').' });
    }
  }
  const damage=(targetId:string,input:CombatDamageInput,label:string,turnOwnerId=r.actorId,nowSeconds=encounterRoundSeconds(g.encounterStartSeconds,g.round))=>{

@@ -1,6 +1,7 @@
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import type {Json,Predicate,RuleContext} from '../core/contracts';
 import {equalJson,matchesPredicate} from '../core/predicates';
+import {believesUnafraid} from '../integration/keptAppearances';
 import {allEphemeralOptions,allEphemeralNumericFacts,attackEphemeralScope,translateEphemeralOffGuard} from './ownedEphemeral';
 import raw from '../../../data/compendium/creatures.json';
 import catalog from '../../../data/compendium/runtime-creature-action-rules.json';
@@ -58,6 +59,8 @@ function ownedRows(a:Combatant):Bound[]{
 export function enemyEphemeralAbilityFamily(a:Combatant,ability:EnemyAbility):Family|undefined{
  return ownedRows(a).find(row=>row.ability.name===ability.name&&key(row.ability)===ability.ruleSlug)?.family;
 }
+/** Whether frightened creatures are off-guard to this one. */
+export const exploitsFrightened=(a:Combatant):boolean=>ownedRows(a).some(row=>row.family==='frightened');
 /** Project into the existing attacker-relative Off-Guard decision, never
  * create an actor-wide condition. Check actual first-turn flags as well as
  * the source initiative predicate so delayed/already-acted targets don't
@@ -65,6 +68,7 @@ export function enemyEphemeralAbilityFamily(a:Combatant,ability:EnemyAbility):Fa
 export function publishedEnemyOffGuard(owner:Combatant,target:Combatant,all:readonly Combatant[],conditions:{has(name:string):boolean},deniesSurprise=false):boolean{
  if(owner.id===target.id||owner.side===target.side)return false;
  for(const row of ownedRows(owner)){
+  if(row.family==='frightened'&&believesUnafraid(owner.id,target))continue;
   if(row.family==='opening'&&(deniesSurprise||owner.firstRoundActive!==true||target.firstRoundActive!==true||target.firstTurnStarted!==false))continue;
   const scope=attackEphemeralScope(owner.id,target.id,conditions,{owner,target,initiativeOrder:all,deniesSurprise});
   const options=[...scope.activeOptions];

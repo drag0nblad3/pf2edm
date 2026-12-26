@@ -3,6 +3,7 @@ import type {ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import {classFeatureAcquisitionLevel} from './characterSourceFacts';
 import {sourceClassRankFloor,acquiredClassChoiceRanks} from './sourceClassProgression';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {forcedPublishedRankChoice,publishedRankFloor} from './rules/imports/ownedRankUpgrades';
 import {findDedication} from '../data/archetypes/dedications';
 
 export type ReviewedArmorCategory='unarmored'|'light'|'medium'|'heavy';
@@ -26,7 +27,8 @@ export function reviewedClassArmorRanks(className:string,subclass:string|undefin
  if(className==='Cleric'){
   const expertise=classFeatureAcquisitionLevel(className,'Divine Defense');if(expertise===undefined)return;
   const rank:ProficiencyRank=level>=expertise?4:2,warpriest=subclass==='Warpriest';
-  ranks={unarmored:rank,light:warpriest?rank:0,medium:warpriest?rank:0,heavy:ownsWarpriestArmor(className,subclass,level,feats)?rank:0};
+  ranks={unarmored:rank,light:warpriest?rank:0,medium:warpriest?rank:0,heavy:0};
+  if(ownsWarpriestArmor(className,subclass,level,feats))ranks.heavy=publishedRankFloor('feats:0XdK3BJBA66jBcbQ','system.proficiencies.defenses.heavy.rank',level,undefined,ranks)??0;
  }else if(className==='Rogue'){
   const expertise=classFeatureAcquisitionLevel(className,'Light Armor Expertise'),mastery=classFeatureAcquisitionLevel(className,'Light Armor Mastery');
   if(expertise===undefined||mastery===undefined)return;
@@ -47,8 +49,14 @@ export function reviewedClassArmorRanks(className:string,subclass:string|undefin
   if(slots.has(feat.slot!))continue;
   slots.add(feat.slot!);
   const at=classFeatureArmorRanks(className,subclass,feat.level,[]);
-  const next=at&&(['light','medium','heavy'] as const).find(cat=>at[cat]===0&&!trained.has(cat));
-  if(next){trained.add(next);ranks[next]=Math.max(ranks[next],level>=13?4:2) as ProficiencyRank;}
+  if(!at)continue;
+  // Replay earlier independently acquired copies into the pre-selection ranks.
+  for(const category of trained)at[category]=Math.max(at[category],2) as ProficiencyRank;
+  const next=forcedPublishedRankChoice(generalRankSources.armor,feat.level,at);
+  if(next!=='light'&&next!=='medium'&&next!=='heavy'||at[next]!==0)continue;
+  const floor=publishedRankFloor(generalRankSources.armor,'system.proficiencies.defenses.'+next+'.rank',level,next);
+  if(floor===undefined)continue;
+  trained.add(next);ranks[next]=Math.max(ranks[next],floor) as ProficiencyRank;
  }
  return ranks;
 }
@@ -85,10 +93,15 @@ export function sentinelArmorRanks(className:string,subclass:string|undefined,le
  const atAcquisition=reviewedClassArmorRanks(className,subclass,acquired,prior)??(!armorFeats.length?classFeatureArmorRanks(className,subclass,acquired,prior):undefined);
  const current=classFeatureArmorRanks(className,subclass,level,feats);
  if(!atAcquisition||!current)return;
- const targets=atAcquisition.light>=2&&atAcquisition.medium>=2?(['heavy'] as const):(['light','medium'] as const);
- const rank=Math.max(2,current.light,current.medium,current.heavy,level>=13&&current.unarmored>=4?4:0) as ProficiencyRank;
+ const selection=forcedPublishedRankChoice(grant.sourceId,acquired,atAcquisition);
+ if(!selection)return;
  const result:Partial<Ranks>={};
- for(const category of targets)if(atAcquisition[category]===0)result[category]=rank;
+ for(const category of armorCategories){
+  if(atAcquisition[category]!==0)continue;
+  const rank=publishedRankFloor(grant.sourceId,'system.proficiencies.defenses.'+category+'.rank',level,selection,current);
+  if(rank===undefined)return;
+  if(rank>0)result[category]=rank;
+ }
  return result;
 }
 

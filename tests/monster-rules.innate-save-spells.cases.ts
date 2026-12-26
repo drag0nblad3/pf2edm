@@ -194,6 +194,12 @@ console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurren
  const bolstered=cast([ardande],['comb-pc-scared'],[19],steady).by('comb-pc-scared');
  assert.deepEqual([bolstered.tempHp,bolstered.temporaryHpTurnDuration?.remaining],[ardande.level,10]);
  assert.equal(cast([ardande],['comb-pc-scared'],[9],()=>false).fear('comb-pc-scared'),2);
+ // Know Oneself: a critical failure against an emotion effect is only a failure, once a day.
+ const vudrani=kin('Human','Skilled Human','Know Oneself'),calm=cast([vudrani],['comb-pc-scared'],[1],again);
+ assert.deepEqual([calm.fear('comb-pc-scared'),calm.by('comb-pc-scared').reactionAvailable],[2,false]);
+ assert.equal(cast([vudrani],['comb-pc-scared'],[1],()=>false).fear('comb-pc-scared'),3);
+ assert.deepEqual(cast([vudrani],['comb-pc-scared'],[5],again).seen,[],'not for a plain failure');
+ assert.deepEqual(cast([{...calm.by('comb-pc-scared'),conditions:[],reactionAvailable:true}],['comb-pc-scared'],[1],again).seen,[],'once a day');
  // Your own: the new result counts even when it is worse, once a day.
  const clock={...scared,feats:[back],reactionAvailable:true};
  assert.equal(cast([clock],['scared'],[5,15],again).fear('scared'),1);
@@ -204,6 +210,49 @@ console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurren
  const lucky=cast([{...scared,heroPoints:1},friend],['scared'],[5,6],id=>id==='fortune:hero-point');
  assert.deepEqual([lucky.seen.length,lucky.by('friend').reactionAvailable],[1,true]);
  console.log('Save rerolls through an ally or your own reaction passed.');
+}
+
+// Answers to a spell by what it does: mental damage, or a condition it would give.
+{
+ const kin=(heritage:string,ancestry:string,name:string,over:Partial<Combatant>={}):Combatant=>({...target,id:'comb-pc-kin',sourceCharacterId:'kin',x:2,y:1,currentHp:200,maxHp:200,heroPoints:0,playerAncestry:ancestry,playerHeritage:heritage,reactionAvailable:true,feats:[{...classifyImportedFeat(name,'Ancestry',1),slot:'Level 1 Ancestry'}],...over});
+ const from=(compendiumId:string,spell:string)=>{
+  const placed=instantiateCreature({compendiumId,id:'caster',spawnX:1,spawnY:1}),arena={...enc,id:'kin-'+spell,gridWidth:12,gridHeight:12,terrainTiles:[],enemies:[placed],ambientLight:'bright' as const};
+  const owner={...initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!,actionsRemaining:3},geometry={...g,encounter:arena,turnOwnerId:owner.id};
+  return (who:Combatant,dice:number[],take:(id:string)=>boolean)=>{
+   const start=initialCombatantSnapshot([owner,who]),request=[...publishedPreparedCandidates(start,owner.id,'kin',geometry,spell)][0];
+   assert.ok(request,spell);
+   const queue=[...dice],rng={next:()=>((queue.length>1?queue.shift()!:queue[0])-.5)/20},seen:string[]=[];
+   let r=routeNativeDamageRequest(start,request,geometry,rng);
+   for(let n=0;n<8&&r?.route.kind==='native'&&r.route.result.status==='pending';n++){
+    const s=r.route.result.snapshot,prompt=pendingCombatPrompt(s)!,choice=prompt.choices.find(c=>take(c.actionId));
+    seen.push(...prompt.choices.map(c=>c.actionId));
+    r=routeNativeDamageRequest(s,request,geometry,rng,combatPromptDecision(prompt,choice?.id??null));
+   }
+   assert.ok(r?.route.kind==='native'&&r.route.result.status==='completed',JSON.stringify(r).slice(0,600));
+   const at=(id:string)=>r!.route.kind==='native'?r!.route.result.snapshot.state.find(c=>c.id===id)!:undefined!;
+   return {seen,kin:at('comb-pc-kin'),caster:at(owner.id)};
+  };
+ };
+ // Empty Vessel (Clone-Risen): +2 to the Will save and mental resistance equal to level, for that effect alone.
+ const daze=from('pathfinder-monster-core-2:0Hng8SRW8VZVmZ67','Daze'),vessel=(id:string)=>id==='reaction:ancestry-save:Empty Vessel',no=()=>false;
+ const clone=kin('Reflection','Human','Clone-Risen',{level:2,saves:{fortitude:0,reflex:0,will:0}});
+ const open=daze(clone,[2,20],vessel),shut=daze(clone,[2,20],no);
+ assert.ok(shut.seen.some(vessel),shut.seen.join());
+ assert.equal(shut.kin.currentHp<200,true);
+ assert.equal(open.kin.currentHp-shut.kin.currentHp,Math.min(2,200-shut.kin.currentHp));
+ assert.deepEqual([open.kin.reactionAvailable,open.kin.daily?.ancestryUses,open.kin.sourceScopedEffects?.length??0],[false,['Empty Vessel'],0],'nothing is left over');
+ assert.ok(!daze({...open.kin,reactionAvailable:true},[2,20],no).seen.some(vessel),'once a day');
+ // Sudden Mindfulness: a success against something that would dazzle becomes a critical success, and the caster is off-guard to you.
+ const colors=from('pathfinder-monster-core-2:Hc3WmoUIoGTKttiP','Dizzying Colors'),again=(id:string)=>id.startsWith('fortune:save-reroll:');
+ const monkey=kin('Ragdyan Vanara','Vanara','Sudden Mindfulness',{saves:{fortitude:0,reflex:0,will:0}}),dazed=(c:Combatant)=>c.conditions.map(k=>k.name);
+ const roll=Array.from({length:20},(_,i)=>i+1).find(n=>colors(monkey,[n],no).seen.some(again))!;
+console.log(Array.from({length:20},(_,i)=>i+1).map(n=>dazed(colors(monkey,[n],no).kin).join()+"/"+colors(monkey,[n],no).seen.length).join(" "));
+ assert.ok(roll,'a success is offered');
+ const alert=colors(monkey,[roll],again),dull=colors(monkey,[roll],no);
+ assert.deepEqual([dazed(dull.kin),dazed(alert.kin),alert.kin.reactionAvailable],[['Dazzled'],[],false]);
+ assert.deepEqual(alert.caster.conditions.filter(c=>c.name==='Off-Guard').map(c=>[c.vsId,c.expiresOnId,c.expiresAt]),[['comb-pc-kin','comb-pc-kin','end']]);
+ assert.ok(!daze(kin('Ragdyan Vanara','Vanara','Sudden Mindfulness'),[15],no).seen.some(again),'Daze neither fascinates nor dazzles');
+ console.log('Save answers by effect passed.');
 }
 
 // Burst targets are derived from the shared area geometry (including allies),

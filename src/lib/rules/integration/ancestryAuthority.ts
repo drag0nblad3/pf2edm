@@ -1,5 +1,6 @@
 import {resolveVersatileChoices,type VersatileChoices} from '../../versatileHeritageChoices';
 import type {CharacterSheet,Combatant} from '../../../types/pf2e';
+import {isAncestryDailyUse} from '../../ancestryReactions';
 import {ancestryIdentity} from '../../ancestryFeatSlots';
 import {equalJson,isJson} from '../core/predicates';
 import {validateAbilityResourceState,type AbilityFrequency} from './abilityResources';
@@ -60,7 +61,7 @@ export function ancestryAuthorityIssue(actor:AuthorityActor,authority?:AncestryA
  if(actor.beastkinForm!==undefined&&(!expected.beastkin||!['hybrid','humanoid'].includes(actor.beastkinForm)))return 'Invalid Beastkin form';
  if(breath&&(!expected.breath||!isJson(breath.policy)||!isJson(DRAGONBLOOD_BREATH_FREQUENCY)||!equalJson(breath.policy,DRAGONBLOOD_BREATH_FREQUENCY)))return 'Invalid Dragonblood breath cooldown';
  const tracked=new Set(['Halfling Luck',"Cat's Luck",'Orc Ferocity']);
- if(actor.daily?.ancestryUses&&(!Array.isArray(actor.daily.ancestryUses)||new Set(actor.daily.ancestryUses).size!==actor.daily.ancestryUses.length||actor.daily.ancestryUses.some(n=>!tracked.has(n))))return 'Invalid ancestry daily usage';
+ if(actor.daily?.ancestryUses&&(!Array.isArray(actor.daily.ancestryUses)||new Set(actor.daily.ancestryUses).size!==actor.daily.ancestryUses.length||!actor.daily.ancestryUses.every(isAncestryDailyUse)))return 'Invalid ancestry daily usage';
  if(actor.feats?.some(f=>tracked.has(f.name)&&f.category==='Ancestry'&&!!f.slot&&!expected.ancestryFeatKeys.includes(JSON.stringify([f.name,f.slot,f.level]))))return 'Foreign ancestry ability acquisition';
  if(expected.diehard&&(!ownsHeritageDiehard(actor)||actor.heritageDiehard?.sourceId!==expected.diehard.sourceId||actor.heritageDiehard?.featId!==expected.diehard.featId))return 'Invalid heritage Diehard acquisition';
 }
