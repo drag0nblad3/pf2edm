@@ -1,4 +1,5 @@
 import {releasePutOff} from '../combat/suppressedRelease';
+import {forgetCasts} from './recentCasts';
 import {settleRottingRage} from './rage';
 import {actFromReflection,mirrorSpace} from '../effects/mirrorSelf';
 import {reconcileCreatedShield} from '../effects/createdArmor';
@@ -103,7 +104,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
     const prev=combatants;
     const state=(()=>{
       const mapped = prev.map((c, idx) => {
-        let updated = c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c;
+        let updated = forgetCasts(c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c,endingUnitIds);
         if(wrapped)updated=advanceConstructBreakage(updated,1);
         // Hex limit is per active creature's turn, not per witch's round.
         if(updated.hexCastThisTurn)updated={...updated,hexCastThisTurn:false};

@@ -5247,6 +5247,18 @@
     ]
   },
   {
+    "id": "spellcasting.cast-since-turn",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/recentCasts.ts",
+      "symbol": "noteCast"
+    },
+    "testCandidate": "tests/monster-rules.landings-and-tar.cases.ts",
+    "integrationEvidence": [
+      "A creature whose text asks knows who cast a spell since its last turn"
+    ]
+  },
+  {
     "id": "proficiency.published-rank-upgrade",
     "stage": "integrated",
     "implementation": {
