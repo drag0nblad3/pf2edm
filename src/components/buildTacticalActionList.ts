@@ -28,7 +28,7 @@ const OWN_CONTROL = new Set<string | undefined>([
   'feats:xlparPCGhkgjdhx2', 'feats:qmx8QwVepqI9FqiD', 'feats:RonS3ZJs4poFTckH', // Defend Summoner, Tandem Movement, Shrink Down (with the eidolon)
 ]);
 export const hasOwnControl = (feat: { publishedFeatSourceId?: string }) => OWN_CONTROL.has(feat.publishedFeatSourceId);
-export function buildTacticalActionList(activeCombatant:Combatant|undefined,activeActionsRemaining:number,actionQuery:ActionListQuery,pinnedActions:Record<string,string[]>,setPinnedActions:React.Dispatch<React.SetStateAction<Record<string,string[]>>>){
+export function buildTacticalActionList(activeCombatant:Combatant|undefined,activeActionsRemaining:number,featQuery:ActionListQuery,spellQuery:ActionListQuery,pinnedActions:Record<string,string[]>,setPinnedActions:React.Dispatch<React.SetStateAction<Record<string,string[]>>>){
   const castOptions: CastOption[] = activeCombatant && activeCombatant.side === 'pc' ? buildCastOptions(activeCombatant) : [];
   const activeFeats = (activeCombatant?.feats ?? []).filter(
     (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey) && !hasOwnControl(f)
@@ -54,7 +54,7 @@ export function buildTacticalActionList(activeCombatant:Combatant|undefined,acti
           traits: f.traits,
           usable: activeActionsRemaining >= actionCostOf(f.customRule?.actions ?? f.actions),
         },
-        actionQuery
+        featQuery
       )
     )
     .sort((a, b) => Number(pinnedSet.has(`feat:${b.name}`)) - Number(pinnedSet.has(`feat:${a.name}`)));
@@ -70,7 +70,7 @@ export function buildTacticalActionList(activeCombatant:Combatant|undefined,acti
           usable: o.usable && activeActionsRemaining >= (typeof o.spell.actions === 'number' ? o.spell.actions : 1),
           rank: castRankKey(o),
         },
-        actionQuery
+        spellQuery
       )
     )
     .sort(

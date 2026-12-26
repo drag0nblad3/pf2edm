@@ -28,7 +28,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, combatants, canPay, dispatchEquipment, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
+  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, spellQuery, setSpellQuery, activeCombatant, combatants, canPay, dispatchEquipment, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
   const [programChoices,setProgramChoices]=useState<Record<string,string>>({});
   if(!activeCombatant)return null;
   return (<>
@@ -41,8 +41,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                             {spellstrikeTarget?.actorId===activeCombatant.id&&<div className="flex justify-between items-center bg-[#243024] rounded p-2 text-xs text-[#86EFAC]">Choose a spell attack for Spellstrike (2◆)<button type="button" className="px-2 py-1 bg-white/10 rounded" onClick={()=>setSpellstrikeTarget(null)}>Cancel</button></div>}
                             {castOptions.length > 5 && (
                               <CombatActionFilter
-                                query={actionQuery}
-                                onChange={setActionQuery}
+                                query={spellQuery}
+                                onChange={setSpellQuery}
                                 actionKeys={['1', '2', '3', 'r', 'v']}
                                 ranks={spellRanksPresent}
                                 shown={visibleCasts.length}
