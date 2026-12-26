@@ -6,6 +6,8 @@ import {hazardSearchChoices,attemptHazardSearch} from '../src/lib/campaigns/haza
 import {simulateChallenge,type ChallengeRun} from './campaign-sim/challenges';
 import {probeDialogue,probePuzzle,probeSpecialHotspot} from './campaign-sim/scenes';
 import {simulateHazard,type HazardRun} from './campaign-sim/hazards';
+import {adjustApEncounter} from '../src/lib/campaigns/apFramework/compiler';
+import {getAdventurePathModule} from '../src/lib/campaigns/apFramework/registry';
 import {simulateEncounter,type EncounterRun} from './campaign-sim/encounter';
 import {activeParty,isolatedParty,simulateRoute} from './campaign-sim/journey';
 
@@ -57,7 +59,7 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
    const row:{nodeId:string;encounterId:string;title:string;runs:EncounterRun[];reason?:string}={nodeId:node.id,encounterId:node.encounter.id,title:node.title,runs:[]};
    if(routeOnly||!party.length){s.notRun++;row.reason=routeOnly?'Route-only diagnostic':('reason' in independent?independent.reason:'No legal party')??'No legal party';}
    else for(const n of report.scope.seeds){
-    const result=simulateEncounter(independent.state,structuredClone(party),node.encounter,[...independent.state.worldFlags],n,maxRounds);
+    const result=simulateEncounter(independent.state,structuredClone(party),adjustApEncounter(getAdventurePathModule(independent.state.campaignDefinitionId),independent.state,node.encounter,independent.state.worldFlags),[...independent.state.worldFlags],n,maxRounds);
     row.runs.push(result);s.runs++;s[result.status]++;
    }
    combat.push(row);

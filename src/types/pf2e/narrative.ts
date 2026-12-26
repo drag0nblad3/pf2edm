@@ -1,4 +1,4 @@
-import type { SaveKey, SkillKey, PfsFaction, RangerTerrain } from './core';
+import type { DegreeOfSuccess, SaveKey, SkillKey, PfsFaction, RangerTerrain } from './core';
 import type { CombatEncounterData, RecallQuestionKey } from './combat';
 
 // ---------- Role-Play Choices, Character Notes & Reflection ----------
@@ -341,14 +341,42 @@ export interface DialogueTurn {
  * success, 1 on a success and -1 on a critical failure, never below 0. The
  * highest total wins when the conversation ends.
  */
+/** One way to build a tale, worth a check each time a hero reaches for it. */
+export interface TaleAspect {
+  id: string;
+  label: string;
+  hint: string;
+  /** The hero picks one of these for the check. */
+  skills: SkillKey[];
+  /** A lesson learned earlier makes this approach easier. */
+  easier?: { requiresFlag: string; dc: number; note: string };
+  /** `{animal}` and `{gift}` stand for what this hero's tale is about. */
+  lines: Record<DegreeOfSuccess, [string, ...string[]]>;
+}
+
+/**
+ * A judged storytelling contest. Each hero tells a tale of their own, one
+ * approach at a time, and may stop whenever they like. The scene's opening turn
+ * is played once the last tale is told, and its concluding option settles it.
+ */
 export interface ConversationContest {
   /** What one point is called, such as "Story Point". */
   pointName: string;
-  rivals: Array<{ name: string; points: number; /** DC of the check that breaks a tie with this rival. */ tieDc: number }>;
+  /** Who answers a line in the log. */
+  houseName: string;
+  dc: number;
+  /** How often one hero may use the same approach. */
+  aspectLimit: number;
+  animals: Array<{ id: string; name: string }>;
+  gifts: Array<{ id: string; clause: string }>;
+  aspects: TaleAspect[];
+  /** Rivals never share a total. */
+  rivals: Array<{ name: string; points: number; tale: string; /** DC of the check that breaks a tie with this rival. */ tieDc: number }>;
   tieSkill: SkillKey;
   /** Set when the contest ends, won or lost. */
   finishedFlag: string;
   winFlag: string;
+  /** `{winner}` is the hero who came first. */
   winText: string;
   loseText: string;
 }

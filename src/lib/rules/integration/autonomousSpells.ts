@@ -1,17 +1,17 @@
-import {defaultHeadlessDecision} from '../../src/lib/rules/core/actionDecision';
-import type {Combatant} from '../../src/types/pf2e';
-import type {ActionRequest,RandomSource,ReactionDecision} from '../../src/lib/rules/core/contracts';
-import type {CombatantSnapshot} from '../../src/lib/rules/integration/basicCombatActions';
-import type {StrikeGeometry} from '../../src/lib/rules/integration/atomicStrike';
-import {buildCastOptions} from '../../src/lib/spellcasting';
-import {planCastExecution} from '../../src/lib/rules/integration/spellCastResources';
-import {availableCastCosts} from '../../src/lib/rules/integration/spellCastVariants';
-import {anyBonusType,compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell,resumeCompiledEffectSpell,isCompiledEffectSpellAction} from '../../src/lib/rules/integration/atomicSpellEffect';
-import {requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../../src/lib/compendium/primitiveSpellDisplay';
-import {DEFAULT_FORCED_DIRECTION} from '../../src/lib/compendium/primitiveDirectionChoice';
-import {weaponStrikeChoices} from '../../src/lib/rules/integration/weaponStrikeProgram';
-import {forceBarrageProjectiles} from '../../src/lib/rules/integration/spellAllocation';
-import {areaSaveSpellRequest,directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell,resumeDirectSaveSpell} from '../../src/lib/rules/integration/atomicSpellSave';
+import {defaultHeadlessDecision} from '../core/actionDecision';
+import type {Combatant} from '../../../types/pf2e';
+import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
+import type {CombatantSnapshot} from './basicCombatActions';
+import type {StrikeGeometry} from './atomicStrike';
+import {buildCastOptions} from '../../spellcasting';
+import {planCastExecution} from './spellCastResources';
+import {availableCastCosts} from './spellCastVariants';
+import {anyBonusType,compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell,resumeCompiledEffectSpell,isCompiledEffectSpellAction} from './atomicSpellEffect';
+import {requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../../compendium/primitiveSpellDisplay';
+import {DEFAULT_FORCED_DIRECTION} from '../../compendium/primitiveDirectionChoice';
+import {weaponStrikeChoices} from './weaponStrikeProgram';
+import {forceBarrageProjectiles} from './spellAllocation';
+import {areaSaveSpellRequest,directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
 
 export type SpellChoice={request:ActionRequest;name:string;rank:number;kind:string;priority:number};
 /** Owned, currently usable offensive save spells. Target plans and resource
@@ -63,9 +63,12 @@ export function chooseOffensiveSpell(s:CombatantSnapshot,a:Combatant,g:StrikeGeo
  }
  return choices.sort((x,y)=>y.priority-x.priority||y.request.targetIds.length-x.request.targetIds.length||y.rank-x.rank||Number(x.kind==='cantrip')-Number(y.kind==='cantrip'))[0];
 }
+/** Begin the cast. Anyone's reaction to it is left pending for whoever answers. */
+export const beginOffensiveSpell=(s:CombatantSnapshot,choice:SpellChoice,g:StrikeGeometry,rng:RandomSource)=>
+ isCompiledEffectSpellAction(choice.request.actionId)?executeCompiledEffectSpell(s,choice.request,s.revision,g,rng):executeDirectSaveSpell(s,choice.request,s.revision,g,rng);
 export function executeOffensiveSpell(s:CombatantSnapshot,choice:SpellChoice,g:StrikeGeometry,rng:RandomSource){
  const compiled=isCompiledEffectSpellAction(choice.request.actionId);
- let result=compiled?executeCompiledEffectSpell(s,choice.request,s.revision,g,rng):executeDirectSaveSpell(s,choice.request,s.revision,g,rng);
+ let result=beginOffensiveSpell(s,choice,g,rng);
  for(let n=0;result.snapshot.pending&&n<12;n++){
   const p=result.snapshot.pending;
   const decision:ReactionDecision=defaultHeadlessDecision(p,n);

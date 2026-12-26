@@ -1,6 +1,7 @@
 import {StoryText} from './StoryText';
 import {NativeAuraSustainBar} from './NativeAuraSustainBar';
 import {EntreatSpiritControl} from './EntreatSpiritControl';
+import {isEncounterGuest} from '../lib/campaigns/encounterGuests';
 import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
 import React from 'react';
 import { Eye, Flame, Footprints, ScrollText, Sparkles, Swords, Zap, CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -20,6 +21,7 @@ import { CombatBoardLogTab } from './CombatBoardLogTab';
 
 export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewContext}) {
   const { onDefeat,victoryNarration,round, setMoveMode, actionTab, setActionTab, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
+  const guestTurn=isEncounterGuest(context.encounter,activeCombatant);
   const autonomous=!!activeCombatant&&autonomousConstructAction(activeCombatant);
   return (<>
         <div className="combat-dock-pane">
@@ -47,7 +49,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                 {battleOutcome==='victory'?'Continue Chronicle':onDefeat?'Reload last rest':'Recover from Defeat'}
               </button>
             </div>
-          ) : activeCombatant?.side === 'pc' ? (
+          ) : activeCombatant?.side === 'pc' && !guestTurn ? (
             <div className="rounded-xl bg-[#1A1F2B] border border-white/10 flex flex-col flex-1 min-h-0 overflow-hidden">
               <CombatBoardActiveHeader context={context}/>
               <NativeAuraSustainBar context={context}/>
@@ -197,7 +199,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                     onClick={handleEndTurn}
                     className="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-[11px] text-[#9CA3AF] hover:text-[#F3F4F6] shrink-0 cursor-pointer"
                   >
-                    Skip Enemy Turn
+                    {guestTurn?'Skip Ally Turn':'Skip Enemy Turn'}
                   </button>
                 )}
               </div>

@@ -1,4 +1,5 @@
-import type { CampaignState, CombatEncounterData, ConditionInstance, EnemyStatblock } from '../../../types/pf2e';
+import { welcomeWalkAllies } from './fightAllies';
+import type { CampaignState, CombatEncounterData, ConditionInstance, EnemyStatblock, OldNemesis, TurnEndVolley } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { computeJularaGarrisonCount, computeSacrificeBossTier, ensureBook3State } from './academia';
 import { computeCombatRuseTier, ensureBook4State } from './book4TempleCity';
@@ -22,6 +23,13 @@ function withEnemies(
 ): CombatEncounterData {
   return { ...encounter, enemies: encounter.enemies.flatMap((enemy, index) => change(enemy, index) ?? []) };
 }
+
+/** Spears and stones from the ledge above the river. */
+const FEY_VOLLEY: TurnEndVolley = {
+  label: 'Spears and Stones from the Fey', packets: [{ formula: '2d8', type: 'bludgeoning' }, { formula: '2d8', type: 'piercing' }],
+};
+/** Freed but still half a spirit, he can reach the bridge only for a moment. */
+const FIRST_SUN_MAGE: OldNemesis = { name: 'The First Sun-Mage', flatDc: 11, willDc: 44 };
 
 const startsWith = (enemy: EnemyStatblock, conditions: ConditionInstance[]): EnemyStatblock =>
   ({ ...enemy, startingConditions: [...(enemy.startingConditions ?? []), ...conditions] });
@@ -82,6 +90,18 @@ export function adjustSunboughEncounter(
           ? startsWith(enemy, [{ name: 'Clumsy', value }, { name: 'Enfeebled', value }]) : enemy))
         : encounter;
     }
+    case 'sunbough-b1-welcome-griffons':
+      return { ...encounter, guests: welcomeWalkAllies() };
+    case 'sunbough-b4-azure-worms': {
+      const mate = encounter.enemies.find((enemy) => enemy.id === 'b4-azure-worm-beta');
+      const drivenOff = flags.has('s13_dajerma_ascended') && mate;
+      const watched = flags.has('s13_gambula_allied') ? withEnemies(encounter, (enemy) => ({ ...enemy, turnEndVolley: FEY_VOLLEY })) : encounter;
+      return drivenOff
+        ? { ...withEnemies(watched, (enemy) => (enemy.id === mate.id ? undefined : enemy)), severity: 'Moderate', drivenOffLevels: [mate.level] }
+        : watched;
+    }
+    case 'sunbough-b5-bridge-sovereign':
+      return withEnemies(encounter, (enemy) => (enemy.id === 'b5-sovereign-swarms-1' ? { ...enemy, oldNemesis: FIRST_SUN_MAGE } : enemy));
     default:
       return encounter;
   }
