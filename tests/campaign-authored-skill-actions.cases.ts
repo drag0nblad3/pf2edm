@@ -1,3 +1,8 @@
+import {readFileSync,readdirSync} from 'node:fs';
+import {checkPlace,spendComeback} from '../src/lib/rules/exploration/courteousComeback';
+import {sceneSettlement,settledSceneIds} from '../src/data/campaigns/sceneSettlements';
+import {refreshDailyResources} from '../src/lib/dailyResources';
+import {resolveChallengeCheck} from '../src/lib/campaigns/challengeChecks';
 import {verifyFamiliarSupport} from './campaign-familiar-support.cases';
 import {verifyNumericalWritingAndNegotiation} from './campaign-authored-negotiation.cases';
 import assert from 'node:assert/strict';
@@ -423,6 +428,35 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
  assert.equal(penalty?.check.total,17);assert.equal(penalty?.succeeded,false);
  rolls=[10];const unrelated=resolveDialogueAttempt({...coerce,waresCritiqueDc:undefined},[actor],actor.id,()=>rolls.shift()!);
  assert.equal(unrelated?.check.degree,'success');assert.equal(rolls.length,0);
+}
+
+// Courteous Comeback: a critically failed Diplomacy check in a settlement is rolled again, once a month there.
+{
+ const human={...lockActor,ancestry:'Human',heritage:'Skilled Human',daily:undefined as import('../src/types/pf2e').DailyResources|undefined,skills:{...lockActor.skills,diplomacy:{profRank:2 as const,modifier:2}},feats:[classifyImportedFeat('Courteous Comeback','Ancestry',1)]};
+ const ask:DialogueOption={id:'ask',label:'Ask',skill:'diplomacy',dc:18,outcomes:{success:'Yes',failure:'No',criticalFailure:'Get out'}};
+ const place=checkPlace(sceneSettlement('s1-rain-market'),1000)!;
+ assert.deepEqual(place,{settlement:'kafira',nowSeconds:1000});
+ let rolls=[2,18];
+ const said=(actor=human,where:typeof place|null=place,opt=ask,dice=[2,18])=>{rolls=dice;return resolveDialogueNarration(opt,actor,[actor],actor.id,()=>rolls.shift()!,where??undefined)!;};
+ const saved=said();
+ assert.equal(saved.succeeded,true);assert.match(saved.text,/Courteous Comeback.*Yes/);assert.deepEqual(saved.comeback,place);assert.equal(rolls.length,0);
+ const spent={...human,daily:spendComeback(undefined,place)} as typeof human;
+ for(const [why,actor,where,opt,dice] of [['not in a settlement',human,checkPlace(sceneSettlement('s8-ssira-parley'),1000)??null,ask,[2]],['used this month',spent,{...place,nowSeconds:1000+29*86400},ask,[2]],
+  ['not owned',{...human,feats:[]},place,ask,[2]],['only a critical failure',human,place,ask,[8]],['only Diplomacy',{...human,skills:{...human.skills,deception:human.skills.diplomacy}},place,{...ask,skill:'deception'},[2]]] as const){
+  const r=said(actor as typeof human,where,opt as DialogueOption,[...dice]);
+  assert.deepEqual([r.succeeded,r.comeback],[false,undefined],why);
+ }
+ assert.ok(said(spent,{...place,nowSeconds:1000+30*86400}).comeback,'a month later');
+ assert.ok(said(spent,{settlement:'mzala',nowSeconds:1000}).comeback,'another settlement');
+ assert.deepEqual(Object.keys(refreshDailyResources(human as never,{...spent.daily,actionReadyAt:{...spent.daily!.actionReadyAt,'daily-thing':5}}).actionReadyAt??{}),Object.keys(spent.daily!.actionReadyAt!),'a night does not renew it');
+ rolls=[2,18];const influence=resolveChallengeCheck(human,'diplomacy',18,()=>rolls.shift()!,place)!;
+ assert.deepEqual([influence.degree,influence.comeback],['success',place]);
+}
+// Every scene on the settlement list exists, once.
+{
+ const base=new URL('../src/data/campaigns/',import.meta.url),text=(readdirSync(base,{recursive:true}) as string[]).filter(f=>/\.(ts|json)$/.test(f)&&!f.endsWith('sceneSettlements.ts')).map(f=>readFileSync(new URL(f,base),'utf8')).join('\n');
+ assert.equal(new Set(settledSceneIds).size,settledSceneIds.length);
+ for(const id of settledSceneIds)assert.ok(text.includes("id: '"+id+"'")||text.includes('"id": "'+id+'"')||text.includes("id:'"+id+"'")||text.includes('id: "'+id+'"'),id);
 }
 
 // Authored creature Recall Knowledge: actual selected Lore, exact ownership,

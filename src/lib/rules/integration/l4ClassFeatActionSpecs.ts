@@ -48,6 +48,11 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:hSzNtRNwrma81Eeq', name: 'Life-Giving Magic', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
   { id: 'feats:Hmgy0GJKIawAiqHE', name: "Maiden's Mending", target: 'self', traits: ['changeling'], cost: 0, triggered: true },
   { id: 'feats:5lqVFVTA98M6E80o', name: "Caretaker's Restoration", target: 'self', traits: ['jotunborn'], cost: 0, triggered: true },
+  { id: 'feats:pQQhrcj1u6hUUc8L', name: 'Keep up Appearances', target: 'self', traits: ['human'], cost: 0, triggered: true },
+  { id: 'feats:MXkklchuimVSHZyd', name: 'Theoretical Acumen', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
+  // Reactions to your own skill check, pressed just before it (skillSurge.ts)
+  { id: 'feats:JS24EjgLYcHB9E3T', name: 'Nanite Surge', target: 'self', traits: ['android', 'concentrate'], cost: 0 },
+  { id: 'feats:d8SK0BQmTZiJ0VT7', name: 'Community Knowledge', target: 'self', traits: ['concentrate', 'kashrishi', 'occult'], cost: 0 },
   // An ally's reaction to a jump; its button sits with the jumps.
   { id: 'feats:rR4uViPbbKRzf9TE', name: 'Bounce Boost', target: 'creature', ally: true, traits: ['tripkee'], cost: 0, triggered: true },
   // Investigator

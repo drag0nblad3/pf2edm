@@ -29,7 +29,7 @@ import {buildTrueAnswer} from '../combat/recallAnswers';
 import {updateCombatantsWithEnemyIntel} from '../combat/enemyDeduction';
 import {RECALL_QUESTIONS} from '../combat/recallKnowledge';
 import {getLevelDC} from '../../pf2eRules';
-import {consumeGuidance,guidanceBonus} from '../../playerRules';
+import {consumeSkillGuidance,skillGuidanceBonus} from '../../playerRules';
 import {isThaumaturge,implementHeld,exploitChoices,exploitCreatureKey,chooseExploit,wandDamageDice,wandBoostAvailable,WAND_BOOST_RESOURCE,diverseLoreQualified,acquiredThaumaturgeFeat} from './thaumaturge';
 
 export const EXPLOIT_VULNERABILITY='class:exploit-vulnerability';
@@ -64,7 +64,7 @@ export function applyExploitChange(state:readonly Combatant[],change:StateChange
  if(degree!==undefined){
   const choices=exploitChoices(actor.level,degree,target.weaknesses??[]);
   next={...next,exploitedVulnerability:undefined,diverseLorePending:diverseLoreQualified(actor,degree,Number(change.data.total),target.recallKnowledgeDC??getLevelDC(target.level))?{targetId:target.id,occurrenceId:change.id}:undefined,exploitPending:choices.length?{targetId:target.id,creatureKey:exploitCreatureKey(target),choices}:undefined,
-    conditions:consumeGuidance(actor.conditions)};
+    conditions:consumeSkillGuidance(actor.conditions)};
   if(degree==='criticalFailure')next=applyCombatConditionGrants(next,[{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:actor.id}]);
   if(degree==='success'||degree==='criticalSuccess')next=grantEsotericWarden(next,target,degree);
   if(choices.length===1)next=chooseExploit(next,choices[0]);
@@ -111,7 +111,7 @@ export function createExploitHandler(geometry:GroundGeometry|undefined,mutate:Mu
    if(!result.success){append();return {status:'disrupted',changes,events,trace};}
   }
   const lore=actor.lores!.find(l=>/^esoteric lore$/i.test(l.name.trim()))!;
-  const modifier=lore.modifier+stackModifiers([...combatConditionCandidates(actor,'skill-mental','cha'),{source:'Guidance',type:'status',value:guidanceBonus(actor.conditions)}]).total;
+  const modifier=lore.modifier+stackModifiers([...combatConditionCandidates(actor,'skill-mental','cha'),{source:'Guidance',type:'status',value:skillGuidanceBonus(actor.conditions)}]).total;
   const natural=roll(20),total=natural+modifier,dc=getLevelDC(target.level),degree=evaluateCheckDegree(natural,total,dc);
   append(degree,total);
   const choices=exploitChoices(actor.level,degree,target.weaknesses??[]);

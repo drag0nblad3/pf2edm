@@ -1,3 +1,4 @@
+import {believesUnafraid} from './keptAppearances';
 import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import {flashBeetleLights} from './lowLevelMonsterPassives';
 import {carriedIlluminationLights,projectAttachedLights} from './illumination';
@@ -37,6 +38,9 @@ export function reviewedWispLights(state:readonly Combatant[]):MapLightSource[]{
 }
 /** Reproject derived auras against the current working state. A pending
  * move or reaction may have moved or defeated a bearer since UI preflight. */
+/** Nanite Surge lights a 10-foot emanation dimly for 1 round. */
+const naniteGlows=(state:readonly Combatant[]):MapLightSource[]=>state.filter(c=>!c.defeated&&hasCondition(c,'Nanite Glow'))
+ .map(c=>({id:'nanite-glow:'+c.id,x:c.x,y:c.y,brightRadiusFt:0,dimRadiusFt:10,label:'Nanite Surge',attachedToCombatantId:c.id}));
 export function combatLightsForState(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
  const luminous=state.filter(c=>c.companionKind==='familiar'&&!c.mergedFamiliar&&(c.familiarLight==='lit'||c.familiarFireLight)&&!c.defeated&&c.currentHp>0)
   .map(c=>{
@@ -44,7 +48,7 @@ export function combatLightsForState(lights:readonly MapLightSource[],state:read
     return {id:'familiar-light:'+c.id,x:c.x,y:c.y,brightRadiusFt,dimRadiusFt:brightRadiusFt*2,
       label:c.familiarLight==='lit'?'Luminous':'Elemental Familiar (Fire)',attachedToCombatantId:c.id};
   });
- return [...luminous,...projectAttachedLights(lights.filter(l=>!l.id.startsWith('familiar-light:')&&!l.id.startsWith('reviewed-flash-beetle:')&&!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...flashBeetleLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state)];
+ return [...luminous,...projectAttachedLights(lights.filter(l=>!l.id.startsWith('familiar-light:')&&!l.id.startsWith('nanite-glow:')&&!l.id.startsWith('reviewed-flash-beetle:')&&!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...flashBeetleLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state),...naniteGlows(state)];
 }
 type ShockOwner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'effectiveCreatureTemplate'>>;
 export function isReviewedWispShock(actor:ShockOwner,weapon:WeaponAttack):boolean{
@@ -64,7 +68,7 @@ export function wispFeedIssue(actor:Combatant,state:readonly Combatant[],clock:A
   actor.conditions.some(c=>['Confused','Fleeing','Controlled','Raging'].includes(c.name)))return 'Cannot concentrate on feeding';
  // The condition list establishes Frightened or Dying, not arbitrary
  // ongoing fear-effect provenance. Other fear effects remain manual.
- if(!state.some(c=>c.side!==actor.side&&!c.defeated&&(hasCondition(c,'Dying')||c.conditions.some(k=>k.name==='Frightened'&&(k.value??1)>0))&&
+ if(!state.some(c=>c.side!==actor.side&&!c.defeated&&(hasCondition(c,'Dying')||!believesUnafraid(actor.id,c)&&c.conditions.some(k=>k.name==='Frightened'&&(k.value??1)>0))&&
   creatureDistanceFt(actor,c)<=15&&
   !checkCreatureLine(actor,c,tileMap).blocked))return 'No confirmed frightened or dying opponent within 15 feet';
  return abilityResourceIssue(actor.abilityResources,actor.id,feedKey,frequency,clock);

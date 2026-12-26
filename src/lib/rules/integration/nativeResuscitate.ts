@@ -11,7 +11,7 @@ import {getConditionValue,hasCondition} from '../combat/conditionState';
 import {ownsResuscitate} from '../imports/archetypeRecovery';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
-import {guidanceBonus,consumeGuidance} from '../../playerRules';
+import {skillGuidanceBonus,consumeSkillGuidance} from '../../playerRules';
 import {assuranceResult} from '../exploration/medicineFeats';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import {REVIVAL_SOURCE,isRevivalImmunity} from '../effects/elapsedRecoveryLock';
@@ -43,7 +43,7 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
 }
 type Plan=NonNullable<ReturnType<typeof eligible>>;
 function outcome(p:Plan,natural:number){
- const total=p.fixed??checkedDie(()=>natural,20)+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}]);
+ const total=p.fixed??checkedDie(()=>natural,20)+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:skillGuidanceBonus(p.actor.conditions)}]);
  const degree=evaluateCheckDegree(natural,total,40);
  return {total,degree,revived:degree==='success'||degree==='criticalSuccess'};
 }
@@ -72,7 +72,7 @@ export function applyResuscitateChange(state:readonly Combatant[],change:StateCh
  if(result.total!==d.total||result.degree!==d.degree||result.revived!==d.revived)throw Error('Revival replay mismatch');
  const immunity:ConditionInstance={name:'Resuscitate Immunity',sourceId:REVIVAL_SOURCE,applicationId:change.id,expiresAtSeconds:p.now+86400,persistsAcrossEncounters:true};
  return state.map(c=>{
-  if(c.id===p.actor.id&&!p.assured)return {...c,conditions:consumeGuidance(c.conditions)};
+  if(c.id===p.actor.id&&!p.assured)return {...c,conditions:consumeSkillGuidance(c.conditions)};
   if(c.id!==p.target.id)return c;
   const conditions=c.conditions.filter(k=>!isRevivalImmunity(k));
   if(!result.revived)return {...c,conditions:[...conditions,immunity]};

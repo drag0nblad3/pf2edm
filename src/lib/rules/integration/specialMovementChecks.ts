@@ -27,7 +27,7 @@ import {movementMode} from './basicCombatRegistry';
 import {applyDegreeAdjustments,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
 import {resolveCombatSkillCheck,tumbleThroughDC,resolveStealthPerceptionDC} from '../combat/statistics';
 import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
-import {guidanceBonus,consumeGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
+import {skillGuidanceBonus,consumeSkillGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
 import {hasPanache,stylishCombatantBonus} from './dedicationCombatEffects';
 import {recordTumbleBehind} from './feintAttackEffects';
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
@@ -76,7 +76,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  if(assured&&!fixed)return result([],[],true);
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
  const action=tumble?'tumble-through':'climb';
- const extras=[...(tumble?recallSubjectCheckModifiers(actor,foe!.id):[]),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
+ const extras=[...(tumble?recallSubjectCheckModifiers(actor,foe!.id):[]),{source:'guidance',type:'status' as const,value:skillGuidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
  const effectClock=fixed?undefined:checkClock?.();
  const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,tumble&&s==='acrobatics'?[...extras,{source:'feats:viFTJfZusRPx0G2q',type:'circumstance',value:scamperUnderfootBonus(actor,foe!)}]:extras,action,action,foe?{traits:foe.traits}:undefined,effectClock).total);
  const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
@@ -102,7 +102,7 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',dc)):undefined;
  if(assured&&!fixed)return result([],[],true);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
- const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor),{source:BOUNCE_BOOST,type:'circumstance',value:bounceBoost(actor)}],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total;
+ const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor),{source:BOUNCE_BOOST,type:'circumstance',value:bounceBoost(actor)}],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total;
  const degree=fixed?.degree??evaluateCheckDegree(natural,total,dc);
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,geometry.strike?.nowSeconds??geometry.nowSeconds),requested=cells.get(tileKey(to.x,to.y));
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined;
@@ -136,7 +136,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
    const shelter=shelterFrom(foe);
    const defense=wornPerceptionDefense(foe,'sneak'),dc=resolveStealthPerceptionDC(foe,actor,defense.candidates).dc;
    const forced=foe.id===underhanded;
-   const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...(forced?[{source:'Underhanded Assault',type:'untyped' as const,value:-2}]:[])];
+   const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak'),{source:'guidance',type:'status' as const,value:skillGuidanceBonus(actor.conditions)},...(forced?[{source:'Underhanded Assault',type:'untyped' as const,value:-2}]:[])];
    const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];
    const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak',{traits:foe.traits},combatEffectClock(state,geometry.strike!)).total},extra):{skill:'stealth',total:0};
    const total=fixed??natural+selected.total;
@@ -156,7 +156,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
    if(change.type==='movement.skill-result'){
      if(!['success','criticalSuccess','failure','criticalFailure'].includes(String(d.degree)))throw Error('Invalid movement degree');
      const degree=d.degree as DegreeOfSuccess;
-     let next={...c,conditions:d.assured===true?c.conditions:consumeGuidance(c.conditions)};
+     let next={...c,conditions:d.assured===true?c.conditions:consumeSkillGuidance(c.conditions)};
      if(d.swash===true)next={...next,conditions:panacheAfterBravado(next.conditions,degree,next.id)};
      if(typeof d.targetId==='string'){
        if(d.assured!==true)next={...next,conditions:consumeRecallSubjectCheck(next,d.targetId)};
@@ -171,7 +171,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
        if(!row||Array.isArray(row)||typeof row!=='object'||typeof row.observerId!=='string'||!d.observerIds.includes(row.observerId)||!['observed','hidden','undetected'].includes(String(row.next)))throw Error('Invalid observer outcome');
        conditions=setDetectionFor(conditions,row.observerId,row.next as 'observed'|'hidden'|'undetected',d.observerIds as string[]);
      }
-     return {...c,conditions:d.assured===false&&d.rows.length?consumeGuidance(conditions):conditions};
+     return {...c,conditions:d.assured===false&&d.rows.length?consumeSkillGuidance(conditions):conditions};
    }
    throw Error('Unknown movement check mutation');
  });
