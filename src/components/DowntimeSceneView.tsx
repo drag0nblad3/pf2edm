@@ -1,3 +1,4 @@
+import { ReadMore } from './ReadMore';
 import {StoryText} from './StoryText';
 import React, { useState,useRef } from 'react';
 import { ArrowRight, Check, Coffee, Feather, MessageSquare, Undo2 } from 'lucide-react';
@@ -127,17 +128,17 @@ export const DowntimeSceneView: React.FC<DowntimeSceneViewProps> = ({
     <div className="space-y-3">
       <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
         {scene.backdropUrl && (
-          <div className="h-20 sm:h-28 relative">
+          <div className="h-11 md:h-28 relative">
             <img src={scene.backdropUrl} alt={scene.title} referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-70" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/55 to-transparent" />
           </div>
         )}
-        <div className="p-3.5 sm:p-4 space-y-2">
-          <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
+        <div className="px-3 py-2 md:p-4 space-y-1 md:space-y-2">
+          <div className="text-[11px] font-semibold text-[#E5B85C] flex items-center gap-1.5">
             <Coffee className="w-3.5 h-3.5" /> Downtime · {scene.location}
           </div>
-          <h2 className="font-display text-xl font-bold text-[#F3F4F6]">{scene.title}</h2>
-          <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed whitespace-pre-line"><StoryText text={scene.narration}/></p>
+          <h2 className="max-md:hidden font-display text-xl font-bold text-[#F3F4F6]">{scene.title}</h2>
+          <ReadMore lines={4} className="text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line"><StoryText text={scene.narration}/></ReadMore>
         </div>
       </div>
 

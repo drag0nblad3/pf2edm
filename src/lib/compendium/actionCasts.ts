@@ -12,7 +12,7 @@ export function atCost(row:Program|undefined,cost:unknown):Program|undefined{
  return {sourceId,sourceFingerprint,name,publication,baseRank,cantrip,focus,traditions,...(manualFollowups?{manualFollowups}:{}),...cast};
 }
 /** The damage a program states: one shared roll, packets, or one basic packet. */
-function damageOf(steps:unknown):{f:string;t:string}[]{
+export function damageOf(steps:unknown):{f:string;t:string}[]{
  const found:{f:string;t:string}[]=[];
  const typed=(input:Record<string,unknown>)=>Array.isArray(input.types)?input.types.map(String):[String(input.type)];
  let amounts:string[]|undefined;

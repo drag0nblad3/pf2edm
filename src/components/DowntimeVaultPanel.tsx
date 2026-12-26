@@ -122,49 +122,53 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   };
 
   const milestone = usesMilestoneAdvancement(campaign);
-  const levelReadyCount = campaign.roster.filter(p=>campaignLevelReady(campaign,p)).length;
+  const levelReadyCount = activeParty.filter(p=>campaignLevelReady(campaign,p)).length;
+  const [part, setPart] = useState<'level' | 'work' | 'shop' | 'vault' | 'runes'>(() => levelReadyCount > 0 ? 'level' : activeParty.some((pc) => getDowntimeBudget(campaign, pc).remaining > 0) ? 'work' : 'shop');
+  const shown = (id: typeof part) => part === id ? '' : ' max-lg:hidden';
 
   return (
     <div className="space-y-4">
-      {/* Compact Treasury & Downtime Status Bar */}
-      <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
-        <div>
-          <div className="text-[11px] text-[#9CA3AF]">Campaign Treasury</div>
-          <div className="font-mono text-lg font-bold text-[#E5B85C]">{formatGpAmount(treasuryGp)}</div>
-        </div>
-        <div>
-          <div className="text-[11px] text-[#9CA3AF]">Level-Ups Ready</div>
-          <div className={`font-mono text-lg font-bold ${levelReadyCount > 0 ? 'text-[#62C38E]' : 'text-[#F3F4F6]'}`}>
-            {levelReadyCount}
-          </div>
-        </div>
-        <div>
-          <div className="text-[11px] text-[#9CA3AF]">Party Vault Items</div>
-          <div className="font-mono text-lg font-bold text-[#F3F4F6]">{vaultItems.length}</div>
-        </div>
-        <div>
-          <div className="text-[11px] text-[#9CA3AF]">Downtime Block</div>
-          <div className="font-mono text-sm font-semibold text-[#D1D5DB] mt-1">
-            {latestSessionNum === 0 ? 'Pre-Expedition' : `Post-Session ${latestSessionNum}`}
-          </div>
-        </div>
-      </section>
+      {/* Desktops show every service at once; phones show the one the player picked. */}
+      <nav aria-label="Downtime services" className="lg:hidden grid grid-cols-5 gap-1">
+        {([
+          ['level', 'Level up', ArrowUpCircle, levelReadyCount],
+          ['work', 'Work', Hammer, 0],
+          ['shop', 'Shop', ShoppingBag, 0],
+          ['vault', 'Vault', Briefcase, vaultItems.length],
+          ['runes', 'Runes', Sparkles, 0],
+        ] as const).map(([id, label, Icon, count]) => (
+          <button key={id} type="button" aria-pressed={part === id} onClick={() => setPart(id)}
+            className={`min-h-[48px] rounded-lg border flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
+              part === id ? 'border-[#D4A24C] bg-[#D4A24C]/15 text-[#E5B85C]' : 'border-white/10 bg-[#1A1F2B] text-[#B4BAC6]'
+            }`}>
+            <span className="inline-flex items-center gap-1">
+              <Icon className="w-4 h-4" />
+              {count > 0 && <span className={`tabular-nums ${id === 'level' ? 'text-[#62C38E]' : ''}`}>{count}</span>}
+            </span>
+            {label}
+          </button>
+        ))}
+      </nav>
+      <p className="text-xs text-[#B4BAC6] tabular-nums">
+        Treasury <strong className="text-[#E5B85C]">{formatGpAmount(treasuryGp)}</strong> ·{' '}
+        {latestSessionNum === 0 ? 'no downtime days yet' : `after session ${latestSessionNum}`}
+      </p>
 
       {/* 1. Level-Up & XP Advancement Bench */}
-      <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-3">
+      <section className={`rounded-xl bg-[#1A1F2B] border border-white/10 p-3 md:p-4 space-y-3${shown('level')}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-base font-bold text-[#F3F4F6] flex items-center gap-2">
               <ArrowUpCircle className="w-4 h-4 text-[#D4A24C]" />
-              <span>Squad Advancement &amp; Level-Up Bench</span>
+              <span>Level up</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
-              {milestone ? 'Advance at authored campaign milestones, regardless of earned XP.' : 'PF2e Remastered progression: 1,000 XP per level.'} Apply level upgrades here or re-import an updated Pathbuilder 2e JSON in Roster.
+              {milestone ? `Heroes level up at story milestones; the party's is level ${milestoneLevel(campaign)}.` : 'Heroes level up every 1,000 XP.'} You can also re-import an updated Pathbuilder sheet in the Roster.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className={`grid ${levelReadyCount > 0 ? 'grid-cols-1' : 'grid-cols-2'} sm:grid-cols-2 lg:grid-cols-4 gap-2`}>
           {activeParty.map((pc) => {
             const ready = campaignLevelReady(campaign,pc);
             const pct = milestone ? 0 : Math.min(100, Math.round((pc.xp / 1000) * 100));
@@ -208,7 +212,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                     </div>
                   </div>
 
-                  <div className="space-y-1">
+                  {(ready || !milestone) && <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] tabular-nums">
                       <span className="text-[#9CA3AF]">{milestone ? 'Milestone' : 'XP Progress'}</span>
                       <span className={ready ? 'text-[#62C38E] font-semibold' : 'text-[#D1D5DB]'}>
@@ -221,7 +225,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                         style={{ width: `${ready ? 100 : pct}%` }}
                       />
                     </div>
-                  </div>
+                  </div>}
 
                   {ready&&needsBoosts&&<fieldset className="space-y-1 text-xs text-[#D1D5DB]">
                     <legend>Optional: choose 4 attribute boosts ({boosts.length}/4), or leave all unselected for defaults</legend>
@@ -267,7 +271,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                   </>
                 ) : (
                   <div className="text-[11px] text-[#9CA3AF] tabular-nums">
-                    {milestone ? 'Complete further chapters to unlock advancement.' : `${1000-pc.xp} XP needed for Level ${pc.level+1}`}
+                    {milestone ? 'Up to date' : `${1000-pc.xp} XP needed for Level ${pc.level+1}`}
                   </div>
                 )}
               </div>
@@ -277,12 +281,12 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
       </section>
 
       {/* 2. PF2e Remastered Between-Session Downtime (Earn Income) */}
-      <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-3">
+      <section className={`rounded-xl bg-[#1A1F2B] border border-white/10 p-3 md:p-4 space-y-3${shown('work')}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-base font-bold text-[#F3F4F6] flex items-center gap-2">
               <Hammer className="w-4 h-4 text-[#D4A24C]" />
-              <span>Grand Lodge Downtime · Earn Income</span>
+              <span>Earn income</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
               Each agent has {downtimeDays} days in this window. {selectedDtPc?.name ?? 'Selected agent'} has {remainingDays} days remaining.
@@ -290,8 +294,8 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end text-xs">
-          <label className="space-y-1">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 items-end text-xs">
+          <label className="space-y-1 min-w-0">
             <span className="text-[#9CA3AF] block">Agent</span>
             <select
               value={selectedDtPc?.id ?? ''}
@@ -312,8 +316,8 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             </select>
           </label>
 
-          <label className="space-y-1">
-            <span className="text-[#9CA3AF] block">Crafting, Performance or Lore</span>
+          <label className="space-y-1 min-w-0">
+            <span className="text-[#9CA3AF] block truncate">Craft, perform or Lore</span>
             <select
               value={activeSkillKey ?? ''}
               onChange={(e) => setDtSkill(e.target.value as IncomeSkill)}
@@ -327,7 +331,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             </select>
           </label>
 
-          <label className="space-y-1">
+          <label className="space-y-1 min-w-0">
             <span className="text-[#9CA3AF] block tabular-nums">Task Level (DC {previewDc})</span>
             <select
               value={taskLevel}
@@ -342,7 +346,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             </select>
           </label>
 
-          <label className="space-y-1">
+          <label className="space-y-1 min-w-0">
             <span className="text-[#9CA3AF] block">Downtime Days</span>
             <select
               value={Math.min(dtDays, remainingDays)}
@@ -361,7 +365,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             type="button"
             disabled={incomeBlocked}
             onClick={()=>handleRunEarnIncome()}
-            className="w-full px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer tabular-nums"
+            className="max-lg:col-span-2 w-full px-3.5 py-2 min-h-[42px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer tabular-nums"
           >
             {alreadyDidDowntime
               ? 'Downtime Completed'
@@ -410,9 +414,9 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
       </section>
 
       {/* 3. Lodge Quartermaster & Shared Party Vault */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className={`grid grid-cols-1 lg:grid-cols-12 gap-4${part === 'shop' || part === 'vault' ? '' : ' max-lg:hidden'}`}>
         {/* Left 7 Cols: Persistent Lodge Quartermaster */}
-        <section className="lg:col-span-7 rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-3">
+        <section className={`lg:col-span-7 rounded-xl bg-[#1A1F2B] border border-white/10 p-3 md:p-4 space-y-3${shown('shop')}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-base font-bold text-[#F3F4F6] flex items-center gap-2">
@@ -448,7 +452,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
         </section>
 
         {/* Right 5 Cols: Shared Party Expedition Vault */}
-        <section className="lg:col-span-5 rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-3">
+        <section className={`lg:col-span-5 rounded-xl bg-[#1A1F2B] border border-white/10 p-3 md:p-4 space-y-3${shown('vault')}`}>
           <div>
             <h3 className="font-display text-base font-bold text-[#F3F4F6] flex items-center gap-2">
               <Briefcase className="w-4 h-4 text-[#D4A24C]" />
@@ -464,7 +468,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               Recovered loot from completed sessions will be stored here so you can assign, pack, or liquidate treasure between expeditions.
             </div>
           ) : (
-            <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+            <div className="space-y-2 lg:max-h-[380px] lg:overflow-y-auto lg:pr-1">
               {vaultItems.map((item: CampaignVaultItem) => {
                 const sellValue = vaultResaleGp(item);
                 return (
@@ -544,7 +548,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
         </section>
       </div>
 
-      <RuneForgePanel forge={forge} activeParty={activeParty} treasuryGp={treasuryGp}/>
+      {/* Opened from a vault item the forge is a sheet, so it must stay mounted and visible then. */}
+      <div className={forge.forgeOpen ? '' : shown('runes').trim()}>
+        <RuneForgePanel forge={forge} activeParty={activeParty} treasuryGp={treasuryGp}/>
+      </div>
     </div>
   );
 };

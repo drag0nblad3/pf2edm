@@ -29,6 +29,7 @@ import { activeInvestmentCount } from './rules/imports/wornItemModifiers';
 import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond';
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
+import { MAKESHIFT_STAFF } from './rules/spellcasting/dailySlotUses';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
 import { advancedAlchemyPicks, defaultAdvancedAlchemy, hasAlchemicalSciences, hasArchetypeAdvancedAlchemy } from './alchemistClass';
 
@@ -162,10 +163,16 @@ export function ownedStaves(pc: Pick<CharacterSheet, 'equipment'>): CompendiumSt
   return out;
 }
 
-export function prepareStaff(pc: Pick<CharacterSheet, 'spellcasters'>, staffName: string | null): DailyResources['staff'] {
+/** Staff Nexus: a makeshift staff holds only the charges its wizard puts in;
+ * any other staff also has charges equal to the preparer's highest slot rank. */
+const staffMaxCharges = (pc: Pick<CharacterSheet, 'spellcasters'>, staff: Pick<StaffState, 'name' | 'expendedRanks'>) =>
+  (staff.name === MAKESHIFT_STAFF ? 0 : staffChargesFor(pc)) + (staff.expendedRanks ?? []).reduce((n, r) => n + r, 0);
+type StaffState = NonNullable<DailyResources['staff']>;
+export function prepareStaff(pc: Pick<CharacterSheet, 'spellcasters'>, staffName: string | null, kept: Pick<StaffState, 'expendedRanks' | 'makeshift'> = {}): DailyResources['staff'] {
   if (!staffName) return undefined;
-  const max = staffChargesFor(pc);
-  return { name: staffName, charges: max, maxCharges: max };
+  const staff = { name: staffName, ...(kept.expendedRanks?.length ? { expendedRanks: kept.expendedRanks } : {}), ...(kept.makeshift && staffName !== MAKESHIFT_STAFF ? { makeshift: true as const } : {}) };
+  const max = staffMaxCharges(pc, staff);
+  return { ...staff, charges: max, maxCharges: max };
 }
 
 // ---------------------------------------------------------------------------
@@ -315,7 +322,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
     }
   }
   if (d.staff) {
-    const max = staffChargesFor(pc);
+    const max = staffMaxCharges(pc, d.staff);
     if (d.staff.maxCharges !== max) d.staff = { ...d.staff, maxCharges: max, charges: Math.min(d.staff.charges, max) };
   }
   const items = syncArchetypeItems(pc, d, false);
@@ -343,7 +350,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.rootMagicWards;
   delete d.rivethunSpiritBond;
   delete d.improviseAdmixtureUsed;
-  if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
+  if (d.staff) d.staff = prepareStaff(pc, d.staff.name, d.staff);
   d.innateUsed={};
   delete d.medicOverrideUsed;
   delete d.medicOverrideReadyAtSeconds;

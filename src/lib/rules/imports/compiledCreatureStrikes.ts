@@ -1,4 +1,6 @@
 import {templateDamagePackets,type CreatureTemplate} from '../core/creatureTemplate';
+import type {SaveKey,SpellSaveOutcomes} from '../../../types/pf2e';
+import type {SpellArea} from './compiledSpellAreas';
 import {embeddedEntries} from './compiledEntries';
 
 /** Several of a creature's own Strikes in one two-action activity, named as in
@@ -28,6 +30,13 @@ export interface StrideStrike {
  /** One action, once per turn; otherwise two actions. */
  cost?:1;oncePerTurn?:true;
 }
+/** A melee Strike, its strongest, where it lands: by its own Translocate, or by
+ * burrowing and a leap out of the ground of so many feet. */
+export interface Landing {sourceId:string;name:string;weapon:string;any:true;mode:'teleport'|'leap';leapFt?:number;/** What a critical hit adds. */critical?:'Prone';cost?:3;traits?:readonly string[]}
+/** A weapon that hits it sticks to it until an Athletics check pulls it free. */
+export interface Adhesive {sourceId:string;name:string;dc:number}
+/** For one action it becomes a cloud that flies and cannot Strike, and for another itself again. */
+export interface DustForm {sourceId:string;name:string;flyFt:number;traits:readonly string[]}
 /** Extra damage on a Strike made right after casting a spell, once per turn. */
 export interface AfterCast {sourceId:string;name:string;formula:string;type:string}
 /** Every limb at one target: one attack roll, more damage on a hit, and one
@@ -72,6 +81,15 @@ export interface SpellSlots {entryId:string;rank:number;count:number;dc:number;a
 export interface AttachedYoung {sourceId:string;name:string;weapon:{id:string;name:string;attackBonus:number;rangeIncrementFt:number};bleed:string;drained:number;escapeDC:number}
 /** What a Stride leaves in every square the creature exits, for so many rounds. */
 export interface Trail {sourceId:string;name:string;formula:string;damageType:string;rounds:number;traits:readonly string[]}
+/** Up to double its Speed in a straight line without reactions, and what the save
+ * does to every creature beside the way. `recharge`: the die that says for how many rounds it is gone. */
+export interface Rush {sourceId:string;name:string;save:SaveKey;dc:number;outcomes:SpellSaveOutcomes;recharge:number;traits:readonly string[]}
+/** An area it leaves beside itself, met like the area of a spell. */
+export type Cloud=SpellArea&{readonly sourceId:string;readonly name:string;readonly dc:number;readonly cooldownRounds:number;readonly traits:readonly string[]};
+/** What it gains or does as a spell of each tradition is cast at it, for a reaction. */
+export interface SpellAnswer {sourceId:string;name:string;rounds:number;arcane:{formula:string;type:string;save:SaveKey;dc:number};/** Status bonus to skill checks. */divine:number;/** What it becomes. */occult:'Invisible';/** Temporary Hit Points. */primal:number}
+/** Damage it takes on top whenever a water effect damages it. */
+export interface WaterAversion {sourceId:string;name:string;formula:string;type:string}
 /** What it deals from a weak, an ordinary or an elite creature. */
 export const trailFormulas=(t:Pick<Trail,'formula'>):Record<CreatureTemplate,string>=>{
  const as=(template:CreatureTemplate)=>templateDamagePackets(template,[{formula:t.formula}],false,true)[0].formula;
@@ -101,6 +119,14 @@ export const compiledAttachedYoung=read<AttachedYoung>('strike.attached-young');
 export const compiledCriticalWards=read<CriticalWard>('strike.critical-ward');
 export const compiledEngulfs=read<Engulf>('creature.engulf');
 export const compiledExtraReactions=read<ExtraReactions>('creature.extra-reactions');
+export const compiledRushes=read<Rush>('creature.rush');
+export const compiledClouds=read<Cloud>('creature.cloud');
+export const compiledSmokeVision=read<{sourceId:string;name:string}>('creature.smoke-vision');
+export const compiledWaterAversions=read<WaterAversion>('creature.water-aversion');
+export const compiledSpellAnswers=read<SpellAnswer>('creature.spell-answer');
+export const compiledLandings=read<Landing>('strike.landing');
+export const compiledAdhesives=read<Adhesive>('creature.adhesive');
+export const compiledDustForms=read<DustForm>('creature.dust-form');
 export const compiledTrails=read<Trail>('creature.trail');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');

@@ -240,6 +240,7 @@ export class PrimitiveNativeRegistry<S,A>{
    const tests=effectOutcomeTests(m.when);
    // The producers a tested effect is itself gated on (e.g. a recipient
    // predicate enclosing the save) are upstream of the marker, not rivals.
+   // What a second save brings answers to the first one's degree as well.
    const upstream=new Set<string>(),visit=(id:string)=>{
     const when=effects.find(e=>e.id===id)?.when;
     if(when)for(const t of effectOutcomeTests(when))if(!upstream.has(t.effectId)){upstream.add(t.effectId);visit(t.effectId);}
@@ -252,7 +253,7 @@ export class PrimitiveNativeRegistry<S,A>{
    const otherGroup=(e:{recipientGroup?:string})=>markerGroup!==undefined&&e.recipientGroup!==undefined&&e.recipientGroup!==markerGroup&&review.action.target.groupOverlap==='disjoint';
    if(!tests.every(t=>domains.get(t.effectId)&&t.outcomes.every(v=>domains.get(t.effectId)!.includes(v)))||
     effects.some(e=>!tests.some(t=>t.effectId===e.id)&&!otherGroup(e)&&!(m.outcome==='explicit-empty'&&independentOfEmptyOutcome.has(e.id))&&!upstream.has(e.id)&&e.scope==='target'&&
-      (!e.when||!effectOutcomeTests(e.when).some(t=>tests.some(m=>m.effectId===t.effectId&&!m.outcomes.some(v=>t.outcomes.includes(v)))))))
+      (!e.when||!enclosing(e.when).some(t=>tests.some(m=>m.effectId===t.effectId&&!m.outcomes.some(v=>t.outcomes.includes(v)))))))
     fail(m.id,'conflicting-outcome-marker','No-effect marker conflicts with another recipient effect or lacks a producer');
   }
   if(issues.length)return {ok:false,issues};

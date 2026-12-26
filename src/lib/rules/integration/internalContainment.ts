@@ -1,6 +1,6 @@
 import type {Combatant,ConditionInstance,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
 import {containedById,containmentGrant,interiorLine,type InternalContainment} from '../effects/internalContainment';
-import {creatureSizeRank,normalizeCreatureSize,nearestLegalAnchor,getTileElevationFt,withinCreatureReach} from '../combat/gridGeometry';
+import {footprintWidth,creatureSizeRank,normalizeCreatureSize,nearestLegalAnchor,getTileElevationFt,withinCreatureReach} from '../combat/gridGeometry';
 import {reconcileConditionDependencies} from './conditionDependencies';
 import type {DamageTransition} from './combatDamage';
 import type {DieRoller} from '../resolution/checks';
@@ -8,15 +8,22 @@ import {reconcileAquaticBreath} from './aquaticBreath';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {checkedDie} from '../resolution/checks';
 
-export type ContainmentPolicy={source:string;maxSize:string;rupture:number;/** Printed DC to Escape; otherwise the holder's own. */escape?:number;damage:InternalContainment['damage']};
+export type ContainmentPolicy={source:string;maxSize:string;rupture:number;/** Printed DC to Escape; otherwise the holder's own. */escape?:number;damage:InternalContainment['damage'];/** As many as fit in its space, and not only one. */fills?:true};
 export type ContainmentGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
 
-/** One occupant is the deterministic basic cohort. The source does not give
- * a numerical capacity for smaller creatures, so never fabricate one. */
+/** Its size in squares; one that is inside occupies none of the map. */
+export const spaceSquares=(c:Combatant)=>footprintWidth(c)**2;
+/** An engulfer holds "as many creatures as can fit in its space", counted in
+ * squares of the map. For Swallow Whole the source gives no number for smaller
+ * creatures, so one occupant is the rule and none is made up. */
+const hasRoom=(state:readonly Combatant[],holder:Combatant,victim:Combatant,fills:boolean|undefined)=>{
+ const inside=state.filter(c=>containedById(c)===holder.id);
+ return fills?inside.reduce((n,c)=>n+spaceSquares(c),spaceSquares(victim))<=spaceSquares(holder):!inside.length;
+};
 export function canContain(state:readonly Combatant[],holder:Combatant,victim:Combatant,hold:ConditionInstance,policy:ContainmentPolicy):boolean{
  return state.some(c=>c.id===holder.id)&&state.some(c=>c.id===victim.id)&&holder.id!==victim.id&&!holder.defeated&&holder.currentHp>0&&!victim.defeated&&victim.currentHp>0&&
   !holder.mountedOnId&&!holder.mountedRiderId&&!victim.mountedOnId&&!victim.mountedRiderId&&!victim.mergedFamiliar&&!victim.companionKind&&!victim.masterCombatantId&&
-  !containedById(holder)&&!containedById(victim)&&!state.some(c=>containedById(c)===holder.id)&&!state.some(c=>containedById(c)===victim.id)&&
+  !containedById(holder)&&!containedById(victim)&&hasRoom(state,holder,victim,policy.fills)&&!state.some(c=>containedById(c)===victim.id)&&
   !!normalizeCreatureSize(victim.size)&&creatureSizeRank(victim.size)<=creatureSizeRank(policy.maxSize)&&
   (hold.name==='Grabbed'||hold.name==='Restrained')&&hold.sourceId===holder.id&&victim.conditions.includes(hold)&&
   victim.conditions.filter(c=>c.name==='Grabbed'||c.name==='Restrained').length===1;

@@ -1,3 +1,5 @@
+import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
+import {vanishedAtSpell} from './spellAnswer';
 import {SEND_ITEM_LEAF} from './thoughtfulGift';
 import {tetheredCreature} from './astralTether';
 import {warpedCaster,warpedState,type WarpPoint} from './warpSpace';
@@ -111,7 +113,7 @@ function ownedSpellStatistic(actor:Combatant,plan:Debit):{attackBonus:number;abi
   return sc?.castingType==='innate'&&(plan.castKind==='innate'||plan.castKind==='cantrip')?sc:undefined;
  }
  const devotion=championDevotionStatistic(actor.className,plan.spell.name,plan.spell.isFocus===true,actor.level,actor.playerAttributes?.cha);
- return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?actor.spellcasters.findIndex(c=>!c.activates):-1];
+ return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||(plan.castKind==='cantrip'||plan.castKind==='repeat')&&plan.spell.isFocus?actor.spellcasters.findIndex(c=>!c.activates):-1];
 }
 /** A counteract modifier is the spell attack modifier. An item that states only a spell DC gives it as that DC minus 10. */
 function counteractModifier(origin:Combatant,plan:Debit):number|undefined{
@@ -143,7 +145,7 @@ export function supportsNativeSpellAttackWard(profile:BoundPlan,deliveryId?:stri
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
  // Single-recipient spell attacks use the same ward save owner as Strikes.
  // Other attack programs still fail closed rather than ignoring the ward.
- if(caster.side!==target.side&&caster.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return 'Charmed: hostile action against the source forbidden';
+ if(caster.side!==target.side&&charmedBy(caster,target.id))return CHARMED_ISSUE;
  if(profile.row.traits.includes('attack')){const ward=attackWardIssue(state,caster.id,target.id,attackWardTurnId(g.round,g.turnOwnerId),supportsNativeSpellAttackWard(profile,deliveryId));if(ward)return ward;}
  if(profile.row.areaBreathingOnly===true&&recipientBreathing(target)===undefined)return 'Unknown recipient respiration';
  if(('conditionalDice' in profile.row||profile.row.areaTraitPersistent===true||!!profile.row.areaWorseSaveTraits)&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return 'Unknown recipient traits';
@@ -193,7 +195,8 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
   if(!sc||!Number.isSafeInteger(sc.attackBonus)||sanctifiedVsHoly(profile.row.traits,caster,target))return 'Attack statistic or sanctification not migrated';
   // Failed targeting must still count as an attack. Retain the existing route
   // until the native gate has that shared attack-attempt transition.
-  if(getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).flatCheckDC)return 'Attack targeting flat check not migrated';
+  // A target that this very cast turned invisible has had its flat check already.
+  if(!vanishedAtSpell(target)&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).flatCheckDC)return 'Attack targeting flat check not migrated';
  }
  const saveType=profile.vitality?(damaging?'fortitude':undefined):spell.saveType;
  // Save responses open the ordinary save windows when the board offers them.
@@ -265,7 +268,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const stabilize=nativePrimitiveStabilize(lookup,eligible);
  const illumination=nativePrimitiveIllumination(lookup,eligible);
  const armedBonus=nativePrimitiveArmedCheckBonus(lookup,eligible);
- const linked=nativePrimitiveLinkedCondition(lookup,eligible,g.turnOwnerId,profile.chosenFoeId);
+ const linked=nativePrimitiveLinkedCondition(lookup,eligible,g.turnOwnerId,profile.chosenFoeId,castDC);
  const splash=nativePrimitiveSplash(lookup,g);
  const ward=nativePrimitiveAttackWard(lookup,eligible,()=>castDC);
  const weaponDamage=nativePrimitiveWeaponStrikeDamage(lookup,eligible,g,caster=>ownedSpellStatistic(caster,plan)?.ability);
@@ -399,13 +402,13 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    return {status:'continue',changes:shield.changes,events:shield.events,trace:[]};
   }
  });
- // A spell whose Sustain repeats the attack stays with its caster, hit or miss.
- const repeatTail:EffectDefinition|undefined='sustainRepeat' in row&&(attackProducers.length===1||'skillDiversion' in row)?
+ // A spell whose Sustain repeats the attack, or moves an ally again, stays with its caster, hit or miss.
+ const repeatTail:EffectDefinition|undefined='sustainRepeat' in row&&(attackProducers.length===1||'skillDiversion' in row||row.target==='ally'&&'directionChoice' in row)?
   {id:'sustained-repeat',type:SUSTAINED_REPEAT_CHANGE,scope:'target',data:{},...(attackProducers.length?{when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:{})}:undefined;
  if(repeatTail)native.effects.register({type:repeatTail.type,targetScoped:true,
   validate(_state,v){return v.effect.id===repeatTail.id?[]:[{code:'sustained-repeat-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
   begin(state,v){
-   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&!caster.conditions.some(c=>c.carriesFromId===v.targetId&&c.applicationId?.includes(v.action.context.instance!.rootId))&&sustainedRepeatChange(caster,v.targetId,row,spell,spell.rank,plan.casterIndex,profile.programChoice,v.occurrenceId,v.action.definition.source);
+   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&!caster.conditions.some(c=>c.carriesFromId===v.targetId&&c.applicationId?.includes(v.action.context.instance!.rootId))&&sustainedRepeatChange(caster,v.targetId,row,spell,spell.rank,plan.casterIndex,row.castChoice?profile.programChoice:undefined,v.occurrenceId,v.action.definition.source);
    return {status:'continue',changes:change?[change]:[],events:[],trace:[]};
   }
  });

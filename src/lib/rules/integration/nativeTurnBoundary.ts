@@ -6,7 +6,7 @@ import {expireSnares,snareEvents,snaresAtTurnEnd,springSnare} from './snares';
 import {END_TURN} from '../effects/durations';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {traitDamageSource} from '../imports/monsterDamageDefenses';
-import {recoverControlSaveRetries} from './reviewedSaveRetry';
+import {recoverControlSaveRetries,repeatTurnEndSaves} from './reviewedSaveRetry';
 import {activeApproachSource,compelledApproachAction,recoverApproachGrants} from './approachCompulsionLifecycle';
 import {heldItemVulnerability} from './heldItemVulnerability';
 import {containmentDamage} from './internalContainment';
@@ -105,7 +105,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   if(magical&&unresolvedDamageReaction(working,targetId,true,true))throw Error('Unresolved terrain damage response');
   const packets=input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}];
   const castable=mayCastReactionSpell(working);
-  const protection=windows.protect(working,targetId,magical,packets,label,roll,castable||magical||target.lifelink||mayChooseSurvival(target)||mayRedirectDamage(working,targetId)?resolveCombatDamageMitigation(working,target,input).total:undefined,{critical:input.isCrit===true,nonlethal:input.extra?.nonlethal===true},castable?{persistent:!!input.extra?.persistentRecovery?.length,ground:{tileMap:g.sizeGeometry?.tileMap,turnOwnerId,nowSeconds},left:(now,given)=>resolveCombatDamageMitigation(now,now.find(c=>c.id===targetId)!,{...input,extra:{...input.extra,reactionResistances:given}})}:undefined);
+  const protection=windows.protect(working,targetId,magical,packets,label,roll,castable||magical||target.lifelink||mayChooseSurvival(target)||mayRedirectDamage(working,targetId)?resolveCombatDamageMitigation(working,target,input).total:undefined,{critical:input.isCrit===true,nonlethal:input.extra?.nonlethal===true},castable?{persistent:!!input.extra?.persistentRecovery?.length,ground:{tileMap:g.sizeGeometry?.tileMap,grid:g.sizeGeometry?.encounter,turnOwnerId,nowSeconds},left:(now,given)=>resolveCombatDamageMitigation(now,now.find(c=>c.id===targetId)!,{...input,extra:{...input.extra,reactionResistances:given}})}:undefined);
   working=protection.state;
   const boneArmor=planDamageTriggeredRetaliation(working,targetId,input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}],g.sizeGeometry?.tileMap);
   const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,...(protection.reactionResistances?{reactionResistances:protection.reactionResistances}:{}),phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{}),...('orcFerocity' in protection?{orcFerocity:protection.orcFerocity}:{}),...('sacrifice' in protection?{sacrifice:protection.sacrifice}:{})}},turnOwnerId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
@@ -210,6 +210,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  if(owner.oldNemesis?.awayRounds)working=working.map(c=>c.id===owner.id?{...c,oldNemesis:nemesisRoundPasses(c.oldNemesis!)}:c);
  working=expireSnares(working,encounterRoundSeconds(g.encounterStartSeconds,g.round));
  event('turn.end',r.actorId,{round:g.round});
+ for(const unit of units)working=repeatTurnEndSaves(working,unit.id,roll,(name,save,natural,total,dc,degree)=>event('check.degree',unit.id,{label:name+' save',natural,total,dc,degree,saveType:save}),encounterRoundSeconds(g.encounterStartSeconds,g.round));
  const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,(actors,nextId,skipped,now)=>{
   // After the turn's own end ticks, so that what an aura leaves lasts into the next turn.
   working=actors;

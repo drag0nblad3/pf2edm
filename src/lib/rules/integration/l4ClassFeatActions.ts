@@ -1,7 +1,8 @@
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
-import { CREATURE_COMFORTS, answerConditionResponse } from './conditionResponses';
+import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
+import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
 import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
 import { consumeTurnStartTrigger, turnStartTriggerOpen } from './turnStartTriggers';
@@ -22,6 +23,7 @@ import {
   getEffectiveSave,
   getEffectiveSkill,
   resolveCombatPerceptionCheck,
+  resolveCombatSkillCheck,
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
@@ -34,6 +36,8 @@ import { updateCombatantsWithEnemyIntel } from '../combat/enemyDeduction';
 import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import type { EffectDuration } from '../effects/durations';
 import { enterStance } from '../effects/stances';
+import { BOUNCE_BOOST, bounceBoost } from '../combat/jumping';
+import { combatReactionEligible, spendCombatReaction } from './combatReactionDebit';
 import { acquiredClassFeat } from '../../playerClassFeatOwnership';
 import { panacheAfterBravado } from '../../playerRules';
 import { curseboundProblem, raiseCursebound } from '../../oracleClass';
@@ -54,6 +58,7 @@ import { ACT_TOGETHER, DEFEND_SUMMONER, MANIFEST_EIDOLON, SHRINK_DISMISS, SHRINK
 import { GUARDIAN_FEAT_IDS, chooseCoveringStanceAlly, resolveArmoredCourage, resolveShieldingTaunt } from './guardianFollowups';
 import { MAGUS_FEAT_IDS, resolveSpellParry } from './magusFollowups';
 import { THAUMATURGE_FEAT_IDS, isDevotedToDeity } from './thaumaturgeFollowups';
+import { callWizardlyTools } from './callWizardlyTools';
 import { CORE_FINISH_FEAT_SPECS, ownsCoreFinishFeat } from './classFeatsL4CoreFinish';
 import { CORE_REST_FEAT_SPECS, ownsCoreRestFeat } from './classFeatsL4CoreRest';
 import {
@@ -229,6 +234,29 @@ function rollSkill(r: Run, target: Combatant, skill: SkillKey, dc: number, kind:
 const succeeded = (d: DegreeOfSuccess) => d === 'success' || d === 'criticalSuccess';
 const skillModes = (skills: readonly SkillKey[]) => (r: { actor: Combatant }) =>
   skills.map((s) => ({ key: s, label: `${s[0].toUpperCase()}${s.slice(1)} (${getEffectiveSkill(r.actor, s) >= 0 ? '+' : ''}${getEffectiveSkill(r.actor, s)})` }));
+/** The owner's answer to something that just happened: paid for unless declined. */
+function respond(r: Run, trigger: string) {
+  const taken = takeConditionResponse(r.actor, r.spec.id, r.mode !== 'skip', { encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds !== undefined ? { nowSeconds: r.g.nowSeconds } : {}) });
+  need(taken, trigger);
+  return taken!;
+}
+const useOrSkip = (use: string) => () => [{ key: 'use', label: use }, { key: 'skip', label: 'Do not use it' }];
+/** Temporary Hit Points from the caster's own magic, until the end of their next turn. */
+const castMending: Behaviour = {
+  modes: useOrSkip('Use the reaction'),
+  run(r) {
+    const { actor } = respond(r, `${r.spec.name} answers your own spell`);
+    if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+    r.note({ detail: `${castHp(actor)} temporary Hit Points until the end of your next turn` });
+    return patch(r.state, actor.id, () => grantCombatTemporaryHp(actor, castHp(actor), l4ActionFeatId(r.spec), undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'end', remaining: r.g.turnOwnerId === actor.id ? 2 : 1 }));
+  },
+};
+// Read when called: jumping.ts may still be loading when this module runs.
+const bounceAction = () => ({ id: BOUNCE_BOOST, traits: ['tripkee'], reaction: true as const });
+/** Whether `ally` could answer the jump `jumper` is about to make. */
+export const canBounceBoost = (ally: Combatant, jumper: Combatant) =>
+  ally.id !== jumper.id && ally.side === jumper.side && !ally.defeated && ally.currentHp > 0 && creatureDistanceFt(ally, jumper) <= 5 && !bounceBoost(jumper) &&
+  ownsPublishedFeat(ally, BOUNCE_BOOST, ['Ancestry']) && combatReactionEligible(ally, bounceAction());
 /** Stance entry through the shared stance slot, so only one stance is ever active. */
 function enterFeatStance(r: Run, again = false): Combatant[] {
   const id = l4ActionFeatId(r.spec);
@@ -383,6 +411,15 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const hands = equipImplement(r.actor, true);
       need(hands, 'You need a free hand and an implement');
       return patch(r.state, r.actor.id, (c) => ({ ...c, ...hands! }));
+    },
+  },
+  [CORE_FINISH_FEAT_SPECS.callWizardlyTools.id]: {
+    run(r) {
+      const called = callWizardlyTools(r.actor);
+      need('hands' in called, 'issue' in called ? called.issue : '');
+      const { hands, name } = called as Extract<typeof called, { hands: unknown }>;
+      r.note({ detail: `${name} appears in their hand` });
+      return patch(r.state, r.actor.id, (c) => ({ ...c, ...hands }));
     },
   },
   [ARRAY]: {
@@ -636,6 +673,100 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(calmer, 'Creature Comforts answers becoming frightened while under a morph or polymorph effect');
       r.note({ detail: r.mode === 'skip' ? 'Reaction kept' : getConditionValue(calmer!, 'Frightened') ? `Frightened is now ${getConditionValue(calmer!, 'Frightened')}` : 'No longer frightened' });
       return patch(r.state, r.actor.id, () => calmer!);
+    },
+  },
+  [SAVOR_THE_HUNT]: {
+    modes: () => [{ key: 'use', label: 'Use the reaction' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor } = respond(r, 'Savor the Hunt answers frightening a creature you can see');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      r.note({ detail: `${savoredHp(actor)} temporary Hit Points until your next turn` });
+      return patch(r.state, actor.id, () => grantCombatTemporaryHp(actor, savoredHp(actor), SAVOR_THE_HUNT, undefined, undefined, actor.id));
+    },
+  },
+  [RAZZLE_DAZZLE]: {
+    modes: () => [{ key: 'use', label: 'Use it' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Razzle-Dazzle answers blinding or dazzling a creature');
+      const state = patch(r.state, actor.id, () => actor);
+      if (r.mode === 'skip') return state;
+      const longer = (c: ConditionInstance) => c.name === given.option && c.sourceId === actor.id && c.durationRounds !== undefined;
+      need(state.find((c) => c.id === given.targetId)?.conditions.some(longer), 'The condition has already ended');
+      r.note({ detail: `${given.option} lasts 1 round longer`, targetId: given.targetId });
+      return patch(state, given.targetId, (c) => ({ ...c, conditions: c.conditions.map((k) => (longer(k) ? { ...k, durationRounds: k.durationRounds! + 1 } : k)) }));
+    },
+  },
+  [POLYMORPHIC_ESCAPE]: {
+    modes: () => [{ key: 'use', label: 'Use the reaction' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor, mark: gained } = respond(r, 'Polymorphic Escape answers becoming grabbed, immobilized, prone or restrained');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      const flat = resolveFlatCheck(16, r.roll);
+      r.note({ detail: `Flat check ${flat.natural} vs DC 16: ${flat.success ? `no longer ${gained.option.toLowerCase().replace(/,/g, ' or ')}` : 'no escape'}` });
+      if (!flat.success) return patch(r.state, actor.id, () => actor);
+      const names = gained.option.split(',');
+      const state = patch(r.state, actor.id, () => settleCombatConditionList(actor, actor.conditions.filter((c) => !names.includes(c.name))));
+      const steps = hasCondition(state.find((c) => c.id === actor.id)!, 'Prone') ? [] : RAY.filter((v) => stepAlong(state, actor.id, [v], r.g));
+      if (!steps.length) return state;
+      const picked = r.ask('step', [...steps.map((v) => ({ key: COMPASS[`${v.x},${v.y}`], label: `Step ${COMPASS[`${v.x},${v.y}`]}`, value: `${v.x},${v.y}` })), { key: 'stay', label: "Don't move", value: 'stay' }]);
+      const [x, y] = picked.split(',').map(Number);
+      return picked === 'stay' ? state : stepAlong(state, actor.id, [{ x, y }], r.g) ?? state;
+    },
+  },
+  [KEEP_THE_PARTY_GOING]: {
+    modes: (r) => [...partyGoingRecipients(r.actor, r.state).map((c) => ({ key: c.id, label: c.id === r.actor.id ? 'Yourself' : c.name })), { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor } = respond(r, 'Keep the Party Going answers seeing an ally fall');
+      const state = patch(r.state, actor.id, () => actor);
+      if (r.mode === 'skip') return state;
+      const dc = levelBasedDC(actor.level), natural = r.roll(20), total = natural + resolveCombatSkillCheck(actor, 'performance', [], 'rolled-skill').total;
+      const degree = evaluateCheckDegree(natural, total, dc), amount = degree === 'criticalSuccess' ? 2 * actor.level : degree === 'success' ? actor.level : 0;
+      r.note({ detail: `Performance ${total} vs DC ${dc}${amount ? `: ${amount} temporary Hit Points for 1 minute` : ''}`, degree, targetId: r.mode });
+      return amount ? patch(state, r.mode!, (c) => grantCombatTemporaryHp(c, amount, KEEP_THE_PARTY_GOING, undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'start', remaining: 10 })) : state;
+    },
+  },
+  [AVENGE_IN_GLORY]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor } = respond(r, 'Avenge in Glory answers an ally within 30 feet who starts dying');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      r.note({ detail: `${actor.level} temporary Hit Points for 1 minute; +1 to attack and damage rolls while they last` });
+      return patch(r.state, actor.id, () => grantCombatTemporaryHp(actor, actor.level, AVENGE_IN_GLORY, undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'start', remaining: 10 }));
+    },
+  },
+  [REASSURING_PRESENCE]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Reassuring Presence answers an ally within 30 feet who becomes frightened');
+      const state = patch(r.state, actor.id, () => actor);
+      if (r.mode === 'skip') return state;
+      const ally = state.find((c) => c.id === given.targetId), clock = combatImmunityClock(r.g);
+      need(ally && hasCondition(ally, 'Frightened'), 'Your ally is no longer frightened');
+      need(!sourceImmunityBlocks(ally!, REASSURING_PRESENCE, actor.id, clock), `${ally!.name} is immune to your Reassuring Presence for 1 hour`);
+      r.note({ detail: `${ally!.name}'s frightened value is 1 lower`, targetId: ally!.id });
+      return applySourceImmunity(patch(state, ally!.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1) })),
+        sourceImmunityChange(`${actor.id}:reassured:${ally!.id}`, { id: REASSURING_PRESENCE, kind: 'feat', name: 'Reassuring Presence' }, actor.id, ally!.id, clock));
+    },
+  },
+  [LIFE_GIVING_MAGIC]: castMending,
+  [MAIDENS_MENDING]: castMending,
+  [CARETAKERS_RESTORATION]: {
+    modes: useOrSkip('Use it'),
+    run(r) {
+      const { actor } = respond(r, "Caretaker's Restoration answers your shield breaking");
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      const hp = brokenAt(actor.shield!) + 1;
+      r.note({ detail: `${actor.shield!.name} is back to ${hp} Hit Points` });
+      return patch(r.state, actor.id, () => ({ ...actor, shield: { ...actor.shield!, currentHp: hp } }));
+    },
+  },
+  [BOUNCE_BOOST]: {
+    run(r) {
+      const target = targetOf(r);
+      need(canBounceBoost(r.actor, target) && r.g.turnOwnerId === target.id, 'Bounce Boost needs an adjacent ally about to jump and your reaction');
+      const rank = r.actor.skillRanks?.athletics ?? 0, bonus = Math.max(1, rank / 2);
+      r.note({ detail: `+${bonus} to ${target.name}'s jump this turn, and 5 feet farther on a success`, targetId: target.id });
+      return patch(patch(r.state, r.actor.id, (c) => spendCombatReaction(c, bounceAction())), target.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, BOUNCE_BOOST, { targetId: r.actor.id, option: String(bonus), duration: turns(c.id, 'end', 1) }) }));
     },
   },
   [STRATEGIC_REPOSE]: {

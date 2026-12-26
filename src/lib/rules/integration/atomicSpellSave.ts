@@ -1,3 +1,4 @@
+import {SPELL_ANSWER,answerSpell,applySpellAnswer} from './spellAnswer';
 import {castsThisTurn} from './constructCompanion';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {planHostileSaveActionExpiry,applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
@@ -224,6 +225,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    ],
    mutate:(state,change)=>{
      if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
+     if(change.type===SPELL_ANSWER)return applySpellAnswer(state,change,g);
      if(shape&&change.type===SPELLSHAPE_DEBIT){
        if(change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Invalid spellshape debit');
        return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1),g);
@@ -269,7 +271,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const interruption=rollSpellDisruption(actorFor(flight?.state??state,request.actorId)!,spell,dieRollerFromRandom(random));
      const working=flight?.state??state;
      const expiry=interruption.success?planHostileSaveActionExpiry(working,request.id,request.actorId,request.targetIds,actualSource):[];
-     return {status:interruption.success?'continue':'disrupted',changes:[...(flight?.outcome.changes??[]),...expiry],events:[...(flight?.outcome.events??[]),...(interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})])],trace:flight?.outcome.trace??[]};
+     const answers=interruption.success&&plan?.ok?answerSpell(expiry.reduce((s,c)=>applyHostileConditionExpiry(s,c),[...working]),{id:request.id,casterId:request.actorId,tradition:actorFor(state,request.actorId)?.spellcasters?.[plan.casterIndex]?.tradition??spell.tradition,targetIds:request.targetIds},g,dieRollerFromRandom(random)):{changes:[],events:[]};
+     return {status:interruption.success?'continue':'disrupted',changes:[...(flight?.outcome.changes??[]),...expiry,...answers.changes],events:[...(flight?.outcome.events??[]),...(interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})]),...answers.events],trace:flight?.outcome.trace??[]};
    },
    settleLifecycle:(state,_request,output,context)=>{
      const riders=shape&&spell&&context.status==='completed'?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,actorFor(context.snapshot.state,request.actorId)?.level??1),output.events,g):[];

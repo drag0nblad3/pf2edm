@@ -3,7 +3,7 @@ import {equipmentUsable} from '../resolution/equipmentDurability';
 import {embeddedTooth,embeddedBleedLocked} from '../integration/embeddedInjury';
 import {animalShieldReach} from '../integration/animalShield';
 import {expireStumblingOpenings} from '../integration/stumblingStance';
-import {expireFloodStance} from '../../earlyClassFeatures';
+import {expireFloodStance,outlastingSpellShield,spellShieldHolds} from '../../earlyClassFeatures';
 import {reconcileTrance} from '../integration/spiritTrance';
 import {activeDeadweight} from '../integration/deadweightMutagenRules';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
@@ -186,6 +186,14 @@ export function tickConditionDurations(
         conds.push(cond);
         continue;
       }
+      // It ends with its holder's turn, unless they Cast a Spell during it.
+      if(cond.castWound&&phase==='end'&&owners.has(c.id)){
+        changed=true;
+        if(!cond.castWound.cast){expired.push({combatantId:c.id,name:cond.name});continue;}
+        const {cast:_cast,paidAt:_paidAt,...castWound}=cond.castWound;
+        cond={...cond,castWound};
+      }
+      if(cond.spellShield&&!spellShieldHolds(c,cond.spellShield)){changed=true;expired.push({combatantId:c.id,name:cond.name});continue;}
       if (typeof cond.durationRounds !== 'number') {
         conds.push(cond);
         continue;
@@ -199,7 +207,9 @@ export function tickConditionDurations(
       changed = true;
       const remaining = advanceDuration({ kind: 'turns', actorId: clockId, boundary: at, remaining: cond.durationRounds },
         { kind: 'turn', actorId: clockId, boundary: phase });
-      if (!remaining) { expired.push({ combatantId: c.id, name: cond.name }); conds.push(...cond.suppressed ?? []); }
+      const outlasts=remaining?undefined:outlastingSpellShield(c,cond);
+      if(outlasts)conds.push(outlasts);
+      else if (!remaining) { expired.push({ combatantId: c.id, name: cond.name }); conds.push(...cond.suppressed ?? []); }
       else if (remaining.kind === 'turns') conds.push({ ...cond, durationRounds: remaining.remaining });
       else throw Error('Unexpected turn duration');
     }
