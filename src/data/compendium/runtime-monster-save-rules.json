@@ -29,6 +29,28 @@
   ],
   "records": [
     {
+      "id": "pathfinder-bestiary:S35DifoycBwkxaGq/item:YttgSizfr7L607th",
+      "parentId": "pathfinder-bestiary:S35DifoycBwkxaGq",
+      "name": "+1 Status to All Saves vs. Vitality",
+      "file": "pathfinder-bestiary/demilich.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": ""
+      },
+      "level": 15,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "vitality"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
       "id": "pathfinder-monster-core-2:RGxxXsAMHngLOsCk/item:wIaFyHxV6GMXoqFb",
       "parentId": "pathfinder-monster-core-2:RGxxXsAMHngLOsCk",
       "name": "+1 Status to All Saves vs. Mental",
@@ -1871,6 +1893,72 @@
         "selector": "saving-throw",
         "type": "status",
         "value": 1
+      }
+    },
+    {
+      "id": "strength-of-thousands-bestiary:WMeRC4WHogtHXnGG/item:6hO73Xb33QLNU8dH",
+      "parentId": "strength-of-thousands-bestiary:WMeRC4WHogtHXnGG",
+      "name": "+4 Status to Will vs. Mental",
+      "file": "strength-of-thousands-bestiary/book-2-spoken-on-the-song-wind/serpentfolk-venom-caller.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": ""
+      },
+      "level": 7,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "mental"
+        ],
+        "selector": "will",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "strength-of-thousands-bestiary:j1UkNX6saQfgGZpf/item:T0RVux5RKNUhxIBQ",
+      "parentId": "strength-of-thousands-bestiary:j1UkNX6saQfgGZpf",
+      "name": "+4 Status to Will vs. Mental",
+      "file": "strength-of-thousands-bestiary/book-2-spoken-on-the-song-wind/salathiss.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": ""
+      },
+      "level": 9,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "mental"
+        ],
+        "selector": "will",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "strength-of-thousands-bestiary:vVjsaFfYREz7bflO/item:vNQa58Uzygv5MDmI",
+      "parentId": "strength-of-thousands-bestiary:vVjsaFfYREz7bflO",
+      "name": "+2 Status to Will vs. Mental",
+      "file": "strength-of-thousands-bestiary/book-2-spoken-on-the-song-wind/serpentfolk-granitescale.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": ""
+      },
+      "level": 6,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "mental"
+        ],
+        "selector": "will",
+        "type": "status",
+        "value": 2
       }
     }
   ]

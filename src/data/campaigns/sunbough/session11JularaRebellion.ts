@@ -763,7 +763,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
         'Disarming the **Stinger Ward** on the cellar trapdoor, you descend wet sandstone steps into the echoing **Smuggler Caves (E1–E8)**! Far deeper inside the red-rock passages, a bone-deep bronze bell tolls once—marking the live **12-Hour Sacrifice Clock**! Every twelve hours wasted costs another Kituva captive’s life and empowers **Ajban Kimora** and **Keshra the Veiled** (+1/+2 saves, AC, and attacks/DCs). Ahead lie the **Cult Barracks (E4)**, the **Warped Door Swarm (E5)**, **Planning Cave E6**, and the roaring **Sacrifice Cave (E7)**!',
       startTurnId: 'turn-s11-cave-1',
       returnNodeId: 's11-barracks-combat',
-      nextNodeId: 's11-barracks-combat',
+      nextNodeId: 's11-prison-wall-combat',
       turns: {
         'turn-s11-cave-1': {
           id: 'turn-s11-cave-1',
@@ -827,6 +827,20 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       },
     },
 
+    's11-prison-wall-combat': {
+      id: 's11-prison-wall-combat',
+      type: 'combat',
+      title: 'The Man Cleaning the Manacles',
+      location: 'Smuggler Caves (E3): Prison Wall',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.smugglerPrisonWall),
+      victoryFlag: 's11_prison_wall_won',
+      victoryNarration:
+        'Vannic straightens his collar with one of too many legs and goes still. The passage below smells of sea water and cheap stew.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's11-barracks-combat',
+    },
+
     's11-barracks-combat': {
       id: 's11-barracks-combat',
       type: 'combat',
@@ -845,6 +859,19 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Smuggler Caves (E5): Warped Door & Veil-Weaver Spider-Servitors',
       location: 'Smuggler Caves · Area E5 (36×24)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.warpedDoorSpiderSwarm),
+      allowPostCombatRecovery: true,
+      nextNodeId: 's11-planning-cave-combat',
+    },
+    's11-planning-cave-combat': {
+      id: 's11-planning-cave-combat',
+      type: 'combat',
+      title: 'The Spider Rune',
+      location: 'Smuggler Caves (E6): Planning Cave',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.planningCavePriest),
+      victoryFlag: 's11_planning_cave_won',
+      victoryNarration:
+        'The spider blinks out of the world mid-leap. The priest is face down on his maps. Under his elbow is a bundle of letters in a hand you know.',
       allowPostCombatRecovery: true,
       nextNodeId: 's11-planning-cave-koride',
     },

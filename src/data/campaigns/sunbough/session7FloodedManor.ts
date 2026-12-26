@@ -396,6 +396,19 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       victoryNarration:
         'The three serpentfolk guards drop across the marble tiles, spilling a tarnished *Hat of Disguise* beside the reflecting pool. Swinging open the central archway reveals the breathtaking—and perilous—sight of the **Submerged Grand Hall (G3)**: waist-deep turquoise canal water swirling over a sunken ornate carpet, crackling faintly with blue sparks along the eastern pillars!',
       allowPostCombatRecovery: true,
+      nextNodeId: 's7-manor-greeting-combat',
+    },
+    's7-manor-greeting-combat': {
+      id: 's7-manor-greeting-combat',
+      type: 'combat',
+      title: 'The Venom Caller at the Door',
+      location: 'Flooded Manor · Vestibule (G1–G2)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorGreeting),
+      victoryFlag: 's7_greeting_room_cleared',
+      victoryNarration:
+        'Atath throws down her staff once her guards are beaten. "Take him," she says. "He thinks he is one of you now. He will not even answer to his own name."',
+      allowPostCombatRecovery: true,
       nextNodeId: 's7-flooded-hall-hub',
     },
 
@@ -465,7 +478,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           category: 'Conversation',
           description:
             'Use the captured key (or secret stairwell) to reach the imprisoned Mayor—convince him you aren’t another illusion and learn Salathar’s fatal psychic flaw!',
-          targetNodeId: 's7-rescue-asani-parley',
+          targetNodeId: 's7-asani-guards-combat',
           timeCostSegments: 1,
         },
       ],
@@ -600,7 +613,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             xPct: 76,
             yPct: 20,
             hubLeadId: 'lead-g10-asani',
-            targetNodeId: 's7-rescue-asani-parley',
+            targetNodeId: 's7-asani-guards-combat',
           },
           {
             id: 'mk-g11-salathar',
@@ -1054,10 +1067,37 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       victoryNarration:
         'Quiet returns to the dry marble Meeting Hall around the round council table! From the defeated Venom-Caller’s belt you seize two game-changing items:\n\n1. **A Heavy Bronze Bedroom Key** labeled *"Asani — G10"* (unlocking the northeast chamber where the real Magistrate-Mayor is held!).\n2. **A Locked Iron Serpentfolk Journal**, whose decoded margins expose why the entire conspiracy invaded Kafira: **Salathar ("The Mirror-Tongue")** is hunting an ultra-corrosive insect relic—**"The Caustic Egg"**—kept secretly inside **Instructor Koride’s** domed lab on Sunbough Island!',
       allowPostCombatRecovery: true,
+      nextNodeId: 's7-guest-room-combat',
+    },
+    's7-guest-room-combat': {
+      id: 's7-guest-room-combat',
+      type: 'combat',
+      title: 'Two Bored Venom Callers',
+      location: 'Flooded Manor · Raised Meeting Hall (G8)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorGuestRoom),
+      victoryFlag: 's7_guest_room_cleared',
+      victoryNarration:
+        'On the desk lie the mayor’s own notes about the city council and a journal bound in locked metal. The journal starts out in a spiky, foreign hand. By the last page it could be Asani’s own.',
+      allowPostCombatRecovery: true,
       nextNodeId: 's7-flooded-hall-hub',
     },
 
     // ── G10: RESCUING THE SUSPICIOUS REAL MAGISTRATE-MAYOR ASANI ─────────────
+
+    's7-asani-guards-combat': {
+      id: 's7-asani-guards-combat',
+      type: 'combat',
+      title: 'The Mayor’s Jailers',
+      location: 'Flooded Manor · Northeast Locked Chamber (G10)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorMayorGuards),
+      victoryFlag: 's7_asani_guards_beaten',
+      victoryNarration:
+        'With the last jailer down, a thin voice from behind the bed asks which of his own faces has come to visit him this time.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's7-rescue-asani-parley',
+    },
 
     's7-rescue-asani-parley': {
       id: 's7-rescue-asani-parley',

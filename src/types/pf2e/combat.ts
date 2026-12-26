@@ -564,6 +564,8 @@ export interface EnemyAbility {
   frequency?: import('../../lib/rules/integration/abilityResources').AbilityFrequency;
   /** The same user cannot target this creature with this ability again this encounter. */
   oncePerTargetPerEncounter?: boolean;
+  /** The same user cannot target this creature with this ability again this round. */
+  oncePerTargetPerRound?: true;
   name: string;
   /** Published or explicitly authored ability rule identity, independent of display name. */
   ruleSlug?: string;
@@ -819,6 +821,8 @@ export interface CombatEncounterData {
   /** Individually placed ordinary objects, scoped to this encounter. */
   unattendedItems?: import('../../lib/rules/integration/unattendedItems').UnattendedItemPlacement[];
   pcSpawns: Array<{ x: number; y: number }>;
+  /** At most this many heroes may take part; the player picks who before the fight. */
+  maxHeroes?: number;
   enemies: EnemyStatblock[];
   lootDrops?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   /** Optional secondary or alternative combat objectives active during this encounter. */

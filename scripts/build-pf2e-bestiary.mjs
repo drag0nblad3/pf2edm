@@ -4,7 +4,16 @@ import os from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 export const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-export const packs=['pathfinder-monster-core','pathfinder-monster-core-2','pathfinder-npc-core'];
+/** Creatures an adventure path places that Monster Core and NPC Core do not
+ * reprint. Only these leave the older packs, so nothing has two versions. */
+export const picks={
+ 'pathfinder-bestiary':{uQBOJfjtzEXvpLQz:'Ochre Jelly',saEPHCN5lDiylb5H:'Black Pudding',t4bHhZBBDUyVzEmf:'Iron Golem',S35DifoycBwkxaGq:'Demilich'},
+ 'pathfinder-bestiary-2':{V6OBYa51VcehPj22:'Gray Ooze','7UBCht1tQfeba2Ih':'Wood Golem',hIWzgjW2E2K6ImPA:'Bog Mummy',h4SZ3U9at7aT0ASv:'Spirit Naga',e0PXAtnDnJo4ggFX:'Vrykolakas Ancient',tu31BdhnxNknt7kK:'Marut',cPX0NmB242FqSRxa:'Grendel',r3yLNfqS00g8sdrT:'Duneshaker Solifugid',GBBVBEAsznP8A5gv:'Leydroth',xfcFXLbadD3KdlHW:'Lerritan'},
+ 'pathfinder-bestiary-3':{ULfACJrDBnZLNBKj:'Terra-Cotta Soldier',QWx9cIVUeP7dMOez:'Roiling Incant (Evocation)','6OxiStysMq65xKgS':'Kongamato',AybyC0n2CWNbXAbK:'Popobawa',d5UfBtz09fOXKSmr:'Nemhaith',V9SxfxUgljJR9xx5:'Hatred Siktempora'},
+ 'lost-omens-bestiary':{hbvxQn0T0m4WoAmZ:'Karina',As0M3PvmrR2055pk:'Asanbosam',NvyAvzxxfb8XEQr2:'Grootslang',NgxX7OjbK40eRFde:'Sovereign Dragon (Adult)'},
+ 'feybound-bestiary':{BbIyNJDPkGKLK0Rt:'Vexgit'},
+};
+export const packs=['pathfinder-monster-core','pathfinder-monster-core-2','pathfinder-npc-core','strength-of-thousands-bestiary',...Object.keys(picks)];
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const list=x=>Array.isArray(x)?x:[];
 const clean=x=>String(x??'').replace(/@UUID\[[^\]]*\]\{([^}]+)\}/g,'$1').replace(/@Localize\[([^\]]+)\]/g,(_,k)=>'[Reference: '+k.split('.').at(-1)+']').replace(/<\/(?:p|li|tr)>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').trim();
@@ -64,6 +73,7 @@ export function traitOnlyThrownRange(system){
 // importer until thrown attacks have a shared physical expenditure owner.
 export function convert(d,pack,{includeRawRules=false,reviewTraitOnlyThrown=false}={}){
   const s=d.system??{},a=s.attributes??{},p=s.details?.publication??{};
+  if(Object.hasOwn(picks,pack)&&!Object.hasOwn(picks[pack],d._id))return null;
   if(d.type!=='npc'||!['ORC','OGL'].includes(p.license)||!d._id||!d.name)return null;
   const level=s.details?.level?.value,hp=a.hp?.max??a.hp?.value,ac=a.ac?.value,speed=a.speed?.value,perception=s.perception?.mod??a.perception?.value;
   const saves=Object.fromEntries(['fortitude','reflex','will'].map(k=>[k,s.saves?.[k]?.value]));
@@ -85,12 +95,21 @@ export function convert(d,pack,{includeRawRules=false,reviewTraitOnlyThrown=fals
   for(const item of list(d.items)){
     const x=item.system??{},t=list(x.traits?.value);
     if(item.type==='melee'){
+      const attackEffects=list(x.attackEffects?.value);
       const damageComponents=Object.values(x.damageRolls??{}).map(v=>({formula:v.damage,type:v.damageType,category:v.category}));
-      const m=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(damageComponents[0]?.formula??'').replace(/\s+/g,''));
+      // A Strike whose only damage is persistent deals none at once.
+      const only=damageComponents.length===1&&damageComponents[0].category==='persistent';
+      // "While a creature is taking persistent piercing damage from the ...'s tendril Strike, it is also Clumsy 1."
+      for(const effect of attackEffects){
+        const told=list(d.items).find(i=>i.type==='action'&&i.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')===effect);
+        const says=/While a creature is taking persistent (\w+) damage from [^.]*? (\w+) Strike\b[^.]*, it is also (?:\w+\{)?(Clumsy|Enfeebled|Stupefied) (\d)/i.exec(clean(String(told?.system?.description?.value??'').replace(/@UUID\[[^\]]*\.([^\].]+)\]/g,'$1')));
+        const row=says&&says[2].toLowerCase()===item.name.toLowerCase()&&damageComponents.find(v=>v.category==='persistent'&&v.type===says[1]);
+        if(row)row.whilePersistent={name:says[3],value:+says[4],entry:effect};
+      }
+      const m=only?[,0,4,0]:/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(damageComponents[0]?.formula??'').replace(/\s+/g,''));
       const range=x.range?.increment??x.range?.max??(reviewTraitOnlyThrown?traitOnlyThrownRange(x):undefined)??Number(t.find(v=>/^range-increment-\d+$/.test(v))?.split('-').at(-1)??0);
       const isRanged=Boolean(x.range||range||t.some(v=>/^range-\d+$|^thrown-\d+$/.test(v)));
-      const attackEffects=list(x.attackEffects?.value);
-      if(!m||!finite(x.bonus?.value)||!damageComponents[0]?.type||damageComponents[0].category||(isRanged&&!(range>0))){notes.push('Unsupported strike: '+item.name);continue;}
+      if(!m||!finite(x.bonus?.value)||!damageComponents[0]?.type||damageComponents[0].category&&!only||(isRanged&&!(range>0))){notes.push('Unsupported strike: '+item.name);continue;}
       if(damageComponents.length>1||attackEffects.length||x.rules?.length)notes.push('Review additional damage/effects on '+item.name+'.');
       if(x.range?.max&&!x.range?.increment)notes.push('Review fixed maximum range on '+item.name+'.');
       const reach=t.find(v=>/^reach-\d+$/.test(v)),reload=t.find(v=>/^reload-\d+$/.test(v));
@@ -100,9 +119,13 @@ export function convert(d,pack,{includeRawRules=false,reviewTraitOnlyThrown=fals
     }else if(item.type==='spell')spells.push({name:item.name,rank:x.level?.value,location:x.location?.value});
     else if(item.type==='spellcastingEntry')notes.push('Manual spellcasting: '+item.name+' (DC '+(x.spelldc?.dc??'?')+', attack '+(x.spelldc?.value??'?')+').');
   }
+  // Packs older than Monster Core leave out the slug that Foundry derives from the name when a Strike links to the ability.
+  const linked=new Set(/^pathfinder-(?:monster|npc)-core/.test(pack)?[]:strikes.flatMap(w=>w.attackEffects));
+  for(const ability of abilities){const derived=slugOf(ability.name);if(ability.slug===undefined&&linked.has(derived))ability.slug=derived;}
   if(abilities.some(x=>!['reactive-strike','attack-of-opportunity'].includes(x.slug)))notes.push('Special abilities are reference-only; manual adjudication required.');
   return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:p.license,remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,intelligenceMod:finite(s.abilities?.int?.mod)?s.abilities.int.mod:undefined,hp,ac,speed,perception,saves,skills,senses,...creatureMechanicalFacts(d),...(includeRawRules?{rawRules:creatureRawRules(d)}:{}),weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
 }
+const slugOf=name=>name.trim().toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>{const p=path.join(dir,e.name);return e.isDirectory()?walk(p):e.name.endsWith('.json')&&!e.name.startsWith('_')?[p]:[];});}
 export function build(dir){
   const entries=[];
@@ -129,7 +152,8 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     }
     if(!dir)throw Error('Supply packs/pf2e or --fetch');
     const entries=build(dir);
-    fs.writeFileSync(new URL('../src/data/compendium/creatures.json',import.meta.url),JSON.stringify(entries));
+    // build-creature-facts.mjs keeps the four source-fact fields in their own files.
+    fs.writeFileSync(new URL('../src/data/compendium/creatures.json',import.meta.url),JSON.stringify(entries.map(({attributes,alternateSpeeds,languages,sourceDefenses,...core})=>core)));
     console.log('Generated '+entries.length+' creatures');
   }finally{if(temp)fs.rmSync(temp,{recursive:true,force:true});}
 }

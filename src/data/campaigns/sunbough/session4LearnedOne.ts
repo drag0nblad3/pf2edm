@@ -915,7 +915,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.terracottaSentinels),
       victoryFlag: 's4_terracotta_cleared',
       victoryNarration:
-        'With a resonant chime of cracking red clay, both animated terracotta sentinels slump motionless beside the twin braziers. Vela, Koro, and Sani rush over to applaud your teamwork—and point urgently toward the shadowed open doorway of the Old Storeroom Wing where hurried footsteps just echoed inside!',
+        'With a resonant chime of cracking red clay, the old clay guardian comes apart into a heap of broken pottery beside the twin braziers. Vela, Koro, and Sani rush over to applaud your teamwork—and point urgently toward the shadowed open doorway of the Old Storeroom Wing where hurried footsteps just echoed inside!',
       allowPostCombatRecovery: true,
       nextNodeId: 's4-coil-spy-parley',
     },

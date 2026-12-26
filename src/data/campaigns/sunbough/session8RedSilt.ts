@@ -83,6 +83,13 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
   ],
   alternateRoutes: [
     {
+      fromNodeId: 's8-ssira-parley',
+      defaultTargetId: 's8-ssira-combat',
+      targetNodeId: 's8-red-silt-hub',
+      requiresFlag: 's8_ssira_leased',
+      label: 'Come to Terms With Ssira-Veth Over the Vase',
+    },
+    {
       fromNodeId: 's8-thiavo-parley',
       defaultTargetId: 's8-thiavo-combat',
       targetNodeId: 's8-red-silt-hub',
@@ -976,6 +983,19 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       location: 'Drowned Reaches Canyon Road (24×16)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.shakingBones),
       allowPostCombatRecovery: true,
+      nextNodeId: 's8-road-tyrannosaur',
+    },
+    's8-road-tyrannosaur': {
+      id: 's8-road-tyrannosaur',
+      type: 'combat',
+      title: 'The Tyrant Gets Up',
+      location: 'Drowned Reaches Canyon Road (24×16)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.tyrannosaurRises),
+      victoryFlag: 's8_road_tyrannosaur_won',
+      victoryNarration:
+        'Bones the length of rowing boats slide back into the stream. Your students talk about nothing else for two days.',
+      allowPostCombatRecovery: true,
       nextNodeId: 's8-kituva-crossroads',
     },
 
@@ -1123,6 +1143,15 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
           timeCostSegments: 1,
         },
         {
+          id: 'lead-s8-residential',
+          title: 'Residential Quarter (A4) · The Neighbours Who Never Left',
+          location: 'Red-Silt Residential Quarter (A4)',
+          category: 'Optional Combat',
+          description: 'Search the drowned townhouses, where the silt keeps shifting although there is no wind.',
+          targetNodeId: 's8-residential-combat',
+          timeCostSegments: 1,
+        },
+        {
           id: 'lead-s8-mural-hall',
           title: 'Mural Courtyard (A6) · Bog Mummy Amalgamation (Rune Bracelet & Mosaic Tile)',
           location: 'Red-Silt Collapsed Mural Hall (A6)',
@@ -1237,6 +1266,19 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       allowPostCombatRecovery: true,
       nextNodeId: 's8-red-silt-hub',
     },
+    's8-residential-combat': {
+      id: 's8-residential-combat',
+      type: 'combat',
+      title: 'The Residential Quarter',
+      location: 'Ruins of Red-Silt · Residential Quarter',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.residentialMummies),
+      victoryFlag: 's8_residential_cleared',
+      victoryNarration:
+        'The last of them folds back into the silt. More shapes stir further down the street, but they stay down as long as you keep walking.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's8-red-silt-hub',
+    },
 
     // Red-Silt Sanctum A5: Spirit Naga Ssira-Veth
     's8-ssira-parley': {
@@ -1249,7 +1291,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         'Inside a surprisingly dry sandstone gallery lined with shelves of cracked amphorae coils **Ssira-Veth**, an iridescent Spirit Naga wearing jade collar-rings. Coiled protectively beside her tail rests a pristine **Cloud-Glazed Amphora Vase** painted with a smiling silver dragon sharing tea beside Sunbough’s founding willow!',
       startTurnId: 'turn-s8-ssira-1',
       returnNodeId: 's8-red-silt-hub',
-      nextNodeId: 's8-red-silt-hub',
+      nextNodeId: 's8-ssira-combat',
       turns: {
         'turn-s8-ssira-1': {
           id: 'turn-s8-ssira-1',
@@ -1316,6 +1358,19 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
           ],
         },
       },
+    },
+    's8-ssira-combat': {
+      id: 's8-ssira-combat',
+      type: 'combat',
+      title: 'The Keeper of the Sanctum',
+      location: 'Ruins of Red-Silt · Glazed Tile Sanctum (24×32)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.ssiraGallery),
+      victoryFlag: 's8_ssira_defeated',
+      victoryNarration:
+        'The naga’s coils go still among her porcelain. The cloud-glazed vase is standing where she left it, without a scratch.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's8-red-silt-hub',
     },
 
     // Red-Silt Mural Courtyard A6: Bog Mummy Amalgamation

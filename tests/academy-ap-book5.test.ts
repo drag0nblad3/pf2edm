@@ -9,6 +9,16 @@ import {
   dispatchApSubsystemAction,
   readApModuleState,
 } from '../src/lib/campaigns/apFramework/compiler';
+import { buildTileMap, initializeCombatants } from '../src/lib/combatEngine';
+import { instantiateCreature } from '../src/lib/bestiary';
+import { decideEnemyAction } from '../src/lib/rules/combat/enemyAI';
+import { nativeEnemyDecisionRequest } from '../src/lib/rules/integration/enemyDecisionRequest';
+import { chooseNativeEnemyActivity, routeNativeDamageRequest } from '../src/lib/rules/integration/nativeDamageRequest';
+import { dispatchCombatAction, initialCombatantSnapshot, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { reconcileConditionDependencies } from '../src/lib/rules/integration/conditionDependencies';
+import { book5Hazard } from '../src/data/campaigns/sunbough/book5Hazards';
+import type { Combatant, CombatEncounterData, EnemyStatblock } from '../src/types/pf2e';
+import { person } from '../scripts/fuzz-reaction-entries';
 import { validateSessionModule } from '../src/lib/campaigns/sessionValidation';
 import { resolveBattlemapAsset } from '../src/data/battlemapAssets';
 import { SUNBOUGH_AP_MODULE } from '../src/data/campaigns/sunbough/module';
@@ -112,8 +122,8 @@ function runBook5Tests() {
   assert.equal(SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.gridWidth, 24);
   assert.equal(SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.gridHeight, 36);
 
-  // 3. Verify all 24 Book 5 encounters compile cleanly with pinned compendium IDs & exact PF2e XP bands
-  assert.equal(SUNBOUGH_BOOK5_ENCOUNTERS.length, 24, 'Expected 24 Book 5 tactical encounters');
+  // 3. Verify all 29 Book 5 encounters compile cleanly with pinned compendium IDs & exact PF2e XP bands
+  assert.equal(SUNBOUGH_BOOK5_ENCOUNTERS.length, 29, 'Expected 29 Book 5 tactical encounters');
   const seenEncounterIds = new Set<string>();
   for (const spec of SUNBOUGH_BOOK5_ENCOUNTERS) {
     assert.ok(!seenEncounterIds.has(spec.id), `Duplicate encounter id "${spec.id}"`);
@@ -350,8 +360,61 @@ function runBook5Tests() {
   }
 
   console.log(
-    `PASS: Book 5 (Doorway to the Red Horizon) — 19 AP sessions audited, 12 Book 5 placeholder/scale maps verified, 24 Book 5 encounters exact XP & bounds, full subsystem & Zero-PI checks passed!`,
+    `PASS: Book 5 (Doorway to the Red Horizon) — 19 AP sessions audited, 12 Book 5 placeholder/scale maps verified, 29 Book 5 encounters exact XP & bounds, full subsystem & Zero-PI checks passed!`,
   );
 }
 
+/** One foe at (10,10) facing three heroes in a row, and one action of its turn. */
+function duel(enemy: EnemyStatblock) {
+  const encounter = { id: 'duel', title: 'Duel', gridWidth: 30, gridHeight: 30, ambientLight: 'bright', terrainTiles: [], pcSpawns: [], flagEffects: [], enemies: [enemy] } as unknown as CombatEncounterData;
+  const tileMap = buildTileMap([]);
+  const me = { ...initializeCombatants([], encounter, []).find((c) => c.side === 'enemy')!, x: 10, y: 10, zFt: 0, actionsRemaining: 3 } as Combatant;
+  const heroes = [0, 1, 2].map((i) => person({
+    id: 'hero-' + i, name: 'Hero ' + i, side: 'pc', x: 12, y: 9 + i, zFt: 0, level: 15, ac: 38, currentHp: 900, maxHp: 900,
+    conditions: [], reactionAvailable: false, immunities: [], resistances: [], weaknesses: [], saves: { fortitude: 20, reflex: 20, will: 20 },
+  }));
+  const strike = { encounter, tileMap, lightSources: [], darknessZones: [], round: 1, turnOwnerId: me.id, nowSeconds: 0, defensiveWindows: true, outcomeWindows: true } as never;
+  return { me, encounter, tileMap, strike, geometry: { encounter, tileMap, strike } as never, start: initialCombatantSnapshot([me, ...heroes]) };
+}
+
+function runHazardRoutines() {
+  { // The auto-turret shoots three different heroes, the last as well aimed as the first.
+    const d = duel(book5Hazard('autoTurret', 'turret', 'Turret', 10, 10));
+    let snapshot = d.start;
+    const shot: string[] = [], bonuses: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const me = snapshot.state.find((c) => c.id === d.me.id)!;
+      const request = nativeEnemyDecisionRequest('shot-' + i, me, decideEnemyAction(me, [...snapshot.state], d.encounter, d.tileMap, 1, [], [], d.geometry, () => 0.5))!;
+      assert.equal(request.actionId, 'basic:strike');
+      const before = snapshot, run = dispatchCombatAction(snapshot, request, snapshot.revision, d.geometry, { next: () => 0.45 });
+      snapshot = run.snapshot;
+      shot.push(request.targetIds![0]);
+      const target = (s: typeof snapshot) => s.state.find((c) => c.id === request.targetIds![0])!;
+      bonuses.push(target(before).currentHp - target(snapshot).currentHp);
+    }
+    assert.equal(new Set(shot).size, 3, 'never the same hero twice in a turn');
+    assert.ok(bonuses.every((n) => n > 0 && n === bonuses[0]), 'a roll of 10 hits AC 38 every time: no multiple attack penalty');
+  }
+  { // The entropy choir sings to three different heroes in one turn.
+    const d = duel(book5Hazard('entropyChoir', 'choir', 'Choir', 10, 10));
+    let snapshot = d.start;
+    for (let i = 0; i < 3; i++) {
+      const request = chooseNativeEnemyActivity(snapshot, d.me.id, 'song-' + i, d.strike)!;
+      const run = routeNativeDamageRequest(snapshot, request, d.strike, { next: () => 0.45 })!.route;
+      assert.ok(run.kind === 'native' && run.result.status === 'completed');
+      snapshot = run.result.snapshot;
+    }
+    assert.deepEqual(snapshot.state.filter((c) => c.side === 'pc').map((c) => c.currentHp < 900), [true, true, true]);
+    assert.equal(chooseNativeEnemyActivity(initialCombatantSnapshot(snapshot.state.map((c) => (c.id === d.me.id ? { ...c, actionsRemaining: 1 } : c))), d.me.id, 'song-3', d.strike), undefined, 'nobody is left to sing to this round');
+  }
+  { // The Sovereign's tendril deals only persistent damage, and its victim is Clumsy for as long as that lasts.
+    const d = duel(instantiateCreature({ compendiumId: 'strength-of-thousands-bestiary:waXVDOOvff9GtAbq', id: 'sovereign', spawnX: 10, spawnY: 10 }));
+    const run = dispatchCombatAction(d.start, strikeRequest('tendril', d.me.id, 'hero-1', d.me.weapons[0].id), 0, d.geometry, { next: () => 0.45 });
+    const hero = run.snapshot.state.find((c) => c.id === 'hero-1')!;
+    assert.deepEqual([hero.currentHp, hero.conditions.map((c) => [c.name, c.damageFormula ?? c.value])], [900, [['Persistent Damage', '4d10+15'], ['Clumsy', 1]]]);
+    assert.deepEqual(reconcileConditionDependencies(hero.conditions.filter((c) => c.name !== 'Persistent Damage')), []);
+  }
+}
+
 runBook5Tests();
+runHazardRoutines();

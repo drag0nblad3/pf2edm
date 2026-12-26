@@ -94,7 +94,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
     {
       fromNodeId: 's6-swamp-entry',
       defaultTargetId: 's6-thrasher-combat',
-      targetNodeId: 's6-dragonfly-bridge-parley',
+      targetNodeId: 's6-swamp-lieutenants-combat',
       requiresFlag: 's6_thrasher_whistled',
       label: 'Sound the Brass Swamp Whistle & Skirt Past Old Thrasher (Full 80 XP Bypass)',
       xpReward: 80,
@@ -297,7 +297,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           category: 'Optional Combat',
           description:
             'Outwit Old Thrasher, bargain with vain river dragon Vesper-Scale on Dragonfly Bridge, recover the bismuth leopard, and arrest Lady Frog-Foot alive!',
-          targetNodeId: 's6-swamp-entry',
+          targetNodeId: 's6-swamp-safehouse-combat',
           timeCostSegments: 1,
         },
         {
@@ -463,7 +463,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             xPct: 84,
             yPct: 14,
             hubLeadId: 'lead-s6-swamp',
-            targetNodeId: 's6-swamp-entry',
+            targetNodeId: 's6-swamp-safehouse-combat',
           },
           {
             id: 'mk-s6-woodcarver',
@@ -552,7 +552,33 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.forgeFireskinMinotaurs),
       victoryFlag: 's6_forge_guards_cleared',
       victoryNarration:
-        'As the smoking minotaurs and cinder-fiend collapse beside the iron portcullis, a towering gaunt alchemist wearing soot-streaked leather aprons and brass heat-goggles steps out of the roaring eastern kiln sanctum! **Furnace-Pot Uba** raises a glowing clay fire-pot in one hand while a snarling **Hellcat** prowls beside his anvil: *"Stay right there, golden-robed crows!! Come to laugh at my ‘unrefined’ fire-craft one more time?!"*',
+        '"Tell the alchemist I quit!" shouts the last minotaur, already running. The forge camp is yours. Mind the balanced boulders over the cave mouth on your way in: one flagstone just past the entrance sits a finger’s width too high.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's6-forge-fires-combat',
+    },
+    's6-forge-fires-combat': {
+      id: 's6-forge-fires-combat',
+      type: 'combat',
+      title: 'The Pit That Climbs Out',
+      location: 'Cliffside Forge · Central Cavern & Portcullis',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.forgeStridingFires),
+      victoryFlag: 's6_forge_fires_quenched',
+      victoryNarration:
+        'The last of the fire folds back down into the pit. You find the smoke valve on the wall and turn it before the cavern fills.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's6-forge-rajata-combat',
+    },
+    's6-forge-rajata-combat': {
+      id: 's6-forge-rajata-combat',
+      type: 'combat',
+      title: 'Uba’s House Cat',
+      location: 'Cliffside Forge · Central Cavern & Portcullis',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.forgeRajata),
+      victoryFlag: 's6_forge_rajata_gone',
+      victoryNarration:
+        'Rajata decides that no amount of cream is worth this and is gone, in one long streak of light. A gaunt man in scorched leather and brass goggles steps out of the study beyond with a glowing clay pot in his hand. "That was my cat," says Furnace-Pot Uba.',
       allowPostCombatRecovery: true,
       nextNodeId: 's6-uba-parley',
     },
@@ -1252,6 +1278,20 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
 
     // ── COMMISSION 9: FINDING THE MARSH QUEEN (THIEVES' SWAMP) ───────────────
 
+    's6-swamp-safehouse-combat': {
+      id: 's6-swamp-safehouse-combat',
+      type: 'combat',
+      title: 'The Lookouts’ Hut',
+      location: 'Northeast Marsh · Old Thrasher’s Lagoon',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.swampSafehouse),
+      victoryFlag: 's6_swamp_lookouts_beaten',
+      victoryNarration:
+        'The last lookout drops their weapon when they see they are alone. The strongbox is not even locked, and from the hut’s back porch you can see the whole boardwalk.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's6-swamp-entry',
+    },
+
     's6-swamp-entry': {
       id: 's6-swamp-entry',
       type: 'exploration',
@@ -1304,7 +1344,6 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       nextNodeId: 's6-thrasher-combat',
       nextLabel: 'Battle Past Old Thrasher Along the Swamp Boardwalk',
     },
-
     's6-thrasher-combat': {
       id: 's6-thrasher-combat',
       type: 'combat',
@@ -1315,6 +1354,19 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       victoryFlag: 's6_thrasher_cleared',
       victoryNarration:
         'Splashing back into the deep reeds, Old Thrasher yields the boardwalk—leading your cohort directly up to the carved timber span of **Dragonfly Bridge**!',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's6-swamp-lieutenants-combat',
+    },
+    's6-swamp-lieutenants-combat': {
+      id: 's6-swamp-lieutenants-combat',
+      type: 'combat',
+      title: 'The High Hut',
+      location: 'Thieves’ Swamp · West Boardwalk Lagoon',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.swampLieutenants),
+      victoryFlag: 's6_swamp_lieutenants_beaten',
+      victoryNarration:
+        'Kolb the Smiler explains, at length, that he was really on your side the whole time. The strongbox key is in his boot. From the porch you can see the last bridge, and something glittering on its ropes.',
       allowPostCombatRecovery: true,
       nextNodeId: 's6-dragonfly-bridge-parley',
     },
@@ -1499,7 +1551,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.swampMarshQueen),
       victoryFlag: 's6_frog_foot_subdued',
       victoryNarration:
-        'With her twin swamp-enforcers disarmed and the stolen **bismuth leopard** secured safely off her trophy table, **Lady Frog-Foot** drops to one knee panting heavily—her violet cloak splashed with marsh mud, yet her golden eyes blazing with fierce defiance as your cohort lowers nonlethal restraints.',
+        'With Grub the Jinxer face down in the reeds and the stolen **bismuth leopard** secured safely off her trophy table, **Lady Frog-Foot** drops to one knee panting heavily—her violet cloak splashed with marsh mud, yet her golden eyes blazing with fierce defiance as your cohort lowers nonlethal restraints.',
       allowPostCombatRecovery: true,
       nextNodeId: 's6-kriki-interrogation',
     },

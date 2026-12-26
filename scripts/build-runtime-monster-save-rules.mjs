@@ -1,7 +1,7 @@
 // Deterministic, offline projection of the explicitly reviewed literal trait-save subset.
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
-const packs=["pathfinder-monster-core","pathfinder-monster-core-2","pathfinder-npc-core"];
+import {packs} from './build-pf2e-bestiary.mjs';
 const domain=["mental","poison","disease","fear","emotion","auditory","visual","cold","unholy","death","sleep","darkness","shadow","ingested","divine","arcane","occult","primal","vitality","water","illusion","linguistic","sonic"];
 function buildMonsterSaveCatalog(manifest,actors,creatures){
  const byId=new Map(creatures.map(c=>[c.id,c])),records=[];
@@ -10,10 +10,10 @@ function buildMonsterSaveCatalog(manifest,actors,creatures){
  const cmp=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
  for(const actor of actors){
   const c=byId.get(actor.id);
-  if(!c||!c.strikes.length||actor.type!=='npc'||actor.publication?.license!=='ORC'||actor.publication?.title!==c.source||actor.system?.details?.level?.value!==c.level)continue;
+  if(!c||!c.strikes.length||actor.type!=='npc'||actor.publication?.license!==c.license||actor.publication?.title!==c.source||actor.system?.details?.level?.value!==c.level)continue;
   for(const item of actor.items??[]){
    const s=item.system,rule=s?.rules?.[0];
-   if(item.type!=='action'||item.parentId!==actor.id||item.publication?.license!=='ORC'||s?.actionType?.value!=='passive'||s?.actions?.value!==null||s?.description?.value!==''||s?.rules?.length!==1||!rule||rule.key!=='FlatModifier')continue;
+   if(item.type!=='action'||item.parentId!==actor.id||item.publication?.license!==c.license||s?.actionType?.value!=='passive'||s?.actions?.value!==null||s?.description?.value!==''||s?.rules?.length!==1||!rule||rule.key!=='FlatModifier')continue;
    if(Object.keys(rule).some(k=>!['key','predicate','selector','type','value','label'].includes(k))||rule.label!==undefined&&typeof rule.label!=='string'||!['saving-throw','fortitude','reflex','will'].includes(rule.selector)||!['status','circumstance'].includes(rule.type)||!Number.isSafeInteger(rule.value)||rule.value===0||!predicateSupported(rule.predicate))continue;
    // Exact single archived and playable ability match; the upstream generic
    // slug alone is NOT an identity and the label is not a mechanics parser.

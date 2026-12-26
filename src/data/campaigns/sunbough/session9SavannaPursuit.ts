@@ -541,7 +541,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
         'Atop a breeze-swept ridge encircled by painted hide pavilions and carved bone star-wheels gathers a proud enclave of the **Savanna Scale-Lords** (Scale-Kin star-readers and swift savanna warriors). **Scout-Leader Krezak** stands tall beside serene, amber-eyed **Elder Star-Reader Zirra**—while at the edge of the firelight sits bright-scaled young **Prodigy Vesk**, tracing glowing star-constellations in red sand with uncanny natural magic.',
       startTurnId: 'turn-s9-sl-1',
       returnNodeId: 's9-orchard-hub',
-      nextNodeId: 's9-orchard-hub',
+      nextNodeId: 's9-orchard-path-combat',
       turns: {
         'turn-s9-sl-1': {
           id: 'turn-s9-sl-1',
@@ -681,6 +681,20 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     },
 
     // ── 5. BAOBAB ORCHARD HUB (B1-B6, 30×20) ───────────────────────────────
+    's9-orchard-path-combat': {
+      id: 's9-orchard-path-combat',
+      type: 'combat',
+      title: 'Something in the Branches',
+      location: 'Baobab Orchard · The Path In (30×20)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.orchardAsanbosams),
+      victoryFlag: 's9_orchard_path_won',
+      victoryNarration:
+        'Two of them drop. The others look at each other and are gone through the treetops. Ahead, between the trunks, you can see the roof of a farmhouse.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's9-orchard-hub',
+    },
+
     's9-orchard-hub': {
       id: 's9-orchard-hub',
       type: 'hub',
@@ -702,7 +716,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
           title: 'Farmstead & Northeast Shed (B1–B4) · Defeat Sentries & Free 5 Kituva Villagers',
           location: 'Baobab Orchard Yard & Shed',
           category: 'Optional Combat',
-          description: 'Break the Knights of the Squall sentries and bog-toad brute guarding the courtyard and shed.',
+          description: 'Deal with the marsh giant and the Mire-Toads around the shed, then clear the farmhouse behind it.',
           targetNodeId: 's9-orchard-sentries-combat',
           timeCostSegments: 1,
         },
@@ -738,7 +752,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
         'You snap the iron padlock on the northeast shed, and **five trembling Kituva villagers** spill into the sunlight weeping with relief! Scale-Kin outriders emerge quietly from the orchard tree-line to escort them safely back to Kituva.',
       startTurnId: 'turn-s9-vill-1',
       returnNodeId: 's9-orchard-hub',
-      nextNodeId: 's9-orchard-hub',
+      nextNodeId: 's9-farmhouse-combat',
       turns: {
         'turn-s9-vill-1': {
           id: 'turn-s9-vill-1',
@@ -792,6 +806,32 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
           ],
         },
       },
+    },
+    's9-farmhouse-combat': {
+      id: 's9-farmhouse-combat',
+      type: 'combat',
+      title: 'Grulla the Dreaming',
+      location: 'Baobab Orchard · Farmhouse Main Room (30×20)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.farmhouseRitualist),
+      victoryFlag: 's9_farmhouse_won',
+      victoryNarration:
+        'Grulla sinks into her own spiral, still trying to remember the last word. Snoring comes from behind the bunk room door. Then it stops.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's9-bunkroom-combat',
+    },
+    's9-bunkroom-combat': {
+      id: 's9-bunkroom-combat',
+      type: 'combat',
+      title: 'The Bunk Room',
+      location: 'Baobab Orchard · Bunk Room (30×20)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.farmhouseBunkroom),
+      victoryFlag: 's9_bunkroom_won',
+      victoryNarration:
+        'The farmhouse is quiet. Only the barn is left, and whatever is croaking in it.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's9-orchard-path-combat',
     },
 
     // Mobogo Fake Surrender Parley -> Combat
@@ -881,7 +921,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       location: 'Baobab Orchard Storage Barn (30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.baobabMobogoBarn),
       allowPostCombatRecovery: true,
-      nextNodeId: 's9-orchard-hub',
+      nextNodeId: 's9-orchard-path-combat',
     },
 
     // ── 6. RIVER FORD: WOUNDED BEHEMOTH HIPPOPOTAMUS ───────────────────────

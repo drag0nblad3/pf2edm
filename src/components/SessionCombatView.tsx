@@ -1,4 +1,4 @@
-import {useMemo} from 'react';
+import {useMemo,useState} from 'react';
 import {adjustApEncounter} from '../lib/campaigns/apFramework/compiler';
 import {getAdventurePathModule} from '../lib/campaigns/apFramework/registry';
 import {encounterRoundSeconds} from '../lib/rules/integration/encounterTime';
@@ -24,11 +24,32 @@ import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGene
 import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
+/** A bout with a limited number of places: the player says who steps in. */
+function FighterPicker({party,limit,onConfirm}:{party:SessionRunnerViewContext['party'];limit:number;onConfirm:(ids:string[])=>void}){
+  const [picked,setPicked]=useState<string[]>([]);
+  return <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-3">
+    <h3 className="text-lg font-semibold">Who steps in?</h3>
+    <p className="text-sm opacity-80">Up to {limit} {limit===1?'hero':'heroes'} may take part in this fight.</p>
+    <div className="flex flex-wrap gap-2">
+      {party.map(p=>{
+        const on=picked.includes(p.id);
+        return <button key={p.id} type="button" aria-pressed={on} disabled={!on&&picked.length>=limit}
+          onClick={()=>setPicked(prev=>on?prev.filter(id=>id!==p.id):[...prev,p.id])}
+          className={`rounded-lg border px-3 py-2 text-sm disabled:opacity-40 ${on?'border-amber-300 bg-amber-300/20':'border-white/15 bg-[#11141B]'}`}>{p.name}</button>;
+      })}
+    </div>
+    <button type="button" disabled={!picked.length} onClick={()=>onConfirm(picked)} className="rounded-lg bg-amber-300 px-4 py-2 text-sm font-semibold text-black disabled:opacity-40">Start the fight</button>
+  </section>;
+}
+
 export function SessionCombatView({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, onUpdateCharacter, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, xpLedger, awardXp, currentNode: authoredNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, claimCombatVictory, onRestoreRest, advanceClockWithFatigue } = context;
+  const { campaign, session, party, onUpdateCharacter, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, fightersByNode, setFightersByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, xpLedger, awardXp, currentNode: authoredNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, claimCombatVictory, onRestoreRest, advanceClockWithFatigue } = context;
   // Every part of this view (board, creature list, XP and loot) uses the same adjusted fight.
   const currentNode=useMemo(()=>authoredNode.type!=='combat'?authoredNode:{...authoredNode,encounter:adjustApEncounter(getAdventurePathModule(campaign.campaignDefinitionId),campaign,authoredNode.encounter,sessionFlags)},[authoredNode,campaign,sessionFlags]);
   if(currentNode.type==='combat'&&!showRecoveryBar&&combatVictoryRecorded(session.id,currentNode.id,sessionFlags,xpLedger))return <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-2"><h2 className="font-semibold">{currentNode.title}</h2><p className="text-sm text-[#9CA3AF]">This encounter has already been cleared.</p><button type="button" onClick={()=>{navigateToNode(currentNode.nextNodeId);const next=session.nodes[currentNode.nextNodeId];if(currentNode.allowPostCombatRecovery&&next&&next.type!=='debrief'&&resolveNodeRestRules(next).availability!=='none')setShowRecoveryBar(true);}} className="px-4 py-2 rounded bg-[#D4A24C] text-[#11141B]">Continue</button></section>;
+  const heroLimit=currentNode.type==='combat'?currentNode.encounter.maxHeroes:undefined,limited=heroLimit!==undefined&&heroLimit<party.length;
+  const chosen=limited?fightersByNode[currentNode.id]:undefined,combatParty=limited?party.filter(p=>chosen?.includes(p.id)):party;
+  if(limited&&!chosen&&!showRecoveryBar)return <FighterPicker key={currentNode.id} party={party} limit={heroLimit} onConfirm={ids=>setFightersByNode(prev=>({...prev,[currentNode.id]:ids}))}/>;
   return (<>
       {/* ==================== NODE TYPE: 24x30 FLIP-MAT COMBAT ==================== */}
       {currentNode.type === 'combat' && !showRecoveryBar && (
@@ -89,7 +110,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             encounterStartSeconds={campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
-            party={party.map((p) => {
+            party={combatParty.map((p) => {
               const combinedConsumables=sessionInventory(p,purchasedConsumablesByPc[p.id]??[],lootFound,consumablesUsedByPc[p.id]??[]).map(row=>row.item);
               return {
                 ...projectCompanionVitality(p,partyCompanionHp[p.id],campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})),
@@ -122,13 +143,13 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               // Defeat restores the frozen rest anchor, never a victory settlement.
               if(!payload.victory){onRestoreRest();return;}
               if(!claimCombatVictory())return;
-              if(onUpdateCharacter)for(const pc of party){
+              if(onUpdateCharacter)for(const pc of combatParty){
                 const carry=payload.carryByPc?.[pc.id],primary=payload.animistPrimaryByPc?.[pc.id];
                 const selection=primary?selectPrimaryApparition(pc,primary):undefined;
                 if(carry||selection)onUpdateCharacter({... (carry?applyCombatCarrySettlement(pc,carry):pc),...selection});
               }
               setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
-              if(payload.companionHpByPc)setPartyCompanionHp(payload.companionHpByPc);
+              if(payload.companionHpByPc)setPartyCompanionHp((prev) => ({ ...prev, ...payload.companionHpByPc }));
               if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));
               if (payload.focusByPc) setPartyFocus((prev) => ({ ...prev, ...payload.focusByPc }));
               if (payload.dailyByPc) setPartyDaily((prev) => ({ ...prev, ...payload.dailyByPc }));

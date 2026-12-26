@@ -77,7 +77,7 @@ function runBook2Tests() {
   assert.equal(diskMapsPresent, 10, 'All 10 Book 2 remade map PNGs must be present on disk');
 
   // 2. All 24 Book 2 encounter specs compile cleanly with exact PF2e severities & bundled map URLs
-  assert.equal(SUNBOUGH_BOOK2_ENCOUNTERS.length, 24, 'Expected 24 Book 2 encounters');
+  assert.equal(SUNBOUGH_BOOK2_ENCOUNTERS.length, 35, 'Expected 35 Book 2 encounters');
   const usedMapUrls = new Set<string>([SUNBOUGH_BOOK2_MAPS.canalCityOverview.url]);
   for (const spec of SUNBOUGH_BOOK2_ENCOUNTERS) {
     const xp = computeEncounterSpecXp(spec);

@@ -88,7 +88,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
     {
       fromNodeId: 's5-ghost-parley',
       defaultTargetId: 's5-poltergeist-combat',
-      targetNodeId: 's5-kaelen-confrontation',
+      targetNodeId: 's5-kaelen-guards-combat',
       requiresFlag: 's5_cinder_whisker_calmed',
       label: 'Hear Cinder-Whisker’s Story & Vow to Recover the Bismuth Leopard (Peaceful Bypass)',
       xpReward: 60,
@@ -1250,8 +1250,36 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         },
       ],
       returnNodeId: 's5-kafira-hub',
-      nextNodeId: 's5-rethor-shack-combat',
+      nextNodeId: 's5-rethor-bullies-combat',
       nextLabel: 'Move Into Rethor’s Gang Shack!',
+    },
+
+    's5-rethor-bullies-combat': {
+      id: 's5-rethor-bullies-combat',
+      type: 'combat',
+      title: 'The Bully and the Knife',
+      location: 'Kafira North Fringe · Rethor’s Hideout',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.rethorBullies),
+      victoryFlag: 's5_rethor_bullies_beaten',
+      victoryNarration:
+        'Quick Sefi’s last trick was to offer to negotiate. It did not work either. In the next room somebody is singing over a frying pan.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's5-rethor-cook-combat',
+    },
+
+    's5-rethor-cook-combat': {
+      id: 's5-rethor-cook-combat',
+      type: 'combat',
+      title: 'Loka’s Kitchen',
+      location: 'Kafira North Fringe · Rethor’s Hideout',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.rethorCook),
+      victoryFlag: 's5_rethor_cook_beaten',
+      victoryNarration:
+        'Loka goes down swinging, and her stew goes down with her. Behind the last door a chair scrapes and a lock clicks shut.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's5-rethor-shack-combat',
     },
 
     's5-rethor-shack-combat': {
@@ -1822,6 +1850,20 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       victoryNarration:
         'As the turbulent telekinetic storm subsides, Cinder-Whisker’s fading whisper echoes softly through the rafters—*"Kaelen... stole the rainbow leopard... sold it to the swamp..."*—giving you the exact name you need to bring her permanent rest!',
       allowPostCombatRecovery: true,
+      nextNodeId: 's5-kaelen-guards-combat',
+    },
+
+    's5-kaelen-guards-combat': {
+      id: 's5-kaelen-guards-combat',
+      type: 'combat',
+      title: 'Kaelen’s Hired Guards',
+      location: 'Kafira Northwest Ring · Kaelen’s Faded Manor',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.kaelenGuards),
+      victoryFlag: 's5_kaelen_guards_passed',
+      victoryNarration:
+        'The guards call it a day rather than a defeat, and one of them holds the door for you. Kaelen is standing at the top of the stairs. He has heard everything.',
+      allowPostCombatRecovery: true,
       nextNodeId: 's5-kaelen-confrontation',
     },
 
@@ -2135,7 +2177,21 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.gardensFlytrapOozes),
       victoryFlag: 's5_gardens_wave1_cleared',
       victoryNarration:
-        'As the amber jelly dissolves harmlessly into the mossy cracks, the flagstones beneath the curved wooden gazebo bench shudder—and a glistening emerald **Verdurous Ooze** swells up out of the root-drain beside a grasping **String Slime**!',
+        'What is left of the jellies soaks into the gravel. The two flytraps are badly eaten from the inside, but a careful healer could still save them. Further in, past the pitcher plants, something smells very much worse.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's5-gardens-sewer-combat',
+    },
+
+    's5-gardens-sewer-combat': {
+      id: 's5-gardens-sewer-combat',
+      type: 'combat',
+      title: 'The Broken Grate',
+      location: 'The Carnivorous Gardens · Central Gazebo',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.gardensSewerOoze),
+      victoryFlag: 's5_gardens_sewer_cleared',
+      victoryNarration:
+        'The ooze slumps back through the broken grate and stops moving. The smell will be here for a month. Ahead, the gazebo’s roof has begun to drip.',
       allowPostCombatRecovery: true,
       nextNodeId: 's5-gardens-verdurous-combat',
     },

@@ -49,7 +49,7 @@ export function checkDefenseEntry(entry:CompiledEntry,random:RandomSource,trials
    if(run.route.route!=='resolver'||run.route.result.status!=='completed')throw Error('did not settle: '+JSON.stringify('result' in run.route&&'issues' in run.route.result?run.route.result.issues:run.route.route));
    ran++;
    const after=run.snapshot.state.find(c=>c.id===defender.id)!,check=run.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.check')?.data,took=offered&&accept;
-   const matched=expect.triggers.some(t=>t.event==='check.before'&&matchesPredicate(t.predicate,{source:action.source,actionId:action.id,actorId:'attacker',targetIds:[defender.id],traits:{},options:[o.attack,o.targetsSelf,...(hidden?[]:[o.seen])],facts:{}}));
+   const matched=expect.triggers.some(t=>['check.before','check.degree'].includes(t.event)&&matchesPredicate(t.predicate,{source:action.source,actionId:action.id,actorId:'attacker',targetIds:[defender.id],traits:{},options:[o.attack,o.targetsSelf,o.unencumbered,o.hit,...(hidden?[]:[o.seen])],facts:{}}));
    // The target of an unseen attacker is off-guard.
    const base=published.ac-(hidden?2:0),natural=Number(check?.nat),total=Number(check?.total),before=check?degreeOf(natural,total,base):'none';
    // A creature reacts only to a hit its bonus would turn or soften.

@@ -4956,5 +4956,29 @@
     "integrationEvidence": [
       "An objective somebody must succeed at every round; each lapse calls the next authored reinforcement at the end of the initiative order."
     ]
+  },
+  {
+    "id": "strike.hazard-routine",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/types/pf2e/equipment.ts",
+      "symbol": "WeaponAttack.hazardRoutine"
+    },
+    "testCandidate": "tests/academy-ap-book5.test.ts",
+    "integrationEvidence": [
+      "A hazard's attack routine: no multiple attack penalty and one attack per creature per turn"
+    ]
+  },
+  {
+    "id": "damage.condition-while-persistent",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatDamage.ts",
+      "symbol": "applyCombatDamage"
+    },
+    "testCandidate": "tests/academy-ap-book5.test.ts",
+    "integrationEvidence": [
+      "A condition that lasts as long as one persistent damage grant from a Strike"
+    ]
   }
 ]

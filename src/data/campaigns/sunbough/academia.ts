@@ -1227,9 +1227,9 @@ export function getKituvaRestorationTier(points: number): {
   };
 }
 
-/** Foes holding the Julara Alehouse (one level 10 captain, the rest level 7 knights) for 0 to 4 allied factions.
- * For a level 11 party that is 120, 100, 80, 70 or 60 XP: Severe with no allies, Low with every faction. */
-const JULARA_GARRISON = [10, 8, 6, 5, 4] as const;
+/** Level 8 Knights holding the Julara Alehouse for 0 to 4 allied factions.
+ * For a level 11 party that is 90, 90, 60, 60 or 30 XP: Moderate with little help, Low with every faction. */
+const JULARA_GARRISON = [6, 6, 4, 4, 2] as const;
 
 export function computeJularaGarrisonCount(recruitedCount: number): number {
   return JULARA_GARRISON[Math.min(4, Math.max(0, recruitedCount))];

@@ -341,6 +341,32 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
       title: 'Selda Feud (Route B): Raid on Boss Skartik’s Cantina',
       location: 'Selda · Skartik’s Cantina & Garage (C1–C6)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.seldaSkartikCantina),
+      nextNodeId: 's18-garage-combat',
+    },
+    's18-garage-combat': {
+      id: 's18-garage-combat',
+      type: 'combat',
+      title: 'Selda Feud (Route B): Skartik’s Garage',
+      location: 'Selda · Skartik’s Garage (C5)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.seldaSkartikGarage),
+      victoryFlag: 's18_garage_won',
+      victoryNarration:
+        'The last mechanic drops a wrench and runs. Eight sand-skimmers are yours to choose from. Outside, somebody large is unlocking the gate.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's18-lot-combat',
+    },
+    's18-lot-combat': {
+      id: 's18-lot-combat',
+      type: 'combat',
+      title: 'Selda Feud (Route B): The Empty Lot',
+      location: 'Selda · Behind the Cantina (C6)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.seldaSkartikLot),
+      victoryFlag: 's18_lot_won',
+      victoryNarration:
+        'The gate swings open on an empty street. Tan-Takna is already waiting there with the engines running.',
+      allowPostCombatRecovery: true,
       nextNodeId: 's18-debrief',
     },
 
