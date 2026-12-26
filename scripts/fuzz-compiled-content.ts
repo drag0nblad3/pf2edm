@@ -18,6 +18,8 @@ import {checkSpellheartEntry} from './fuzz-spellheart-entries';
 import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import {playsWhileWorn} from '../src/lib/rules/imports/wornRules';
 import { archiveDocs, archiveGlossary, awaitingVerification, compileDocs, isExcluded, isWorn, plain, playsConstantly, runtimeEntries, runtimeFile, serializeEntries, sourceKind, type EntryOverrides, type SourceDoc, isUnplayedClause } from './compile-entries';
+import {checkWeaponEntry} from './fuzz-weapon-entries';
+import {isWeaponEntry} from '../src/lib/rules/effects/weaponDamage';
 import {checkBombEntry} from './fuzz-bomb-entries';
 import {checkLightEntry} from './fuzz-light-entries';
 import {checkRuneEntry} from './fuzz-rune-entries';
@@ -93,9 +95,10 @@ function publishedUse(system:SourceDoc['system'],explodes=false):{actions:number
 export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
  const issues:string[]=[],system=doc.system,fail=(text:string)=>issues.push(entry.sourceId+': '+text);
  const pools=new Map(entry.resources.map(r=>[r.id,r]));
- for(const item of [...entry.rules,...(entry.worn?[]:entry.actions)])if(item.source.name!==doc.name)fail('source name differs');
- // What a worn item does when activated is held to its own Activate line instead.
- if(entry.worn)return issues;
+ const ownLine=!!entry.worn||isWeaponEntry(entry);
+ for(const item of [...entry.rules,...(ownLine?[]:entry.actions)])if(item.source.name!==doc.name)fail('source name differs');
+ // What a worn item or magic weapon does when activated is held to its own Activate line instead.
+ if(ownLine)return issues;
  for(const pool of entry.resources){
   const published=pool.id.endsWith('/frequency')?system.frequency?.max??(/<strong>Frequency<\/strong> once per day/.test(String(system.description?.value))?1:undefined):system.uses?.max;
   if(pool.max!==published)fail('pool size is not the published one');
@@ -201,6 +204,7 @@ function playOnce(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:
   const own=playOnce({...e,actions:e.actions.map(a=>({...a,effects:a.effects.filter(x=>x!==forms)}))},d,seed,trials,runtime,effects),lent=checkBorrowedForms(e,d,rng);
   return {trials:own.trials+lent.trials,accepted:own.accepted+lent.accepted,disrupted:own.disrupted+lent.disrupted,gaps:[...own.gaps,...lent.gaps],failures:[...own.failures,...lent.failures]};
  }
+ if(isWeaponEntry(e))return checkWeaponEntry(e,d);
  if(spellheartUsage(e.worn?.usage))return checkSpellheartEntry(runtime.find(r=>r.sourceId===e.sourceId),d);
  if(e.worn)return checkUseEntry(runtime.find(r=>r.sourceId===e.sourceId),d,rng);
  return (e.actions[0].effects[0].data.grants as {kind?:string}[]|undefined)?.[0]?.kind==='chosen-resistance'?checkResistancePotion(e,d,rng,trials):effect==='strike.attached-young'?checkAttachedYoungEntry(e,d,rng,trials):effect==='strike.critical-ward'?checkCriticalWardEntry(e,d,rng,Math.ceil(trials/4)):effect==='creature.engulf'?checkEngulfEntry(e,d,rng,Math.ceil(trials/4)):effect==='creature.extra-reactions'?checkExtraReactionsEntry(e,d,rng,Math.ceil(trials/8)):effect==='creature.trail'?checkTrailEntry(e,d,rng,trials):effect==='strike.landing'?checkLandingEntry(e,d,rng,Math.ceil(trials/4)):effect==='creature.adhesive'?checkAdhesiveEntry(e,d,rng,Math.ceil(trials/4)):effect==='creature.dust-form'?checkDustFormEntry(e,d,rng,Math.ceil(trials/12)):effect==='creature.rush'?checkRushEntry(e,d,rng,trials):effect==='creature.cloud'?checkCloudEntry(e,d,rng,trials):effect==='creature.spell-answer'?checkSpellAnswerEntry(e,d,rng,trials):effect==='creature.water-aversion'?checkWaterAversionEntry(e,d,rng,trials):effect==='creature.smoke-vision'?checkSmokeVisionEntry(e,d):effect==='strike.after-cast'?checkAfterCastEntry(e,d,rng,trials):effect===ITEM_SPELLGUN?checkSpellgunEntry(e,d,rng,trials*3):effect===SPELL_CARDS?checkDeckEntry(e,d,rng,trials):effect===INSCRIBED_SPELL?checkInscriptionEntry(e,d,rng,Math.ceil(trials/2)):effect==='strike.series'?checkSeriesEntry(e,d,rng,Math.ceil(trials/6)):effect==='creature.split'?checkSplitEntry(e,d,rng,trials):effect==='save.activity'&&e.actions[0].effects[0].data.toKin===true?checkKinLineEntry(e,d,rng,trials):effect==='strike.focused'?checkFocusedEntry(e,d,rng,trials):effect==='strike.hit-retaliation'?checkRetaliationEntry(e,d,rng,trials):effect==='strike.long'?checkLongStrikeEntry(e,d,rng,Math.ceil(trials/6)):effect==='strike.critical-recoil'?checkRecoilEntry(e,d,rng,trials):effect==='creature.weakness-answer'?checkWeaknessAnswerEntry(e,d,rng,Math.ceil(trials/6)):effect==='creature.interpose'?checkInterposeEntry(e,d,rng,trials):effect==='creature.rally'?checkRallyEntry(e,d,rng,Math.ceil(trials/6)):effect==='strike.guild-duty'?checkDutyEntry(e,d,rng,Math.ceil(trials/6)):effect==='creature.guard'?checkGuardEntry(e,d,rng,Math.ceil(trials/6)):effect==='strike.after-holy-cast'?checkAfterHolyCastEntry(e,d,rng,trials):effect==='strike.stride-strike'?checkStrideStrikeEntry(e,d,rng,Math.ceil(trials/6)):effect==='strike.critical-recharge'?checkRechargeEntry(e,d,rng,Math.ceil(trials/4)):effect==='save.death'?checkDeathBlastEntry(e,d,rng,Math.ceil(trials/3)):effect==='save.aura'?checkAuraEntry(e,d,rng,Math.ceil(trials/3)):effect==='snare.set'?checkSnareEntry(e,d,rng,trials*3):effect==='spell.timed-benefit'?checkSpellEntry(e,d,rng,trials,effects):effect==='spell.area'||effect==='spell.ground'?checkSpellAreaEntry(e,d,rng,Math.ceil(trials/3)):effect==='spell.reaction'?checkReactionSpellEntry(e,d,rng,trials):effect==='spell.aura'?checkSpellAuraEntry(e,d,rng,Math.ceil(trials/2)):effect==='spell.battle-form'?e.actions[0].effects[0].data.borrows?checkBorrowedForms(e,d,rng):checkFormEntry(e,d,rng,trials):effect==='spell.save'?checkSpellSaveEntry(e,d,rng,trials):effect==='strike.maneuver'?checkManeuverEntry(e,d,rng,Math.ceil(trials/4)):effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'&&e.sourceKind==='item'?checkItemActivity(e,d,rng,effects,Math.ceil(trials/4)):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:e.sourceKind==='item'&&effect==='reaction.survive'?checkSurvivalTalisman(e,d,rng,trials*2):effect==='talisman.movement'?checkMovementTalisman(e,d,rng,trials,effects):effect==='item.ammunition'?checkAmmunitionEntry(e,d,rng,trials):['weapon.property-rune','weapon.damage-bonus','weapon.material'].includes(effect)?checkLastingTalisman(e,d,rng,trials*2,effects):weaponTalismanEffects.includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.mutagen'?checkMutagenEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.counteract'?checkCounteractEntry(e,d,rng,trials):effect==='strike.bomb'?checkBombEntry(e,d,rng,trials):effect==='item.rune'?checkRuneEntry(e,d,rng,trials):effect==='item.light'?checkLightEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
@@ -226,6 +230,14 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
     constant.cases+=r.cases;failures.push(...r.failures);
     if(r.gap)gaps[r.gap]=(gaps[r.gap]??0)+1;
     else if(!r.failures.length){constant.verified.push(e.sourceId);verified.add(e.sourceId);}
+   }
+  }else if(isWeaponEntry(e)){
+   // One with an activation is played as a whole below.
+   if(!isExecutable(e)){
+    const r=checkWeaponEntry(e,d);
+    failures.push(...r.failures);
+    for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;
+    if(!r.failures.length&&!r.gaps.length)verified.add(e.sourceId);
    }
   }else if(e.rules.length&&!spellheartUsage(e.worn?.usage)){
    // Worn rules are compared after the reviewed corrections; the check below reads the raw ones.

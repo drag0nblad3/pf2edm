@@ -59,6 +59,8 @@ import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {parseUses} from './entry-use-grammar.mjs';
 import {linkedUse} from './entry-linked-use';
+import {parseWeaponText} from './entry-weapon-grammar.mjs';
+import {isWeaponEntry,WEAPON_DAMAGE,WEAPON_SURGE} from '../src/lib/rules/effects/weaponDamage';
 import {trainedRequirement} from './entry-talisman-grammar.mjs';
 import {insteadOfFalling,parseRequirement,parseTrigger} from './entry-triggers-grammar.mjs';
 
@@ -129,9 +131,10 @@ const passiveSource=(d:SourceDoc,root?:SourceDoc)=>!root&&(d.type==='heritage'||
 /** Where an owned item must be for its owner to activate it. */
 function usedFrom(d:SourceDoc):string|undefined{
  const usage=String(d.system.usage?.value??'');
- return d.type==='shield'?'held shield':d.type==='armor'?'worn armor':d.type==='equipment'&&/^(?:worn|tattooed-on-the-body$|held-in-(?:one|two)-hands?$)/.test(usage)?usage:undefined;
+ return d.type==='shield'?'held shield':d.type==='armor'?'worn armor':d.type==='equipment'&&/^(?:worn|implanted$|tattooed-on-the-body$|held-in-(?:one|two)-hands?$)/.test(usage)?usage:undefined;
 }
-export const isWorn=(d:SourceDoc)=>d.type==='equipment'&&String(d.system.usage?.value).startsWith('worn');
+/** Worn, or a graft that is part of its owner's body. */
+export const isWorn=(d:SourceDoc)=>d.type==='equipment'&&/^(?:worn|implanted$)/.test(String(d.system.usage?.value));
 type OptionDomain=(option:string)=>'closed'|'open'|undefined;
 const registry=new RuleRegistry();
 /** Every option a source predicate names, mapped to itself when the native roll
@@ -209,6 +212,16 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   const daily=system.category==='wand',pool:CompiledResource={id:d.id+(daily?'/frequency':'/uses'),scope:'source',max:1,recovery:{kind:daily?'daily-preparations':'never'}};
   return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...(daily?[notPlayed+OVERCHARGE]:[])],resources:[pool],
    actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:[{id:pool.id+'-cost',resource:pool.id,amount:1}],target:{min:0,max:0,kind:'inscribed-spell'},effects:[{id:d.id+'/spell',type:'item.inscribed-spell',data:inscriptionEffect(held)}],automation:'automated'}]};
+ }
+ // A specific magic weapon that only deals more damage: the whole text is read.
+ const weapon=!root&&!override&&!clauses.has(d.id)&&d.type==='weapon'&&system.runes?.potency>0&&!system.runes.striking&&!system.runes.property?.length?parseWeaponText(html,system.runes.potency,plain):undefined;
+ if(weapon){
+  const {extra,critical,surge}=weapon,id=d.id+'/use:surge',rule=(key:string,data:RuleElement['data']):RuleElement=>({id:d.id+'/rule:'+key,type:WEAPON_DAMAGE,source,data});
+  return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification],
+   rules:[...(extra?[rule('extra',extra)]:[]),...(critical?[rule('critical',{formula:critical.formula,type:String(system.damage.damageType),criticalUnseen:true})]:[])],
+   resources:surge?[{id:id+'/frequency',scope:'source',max:1,recovery:recovery.PT10M}]:[],
+   actions:surge?[{id,source:{...source,name:surge.name},traits:{action:[{id:'concentrate'}]},automation:'automated',target:{min:0,max:0,kind:'wielder'},
+    costs:[{id:id+'/cost',resource:'actions',amount:1},{id:id+'/frequency-cost',resource:id+'/frequency',amount:1}],effects:[{id:id+'/surge',type:WEAPON_SURGE,data:{formula:surge.formula,type:surge.type}}]}]:[]};
  }
  const deck=!root&&!override&&!clauses.has(d.id)?readSpellCards(d):undefined;
  if(deck){
@@ -852,7 +865,7 @@ const castable=(a:ActionDefinition)=>a.effects.every(f=>{
   // An item sets no rank for a focus spell, which has none of its own.
  return f.type!=='item.spell'||!!s&&!(s.fo&&f.data.rank===undefined)&&(f.data.innate?/^[123]$/.test(s.a)&&!s.t.includes('attack')&&!s.sv:!s.t.includes('attack')||f.data.attack!==undefined);
 });
-const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','BaseSpeed','DexterityModifierCap',ignoresBombCover,bombSplashOnFailure,afterItemSpell]);
+const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','Strike','BaseSpeed','DexterityModifierCap',ignoresBombCover,bombSplashOnFailure,afterItemSpell]);
 /** In the catalog, and not both held and invested, which no live owner tracks. */
 const usableItem=(e:CompiledEntry)=>carried.has(e.sourceId)&&!(e.worn?.invested&&/^held-/.test(e.worn.usage));
 /** A worn item plays its constant bonuses, Speeds and resistances, and the
@@ -869,7 +882,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
  const venoms=new Set(entries.filter(e=>e.actions[0]?.effects[0]?.type==='affliction.expose').map(e=>e.sourceId));
  const carries=(e:CompiledEntry)=>{const id=exposureOf(e);return id===undefined||venoms.has(id)||publishedAfflictionByItem(id)?.review.definition.kind==='disease';};
  const exposed=new Set(entries.filter(savesOnTurn).map(exposureOf).filter(id=>id!==undefined));
- return entries.flatMap(e=>e.worn?spellheartUsage(e.worn.usage)&&!carried.has(e.sourceId)?[]:playsWhileWorn(e)||e.actions.some(castable)&&usableItem(e)?[runtimeWorn(e)]:[]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
+ return entries.flatMap(e=>e.worn?spellheartUsage(e.worn.usage)&&!carried.has(e.sourceId)?[]:playsWhileWorn(e)||e.actions.some(castable)&&usableItem(e)?[runtimeWorn(e)]:[]:isWeaponEntry(e)?carried.has(e.sourceId)?[e]:[]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
 }
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);

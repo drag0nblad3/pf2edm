@@ -1,3 +1,4 @@
+import {visualOriginVisible} from './visualAreaRecipients';
 import {ampedGuidanceBonus,ampedGuidanceCasters} from './ampedGuidance';
 import type {NumericModifier} from '../resolution/modifiers';
 import {STRIKE_MARK_SPENT,strikeMarkId,strikeTargetMarks} from './strikeTargetMarks';
@@ -701,6 +702,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      {
        ...withActivatedDamage(plan.damageContributions,hit?strikeVariant(instance.actionId)?.hitDamage?.(attacker,weapon)??[]:[]),
        damageRollOwner,
+       attackerUnseen:!visualOriginVisible(target,attacker,state,geometry),
        previousMovementEvidence:plan.previousMovementEvidence,
        combination:plan.combination,
        nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal,

@@ -42,6 +42,7 @@ import {INSCRIBED_SPELL} from '../src/lib/rules/effects/inscribedItems';
 import {checkAmmunitionEntry} from '../scripts/fuzz-ammunition-entries';
 import {checkLastingTalisman,type PinnedLasting} from '../scripts/fuzz-lasting-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
+import {checkWeaponEntry,publishedWeapon,type PublishedWeapon} from '../scripts/fuzz-weapon-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
 import {checkSpellheartEntry,publishedHeart} from '../scripts/fuzz-spellheart-entries';
 import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
@@ -276,6 +277,21 @@ plays(checkRuneEntry,publishedRune,[
 ]);
 plays(checkLightEntry,publishedLight,[['equipment:Ti4gWILk69LPxKuU',{dim:20},/sheds/],['equipment:Ti4gWILk69LPxKuU',{flame:false},/legal use was refused/],['equipment:25Otz4JdRm7Dus6N',{shrinks:undefined},/sheds/],['equipment:hd8D1Dm6aVhMYpEL',{seconds:120},/sheds/]]);
 
+// Specific magic weapons: a wrong number, type, limit or circumstance in what the text says fails.
+{
+ const hammer='equipment:eWe4x49kdih5vWyG',bow='equipment:RapaDb10oJZOjujo',of=(id:string)=>docs.find(x=>x.id===id)!;
+ for(const id of [hammer,'equipment:EuTZxxwdVeN6Xg3A','equipment:onFxlajKyWpHZcXt',bow]){const r=checkWeaponEntry(entry(id),of(id));assert.deepEqual([r.failures,r.gaps],[[],[]]);assert.ok(r.accepted>20);}
+ const wrong=(id:string,edit:(p:PublishedWeapon)=>PublishedWeapon,message:RegExp)=>assert.match(checkWeaponEntry(entry(id),of(id),edit(publishedWeapon(of(id)))).failures.join('; '),message);
+ wrong(hammer,p=>({...p,extra:{...p.extra!,amount:2}}),/an ordinary hit .*expected 2 more damage, got 1/);
+ wrong(hammer,p=>({...p,extra:{...p.extra!,type:'fire'}}),/immune to fire/);
+ wrong(hammer,p=>({...p,use:{...p.use!,sides:4}}),/does not show that it is active/);
+ wrong(hammer,p=>({...p,use:{...p.use!,minutes:5}}),/could not be used again in time/);
+ wrong(hammer,p=>({...p,use:{...p.use!,minutes:20}}),/used again too soon/);
+ wrong(hammer,p=>({...p,use:undefined}),/offers a use the text does not have/);
+ wrong(bow,p=>({...p,critical:{count:2,sides:6}}),/critical hit on a creature that cannot see/);
+ wrong(bow,p=>({...p,critical:undefined}),/adds no damage/);
+}
+
 // What worn items do when activated: a wrong cost, limit, number or time in any
 // published Activate line fails.
 {
@@ -479,7 +495,8 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   const source=docs.find(d=>d.id===row.sourceId)!,index=Number(/\/rule:(\d+):/.exec(row.rules[0].id)![1]);
   assert.deepEqual(checkWornEntry(row,source).failures,[]);
   const edit=(change:object)=>({...source,system:{...source.system,rules:source.system.rules!.map((r:unknown,i:number)=>i===index?{...r as object,...change}:r)}}) as SourceDoc;
-  for(const change of [{value:9},row.rules[0].type==='BaseSpeed'?{selector:'fly'}:{type:row.rules[0].type==='Resistance'?'force':'status-x'},{predicate:['never:true']}]){
+  const attack=source.system.rules![index] as {damage?:{base:object}};
+  for(const change of row.rules[0].type==='Strike'?[{slug:'wing'},{traits:['unarmed','deadly-d6']},{damage:{base:{...attack.damage!.base,dice:3}}},{damage:{base:{...attack.damage!.base,damageType:'fire'}}}]:[{value:9},row.rules[0].type==='BaseSpeed'?{selector:'fly'}:{type:row.rules[0].type==='Resistance'?'force':'status-x'},{predicate:['never:true']}]){
    assert.ok(checkWornEntry(row,edit(change)).failures.length,row.sourceId+' '+JSON.stringify(change));mutated++;
   }
  }

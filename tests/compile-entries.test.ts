@@ -3,7 +3,8 @@ import {spellBenefit} from '../scripts/entry-spell-effect';
 import {readSpellSave} from '../scripts/entry-spell-save';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
+import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed,statesUnarmedAttack} from '../scripts/entry-worn-grammar.mjs';
+import {parseWeaponText} from '../scripts/entry-weapon-grammar.mjs';
 import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, isUnplayedClause, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import {linkedGrants} from '../scripts/entry-linked-effect';
@@ -453,4 +454,22 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  assert.deepEqual([made.resources[0].max,made.resources[0].recovery.kind],[1,'daily-preparations']);
  for(const [effect,over] of [[cast+burn+' It also hums.',{}],[cast+burn.replace('takes','and is on fire takes'),{}],[cast.replace('3rd','4th')+burn,{}],[cast+burn,{spell:{...spell,name:'Fear'}}],[cast+burn,{uses:{max:2,autoDestroy:false}}],[cast+burn,{usage:{value:'held-in-two-hands'}}]] as const)
   assert.ok(!compileEntry(wand(effect,over))!.actions.some(a=>a.effects[0]?.type==='item.inscribed-spell'),effect+JSON.stringify(over));
+}
+
+// A magic weapon is read whole, or not at all.
+{
+ const strip=(html:string)=>html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+ const passive='<p>Frost covers this +1 magic warhammer. Any hit with this hammer deals 1 extra cold damage.</p>',use='<hr /><p><strong>Activate—Grow Icicles</strong> <span class="action-glyph">1</span> (concentrate)</p><p><strong>Effect</strong> Until the end of your turn, the hammer deals 1d6 extra cold damage instead of just 1. After you use this action, you can\'t use it again for 10 minutes.</p>';
+ assert.deepEqual(parseWeaponText(passive,1,strip),{extra:{formula:'1',type:'cold'}});
+ assert.deepEqual(parseWeaponText(passive+use,1,strip),{extra:{formula:'1',type:'cold'},surge:{name:'Grow Icicles',formula:'1d6',type:'cold'}});
+ for(const [from,to] of [['</p><hr />',' The target is slowed 1.</p><hr />'],['+1 magic','+2 magic'],['1d6 extra cold','1d6 extra fire'],['of just 1','of just 2'],['10 minutes','1 hour'],['>1<','>2<'],['(concentrate)','(manipulate)'],['for 10 minutes.','for 10 minutes. You are clumsy 1.']]){
+  assert.ok((passive+use).includes(from),from);assert.equal(parseWeaponText((passive+use).replace(from,to),1,strip),undefined,to);
+ }
+}
+// A graft's attack is published in words and in rules, and both must agree.
+{
+ const text='You gain a claw unarmed attack that deals 1d4 slashing damage. These claws are in the brawling group and have the agile and finesse traits.';
+ const rule=(slug:string,die:string,traits:string[])=>({slug,damage:{base:{dice:1,die,damageType:'slashing'}},traits});
+ assert.equal(statesUnarmedAttack(text,rule('claw','d4',['agile','finesse','unarmed'])),true);
+ for(const other of [rule('jaws','d4',['agile','finesse','unarmed']),rule('claw','d6',['agile','finesse','unarmed']),rule('claw','d4',['agile','unarmed'])])assert.equal(statesUnarmedAttack(text,other),false);
 }

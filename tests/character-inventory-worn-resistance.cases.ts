@@ -285,3 +285,26 @@ import type {SpellEntry} from '../src/types/pf2e';
 console.log('Channel Protection Amulet: living vs Harm, undead vs Heal, non-stacking highest resistance and physical ownership');
 
 
+
+import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+// A graft's unarmed attack is an ordinary Strike while it is worn and invested, and gone without it.
+for(const [id,name,dice,type,mode] of [['equipment:ovXO1mVLO1Y3H5Oc','Horn','1d8','piercing','str'],['equipment:pze7NQzMOhUxvkoM','Claw','1d4','slashing','dex'],['equipment:CWoEVroYgXBYtYaU','Jaws','1d6','piercing','str'],['equipment:ACdeqHG0cnSHoaOB','Tail','1d6','bludgeoning','str']] as const){
+ const source=lookupEquipment(id)!,encounter={id:'graft',name:'Graft',gridWidth:9,gridHeight:9,enemies:[],pcSpawns:[{x:1,y:1}],terrainTiles:[]} as never;
+ const base={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4)),attributes:{str:1,dex:4,con:2,int:0,wis:1,cha:0}};
+ const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});
+ assert.ok(acquired.ok);
+ const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ assert.equal(item.category,'worn');
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);
+ assert.ok(invested.ok);
+ const enter=(sheet:typeof base)=>({...initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!,x:1,y:1,actionsRemaining:3,conditions:[],heroPoints:0}) as Combatant;
+ assert.ok(!enter(acquired.sheet).weapons.some(w=>w.id.startsWith('worn-strike:')));
+ const actor=enter(invested.sheet),attack=actor.weapons.find(w=>w.id.startsWith('worn-strike:'))!;
+ assert.deepEqual([attack.name,attack.damageDice+'d'+attack.damageDie,attack.damageType,attack.attackAttribute,attack.damageBonus],[name,dice,type,mode,1]);
+ const foe={id:'foe',name:'Foe',side:'enemy',size:'Medium',level:4,x:2,y:1,zFt:0,ac:15,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],feats:[],traits:[],saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false,defeated:false} as unknown as Combatant;
+ const snapshot=initialCombatantSnapshot([actor,foe]);
+ const run=dispatchCombatAction(snapshot,strikeRequest('graft:'+id,actor.id,foe.id,attack.id),snapshot.revision,{strike:{encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:0},encounter,tileMap:new Map()} as never,{next:()=>.5});
+ assert.equal(run.snapshot.receipts[0]?.status,'completed',JSON.stringify('result' in run.route&&'issues' in run.route.result?run.route.result.issues:run.route.route));
+ assert.equal(run.snapshot.state[1].currentHp,100-(1+Math.floor(.5*attack.damageDie)+1),name);
+}
+console.log('Grafts: four unarmed attacks, bought, invested and used');

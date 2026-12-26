@@ -3,7 +3,7 @@
 // text states. Reviewed corrections live in ir-overrides.json.
 import type {RuleElement} from '../src/lib/rules/core/contracts';
 import {bombSplashOnFailure,canonicalWornOption,ignoresBombCover,isLoreSelector,resonantFact,madeForFact,ignoresSneakCover,wornSelectors} from '../src/lib/rules/imports/wornRules';
-import {statesBombCover,statesBombSplash,statesChosenResistance,statesResonance,statesDexterityCap,statesResistance,statesRule,statesSpeed,withoutExceptions} from './entry-worn-grammar.mjs';
+import {statesBombCover,statesBombSplash,statesChosenResistance,statesResonance,statesDexterityCap,statesResistance,statesRule,statesSpeed,statesUnarmedAttack,withoutExceptions} from './entry-worn-grammar.mjs';
 
 /** `text` is an exact sentence of the item. Without a `rule` it confirms the
  * published one; with a `rule` the sentence says something the archive's rule
@@ -56,12 +56,20 @@ export function wornSourceRules(published:readonly unknown[],text:string,correct
 /** A reviewed mark that is not a number, such as seeing through cover. */
 export const isWornMark=(raw:unknown):raw is {selector:string;option:string;predicate:unknown}=>(raw as Rule|undefined)?.key==='RollOption'&&(raw as Rule).option===ignoresSneakCover;
 type OwnRule={key:string;type:string;data:RuleElement['data']};
-const statesOwn=(text:string,{type,data}:OwnRule):boolean=>type==='BaseSpeed'?statesSpeed(text,data):type===ignoresBombCover?statesBombCover(text):type===bombSplashOnFailure?statesBombSplash(text,data.value):statesDexterityCap(text,data.value);
+const statesOwn=(text:string,{type,data}:OwnRule):boolean=>type==='Strike'?statesUnarmedAttack(text,data):type==='BaseSpeed'?statesSpeed(text,data):type===ignoresBombCover?statesBombCover(text):type===bombSplashOnFailure?statesBombSplash(text,data.value):statesDexterityCap(text,data.value);
+/** An unarmed attack the item gives its wearer, exactly as an ordinary melee one is published. */
+function wornStrike({key,label,img:_img,...rest}:Rule):OwnRule|undefined{
+ const {category,damage,group,slug,traits,...more}=rest,base=(damage as {base?:Record<string,unknown>}|undefined)?.base;
+ if(key!=='Strike'||typeof label!=='string'||Object.keys(more).length||category!=='unarmed'||group!=='brawling'||typeof slug!=='string'||!base||Object.keys(damage as object).length!==1||
+  Object.keys(base).sort().join()!=='damageType,dice,die'||!Array.isArray(traits)||!traits.includes('unarmed')||!traits.every(t=>['agile','finesse','unarmed'].includes(t)))return;
+ return {key:'strike',type:'Strike',data:{slug,damage:{base:{dice:Number(base.dice),die:String(base.die),damageType:String(base.damageType)}},traits:[...traits].sort() as string[]}};
+}
 /** Rules no roll collects: a climb or swim Speed that follows the land Speed, a
  * Dexterity cap, and what goggles do for bombs. Any other predicate or formula
  * stays uncompiled. */
 export function wornOwnRule(raw:unknown):OwnRule|undefined{
  const {key,selector,value,...rest}=(raw??{}) as Rule;
+ if(key==='Strike')return wornStrike(raw as Rule);
  // Foundry marks the failed Strike by hand; the game knows the result itself.
  if(key==='FlatModifier'&&selector==='alchemical-bomb-base-damage'&&rest.damageCategory==='splash'&&rest.type==='item'&&Number.isSafeInteger(value)&&/^\["[a-z-]+-failure"\]$/.test(JSON.stringify(rest.predicate))&&Object.keys(rest).length===3)
   return {key:'bomb-splash',type:bombSplashOnFailure,data:{type:'item',value:value as number}};
