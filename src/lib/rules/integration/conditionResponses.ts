@@ -8,7 +8,8 @@ import {sizeEffect} from '../combat/sizeEffects';
 import type {AbilityClock} from './abilityResources';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {bestialRageActive} from './bestialRage';
-import {REASSURING_PRESENCE,combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
+import {combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
+import {REASSURING_PRESENCE} from './socialSkillSourceIds';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 
 /** Reactions and free actions whose trigger is something that just happened:

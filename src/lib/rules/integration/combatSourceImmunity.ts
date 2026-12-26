@@ -12,14 +12,12 @@ export const SOURCE_IMMUNITY_EFFECT='source.immunity';
 export const GOBLIN_SONG_IMMUNITY='feats:QZb0Utg0WFPf2Qg0';
 export const CRINGE_IMMUNITY='feats:WoKiYMCXV27szBdy';
 export const WARPED_REFLECTION_IMMUNITY='feats:yaoekizcgPIlqVcC';
-export const EMPATHETIC_PLEA_IMMUNITY='feats:MS53Ds75BT379ZFm';
 export const SQUAWK_IMMUNITY='feats:CCmiEmS7ZgyQUfhn';
-export const REASSURING_PRESENCE='feats:95PmHIS041KiYIks';
 export const SUDDEN_TERROR_IMMUNITY='feats:tXn6fJO3Q2dAvCZC';
 export const DANCE_OF_THE_MOUSEDEER_IMMUNITY='feats:1sojLNzisrsw0dhW';
 export const PEARL_DRAGONET_BREATH_IMMUNITY='feats:RaqjaXp2miOq4Bis';
-import {ALARM_IMMUNITY,THINK_TWICE_IMMUNITY} from './socialSkillSourceIds';
-export {ALARM_IMMUNITY} from './socialSkillSourceIds';
+import {ALARM_IMMUNITY,EMPATHETIC_PLEA_IMMUNITY,REASSURING_PRESENCE,THINK_TWICE_IMMUNITY} from './socialSkillSourceIds';
+export {ALARM_IMMUNITY,EMPATHETIC_PLEA_IMMUNITY,REASSURING_PRESENCE} from './socialSkillSourceIds';
 const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;scope?:ImmunityBinding['scope']}>=new Map([
  [GOBLIN_SONG_IMMUNITY,{seconds:3600,ancestry:'goblin',name:'Goblin Song'}],
  [CRINGE_IMMUNITY,{seconds:86400,ancestry:'kobold',name:'Cringe'}],

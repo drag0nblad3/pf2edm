@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import type {CharacterSheet,CombatEncounterData,Combatant,WeaponAttack} from '../src/types/pf2e';
+import type {CharacterSheet,CombatEncounterData,Combatant,DarknessZone,WeaponAttack} from '../src/types/pf2e';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {createLevelAdvancementDraft,levelAdvancementRequirements} from '../src/lib/campaigns/levelAdvancementDraft';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
-import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,standRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
 import {planCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
 import {applyHappenedBefore,chosenInitiativeCircumstance,initiativeActionsFor} from '../src/lib/rules/integration/initiativeFreeActions';
@@ -16,6 +16,7 @@ import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatCo
 import {ancestryWeaponAttackModifiers,avengeInGloryDamageModifiers} from '../src/lib/ancestryCombatPassives';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
+import {targetScopedRollModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {conditionInteractChoices,conditionInteractRequest} from '../src/lib/rules/integration/conditionInteractRecovery';
@@ -26,7 +27,8 @@ const sword=w({}),bow=w({id:'b',group:'bow',isRanged:true,rangeIncrementFt:60,da
 const pc={id:'pc',name:'Pat',side:'pc',x:0,y:0,zFt:0,level:14,actionsRemaining:3,currentHp:300,maxHp:300,tempHp:0,conditions:[],weapons:[sword],heldWeaponHands:{w:1},freeHands:1,attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false,heroPoints:0,ac:34,speedFt:25,vision:'normal',initiative:5,traits:[],feats:[]} as unknown as Combatant;
 const foe={...pc,id:'foe',name:'Foe',side:'enemy',x:1,weapons:[sword,bow,ray],initiative:20} as Combatant;
 const tileMap=new Map(),encounter={id:'enc',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
-const geo=(turnOwnerId:string,nowSeconds?:number,round=1)=>({encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId,defensiveWindows:true,outcomeWindows:true,...(nowSeconds===undefined?{}:{nowSeconds})}});
+const zones:DarknessZone[]=[];
+const geo=(turnOwnerId:string,nowSeconds?:number,round=1)=>({encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:zones,round,turnOwnerId,defensiveWindows:true,outcomeWindows:true,...(nowSeconds===undefined?{}:{nowSeconds})}});
 const owner=(name:string,patch:Partial<Combatant>={},category:'Class'|'Archetype'|'Ancestry'='Class')=>
  ({...pc,feats:[{...classifyImportedFeat(name,category,lookupCompendiumFeat(name)!.l),slot:'Test'}],...patch}) as Combatant;
 let n=0;
@@ -41,7 +43,7 @@ function struck(d:Combatant,weaponId:string,pick:string|undefined,seed=42,attack
   run=resumeCombatAction(run.snapshot,combatPromptDecision(prompt,choice?.id??null),run.snapshot.revision,g,new SeededRandom(seed+1)) as typeof run;
  }
  assert.ok(!run.snapshot.pending);
- assert.equal(run.snapshot.revision>0,true,JSON.stringify(run.route).slice(0,500));
+ assert.equal(run.snapshot.revision>0,true,JSON.stringify((run.route as {result?:{issues?:unknown}}).result?.issues??run.route).slice(0,500));
  return {offered,d:run.snapshot.state.find(c=>c.id==='pc')!,foe:run.snapshot.state.find(c=>c.id==='foe')!,receipt:run.snapshot.receipts.at(-1)!};
 }
 const has=(r:{offered:string[]},name:string)=>r.offered.some(l=>l.startsWith(name));
@@ -147,6 +149,100 @@ for(const [level,value] of [[9,6],[13,8],[17,10]]){
  const wiped=dispatchCombatAction(initialCombatantSnapshot([r.d,r.foe]),conditionInteractRequest('wipe','foe',ink.applicationId!),0,geo('foe'),new SeededRandom(1)).snapshot.state.find(c=>c.id==='foe')!;
  assert.deepEqual([wiped.conditions.some(c=>c.name==='Dazzled'),wiped.actionsRemaining],[false,r.foe.actionsRemaining-1]);
  assert.ok(!has(struck(a,'b',undefined,42,{...crit,weapons:[{...bow,attackBonus:60}]}),'Spray'),'melee only');
+}
+// Each reaction needs its own feat, not just any feat from the table.
+{
+ const wolf={...foe,traits:['animal']} as Combatant;
+ assert.ok(!has(struck(owner('Spray Ink',{playerAncestry:'Merfolk',playerHeritage:'Cecaelia Merfolk'},'Ancestry'),'w',undefined,42,wolf),"Hunter's"));
+}
+/** Runs seeds until each answer of a reaction's roll has been seen. */
+const kinOf=(feat:string,playerAncestry:string,playerHeritage='Other',patch:Partial<Combatant>={})=>owner(feat,{playerAncestry,playerHeritage,sourceCharacterId:'sheet',...patch},'Ancestry');
+const answerData=(r:ReturnType<typeof struck>)=>r.receipt.changes.find(c=>c.type==='strike.published-reaction')?.data??{};
+function byDegree(d:Combatant,pick:string,attacker:Combatant,now=1000){
+ const out:Record<string,ReturnType<typeof struck>>={};
+ for(let s=1;s<=60;s++){const r=struck(d,'w',pick,s,attacker,now),g=answerData(r).degree;if(typeof g==='string'&&!out[g])out[g]=r;}
+ return out;
+}
+// Mirror-Risen: a failed DC 11 flat check makes the hit one degree worse, once a day.
+{
+ const a=kinOf('Mirror-Risen','Human','Reflection'),r=byDegree(a,'Mirror-Risen',foe),big=byDegree(a,'Mirror-Risen',crit);
+ assert.deepEqual(Object.keys(r).sort(),['failure','success']);
+ assert.equal(r.failure.d.currentHp,300,'the duplicate is hit instead');
+ assert.ok(r.success.d.currentHp<300);
+ assert.ok(big.failure.d.currentHp<300&&300-big.failure.d.currentHp<300-big.success.d.currentHp,'a critical hit becomes a hit');
+ assert.equal(r.failure.d.reactionAvailable,false);
+ assert.ok(!has(struck({...r.failure.d,reactionAvailable:true},'w',undefined,42,crit),'Mirror'),'once a day');
+ assert.ok(!has(struck({...a,ac:99},'w',undefined,42),'Mirror'),'only when it would hit');
+ assert.ok(r.failure.receipt.events.some(e=>/Flat check \d+ vs DC 11/.test(String(e.data.detail))));
+}
+// Collapse: a critical hit deals a hit's damage; collapsed, only Stand is possible.
+{
+ const a=kinOf('Collapse','Skeleton'),plain=struck(a,'w',undefined,42,crit),r=struck(a,'w','Collapse',42,crit,1000);
+ assert.ok(has(plain,'Collapse'),plain.offered.join());
+ const full=300-plain.d.currentHp,half=300-r.d.currentHp;
+ assert.ok(half>0&&half*2<=full+1&&half*2>=full-1,JSON.stringify([full,half]));
+ assert.deepEqual(r.d.conditions.map(c=>c.name).sort(),['Collapsed','Prone']);
+ assert.ok(!has(struck(a,'w',undefined,42,{...foe,weapons:[{...sword,attackBonus:18}]}),'Collapse'),'critical hits only');
+ const mine=(request:ActionRequest)=>dispatchCombatAction(initialCombatantSnapshot([{...r.d,actionsRemaining:3},{...r.foe,ac:10}]),request,0,geo('pc'),new SeededRandom(3)).snapshot;
+ assert.equal(mine(strikeRequest('no','pc','foe','w')).revision,0,'no Strikes while collapsed');
+ const up=mine(standRequest('up','pc')).state.find(c=>c.id==='pc')!;
+ assert.deepEqual([up.conditions.length,up.actionsRemaining],[0,2]);
+ const again=(now:number,round:number)=>has(struck({...up,reactionAvailable:true},'w',undefined,42,crit,now,round),'Collapse');
+ assert.deepEqual([again(1300,51),again(1600,101)],[false,true],'once per 10 minutes');
+}
+// Reflective Defense: the attacker is dazzled before it rolls.
+{
+ const a=kinOf('Reflective Defense','Human','Talos',{classDC:30}),dim={...foe,saves:{fortitude:0,reflex:5,will:0}} as Combatant,r=byDegree(a,'Reflective Defense',dim);
+ const dazzled=(x:ReturnType<typeof struck>)=>x.foe.conditions.filter(c=>c.name==='Dazzled').map(c=>[c.expiresOnId,c.expiresAt]);
+ assert.deepEqual(dazzled(r.criticalFailure??r.failure),[['pc','end']]);
+ assert.ok(Array.from({length:60},(_,s)=>struck(a,'w','Reflective Defense',s+1,dim,1000)).some(x=>x.receipt.events.some(e=>e.data.kind==='flat')),'its own attack already needs the flat check');
+ assert.deepEqual(dazzled(byDegree({...a,classDC:10},'Reflective Defense',dim).success),[]);
+ encounter.ambientLight='dark';
+ assert.ok(!has(struck({...a,vision:'darkvision'} as Combatant,'w',undefined,42,{...dim,vision:'darkvision'} as Combatant),'Reflective'),'not in darkness');
+ encounter.ambientLight='bright';
+}
+// Empathetic Plea: Diplomacy can stop the blow or soften it, until you act against the attacker.
+{
+ const a=kinOf('Empathetic Plea','Gnome','Other',{skills:{diplomacy:12,intimidation:12},skillRanks:{diplomacy:4,intimidation:2}}),mark={...foe,saves:{fortitude:0,reflex:0,will:12}} as Combatant,r=byDegree(a,'Empathetic Plea',mark);
+ assert.deepEqual(Object.keys(r).sort(),['criticalFailure','criticalSuccess','failure','success']);
+ assert.equal(r.criticalSuccess.d.currentHp,300);
+ assert.ok(!r.criticalSuccess.receipt.events.some(e=>e.data.kind==='attack'),'the attack is never rolled');
+ assert.deepEqual(r.criticalSuccess.foe.conditions.map(c=>[c.name,c.sourceId,c.expiresOnId,c.expiresAt]),[['Charmed','pc','foe','start']]);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([r.criticalSuccess.d,r.criticalSuccess.foe]),strikeRequest('again','foe','pc','w'),0,geo('foe'),new SeededRandom(1)).snapshot.revision,0,'nor may it try again this turn');
+ const dealt=(bonus:readonly {value:number}[])=>bonus.map(m=>m.value);
+ assert.deepEqual([dealt(targetScopedRollModifiers(r.success.foe,'damage','pc')),dealt(targetScopedRollModifiers(r.success.foe,'damage','other'))],[[-4],[]],'an expert takes 4 from its damage against you alone');
+ for(let s=1;s<=60;s++){const x=struck(a,'w','Empathetic Plea',s,mark,1000);if(answerData(x).degree!=='success'||x.d.currentHp===300)continue;const base=struck({...a,reactionAvailable:false},'w',undefined,s,mark,1000);assert.ok(x.d.currentHp<300&&base.d.currentHp<=300);break;}
+ assert.ok(!has(struck({...r.failure.d,reactionAvailable:true},'w',undefined,42,r.failure.foe,1006,2),'Empathetic'),'immune after a failure');
+ assert.ok(has(struck({...r.success.d,reactionAvailable:true},'w',undefined,42,r.success.foe,1006,2),'Empathetic'),'but not after a success');
+ const swung=dispatchCombatAction(initialCombatantSnapshot([a,{...mark,ac:99}]),strikeRequest('first','pc','foe','w'),0,geo('pc'),new SeededRandom(2)).snapshot;
+ assert.ok(swung.revision>0&&!has(struck(swung.state.find(c=>c.id==='pc')!,'w',undefined,42,mark),'Empathetic'),'a missed Strike is still hostile');
+ const shouted=dispatchCombatAction(initialCombatantSnapshot([a,mark]),{id:'shout',actorId:'pc',actionId:'basic:demoralize',targetIds:['foe']},0,geo('pc'),new SeededRandom(2)).snapshot;
+ assert.ok(shouted.revision>0&&!has(struck(shouted.state.find(c=>c.id==='pc')!,'w',undefined,42,mark),'Empathetic'),'and so is Demoralize');
+ assert.ok(!has(struck(a,'w',undefined,42,{...mark,traits:['mindless']}),'Empathetic'));
+}
+// Smoke Blending and Mist Blending: the flat check for a cloud is DC 7, not 5.
+{
+ const cloud=(patch:object)=>{zones.splice(0,zones.length,{id:'fog',x:0,y:0,radiusFt:0,level:'dim',concealCells:['0,0'],...patch} as DarknessZone);};
+ for(const [feat,heritage] of [['Smokesoul','Sylph'],['Mistsoul','Undine']] as const){
+  const a=kinOf(feat,'Human',heritage),flat=(r:ReturnType<typeof struck>)=>r.receipt.events.find(e=>e.data.kind==='flat')?.data;
+  assert.ok(!has(struck(a,'w',undefined),feat),'nothing hides you');
+  cloud({});let missed=false;
+  for(let s=1;s<=60&&!missed;s++){const r=struck(a,'w',feat,s),f=flat(r);assert.ok(has(r,feat),r.offered.join());if(f){assert.equal(f.dc,7);missed=true;}}
+  assert.ok(missed);
+  cloud({dust:true});assert.ok(!has(struck(a,'w',undefined),feat),'sand is neither fog nor smoke');
+  zones.length=0;
+ }
+}
+// Salt Wound: a wounded creature with blood saves or takes persistent acid and is sickened.
+{
+ const a=kinOf('Brinesoul','Human','Undine',{classDC:20,spellcasters:[{name:'C',tradition:'primal',castingType:'prepared',ability:'wis',attackBonus:20,spellDC:30,slotsMax:{},slotsUsed:{},spells:[]}] as Combatant['spellcasters']}),hurt={...crit,currentHp:200,saves:{fortitude:15,reflex:0,will:0}} as Combatant,r=byDegree(a,'Brinesoul',hurt);
+ const left=(x:ReturnType<typeof struck>)=>x.foe.conditions.map(c=>[c.name,c.damageFormula??c.value]);
+ assert.deepEqual(left(r.failure),[['Persistent Damage','1d6'],['Sickened',1]]);
+ assert.deepEqual(left(r.criticalFailure),[['Persistent Damage','2d6'],['Sickened',2]]);
+ assert.deepEqual(left(r.success),[]);
+ assert.ok(r.failure.receipt.events.some(e=>/vs DC 30/.test(String(e.data.detail))),'the higher of class DC and spell DC');
+ for(const other of [{...hurt,currentHp:300},{...hurt,traits:['undead']},{...hurt,immunities:['bleed']}])assert.ok(!has(struck(a,'w',undefined,42,other as Combatant),'Brinesoul'));
+ assert.ok(!has(struck(a,'b',undefined,42,{...hurt,weapons:[{...bow,attackBonus:60}]} as Combatant),'Brinesoul'),'melee only');
 }
 // Answers to something that just happened: the settlement marks who can answer, and the answer is an action.
 {

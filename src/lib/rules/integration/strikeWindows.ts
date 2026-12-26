@@ -383,6 +383,12 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
      if(defense.length!==1||entityId!==t.id||data.eventId!==trigger.id||!Array.isArray(trigger.data.turningDefenses)||!trigger.data.turningDefenses.includes(value))throw Error('Invalid AC reaction response');
      return settleCheck(state,phase.input,{...plan,ac:withCircumstanceAC(plan,value)},geometry,random);
    }
+   const answer=reactionChanges.filter(c=>c.type===PUBLISHED_REACTION_PAYMENT);
+   if(answer.length){
+     if(answer.length!==1||answer[0].entityId!==t.id||answer[0].data.eventId!==trigger.id)throw Error('Invalid published reaction to a hit');
+     const {strike}=answer[0].data;
+     return settleCheck(state,phase.input,{...plan,...(strike==='lowered'?{lowered:true as const}:strike==='undoubled'?{undoubled:true as const}:{})},geometry,random);
+   }
    const deflection=reactionChanges.filter(c=>c.type===WORN_REACTION_SPEND);
    if(deflection.length){
      if(deflection.length!==1||deflection[0].entityId!==t.id||deflection[0].data.eventId!==trigger.id||trigger.data.degree!=='success'||trigger.data.rangedWeapon!==true||plan.offGuard||!Number.isFinite(plan.circumstanceAC))throw Error('Invalid missile deflection response');
@@ -409,6 +415,8 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    if(deflect.length>1||deflect.length&&(fan.length||flashy.length||!accepted||!attacker||deflect[0].entityId!==t.id||deflect[0].data.attackerId!==attacker.id||deflect[0].data.eventId!==trigger.id))throw Error('Invalid Deflect Projectile receipt');
    const l4=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT||c.type===PUBLISHED_REACTION_PAYMENT);
    if(l4.length>1||l4.length&&(fan.length||flashy.length||deflect.length||!accepted||l4[0].entityId!==t.id||l4[0].data.eventId!==trigger.id))throw Error('Invalid L4 defensive reaction receipt');
+   // The attacker pulls the blow: the action is spent and nothing is rolled.
+   if(l4[0]?.data.strike==='wasted')return {status:'finished',changes:planHostileConditionExpiry(state,phase.input.instance.id,phase.input.instance.actorId,[phase.input.targetId],strikeSource,true),events:[],trace:[]};
    const l4AcBonus=l4.length?Number(l4[0].data.value??0):0;
    return rollPhase(state,phase.input,geometry,random,!phase.defender&&accepted&&!fan.length&&!flashy.length&&!deflect.length&&!l4.length,phase.reactionPaid,false,fan.length===1,flashy.length===1,deflect.length===1,l4AcBonus,Object.fromEntries((['targetDc','flatDc'] as const).flatMap(k=>typeof l4[0]?.data[k]==='number'?[[k,l4[0].data[k]]]:[])));
  }
