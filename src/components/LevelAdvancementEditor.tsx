@@ -8,6 +8,7 @@ import {levelAdvancementRequirements,resumeLevelAdvancementDraft,type LevelAdvan
 import {projectLevelFeatStage,type LevelUpPreview} from '../lib/campaigns/characterAdvancement';
 import {nextAdvancementFeatOptions} from '../lib/advancementFeatChoices';
 import {trainIntelligenceSkill,type SkillAdvancementChoice} from '../lib/skillAdvancement';
+import {FormulaGrantFields} from './FormulaGrantFields';
 import {FeatChoiceFields} from './FeatChoiceFields';
 import {OracleAccessFields} from './OracleAccessFields';
 import {PreparedBookAdvancementFields} from './PreparedBookAdvancementFields';
@@ -96,6 +97,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
      <button type="button" className={button} disabled={!candidate||!!parameter&&(!extra.trim()||!parameter.allowNewLore&&!choiceComplete)} onClick={pickFeat}>Add feat choice</button>
    </>}
   </div>
+  {options?.ok&&options.complete&&<FormulaGrantFields pc={options.character} choices={draft.formulaChoices} onChange={formulaChoices=>update({...draft,formulaChoices})}/>}
   {message&&<p role="status" className="text-xs text-[#E5B85C]">{message}</p>}
   {preview&&<div className="rounded bg-[#11141B] p-2 text-xs"><strong>Level {preview.toLevel} · HP +{preview.hpGain} · AC {preview.newAc}</strong><p>{preview.highlights.join(' · ')}</p></div>}
   <div className="flex flex-wrap gap-2">

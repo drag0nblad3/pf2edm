@@ -2,6 +2,7 @@ import type { AncestryOption, ArmorCatalogItem, WeaponCatalogItem } from '../dat
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { WEAPON_CATALOG } from '../data/characterBuilder/equipment';
 import { supportMark } from './optionSupport';
+import type { EquipmentRecord } from './equipmentCompendium';
 import { ALL_SKILLS } from './pf2eRules';
 import { catalogWeaponId, CHAMPION_DEITIES } from './rules/progression/championDeity';
 
@@ -22,6 +23,13 @@ export const armorPick = (a: ArmorCatalogItem, note = '') => ({
   label: `${supportMark('item', a.name)}${a.name} (+${a.acBonus} AC, DEX cap +${a.dexCap})${note}`,
   detail: title(a.category),
   tags: { category: title(a.category) },
+});
+
+export const FORMULA_FILTERS = { kind: 'Kind', level: 'Level' };
+const FORMULA_KINDS = ['bomb', 'elixir', 'mutagen', 'poison', 'healing', 'drug', 'food', 'snare', 'tattoo', 'graft', 'oil', 'potion', 'scroll', 'talisman', 'wand', 'rune'];
+export const formulaPick = (item: EquipmentRecord, name = item.n, value = item.id) => ({
+  value, label: `${supportMark('item', item.n)}${name}`, detail: [`Level ${item.l}`, ...item.t].join(' · '),
+  tags: { kind: FORMULA_KINDS.filter((k) => item.t.includes(k)).map(title), level: `Level ${item.l}` },
 });
 
 export const DEITY_FILTERS = { font: 'Divine Font', domain: 'Domain', weapon: 'Favored weapon', sanctification: 'Sanctification', skill: 'Divine skill' };

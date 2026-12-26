@@ -4,6 +4,7 @@ import { championStartingWeaponAllowed } from '../lib/rules/progression/champion
 import { builderWeaponRank } from '../lib/builderGearProficiency';
 import { ARMOR_CATALOG, SHIELD_CATALOG, WEAPON_CATALOG } from '../lib/pf2eBuilderData';
 import { ARMOR_FILTERS, armorPick, WEAPON_FILTERS, weaponPick } from '../lib/builderPickerOptions';
+import { BuilderFormulas } from './FormulaGrantFields';
 import { FilterPicker } from './FilterPicker';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 export function CharacterBuilderGearStep({context}: {context:CharacterBuilderViewContext}) {
@@ -25,9 +26,12 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
     items.filter(i => !proficientOnly || i.proficient || i.id === chosenId);
   const untrained = (i: { proficient: boolean }) => i.proficient ? '' : ' · Not proficient';
   if (context.editing?.gearChanged) return (
+    <div className="space-y-4">
     <p className="rounded-md border border-white/15 p-3 text-sm text-[#F3F4F6]">
       {context.editing.name}'s gear has changed since creation, so it stays exactly as it is. Change it in the Inventory tab of the character sheet.
     </p>
+    <BuilderFormulas context={context} />
+    </div>
   );
   return (
     <div className="space-y-4">
@@ -70,6 +74,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     <p className="text-xs text-[#B4BAC6]">The selected weapon gains critical specialization and a bonus property rune. Returning and Shifting still require their item activation routes.</p>
                   </>}
               </div>}
+                <BuilderFormulas context={context} />
                 {draft.level===1&&<section className="space-y-2 border border-white/15 rounded-md p-3 text-xs text-[#B4BAC6]">
                   <label className="block">Starting equipment funding<select value={draft.startingGearFunding??'campaign-supplied'} onChange={e=>setDraft({...draft,startingGearFunding:e.target.value==='personal-15-gp'?'personal-15-gp':'campaign-supplied'})} className="block w-full mt-1 px-3 py-2 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"><option value="campaign-supplied">Campaign-supplied gear (no personal funds inferred)</option><option value="personal-15-gp">Standard level 1 budget — 15 gp</option></select></label>
                   {draft.startingGearFunding==='personal-15-gp'&&<>

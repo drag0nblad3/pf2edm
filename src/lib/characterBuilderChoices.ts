@@ -18,7 +18,7 @@ import { listCompendiumSpells } from './pf2eRulesCompendium';
 import { canonicalFeatName } from './rulesFilter';
 import { validAncestryBoosts } from './ancestryFeatSlots';
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
-import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily } from './alchemistClass';
+import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBookBudget, formulaFamily } from './alchemistClass';
 import type { ClassOption } from '../data/characterBuilder/types';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import {selectedChampionDeity} from './rules/progression/championDeity';
@@ -48,6 +48,21 @@ export function alchemistFormulaBook(draft:Pick<CharacterBuilderDraft,'className
  const defaults=defaultFormulaBook(field,draft.level);
  const chosen=(draft.alchemistFormulas??defaults.chosen).map(formulaFamily).filter(f=>!defaults.field.includes(f));
  return [...new Set([...defaults.field,...chosen])].slice(0,defaults.field.length+formulaBookBudget(draft.level).chosen);
+}
+
+/** The fixed and chosen parts of a new alchemist's formula book, and what else it can hold. */
+export function alchemistBookChoices(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'|'alchemistFormulas'>){
+ const field=draft.className==='Alchemist'?alchemistResearchField(draft.subclassName):undefined;
+ const fixed=field?defaultFormulaBook(field,draft.level).field:[],budget=field?formulaBookBudget(draft.level).chosen:8;
+ const chosen=alchemistFormulaBook(draft,!field).filter(f=>!fixed.includes(f));
+ const options=commonFormulas('any',field?draft.level:1).filter((r,i,all)=>{const f=formulaFamily(r.n);
+  return !fixed.includes(f)&&!chosen.includes(f)&&all.findIndex(o=>formulaFamily(o.n)===f)===i;});
+ return {fixed,budget,chosen,options};
+}
+export function alchemistBookRoom(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'|'alchemistFormulas'>,sheet:{formulaBook?:string[]}):number{
+ if(!sheet.formulaBook?.length&&!draft.alchemistFormulas)return 0;
+ const {budget,chosen}=alchemistBookChoices(draft);
+ return Math.max(0,budget-chosen.length);
 }
 
 export const ROGUE_MASTERMIND_SKILLS=['arcana','nature','occultism','religion'] as const;

@@ -66,6 +66,8 @@ import {ownsSplinterFaith,splinterChoice,withSplinterFaith} from '../lib/rules/s
 import {createdDomainFeats,domainFeatOptions} from '../lib/rules/spellcasting/domainFeats';
 import {bindNativeClericDomain,clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
 import {restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import { openFormulaChoices } from '../lib/campaigns/formulas';
+import { alchemistBookRoom } from '../lib/characterBuilderChoices';
 import type { CharacterEdit } from '../lib/editCharacter';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
@@ -535,6 +537,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     { tab: 'archetype' as const, left: faSlots - faFeats.length, name: 'Free Archetype feat' },
   ].filter((o) => o.left > 0).map((o) => ({ step: 'feats', tab: o.tab, message: `${o.left} ${o.name}${o.left === 1 ? '' : 's'} to choose` }));
   const increasesLeft = skillIncreaseTotal - skillIncreasesUsed;
+  const formulasLeft = openFormulaChoices(livePreview) + alchemistBookRoom(draft, livePreview);
+  if (formulasLeft > 0) openPicks.push({ step: 'gear', message: `${formulasLeft} formula${formulasLeft === 1 ? '' : 's'} to choose` });
   if (increasesLeft > 0) openPicks.unshift({ step: 'skills', message: `${increasesLeft} skill increase${increasesLeft === 1 ? '' : 's'} to choose` });
 
   const goTo = (next: BuilderStep, tab?: FeatTab) => {
