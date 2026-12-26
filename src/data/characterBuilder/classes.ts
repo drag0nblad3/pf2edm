@@ -333,7 +333,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Investigator',
     hpPerLevel: 8,
     keyAbilities: ['int'],
-    subclasses: ['Empiricism', 'Forensic Medicine', 'Alchemical Sciences', 'Interrogation'],
+    subclasses: ['Empiricism', 'Forensic Medicine', 'Alchemical Sciences', 'Interrogation', 'Palatine Detective'],
     perceptionRank: 4,
     saves: { fortitude: 2, reflex: 4, will: 4 },
     weaponProfLvl1: 2,

@@ -1,3 +1,4 @@
+import {PALATINE_DEDICATION} from '../palatineDetectiveSource';
 import { waivesDedicationAttributes, type FreeArchetypeRule } from '../rules/core/campaignArchetypePolicy';
 import {permanentPcSwimSpeed} from '../rules/combat/waterMovement';
 import {adoptedFeatAccess} from '../generalAncestryAccess';
@@ -463,6 +464,8 @@ export function checkFeatEligibility(
       if(lock&&exception)lock=dedicationLock(ctx,allArchetypeFeats(),exception);
       if (lock) reasons.push(lock);
     }
+    // Class archetype: only the character who took it at 1st level.
+    if (f.sourceId === PALATINE_DEDICATION && !owned && !ctx.owned.has('palatine detective')) reasons.push('Needs the Palatine Detective class archetype, chosen at 1st level');
   } else if (kind === 'archetype' && !f.pre) {
     // Treasure Vault's artifact archetypes publish no prerequisite: the artifact
     // itself grants access, so an ordinary feat slot can't verify them.

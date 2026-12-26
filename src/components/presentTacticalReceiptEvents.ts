@@ -1,3 +1,4 @@
+import {PUBLISHED_REACTION_PAYMENT,publishedReactionLabel} from '../lib/rules/integration/publishedReactions';
 import {ENEMY_ESCAPE} from '../lib/rules/integration/enemyEscape';
 import {ordinaryAthleticsDefinitions} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
@@ -46,6 +47,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(change.type===REACTION_SPELL_CAST){
           const caster=combatantSnapshot.state.find(c=>c.id===change.entityId),target=combatantSnapshot.state.find(c=>c.id===change.data.targetId);
           if(caster)pushLog({actorName:caster.name,side:caster.side,action:change.source.name+' ↺',detail:reactionSpellResult(change,target?.id===caster.id?undefined:target?.name)});
+          continue;
+        }
+        if(change.type===PUBLISHED_REACTION_PAYMENT){
+          const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId),label=publishedReactionLabel('reaction:published:'+change.source.id,reactor);
+          if(reactor&&label)pushLog({actorName:reactor.name,side:reactor.side,action:change.source.name+' ↺',detail:label.slice(label.indexOf('(')+1,-1).replace(/^./,c=>c.toUpperCase())+'.'});
           continue;
         }
         if(change.type==='strike.unexpected-shift'){

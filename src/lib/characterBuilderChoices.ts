@@ -248,6 +248,7 @@ export function investigatorMethodologySkill(className:string,subclassName:strin
   if(className.toLowerCase()!=='investigator')return undefined;
   switch(subclassName.toLowerCase()){
     case 'empiricism': return choice&&(['arcana','crafting','occultism','society'] as string[]).includes(choice)?choice:'arcana';
+    case 'palatine detective':return choice==='religion'?'religion':'occultism';
     case 'forensic medicine':return 'medicine';
     case 'interrogation':return 'diplomacy';
     case 'alchemical sciences':return 'crafting';

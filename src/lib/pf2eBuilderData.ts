@@ -60,6 +60,7 @@ import { applyClassSpellRules, ensurePreparedSlots } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
 import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
+import { withCreatedPalatineFeats } from './archetypeDomainInnateFollowups';
 import { withCreatedDevotion } from './archetypeLevelFourExistingGrants';
 import { withCreatedArchetypeFocus } from './rules/spellcasting/archetypeChosenFocus';
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
@@ -755,6 +756,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   sheet=applyNativeChampionDeity(sheet,draft.championDeity);
   sheet=withCreatedArchetypeFocus(sheet);
   sheet=withCreatedDevotion(sheet,draft.dedicationChoices?.['Devout Magic']?.option);
+  sheet=withCreatedPalatineFeats(sheet,draft.dedicationChoices?.['Esoteric Spellcasting']?.option);
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
   else sheet=authoredTorchStock({...sheet,equipmentSourceIds:{...sheet.equipmentSourceIds,Torch:TORCH_SOURCE}});
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};

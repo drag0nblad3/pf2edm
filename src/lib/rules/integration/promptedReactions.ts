@@ -14,6 +14,7 @@ const WHEN:Record<string,string>={
  'feats:WLFvgbP8aQRhNHgZ':'an enemy fails its save against an emotion spell', // Emotional Push
  'feats:tFrGaa0qI2JvnHsD':'a creature you Devised a Stratagem against misses you with a Strike', // Exploit Blunder
  'feats:TnYHtN9gQASqOnii':'a creature targets you with an attack', // Flashy Dodge
+ 'mystic aegis':'a creature you identified with Recall Knowledge would damage you and you have a free hand',
  'feats:YJIzE2RhGRGfbt9j':'an attack hits an ally in your reach', // Guardian's Deflection
  'feats:sgaqlDFTVC7Ryurt':'a physical ranged attack targets you', // Deflect Projectile
  'feats:w8Ycgeq2zfyshtoS':'a melee Strike hits you', // Reactive Shield
@@ -28,7 +29,7 @@ const WHEN:Record<string,string>={
  'feats:Stydu9VtrhQZFZxt':'an ally Strikes a creature in your weapon\'s first range increment', // Fake Out
  'feats:dC14a0DZqDBA9B8g':'your firearm misfires', // Instant Backup
 };
-export const promptedReactionNote=(feat:{publishedFeatSourceId?:string})=>{
- const when=feat.publishedFeatSourceId&&WHEN[feat.publishedFeatSourceId];
+export const promptedReactionNote=(feat:{name?:string;publishedFeatSourceId?:string})=>{
+ const when=WHEN[feat.publishedFeatSourceId??'']??WHEN[feat.name?.toLowerCase()??''];
  return when?'No need to press this: you are asked when '+when+'.':undefined;
 };

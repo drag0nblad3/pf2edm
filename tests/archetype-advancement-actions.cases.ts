@@ -885,14 +885,6 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.ok(mdPool?.spells.some(s=>s.name==='Guidance'&&s.isCantrip));
   assert.ok(mdPool?.spells.some(s=>s.name==='Bless'&&s.innateUsesPerDay===1));
 
-  // Palatine Detective -> Esoteric Spellcasting (repeatable across occult/divine).
-  const pd=acquireAccess(ready2,l2Free,'Palatine Detective Dedication');
-  assert.ok(pd.feats.some(f=>f.name==='Mystic Aegis'));
-  const es1=acquire(toLevel4(pd),l4Class,'Esoteric Spellcasting','Occult: Fear');
-  const es2=acquire(es1,l4Free,'Esoteric Spellcasting','Divine: Bless');
-  assert.ok(es2.spellcasters.some(sc=>sc.tradition==='occult'&&sc.spells.some(s=>s.name==='Fear')));
-  assert.ok(es2.spellcasters.some(sc=>sc.tradition==='divine'&&sc.spells.some(s=>s.name==='Bless')));
-
   // Runescarred -> Spell Runes.
   const rs=acquireAccess(ready2,l2Free,'Runescarred Dedication','Light');
   assert.equal(rs.skills.arcana.profRank,4);
