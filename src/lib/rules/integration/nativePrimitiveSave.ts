@@ -106,7 +106,8 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    const baseExtra=[...(authority.extra??[]),...relinquishedSaveModifiers(recipient,v.action.definition.effects),...(sourceAuthority.kind==='actor'?auraSaveModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
    const roll=dieRollerFromRandom(rng),enabled=authority.responseWindows===true;
    const windows=enabled?createDamageWindows({id:instance.rootId,actorId:originId,actionId:instance.actionId,targetIds:[recipient.id]},decisions,0,undefined,v.occurrenceId):undefined;
-   const responseContext:SaveResponseContext={save:data.statistic,traits:data.traits,magical:data.kind==='spell'||data.traits.includes('magical'),...(data.kind==='spell'?{spell:true}:data.kind==='environment'&&data.traits.includes('haunt')?{sourceKind:'haunt' as const}:{})};
+   const responseContext:SaveResponseContext={save:data.statistic,traits:data.traits,magical:data.kind==='spell'||data.traits.includes('magical'),...(data.kind==='spell'?{spell:true}:data.kind==='environment'&&data.traits.includes('haunt')?{sourceKind:'haunt' as const}:{}),
+    ...(v.action.definition.effects.every(e=>e===v.effect||e.id===v.effect.id||e.type==='primitive.native-condition')?{putOff:{castId:instance.rootId}}:{})};
    const resolve=(recipient:Combatant,natural:number,responseExtra:readonly NumericModifier[])=>{const extra=[...baseExtra,...responseExtra];const r=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging,effectClock:'effectClock' in authority?authority.effectClock:undefined,magical:data.traits.includes('magical')}):(()=>{
     if(!origin)throw Error('Missing native save origin');
     const adjustments='adjustments' in authority?authority.adjustments:undefined;

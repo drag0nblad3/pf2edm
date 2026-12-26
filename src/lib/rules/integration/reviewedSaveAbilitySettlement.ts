@@ -1,3 +1,4 @@
+import {putOffDamage} from '../combat/suppressedEffects';
 import {relinquishedSaveModifiers} from '../../animistPractices';
 import {originScopedCheckModifiers} from './combatConditionModifiers';
 import {traitDamageSource} from '../imports/monsterDamageDefenses';
@@ -79,7 +80,9 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],give
  const level=state.find(c=>c.id===r.actorId)?.level;
  if(Number.isSafeInteger(level))outcome.conditions=withCounteractOrigin(outcome.conditions,{kind:'nonspell',level:level!,dc:d.dc});
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),d.save,degree))outcome.packets=[];
- const consumed=state.map(c=>c.id===targetId?spendNextSave(c,r.actorId):c);
+ const later=putOffDamage(state,targetId,r.id,r.actorId,outcome.packets);
+ if(later)outcome.packets=[];
+ const consumed=(later??state).map(c=>c.id===targetId?spendNextSave(c,r.actorId):c);
  const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,applicationId:r.id,targetId,area:d.target.kind==='area',dealsDamage:d.damage.length>0,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:false,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated,lethality,spells)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated,lethality,spells)}:{}),damageSource:{magical:d.magical,ghostTouch:false,...traitDamageSource(d.traits),...(isOwnedSaveAbility(d)&&d.countsAsSilver?{materials:['silver'],explicitMaterialDamage:true as const}:{})},tileMap:g.tileMap},roll);
  const p=d.timedPenalty;
  const recipient=transition.state.find(a=>a.id===targetId);

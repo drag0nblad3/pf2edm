@@ -1,3 +1,4 @@
+import {releasePutOff} from '../combat/suppressedRelease';
 import {settleRottingRage} from './rage';
 import {actFromReflection,mirrorSpace} from '../effects/mirrorSelf';
 import {reconcileCreatedShield} from '../effects/createdArmor';
@@ -218,7 +219,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         if(!pyro||!pyro.value||pyro.value<=0)return c;
         return {...c,currentHp:Math.min(c.maxHp,c.currentHp+pyro.value),conditions:removeCondition(c.conditions,'Pyrophilic Recovery')};
       });
-      const startTick = tickConditionDurations(startHealed, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
+      const putOff=releasePutOff(startHealed,startIds,sizeGeometry);
+      const startTick = tickConditionDurations(putOff.state, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=terrainBoundary(startTick.combatants,[nextActor.id,...nextLinkedIds],'start').map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const afterExpiry=expireHymnTurnGrants(advanceLiveThralls(startState,nextActor.id,auraGeometry?.encounter.id??encounterId),startIds);
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})),startClock);
@@ -231,6 +233,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
           contactState=applyCombatDamage(contactState,{targetId:hit.targetId,rawDamage:hit.amount,damageType:hit.damageType,isCrit:false,extra:{attackerId:hit.sourceId,auraTileMap:sizeGeometry.tileMap,damageSource:{directEffectTraits:[hit.damageType,'impulse','kineticist','stance']}}},nextActor.id,()=>1).state;
         }
       }
+      // An effect put off a turn ago lands now, as if critically failed.
+      for(const {targetId,originId,packets} of putOff.damage)contactState=applyCombatDamage(contactState,{targetId,rawDamage:packets.reduce((n,p)=>n+p.amount,0),damageType:packets[0].type,isCrit:true,extra:{attackerId:originId,packets:packets.map(p=>({...p}))}},nextActor.id,()=>1).state;
       if(sizeGeometry)contactState=renewPlantedBannerTempHp(contactState,startIds,sizeGeometry);
       const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantTurnReactions(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{

@@ -1,3 +1,4 @@
+import {putOffEffectOf} from '../combat/suppressedEffects';
 import {canDrown} from './aquaticBreath';
 import {waterInLungs} from './waterInLungs';
 import {empowerAfterHolyCast} from './afterHolyCast';
@@ -218,8 +219,8 @@ function independentEnemySaveRecipient(state:readonly Combatant[],target:Combata
  * multi-entry creature needs separately bound tradition evidence. Never use
  * the first tradition in a spell's list as the caster's tradition. */
 /** The shared save context plus Recognize Spell facts for this recipient. */
-function responseContext(d:SaveAbility,state:readonly Combatant[],origin:Combatant,target:Combatant,g:SaveAbilityGeometry):SaveResponseContext{
- const context:SaveResponseContext=saveResponseContext(d,g,state,origin.id);
+function responseContext(d:SaveAbility,state:readonly Combatant[],origin:Combatant,target:Combatant,g:SaveAbilityGeometry,useId:string):SaveResponseContext{
+ const putOff=putOffEffectOf(d,useId),context:SaveResponseContext={...saveResponseContext(d,g,state,origin.id),...(putOff?{putOff}:{})};
  if(!isEnemySaveSpell(d))return context;
  if(!eligibleSpellRecognizer(target)||!visualOriginVisible(target,origin,state,g)||d.traits.includes('subtle'))return context;
  const placed=ownedEnemyPlacement(origin,g.encounter),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
@@ -271,7 +272,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    const target=state.find(a=>a.id===id)!;
    if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===id))return 'Charmed: hostile action against the source forbidden';
    if(d.immunity&&d.target.kind!=='area'&&temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:saveAbilityKey(d),scope:d.immunity.scope},id,actor.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==false)return 'Target temporarily immune';
-   if(saveResponsePossible(target,responseContext(d,state,actor,target,g))&&!g.outcomeWindows)return 'Save response window not migrated';
+   if(saveResponsePossible(target,responseContext(d,state,actor,target,g,r.id))&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar&&!(!isOwnedSaveAbility(d)&&independentEnemySaveRecipient(state,target,g.defensiveWindows===true))||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
    if(isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id)&&settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:5},g.encounter,g.tileMap).status==='manual')return 'Tidal Hands push requires supported forced movement';
@@ -339,7 +340,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         if(explicitEffectTraitImmunities(target,d.traits,d.target.kind==='area'?'area':'limited',origin).length)return {kind:'skipped',detail:'immune'};
         // An auditory effect works only on a creature that can hear it.
         if(d.traits.includes('auditory')&&hasCondition(target,'Deafened'))return {kind:'skipped',detail:'cannot-hear'};
-        return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g),(subject,natural,extra)=>{
+        return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g,r.id),(subject,natural,extra)=>{
           if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...auraSaveModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
           return resolveAbilitySave(state,d,origin,subject,natural,recipient.coverBonus,extra,g,effectClock);
         },roll,windows,fortuneEnabled,around,g.tileMap)};
@@ -351,7 +352,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         return packets;
       },
       settle:(working,target,check,base,roll)=>{
-        const run=()=>settle(applyNativeSaveResponses(working,target.id,responseContext(d,working,actor,working.find(a=>a.id===target.id)!,g),saveResponseData(check),fortuneEnabled),effective,r,target.id,check.degree,base,g,roll,g.defensiveWindows?windows:undefined);
+        const run=()=>settle(applyNativeSaveResponses(working,target.id,responseContext(d,working,actor,working.find(a=>a.id===target.id)!,g,r.id),saveResponseData(check),fortuneEnabled),effective,r,target.id,check.degree,base,g,roll,g.defensiveWindows?windows:undefined);
         return windows?windows.record(target.id,run):run();
       }
     },dieRollerFromRandom(random));
@@ -468,7 +469,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const branch=change.data.branch;
     if(d.randomOutcomes?typeof branch!=='number'||!Number.isInteger(branch)||branch<0||branch>=d.randomOutcomes.length:branch!==undefined)throw Error('Invalid random save outcome receipt');
     const effective=typeof branch==='number'?{...d,outcomes:d.randomOutcomes![branch]}:d;
-    return replaySaveBatchRecipient(state,r,change,responseContext(d,state,state.find(a=>a.id===r.actorId)!,state.find(a=>a.id===change.entityId)!,g),g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>
+    return replaySaveBatchRecipient(state,r,change,responseContext(d,state,state.find(a=>a.id===r.actorId)!,state.find(a=>a.id===change.entityId)!,g,r.id),g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>
       settle(paid,effective,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,windows)).state;
   },
   finalize:(_initial,state,_request,_action,status)=>{

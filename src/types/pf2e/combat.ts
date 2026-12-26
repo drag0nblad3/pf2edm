@@ -312,6 +312,8 @@ export interface ConditionInstance {
   magicalSleep?:true;
   /** Conditions held back until this one ends; their own clocks stand still. */
   suppressed?: ConditionInstance[];
+  /** The effect whose conditions wait here, and how far it reaches. */
+  putOff?: import('../../lib/rules/combat/suppressedEffects').PutOffEffect;
   /** Its caster's Hit Points pass to the holder at the start of the caster's turns. */
   painLink?: true;
   /** The spell attack its holder repeats by Sustaining this effect. */
