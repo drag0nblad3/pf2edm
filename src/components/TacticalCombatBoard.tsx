@@ -45,6 +45,9 @@ import {executeLegacyBoardSpell} from './executeLegacyBoardSpell';
 import {executeLegacyBoardSkill} from './executeLegacyBoardSkill';
 import {executeLegacyBoardReaction} from './executeLegacyBoardReaction';
 import {executeLegacyEnemyTurn} from './executeLegacyEnemyTurn';
+import {executeAllyTurn} from './executeAllyTurn';
+import {isEncounterGuest} from '../lib/campaigns/encounterGuests';
+import {defaultHeadlessDecision} from '../lib/rules/core/actionDecision';
 
 import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 
@@ -181,7 +184,8 @@ function useTacticalBoardController({
 }: TacticalCombatBoardProps) {
   const { inspect, longPressProps } = useInspect();
   const { dmMode } = useDmMode();
-  const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
+  const heroes = party.filter((p) => !encounter.guests?.some((guest) => guest.id === p.id));
+  const encounterLevel = Math.round(heroes.reduce((sum, p) => sum + p.level, 0) / Math.max(1, heroes.length));
 
   const encounterState=useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate,checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority,restrictedSpellAuthority,nativeRegeneration,afterYou,investigationLeads,initiativeActions});
   const {regeneration,regenerationIssue,      trustedStartSeconds,   initialRestrictedAuthority, restoration, setRestoration, restored, checkpointWarning, setCheckpointWarning,  initBundle, combatantSnapshot, setCombatantSnapshot, storedCombatants, tileMap, setCombatants, pilotSequence, presentedPilotReceipts, pilotBusyRef, pilotOwnerRef, pilotError, setPilotError, resolverPending, combatants, turnIndex, setTurnIndex, turnIndexRef}=encounterState;
@@ -335,6 +339,13 @@ function useTacticalBoardController({
       return ()=>clearTimeout(timer);
     }
   },[resolverPending?.windowId,resolverPending?.revision,pilotError]);
+  // A choice that belongs only to the party's guests is the game's to answer.
+  const guestWindow=resolverPending&&combatantSnapshot.pending?.choices.every(o=>isEncounterGuest(encounter,combatants.find(c=>c.id===o.reactorId)))?combatantSnapshot.pending:undefined;
+  useEffect(()=>{
+    if(!guestWindow||pilotError)return;
+    const timer=setTimeout(()=>respondToPilot(defaultHeadlessDecision(guestWindow,0).choiceId),180);
+    return ()=>clearTimeout(timer);
+  },[resolverPending?.windowId,resolverPending?.revision,pilotError]);
   const dispatchGroundMove=(actor:Combatant,mode:ResolverMoveMode,x:number,y:number,path?:readonly string[],assured=false)=>{
     if(resolverPending||pilotBusyRef.current)return true;
     const geometry=boardStrikeGeometry();
@@ -360,6 +371,13 @@ function useTacticalBoardController({
   useEffect(() => {
     presentTacticalReceipts({setConsumablesUsedByPc,combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes});
   }, [combatantSnapshot]);
+
+  // An ally who steps in mid-blow speaks through the log, whichever action it was.
+  const nemesisReports=combatants.flatMap(c=>c.oldNemesis?.reports?.map(detail=>({name:c.oldNemesis!.name,detail}))??[]),loggedReports=useRef(nemesisReports.length);
+  useEffect(()=>{
+    for(const {name,detail} of nemesisReports.slice(loggedReports.current))pushLog({actorName:name,side:'ally',action:'Steps In',detail});
+    loggedReports.current=nemesisReports.length;
+  },[nemesisReports.length]);
 
   useTacticalCheckpointPersistence(encounter,checkpointKey,checkpointBlocked,turnOwner,encounterState,presentationState,reviewedAuras);
 
@@ -990,6 +1008,9 @@ function useTacticalBoardController({
    * Automated Enemy AI Turn Step
    */
   useEffect(() => awaitedResponse||blastOwner?undefined:executeLegacyEnemyTurn({ reviewedAuras,setReviewedAuras,setCombatantSnapshot,tryNativeMonsterAbility, combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark }), [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending,blastOwner?.id]);
+
+  /** The turn of a friend who fights beside the party. */
+  useEffect(()=>awaitedResponse||blastOwner?undefined:executeAllyTurn({encounter,combatantSnapshot,setCombatantSnapshot,pilotSequence,pilotBusyRef,pilotOwnerRef,resolverPending,pendingReaction,pendingHeroReroll,battleOutcome,checkpointBlocked,activeCombatant,enemyStepDelayRef,boardStrikeGeometry,dispatchBoardTransaction,handleEndTurn}),[activeCombatant,combatants,battleOutcome,pendingReaction,pendingHeroReroll,resolverPending,blastOwner?.id]);
 
   /**
    * Inline GM Adjudication Drawer Apply

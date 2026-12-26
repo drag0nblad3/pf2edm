@@ -1182,7 +1182,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
             npcRole: 'Faculty & Classmates on Welcome Walk',
             inlineDialogue: {
               greeting:
-                'Amara Kofi vaults onto a low wall with lightning crackling around her knuckles, Kess clutches her staff while Pebble squawks furiously at the sky, and Lore-Keeper Tunde raises his carved staff beside you: "We’ll keep the diplomats clear of the bridge—your cohort takes the center mosaic! Show Kafira what masked scholars of the Sunbough Collegium are made of!"',
+                'Amara Kofi vaults onto a low wall with lightning crackling around her knuckles, Kess clutches her staff while Pebble squawks furiously at the sky, and Lore-Keeper Tunde raises his carved staff beside you: "Nobody holds this alone. Amara, Torin, Kess, with me, and all of us with *them*! Show Kafira what masked scholars of the Sunbough Collegium are made of!"',
               options: [
                 {
                   id: 'inl-walk-rally-cry',

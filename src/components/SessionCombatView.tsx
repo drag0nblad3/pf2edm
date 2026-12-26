@@ -4,6 +4,7 @@ import {getAdventurePathModule} from '../lib/campaigns/apFramework/registry';
 import {encounterRoundSeconds} from '../lib/rules/integration/encounterTime';
 import {restorePortableCompiledEffects,restorePortableScopedEffects,companionEffectKey,mergeEncounterPortableInventory} from '../lib/rules/integration/portableCompiledEffects';
 import {sparkingConstructs} from '../lib/campaigns/constructEmergencyRecovery';
+import {withoutGuests} from '../lib/campaigns/encounterGuests';
 import {selectPrimaryApparition} from '../lib/animistApparitions';
 import {projectCompanionVitality} from '../lib/campaigns/companionVitality';
 import {combatVictoryRecorded} from '../lib/campaigns/sceneRoutes';
@@ -23,6 +24,7 @@ import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBo
 import { DmOnly } from '../lib/dmMode';
 import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
 import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
+import type {CharacterSheet} from '../types/pf2e';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 /** A bout with a limited number of places: the player says who steps in. */
@@ -51,6 +53,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
   const heroLimit=currentNode.type==='combat'?currentNode.encounter.maxHeroes:undefined,limited=heroLimit!==undefined&&heroLimit<party.length;
   const chosen=limited?fightersByNode[currentNode.id]:undefined,combatParty=limited?party.filter(p=>chosen?.includes(p.id)):party;
   if(limited&&!chosen&&!showRecoveryBar)return <FighterPicker key={currentNode.id} party={party} limit={heroLimit} onConfirm={ids=>setFightersByNode(prev=>({...prev,[currentNode.id]:ids}))}/>;
+  const guests=currentNode.type==='combat'?currentNode.encounter.guests??[]:[];
   return (<>
       {/* ==================== NODE TYPE: 24x30 FLIP-MAT COMBAT ==================== */}
       {currentNode.type === 'combat' && !showRecoveryBar && (
@@ -112,7 +115,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             encounterStartSeconds={campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
-            party={combatParty.map((p) => {
+            party={[...combatParty.map((p):CharacterSheet => {
               const combinedConsumables=sessionInventory(p,purchasedConsumablesByPc[p.id]??[],lootFound,consumablesUsedByPc[p.id]??[]).map(row=>row.item);
               return {
                 ...projectCompanionVitality(p,partyCompanionHp[p.id],campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})),
@@ -137,11 +140,12 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
                 battleMedicineImmuneUntilRound: battleMedicineEncounterRounds(restClock,p.id),
                 shield: p.shield ? { ...p.shield, currentHp: partyShieldHp[p.id] ?? p.shield.currentHp,temporaryPatch:partyShieldPatches[p.id]?true:undefined } : undefined,
               };
-            })}
+            }),...guests]}
             worldFlags={sessionFlags}
             subtierTemplate={subtierTemplate}
             onDefeat={onRestoreRest}
-            onComplete={(payload: CombatCompletionPayload) => {
+            onComplete={(fought: CombatCompletionPayload) => {
+              const payload=withoutGuests(fought,guests.map(g=>g.id));
               // Defeat restores the frozen rest anchor, never a victory settlement.
               if(!payload.victory){onRestoreRest();return;}
               if(!claimCombatVictory())return;
@@ -182,7 +186,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
                 awardXp({
                   id: `xp-combat-${currentNode.id}`,
                   label: `${currentNode.encounter.title} (${currentNode.encounter.severity})`,
-                  xp: (currentNode.encounter.enemies.length > 0 ? creatureXpTotal : currentNode.encounter.xpReward) + extraReinforcementXp,
+                  xp: (currentNode.encounter.enemies.length > 0 ? creatureXpTotal + (currentNode.encounter.drivenOffLevels ?? []).reduce((sum, level) => sum + creatureXp(level, partyLevel), 0) : currentNode.encounter.xpReward) + extraReinforcementXp,
                   category: 'combat',
                 });
                 addFlagsAndSeeds(

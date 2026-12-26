@@ -179,10 +179,13 @@ function runBook2Tests() {
       if (node.type === 'conversation') {
         const turns = Object.values(node.turns);
         assert.ok(
-          turns.length >= 2,
+          // A contest is played beat by beat, so its approaches are its depth.
+          (node.contest?.aspects.length ?? turns.length) >= 2,
           `Conversation "${node.id}" should have >= 2 turns for printed-depth interactivity`,
         );
         totalConversationTurns += turns.length;
+        // In a contest the tale's animal, its gift and every skill of every approach are the teller's options.
+        if (node.contest) totalDialogueOptions += node.contest.animals.length + node.contest.gifts.length + node.contest.aspects.reduce((sum, aspect) => sum + aspect.skills.length, 0);
         for (const turn of turns) {
           totalDialogueOptions += turn.options.length;
           if (turn.options.length >= 2) {

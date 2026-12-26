@@ -1,27 +1,54 @@
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {SUNBOUGH_AP_MODULE} from '../src/data/campaigns/sunbough/module';
-import {contestScore,settleContest} from '../src/lib/campaigns/conversationContest';
+import {aspectUsesLeft,settleContest,taleBoard,tellTaleBeat} from '../src/lib/campaigns/conversationContest';
 import {dueGifts,shareOutDrops} from '../src/lib/campaigns/sessionGifts';
+import {adjustApEncounter} from '../src/lib/campaigns/apFramework/compiler';
+import {isEncounterGuest,withoutGuests} from '../src/lib/campaigns/encounterGuests';
+import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {chooseOffensiveSpell} from '../src/lib/rules/integration/autonomousSpells';
+import {autonomousRequest} from '../src/lib/rules/integration/autonomousTurn';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {nemesisBlocks,nemesisRoundPasses} from '../src/lib/rules/integration/oldNemesis';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
-import type {ConversationScene,SessionGift} from '../src/types/pf2e';
+import type {ConvLogEntry} from '../src/lib/campaigns/sessionProgress';
+import type {CombatScene,ConversationScene,DegreeOfSuccess,SessionGift} from '../src/types/pf2e';
 
 const session=(n:number)=>SUNBOUGH_AP_MODULE.sessions!.find(s=>s.sessionNumber===n)!;
 const speaker={...createCampaignState().roster[0],id:'a',name:'A'};
 const due=(gifts:readonly SessionGift[],flags:string[],extra:Partial<Parameters<typeof dueGifts>[1]>={})=>
  dueGifts(gifts,{sessionId:'s',nodeId:'x',sessionFlags:flags,earlierFlags:[],lootFound:[],partyIds:['a','b'],...extra});
 
-// a contest pays 2, 1, 0 and -1 a check, never drops below zero, and the best total wins
+// every hero tells their own tale: two uses an approach, critical failures close it, and each hero can place
 {
  const contest=(session(5).nodes['s5-tall-tails-contest'] as ConversationScene).contest!;
- assert.equal(contestScore([{contestPoints:-1},{contestPoints:2},{},{contestPoints:1}]),3);
- const high=settleContest(contest,5,speaker,()=>assert.fail('no tie to break'));
- assert.deepEqual([high.won,high.flags],[true,['s5_tall_tails_complete','s5_tall_tails_complete:place-1','s5_tall_tails_won']]);
- assert.deepEqual(settleContest(contest,3,speaker,()=>1).flags,['s5_tall_tails_complete','s5_tall_tails_complete:place-2']);
- assert.deepEqual(settleContest(contest,0,speaker,()=>1).flags,['s5_tall_tails_complete','s5_tall_tails_complete:place-5']);
- assert.equal(settleContest(contest,4,speaker,()=>20).won,true);
- assert.equal(settleContest(contest,4,speaker,()=>1).won,false);
- assert.match(settleContest(contest,4,speaker,()=>20).text,/Tied with Grandmother Oka/);
+ const heroes=[speaker,{...speaker,id:'b',name:'B'}];
+ const start=(pcId:string):ConvLogEntry=>({speaker:'',text:'',tale:{kind:'start',pcId,animalId:'hen',giftId:'lies'}});
+ const end=(pcId:string):ConvLogEntry=>({speaker:'',text:'',tale:{kind:'end',pcId}});
+ const beats=(pcId:string,...degrees:DegreeOfSuccess[]):ConvLogEntry[]=>degrees.map(degree=>({speaker:'',text:'',tale:{kind:'beat',pcId,aspectId:'lore',degree}}));
+ const [low]=taleBoard([start('a'),...beats('a','criticalFailure','criticalSuccess','success','failure')]).tales;
+ assert.equal(low.points,3);
+ assert.equal(aspectUsesLeft(contest,low,'lore'),0);
+ assert.equal(aspectUsesLeft(contest,{uses:{lore:1},barred:['lore']},'lore'),0);
+ assert.equal(aspectUsesLeft(contest,{uses:{lore:1},barred:[]},'lore'),1);
+ const log=[start('a')];
+ for(let i=0;i<contest.aspectLimit;i++)log.push(...tellTaleBeat(contest,speaker,'crowd','performance',log,[],()=>19)!);
+ assert.equal(tellTaleBeat(contest,speaker,'crowd','performance',log,[],()=>19),undefined);
+ assert.equal(tellTaleBeat(contest,speaker,'animal','society',log,[],()=>10),undefined);
+ assert.equal(tellTaleBeat(contest,heroes[1],'animal','nature',log,[],()=>10),undefined);
+ assert.ok(!log.some(e=>/[{}]/.test(e.text)));
+ const four:DegreeOfSuccess[]=['criticalSuccess','criticalSuccess','criticalSuccess','criticalSuccess'];
+ const night=[start('a'),...beats('a',...four),end('a'),start('b'),...beats('b','criticalSuccess','criticalSuccess','criticalSuccess'),end('b')];
+ const settled=settleContest(contest,night,heroes,()=>assert.fail('no tie to break'));
+ assert.deepEqual(settled.flags,['s5_tall_tails_complete','s5_tall_tails_complete:place-1','s5_tall_tails_complete:place-3','s5_tall_tails_won']);
+ assert.match(settled.text,/toward A\./);
+ // Level with Grandmother Oka on 7: one Performance check decides it.
+ const level=[start('a'),...beats('a','criticalSuccess','criticalSuccess','criticalSuccess','success'),end('a')];
+ assert.equal(settleContest(contest,level,heroes,()=>20).won,true);
+ assert.equal(settleContest(contest,level,heroes,()=>1).won,false);
+ assert.match(settleContest(contest,level,heroes,()=>20).text,/A is level with Grandmother Oka/);
+ assert.deepEqual(settleContest(contest,[start('a'),end('a')],heroes,()=>1).flags,['s5_tall_tails_complete','s5_tall_tails_complete:place-5']);
 }
 
 // a gift comes once, for this session’s deeds, with a full set for every hero
@@ -45,4 +72,51 @@ const due=(gifts:readonly SessionGift[],flags:string[],extra:Partial<Parameters<
   for(const flag of [gift.requiresFlag,...(gift.requiresAllFlags??[]),...(gift.requiresAnyFlag??[])])if(flag)assert.ok(source.includes(`"${flag.split(':')[0]}"`),`${gift.id} waits for ${flag}`);
   for(const item of gift.items)if(item.equipmentSourceId)assert.ok(lookupEquipment(item.equipmentSourceId),item.name);
  }
+}
+
+// friends who fight beside the party: they join the fight, act for themselves, and leave nothing behind
+{
+ const fight=(node:string,n:number)=>(session(n).nodes[node] as CombatScene).encounter;
+ const state={...createCampaignState(),campaignDefinitionId:SUNBOUGH_AP_MODULE.id};
+ const staged=(node:string,n:number,...flags:string[])=>adjustApEncounter(SUNBOUGH_AP_MODULE,state,fight(node,n),flags);
+ const griffons=staged('s3-welcome-walk-combat',3),guests=griffons.guests!;
+ assert.equal(guests.length,4);
+ assert.ok(griffons.pcSpawns.length>=guests.length+4);
+ assert.equal(isEncounterGuest(griffons,{sourceCharacterId:guests[0].id}),true);
+ assert.equal(isEncounterGuest(griffons,{sourceCharacterId:'a'}),false);
+ assert.deepEqual(withoutGuests({finalHp:{a:5,[guests[0].id]:3}} as never,guests.map(g=>g.id)),{finalHp:{a:5}});
+
+ // A turn nobody steers: heal the badly hurt, then use what is left on the foes.
+ const field=initializeEncounterWithExploration([...guests],griffons,[],'none',[],new SeededRandom(1)).combatants;
+ const teacher=field.find(c=>c.sourceCharacterId===guests[0].id)!,friend=field.find(c=>c.sourceCharacterId===guests[1].id)!;
+ const acting={...teacher,x:5,y:5,actionsRemaining:3};
+ const board=(hurt:boolean)=>initialCombatantSnapshot(field.map(c=>c.id===teacher.id?acting:c.id===friend.id?{...c,x:6,y:5,currentHp:hurt?2:c.currentHp}:c));
+ const geometry={encounter:griffons,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:teacher.id,nowSeconds:0,defensiveWindows:true,outcomeWindows:true};
+ const heal=chooseOffensiveSpell(board(true),acting,geometry,'t')!;
+ assert.equal(heal.name,'Heal');
+ assert.deepEqual(heal.request.targetIds,[friend.id]);
+ assert.notEqual(chooseOffensiveSpell(board(false),acting,geometry,'t')?.name,'Heal');
+ const walk=autonomousRequest(board(false),{...acting,actionsRemaining:1},{encounter:griffons,tileMap:geometry.tileMap,strike:geometry},'t');
+ assert.ok(walk&&['basic:stride','basic:strike'].includes(walk.actionId),walk?.actionId);
+
+ // Allies won earlier change the worm fight, and the worm driven off still earns its XP.
+ const worms=staged('s13-a22-worms-combat',13),helped=staged('s13-a22-worms-combat',13,'s13_dajerma_ascended','s13_gambula_allied');
+ assert.equal(helped.enemies.length,worms.enemies.length-1);
+ assert.equal(helped.drivenOffLevels?.length,1);
+ assert.ok(!worms.enemies[0].turnEndVolley&&helped.enemies.every(e=>e.turnEndVolley));
+
+ // The final boss's old enemy blocks a felling blow outright, or is thrown back for 1d4 rounds.
+ const nemesis=staged('s19-d8-bridge-combat',19).enemies.find(e=>e.oldNemesis)!.oldNemesis!;
+ const hero={...friend,currentHp:10},boss={...field.find(c=>c.side==='enemy')!,oldNemesis:nemesis,hasBravery:false};
+ const before=[hero,boss],after=[{...hero,currentHp:0},boss];
+ const saved=nemesisBlocks(before,after,hero.id,sides=>sides===20?11:4)!;
+ assert.equal(saved.saved,true);assert.equal(saved.state[0].currentHp,10);
+ assert.ok(nemesisBlocks(before,after,hero.id,sides=>sides===20?11:4)!.state[1].conditions.some(c=>c.name==='Frightened'));
+ const lost=nemesisBlocks(before,after,hero.id,sides=>sides===20?10:3)!;
+ assert.equal(lost.saved,false);assert.equal(lost.state[0].currentHp,0);
+ assert.equal(nemesisBlocks([hero,lost.state[1]],after,hero.id,()=>20),undefined);
+ let away=lost.state[1].oldNemesis!;assert.equal(away.awayRounds,3);
+ for(let i=0;i<3;i++)away=nemesisRoundPasses(away);
+ assert.equal(away.awayRounds,0);
+ assert.equal(nemesisBlocks(before,[{...hero,currentHp:1},boss],hero.id,()=>20),undefined);
 }

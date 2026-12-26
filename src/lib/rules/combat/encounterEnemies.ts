@@ -111,6 +111,8 @@ export function spawnEncounterEnemies(
       manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,
       weaknesses: enemy.weaknesses,
       ...(enemy.rivalry?{rivalry:{...enemy.rivalry}}:{}),
+      ...(enemy.turnEndVolley?{turnEndVolley:structuredClone(enemy.turnEndVolley)}:{}),
+      ...(enemy.oldNemesis?{oldNemesis:{...enemy.oldNemesis}}:{}),
       resistances,
       immunities: enemy.immunities ? [...enemy.immunities] : undefined,
       recallKnowledgeDC: enemy.recallKnowledgeDC,

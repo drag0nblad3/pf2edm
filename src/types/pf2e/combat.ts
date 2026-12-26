@@ -600,6 +600,11 @@ export interface EnemyAbility {
   sharesSpace?: true;
 }
 
+export interface TurnEndVolley { label: string; packets: { formula: string; type: string }[] }
+/** Someone who can block what would drop a hero, on a flat check. Failing it keeps
+ * them away for 1d4 rounds. Being seen forces a Will save on the creature. */
+export interface OldNemesis { name: string; flatDc: number; willDc: number; /** Rounds before they can try again. */ awayRounds?: number; /** What happened each time they tried, for the log. */ reports?: string[] }
+
 export interface EnemyStatblock {
   /** The organization this creature fights for here; its members share the word. */
   guild?: string;
@@ -633,6 +638,10 @@ export interface EnemyStatblock {
   skills: Partial<Record<SkillKey, number>>;
   /** Fights on its side's team but not with the others marked so: no flanking together, and as one falls each survivor regains this many Hit Points. */
   rivalry?: { healing: number };
+  /** Damage allies out of reach deal this creature at the end of each of its turns. */
+  turnEndVolley?: TurnEndVolley;
+  /** An old enemy who steps between this creature and the party. */
+  oldNemesis?: OldNemesis;
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;
   immunities?: string[];
@@ -835,6 +844,10 @@ export interface CombatEncounterData {
   /** At most this many heroes may take part; the player picks who before the fight. */
   maxHeroes?: number;
   enemies: EnemyStatblock[];
+  /** Friends who fight beside the party this once. The game runs them; nothing they spend or suffer outlasts the fight. */
+  guests?: import('../pf2e').CharacterSheet[];
+  /** Levels of foes an ally drove off before the fight. They still earn their XP. */
+  drivenOffLevels?: number[];
   lootDrops?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   /** Optional secondary or alternative combat objectives active during this encounter. */
   objectives?: CombatObjective[];

@@ -745,45 +745,37 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       location: 'Level 2 · Turquoise Underground River',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel2.url,
       introNarration:
-        'A roaring turquoise river cuts cleanly across the lower cavern! Beyond the cracked stone arch bridge and slick stepping stones stands the bronze-sealed door of **Archive A23**. Suddenly, twin whirlpools churn—two colossal **Azure Worms** surge from the rapids! Yet at the exact same instant, an eclipse halo gleams overhead from **Dajerma’s blessing** and emerald darts whistle from the upper ledge if **Gambula’s fey band** walks with you!',
+        'A roaring turquoise river cuts cleanly across the lower cavern! Beyond the cracked stone arch bridge and slick stepping stones stands the bronze-sealed door of **Archive A23**. Suddenly, twin whirlpools churn—two colossal **Azure Worms** surge from the rapids! You are not here to be brave. They guard a nest, and they will not follow anyone who leaves. But the door is on the far side.',
       startTurnId: 'turn-s13-a22-1',
       returnNodeId: 's13-a22-worms-combat',
       nextNodeId: 's13-a22-worms-combat',
       turns: {
         'turn-s13-a22-1': {
           id: 'turn-s13-a22-1',
-          speakerName: 'Gambula’s Fey Scouts & Radiant Eclipse Echo',
-          speakerRole: 'Subterranean Allies',
-          text: 'The underground water explodes in turquoise spray as the colossal Azure Worms rear over the cracked bridge—how do you seize the opening your allies created?',
+          speakerName: 'The River Bridge',
+          speakerRole: 'Whoever You Helped on the Way Here',
+          text: 'The underground water explodes in turquoise spray as the colossal Azure Worms rear over the cracked bridge—what have you got?',
           options: [
             {
               id: 'opt-s13-a22-dajerma',
-              label: '[Religion] Lift the Crystallized Corona of Dajerma high—invoking her Apotheosis light to drive one worm recoiling back into the deep abyss!',
-              skill: 'religion',
-              dc: 30,
+              label: '[Dajerma’s Blessing] Lift the Crystallized Corona and call on the goddess you set free.',
+              requiresFlag: 's13_dajerma_ascended',
+              stayOnTurn: true,
               setsFlag: 's13_worm_driven_off',
-              concludesConversation: true,
               outcomes: {
-                criticalSuccess:
-                  'A pillar of pure eclipsed gold splits the cavern ceiling! Shrieking beneath the goddess’s wrath, the mate worm dives deep into the abyssal rapids—turning an Extreme gauntlet into a winnable showdown!',
                 success:
-                  'Dajerma’s light blinds and rattles the colossal worms as you surge onto the stone bridge!',
-                failure:
-                  'Bright arcs dance off the wet cave walls as both Azure Worms lunge toward the bridge!',
+                  'The light goes strange, gold at the edges and dark in the middle. The smaller worm looks at it for a long moment. Then it folds itself back into the river and is gone. You have **one worm** to fight.',
               },
             },
             {
               id: 'opt-s13-a22-gambula',
-              label: '[Nature] Signal Gambula of the Reeds on the high cavern shelf to unleash coordinated fey spear-volleys across the worms’ flanks!',
-              skill: 'nature',
-              dc: 29,
+              label: '[Gambula’s Band] Wave to the small shapes crowding the ledge above the river.',
+              requiresFlag: 's13_gambula_allied',
+              stayOnTurn: true,
               setsFlag: 's13_gambula_volley_fired',
-              concludesConversation: true,
               outcomes: {
                 success:
-                  'A hail of glowing reed-spears rattles off the Matriarch’s turquoise scales—cheering from above: *"Take THAT for ruining my Tuesday nap!"*',
-                failure:
-                  'Fey darts scatter bright bioluminescent dust across the water, illuminating the stepping stones clearly!',
+                  '"Oh, *now* they want us," says Gambula, and is already throwing. Spears and stones will rain on the worms **every round**.',
               },
             },
             {

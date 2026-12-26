@@ -1,4 +1,6 @@
 import {mayCastReactionSpell} from './reactionSpells';
+import {nemesisRoundPasses} from './oldNemesis';
+import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {mayRedirectDamage} from './protectorsSacrifice';
 import {expireSnares,snareEvents,snaresAtTurnEnd,springSnare} from './snares';
 import {END_TURN} from '../effects/durations';
@@ -200,6 +202,12 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  const owner=working.find(c=>c.id===r.actorId)!;
  const curse=oracleCurseFireDamage(owner);
  if(curse>0&&!owner.defeated)damage(owner.id,{targetId:owner.id,rawDamage:curse,damageType:'fire'},'Curse of Engulfing Flames');
+ const volley=owner.turnEndVolley;
+ if(volley&&!working.find(c=>c.id===owner.id)!.defeated){
+  const packets=volley.packets.map(p=>({type:p.type,amount:rollReviewedFormula(p.formula,roll)}));
+  damage(owner.id,{targetId:owner.id,rawDamage:packets.reduce((sum,p)=>sum+p.amount,0),damageType:packets[0].type,extra:{packets}},volley.label);
+ }
+ if(owner.oldNemesis?.awayRounds)working=working.map(c=>c.id===owner.id?{...c,oldNemesis:nemesisRoundPasses(c.oldNemesis!)}:c);
  working=expireSnares(working,encounterRoundSeconds(g.encounterStartSeconds,g.round));
  event('turn.end',r.actorId,{round:g.round});
  const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,(actors,nextId,skipped,now)=>{
