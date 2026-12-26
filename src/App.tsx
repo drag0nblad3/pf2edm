@@ -715,14 +715,8 @@ export default function App() {
         <main inert={settling}>
           {storageWarning && <p role="alert" className="px-4 py-2 text-sm text-[#E26A66]">{storageWarning}</p>}
           {activeView === 'lodge' && (
-            <section className="max-w-7xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={exportDevice} className="px-3 py-2 rounded bg-white/10 text-xs font-semibold">Back up all campaigns &amp; progress</button>
-              <label className="px-3 py-2 rounded bg-white/10 text-xs cursor-pointer">Restore device backup<input className="hidden" type="file" accept=".json,application/json" onChange={importDevice} /></label>
-              {backupNotice && <span role="status" className="text-xs text-[#E5B85C]">{backupNotice}</span>}
-            </section>
-          )}
-          {activeView === 'lodge' && (
             <CampaignHub
+              backup={{notice:backupNotice,onExport:exportDevice,onImport:importDevice}}
               campaign={campaign}
               allCampaigns={store.campaigns}
               activeParty={activeParty}

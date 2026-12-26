@@ -19,24 +19,10 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { CampaignHubViewContext, NewCampaignSlotOptions } from './CampaignHub';
 
 export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) {
-  const { campaign, allCampaigns, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onSetAmmunitionTracking, onDeleteCampaignSlot, onStartSession, onGoToRoster, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, iconicPregens, campaignLibrary, openNewPlaythrough, longPressProps, treasuryGp, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
+  const { campaign, allCampaigns, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onSetAmmunitionTracking, onDeleteCampaignSlot, onStartSession, onGoToRoster, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, iconicPregens, campaignLibrary, openNewPlaythrough, longPressProps, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
   return (<>
-      {/* ==================== FRONT-PAGE CAMPAIGN SAVE SLOTS ==================== */}
-      <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 md:p-4 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2 className="font-display text-base md:text-lg font-bold text-[#F3F4F6]">
-              Campaign Library
-            </h2>
-            <p className="text-xs text-[#9CA3AF]">
-              Choose a campaign story, then resume or create an independent playthrough.
-            </p>
-          </div>
-          <span className="text-xs text-[#9CA3AF] tabular-nums">
-            {campaignLibrary.length} stories · {allCampaigns.length} {allCampaigns.length === 1 ? 'save' : 'saves'}
-          </span>
-        </div>
-
+      {/* Every playthrough on this device, shown in the Playthroughs sheet. */}
+      <section className="space-y-3">
         {/* Inline New Campaign Slot Creator */}
         {showNewSlotCreator && (
           <Sheet wide title="Create New Playthrough" onClose={() => setShowNewSlotCreator(false)}>
@@ -450,10 +436,9 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
                         <Users className="w-3.5 h-3.5 text-[#D4A24C]" />
                         <span>Edit Party</span>
                       </button>
-                      {slotActiveSession && (
+                      {slotActiveSession && (slotGate.valid || hasInProgressSession) && (
                         <button
                           type="button"
-                          disabled={!slotGate.valid}
                           onClick={() => onStartSession(slotActiveSession.id)}
                           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer whitespace-nowrap"
                         >

@@ -113,7 +113,7 @@ try{
  const dialogs=[];
  page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss();});
  await page.goto(url,{waitUntil:'networkidle',timeout:60000});
- await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
  await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
  const readCampaign=()=>page.evaluate(readCommittedCampaign,{key});
  const openBuilder=async(name,className)=>{
@@ -168,7 +168,7 @@ try{
  assert.equal(sheet.spellcasters[0].preparedSlots[1].filter(s=>s.curriculum).length,1);
  assert.deepEqual(dialogs,[],'no approval prompt');
  await page.reload({waitUntil:'networkidle',timeout:60000});
- await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
  const restored=await readCampaign();
  assert.deepEqual(restored.restrictedSpellJournal,saved.restrictedSpellJournal);
  assert.deepEqual(restored.roster.find(c=>c.id===sheet.id).spellcasters[0].curriculum,sheet.spellcasters[0].curriculum);
