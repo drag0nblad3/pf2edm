@@ -5,6 +5,7 @@ import { dniReason, isDniFeat, isDniSpell, isDniEquipment, isDniCompendiumFeat, 
 import { searchEquipment, lookupEquipment } from '../src/lib/equipmentCompendium';
 import { applyDniReplacement, characterDniSelections, dniReplacementOptions, partyDniIssue } from '../src/lib/dniRechoice';
 import { BUILDER_CLASSES, PSYCHIC_MINDS } from '../src/data/characterBuilder/classes';
+import { BUILDER_BACKGROUNDS } from '../src/data/characterBuilder/backgrounds';
 import { ORACLE_MYSTERIES } from '../src/lib/oracleClass';
 import { SORCERER_BLOODLINES, sorcererGiftName } from '../src/lib/rules/spellcasting/sorcererAcquisition';
 import { psychicAcquisitionSchedule } from '../src/lib/rules/spellcasting/psychicAcquisition';
@@ -146,6 +147,14 @@ for (const name of ['Captain Dedication', 'Trick Driver Dedication', 'Predispose
 assert.equal(isDniSpell('Manifestation'), true);
 for (const name of ['Resurrect', 'Reincarnate', 'Contingency']) assert.equal(isDniSpell(name), false, name);
 assert.equal(isDniFeat('Cattle Speech'), false);
+// A background whose published feat is DNI grants none and names what it leaves out.
+for (const b of BUILDER_BACKGROUNDS) {
+  assert.equal(!!b.bonusFeat && isDniFeat(b.bonusFeat), false, b.name);
+  assert.equal(!!b.omittedFeat, !b.bonusFeat, b.name);
+  if (b.omittedFeat) assert.equal(isDniFeat(b.omittedFeat), true, b.name);
+}
+const urchin = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Rogue', 1), backgroundName: 'Street Urchin' });
+assert.ok(!characterDniSelections(urchin).length && urchin.feats.every((f) => f.name.trim()));
 console.log('Unsupported-subsystem DNI checks passed.');
 
 // Creature abilities are excluded per creature; ways to communicate stay eligible.
@@ -155,8 +164,9 @@ assert.equal(isDniEmbeddedAbility('pathfinder-monster-core-2:rxeSI37OvsSoXvYf', 
 assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:TwFcW5O5J1SdsYv3', 'Borrow Languages'), false);
 console.log('Creature ability DNI checks passed.');
 
-// Communication content is eligible for players and creatures (user, 2026-12-21).
-for (const name of ['Animal Empathy', 'Plant Empathy', 'Sign Language', 'Wild Speech', 'Share Thoughts']) {
+// Communication content is eligible for players and creatures (user, 2026-12-21); Sign Language is not (user, 2026-12-26).
+assert.equal(isDniFeat('Sign Language'), true);
+for (const name of ['Animal Empathy', 'Plant Empathy', 'Wild Speech', 'Share Thoughts']) {
   assert.equal(isDniFeat(name), false, name);
   assert.ok(listCompendiumFeats().some((f) => f.n === name), name);
 }
