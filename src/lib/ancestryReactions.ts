@@ -1,8 +1,10 @@
-import {CRINGE_IMMUNITY,SQUAWK_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
+import {CRINGE_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
 import type {DurationClockContext} from './rules/effects/durations';
 import {combatReactionEligible,spendCombatReaction} from './rules/integration/combatReactionDebit';
 import {grantCombatTemporaryHp} from './rules/integration/combatTemporaryHp';
 import type {Combatant,DailyResources,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
+import {acumenForSave,spendAcumen} from './rules/integration/theoreticalAcumen';
+import {resolveEffectiveSave} from './rules/combat/statistics';
 import {hasNativeAncestryFeat,ownsAncestryFeat} from './ancestryFeatEffects';
 import {hasActorHeritage} from './ancestryHeritageRules';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
@@ -11,11 +13,11 @@ import type {NumericModifier} from './rules/resolution/modifiers';
 export const ancestryReactionNames={halflingLuck:'Halfling Luck',catLuck:"Cat's Luck",ferocity:'Orc Ferocity',orcSuperstition:'Orc Superstition',leshySuperstition:'Leshy Superstition'} as const;
 /** Post-roll fortune rerolls offered after a failed check. Spiritual Guides is
  * the class entry (barbarian); its once-per-day record is daily.classFeatureDailyUses. */
-export type AncestryLuckName='Halfling Luck'|"Cat's Luck"|'Spiritual Guides';
-const ancestryDailyUseKeys=["Halfling Luck", "Cat's Luck", "Spiritual Guides", "Orc Ferocity", "Resilient Chassis", "Plane-Stepping Dash", "Elemental Assault", "Know Oneself", "Let's Try That Again", "Chance Death", "Deliberate Death", "Willing Death", "Empty Vessel", "Theoretical Acumen", "Emit Defensive Odor", "Decompose", "Ask the Bones", "Aeonbound", "Internal Cohesion", "Fisheye", "Saoc Astrology:1", "Saoc Astrology:2", "Saoc Astrology:3", "Ancestral Recollection"] as const;
+export type AncestryLuckName='Halfling Luck'|"Cat's Luck"|"Let's Try That Again"|'Spiritual Guides';
+const ancestryDailyUseKeys=["Halfling Luck", "Cat's Luck", "Spiritual Guides", "Orc Ferocity", "Resilient Chassis", "Plane-Stepping Dash", "Elemental Assault", "Let's Try That Again", "Empty Vessel", "Emit Defensive Odor", "Decompose", "Ask the Bones", "Aeonbound", "Internal Cohesion", "Fisheye", "Saoc Astrology:1", "Saoc Astrology:2", "Saoc Astrology:3", "Ancestral Recollection"] as const;
 export type AncestryDailyUse=typeof ancestryDailyUseKeys[number];
 export function isAncestryDailyUse(key:unknown):key is AncestryDailyUse{return typeof key==='string'&&ancestryDailyUseKeys.some(k=>k===key);}
-export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition'|'Find Fault'|'Unwavering Resilience';
+export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition'|'Find Fault'|'Unwavering Resilience'|'Empty Vessel'|'Theoretical Acumen';
 export type LuckContext={kind:'skill';skill:SkillKey}|{kind:'save';save:SaveKey};
 const failed=(d:DegreeOfSuccess)=>d==='failure'||d==='criticalFailure';
 const order:Record<DegreeOfSuccess,number>={criticalFailure:0,failure:1,success:2,criticalSuccess:3};
@@ -29,15 +31,10 @@ function ownsReactionFeat(actor:Combatant,trait:string,feat:string,sourceId:stri
 }
 export function ownsAncestryAbility(actor:Combatant,name:AncestryDailyUse):boolean{
  if(name==='Resilient Chassis')return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&hasActorHeritage(actor,'Automaton','Defensive Automaton')&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:name,sourceId:'feats:0JIhsbC919xazONb'},revision)?.level??0)>=5;
- if(name==='Know Oneself')return ownsReactionFeat(actor,'human','Know Oneself','feats:shp63QZvw9xvkVvC');
  if(name==="Let's Try That Again")return ownsReactionFeat(actor,'reincarnated',"Let's Try That Again",'feats:XKAPPvPpS4b8rSFp');
  if(name==='Elemental Assault')return ownsReactionFeat(actor,'suli','Elemental Assault','feats:OKSsFlHY5UKc4dKu');
  if(name==='Plane-Stepping Dash')return ownsReactionFeat(actor,'jotunborn','Plane-Stepping Dash','feats:s6C5jtru8j0sONa6');
- if(name==='Chance Death')return ownsReactionFeat(actor,'duskwalker','Chance Death','feats:uiNRrdnJe0GOzy6Q');
- if(name==='Deliberate Death')return ownsReactionFeat(actor,'duskwalker','Deliberate Death','feats:30e9SdbmI3t5OJQE');
- if(name==='Willing Death')return ownsReactionFeat(actor,'duskwalker','Willing Death','feats:tP8pws78OOmobWjB');
  if(name==='Empty Vessel')return ownsReactionFeat(actor,'reflection','Clone-Risen','feats:StsFnks3lQU9YYpB');
- if(name==='Theoretical Acumen')return ownsReactionFeat(actor,'gnome','Theoretical Acumen','feats:MXkklchuimVSHZyd');
  if(name==='Emit Defensive Odor')return ownsReactionFeat(actor,'athamaru','Emit Defensive Odor','feats:dpwUwH1xX48ufXVy');
  if(name==='Decompose')return ownsReactionFeat(actor,'ardande','Moldersoul','feats:i5VCpYIZYQEWgY5S');
  if(name==='Ask the Bones')return ownsReactionFeat(actor,'kholo','Ask the Bones','feats:Om6WLsTsIt6Ku3JQ');
@@ -52,9 +49,12 @@ export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefine
  if(ready(ancestryReactionNames.halflingLuck))out.push('Halfling Luck');
  const luckyBreak=(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Lucky Break',sourceId:'feats:lF5B49zbDG61sxXa'},revision)?.level??0)>=5;
  if(ready(ancestryReactionNames.catLuck)&&(context.kind==='save'&&(context.save==='reflex'||luckyBreak)||context.kind==='skill'&&luckyBreak&&['acrobatics','athletics'].includes(context.skill)))out.push("Cat's Luck");
+ if(context.kind==='skill'&&ready("Let's Try That Again")&&combatReactionEligible(actor,tryAgain))out.push("Let's Try That Again");
  if(context.kind==='skill'&&degree==='failure'&&spiritualGuidesReady(actor))out.push('Spiritual Guides');
  return out;
 }
+/** Let's Try That Again (Reincarnated, feats:XKAPPvPpS4b8rSFp): once a day, a reaction to failing a skill check. */
+const tryAgain={id:'feats:XKAPPvPpS4b8rSFp',traits:['fortune','reincarnated'],reaction:true as const};
 /** Spiritual Guides (PC1 barbarian L4, feats:cEu8BUS41dlPyPGW): spirit
  * instinct, once per day, a reaction (concentrate) after failing (not critically)
  * a skill check; reroll and take the second result. Rage forbids it (no rage trait).
@@ -66,8 +66,12 @@ function spiritualGuidesReady(actor:Combatant):boolean{
   !(actor.daily?.classFeatureDailyUses??[]).includes(SPIRITUAL_GUIDES)&&!actor.conditions.some(c=>c.name==='Raging')&&
   combatReactionEligible(actor,{id:'feat:spiritual-guides',traits:['concentrate','fortune'],reaction:true});
 }
-/** What using a luck reroll costs: the daily record, plus the reaction for Spiritual Guides. */
+/** What using a luck reroll costs: the daily record, plus the reaction where the feat is one. */
 export function payAncestryLuck<T extends Combatant>(actor:T,name:AncestryLuckName):T{
+ if(name==="Let's Try That Again"){
+  const paid=spendCombatReaction(actor,tryAgain);
+  return {...paid,daily:spendAncestryDailyUse(paid.daily,name)};
+ }
  if(name!=='Spiritual Guides')return {...actor,daily:spendAncestryDailyUse(actor.daily,name)};
  const paid=spendCombatReaction(actor,{id:'feat:spiritual-guides',traits:['concentrate','fortune'],reaction:true});
  return {...paid,daily:{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],SPIRITUAL_GUIDES]}};
@@ -79,7 +83,7 @@ export function spendAncestryDailyUse(daily:DailyResources|undefined,name:Ancest
  return {...daily,ancestryUses:[...new Set([...(daily?.ancestryUses??[]),name])]};
 }
 export function selectAncestryLuckRoll(name:AncestryLuckName,first:number,second:number,degreeOf:(natural:number)=>DegreeOfSuccess):number{
- if(name==='Halfling Luck'||name==='Spiritual Guides')return second;
+ if(name!=="Cat's Luck")return second;
  const a=order[degreeOf(first)],b=order[degreeOf(second)];
  return a>b||a===b&&first>second?first:second;
 }
@@ -92,15 +96,19 @@ export function selectAncestryLuckRoll(name:AncestryLuckName,first:number,second
  *   worshipper is not played: nobody records which deity a creature follows.
  * - Unwavering Resilience (Unbowed, Unbroken, feats:TZQUhuEjSPSVe0oS): against poison, disease or
  *   mental effects, magical or not; a critical success also grants temporary Hit Points.
- * All trigger before rolling the save, for +1 circumstance. */
+ * - Empty Vessel (Clone-Risen, feats:StsFnks3lQU9YYpB, concentrate), once a day against a mental effect:
+ *   +2 to a Will save, and mental resistance (rules/integration/emptyVessel.ts).
+ * All trigger before rolling the save, for +1 circumstance unless noted. */
 const magicalTraits=new Set(['magical','arcane','divine','occult','primal']);
 export function isMagicalSaveEffect(traits?:readonly string[],isSpell=false):boolean{
  return isSpell||Boolean(traits?.some(t=>magicalTraits.has(t.trim().toLowerCase())));
 }
-export function ancestryMagicSaveReactions(actor:Combatant,traits?:readonly string[],isSpell=false):AncestryMagicSaveReaction[]{
- if(actor.side!=='pc'||actor.masterCombatantId||!canSpendAncestryReaction(actor))return [];
- const out:AncestryMagicSaveReaction[]=[];
+export function ancestryMagicSaveReactions(actor:Combatant,traits?:readonly string[],isSpell=false,save?:SaveKey,originId?:string):AncestryMagicSaveReaction[]{
+ if(actor.side!=='pc'||actor.masterCombatantId)return [];
+ const out:AncestryMagicSaveReaction[]=save&&acumenSave(actor,save,traits,originId)?['Theoretical Acumen']:[];
+ if(!canSpendAncestryReaction(actor))return out;
  if(['poison','disease','mental'].some(t=>hasTrait(traits,t))&&ownsReactionFeat(actor,'ardande','Unbowed, Unbroken','feats:TZQUhuEjSPSVe0oS'))out.push('Unwavering Resilience');
+ if(save&&emptyVesselReady(actor,traits))out.push('Empty Vessel');
  if(!isMagicalSaveEffect(traits,isSpell))return out;
  if(hasActorHeritage(actor,'Dwarf','Ancient-Blooded Dwarf'))out.push('Call on Ancient Blood');
  const ragingBlocked=actor.conditions.some(c=>c.name==='Raging')&&!actor.conditions.some(c=>c.name==='Moment of Clarity');
@@ -109,10 +117,16 @@ export function ancestryMagicSaveReactions(actor:Combatant,traits?:readonly stri
  if(!ragingBlocked&&ownsReactionFeat(actor,'nephilim','Faultspawn','feats:D5beAl2SwNcT3brp'))out.push('Find Fault');
  return out;
 }
-export function applyAncestryMagicSaveReaction(actor:Combatant,reaction:AncestryMagicSaveReaction,traits?:readonly string[],isSpell=false):{actor:Combatant;modifier:NumericModifier}{
- if(!ancestryMagicSaveReactions(actor,traits,isSpell).includes(reaction))throw Error(`${reaction} reaction is not eligible`);
+export function applyAncestryMagicSaveReaction(actor:Combatant,reaction:AncestryMagicSaveReaction,traits?:readonly string[],isSpell=false,save?:SaveKey,originId?:string):{actor:Combatant;modifier:NumericModifier}{
+ if(!ancestryMagicSaveReactions(actor,traits,isSpell,save,originId).includes(reaction))throw Error(`${reaction} reaction is not eligible`);
+ if(reaction==='Theoretical Acumen')return {actor:{...actor,conditions:spendAcumen(actor.conditions)},modifier:acumenSave(actor,save!,traits,originId)!};
+ if(reaction==='Empty Vessel')return {actor:{...spendCombatReaction(actor),daily:spendAncestryDailyUse(actor.daily,'Empty Vessel')},modifier:{source:'reaction:Empty Vessel',type:'circumstance',value:save==='will'?2:0}};
  return {actor:spendCombatReaction(actor),modifier:{source:`reaction:${reaction}`,type:'circumstance',value:1}};
 }
+/** The recalled skill in place of the save modifier, against the creature it identified. */
+const acumenSave=(actor:Combatant,save:SaveKey,traits:readonly string[]|undefined,originId:string|undefined)=>actor.defeated?undefined:acumenForSave(actor,originId,()=>resolveEffectiveSave(actor,save,[],traits??[]).total);
+const emptyVesselReady=(actor:Combatant,traits?:readonly string[])=>hasTrait(traits,'mental')&&!ragingConcentrateBlocked(actor)&&
+ !(actor.daily?.ancestryUses??[]).includes('Empty Vessel')&&ownsAncestryAbility(actor,'Empty Vessel');
 /** Unwavering Resilience's critical success: temporary Hit Points equal to level for 1 minute. */
 export function bolsterUnwaveringResilience(actor:Combatant):Combatant{
  return grantCombatTemporaryHp(actor,Math.max(1,actor.level),'feats:TZQUhuEjSPSVe0oS',undefined,undefined,undefined,{kind:'turns',actorId:actor.id,boundary:'start',remaining:10});
@@ -138,45 +152,6 @@ export function cringeDamagePenalty(defender:Pick<Combatant,'level'>):number{
 const hasTrait=(traits:readonly string[]|undefined,trait:string)=>traits?.some(t=>t.trim().toLowerCase()===trait)===true;
 const ragingConcentrateBlocked=(actor:Combatant)=>actor.conditions.some(c=>c.name==='Raging')&&!actor.conditions.some(c=>c.name==='Moment of Clarity');
 
-/** Know Oneself (feats:shp63QZvw9xvkVvC, Human ↺ 1/day, fortune):
- * Upgrade a critical failure on a saving throw against an emotion effect to failure. */
-export function knowOneselfEligible(actor:Combatant,degree:DegreeOfSuccess,traits?:readonly string[],fortuneUsed=false):boolean{
- return degree==='criticalFailure'&&!fortuneUsed&&hasTrait(traits,'emotion')&&canSpendAncestryReaction(actor)&&
-  ownsReactionFeat(actor,'human','Know Oneself','feats:shp63QZvw9xvkVvC')&&!(actor.daily?.ancestryUses??[]).includes('Know Oneself');
-}
-export function applyKnowOneself(actor:Combatant,degree:DegreeOfSuccess,traits?:readonly string[],fortuneUsed=false):{actor:Combatant;degree:DegreeOfSuccess}{
- if(!knowOneselfEligible(actor,degree,traits,fortuneUsed))throw Error('Know Oneself reaction is not eligible');
- return {actor:{...spendCombatReaction(actor),daily:spendAncestryDailyUse(actor.daily,'Know Oneself')},degree:'failure'};
-}
-
-/** Let's Try That Again (feats:XKAPPvPpS4b8rSFp, Reincarnated ↺ 1/day, fortune):
- * Reroll a failed skill check and use the new result. */
-export function letsTryThatAgainEligible(actor:Combatant,degree:DegreeOfSuccess,fortuneUsed=false):boolean{
- return degree==='failure'&&!fortuneUsed&&canSpendAncestryReaction(actor)&&
-  ownsReactionFeat(actor,'reincarnated',"Let's Try That Again",'feats:XKAPPvPpS4b8rSFp')&&!(actor.daily?.ancestryUses??[]).includes("Let's Try That Again");
-}
-export function applyLetsTryThatAgain(actor:Combatant,degree:DegreeOfSuccess,fortuneUsed=false):{actor:Combatant}{
- if(!letsTryThatAgainEligible(actor,degree,fortuneUsed))throw Error("Let's Try That Again reaction is not eligible");
- return {actor:{...spendCombatReaction(actor),daily:spendAncestryDailyUse(actor.daily,"Let's Try That Again")}};
-}
-
-/** Nanite Surge (feats:JS24EjgLYcHB9E3T, Android ↺ 1/hr, concentrate) &
- * Community Knowledge (feats:d8SK0BQmTZiJ0VT7, Kashrishi ↺ 1/hr, concentrate, occult):
- * +2 status bonus to a triggering skill check requiring 3 actions or fewer. */
-export type AncestrySkillBoostReaction='Nanite Surge'|'Community Knowledge';
-export function ancestrySkillBoostReactions(actor:Combatant,actionCost:number):AncestrySkillBoostReaction[]{
- if(actionCost>3||!canSpendAncestryReaction(actor)||ragingConcentrateBlocked(actor))return [];
- const out:AncestrySkillBoostReaction[]=[];
- if(ownsReactionFeat(actor,'android','Nanite Surge','feats:JS24EjgLYcHB9E3T'))out.push('Nanite Surge');
- if(ownsReactionFeat(actor,'kashrishi','Community Knowledge','feats:d8SK0BQmTZiJ0VT7'))out.push('Community Knowledge');
- return out;
-}
-export function applyAncestrySkillBoostReaction(actor:Combatant,reaction:AncestrySkillBoostReaction,actionCost:number):{actor:Combatant;modifier:NumericModifier;dimLightRadiusFt?:number}{
- if(!ancestrySkillBoostReactions(actor,actionCost).includes(reaction))throw Error(`${reaction} reaction is not eligible`);
- const sourceId=reaction==='Nanite Surge'?'feats:JS24EjgLYcHB9E3T':'feats:d8SK0BQmTZiJ0VT7';
- return {actor:spendCombatReaction(actor),modifier:{source:sourceId,type:'status',value:2},...(reaction==='Nanite Surge'?{dimLightRadiusFt:10}:{})};
-}
-
 /** Unexpected Shift (feats:AgR1OPBHDvwV5wKD, Gnome ↺):
  * DC 16 flat check: on success, gain resistance to all damage equal to level vs triggering effect + Dazzled 1 round. */
 export function unexpectedShiftEligible(actor:Combatant,damage:number):boolean{
@@ -192,129 +167,6 @@ export function applyUnexpectedShift(actor:Combatant,damage:number,flatRoll:numb
   succeeded:true,
   resistanceAll:Math.max(1,actor.level),
   saveBonus:2,
- };
-}
-
-/** Keep up Appearances (feats:pQQhrcj1u6hUUc8L, Human ↺):
- * When affected by an emotion effect, compare Deception total against observers' Perception DCs. */
-export function keepUpAppearancesEligible(actor:Combatant,traits?:readonly string[]):boolean{
- return hasTrait(traits,'emotion')&&canSpendAncestryReaction(actor)&&ownsReactionFeat(actor,'human','Keep up Appearances','feats:pQQhrcj1u6hUUc8L');
-}
-export function applyKeepUpAppearances(actor:Combatant,traits:readonly string[]|undefined,deceptionTotal:number,observers:readonly Pick<Combatant,'id'|'perception'>[]):{actor:Combatant;trickedObserverIds:string[]}{
- if(!keepUpAppearancesEligible(actor,traits))throw Error('Keep up Appearances reaction is not eligible');
- const trickedObserverIds=observers.filter(o=>deceptionTotal>=10+o.perception).map(o=>o.id);
- return {actor:spendCombatReaction(actor),trickedObserverIds};
-}
-
-/** Squawk! (feats:CCmiEmS7ZgyQUfhn, Tengu ↺):
- * Critically fail Deception, Diplomacy, or Intimidation vs a non-tengu -> upgrade to failure; witness immune 24h. */
-export function squawkEligible(actor:Combatant,skill:SkillKey,degree:DegreeOfSuccess,target:Pick<Combatant,'id'|'traits'|'playerAncestry'|'playerHeritage'|'sourceScopedEffects'>,clock?:DurationClockContext):boolean{
- if(degree!=='criticalFailure'||!['deception','diplomacy','intimidation'].includes(skill))return false;
- if(!canSpendAncestryReaction(actor)||!ownsSourceImmunity(actor,SQUAWK_IMMUNITY))return false;
- const targetIsTengu=target.traits?.some(t=>t.trim().toLowerCase()==='tengu')===true||(!!target.playerAncestry&&matchesAncestryFeat(['tengu'],target.playerAncestry,target.playerHeritage??''));
- if(targetIsTengu)return false;
- return !sourceImmunityBlocks(target as Combatant,SQUAWK_IMMUNITY,actor.id,clock);
-}
-export function applySquawk(actor:Combatant,skill:SkillKey,degree:DegreeOfSuccess,target:Pick<Combatant,'id'|'traits'|'playerAncestry'|'playerHeritage'|'sourceScopedEffects'>,clock?:DurationClockContext):{actor:Combatant;degree:DegreeOfSuccess}{
- if(!squawkEligible(actor,skill,degree,target,clock))throw Error('Squawk! reaction is not eligible');
- return {actor:spendCombatReaction(actor),degree:'failure'};
-}
-
-/** Sudden Mindfulness (feats:qT68NpouO667sUMA, Vanara ↺):
- * Success on save vs Fascinated or Dazzled -> critical success, and causing creature is Off-Guard to you until end of next turn. */
-export function suddenMindfulnessEligible(actor:Combatant,degree:DegreeOfSuccess,inflictedConditions?:readonly string[]):boolean{
- const matches=inflictedConditions?.some(c=>{const k=c.trim().toLowerCase();return k==='fascinated'||k==='dazzled';})===true;
- return degree==='success'&&matches&&canSpendAncestryReaction(actor)&&ownsReactionFeat(actor,'vanara','Sudden Mindfulness','feats:qT68NpouO667sUMA');
-}
-export function applySuddenMindfulness(actor:Combatant,degree:DegreeOfSuccess,inflictedConditions:readonly string[]|undefined,sourceCreature?:Combatant):{actor:Combatant;degree:DegreeOfSuccess;sourceCreature?:Combatant}{
- if(!suddenMindfulnessEligible(actor,degree,inflictedConditions))throw Error('Sudden Mindfulness reaction is not eligible');
- const nextSource:Combatant|undefined=sourceCreature
-  ?{...sourceCreature,conditions:[...sourceCreature.conditions.filter(c=>!(c.name==='Off-Guard'&&c.vsId===actor.id)),{name:'Off-Guard',vsId:actor.id,durationRounds:2,expiresOnId:actor.id,expiresAt:'end'}]}
-  :undefined;
- return {actor:spendCombatReaction(actor),degree:'criticalSuccess',sourceCreature:nextSource};
-}
-
-/** Chance Death (feats:uiNRrdnJe0GOzy6Q, Duskwalker ↺ 1/day, fortune):
- * Would die from failed recovery check or saving throw -> reroll and use new result. */
-export function chanceDeathEligible(actor:Combatant,wouldDieFromCheck:boolean,fortuneUsed=false):boolean{
- return wouldDieFromCheck&&!fortuneUsed&&canSpendAncestryReaction(actor)&&
-  ownsReactionFeat(actor,'duskwalker','Chance Death','feats:uiNRrdnJe0GOzy6Q')&&!(actor.daily?.ancestryUses??[]).includes('Chance Death');
-}
-export function applyChanceDeath(actor:Combatant,wouldDieFromCheck:boolean,fortuneUsed=false):{actor:Combatant}{
- if(!chanceDeathEligible(actor,wouldDieFromCheck,fortuneUsed))throw Error('Chance Death reaction is not eligible');
- return {actor:{...spendCombatReaction(actor),daily:spendAncestryDailyUse(actor.daily,'Chance Death')}};
-}
-
-/** Deliberate Death (feats:30e9SdbmI3t5OJQE, Duskwalker ↺ 1/day):
- * About to gain Dying from a creature within melee reach -> make a melee Strike against it before falling unconscious. */
-export function deliberateDeathEligible(actor:Combatant,attackerWithinMeleeReach:boolean):boolean{
- return attackerWithinMeleeReach&&canSpendAncestryReaction(actor)&&
-  ownsReactionFeat(actor,'duskwalker','Deliberate Death','feats:30e9SdbmI3t5OJQE')&&!(actor.daily?.ancestryUses??[]).includes('Deliberate Death');
-}
-export function applyDeliberateDeath(actor:Combatant,attackerWithinMeleeReach:boolean):{actor:Combatant;strikeAuthorized:true}{
- if(!deliberateDeathEligible(actor,attackerWithinMeleeReach))throw Error('Deliberate Death reaction is not eligible');
- return {actor:{...spendCombatReaction(actor),daily:spendAncestryDailyUse(actor.daily,'Deliberate Death')},strikeAuthorized:true};
-}
-
-/** Willing Death (feats:tP8pws78OOmobWjB, Duskwalker ↺ 1/day):
- * Ally within 30 ft takes damage that would drop them to 0 HP & Dying -> redirect (1 + level) damage to yourself (ignoring IWR). */
-export function willingDeathEligible(actor:Combatant,ally:Combatant,distanceFt:number,incomingDamage:number):boolean{
- return actor.id!==ally.id&&(actor.side==='enemy')===(ally.side==='enemy')&&distanceFt<=30&&
-  Number.isFinite(incomingDamage)&&incomingDamage>0&&ally.currentHp>0&&incomingDamage>=ally.currentHp+ally.tempHp&&
-  canSpendAncestryReaction(actor)&&ownsReactionFeat(actor,'duskwalker','Willing Death','feats:tP8pws78OOmobWjB')&&
-  !(actor.daily?.ancestryUses??[]).includes('Willing Death');
-}
-export function applyWillingDeath(actor:Combatant,ally:Combatant,distanceFt:number,incomingDamage:number):{actor:Combatant;redirectedDamage:number;remainingAllyDamage:number}{
- if(!willingDeathEligible(actor,ally,distanceFt,incomingDamage))throw Error('Willing Death reaction is not eligible');
- const redirectedDamage=Math.min(incomingDamage,1+Math.max(1,actor.level));
- return {
-  actor:{...spendCombatReaction(actor),daily:spendAncestryDailyUse(actor.daily,'Willing Death')},
-  redirectedDamage,
-  remainingAllyDamage:Math.max(0,incomingDamage-redirectedDamage),
- };
-}
-
-/** Clone-Risen -> Empty Vessel (feats:StsFnks3lQU9YYpB, Reflection ↺ 1/day, concentrate):
- * +2 circ to Will saves and resistance equal to level against mental damage from triggering mental effect. */
-export function emptyVesselEligible(actor:Combatant,traits?:readonly string[],mentalDamage=false):boolean{
- return !ragingConcentrateBlocked(actor)&&(mentalDamage||hasTrait(traits,'mental'))&&canSpendAncestryReaction(actor)&&
-  ownsReactionFeat(actor,'reflection','Clone-Risen','feats:StsFnks3lQU9YYpB')&&!(actor.daily?.ancestryUses??[]).includes('Empty Vessel');
-}
-export function applyEmptyVessel(actor:Combatant,traits?:readonly string[],mentalDamage=false):{actor:Combatant;willModifier:NumericModifier;mentalResistance:number}{
- if(!emptyVesselEligible(actor,traits,mentalDamage))throw Error('Empty Vessel reaction is not eligible');
- return {
-  actor:{...spendCombatReaction(actor),daily:spendAncestryDailyUse(actor.daily,'Empty Vessel')},
-  willModifier:{source:'feats:StsFnks3lQU9YYpB',type:'circumstance',value:2},
-  mentalResistance:Math.max(1,actor.level),
- };
-}
-
-/** Courteous Comeback (feats:DwnnmTNOvpLbp7jJ, Human ◇, fortune):
- * Reroll a critically failed Diplomacy check in a settlement (1/month per settlement). */
-export function courteousComebackEligible(actor:Combatant,skill:SkillKey,degree:DegreeOfSuccess,inSettlement:boolean,usedInSettlementThisMonth=false,fortuneUsed=false):boolean{
- return skill==='diplomacy'&&degree==='criticalFailure'&&inSettlement&&!usedInSettlementThisMonth&&!fortuneUsed&&
-  !actor.defeated&&actor.currentHp>0&&ownsReactionFeat(actor,'human','Courteous Comeback','feats:DwnnmTNOvpLbp7jJ');
-}
-
-/** Theoretical Acumen (feats:MXkklchuimVSHZyd, Gnome ◇ 1/day):
- * After succeeding Recall Knowledge to identify a creature, once before end of next turn substitute
- * that skill's modifier/DC vs that creature. */
-export function theoreticalAcumenEligible(actor:Combatant,recallDegree:DegreeOfSuccess):boolean{
- return (recallDegree==='success'||recallDegree==='criticalSuccess')&&!actor.defeated&&actor.currentHp>0&&
-  ownsReactionFeat(actor,'gnome','Theoretical Acumen','feats:MXkklchuimVSHZyd')&&
-  !(actor.daily?.ancestryUses??[]).includes('Theoretical Acumen');
-}
-export function applyTheoreticalAcumen(actor:Combatant,recallDegree:DegreeOfSuccess,targetId:string,skill:SkillKey,skillModifier:number):{actor:Combatant}{
- if(!theoreticalAcumenEligible(actor,recallDegree))throw Error('Theoretical Acumen is not eligible');
- return {
-  actor:{
-   ...actor,
-   daily:spendAncestryDailyUse(actor.daily,'Theoretical Acumen'),
-   conditions:[
-    ...actor.conditions.filter(c=>c.name!=='Theoretical Acumen'),
-    {name:'Theoretical Acumen',vsId:targetId,value:skillModifier,note:skill,durationRounds:2,expiresOnId:actor.id,expiresAt:'end'},
-   ],
-  },
  };
 }
 

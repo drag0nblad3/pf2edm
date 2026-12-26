@@ -1,3 +1,4 @@
+import type {CheckPlace} from '../lib/rules/exploration/courteousComeback';
 import { ReadMore } from './ReadMore';
 import {StoryText} from './StoryText';
 import {influenceDcFor,challengePointDelta,influenceAwards} from '../lib/campaigns/socialChallengeProgress';
@@ -35,6 +36,9 @@ interface InfluenceSubsystemProps {
   scene: InfluenceScene;
   party: CharacterSheet[];
   storageKey?: string;
+  /** The settlement this takes place in, for Courteous Comeback. */
+  comebackPlace?: () => CheckPlace | undefined;
+  onComeback?: (actorId: string, place: CheckPlace) => void;
   onComplete: (result: {
     flagsEarned: string[];
     noticedSeeds: string[];
@@ -84,6 +88,8 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   scene,
   party,
   storageKey,
+  comebackPlace,
+  onComeback,
   onComplete,
 }) => {
   const [saved]=useState(()=>readChallengeCheckpoint<SavedInfluenceState>(storageKey,v=>Number.isFinite(v.round)&&!!v.pointsByNpc));
@@ -231,8 +237,11 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     if (!npc) return;
 
     const pointsBeforeRoll = baselinePoints ?? (pointsByNpc[npc.id] ?? 0);
-    const check=resolveChallengeCheck(pc,skill,dc,()=>rollD20());
+    // A Hero Point is already a fortune effect.
+    const check=resolveChallengeCheck(pc,skill,dc,()=>rollD20(),isHeroReroll?undefined:comebackPlace?.());
     if(!check)return;
+    const comeback=check.comeback;
+    if(comeback)onComeback?.(pc.id,comeback);
     const {total,degree:deg,natural:nat,modifier:mod}=check;
 
     const delta = challengePointDelta(deg);
@@ -250,14 +259,14 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         round,
         actor: pc.name,
         target: npc.name,
-        text: `${isHeroReroll ? '[Hero Point Reroll] ' : ''}${skill} vs ${npc.name}: rolled ${total} (d20=${nat} ${formatMod(mod)} vs DC ${dc}) → ${degreeLabel(deg)} (${delta > 0 ? `+${delta}` : delta} pts).`,
+        text: `${isHeroReroll ? '[Hero Point Reroll] ' : comeback ? '[Courteous Comeback] ' : ''}${skill} vs ${npc.name}: rolled ${total} (d20=${nat} ${formatMod(mod)} vs DC ${dc}) → ${degreeLabel(deg)} (${delta > 0 ? `+${delta}` : delta} pts).`,
         degree: deg,
         delta,
       },
       ...prev,
     ]);
 
-    if (!isHeroReroll && (deg === 'failure' || deg === 'criticalFailure') && (heroPointsByPc[pc.id] ?? 0) > 0) {
+    if (!isHeroReroll && !comeback && (deg === 'failure' || deg === 'criticalFailure') && (heroPointsByPc[pc.id] ?? 0) > 0) {
       setPendingReroll({
         pcId: pc.id,
         npcId: npc.id,

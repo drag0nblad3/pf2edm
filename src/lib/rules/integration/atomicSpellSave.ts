@@ -1,3 +1,4 @@
+import {movementSaveContext} from './deadweightMutagenRules';
 import {SPELL_ANSWER,answerSpell,applySpellAnswer} from './spellAnswer';
 import {castsThisTurn} from './constructCompanion';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
@@ -184,11 +185,11 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...auraSaveModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around,g.tileMap)};
+         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId,originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...auraSaveModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around,g.tileMap)};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc),channelersStanceDamageBonus(caster,spell,plan,spell.rank)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
-         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},saveResponseData(result),fortuneEnabled),cast??spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
+         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId,originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},saveResponseData(result),fortuneEnabled),cast??spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
          return windows?windows.record(recipient.id,run):run();
        }
      },roll);
@@ -255,7 +256,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        return state.map(c=>c.id===request.actorId?grantCombatTemporaryHp(c,amount,'Vampiric Spell',true):c);
      }
      if(change.type==='spell.save-outcome'){
-       const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
+       const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId,originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
          settle(paid,cast??spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,Number(change.data.dc),request.id,windows));
        const target=actorFor(state,change.entityId)!;
        const save=spell.saveType!;

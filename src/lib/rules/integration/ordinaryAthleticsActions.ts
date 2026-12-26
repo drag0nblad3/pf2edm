@@ -29,7 +29,7 @@ import {cannotAct,hasCondition,removeCondition} from '../combat/conditionState';
 import {combatActionRestrictions,tacticalSkillAction} from './combatConditionProjection';
 import {devisedForTarget,investigatorWeapon} from '../../playerRules';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
-import {availableHands,weaponReady,canOfferReaction,swashbucklerBravado,panacheAfterBravado,stylishBonus,guidanceBonus,consumeGuidance,outwitSkillBonus} from '../../playerRules';
+import {availableHands,weaponReady,canOfferReaction,swashbucklerBravado,panacheAfterBravado,stylishBonus,skillGuidanceBonus,consumeGuidance,consumeSkillGuidance,outwitSkillBonus} from '../../playerRules';
 import {ancestryLuckOptions} from '../../ancestryReactions';
 import {findPreparedAider} from './preparedAid';
 import {hasActionGrant} from '../imports/actionGrants';
@@ -158,7 +158,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
   ...monsterHunterCandidates(actor,'Monster Hunter',target.id),
-  {source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},
+  {source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},
   {source:'Athletic Strategist (Intelligence)',type:'untyped',value:devised!==undefined&&actor.playerAttributes?actor.playerAttributes.int-actor.playerAttributes.str:0}
  ],combatEffectClock(state,g)).total;
  if(!Number.isSafeInteger(modifier))return;
@@ -218,7 +218,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   let conditions=removeCondition(used.conditions,'Taking Cover');
   if(!fixed&&!flatFailure){
    conditions=consumeRecallSubjectCheck({...used,conditions},target.id);
-   conditions=consumeMonsterHunterReward(consumeGuidance(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
+   conditions=consumeMonsterHunterReward((spell===ANEMOS?consumeGuidance:consumeSkillGuidance)(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
   }
   if(bravado&&validDegree(degree))conditions=panacheAfterBravado(conditions,degree,c.id);
   return spell?spendGift({...used,conditions},spell):{...used,conditions};

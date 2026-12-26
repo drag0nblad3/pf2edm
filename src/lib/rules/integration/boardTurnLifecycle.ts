@@ -10,7 +10,8 @@ import { planPersistentDamageBatch,extinguishSubmergedFire } from './persistentD
 import {planEnvironmentalRestraintDamage} from './environmentalRestraint';
 import type {CombatDamageInput} from './combatDamage';
 import { oracleCurseFireDamage } from '../../oracleClass';
-import { settleDyingRecovery,settleHeroicRecovery,ownedRecoveryCheckDC } from './dyingState';
+import { settleHeroicRecovery,ownedRecoveryCheckDC } from './dyingState';
+import { recoveryRollText,rollDyingRecovery } from './chanceDeath';
 import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -121,15 +122,15 @@ export function executeBoardDyingRecovery({ activeCombatant, setCombatants, push
 
     const dyingVal = getConditionValue(activeCombatant, 'Dying');
     const dc = ownedRecoveryCheckDC(activeCombatant,dyingVal);
-    const nat = rollD20();
-    const deg = evaluateDegreeOfSuccess(nat, nat, dc);
-    const newDying=settleDyingRecovery(activeCombatant,deg).value;
-    setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?settleDyingRecovery(c,deg).actor:c));
+    const recovery = rollDyingRecovery(activeCombatant, dc, rollDie), { natural: nat, degree: deg, value: newDying } = recovery;
+    // Settle on the state the update sees, from the dice already rolled.
+    const dice = [...(recovery.fatal === undefined ? [] : [recovery.fatal]), nat];
+    setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const tape=[...dice];return rollDyingRecovery(c,dc,()=>tape.shift()??nat).actor;}));
     pushLog({
       actorName: activeCombatant.name,
       side: 'pc',
       action: 'Recovery Check',
-      detail: `Flat check ${nat} vs DC ${dc} → ${degreeLabel(deg)} (Dying ${newDying}).`,
+      detail: `${recoveryRollText(recovery)}Flat check ${nat} vs DC ${dc} → ${degreeLabel(deg)} (Dying ${newDying}).`,
       degree: deg,
     });
     handleEndTurn();

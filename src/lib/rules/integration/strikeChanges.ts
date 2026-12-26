@@ -86,6 +86,7 @@ import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {REACTION_SPELL_CAST,applyReactionSpellChange,strikeSpellGround} from './reactionSpells';
 import type {ReactionResistance} from './combatDamageInput';
 import {SACRIFICE_PAYMENT,applySacrificePayment} from './protectorsSacrifice';
+import {DELIBERATE_DEATH_PAYMENT,applyDeliberateDeath} from './deliberateDeath';
 import {consumeMagicShieldBlock} from './magicShieldBlock';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
@@ -188,6 +189,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
  if(change.type===ATTACK_WARD_SAVE)return applyAttackWardSave(state,change);
  if(change.type===REACTION_SPELL_CAST)return applyReactionSpellChange(state,change,strikeSpellGround(geometry));
+ if(change.type===DELIBERATE_DEATH_PAYMENT)return applyDeliberateDeath(state,change);
  if(change.type===SACRIFICE_PAYMENT)return applySacrificePayment(state,change);
  if(change.type==='strike.redirect-recipient')return change.source.id===SPEAKERS_PRIVILEGE?applySpeakerPrivilegeChange(state,change):applyGuardianRedirectChange(state,change,encounterId,geometry);
  if(change.type==='strike.taunt'){

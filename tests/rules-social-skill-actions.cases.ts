@@ -30,6 +30,19 @@ assert.equal(bonFailure.snapshot.state[0].conditions.find(c=>c.name==='Bon Mot')
 const bonRecovery=dispatchCombatAction(bonFailure.snapshot,bonMotRequest('bon-recovery',bonActor.id,bonTarget.id),bonFailure.snapshot.revision,bonGeometry,{next:()=>.99});
 assert.equal(bonRecovery.snapshot.state[0].conditions.some(c=>c.name==='Bon Mot'),false);
 
+// Squawk! waits on a critically failed Bon Mot, then keeps the dice already rolled.
+import {resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
+const crowing=initialCombatantSnapshot([{...bonActor,sourceCharacterId:'sheet',playerAncestry:'Tengu',playerHeritage:'Other',feats:[...bonActor.feats!,{...socialFeat('Squawk!','Ancestry',1),slot:'Test'}]} as Combatant,bonTarget]);
+const squawkEncounter={...bonGeometry.encounter,id:'enc'},squawkGeometry={...bonGeometry,encounter:squawkEncounter,strike:{...bonGeometry.strike,encounter:squawkEncounter}};
+const outburst=dispatchCombatAction(crowing,bonMotRequest('bon-squawk',bonActor.id,bonTarget.id),0,squawkGeometry,{next:()=>0}),squawkPrompt=pendingCombatPrompt(outburst.snapshot)!;
+assert.deepEqual(squawkPrompt.choices.map(c=>c.label),['Squawk! (reaction) — a failure instead of a critical failure']);
+const noDice={next:()=>{throw Error('no new dice');}};
+const [covered,exposed]=[squawkPrompt.choices[0].id,null].map(id=>resumeCombatAction(outburst.snapshot,combatPromptDecision(squawkPrompt,id),outburst.snapshot.revision,squawkGeometry,noDice).snapshot.state);
+assert.deepEqual([covered,exposed].map(s=>[s[0].conditions.some(c=>c.name==='Bon Mot'),s[0].reactionAvailable,s[0].actionsRemaining]),[[false,false,2],[true,true,2]]);
+assert.ok(covered[1].sourceScopedEffects?.length,'the witness is immune for a day');
+assert.ok(!pendingCombatPrompt(dispatchCombatAction(crowing,bonMotRequest('bon-fine',bonActor.id,bonTarget.id),0,squawkGeometry,{next:()=>.45}).snapshot));
+
 import {fascinatingPerformanceRequest} from '../src/lib/rules/integration/socialSkillActions';
 const performer={...bonActor,skills:{performance:10},skillRanks:{performance:4},feats:[socialFeat('Fascinating Performance','Skill',1)]} as Combatant;
 const observer={...bonTarget,id:'observer'};
