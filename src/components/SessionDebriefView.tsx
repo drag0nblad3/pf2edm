@@ -31,12 +31,12 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
         );
 
         return (
-          <div className="space-y-4">
-            <div className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/45 p-5 space-y-3">
+          <div className="space-y-2.5 md:space-y-4">
+            <div className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/45 p-3.5 md:p-5 space-y-2">
               <div className="text-xs uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" /> Chronicle Complete · {currentNode.location}
               </div>
-              <h2 className="font-display text-2xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
+              <h2 className="font-display text-xl md:text-2xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
               <p className="text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line"><StoryText text={currentNode.baseSummary}/></p>
               <p className="text-xs text-[#9CA3AF]">Session-length trial: {Math.round(trialActiveMs / 60000)} min active foreground time{trialTimingPartial ? ' (partial timing)' : ''} · {totalEarnedXp} earned XP · {xpLedger.filter(e => e.category === 'combat').length} completed combats · {xpLedger.filter(e => e.id.startsWith('xp-route-')).length} bypassed encounters. Time excludes background and prolonged inactivity; Lodge time is not included.</p>
             </div>
@@ -70,7 +70,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
             )}
 
             {/* Per-Character Post-Session Changes (Pathbuilder Sync Card!) */}
-            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 md:p-5 space-y-3">
+            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3 md:p-5 space-y-2.5">
               <button
                 type="button"
                 onClick={() => setShowDebriefDeltas((v) => !v)}
@@ -79,17 +79,17 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                 <h3 className="font-display text-base font-bold text-[#F3F4F6] flex items-center gap-2">
                   {showDebriefDeltas ? <ChevronDown className="w-4 h-4 text-[#D4A24C]" /> : <ChevronRight className="w-4 h-4 text-[#D4A24C]" />}
                   <Shield className="w-4 h-4 text-[#D4A24C]" />
-                  <span>Per-Character Summary of Changes</span>
+                  <span>What changed for each hero</span>
                 </h3>
-                <span className="text-xs text-[#9CA3AF]">{showDebriefDeltas ? 'Collapse' : `${record.perCharacterDeltas.length} Agents`}</span>
+                <span className="text-xs text-[#9CA3AF]">{showDebriefDeltas ? 'Hide' : `${record.perCharacterDeltas.length} heroes`}</span>
               </button>
               {showDebriefDeltas && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {record.perCharacterDeltas.map((d) => {
                     const pcObj = party.find((p) => p.id === d.characterId);
                     const totalXpNow = (pcObj?.xp ?? 0) + d.xpGained;
                     return (
-                    <div key={d.characterId} className="rounded-lg bg-[#11141B] border border-white/10 p-3.5 space-y-1.5 text-xs">
+                    <div key={d.characterId} className="rounded-lg bg-[#11141B] border border-white/10 px-3 py-2 space-y-1 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm text-[#F3F4F6]">{d.characterName}</span>
                         <span className="font-mono text-[#62C38E] tabular-nums">
@@ -98,17 +98,13 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                       </div>
                       {d.leveledUp && (
                         <div className="text-[#E5B85C] font-semibold">
-                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Choose advancement in the Lodge or sync via Pathbuilder)
+                          Ready for level {d.newLevel}. Choose it in the Lodge.
                         </div>
                       )}
-                      <div className="text-[#B4BAC6]">
-                        <strong>Loot Claimed:</strong> {d.lootClaimed.length ? d.lootClaimed.join(', ') : 'None'}
-                      </div>
-                      <div className="text-[#B4BAC6]">
-                        <strong>Consumables Expended:</strong> {d.consumablesUsed.length ? d.consumablesUsed.join(', ') : 'None'}
-                      </div>
+                      {d.lootClaimed.length > 0 && <div className="text-[#B4BAC6]"><strong>Loot:</strong> {d.lootClaimed.join(', ')}</div>}
+                      {d.consumablesUsed.length > 0 && <div className="text-[#B4BAC6]"><strong>Used up:</strong> {d.consumablesUsed.join(', ')}</div>}
                       <div className="text-[#9CA3AF]">
-                        <strong>Faction Reputation:</strong> {d.reputationChange}
+                        <strong>Reputation:</strong> {d.reputationChange}
                         {d.newNpcTies.length > 0 ? ` · Ties: ${d.newNpcTies.join(', ')}` : ''}
                       </div>
                     </div>
@@ -118,47 +114,32 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
               )}
             </div>
 
-            {/* Uncovered Clues & Unvisited District Leads (Spoiler-Free) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-1.5 text-xs">
-                <div className="font-semibold text-[#E5B85C] uppercase tracking-wider">Field Notes &amp; Clues</div>
-                {(() => {
-                  const uncovered = session.foreshadowingSeeds.filter((s) => noticedSeeds.includes(s.id));
-                  if (uncovered.length === 0) {
-                    return (
-                      <p className="text-[#9CA3AF]">
-                        Your squad completed the assignment cleanly; no unusual extra clues were logged in your field journal.
-                      </p>
-                    );
-                  }
-                  return uncovered.map((seed) => (
+            {/* Clues found, leads left alone and table rulings, when there are any (spoiler-free) */}
+            {(() => {
+              const uncovered = session.foreshadowingSeeds.filter((s) => noticedSeeds.includes(s.id));
+              if (!uncovered.length && !record.skippedLeads.length && !adjudicationNotes.length) return null;
+              return (
+                <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3 md:p-3.5 space-y-2 text-xs">
+                  {uncovered.length > 0 && <h3 className="font-semibold text-[#E5B85C]">Clues you found</h3>}
+                  {uncovered.map((seed) => (
                     <div key={seed.id} className="text-[#D1D5DB]">
                       <strong className="text-[#62C38E]">{seed.title}</strong>
                       <p className="text-[#9CA3AF] mt-0.5">{seed.hintText}</p>
                     </div>
-                  ));
-                })()}
-              </div>
-              <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-1.5 text-xs">
-                <div className="font-semibold text-[#E5B85C] uppercase tracking-wider">District Leads</div>
-                <p className="text-[#9CA3AF]">
-                  {record.skippedLeads.length > 0
-                    ? `Unvisited today: ${record.skippedLeads.join(' · ')}.`
-                    : 'Your squad visited every lead in this district.'}
-                </p>
-                {adjudicationNotes.length > 0 && (
-                  <div className="pt-1.5 border-t border-white/10">
-                    <div className="font-semibold text-[#F3F4F6] mb-1">Table Rulings:</div>
-                    {adjudicationNotes.map((n, i) => (
-                      <div key={i} className="text-[#9CA3AF]">• {n}</div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+                  ))}
+                  {record.skippedLeads.length > 0 && <p className="text-[#9CA3AF]"><strong className="text-[#D1D5DB]">Leads you left:</strong> {record.skippedLeads.join(' · ')}</p>}
+                  {adjudicationNotes.length > 0 && (
+                    <div className="text-[#9CA3AF]">
+                      <strong className="text-[#D1D5DB]">Table rulings:</strong>
+                      {adjudicationNotes.map((n, i) => <div key={i}>• {n}</div>)}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Role-Play Choices This Session */}
-            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-2.5">
+            {storyChoices.length > 0 && <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3 md:p-4 space-y-2">
               <h3 className="font-display text-sm font-bold text-[#E5B85C] flex items-center gap-1.5">
                 <Feather className="w-4 h-4 shrink-0" />
                 <span>Choices the Chronicle Remembers</span>
@@ -167,10 +148,10 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                 These decisions carry into later chapters. People you helped, crossed, or confided in will remember.
               </p>
               <ChoiceChronicle records={storyChoices} emptyText="No role-play choices were made this session." />
-            </div>
+            </div>}
 
             {/* End-of-Session Reflection */}
-            <div className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/35 p-4 space-y-3">
+            <div className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/35 p-3 md:p-4 space-y-2.5">
               <div className="space-y-1">
                 <h3 className="font-display text-sm font-bold text-[#8FD9AE] flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4 shrink-0" />
@@ -193,11 +174,11 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                       {pc.name}
                     </span>
                     <textarea
-                      rows={3}
+                      rows={1}
                       value={reflectionAnswers[pc.id] ?? ''}
                       onChange={(e) => setReflectionAnswers((prev) => ({ ...prev, [pc.id]: e.target.value }))}
                       placeholder={`How does ${pc.name} answer?`}
-                      className="w-full px-2.5 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-sm text-[#F3F4F6]"
+                      className="w-full min-h-[42px] md:min-h-[76px] px-2.5 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-sm text-[#F3F4F6] [field-sizing:content]"
                     />
                   </label>
                 ))}
@@ -211,6 +192,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
             {(() => {
               const nextSessionInfo = findNextRoadmapSessionInfo(campaign, session.sessionNumber);
               const needsLevelChoices = usesMilestoneAdvancement(campaign) && !!nextSessionInfo && party.some(pc=>pc.level<nextSessionInfo.levelRange.min);
+              const goesStraightOn = nextSessionInfo && !session.downtimeDays && session.sessionNumber!==0 && !needsLevelChoices;
               const finishPayload = () => {
                 // Parent commits the campaign and removes checkpoints in one transaction.
                 return {
@@ -233,8 +215,8 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
               return (
                 <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
                   <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
-                  <div className="flex flex-wrap gap-2.5">
-                    {nextSessionInfo && !session.downtimeDays && session.sessionNumber!==0 && !needsLevelChoices && (
+                  <div className="flex max-md:flex-col flex-wrap gap-2 max-md:[&>button]:justify-center">
+                    {goesStraightOn && (
                       <button
                         type="button"
                         onClick={() => {
@@ -271,7 +253,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                         );
                       }}
                       className={`inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md text-sm font-semibold transition-colors cursor-pointer ${
-                        nextSessionInfo
+                        goesStraightOn
                           ? 'bg-white/10 hover:bg-white/15 border border-[#D4A24C]/45 text-[#F3F4F6]'
                           : 'bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B]'
                       }`}

@@ -124,6 +124,11 @@ export function readWaterAversion(text:string):{formula:string;type:string;unpla
  const said=/^Dousing an? ([\w -]+) with water, either ordinary water or from a water effect, causes no physical harm to the [a-z]+ but deals @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage\.( Fully immersing the \1 in water deals @Damage\[\d+d\d+\[\3\]\] damage per round\.)$/.exec(text.replace(/\s+/g,' ').trim());
  return said?{formula:said[2],type:said[3],unplayed:['Ordinary water, or a water effect that deals no damage.',said[4].trim()]}:undefined;
 }
+/** "Trigger The dweomercat is targeted by a spell or is within the area of a spell as it's cast Effect … Arcane … Divine … Occult … Primal …" */
+export function readSpellAnswer(text:string):Record<string,Json>|undefined{
+ const said=/^Trigger The ([\w -]+) is targeted by a spell or is within the area of a spell as it['’]s cast Effect The \1['’]s [^.@\d]+ as it gains an effect related to the tradition of the triggering spell\. This effect occurs before the \1 is affected by the triggering spell\. The effect lasts for 1 minute, until the \1 uses this ability again, or until the \1 Dismisses the effect, whichever comes first\. Arcane [^.@\d]*deals @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage to the triggering spellcaster \(@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\] save\)\. Divine The \1 gains a \+(\d) status bonus to all skill checks\. Occult The \1 becomes Invisible\. This effect ends if the \1 uses a hostile action, in addition to the normal end conditions\. Primal The \1 gains (\d+) temporary Hit Points\.(?: Effect: [\w ]+)?$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{rounds:10,arcane:{formula:said[2],type:said[3],save:said[4],dc:Number(said[5])},divine:Number(said[6]),occult:'Invisible',primal:Number(said[7])}:undefined;
+}
 export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;acAgainstRanged?:number}|undefined{
  const said=/^(?:([^.]+)\. )?(?:It|They|The [\w ]+?|[A-Z]\w+) gains? a \+([12]) circumstance bonus to AC( and Reflex(?: saves)?)? until the start of (?:its|their) next turn\.?(?: This bonus increases to \+(\d) against physical ranged attacks\.)?$/.exec(text.replace(/\s+/g,' ').trim());
  if(!said||/\d|\b(?:until|bonus|damage|adjacent|saves?|requirements?|frequency|trigger|strikes?|strides?|steps?)\b/i.test(said[1]??''))return;

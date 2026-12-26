@@ -5150,6 +5150,18 @@
     ]
   },
   {
+    "id": "reaction.spell-answer",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellAnswer.ts",
+      "symbol": "answerSpell"
+    },
+    "testCandidate": "tests/monster-rules.rushes-and-smoke.cases.ts",
+    "integrationEvidence": [
+      "A spell aimed at the creature is answered by its tradition, after the cast holds and before it does anything"
+    ]
+  },
+  {
     "id": "damage.weapon-infusion",
     "stage": "integrated",
     "implementation": {
