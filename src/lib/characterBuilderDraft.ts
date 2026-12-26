@@ -61,6 +61,7 @@ export interface CharacterBuilderDraft {
   dragonBreathChoice?: import('./rules/integration/eidolonBreathChoice').DragonBreathChoice;
   /** Ordered five initial tactic IDs, then two at level 7. */
   commanderTacticIds?: string[];
+  commanderExpansionChoice?: string;
   /** Explicit pinned class-feature choices, distinct from elective class feats. */
   /** Ordered attuned apparition IDs; the first is primary. */
   animistApparitions?: string[];

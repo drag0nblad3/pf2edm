@@ -272,7 +272,7 @@ export function folioSize(level: number): number {
  * Older imported characters still use the legacy sheet-name projection. */
 export function nativeCommanderFolio(pc: CharacterSheet): string[] | undefined {
   if (!isCommander(pc) || pc.source !== 'builder') return;
-  return ownedCommanderTacticNames(pc).slice(0,folioSize(pc.level));
+  return ownedCommanderTacticNames(pc);
 }
 
 /** Tactics the sheet already names (Pathbuilder lists them among specials or feats). */

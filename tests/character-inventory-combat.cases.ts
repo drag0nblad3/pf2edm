@@ -1,3 +1,6 @@
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+import {getEffectiveSave} from '../src/lib/rules/combat/statistics';
+import {reconcileReachBoundConditions,tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import assert from 'node:assert/strict';
 import {inventoryEncumbrance,INVENTORY_BULK_SOURCE} from '../src/lib/inventoryEncumbrance';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
@@ -126,6 +129,16 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(shieldResult.state.find(c=>c.id===m.id)?.actionsRemaining,2);
  assert.equal(shieldResult.state.find(c=>c.id===m.id)?.shieldHeld,true);
  assert.ok((shieldResult.state.find(c=>c.id===p.id)?.currentHp??0)>1);
+ const protectedPatient=shieldResult.state.find(c=>c.id===p.id)!;
+ const plainPatient=result.state.find(c=>c.id===p.id)!;
+ assert.equal(getEffectiveAC(protectedPatient,null,shieldResult.state,grid).ac,getEffectiveAC(plainPatient,null,result.state,grid).ac+1);
+ assert.equal(getEffectiveSave(protectedPatient,'reflex'),getEffectiveSave(plainPatient,'reflex')+1);
+ assert.equal(getEffectiveSave(protectedPatient,'fortitude'),getEffectiveSave(plainPatient,'fortitude'));
+ const protectedBySource=(state:typeof shieldResult.state)=>state.find(c=>c.id===p.id)!.conditions.some(c=>c.name==='Shielded Recovery'&&c.sourceId===m.id);
+ assert.ok(protectedBySource(tickConditionDurations(shieldResult.state,[p.id],'start').combatants));
+ assert.ok(!protectedBySource(tickConditionDurations(shieldResult.state,[m.id],'start').combatants));
+ assert.ok(!protectedBySource(reconcileReachBoundConditions(shieldResult.state.map(c=>c.id===p.id?{...c,x:6}:c))));
+ assert.ok(!protectedBySource(result.state));
 
  const receipt=result.receipts[0].changes.find(c=>c.type==='medicine.treatment')!;
  assert.ok(receipt);
