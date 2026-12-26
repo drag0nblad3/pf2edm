@@ -1,6 +1,7 @@
 import {energyShiftLabel} from '../lib/rules/spellcasting/spellEnergy';
 import {SupportDot} from './SupportMark';
 import {changeOrdinaryHeldItem} from '../lib/combatCarriedItems';
+import {ImpulseCards} from './ImpulseCards';
 import {GustingSpellControls} from './GustingSpellControls';
 import {DirectGustingSpellControls} from './DirectGustingSpellControls';
 import {NecromancerThrallActions} from './NecromancerThrallActions';
@@ -28,7 +29,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, combatants, canPay, dispatchEquipment, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
+  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, combatants, canPay, dispatchEquipment, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts, impulses, visibleImpulses } = context;
   const [programChoices,setProgramChoices]=useState<Record<string,string>>({});
   if(!activeCombatant)return null;
   return (<>
@@ -39,17 +40,18 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                             <GustingSpellControls key={activeCombatant.id} context={context}/>
                             <DirectGustingSpellControls key={'direct:'+activeCombatant.id} context={context}/>
                             {spellstrikeTarget?.actorId===activeCombatant.id&&<div className="flex justify-between items-center bg-[#243024] rounded p-2 text-xs text-[#86EFAC]">Choose a spell attack for Spellstrike (2◆)<button type="button" className="px-2 py-1 bg-white/10 rounded" onClick={()=>setSpellstrikeTarget(null)}>Cancel</button></div>}
-                            {castOptions.length > 5 && (
+                            {castOptions.length + (spellstrikeTarget ? 0 : impulses.length) > 5 && (
                               <CombatActionFilter
                                 query={actionQuery}
                                 onChange={setActionQuery}
                                 actionKeys={['1', '2', '3', 'r', 'v']}
                                 ranks={spellRanksPresent}
-                                shown={visibleCasts.length}
-                                total={castOptions.length}
-                                placeholder="Search spells"
+                                shown={visibleCasts.length + (spellstrikeTarget ? 0 : visibleImpulses.length)}
+                                total={castOptions.length + (spellstrikeTarget ? 0 : impulses.length)}
+                                placeholder={impulses.length ? 'Search spells & impulses' : 'Search spells'}
                               />
                             )}
+                            {!spellstrikeTarget&&<ImpulseCards context={context}/>}
                             {(activeCombatant.spellcasters ?? []).some((sc) => sc.castingType !== 'innate' && Object.keys(sc.slotsMax ?? {}).length > 0) && (
                               <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-[#9CA3AF]">
                                 {(activeCombatant.spellcasters ?? []).map((sc, i) =>
@@ -74,9 +76,9 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                 )}
                               </div>
                             )}
-                            {castOptions.length === 0 ? (
+                            {castOptions.length === 0 ? impulses.length > 0 ? null : (
                               <p className="text-xs text-[#9CA3AF]">No spells prepared or known for this character.</p>
-                            ) : visibleCasts.length === 0 ? (
+                            ) : visibleCasts.length === 0 ? visibleImpulses.length > 0 ? null : (
                               <p className="text-xs text-[#9CA3AF]">No spells match these filters.</p>
                             ) : (
                               visibleCasts.filter(opt=>opt.spell.publishedSpellSourceId!=='spells:1JaRoJvlf8EPvnnD'&&(!spellstrikeTarget||eligibleSpellstrike(opt))).map((opt) => {
