@@ -74,12 +74,12 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                 >
                   {BUILDER_BACKGROUNDS.map((b) => (
                     <option key={b.name} value={b.name}>
-                      {supportMark('background',b.name)}{b.name} — {b.trainedSkill.toUpperCase()} &amp; {b.bonusFeat}
+                      {supportMark('background',b.name)}{b.name} — {b.trainedSkill.toUpperCase()} {b.bonusFeat?<>&amp; {b.bonusFeat}</>:'(no feat)'}
                     </option>
                   ))}
                 </select>
                 <p className="text-[11px] text-[#9CA3AF] mt-1">
-                  {selectedBackground.summary} Grants Trained in {selectedBackground.trainedSkill}, {selectedBackground.loreName}, and {selectedBackground.bonusFeat}.
+                  {selectedBackground.summary} Grants Trained in {selectedBackground.trainedSkill}{selectedBackground.bonusFeat?<>, {selectedBackground.loreName}, and {selectedBackground.bonusFeat}.</>:<> and {selectedBackground.loreName}. Its feat, {selectedBackground.omittedFeat}, is not used in this game.</>}
                 </p>
               </div>
 

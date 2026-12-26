@@ -23,7 +23,10 @@ export interface BackgroundOption {
   /** Published background allows an explicit Lore specialty or training choice. */
   loreChoice?:boolean;
   martialTrainingChoice?:boolean;
+  /** Empty when the published feat is DNI. */
   bonusFeat: string;
+  /** The published feat that is DNI, so the background grants none. */
+  omittedFeat?: string;
   summary: string;
 }
 

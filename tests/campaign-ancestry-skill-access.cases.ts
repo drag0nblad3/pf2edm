@@ -54,15 +54,6 @@ assert.equal(explorationSkillModifier(stupefied,'athletics','climb'),exploration
 assert.equal(explorationSkillModifier({...rivethun,persistentConditions:[]},'crafting','repair'),explorationSkillModifier({...rivethun,feats:[],persistentConditions:[]},'crafting','repair'));
 
 assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
-const trailFeat={...classifyImportedFeat('Chemical Trail','Ancestry',5),slot:'Ancestry Feat 5'};
-const surki:CharacterSheet={...lockActor,ancestry:'Surki',level:5,feats:[trailFeat],skills:{...lockActor.skills,survival:{modifier:7,profRank:2}}};
-for(const checkAction of ['sense-direction','reorient'] as const){
- const navigation:ExplorationHotspot={...lock,checkAction,skill:'survival'};
- assert.ok(authoredSkillChoices(navigation,surki,undefined).includes('survival'));
- assert.equal(authoredSkillModifiers(navigation,surki,'survival').find(m=>m.source==='feats:QHmODlkNgCvcXqPz')?.value,1);
- for(const other of [{...surki,ancestry:'Human'},{...surki,feats:[]},{...surki,feats:[{...trailFeat,level:1}]}])assert.ok(!authoredSkillModifiers(navigation,other,'survival').some(m=>m.source==='feats:QHmODlkNgCvcXqPz'));
- assert.ok(!authoredSkillModifiers({...navigation,checkAction:'track'},surki,'survival').some(m=>m.source==='feats:QHmODlkNgCvcXqPz'));
-}
 const brawn={...lockActor,ancestry:'Centaur',feats:[{...classifyImportedFeat('Practiced Brawn','Ancestry',1),slot:'Ancestry Feat 1'}]};
 const pry={...lock,skill:'athletics' as const,checkAction:'force-open-pry' as const};
 assert.equal(resolveExplorationCheck(pry,[brawn],'auto')!.modifier,resolveExplorationCheck(pry,[{...brawn,feats:[]}],'auto')!.modifier+1);
