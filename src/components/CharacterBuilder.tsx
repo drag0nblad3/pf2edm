@@ -57,7 +57,6 @@ import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
 import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,specialtyCraftingChoice,terrainStalkerChoice} from '../lib/rules/exploration/skillTrainingFeats';
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
-const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
 
 import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
@@ -66,6 +65,7 @@ import {ownsSplinterFaith,splinterChoice,withSplinterFaith} from '../lib/rules/s
 import {createdDomainFeats,domainFeatOptions} from '../lib/rules/spellcasting/domainFeats';
 import {bindNativeClericDomain,clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
 import {restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import { isDedicationFeat } from '../lib/compendium/featFiltering';
 import { openFormulaChoices } from '../lib/campaigns/formulas';
 import { alchemistBookRoom } from '../lib/characterBuilderChoices';
 import type { CharacterEdit } from '../lib/editCharacter';
