@@ -471,3 +471,25 @@ const failDice=[1,20];
 const failedHelp=settleCraftingProject(communalCampaign,prepareCraftingProject(communalCampaign,communalLead.id,chain.id,3,()=>failDice.shift()!,'2026-12-19',1,[communalHelper.id])!);
 assert.equal(failedHelp.vaultItems?.length,0);
 assert.equal(getDowntimeBudget(failedHelp,failedHelp.roster[1]).used,2);
+
+// Owned Efficient Alchemy doubles legal alchemical batches, not ordinary gear or magical potions.
+import {craftBatchLimit} from '../src/lib/campaigns/crafting';
+import {advancedAlchemyCapacity} from '../src/lib/alchemistClass';
+{
+ const efficient=classifyImportedFeat('Efficient Alchemy (Alchemist)','Class',4);
+ const alchemist={...doseCrafter,className:'Alchemist',level:4,attributes:{...doseCrafter.attributes,int:4},feats:[...doseCrafter.feats,efficient]} as CharacterSheet;
+ const c={...batchCampaign,roster:[alchemist]};
+ assert.equal(advancedAlchemyCapacity(alchemist),10);
+ assert.equal(craftBatchLimit(life,alchemist),8);
+ assert.equal(craftBatchLimit(potion,alchemist),4);
+ assert.equal(craftBatchLimit(rope,alchemist),1);
+ const plan=prepareCraftingProject(c,alchemist.id,life.id,2,()=>20,'2026-12-25',8)!;
+ assert.ok(plan);
+ const done=settleCraftingProject(c,plan);
+ assert.equal(done.vaultItems?.[0].quantity,8);
+ assert.equal(done.treasuryGp,1000-life.priceGp!*8);
+ for(const invalid of [{...alchemist,level:3},{...alchemist,className:'Fighter'},{...alchemist,feats:[{...efficient,publishedFeatSourceId:'feats:wrong'}]}]){
+  assert.equal(craftBatchLimit(life,invalid),4);
+  assert.equal(prepareCraftingProject({...c,roster:[invalid]},invalid.id,life.id,2,()=>{throw Error('illegal batch rolled')},'2026-12-25',8),undefined);
+ }
+}

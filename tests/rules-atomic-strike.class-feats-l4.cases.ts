@@ -619,3 +619,31 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.equal(resolveAthleticsDefenseDC(tor,'fortitude','grapple'),resolveAthleticsDefenseDC(plain,'fortitude','grapple')+2);
  console.log('A ranger with the named choices plays each of them.');
 }
+
+// Commander: two optional initiative-trigger free actions, with checked choices.
+{
+ const {instantiateCreature}=await import('../src/lib/bestiary');
+ const {RAPID_ASSESSMENT,ADAPTIVE_STRATAGEM}=await import('../src/lib/rules/integration/initiativeFreeActions');
+ const {ensureDailyResources}=await import('../src/lib/dailyResources');
+ const {getEnemyKnowledge}=await import('../src/lib/rules/combat/enemyDeduction');
+ const wolf=instantiateCreature({compendiumId:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',id:'commander-wolf',spawnX:5,spawnY:1});
+ const arena:CombatEncounterData={id:'commander-init',title:'Initiative',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:10,gridHeight:10,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[wolf]};
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',4));
+ const pc={...sheet,id:'commander-init-pc',feats:[...sheet.feats,feat('Rapid Assessment',2),feat('Adaptive Stratagem',2)]};
+ pc.daily=ensureDailyResources(pc);
+ const offers=initiativeActionsFor([pc]);
+ assert.ok(offers.some(x=>x.profile.key===RAPID_ASSESSMENT));
+ const swap=offers.find(x=>x.profile.key===ADAPTIVE_STRATAGEM)!.profile.options!(pc)[0];
+ assert.ok(swap);
+ const [from,to]=JSON.parse(swap.id);
+ const init=(entries:string[],owner=pc)=>initializeEncounterWithExploration([owner],arena,[],'none',[],{next:()=>.999},[],undefined,entries);
+ const chosen=init([initiativeActionEntry(RAPID_ASSESSMENT,pc.id,'0/lowest_save'),initiativeActionEntry(ADAPTIVE_STRATAGEM,pc.id,swap.id)]);
+ const actor=chosen.combatants.find(a=>a.side==='pc')!,foe=chosen.combatants.find(a=>a.side==='enemy')!;
+ assert.ok(actor.daily?.preparedTactics?.includes(to));assert.ok(!actor.daily?.preparedTactics?.includes(from));
+ assert.equal(actor.daily?.preparedTactics?.length,pc.daily.preparedTactics?.length);
+ assert.ok(getEnemyKnowledge(foe).rkAskedQuestions.includes('lowest_save'));
+ assert.equal(actor.actionsRemaining,init([]).combatants.find(a=>a.side==='pc')!.actionsRemaining);
+ const invalid=init([initiativeActionEntry(RAPID_ASSESSMENT,pc.id,'99/lowest_save'),initiativeActionEntry(ADAPTIVE_STRATAGEM,pc.id,JSON.stringify([from,'unowned']))]);
+ assert.deepEqual(invalid.combatants.find(a=>a.side==='pc')!.daily?.preparedTactics,pc.daily.preparedTactics);
+ assert.equal(getEnemyKnowledge(invalid.combatants.find(a=>a.side==='enemy')!).rkAskedQuestions.length,0);
+}

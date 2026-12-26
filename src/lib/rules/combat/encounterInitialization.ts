@@ -4,7 +4,7 @@ import {withCombinationForm} from '../../inventoryWeapon';
 import {thrallSanctification} from '../integration/thrallLifecycle';
 import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
 import {applyAfterYou} from '../integration/swashbucklerReactions';
-import {chosenInitiativeCircumstance,applyHappenedBefore,applySwaggeringPanache,applyFavoredPrey,applyQuickTempered} from '../integration/initiativeFreeActions';
+import {chosenInitiativeCircumstance,applyHappenedBefore,applySwaggeringPanache,applyFavoredPrey,applyQuickTempered,settleOpeningInitiativeActions} from '../integration/initiativeFreeActions';
 import {ownedArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
@@ -572,6 +572,7 @@ export function initializeEncounterWithExploration(
   combatants=applyQuickTempered(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applyFavoredPrey(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
+  combatants=settleOpeningInitiativeActions(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],d20,()=>random?.next()??Math.random(),explorationLogs);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

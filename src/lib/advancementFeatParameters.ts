@@ -1,3 +1,4 @@
+import {TACTICAL_EXPANSION,commanderExpansionOptions} from './commanderTactics';
 import {ADVANCED_WEAPONRY_OPTIONS,ENERGY_HEART_OPTIONS,ENERGY_HEART_TYPES,RANGED_COMBATANT_TYPES} from './pf2eCompanions';
 import {VARIABLE_CORE,VARIABLE_CORE_TYPES} from './rules/integration/inventorInnovation';
 import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity} from '../data/characterBuilder/languages';
@@ -219,6 +220,7 @@ function evolutionSkillOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
 /** Class feats whose only choice is a fixed published option list read by
  * the runtime from the feat's recorded choice (ImportedFeat.extra). */
 const classFeatOptionTable:readonly {source:string;name:string;level:number;className:string;options:readonly string[]|((pc:CharacterSheet)=>string[]);repeatable?:true}[]=[
+ {source:TACTICAL_EXPANSION,name:'Tactical Expansion',level:2,className:'commander',options:commanderExpansionOptions,repeatable:true},
  {source:'feats:oGu9AtUAx0SpRXy8',name:'Favored Prey',level:4,className:'ranger',options:Object.keys(FAVORED_PREY_OPTIONS)},
  // Special: selectable up to three times, a different mercy each time.
  {source:'feats:j01dM0ZAC7KzShx0',name:'Rites of Convocation',level:4,className:'witch',options:pc=>{

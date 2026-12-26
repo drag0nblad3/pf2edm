@@ -1,5 +1,6 @@
 import {reviewedPreventiveTincture,reviewedLightTincture} from './rules/integration/tinctureStock';
 import {isDniFeat} from './compendium/contentDni';
+import {characterSourceRevision} from './characterSourceFacts';
 import {isPlayerInjuryPoison} from './rules/imports/playerInjuryPoisons';
 /**
  * Alchemist (Player Core 2, classes:alchemist) levels 1–4: research fields,
@@ -17,7 +18,7 @@ import {isPlayerInjuryPoison} from './rules/imports/playerInjuryPoisons';
  * rules/integration/alchemistActions.ts.
  */
 import {bombRider,compiledBomb} from './rules/effects/compiledBombs';
-import type { CompanionProfile, AttributeKey, ConsumableItem, DailyResources, ProficiencyRank } from '../types/pf2e';
+import type { CompanionProfile, AttributeKey, ConsumableItem, DailyResources, ProficiencyRank, ImportedFeat } from '../types/pf2e';
 import { lookupEquipment, lookupEquipmentByName, searchEquipment, isPublishedBomb, isPublishedSplashVial, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
 
 export type ResearchFieldName = 'Bomber' | 'Chirurgeon' | 'Mutagenist' | 'Toxicologist';
@@ -100,8 +101,18 @@ export function versatileVialTier(level: number): { itemLevel: number; dice: num
 
 /** Advanced Alchemy: 4 + Int alchemical consumables at daily preparations; Efficient
  * Alchemy (feats:c7jNms3ZQ8eaMUqv) raises it to 6 + Int. */
-export function advancedAlchemyLimit(intMod: number, featNames: readonly string[]): number {
-  const efficient = featNames.some(n => /^efficient alchemy/i.test(n.trim()));
+export const EFFICIENT_ALCHEMY = 'feats:c7jNms3ZQ8eaMUqv';
+/** A real class-feat acquisition, not a similar name on an archetype or an
+ * unselected future-level feat. Preserve older unlinked class sheets. */
+export function ownsEfficientAlchemy(pc: AlchemistLike): boolean {
+  return norm(pc.className)==='alchemist' && pc.level>=4 && !isDniFeat('Efficient Alchemy (Alchemist)', EFFICIENT_ALCHEMY) &&
+    !!pc.feats?.some(f=>f.category==='Class' && (f.level??0)>=4 && (f.level??Infinity)<=pc.level &&
+      ['efficient alchemy','efficient alchemy (alchemist)'].includes(norm(f.name)) &&
+      (!f.publishedFeatSourceId || f.publishedFeatSourceId===EFFICIENT_ALCHEMY) &&
+      (!f.sourceLink || f.sourceLink.documentId===EFFICIENT_ALCHEMY && f.sourceLink.revision===characterSourceRevision) &&
+      (!f.id?.startsWith('feats:') || f.id===EFFICIENT_ALCHEMY));
+}
+export function advancedAlchemyLimit(intMod: number, efficient: boolean): number {
   return Math.max(0, (efficient ? 6 : 4) + intMod);
 }
 
@@ -253,7 +264,7 @@ export function versatileVialItem(level: number, field: ResearchFieldName | unde
 
 // ---------------------------------------------------------------- Advanced Alchemy
 
-type AlchemistLike = { companions?:readonly CompanionProfile[]; id?:string; level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string; publishedFeatSourceId?: string; category?: string; slot?: string; level?: number }[]; formulaBook?: string[]; knownFormulas?: string[]; grantedFormulas?: Record<string, string[]>; daily?: DailyResources; className?: string };
+type AlchemistLike = { companions?:readonly CompanionProfile[]; id?:string; level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: (Pick<ImportedFeat, 'name'> & Partial<Pick<ImportedFeat, 'id'|'sourceLink'|'publishedFeatSourceId'|'category'|'slot'|'level'>>)[]; formulaBook?: string[]; knownFormulas?: string[]; grantedFormulas?: Record<string, string[]>; daily?: DailyResources; className?: string };
 
 /** Advanced Alchemy (feats:NlEZ0piDxg9buXCL) from Alchemist Dedication (feats:CJMkxlxHiHZQYDCz)
  * grants 4 daily alchemical consumables (no +Int bonus or versatile vials). */
@@ -277,7 +288,7 @@ export function advancedAlchemyCapacity(pc:AlchemistLike):number {
   if(norm(pc.className)==='alchemist'){
     const helper=pc.companions?.find(c=>c.kind==='familiar');
     const extra=helper&&(helper.currentHp??helper.maxHp)>0&&helper.dailyAbilities?.some(a=>norm(a)==='extra alchemy');
-    return advancedAlchemyLimit(pc.attributes?.int??0,(pc.feats??[]).map(f=>f.name))+(extra?1:0);
+    return advancedAlchemyLimit(pc.attributes?.int??0,ownsEfficientAlchemy(pc))+(extra?1:0);
   }
   return hasArchetypeAdvancedAlchemy(pc)?4:0;
 }

@@ -1,3 +1,5 @@
+import {strikeVariant} from './strikeVariants';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {spendFlankingIllusion} from '../combat/defensiveGeometry';
 import {STRIKE_MARK_SPENT,spendStrikeMarks} from './strikeTargetMarks';
 import {hasStoredReaction,spendStoredReaction} from './sustainedGifts';
@@ -68,7 +70,7 @@ import {CRASH_AGAINST_ME} from '../imports/scopedClassRules';
 import {applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
 import {applyAttackWardSave,ATTACK_WARD_SAVE} from './attackWard';
 import type {StrikeGeometry} from './atomicStrike';
-import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardianActions';
+import {settleTauntedHostileAction,applyGuardianRedirectChange,settlePaidTaunt,TAUNT,tauntMode} from './guardianActions';
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
 import {POISON_SPENT,spendAppliedPoison} from './injuryPoison';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange,RESERVOIR_SPEND,applyReservoirSpend} from './strikeAffliction';
@@ -417,6 +419,15 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const result=applyCombatDamage([...state],shockArcDamageInput(change.entityId,amount,d.attackerId,ignores),d.turnOwnerId,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid shock arc recovery die');return n;},directRegenerationDamageAuthority(regeneration,change.entityId,false));
    if(tape.length)throw Error('Unused shock arc recovery die');
    return result.state;
+ }
+ if(change.type==='strike.followup-action'){
+   const variant=typeof d.variantId==='string'?strikeVariant(d.variantId):undefined;
+   const action=variant?.afterStrike,actor=state.find(c=>c.id===change.entityId),target=state.find(c=>c.id===d.targetId);
+   if(!geometry||!variant||!action||!actor||!target||change.source.id!=='basic:strike'||!ownsPublishedFeat(actor,variant.source.id)||Object.keys(d).length!==2)throw Error('Invalid subordinate Strike action');
+   // Taunt owns perception, range, class grant and replacement of the previous target.
+   // A legal Strike can finish even if its subordinate action cannot affect the target.
+   if(action.actionId===TAUNT&&tauntMode(action.mode))return settlePaidTaunt(state,actor.id,target.id,geometry.turnOwnerId,geometry,action.mode)??[...state];
+   throw Error('Unsupported subordinate Strike action');
  }
  if(change.type==='strike.recall-offer'){
     if(!state.some(c=>c.id===d.targetId)||![0,2].includes(Number(d.bonus)))throw Error('Invalid Recall Knowledge offer');

@@ -34,13 +34,15 @@ export function projectCombatToolkit(pc:CharacterSheet,item:InventoryItemEntry):
 /** Worn tools can be drawn and replaced within their activity. A held kit
  * uses the hand already allocated to it; no implicit draw or borrowing. */
 const shieldedRecovery={source:'feats:xhqteilfGucKMGkU',name:'Shielded Recovery',className:'commander',level:4};
+export function shieldedRecoveryActive(actor:Combatant):boolean{
+ return actor.shieldHeld===true&&!!actor.shield&&ownsReviewedClassFeat(actor,shieldedRecovery,true);
+}
 /** The shield hand is available only to Medicine activities. Do not change
  * actual hand occupancy, treat a two-handed shield grip as one hand, or
  * imply an ordinary shield release or a free hand for any other action. */
 export function medicineToolkitHandAvailable(actor:Combatant):boolean{
  return availableHands(actor)>0||(
-  !!actor.heldWeaponHands&&actor.shieldHeld===true&&!!actor.shield&&!everstandGrip(actor)&&
-  ownsReviewedClassFeat(actor,shieldedRecovery,true)&&
+  !!actor.heldWeaponHands&&shieldedRecoveryActive(actor)&&!everstandGrip(actor)&&
   availableHands({...actor,shieldHeld:false})>0);
 }
 export function readyHealingToolkitItem(actor:Combatant){

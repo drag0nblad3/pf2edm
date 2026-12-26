@@ -1,3 +1,4 @@
+import {commanderExpansionOptions,TACTICAL_EXPANSION} from '../lib/commanderTactics';
 import { freeArchetypeRestriction } from '../lib/rules/core/campaignArchetypePolicy';
 import {createdDevotionOptions} from '../lib/archetypeLevelFourExistingGrants';
 import {supportMark} from '../lib/optionSupport';
@@ -215,6 +216,10 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
                 {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
                 {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
+                {draft.className==='Commander'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='tactical expansion')&&<label className="block text-xs">Tactical Expansion: choose two additional tactics
+                  <select className="w-full bg-[#11141B] border border-white/15 rounded p-2" value={draft.commanderExpansionChoice??''} onChange={e=>setDraft(prev=>({...prev,commanderExpansionChoice:e.target.value}))}>
+                    <option value="">Choose tactics</option>{commanderExpansionOptions({...livePreview,feats:livePreview.feats.filter(f=>f.publishedFeatSourceId!==TACTICAL_EXPANSION)}).map(pair=><option key={pair} value={pair}>{pair}</option>)}
+                  </select></label>}
                 {draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&<label className="block text-xs">Elemental Evolution damage type<select className="block w-full rounded border bg-[#11141B] p-2" value={draft.elementalEvolutionDamage??''} onChange={e=>setDraft(prev=>({...prev,elementalEvolutionDamage:e.target.value}))}><option value="">Choose an additional damage type</option>{elementalEvolutionOptions(draft.subclassName).map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
                 {/* Selected feats that aren't in the quick-pick list */}
                 {draft.selectedFeats.filter((f) => !selectedClass.recommendedFeats.includes(f) && !QUICK_GENERAL_FEATS.includes(f)).length > 0 && (
