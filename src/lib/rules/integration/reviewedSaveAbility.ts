@@ -1,3 +1,5 @@
+import {isMagic} from './livingNexus';
+import {markMagic} from './conditionResponses';
 import {movementSaveContext} from './deadweightMutagenRules';
 import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {canDrown} from './aquaticBreath';
@@ -402,7 +404,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type==='ability.debit'){
       const debit=planCombatActionDebit(state,r.actorId,rootCost,0,requestedWeaponDelivery(r)?'ordinary':isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
       if(!debit)throw Error('Ability debit unavailable');
-      const paid=applyCombatActionDebit(state,debit);
+      const debited=applyCombatActionDebit(state,debit),paid=isEnemySaveSpell(d)||isMagic(d.traits)?[...markMagic(debited,r.actorId,isEnemySaveSpell(d)?d.nativeAbility.spell.publishedSpellSourceId:undefined)]:debited;
       // A creature's spell is its most recent action too, for what follows a cast.
       return isEnemySaveSpell(d)&&!requestedWeaponDelivery(r)?paid.map(c=>c.id===r.actorId?empowerAfterHolyCast({...c,mostRecentAction:{kind:'spell-cast' as const,spellRank:d.nativeAbility.spell.rank,casterIndex:-1,cantrip:!!d.nativeAbility.spell.isCantrip,grantedSelfBloodMagic:false}},d.nativeAbility.spell):c):paid;
     }

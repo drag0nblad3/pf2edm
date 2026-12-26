@@ -184,6 +184,8 @@ export type ConditionName =
   | 'Wisp Go Dark'
   | 'Diversion Alert'
   | 'Puzzle Solver'
+  | 'Devil You Know'
+  | 'Overflowing'
   | 'Kin Hunter'
   | 'Avowed Insight'
   | 'Monster Hunter'

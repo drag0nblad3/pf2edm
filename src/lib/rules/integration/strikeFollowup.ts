@@ -1,3 +1,4 @@
+import {markToppled} from './conditionResponses';
 import {INNER_FIRE,planInnerFireContact,recordInnerFireContact,replayInnerFireContact} from './innerFireContact';
 import {clingingHoldEligible} from './clingingAttachment';
 import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
@@ -87,7 +88,8 @@ function applyFollowupOutcome(state:readonly Combatant[],change:StateChange,rege
 }
 /** The hold or fall, and then a wrestler's Disengaging Twist out of a new hold. */
 export function applyStrikeFollowup(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,g?:StrikeGeometry):Combatant[]{
- const next=applyFollowupOutcome(state,change,regeneration,g),twist=change.data.twist;
+ const topplerId=change.entityId,targetId=String(change.data.targetId),toppler=state.find(c=>c.id===topplerId);
+ const next=markToppled(state,applyFollowupOutcome(state,change,regeneration,g),targetId,10+(toppler?getEffectiveSkill(toppler,'athletics'):0)),twist=change.data.twist;
  if(twist===undefined)return next;
  if(!g||change.data.renew!==false||typeof twist!=='number')throw Error('Invalid Disengaging Twist receipt');
  return settleDisengagingTwist(next,String(change.data.targetId),change.entityId,twist,g).state;

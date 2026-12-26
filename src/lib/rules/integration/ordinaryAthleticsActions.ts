@@ -1,3 +1,4 @@
+import {markToppled} from './conditionResponses';
 import {charmedBy} from '../combat/charmed';
 import {ampedGuidanceCasters} from './ampedGuidance';
 import {criticalShoveFt} from '../../earlyClassFeatures';
@@ -37,7 +38,7 @@ import {maneuverWeaponItemModifier} from '../imports/wornItemModifiers';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {computeMAP} from '../../pf2eRules';
 import {combatEffectClock} from './reviewedAuraBoundary';
-import {maneuverDefenseDC,resolveAthleticsDefenseDC,resolveTargetedCombatSkillCheck} from '../combat/statistics';
+import {getEffectiveSkill,maneuverDefenseDC,resolveAthleticsDefenseDC,resolveTargetedCombatSkillCheck} from '../combat/statistics';
 import {stylishCombatantBonus} from './dedicationCombatEffects';
 import {resolveSpellAttackModifier} from './spellChecks';
 import {ANEMOS,DARK_FORM,giftShapes,spendGift,vesselPool} from './sustainedGifts';
@@ -246,7 +247,8 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  const tape=[...data.recoveryDice];
  if(amount)next=damage(next,actor.id,target.id,amount,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Athletics recovery die');return n;},g!.turnOwnerId,precision,crush==='nonlethal').state;
  if(tape.length)throw Error('Unused Athletics recovery dice');
- return next;
+ next=markToppled(state,next,actor.id,dc);
+ return kind==='trip'?markToppled(state,next,target.id,10+getEffectiveSkill(actor,'athletics')):next;
 }
 export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  function read(state:readonly Combatant[],i:EffectInvocation){

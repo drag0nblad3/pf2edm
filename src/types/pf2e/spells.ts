@@ -208,7 +208,7 @@ export interface SpellcasterProfile {
   /** Slot ownership, distinct from shared remastered spell proficiency. */
   castingSource?: 'class' | 'archetype' | 'innate' | 'focus' | 'items';
   /** Casts only from these items, of any tradition; with `traits`, only spells that have one of them. */
-  activates?: { readonly items: readonly ('scroll' | 'wand')[]; readonly traits?: readonly string[] };
+  activates?: { readonly items: readonly ('scroll' | 'wand')[]; readonly traits?: readonly string[]; /** Only this one item (Trick Magic Item). */ readonly itemId?: string };
   /** Explicit fresh native Magus slot schedule; absent retains legacy bounded casting. */
   magusSlotModel?: 'impossible-magic';
   /** Published dedication identity for its independently acquired slot pool. */

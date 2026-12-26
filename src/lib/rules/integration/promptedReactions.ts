@@ -47,12 +47,19 @@ const WHEN:Record<string,string>={
  'feats:qT68NpouO667sUMA':'you succeed at a save against something that would dazzle or fascinate you', // Sudden Mindfulness
  'feats:TZQUhuEjSPSVe0oS':'you attempt a save against poison, disease or a mental effect', // Unbowed, Unbroken
  'feats:D5beAl2SwNcT3brp':'you attempt a save against magic', // Faultspawn
+ 'feats:S4emcZI9KsvCjSvF':'a skill check, yours or an enemy\'s, knocks you prone', // Comical Recovery
+ 'feats:bJ4tF95Byy7wCS65':'you land unhurt from a fall of more than 5 feet', // Rolling Landing
 };
 /** These come up another way. */
 const ELSEWHERE:Record<string,string>={
  'feats:rR4uViPbbKRzf9TE':'its button is beside the jumps on your ally\'s turn', // Bounce Boost
  'feats:uiNRrdnJe0GOzy6Q':'it happens by itself when a recovery check would kill you', // Chance Death
  'feats:DwnnmTNOvpLbp7jJ':'it happens by itself when you critically fail Diplomacy in a settlement', // Courteous Comeback
+ 'feats:qvLcZGsV0HP2O0CG':'when somebody in the party Scouts, the plan is rolled as the fight starts and used if it beats an average initiative', // Battle Planner
+ 'feats:Y2Tb87cd2P3WAa5j':'Dueling Lore replaces a lower Perception on your initiative roll when you can see exactly one opponent', // Dueling Acumen
+ 'feats:DqPZCCbWzfMMGFI8':'the Lore replaces a lower Perception on your initiative roll, and the bonus follows Recall Knowledge with it', // Devil You Know
+ 'feats:mEk2POFNU1Q0TQg2':'it applies to Treat Wounds during a rest', // Mortal Healing
+ 'feats:aMI39DZhWgNgJTAn':'the 5 feet are already in your Leap while you hold the mind weapon', // Malleable Movement
 };
 export const promptedReactionNote=(feat:{publishedFeatSourceId?:string})=>{
  const id=feat.publishedFeatSourceId??'',when=WHEN[id];

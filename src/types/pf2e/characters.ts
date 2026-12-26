@@ -605,7 +605,7 @@ export interface CharacterSheet {
   sessionsPlayed: number[];
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
-  downtimeUsage?: { sessionNumber: number; days: number };
+  downtimeUsage?: { sessionNumber: number; days: number; /** Acupuncturist: the bonus or penalty to downtime skill checks, and the day it ends. */ qi?: { value: number; untilDay: number } };
   /** Published spell source → level at last failed Learn a Spell attempt. */
   failedSpellLearning?: Record<string,number>;
   /** Game-time checkpoint of the last failed Magical Shorthand attempt. */

@@ -1013,7 +1013,14 @@ function useTacticalBoardController({
   const awaitedResponse=openConditionResponses(combatantSnapshot.state,{encounterId:encounter.id,round,...(boardStrikeGeometry().strike?.nowSeconds!==undefined?{nowSeconds:boardStrikeGeometry().strike!.nowSeconds}:{})})[0];
   useEffect(()=>{
     if(!awaitedResponse||boardChoice||interactionBlocked())return;
-    const {actorId,actionId,name,text,uses}=awaitedResponse;
+    const {actorId,actionId,name,text,uses,squares}=awaitedResponse;
+    if(squares){
+      const modes=l4ActionModes(combatantSnapshot.state,actorId,actionId,undefined,boardStrikeGeometry().strike);
+      setBoardChoice({title:name,text,answerRequired:true,options:modeOptions(modes,name),onPick:i=>{
+        dispatchBoardTransaction(l4ClassFeatRequest('board:response:'+(++pilotSequence.current),actorId,actionId,[],{mode:modes[i]?.key??'skip'}),boardStrikeGeometry());
+      }});
+      return;
+    }
     setBoardChoice({title:name,text,answerRequired:true,options:[...uses.map(({label})=>({label})),{label:'Do not use it'}],onPick:i=>{
       dispatchBoardTransaction(l4ClassFeatRequest('board:response:'+(++pilotSequence.current),actorId,actionId,[],{mode:uses[i]?.mode??'skip'}),boardStrikeGeometry());
     }});

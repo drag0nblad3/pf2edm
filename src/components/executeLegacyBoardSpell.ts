@@ -1,3 +1,4 @@
+import {markMagic} from '../lib/rules/integration/conditionResponses';
 import {spellTraditionModifiers} from '../lib/rules/spellcasting/spellWeakness';
 import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
 import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
@@ -524,6 +525,7 @@ export function executeLegacyBoardSpell(ports:Ports,
 
     spendActions(activeCombatant.id, cost+spellshapeCost(spellshapeActive),0,'cast-a-spell',true);
     if(composition)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,compositionUsedThisTurn:true,mostRecentAction:{kind:'spell-cast',spellRank:spell.rank,casterIndex:castPlan?.ok?castPlan.option.casterIndex:0,cantrip:!!spell.isCantrip,spellName:spell.name,grantedSelfBloodMagic:false,composition:true}}:c));
+    setCombatants(prev=>[...markMagic(prev,activeCombatant.id,spell.publishedSpellSourceId)]);
     setReachSpellActive(false);
 
     // Observable casting reveals the caster; subtle effects are handled below.
@@ -610,7 +612,7 @@ export function executeLegacyBoardSpell(ports:Ports,
 
     if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,picks.thoughtform===true))return;
 
-    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency:Math.max(potency,channelersStanceHealingBonus(activeCombatant,spell,spell.rank)),damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
+    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency:Math.max(potency,channelersStanceHealingBonus(activeCombatant,spell,spell.rank)),damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,divine:devotion?true:spell.tradition==='divine'||!spell.isFocus&&sc?.tradition==='divine',nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
 
     if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady,directedCone,origin:tunedFrom}))return;
 

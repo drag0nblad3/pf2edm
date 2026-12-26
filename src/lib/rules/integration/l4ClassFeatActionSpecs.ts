@@ -43,6 +43,16 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // Reactions to your own skill check, pressed just before it (skillSurge.ts)
   { id: 'feats:JS24EjgLYcHB9E3T', name: 'Nanite Surge', target: 'self', traits: ['android', 'concentrate'], cost: 0 },
   { id: 'feats:d8SK0BQmTZiJ0VT7', name: 'Community Knowledge', target: 'self', traits: ['concentrate', 'kashrishi', 'occult'], cost: 0 },
+  { id: 'feats:WxL8NMW9JQ5igu0C', name: 'Diabolic Certitude', target: 'creature', traits: ['archetype'], cost: 0 },
+  // Skill feats (skillFeatActions.ts)
+  { id: 'feats:RlFZ648UR0Q0YECL', name: 'Chromotherapy', target: 'creature', ally: true, self: true, traits: ['general', 'healing', 'manipulate', 'skill'], cost: 2 },
+  { id: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'creature', traits: ['general', 'manipulate', 'skill'] },
+  { id: 'feats:ZKNQfZkJAKTrrbnp:drink', feat: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
+  { id: 'feats:uR62fVC9FyQAMCO1', name: 'Trick Magic Item', target: 'self', traits: ['general', 'manipulate', 'skill'] },
+  { id: 'feats:P9dVBWB8nYZt4AFA', name: 'Sanctify Water', target: 'self', traits: ['general', 'skill'] },
+  { id: 'feats:S4emcZI9KsvCjSvF', name: 'Comical Recovery', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
+  { id: 'feats:bJ4tF95Byy7wCS65', name: 'Rolling Landing', target: 'self', traits: ['general', 'skill'], cost: 0, triggered: true },
+  { id: 'actions:hB8AWOWSyHCupV8T', feat: 'feats:lYiRilGM8JUPo6ws', name: 'Absorb Magic', target: 'self', traits: ['concentrate', 'magical'], cost: 0, triggered: true },
   // An ally's reaction to a jump; its button sits with the jumps.
   { id: 'feats:rR4uViPbbKRzf9TE', name: 'Bounce Boost', target: 'creature', ally: true, traits: ['tripkee'], cost: 0, triggered: true },
   // Investigator

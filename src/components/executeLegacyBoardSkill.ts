@@ -1,3 +1,4 @@
+import {markToppled} from '../lib/rules/integration/conditionResponses';
 import type {NumericModifier} from '../lib/rules/resolution/modifiers';
 import {giftPaying,openGift} from '../lib/rules/integration/sustainedGifts';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from '../lib/rules/integration/ancestryRecallRewards';
@@ -583,11 +584,11 @@ export function executeLegacyBoardSkill(ports:Ports,
         else if(choice){setAdjNote('Counter-reposition requires a force check or adjudication.');setShowAdjudicate(true);extraNote=' Counter-reposition requires adjudication.';}
         else extraNote=' Target has no legal counter-reposition.';
       } else if (kind === 'trip' || kind === 'shove') {
-        setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,kind==='trip'?tripOutcome(deg).self:[{name:'Prone'}]));
+        setCombatants(prev=>markToppled(prev,settleCombatConditionGrants(prev,activeCombatant.id,kind==='trip'?tripOutcome(deg).self:[{name:'Prone'}]),activeCombatant.id,skillMap.dc));
         spawnFloat(activeCombatant.x, activeCombatant.y, 'FELL PRONE!', 'miss');
         extraNote = ` Critical Failure: ${activeCombatant.name} loses balance and falls Prone!`;
       } else if (kind === 'grapple') {
-        setCombatants(prev=>settleOrdinaryGrapple(prev,activeCombatant.id,target.id,deg,maneuverReachFt,!traitWeapon));
+        setCombatants(prev=>markToppled(prev,settleOrdinaryGrapple(prev,activeCombatant.id,target.id,deg,maneuverReachFt,!traitWeapon),activeCombatant.id,skillMap.dc));
         spawnFloat(activeCombatant.x,activeCombatant.y,'FELL PRONE!','miss');
         extraNote=' Critical Failure: target counters by knocking you prone; your previous hold ends.';
       } else if (kind === 'disarm') {

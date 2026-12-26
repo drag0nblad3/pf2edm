@@ -43,6 +43,7 @@ import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
 import { lowerFrightened, applyRageFatigue } from '../../playerRules';
 import {expireHymnTurnGrants} from './bardHymn';
 import { expireQuickAlchemy } from './alchemistActions';
+import { forgetTrickedItems } from '../spellcasting/itemActivators';
 
 export interface TurnBoundaryGeometry {
  sizeGeometry?:SizeGeometry;
@@ -115,7 +116,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
-          updated=expireQuickAlchemy(updated,'end',round);
+          updated=forgetTrickedItems(expireQuickAlchemy(updated,'end',round));
           updated=expireRestrictedFocus(updated);
           updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,mostRecentAction:undefined,castBeforeThisAction:undefined,lastActionStrike:undefined,strikeBeforeThisAction:undefined,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const antagonized=antagonizeEndOfTurn(updated,prev);

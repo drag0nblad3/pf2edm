@@ -1,3 +1,4 @@
+import {markToppled} from './conditionResponses';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
@@ -1848,7 +1849,8 @@ export function applyAncestryActionChange(
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;
     if (!condition?.name) throw Error('Missing ancestry condition');
-    return settleCombatConditionGrants(state,change.entityId,[condition]);
+    const given=settleCombatConditionGrants(state,change.entityId,[condition]);
+    return typeof d.checkDC==='number'?markToppled(state,given,change.entityId,d.checkDC):given;
   }
   if (change.type === 'ancestry.demoralize-record') {
     if (typeof d.targetId !== 'string') throw Error('Missing demoralize target');

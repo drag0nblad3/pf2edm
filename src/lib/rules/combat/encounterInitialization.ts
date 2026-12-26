@@ -7,7 +7,8 @@ import {applyAfterYou} from '../integration/swashbucklerReactions';
 import {chosenInitiativeCircumstance,applyHappenedBefore,applySwaggeringPanache,applyFavoredPrey,applyQuickTempered,settleOpeningInitiativeActions} from '../integration/initiativeFreeActions';
 import {ownedArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
-import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
+import {withTurnStartTriggers} from '../integration/turnStartTriggers';
+import {loreInitiatives} from '../integration/loreInitiative';
 import {assignDefaultInvestigation} from '../integration/investigatorLead';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
@@ -543,23 +544,25 @@ export function initializeEncounterWithExploration(
   // The enemy's detection state is known only after spawn and exploration.
   // Substitute the better eligible statistic on the original d20, before turn ordering.
   // Keep explicit alternate exploration initiative rolls and their detection outcomes.
+  const scouted=!encounter.isAmbush&&mobileParty.some(p=>p.explorationActivity==='Scout');
   for(const pc of mobileParty){
     const i=initiativeObservations.findIndex(o=>o.characterId===pc.id);
-    const old=initiativeObservations[i];
-    if(!old||old.statistic!=='perception')continue;
-    const actor=combatants.find(c=>c.id===old.combatantId);
-    if(!actor)continue;
-    const warfare=warfareExpertiseInitiativeStatistic(actor,combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
-    if(!warfare)continue;
-    const existing=old.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative'||m.source===lowLevelSkillSources.thatsNotNatural||m.source==='feats:vUQ3XwCT0i3ydX1U');
-    const result=resolveInitiativeModifier(pc,warfare.base,[...existing,...warfare.modifiers,...combatConditionCandidates(actor,'skill-mental','int')],'warfare-lore');
-    if(result.total<=old.result.total)continue;
-    const observation:NativeInitiativeObservation={...old,statistic:'warfare-lore',result,total:old.die+result.total};
-    const selection=selectReviewedInitiative(pc,observation,reviewedInitiativeAuthority);
-    initiativeObservations[i]=observation;
-    initiativeSettlements[i]={characterId:pc.id,combatantId:actor.id,selection};
-    combatants=combatants.map(c=>c.id===actor.id?{...c,initiative:selection.total,initiativeStatistic:'warfare-lore' as const}:c.masterCombatantId===actor.id?{...c,initiative:selection.total}:c);
-    explorationLogs.push({actorName:pc.name,summary:'Initiative · Warfare Expertise',detail:'Observed opponent: Warfare Lore replaces Perception ('+selection.total+').'});
+    const first=initiativeObservations[i],actor=first&&combatants.find(c=>c.id===first.combatantId);
+    if(!first||!actor||first.statistic!=='perception')continue;
+    const existing=first.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative'||m.source===lowLevelSkillSources.thatsNotNatural||m.source==='feats:vUQ3XwCT0i3ydX1U');
+    for(const row of loreInitiatives(actor,combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],scouted)){
+      const old=initiativeObservations[i];
+      const result=resolveInitiativeModifier(pc,row.base,[...existing,...row.modifiers,...combatConditionCandidates(actor,'skill-mental','int')],'warfare-lore');
+      // A plan is rolled before the fight and used when it beats an average roll (fortune).
+      const die=row.planned?d20():old.die;
+      if(row.planned?2*(die+result.total)<=2*old.result.total+21:result.total<=old.result.total)continue;
+      const observation:NativeInitiativeObservation={...old,statistic:'warfare-lore',die,result,total:die+result.total};
+      const selection=selectReviewedInitiative(pc,observation,reviewedInitiativeAuthority);
+      initiativeObservations[i]=observation;
+      initiativeSettlements[i]={characterId:pc.id,combatantId:actor.id,selection};
+      combatants=combatants.map(c=>c.id===actor.id?{...c,initiative:selection.total,initiativeStatistic:'warfare-lore' as const}:c.masterCombatantId===actor.id?{...c,initiative:selection.total}:c);
+      explorationLogs.push({actorName:pc.name,summary:'Initiative · '+row.name,detail:row.planned?'The battle plan holds: the '+row.lore+' result rolled beforehand is the initiative ('+selection.total+', fortune).':'Observed opponent: '+row.lore+' replaces Perception ('+selection.total+').'});
+    }
   }
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
@@ -567,7 +570,7 @@ export function initializeEncounterWithExploration(
 
   combatants=applyAfterYou(combatants,mobileParty.filter(pc=>afterYouIds.includes(pc.id)).map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
-  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs,mobileParty,initiativeActions).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantTurnReactions(c,encounter.id):c);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs,mobileParty,initiativeActions).map((c,_,all)=>c.firstTurnStarted&&!c.masterCombatantId?withTurnStartTriggers(grantTurnReactions(c,encounter.id),1,all):c);
   combatants=applyHappenedBefore(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applyQuickTempered(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);

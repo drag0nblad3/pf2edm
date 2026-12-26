@@ -1,5 +1,5 @@
 import type {CharacterSheet,DailyResources,DegreeOfSuccess,SkillKey} from '../../../types/pf2e';
-import {absoluteActionReady,spendAbsoluteAction} from '../integration/timedActionCooldown';
+import {OUTLASTS_REST,absoluteActionReady,spendAbsoluteAction} from '../integration/timedActionCooldown';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownsLowLevelSource} from './lowLevelSkillFeats';
 
@@ -10,9 +10,7 @@ export const COURTEOUS_COMEBACK='feats:DwnnmTNOvpLbp7jJ';
 const MONTH=30*86400;
 /** Where a session check happens, and when. */
 export interface CheckPlace {settlement:string;nowSeconds:number}
-const key=(settlement:string)=>MONTHLY_USE+COURTEOUS_COMEBACK+':'+settlement;
-/** Cooldowns under this prefix outlast a night's rest (dailyResources.ts). */
-export const MONTHLY_USE='month:';
+const key=(settlement:string)=>OUTLASTS_REST+COURTEOUS_COMEBACK+':'+settlement;
 export const checkPlace=(settlement:string|undefined,nowSeconds:number|undefined):CheckPlace|undefined=>
  settlement!==undefined&&nowSeconds!==undefined?{settlement,nowSeconds}:undefined;
 export const comebackReady=(actor:CharacterSheet,skill:SkillKey|undefined,degree:DegreeOfSuccess,place:CheckPlace|undefined):place is CheckPlace=>

@@ -17,9 +17,9 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports=Pick<TacticalBoardViewContext,"combatants"|"encounter"|"tileMap"|"lightSources"|"darknessZones"|"spawnImmunityOverlay"|"spawnFloat"|"healCombatant"|"setCombatants"|"spawnSaveOverlay"|"spawnVfx"|"applyDamageToCombatant"|"pushLog"|"showResultBanner"|"focusActionAndReturn">;
 /** Called only after the parent cast commits costs and disruption checks. True means handled. */
-export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{nowSeconds?:number;lowerSpellName:string;potency:number;damagePotency:number;spellDC:number;castOrigin:{sourceId:string;applicationId:string};projectileRule:ReturnType<typeof forceBarrageProjectiles>;projectileAllocations:ReturnType<typeof planProjectileAllocation<Combatant>>|undefined}):boolean {
+export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{nowSeconds?:number;divine?:boolean;lowerSpellName:string;potency:number;damagePotency:number;spellDC:number;castOrigin:{sourceId:string;applicationId:string};projectileRule:ReturnType<typeof forceBarrageProjectiles>;projectileAllocations:ReturnType<typeof planProjectileAllocation<Combatant>>|undefined}):boolean {
   const {combatants,encounter,tileMap,lightSources,darknessZones,spawnImmunityOverlay,spawnFloat,healCombatant,setCombatants,spawnSaveOverlay,spawnVfx,applyDamageToCombatant,pushLog,showResultBanner,focusActionAndReturn}=ports;
-  const {nowSeconds,lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations}=details;
+  const {nowSeconds,divine,lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations}=details;
     // Vitality and void spells target creature physiology, not team affiliation.
     if(['heal','harm'].includes(lowerSpellName)){
       const rank=Math.max(1,spell.rank),harm=lowerSpellName==='harm';
@@ -36,7 +36,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
         const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
         if(mode==='heal'){
           const amount=base+(cost===2?rank*8:0);
-          healCombatant(target.id,amount,true,harm?'void':'vitality');notes.push(target.name+' healed '+amount);
+          healCombatant(target.id,amount,true,harm?'void':'vitality',divine);notes.push(target.name+' healed '+amount);
         }else if(mode==='damage'){
           const dc=spellDC+stackModifiers(sereneOffensiveSpellDCModifiers(activeCombatant.conditions,true)).total;
           const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,dc,[],{effectClock:{encounterId:encounter.id,nowSeconds}});
@@ -139,7 +139,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
       const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
       const amt = rollFormula(lowerSpellName==='heal animal'&&cost===1?`${effectiveSpellRank(spell,activeCombatant.level)}d8`:spell.healFormula).total+potency;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
-      healCombatant(target.id, amt,true);
+      healCombatant(target.id, amt,true,undefined,divine);
       if(lowerSpellName==='soothe')setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Soothe',value:2,durationRounds:10}]));
       showResultBanner({
         actorName: activeCombatant.name,
