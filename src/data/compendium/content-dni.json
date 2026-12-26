@@ -20319,6 +20319,13 @@
       "status": "DNI",
       "reason": "free-form-creation",
       "note": "User-directed 2026-12-25: shapes unworked wood into a rough form of the caster's choice. Its Session 6 use (bridging the Surge Pool) was removed; Water Walk, Safe Passage and Fly still do that. No replacement."
+    },
+    {
+      "id": "feats:KCwXj3y7Nm4e3NbI",
+      "name": "Demolition Charge",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: exclude Demolition Charge. No substitute or replacement grant."
     }
   ],
   "clauseExclusions": [

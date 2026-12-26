@@ -78,7 +78,7 @@ const guardian: Combatant = {
     duration: { kind: 'turns', actorId: hero.id, boundary: 'start', remaining: 1 },
   }),
 };
-const offGuardEnemy: Combatant = { ...enemy, conditions: [{ name: 'Off-Guard' }] };
+const offGuardEnemy: Combatant = { ...enemy, conditions: [{ name: 'Off-Guard',sourceId:guardian.id,applicationId:JSON.stringify([TAUNT,guardian.id,'hostile']),expiresAt:'start',expiresOnId:enemy.id,durationRounds:1 }] };
 assert.equal(proudNailStrikeExtraDice(guardian, offGuardEnemy, PROUD_NAIL_ACTION), 1);
 assert.equal(proudNailStrikeExtraDice({ ...guardian, level: 10 }, offGuardEnemy, PROUD_NAIL_ACTION), 2);
 assert.equal(proudNailStrikeExtraDice({ ...guardian, level: 18 }, offGuardEnemy, PROUD_NAIL_ACTION), 3);

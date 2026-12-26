@@ -695,3 +695,38 @@ import {NUMBING_SPICE} from '../src/lib/rules/integration/timedConsumableEffects
  assert.ok(!lentActivities(use.result.snapshot.state.find(a=>a.id===eater.id)!,100).some(a=>a.sourceId===lent.sourceId),'one breath per eaten food');
  assert.equal(use.result.snapshot.state.find(a=>a.id===eater.id)?.actionsRemaining,2);
 }
+
+// Far Lobber owns the actual bomb profile on both native and legacy throws,
+// not a similarly named feat or divine splash item.
+import {bombWeaponProfile} from '../src/lib/rules/integration/alchemistActions';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+{
+ const far=classifyImportedFeat('Far Lobber','Class',1);
+ const owner={...fum,feats:[...fum.feats??[],far]};
+ assert.equal(bombWeaponProfile(owner,fire).rangeIncrementFt,30);
+ assert.equal(bombWeaponProfile(owner,{...fire,rangeIncrementFt:40}).rangeIncrementFt,40);
+ assert.equal(bombWeaponProfile(fum,fire).rangeIncrementFt,20);
+ assert.equal(bombWeaponProfile({...owner,feats:[...fum.feats??[],{...far,publishedFeatSourceId:'feats:wrong'}]},fire).rangeIncrementFt,20);
+ const enduring=classifyImportedFeat('Enduring Alchemy','Class',4);
+ const alch={...fum,feats:[...fum.feats??[],enduring],formulaBook:[...(fum.formulaBook??[]),'Elixir of Life','Black Adder Venom']};
+ function create(formula:string){
+  const result=planQuickAlchemy([alch],alch.id,alch.id,{mode:'consumable',formula},1);
+  assert.ok(result.ok,JSON.stringify(result));
+  return result;
+ }
+ const elixir=create('Elixir of Life'), actor=elixir.state[0];
+ assert.equal(elixir.item.quickAlchemyExpiry,'end-next-turn');
+ assert.ok(expireQuickAlchemy(expireQuickAlchemy(actor,'end',1),'start',2).consumables?.some(i=>i.id===elixir.item.id));
+ assert.ok(!expireQuickAlchemy(actor,'end',2).consumables?.some(i=>i.id===elixir.item.id));
+ assert.equal(create('Black Adder Venom').item.quickAlchemyExpiry,'start-next-turn','poison does not gain tool/elixir duration');
+ assert.equal(create('Frost Vial').item.quickAlchemyExpiry,'start-next-turn');
+}
+
+import {lookupCompendiumFeat,listCompendiumFeats} from '../src/lib/pf2eRulesCompendium';
+import {isDniCompendiumFeat} from '../src/lib/compendium/contentDni';
+{
+ const demolition=lookupCompendiumFeat('Demolition Charge')!;
+ assert.equal(demolition.sourceId,'feats:KCwXj3y7Nm4e3NbI');
+ assert.ok(isDniCompendiumFeat(demolition));
+ assert.ok(!listCompendiumFeats().some(f=>f.sourceId===demolition.sourceId));
+}

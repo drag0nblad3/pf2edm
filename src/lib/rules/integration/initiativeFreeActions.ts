@@ -3,7 +3,8 @@ import type {WeaponAttack,Combatant,CombatEncounterData,GridTile,MapLightSource}
 import {QUICK_TEMPERED,quickTemperedOptions,quickTemperedRage} from './rage';
 import {designateRangerPrey} from '../../playerRules';
 import {FAVORED_PREY_OPTIONS} from '../../favoredPreyOptions';
-import {getTargetVisibilityState} from '../combat/visibility';
+import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
+import {ownedCommanderTacticNames,commanderTacticChoices} from '../../commanderTactics';
 import {characterSourceRevision} from '../../characterSourceFacts';
 import {isDniFeat} from '../../compendium/contentDni';
 import {applyRecallResult,getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge,RECALL_QUESTIONS} from '../combat/recallKnowledge';
@@ -64,8 +65,11 @@ const ownsClassSource=(pc:SheetLike,name:string,id:string,level:number,cls:strin
 export const RAPID_ASSESSMENT='rapid-assessment',ADAPTIVE_STRATAGEM='adaptive-stratagem';
 /** These options never increase prepared capacity or add a tactic to the folio. */
 function preparedSwapOptions(pc:SheetLike){
- const prepared=[...new Set(pc.daily?.preparedTactics??[])],folio=[...new Set(pc.daily?.folio??[])];
- return prepared.filter(n=>folio.includes(n)).flatMap(from=>folio.filter(n=>!prepared.includes(n)).map(to=>({id:JSON.stringify([from,to]),label:from+' → '+to})));
+ if(pc.className!=='Commander')return [];
+ const owned=new Set(ownedCommanderTacticNames({source:'builder',className:'Commander',level:pc.level,feats:[...(pc.feats??[])] as ImportedFeat[]}));
+ const eligible=new Set<string>(commanderTacticChoices(pc.level).map(t=>t.name));
+ const prepared=[...new Set(pc.daily?.preparedTactics??[])],folio=[...new Set(pc.daily?.folio??[])].filter(n=>owned.has(n));
+ return prepared.filter(n=>eligible.has(n)&&folio.includes(n)).flatMap(from=>folio.filter(n=>!prepared.includes(n)).map(to=>({id:JSON.stringify([from,to]),label:from+' → '+to})));
 }
 export const FAVORED_PREY='favored-prey';
 const favoredPreyTraits=(pc:SheetLike)=>{const extra=pc.feats?.find(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='favored prey')?.extra;return extra&&Object.hasOwn(FAVORED_PREY_OPTIONS,extra)?FAVORED_PREY_OPTIONS[extra]:undefined;};
@@ -148,7 +152,7 @@ export function settleOpeningInitiativeActions(state:Combatant[],party:readonly 
    if(!match||!profile.targetChoices?.some(c=>c.id===match[2]))continue;
    const idx=Number(match[1]),question=match[2] as RecallQuestionKey;
    const target=working.find(c=>c.id.startsWith('comb-en-')&&c.id.endsWith('-'+idx)&&c.side==='enemy'&&!c.defeated);
-   if(!target||getTargetVisibilityState(actor,target,encounter,tileMap,[...lightSources],[]).state==='hidden')continue;
+   if(!target||checkCreatureLine(actor,target,tileMap).blocked||getTargetVisibilityState(actor,target,encounter,tileMap,[...lightSources],[]).state==='hidden')continue;
    const skill=getRecallSkillOptions(actor,target,0,working,tileMap).find(s=>!s.allowedQuestions||s.allowedQuestions.includes(question));
    if(!skill)continue;
    const random:RecallRandomPorts={roll,next,factId:n=>`initiative:${profile.key}:${actor.id}:${target.id}:${n}`};

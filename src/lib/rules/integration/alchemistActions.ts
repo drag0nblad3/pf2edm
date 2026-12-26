@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {NUMBING_SPICE,reviewedAlchemicalFood} from './timedConsumableEffects';
 import {ownsCoreRestFeat} from './classFeatsL4CoreRest';
 import {creatureSizeRank} from '../combat/gridGeometry';
@@ -49,9 +50,9 @@ import {attachQuickHealingDose,quickHealingDoseLink,removeExpiredQuickHealingLin
 import { evaluateDegreeOfSuccess, rollFormula } from '../../pf2eRules';
 import { levelDc } from '../../campaigns/generatedEncounter';
 import { consumeWhispersOfWeakness } from '../../oracleClass';
-import { lookupEquipment, isPublishedSplashVial } from '../../equipmentCompendium';
+import { lookupEquipment, isPublishedBomb, isPublishedSplashVial } from '../../equipmentCompendium';
 import {
-  ALCHEMIST_RESEARCH_FIELDS, alchemicalBombAttackBonus, alchemistResearchField, bestItemForFormula, bestTinctureForFormula, hasAlchemicalSciences, bombRangeIncrementFt,
+  ALCHEMIST_RESEARCH_FIELDS, alchemicalBombAttackBonus, alchemistResearchField, bestItemForFormula, bestTinctureForFormula, hasAlchemicalSciences,
   formulaFamily, versatileVialItem, versatileVialTier, type ResearchFieldName,
 } from '../../alchemistClass';
 
@@ -147,7 +148,9 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
   if ((a.daily?.vials?.current ?? 0) < 1) return { reason: 'No versatile vials left' };
   const made = tincture?bestTinctureForFormula(choice.formula,a.level):bestItemForFormula(choice.formula, a.level);
   if (!made) return { reason: `${choice.formula} isn't automated yet` };
-  const lasting = hasFeat(a, 'Enduring Alchemy') && made.category !== 'bomb';
+  const record=made.equipmentSourceId?lookupEquipment(made.equipmentSourceId):undefined;
+  const lasting=ownsReviewedClassFeat(a,{source:'feats:jBeuyq0Aged45YAc',name:'Enduring Alchemy',className:'alchemist',level:4},true)&&
+    !!record&&record.t.includes('alchemical')&&(record.t.includes('elixir')||record.category==='tool'||record.t.includes('tool'));
   const item:ConsumableItem={ ...made, id: stableId??newId(tincture&&!made.healFormula?'quick-tincture':'quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, ...(a.sourceCharacterId?{alchemicalCreatorId:a.sourceCharacterId}:{}), quickAlchemyExpiry: tincture?'end-turn':lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round };
   if(choice.mode==='tincture'){
     const bound=bindTinctureChoices(item,choice.mutagenSkill,choice.energy);
@@ -239,7 +242,8 @@ export function bombWeaponProfile(a: Combatant, item: ConsumableItem): WeaponAtt
     attackBonus: alchemicalBombAttackBonus(a, item.attackItemBonus ?? 0) ?? (owned?publishedAttack:legacy),
     damageDice: 1, damageDie: 6, damageBonus: 0, damageType: item.damageType ?? 'acid', propertyRunes: [],
     traits: ['Alchemical', 'Bomb', 'Splash', 'Thrown'], isRanged: true,attackAttribute:'dex',
-    rangeIncrementFt: bombRangeIncrementFt(featNames(a))===30?30:item.rangeIncrementFt??20, reachFt: 5, reload: 0,
+    rangeIncrementFt: ownsReviewedClassFeat(a,{source:'feats:BJHsCiBLdjgJo6zM',name:'Far Lobber',className:'alchemist',level:1},true)&&
+      (source?isPublishedBomb(source)&&source.t.includes('alchemical'):item.traits?.includes('alchemical')&&item.traits?.includes('bomb'))?Math.max(30,item.rangeIncrementFt??20):item.rangeIncrementFt??20, reachFt: 5, reload: 0,
   } as WeaponAttack;
 }
 

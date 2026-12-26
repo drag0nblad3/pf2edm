@@ -2058,5 +2058,104 @@
     "path": "src/lib/archetypeDomainInnateFollowups.ts",
     "marker": "Starlit Sentinel Dedication",
     "note": "Acquisition only adds an action card to the sheet; nothing in play reads it."
+  },
+  {
+    "kind": "feat",
+    "name": "Proud Nail",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/publishedStrikeVariants.ts",
+    "marker": "name:'Proud Nail'",
+    "note": "The paid melee Flourish is selectable through the same Strike variants as other feats. It requires an active owned Taunt and its exact source-owned Off-Guard application from ignoring that Taunt; one/two/three extra weapon dice scale at levels 4/10/18. The native Strike handles MAP, hit/critical damage, and Flourish debit.",
+    "test": "tests/rules-atomic-strike.guardian-taunt.cases.ts",
+    "testMarker": "Proud Nail is a paid Flourish"
+  },
+  {
+    "kind": "feat",
+    "name": "Taunting Strike",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/publishedStrikeVariants.ts",
+    "marker": "name:'Taunting Strike'",
+    "note": "Paid native Flourish Strike, on either hit or miss it attempts the subordinate visual Taunt on the same target, with actual perception and duration.",
+    "test": "tests/rules-atomic-strike.guardian-taunt.cases.ts",
+    "testMarker": "Taunting Strike uses the same ownership"
+  },
+  {
+    "kind": "feat",
+    "name": "Long-Distance Taunt",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/guardianActions.ts",
+    "marker": "guardianTauntRange",
+    "note": "Owned feat changes the ordinary Taunt targeting radius to 120 ft, not its action cost, senses or expiration; native dispatch rejects non-owning and out-of-range actors.",
+    "test": "tests/rules-atomic-strike.guardian-taunt.cases.ts",
+    "testMarker": "long-taunt"
+  },
+  {
+    "kind": "feat",
+    "name": "Phalanx Formation",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/combat/defensiveGeometry.ts",
+    "marker": "ignoresAlliedLesserCover(c)",
+    "note": "The shared AC geometry suppresses only the intervening feat owner’s lesser cover against allied attacks on an enemy, not standard cover, enemies’ attacks, or other geometry.",
+    "test": "tests/rules-atomic-strike.guardian-taunt.cases.ts",
+    "testMarker": "Phalanx Formation: the shared AC owner"
+  },
+  {
+    "kind": "feat",
+    "name": "Shield Warfare",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/equipmentModeState.ts",
+    "marker": "SHIELD_WARFARE_SOURCE",
+    "note": "Wielded source-identified shield bash, boss, and spikes upgrade one weapon damage die using the shared weapon adjustment owner; other attacks, stowed shields and unowned/incorrect feat records are excluded.",
+    "test": "tests/rules-atomic-strike.fighter-activities.cases.ts",
+    "testMarker": "warfareFeat"
+  },
+  {
+    "kind": "feat",
+    "name": "Far Lobber",
+    "source": "Pathfinder Player Core 2",
+    "status": "engine",
+    "path": "src/lib/rules/integration/alchemistActions.ts",
+    "marker": "name:'Far Lobber'",
+    "note": "Shared bomb weapon profile upgrades the range increment of owned alchemical bomb throws to 30 ft without reducing a longer increment, including versatile vials; published divine splash items are separate. Incorrect source and absent ownership do not contribute.",
+    "test": "tests/alchemist-oracle.test.ts",
+    "testMarker": "Far Lobber owns the actual bomb profile"
+  },
+  {
+    "kind": "feat",
+    "name": "Poison Resistance",
+    "source": "Pathfinder Player Core",
+    "status": "engine",
+    "path": "src/lib/playerRules.ts",
+    "marker": "druidPoisonResistance",
+    "note": "Both eligible classes gain floor(level/2) poison resistance on actual damage packets plus +1 status against poison saves, using shared typed stacking and source ownership.",
+    "test": "tests/integration-early-class-progression.druid.cases.ts",
+    "testMarker": "Poison Resistance: level-scaled resistance"
+  },
+  {
+    "kind": "feat",
+    "name": "Rapid Assessment",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/initiativeFreeActions.ts",
+    "marker": "openingRecall:true",
+    "note": "Optional free initiative-triggered Recall Knowledge against one observed enemy, checked with live line and senses; shared skill selection and question resolution, no action debit. Invalid target or blocked line rejects.",
+    "test": "tests/rules-atomic-strike.class-feats-l4.cases.ts",
+    "testMarker": "RAPID_ASSESSMENT,pc.id"
+  },
+  {
+    "kind": "feat",
+    "name": "Adaptive Stratagem",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/initiativeFreeActions.ts",
+    "marker": "function preparedSwapOptions",
+    "note": "Optional initiative-triggered replacement of one eligible prepared tactic with another genuinely acquired tactic in the folio; no new grant, duplicate, or capacity increase. Revalidated against live daily projection. Reviewed for level 1–4 folios.",
+    "test": "tests/rules-atomic-strike.class-feats-l4.cases.ts",
+    "testMarker": "ADAPTIVE_STRATAGEM,pc.id"
   }
 ]

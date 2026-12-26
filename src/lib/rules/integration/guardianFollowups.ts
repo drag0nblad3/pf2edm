@@ -1,3 +1,4 @@
+import {proudNailStrikeExtraDice} from './l4WeaponProjections';
 import type { Combatant } from '../../../types/pf2e';
 import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
 import { exclusiveScopedEffect, replaceExclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
@@ -201,9 +202,7 @@ export function resolveArmoredCourage(
 // --- Proud Nail (L4, 1 action) ---
 /** Extra weapon damage dice when hitting the Guardian's taunted enemy while it is Off-Guard from violating Taunt. */
 export function proudNailExtraDice(guardian: Combatant, target: Combatant): number {
-  if (!ownsGuardian(guardian, GUARDIAN_FEAT_IDS.proudNail, 'Proud Nail', 4)) return 0;
-  if (tauntedEnemy(guardian) !== target.id || !hasCondition(target, 'Off-Guard')) return 0;
-  return guardian.level >= 18 ? 3 : guardian.level >= 10 ? 2 : 1;
+  return proudNailStrikeExtraDice(guardian,target,GUARDIAN_FEAT_IDS.proudNail);
 }
 
 // --- Shielded Attrition (L4, 1 action) ---

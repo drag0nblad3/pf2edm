@@ -669,4 +669,10 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  const invalid=init([initiativeActionEntry(RAPID_ASSESSMENT,pc.id,'99/lowest_save'),initiativeActionEntry(ADAPTIVE_STRATAGEM,pc.id,JSON.stringify([from,'unowned']))]);
  assert.deepEqual(invalid.combatants.find(a=>a.side==='pc')!.daily?.preparedTactics,pc.daily.preparedTactics);
  assert.equal(getEnemyKnowledge(invalid.combatants.find(a=>a.side==='enemy')!).rkAskedQuestions.length,0);
+ const fabricated={...pc,daily:{...pc.daily,folio:[...(pc.daily.folio??[]),'End It!','Fake Tactic']}};
+ assert.ok(!offers.find(x=>x.profile.key===ADAPTIVE_STRATAGEM)!.profile.options!(fabricated).some(o=>o.label.endsWith('End It!')&&!pc.daily?.folio?.includes('End It!')||o.label.endsWith('Fake Tactic')));
+ const wall={...arena,terrainTiles:Array.from({length:10},(_,y)=>({x:3,y,terrain:'wall' as const}))};
+ const unseen=initializeEncounterWithExploration([pc],wall,[],'none',[],{next:()=>.999},[],undefined,[initiativeActionEntry(RAPID_ASSESSMENT,pc.id,'0/lowest_save')]);
+ assert.equal(getEnemyKnowledge(unseen.combatants.find(a=>a.side==='enemy')!).rkAskedQuestions.length,0);
+
 }

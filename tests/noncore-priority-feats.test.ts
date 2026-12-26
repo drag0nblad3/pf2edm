@@ -174,7 +174,7 @@ assert.equal(resolveArmoredCourage(ac, 'g1', { encounterId: 'enc-priority', roun
 assert.ok(resolveArmoredCourage(ac, 'g1', { encounterId: 'enc-priority', round: 3, nowSeconds: 3800 }));
 
 // Proud Nail: extra dice when taunted enemy is Off-Guard
-const tauntedState = settlePaidTaunt([guardian, { ...foe, conditions: [{ name: 'Off-Guard' }] }], 'g1', 'e1', 'g1', geom, 'auditory')!;
+const tauntedState = settlePaidTaunt([guardian, { ...foe, conditions: [{ name: 'Off-Guard',sourceId:guardian.id,applicationId:JSON.stringify([TAUNT,guardian.id,'hostile']),expiresAt:'start',expiresOnId:foe.id,durationRounds:1 }] }], 'g1', 'e1', 'g1', geom, 'auditory')!;
 assert.equal(proudNailExtraDice(tauntedState[0], tauntedState[1]), 1);
 assert.equal(proudNailExtraDice({ ...tauntedState[0], level: 10 }, tauntedState[1]), 2);
 assert.equal(proudNailExtraDice({ ...tauntedState[0], level: 18 }, tauntedState[1]), 3);

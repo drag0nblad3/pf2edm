@@ -13,6 +13,7 @@ import {PERFECT_FINISHER} from './swashbucklerFinishers';
 import {channelSmiteSlots} from './vitalityRiders';
 import {weaponEquipmentSource} from '../../weaponEquipmentFacts';
 import type {StrikeVariant} from './strikeVariants';
+import {proudNailStrikeExtraDice} from './l4WeaponProjections';
 
 /** Feats that read "make a Strike" and publish what it gains behind a switch
  * the player sets in Foundry. Here using the action is the switch, so the
@@ -51,6 +52,9 @@ const rows:readonly PublishedStrike[]=[
     durationRounds:lasting?2:1,expiresOnId:a.id,expiresAt:'end'}}];
   }}},
 
+ {id:'feats:YHeKwgJq1zkdcV0p',name:'Proud Nail',cost:1,traits:['flourish','guardian'],needs:(a,t,w)=>
+  w.isRanged?'Requires a melee Strike':proudNailStrikeExtraDice(a,t,'feats:YHeKwgJq1zkdcV0p')>0?undefined:'Requires a taunted enemy Off-Guard for ignoring your Taunt',
+  rest:{damage:(a,_w,t)=>({extraDice:proudNailStrikeExtraDice(a,t,'feats:YHeKwgJq1zkdcV0p')})}},
  {id:'feats:Um5owecqPW17dtl2',name:'Taunting Strike',cost:1,traits:['flourish','guardian'],needs:()=>undefined,
   rest:{afterStrike:{actionId:'actions:4DYFJ4TUsNkgFBDb',mode:'visual'}}},
  {id:'feats:gVXefUaMzg7S1vpm',name:'Knock Sense',cost:1,traits:['champion','fighter'],
