@@ -66,7 +66,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                       c.side !== activeCombatant.side &&
                       isFlankedBy(c, displayedCombatants.find(a=>a.id===activeCombatant.id)??activeCombatant, displayedCombatants)
                   );
-                  const isSpellTargetable = context.resolverPending?.targetSelection&&context.resolverPending.reactorSide!=='enemy' ? context.resolverPending.choices.some(o=>o.targetId===c.id) :
+                  const isSpellTargetable = context.mapChoice ? context.mapChoice.options.some(o=>o.targetId===c.id) :
                     pickable ? pickable.includes(c.id) :
                     context.mapFocus==='spell' && Boolean(pendingSpellCast) &&
                     (context.areaExclusionLimit>0?context.areaExclusionCandidates.some(t=>t.id===c.id):spellTargetingInfo.validTargets.some((t) => t.id === c.id));
@@ -88,8 +88,9 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                       impactCue={impactByUnit.get(c.id) ?? null}
                       isCasting={isActive && activeCasting}
                       richVfx={richVfx}
-                      onSelect={() => {
-                        if(context.resolverPending?.targetSelection){context.selectPendingTarget(c.id);return;}
+                      onSelect={(at) => {
+                        // The piece stands over the square behind it, so a tap may be meant for either.
+                        if(context.mapChoice){context.tapMapChoice(context.squareAt(at.clientX,at.clientY)??undefined,c.id);return;}
                         if(context.mapFocus==='spell'&&context.areaExclusionLimit>0){context.toggleAreaExclusion(c.id);return;}
                         if(context.mapFocus==='spell'&&context.spellTargetingInfo.mode!=='tile'&&context.spellTargetingInfo.mode!=='fixed'){context.selectSpellTargetId(c.id);return;}
                         if(pickable){context.selectAbilityAim(c.x,c.y,c.id);return;}
