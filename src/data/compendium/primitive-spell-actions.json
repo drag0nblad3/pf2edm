@@ -204686,6 +204686,7 @@
    "traditions": [],
    "target": "area",
    "targetText": "each foe in the area",
+   "allDegreeImmunity": true,
    "profiles": {
     "3": [
      {
@@ -204744,6 +204745,18 @@
          }
         }
        ]
+      }
+     },
+     {
+      "primitive": "composition.immunity-window",
+      "input": {
+       "recipient": "recipient",
+       "sourceBinding": "owning-spell",
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       },
+       "outcomePolicy": "all-degrees"
       }
      }
     ],
@@ -204805,6 +204818,18 @@
         }
        ]
       }
+     },
+     {
+      "primitive": "composition.immunity-window",
+      "input": {
+       "recipient": "recipient",
+       "sourceBinding": "owning-spell",
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       },
+       "outcomePolicy": "all-degrees"
+      }
      }
     ],
     "5": [
@@ -204864,6 +204889,18 @@
          }
         }
        ]
+      }
+     },
+     {
+      "primitive": "composition.immunity-window",
+      "input": {
+       "recipient": "recipient",
+       "sourceBinding": "owning-spell",
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       },
+       "outcomePolicy": "all-degrees"
       }
      }
     ],
@@ -204925,6 +204962,18 @@
         }
        ]
       }
+     },
+     {
+      "primitive": "composition.immunity-window",
+      "input": {
+       "recipient": "recipient",
+       "sourceBinding": "owning-spell",
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       },
+       "outcomePolicy": "all-degrees"
+      }
      }
     ],
     "7": [
@@ -204984,6 +205033,18 @@
          }
         }
        ]
+      }
+     },
+     {
+      "primitive": "composition.immunity-window",
+      "input": {
+       "recipient": "recipient",
+       "sourceBinding": "owning-spell",
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       },
+       "outcomePolicy": "all-degrees"
       }
      }
     ],
@@ -205045,6 +205106,18 @@
         }
        ]
       }
+     },
+     {
+      "primitive": "composition.immunity-window",
+      "input": {
+       "recipient": "recipient",
+       "sourceBinding": "owning-spell",
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       },
+       "outcomePolicy": "all-degrees"
+      }
      }
     ],
     "9": [
@@ -205104,6 +205177,18 @@
          }
         }
        ]
+      }
+     },
+     {
+      "primitive": "composition.immunity-window",
+      "input": {
+       "recipient": "recipient",
+       "sourceBinding": "owning-spell",
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       },
+       "outcomePolicy": "all-degrees"
       }
      }
     ],
@@ -205165,6 +205250,18 @@
         }
        ]
       }
+     },
+     {
+      "primitive": "composition.immunity-window",
+      "input": {
+       "recipient": "recipient",
+       "sourceBinding": "owning-spell",
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       },
+       "outcomePolicy": "all-degrees"
+      }
      }
     ]
    },
@@ -205188,6 +205285,7 @@
       "mental",
       "sorcerer"
      ],
+     "allDegreeImmunity": true,
      "target": "area",
      "targetText": "each foe in the area",
      "profiles": {
@@ -205249,6 +205347,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "4": [
@@ -205308,6 +205418,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ],
@@ -205369,6 +205491,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "6": [
@@ -205428,6 +205562,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ],
@@ -205489,6 +205635,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "8": [
@@ -205548,6 +205706,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ],
@@ -205609,6 +205779,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "10": [
@@ -205668,6 +205850,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ]
@@ -205692,6 +205886,7 @@
       "mental",
       "sorcerer"
      ],
+     "allDegreeImmunity": true,
      "target": "area",
      "targetText": "each foe in the area",
      "profiles": {
@@ -205753,6 +205948,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "4": [
@@ -205812,6 +206019,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ],
@@ -205873,6 +206092,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "6": [
@@ -205932,6 +206163,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ],
@@ -205993,6 +206236,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "8": [
@@ -206052,6 +206307,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ],
@@ -206113,6 +206380,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "10": [
@@ -206172,6 +206451,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ]
@@ -206196,6 +206487,7 @@
       "mental",
       "sorcerer"
      ],
+     "allDegreeImmunity": true,
      "target": "area",
      "targetText": "each foe in the area",
      "profiles": {
@@ -206257,6 +206549,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "4": [
@@ -206316,6 +206620,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ],
@@ -206377,6 +206693,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "6": [
@@ -206436,6 +206764,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ],
@@ -206497,6 +206837,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "8": [
@@ -206556,6 +206908,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ],
@@ -206617,6 +206981,18 @@
           }
          ]
         }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
+        }
        }
       ],
       "10": [
@@ -206676,6 +207052,18 @@
            }
           }
          ]
+        }
+       },
+       {
+        "primitive": "composition.immunity-window",
+        "input": {
+         "recipient": "recipient",
+         "sourceBinding": "owning-spell",
+         "duration": {
+          "value": 1,
+          "unit": "minute"
+         },
+         "outcomePolicy": "all-degrees"
         }
        }
       ]

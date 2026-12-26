@@ -218,6 +218,8 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
  // An effect that says it is of a kind the spell itself is not; what the caster gains from it.
  const also=/ is a (\w+) effect\./.exec(text)?.[1],drain=/You gain temporary Hit Points equal to the (\w+) damage the target takes/.exec(text)?.[1],sap=/You gain (\d+)d(\d+) temporary Hit Points for every living creature in/.exec(text);
  const lasting=/temporary Hit Points (?:after|last for) (\d+) (minute|round)s?\./.exec(text),feeds=lasting?Number(lasting[1])*(lasting[2]==='minute'?10:1):undefined;
+ const tempImmuneMatch=/temporarily immune (?:to [^.]*? )?for (\d+) (round|minute|hour|day)s?/i.exec(text);
+ const tempImmuneSeconds=tempImmuneMatch?Number(tempImmuneMatch[1])*({round:6,minute:60,hour:3600,day:86400}[tempImmuneMatch[2].toLowerCase()]??0):undefined;
  const failures:string[]=[],seen=new Set<string>(),open10=focus||cantrip||base===10;
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
@@ -290,6 +292,7 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
     if(caught&&now.conditions.filter(c=>c.conditionFloor).length!==(caught.bleed&&sickness!.bleedHolds?1:0))throw Error(labels[degree]+' left sickened able to end while bleeding, or not');
     const shields=now.sourceScopedEffects??[],lasting=degree===3?sickness?.immuneSeconds:undefined;
     if(sickness&&(shields.length!==(lasting?1:0)||lasting&&!(shields[0].duration.kind==='elapsed'&&shields[0].duration.expiresAtSeconds===600+lasting)))throw Error(labels[degree]+' left the wrong immunity');
+    if(!sickness&&tempImmuneSeconds&&(shields.length!==1||!(shields[0].duration.kind==='turns'&&shields[0].duration.remaining===tempImmuneSeconds/6)))throw Error(labels[degree]+' left the wrong immunity');
     const owes={...table.conditions,...(caught?Object.fromEntries([...Object.entries(caught.conditions),...Object.entries(caught.lasting)].map(([n,v])=>[n,(v||'')+'/'+(n==='Blinded'&&'Blinded' in caught.lasting?10:'')])):{})};
     const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&c.name!=='Affliction'&&!c.conditionFloor&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:c.sustainClock?'sustained':lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
     if(sorted(got)!==sorted(owes))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(owes));
