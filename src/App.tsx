@@ -704,7 +704,7 @@ export default function App() {
           onNavigate={view=>{if(!settlementBusy.current)setActiveView(view);}}
           hasActiveSession={Boolean(activeSession)}
           activeSlotName={campaign.partyName}
-          hideMobileBottomNav={activeView === 'session' || activeView === 'arena'}
+          hideMobileBottomNav={(activeView === 'session' && Boolean(activeSession)) || activeView === 'arena'}
           onOpenImport={() => {
             if(settlementBusy.current)return;
             setOpenImportModal(true);
@@ -803,7 +803,7 @@ export default function App() {
               </div>
             ))}
 
-          {activeView === 'arena' && <StandaloneArena party={activeParty} />}
+          {activeView === 'arena' && <StandaloneArena party={activeParty} onExit={() => setActiveView('lodge')} />}
         </main>
         {settling&&<div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/60"><p className="rounded-lg bg-[#1F2636] p-4">Committing expedition results…</p></div>}
         <OfflineIndicator />

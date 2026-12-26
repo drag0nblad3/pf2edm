@@ -37,9 +37,9 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      {/* Slim Contextual Top Bar: 44px on mobile, 36px in landscape mobile, 56px on desktop */}
-      <header className="sticky top-0 z-40 h-11 md:h-14 topbar-compact-landscape border-b border-white/10 bg-[#11141B]/95 backdrop-blur-md">
-        <div className="max-w-[1440px] mx-auto px-2.5 md:px-6 h-full flex items-center justify-between gap-3">
+      {/* Slim top bar, replaced by the play bar on phones during a session or bout: 44px on mobile, 36px in landscape mobile, 56px on desktop */}
+      <header className={`${hideMobileBottomNav ? 'topbar-in-play ' : ''}sticky top-0 z-40 pt-[env(safe-area-inset-top)] border-b border-white/10 bg-[#11141B]/95 backdrop-blur-md`}>
+        <div className="max-w-[1440px] mx-auto px-2.5 md:px-6 h-11 md:h-14 topbar-compact-landscape flex items-center justify-between gap-3">
           {/* Zone 1: Brand */}
           <button
             type="button"
@@ -106,11 +106,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onOpenImport}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 md:px-3.5 md:py-2 min-h-[32px] md:min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 md:w-4 md:h-4" />
-              <span className="hidden sm:inline">Import Character</span>
-              <span className="sm:hidden">Import</span>
+              <span>Import Character</span>
             </button>
           </div>
         </div>
@@ -120,7 +119,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       {!hideMobileBottomNav && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 border-t border-white/10 bg-[#11141B]/95 backdrop-blur-md px-1 grid grid-cols-5"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-[#11141B]/95 backdrop-blur-md px-1 grid grid-cols-4"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           {navItems.map((item) => {
@@ -130,7 +129,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 h-14 transition-colors ${
                   active ? 'text-[#E5B85C]' : 'text-[#9CA3AF]'
                 }`}
               >
