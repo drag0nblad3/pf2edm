@@ -1,3 +1,4 @@
+import {EMPATHETIC_PLEA_IMMUNITY} from './socialSkillSourceIds';
 import {effectCheckModifiers} from '../effects/conditions';
 import {wornIgnoresMinorSkillCondition} from './wornResistanceEquipment';
 import {isValidScopedEffect} from '../effects/sourceScopedEffects';
@@ -44,13 +45,16 @@ type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEff
 type TargetRoll='attack'|'damage'|'skill';
 export const ENJOY_THE_SHOW_SOURCE='feats:Igt8Ml5YIdxueMlF';
 /** clock 'reference-start': lasts to the reference creature's next turn start
- * (Proud). 'owner-end': lasts to the end of the roller's own next turn. */
-const targetRollBindings:readonly {sourceId:string;option:string;selectors:readonly TargetRoll[];type:NumericModifier['type'];matching:number;other:number;clock?:'owner-end'}[]=[
+ * (Proud). 'owner-end' and 'owner-start': to the end or start of the roller's own next turn. */
+const targetRollBindings:readonly {sourceId:string;option:string;selectors:readonly TargetRoll[];type:NumericModifier['type'];matching:number;other:number;clock?:'owner-end'|'owner-start'}[]=[
  {sourceId:PROUD_EFFECT,option:'target-relative-status',selectors:['attack','damage','skill'],type:'status',matching:1,other:-1},
  // Enjoy the Show (PC2 swashbuckler L2): the reference creature is the performer.
  {sourceId:ENJOY_THE_SHOW_SOURCE,option:'criticalSuccess',selectors:['attack'],type:'circumstance',matching:0,other:-2,clock:'owner-end'},
  {sourceId:ENJOY_THE_SHOW_SOURCE,option:'success',selectors:['attack'],type:'circumstance',matching:0,other:-1,clock:'owner-end'},
  {sourceId:ENJOY_THE_SHOW_SOURCE,option:'criticalFailure',selectors:['attack'],type:'circumstance',matching:1,other:0,clock:'owner-end'},
+ // Empathetic Plea: the reference creature is the one who pleaded; its Diplomacy rank sets the penalty.
+ ...([['trained',-2],['expert',-4],['master',-6],['legendary',-8]] as const).map(([option,matching])=>
+  ({sourceId:EMPATHETIC_PLEA_IMMUNITY,option,selectors:['damage'] as const,type:'circumstance' as const,matching,other:0,clock:'owner-start' as const})),
 ];
 /** A timed source on the roller supplies its reference creature; an actual roll target is required for either sign. */
 export function targetScopedRollModifiers(actor:Owner,selector:TargetRoll,targetId?:string):NumericModifier[]{
@@ -62,7 +66,8 @@ export function targetScopedRollModifiers(actor:Owner,selector:TargetRoll,target
   if(effect.ownerId!==actor.id||!isValidScopedEffect(effect))return [];
   const rule=targetRollBindings.find(b=>b.sourceId===effect.sourceId&&b.option===effect.option&&b.selectors.includes(selector));
   if(!rule||effect.duration.kind!=='turns')return [];
-  if(rule.clock==='owner-end'?effect.duration.actorId!==actor.id||effect.duration.boundary!=='end'||effect.duration.remaining<1||effect.duration.remaining>2:
+  if(rule.clock==='owner-start'?effect.duration.actorId!==actor.id||effect.duration.boundary!=='start'||effect.duration.remaining!==1:
+   rule.clock==='owner-end'?effect.duration.actorId!==actor.id||effect.duration.boundary!=='end'||effect.duration.remaining<1||effect.duration.remaining>2:
    effect.duration.actorId!==effect.targetId||effect.duration.boundary!=='start'||effect.duration.remaining!==1)return [];
   const value=effect.targetId===targetId?rule.matching:rule.other;
   return value?[{source:effect.sourceId+':'+effect.targetId,type:rule.type,value}]:[];

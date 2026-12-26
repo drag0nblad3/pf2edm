@@ -435,6 +435,8 @@ export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'
  ],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
 }
 /** Action-specific Will DC modifiers leave ordinary saves and DCs unchanged. */
+/** "Your class DC or spell DC, whichever is higher." */
+export const classOrSpellDC=(actor:Pick<Combatant,'classDC'|'level'|'spellcasters'>)=>Math.max(actor.classDC??10+actor.level+2,...(actor.spellcasters??[]).map(s=>s.spellDC));
 export function resolveWillDefenseDC(c:Combatant,action:'coerce'|'demoralize'|'make-an-impression'|'request',extra:readonly NumericModifier[]=[]):number{
  return 10+resolveEffectiveSave(c,'will',[...itemProvocationWillDefenseModifiers(c,action),...ancestryWillDefenseModifiers(c,action),...ownedCheckModifiers(c,{kind:'defense',statistic:'will',action}),...extra]).total;
 }

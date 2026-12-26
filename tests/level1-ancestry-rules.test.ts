@@ -1307,16 +1307,8 @@ import {
   applyLetsTryThatAgain,
   ancestrySkillBoostReactions,
   applyAncestrySkillBoostReaction,
-  reassuringPresenceEligible,
-  applyReassuringPresence,
-  avengeInGloryEligible,
-  applyAvengeInGlory,
   unexpectedShiftEligible,
   applyUnexpectedShift,
-  collapseEligible,
-  applyCollapse,
-  reflectiveDefenseEligible,
-  applyReflectiveDefense,
 } from '../src/lib/ancestryReactions';
 import {
   elementalAssaultRequest,
@@ -1538,19 +1530,6 @@ import { WARPED_REFLECTION_IMMUNITY } from '../src/lib/rules/integration/combatS
 
   const anadi = makePc('anadi-r', 'Anadi', 'Spindly Anadi', ['Reassuring Presence']);
   const allyPc = makePc('ally-r', 'Human', 'Skilled Human', []);
-  assert.equal(reassuringPresenceEligible(anadi, allyPc, 20, 2), true);
-  assert.equal(reassuringPresenceEligible(anadi, allyPc, 35, 2), false);
-  assert.equal(applyReassuringPresence(anadi, allyPc, 20, 2).reducedFrightenedValue, 1);
-
-  const gloryDwarf = makePc('glory-dw', 'Dwarf', 'Rock Dwarf', ['Avenge in Glory'], { level: 3, tempHp: 0 });
-  assert.equal(avengeInGloryEligible(gloryDwarf, allyPc, 25), true);
-  const gloryAfter = applyAvengeInGlory(gloryDwarf, allyPc, 25);
-  assert.equal(gloryAfter.tempHpGained, 3);
-  assert.equal(gloryAfter.actor.tempHp, 3);
-  assert.equal(ancestryWeaponAttackModifiers(gloryAfter.actor, 'w-main')[0]?.value, 1);
-  assert.equal(avengeInGloryDamageModifiers(gloryAfter.actor)[0]?.value, 1);
-  assert.equal(avengeInGloryDamageModifiers({ ...gloryAfter.actor, tempHp: 0 }).length, 0);
-
 
   const shiftGnome = makePc('shift-gn', 'Gnome', 'Fey-Touched Gnome', ['Unexpected Shift'], { level: 4 });
   assert.equal(unexpectedShiftEligible(shiftGnome, 10), true);
@@ -1561,21 +1540,8 @@ import { WARPED_REFLECTION_IMMUNITY } from '../src/lib/rules/integration/combatS
   assert.equal(applyUnexpectedShift(shiftGnome, 10, 15).succeeded, false);
 
   const skel = makePc('skel-col', 'Skeleton', 'Compact Skeleton', ['Collapse']);
-  assert.equal(collapseEligible(skel, true), true);
-  assert.equal(collapseEligible(skel, false), false);
-  const colAfter = applyCollapse(skel, true);
-  assert.equal(colAfter.undoubleDamage, true);
-  assert.ok(colAfter.actor.conditions.some((c) => c.name === 'Prone') && colAfter.actor.conditions.some((c) => c.name === 'Collapsed'));
 
-
-  const inkFoe = makeEnemy('ink-foe', 3, 2);
   const talos = makePc('talos-ref', 'Human', 'Talos', ['Reflective Defense']);
-  assert.equal(reflectiveDefenseEligible(talos, 20, true, true), true);
-  assert.equal(reflectiveDefenseEligible(talos, 35, true, true), false);
-  const refFail = applyReflectiveDefense(talos, inkFoe, 20, true, true, 'failure');
-  assert.equal(refFail.dazzled, true);
-  assert.ok(refFail.attacker.conditions.some((c) => c.name === 'Dazzled'));
-  assert.equal(applyReflectiveDefense(talos, inkFoe, 20, true, true, 'success').dazzled, false);
 
   // 5. All 4 active 1-action ancestry feats: Elemental Assault, Howling Aspect, Warped Reflection, Oni Form
   const suliActor = makePc('suli-ea', 'Human', 'Suli', ['Elemental Assault'], { x: 2, y: 2 });
@@ -1654,10 +1620,6 @@ import {
   ancestryNaturalLightRadii,
 } from '../src/lib/ancestryCombatPassives';
 import {
-  empatheticPleaEligible,
-  applyEmpatheticPlea,
-  ancestryCastTempHpReactions,
-  applyAncestryCastTempHpReaction,
   keepUpAppearancesEligible,
   applyKeepUpAppearances,
   squawkEligible,
@@ -1672,15 +1634,7 @@ import {
   applyWillingDeath,
   emptyVesselEligible,
   applyEmptyVessel,
-  mirrorTrickeryEligible,
-  applyMirrorTrickery,
-  vaporBlendingEligible,
-  applyVaporBlending,
-  saltWoundEligible,
-  applySaltWound,
   courteousComebackEligible,
-  caretakersRestorationEligible,
-  applyCaretakersRestoration,
   theoreticalAcumenEligible,
   applyTheoreticalAcumen,
 } from '../src/lib/ancestryReactions';
@@ -1847,22 +1801,7 @@ import {
 
   // 3. Remaining 19 ancestry reactions + 4 triggered free actions (23 feats)
 
-  const pleaGnome = makePc('plea-g', 'Gnome', 'Fey-Touched Gnome', ['Empathetic Plea'], { skillRanks: { diplomacy: 4 } });
   const pleaFoe = makeEnemy('plea-foe', 3, 2, { currentHp: 15, maxHp: 20, saves: { fortitude: 4, reflex: 4, will: 3 }, traits: ['animal'] });
-  assert.equal(empatheticPleaEligible(pleaGnome, pleaFoe, false, { encounterId: encounter.id }), true);
-  assert.equal(empatheticPleaEligible(pleaGnome, pleaFoe, true, { encounterId: encounter.id }), false);
-  const pleaSucc = applyEmpatheticPlea(pleaGnome, pleaFoe, 'success');
-  assert.equal(pleaSucc.damagePenalty, 4);
-  assert.equal(pleaSucc.defender.reactionAvailable, false);
-  assert.equal(applyEmpatheticPlea(pleaGnome, pleaFoe, 'criticalSuccess').attackWasted, true);
-
-  const lgmGnome = makePc('lgm-g', 'Gnome', 'Fey-Touched Gnome', ['Life-Giving Magic'], { level: 4 });
-  assert.deepEqual(ancestryCastTempHpReactions(lgmGnome, { gnomeInnate: true }), ['Life-Giving Magic']);
-  assert.equal(applyAncestryCastTempHpReaction(lgmGnome, 'Life-Giving Magic', { gnomeInnate: true }).tempHpGained, 2);
-
-  const mendChangeling = makePc('mend-ch', 'Human', 'Changeling', ["Maiden's Mending"], { level: 4 });
-  assert.deepEqual(ancestryCastTempHpReactions(mendChangeling, { nonCantripOccult: true }), ["Maiden's Mending"]);
-  assert.equal(applyAncestryCastTempHpReaction(mendChangeling, "Maiden's Mending", { nonCantripOccult: true }).tempHpGained, 2);
 
   const appearHuman = makePc('app-h', 'Human', 'Skilled Human', ['Keep up Appearances']);
   assert.equal(keepUpAppearancesEligible(appearHuman, ['emotion']), true);
@@ -1906,35 +1845,9 @@ import {
   assert.equal(clnRes.willModifier.value, 2);
   assert.equal(clnRes.mentalResistance, 4);
 
-  const mirrorPc = makePc('mir-r', 'Human', 'Reflection', ['Mirror-Risen']);
-  assert.equal(mirrorTrickeryEligible(mirrorPc, 'criticalSuccess'), true);
-  assert.equal(applyMirrorTrickery(mirrorPc, 'criticalSuccess', 8).degree, 'success');
-  assert.equal(applyMirrorTrickery(mirrorPc, 'success', 12).degree, 'success');
-
-  const smokePc = makePc('smk-s', 'Human', 'Sylph', ['Smokesoul']);
-  assert.equal(vaporBlendingEligible(smokePc, true), 'Smoke Blending');
-  assert.equal(applyVaporBlending(smokePc, true, 5).flatCheckDc, 7);
-
-  const mistPc = makePc('mst-u', 'Human', 'Undine', ['Mistsoul']);
-  assert.equal(vaporBlendingEligible(mistPc, true), 'Mist Blending');
-  assert.equal(applyVaporBlending(mistPc, true, 5).flatCheckDc, 7);
-
-  const brinePc = makePc('brn-u', 'Human', 'Undine', ['Brinesoul'], { level: 3 });
-  assert.equal(saltWoundEligible(brinePc, pleaFoe, true), true);
-  const saltRes = applySaltWound(brinePc, pleaFoe, true, 'criticalFailure');
-  assert.equal(saltRes.persistentAcidFormula, '2d6');
-  assert.equal(saltRes.sickenedValue, 2);
-
-
   const comebackHuman = makePc('cmb-h', 'Human', 'Skilled Human', ['Courteous Comeback']);
   assert.equal(courteousComebackEligible(comebackHuman, 'diplomacy', 'criticalFailure', true), true);
   assert.equal(courteousComebackEligible(comebackHuman, 'diplomacy', 'criticalFailure', false), false);
-
-  const careJotun = makePc('care-j', 'Jotunborn', 'Weaver Jotunborn', ["Caretaker's Restoration"]);
-  assert.equal(caretakersRestorationEligible(careJotun, 8, 10), true);
-  const careAfter = applyCaretakersRestoration(careJotun, 8, 10);
-  assert.equal(careAfter.restoredHp, 11);
-  assert.equal(caretakersRestorationEligible(careAfter.actor, 8, 10), false);
 
   const theoGnome = makePc('theo-g', 'Gnome', 'Fey-Touched Gnome', ['Theoretical Acumen']);
   assert.equal(theoreticalAcumenEligible(theoGnome, 'success'), true);

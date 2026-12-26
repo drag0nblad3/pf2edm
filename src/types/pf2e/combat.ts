@@ -229,14 +229,12 @@ export type ConditionName =
   | 'Elemental Assault'
   | 'Howling Aspect'
   | 'Oni Form'
-  | 'Avenge in Glory'
   | 'Collapsed'
   | 'Fisheye'
   | 'Playing Dead'
   | 'Radiant Light'
   | 'Terrifying Croak'
   | 'Dance of the Mousedeer'
-  | 'Empathetic Plea'
   | 'Theoretical Acumen'
   | 'Tiger Stance'
   | 'Crane Stance'
@@ -566,6 +564,8 @@ export interface DarknessZone {
   concealCells?: readonly string[];
   /** The cloud is smoke, which some creatures see through. */
   smoke?: true;
+  /** The cloud is sand or dust, not fog, haze, mist or smoke. */
+  dust?: true;
   /** Never brightens: dim light over darkness stays dark. */
   reducesOnly?: true;
 }
