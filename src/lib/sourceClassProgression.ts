@@ -3,6 +3,17 @@ import staticRanks from '../data/compendium/class-static-ranks.json';
 import {classLevelFeatureRequirements} from './characterSourceFacts';
 import type {ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import type {ClassProgressionProfile} from './pf2eClassProgression';
+import {publishedRankFloor} from './rules/imports/ownedRankUpgrades';
+
+const reaperSource='class-features:u9U4ySRgjX77gwsq';
+/** The selected class feature grants trained ranks from its subfeatures;
+ * level-dependent upgrades must come from its published rule elements. */
+function reaperRanks(level:number):Partial<Record<string,ProficiencyRank>>{
+ const martial=publishedRankFloor(reaperSource,'system.proficiencies.attacks.martial.rank',level);
+ const medium=publishedRankFloor(reaperSource,'system.proficiencies.defenses.medium.rank',level);
+ if(martial===undefined||medium===undefined)return {};
+ return {martial:Math.max(2,martial) as ProficiencyRank,medium:Math.max(2,medium) as ProficiencyRank};
+}
 
 export function sourceClassRankFloor(className:string,level:number,subclass?:string){
  const source=classSourceFacts(className),floor=classProficiencyFloor(className,level,subclass);
@@ -11,8 +22,7 @@ export function sourceClassRankFloor(className:string,level:number,subclass?:str
   floor[r.selector]=Math.max(floor[r.selector]??0,r.rank);
  // Reaper's Edge grants martial weapons and medium armor from the selected fatal method.
  if(source.name==='Necromancer'&&['Bone','Blood','Flesh','Spirit'].some(f=>subclass==='Reaper — '+f)){
-  floor.martial=Math.max(floor.martial??0,level>=11?4:2);
-  floor.medium=Math.max(floor.medium??0,level>=13?4:2);
+  for(const [key,rank] of Object.entries(reaperRanks(level)))floor[key]=Math.max(floor[key]??0,rank??0);
  }
  // Class DC is separate from spellcasting; direct class DC subfeatures use the class slug.
  floor.classDC=Math.max(2,floor[source.name.toLowerCase().replace(/\s+/g,'-')]??0);
@@ -62,7 +72,7 @@ export function sourceNoncasterProfile(className:string):ClassProgressionProfile
 export function acquiredClassChoiceRanks(className:string,level:number,feats:readonly ImportedFeat[]):Partial<Record<string,ProficiencyRank>>{
  if(characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'||className!=='Necromancer'||level<1)return {};
  const parent=classLevelFeatureRequirements(className,1)?.find(g=>g.sourceId==='class-features:lM2qUPIKrxDGp5HQ');
- const id='class-features:u9U4ySRgjX77gwsq';
+ const id=reaperSource;
  if(!parent||!feats.some(f=>f.id==='class-edge:'+parent.classId+':'+parent.edge+':grant:'+id&&f.level===1&&f.publishedFeatSourceId===id&&(!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===characterSourceRevision)))return {};
- return {martial:level>=11?4:2,medium:level>=13?4:2};
+ return reaperRanks(level);
 }

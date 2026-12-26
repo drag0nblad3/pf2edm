@@ -2,9 +2,10 @@ import {extendsRange,spellshapeKind} from '../lib/rules/integration/spellshapes'
 import type {AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 /** A square the option stands for; options of one group are drawn on one small map. */
-export type BoardChoiceSquare={x:number;y:number;group:string};
+import type {MapChoiceOption,MapChoiceSquare} from '../lib/rules/integration/boardMapChoice';
+export type BoardChoiceSquare=MapChoiceSquare;
 /** `answerRequired`: play waits on this question and its options include declining, so it has no Cancel. */
-export type BoardChoice={title:string;text?:string;answerRequired?:boolean;options:readonly {label:string;square?:BoardChoiceSquare}[];onPick:(index:number)=>void};
+export type BoardChoice={title:string;text?:string;answerRequired?:boolean;options:readonly MapChoiceOption[];onPick:(index:number)=>void};
 import type { CombatEncounterData, CombatLogEntry, SkillKey, ConditionName, DarknessZone, FloatingText, ImportedFeat, MapLightSource, PendingHeroReroll, PendingReaction, SpellEntry } from '../types/pf2e';
 import { partyTriggeredTrapKeys, projectVisibleTiles } from '../lib/rules/integration/mapHazardKnowledge';
 import { readMapPreference, writeMapPreference, isMapLayerPreference } from '../lib/battleMapPreferences';
