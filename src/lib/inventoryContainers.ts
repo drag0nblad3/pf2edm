@@ -93,9 +93,9 @@ export function ownedDrinkStack(pc:Pick<CharacterSheet,'consumables'>,i:Inventor
 }
 
 /** Shared destinations for the roster's acquisition and repacking controls. */
-export function inventoryStorageOptions(items:readonly InventoryItemEntry[]){
+export function inventoryStorageOptions(items:readonly InventoryItemEntry[],packRat=false){
  return items.filter(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped'&&!i.containerId)
-  .map(i=>{const load=containerLoad(items,i.id),rule=containerRule(i),duplicate=items.filter(x=>x.category==='container'&&x.name===i.name).length>1;
+  .map(i=>{const load=containerLoad(items,i.id),rule=containerRule(i,packRat),duplicate=items.filter(x=>x.category==='container'&&x.name===i.name).length>1;
    const capacity=rule&&i.equipmentSourceId==='equipment:DujblC14ytJEZMaz'&&i.carryState==='worn'?20:rule?.capacity;
    return {id:i.id,label:i.name+(duplicate?' ('+i.id.slice(-6)+')':'')+' · '+(load.unknown?'unknown':String(load.light/10))+(capacity===undefined?' Bulk (capacity unverified)':' / '+capacity/10+' Bulk')};});
 }

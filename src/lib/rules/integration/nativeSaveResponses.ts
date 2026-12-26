@@ -13,7 +13,7 @@ import type {Combatant,DegreeOfSuccess,GridTile,SaveKey} from '../../../types/pf
 import type {Json} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {DieRoller} from '../resolution/checks';
-import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
+import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,bolsterUnwaveringResilience,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
@@ -46,14 +46,15 @@ export interface SaveResponseReceipt {
  /** The psychic whose amped Guidance turned the final result. */
  ampedGuidance?:string;
 }
-/** Reactions that reroll a failed save with +1 circumstance. `ally`: used by
+/** Reactions that reroll a failed save with +1 circumstance, or the bonus the row names. `ally`: used by
  * someone within 30 feet of the creature that failed, which is then immune to
  * that feat for 10 minutes. */
-interface SaveReroll {id:string;name:string;ally?:true;will?:true;against?:string;keepsHigher?:true;daily?:true;traits:readonly string[]}
+interface SaveReroll {id:string;name:string;ally?:true;will?:true;against?:string;keepsHigher?:true;daily?:true;bonus?:'status';traits:readonly string[]}
 export const SAVE_REROLLS:readonly SaveReroll[]=[
  {id:'feats:ACVze8hUm9L5Slrg',name:'Such a Disgrace!',ally:true,will:true,against:'mental',keepsHigher:true,traits:['archetype','fortune']},
  {id:'feats:13bMIkqXpKt9pxAm',name:"You're an Embarrassment!",ally:true,will:true,against:'incapacitation',traits:['archetype','fortune']},
  {id:'feats:3aG0gkHulBIHqqGE',name:'Turn Back the Clock',daily:true,traits:['archetype','concentrate','fortune']},
+ {id:'feats:Un8aEKnVULYAzP5L',name:'All This Will Happen Again',will:true,against:'emotion',daily:true,bonus:'status',traits:['fortune','mental','samsaran']},
 ];
 const rerollId=(r:SaveReroll)=>'fortune:save-reroll:'+r.id;
 const IMMUNE_ROUNDS=100;
@@ -63,7 +64,7 @@ export function saveRerolls(state:readonly Combatant[],targetId:string,c:SaveRes
  const traits=new Set(c.traits.map(t=>t.trim().toLowerCase()));
  return state.flatMap(reactor=>reactor.side!==target.side||reactor.masterCombatantId||reactor.defeated?[]:SAVE_REROLLS.filter(feat=>
   (feat.ally?reactor.id!==target.id&&creatureDistanceFt(reactor,target)<=30:reactor.id===target.id)&&
-  (!feat.will||c.save==='will')&&(!feat.against||traits.has(feat.against))&&ownsPublishedFeat(reactor,feat.id)&&
+  (!feat.will||c.save==='will')&&(!feat.against||traits.has(feat.against))&&ownsPublishedFeat(reactor,feat.id,['Class','Archetype','Ancestry'])&&
   combatReactionEligible(reactor,{id:feat.id,traits:[...feat.traits],reaction:true})&&
   !(feat.daily&&reactor.daily?.classFeatureDailyUses?.includes(feat.id))&&
   !(feat.ally&&state.some(o=>hasScopedEffect(o.sourceScopedEffects??[],{ownerId:o.id,targetId,sourceId:feat.id,option:'immune'})))).map(feat=>({reactor,feat})));
@@ -208,7 +209,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
   // One fortune effect at most: the first reroll taken closes the rest.
   for(const {reactor,feat} of saveRerolls(around.map(a=>a.id===actor.id?actor:a),actor.id,context,first.degree)){
    if(!windows.chooseSaveReroll(reactor,actor,first,rerollId(feat)))continue;
-   const used:NumericModifier[]=[...extra,{source:feat.id,type:'circumstance',value:1}],again=resolve(actor,roll(20),used);
+   const used:NumericModifier[]=[...extra,{source:feat.id,type:feat.bonus??'circumstance',value:1}],again=resolve(actor,roll(20),used);
    const kept=feat.keepsHigher&&degrees.indexOf(again.degree)>degrees.indexOf(first.degree)?first:feat.keepsHigher&&again.degree===first.degree&&again.rollTotal<first.rollTotal?first:again;
    return {...settled(kept,kept===first?extra:used),...receipt,saveReroll:{reactorId:reactor.id,feat:feat.id,first:first.degree}};
   }
@@ -221,7 +222,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
  return {...charmed,...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
-  ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction}:{}),
+  ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction,...(receipt.ancestrySaveReaction==='Unwavering Resilience'&&receipt.degree==='criticalSuccess'?{ancestrySaveTempHp:true}:{})}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
 /** Shared mutation used for both private settlement and receipt replay. No
@@ -283,6 +284,7 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
   if(data.inspiringResilience!==true||reaction!==undefined||data.stalwartSong!==undefined||data.divineGrace!==undefined||data.charmedLife!==undefined||data.divineAegis!==undefined||!canInspiring(actor,context))throw Error('Invalid Inspiring Resilience reaction');
   actor=spendCombatReaction(actor);
  }
+ if(data.ancestrySaveTempHp!==undefined&&(data.ancestrySaveTempHp!==true||reaction!=='Unwavering Resilience'))throw Error('Invalid Unwavering Resilience receipt');
  let risen:string|undefined;
  if(data.bloodRising!==undefined){
   if(typeof data.bloodRising!=='string'||reaction!==undefined||data.stalwartSong!==undefined||data.divineGrace!==undefined||data.charmedLife!==undefined||data.divineAegis!==undefined||!risingOptions(actor,context).some(o=>o.id===data.bloodRising))throw Error('Invalid Blood Rising reaction');
@@ -292,6 +294,7 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
   const selected=reactionOptions(actor,context).find(n=>n===reaction);
   if(!selected)throw Error('Ancestry save reaction no longer available');
   actor=applyAncestryMagicSaveReaction(actor,selected,context.traits,context.magical).actor;
+  if(data.ancestrySaveTempHp===true)actor=bolsterUnwaveringResilience(actor);
  }
  if(luck!==undefined){
   const degree=degrees.find(d=>d===first);
