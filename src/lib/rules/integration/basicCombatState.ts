@@ -136,6 +136,9 @@ import { applyStrikeChange } from './atomicStrike';
 import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
 import {TRAIL_LAID,applyTrailLaid} from './trailStride';
 import {ENGULFED,applyEngulfed} from './engulf';
+import {RUSHED,applyRushed} from './rush';
+import {applyCreatureCloud} from './creatureCloud';
+import {CREATURE_CLOUD} from './temporaryBattlefieldTerrain';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -305,6 +308,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===SNARE_SPRUNG){if(!geometry)throw Error('Missing snare geometry');return applySprungSnare(state,change,{...geometry,regeneration});}
   if(change.type===AURA_MET){if(!geometry)throw Error('Missing aura geometry');return applyAuraMet(state,change,{...geometry,regeneration});}
   if(change.type===ENGULFED){if(!geometry||!board||!tiles)throw Error('Missing Engulf geometry');return applyEngulfed(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
+  if(change.type===RUSHED||change.type===CREATURE_CLOUD){if(!geometry||!board||!tiles)throw Error('Missing geometry for a creature activity');return (change.type===RUSHED?applyRushed:applyCreatureCloud)(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
   if(change.type===TRAIL_LAID){if(!geometry||!board||!tiles)throw Error('Missing trail geometry');return applyTrailLaid(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board,geometry?.nowSeconds);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone'||change.type==='movement.boost-spent')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
