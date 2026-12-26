@@ -5117,7 +5117,7 @@
     "id": "damage.weapon-infusion",
     "stage": "integrated",
     "implementation": {
-      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
+      "path": "src/lib/rules/combat/weaponInfusions.ts",
       "symbol": "weaponInfusions"
     },
     "testCandidate": "tests/domain-spells.cases.ts",

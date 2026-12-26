@@ -1,3 +1,6 @@
+import {UNIMPEDED_STRIDE} from './sustainedGifts';
+import {releaseMagicalHolds} from './conditionRecoveryActions';
+import {runningSpellRank} from '../imports/liveEffectRules';
 import type {Combatant} from '../../../types/pf2e';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
 import type {EffectRegistry,EffectInvocation} from '../core/effectRegistry';
@@ -85,5 +88,7 @@ export function applyCompiledRecipientChange(state:readonly Combatant[],change:S
  const expected=compiledRecipientChange(v,binding,app);
  const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
  if(!equalJson(json(change),json(expected)))throw Error('Invalid compiled recipient receipt');
- return applyLiveCompiledEffect(state,binding.definition,app);
+ const next=applyLiveCompiledEffect(state,binding.definition,app);
+ // Unimpeded Stride ends the magic that holds its caster before they move.
+ return binding.definition.source.id===UNIMPEDED_STRIDE?next.map(a=>a.id===app.recipientId?releaseMagicalHolds(a,next,runningSpellRank(a,UNIMPEDED_STRIDE)??0):a):next;
 }

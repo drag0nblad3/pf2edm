@@ -32,7 +32,7 @@ import {guildDuty} from './guildDuty';
 import {empoweredStrikeDamage} from './afterHolyCast';
 import {retaliationGrip} from './retaliatoryStrike';
 import {MORTAL_VOW_SOURCE,mortalVowDamage,duelistDamage,slayerFollowUp} from './bespellStrikes';
-import {weaponInfusionDamage} from './nativePrimitiveWeaponRuneUpgrade';
+import {weaponInfusionDamage} from '../combat/weaponInfusions';
 import {divineInfusionDamage} from './spellshapeRiders';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
 import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';

@@ -1,5 +1,5 @@
 import {usedByAttackRoll} from '../combat/attackMisfortune';
-import {spendWeaponInfusions} from './nativePrimitiveWeaponRuneUpgrade';
+import {spendWeaponInfusions} from '../combat/weaponInfusions';
 import {strikeVariant} from './strikeVariants';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {spendFlankingIllusion} from '../combat/defensiveGeometry';

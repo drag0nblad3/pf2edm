@@ -6,7 +6,7 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {dispatchCombatAction,initialCombatantSnapshot,moveRequest,previewBasicAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
-import {weaponInfusions} from '../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade';
+import {weaponInfusions} from '../src/lib/rules/combat/weaponInfusions';
 import {openGift} from '../src/lib/rules/integration/sustainedGifts';
 import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
 import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';

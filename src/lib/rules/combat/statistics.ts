@@ -54,7 +54,7 @@ import {constructSpellDefense} from '../integration/constructCompanion';
 import {innovationArmorModifiers,innovationArmorSpellDefense} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
-import {weaponInfusionAttack} from '../integration/nativePrimitiveWeaponRuneUpgrade';
+import {weaponInfusionAttack} from './weaponInfusions';
 import {scopedClassModifiers,crashWeaponModifiers} from '../imports/scopedClassRules';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {coveringArmor} from '../effects/createdArmor';

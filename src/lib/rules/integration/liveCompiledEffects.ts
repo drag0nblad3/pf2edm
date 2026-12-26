@@ -1,6 +1,4 @@
-import {UNIMPEDED_STRIDE,giveGift,isVesselGift} from './sustainedGifts';
-import {releaseMagicalHolds} from './conditionRecoveryActions';
-import {runningSpellRank} from '../imports/liveEffectRules';
+import {giveGift,isVesselGift} from './sustainedGifts';
 import {expireTimberTree} from './timberSentinelStock';
 import {reconcileFreshProduceLinks} from '../../combatCarriedItems';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
@@ -116,7 +114,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  }):actors;
  const strike=grantedStrikeIssue({...recipient,compiledEffects:next});
  if(strike)throw Error(strike);
- const given=origin.id===recipient.id&&isVesselGift(definition.source.id)?(next:Combatant[])=>giveGift(definition.source.id===UNIMPEDED_STRIDE?next.map(a=>a.id===origin.id?releaseMagicalHolds(a,next,runningSpellRank(a,UNIMPEDED_STRIDE)??0):a):next,origin.id,definition.source.id,'cast'):(next:Combatant[])=>next;
+ const given=origin.id===recipient.id&&isVesselGift(definition.source.id)?(next:Combatant[])=>giveGift(next,origin.id,definition.source.id,'cast'):(next:Combatant[])=>next;
  return given(priorRemoved.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(grantCompiledTemporaryHp(reconcileCompiledSustainTemporaryHp(reconcileMutagenWeapons({...a,compiledEffects:next,...(immunity?{sourceScopedEffects:immunity}:{}),...(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE?{conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:{})})),application.id),application.id):a));
 }
 /** The non-aura part of a recipient's compiled state. */

@@ -2,7 +2,7 @@ import {ownedStrikeFacts} from '../imports/ownedStrikeRules';
 import {ammunitionIsMagical} from '../effects/compiledAmmunition';
 import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
 import {empoweredStrikeTraits} from './afterHolyCast';
-import {infusedSanctification} from './nativePrimitiveWeaponRuneUpgrade';
+import {infusedSanctification} from '../combat/weaponInfusions';
 import {demonicStrike,hallowedStrike,spiritTouch} from './eidolonFeatures';
 import {innovationWeaponMaterialGrants} from './inventorInnovation';
 import {reviewedFoxfire} from '../../ancestryRangedStrikes';

@@ -392,7 +392,7 @@ export interface ConditionInstance {
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
   /** What a spell adds to Strikes with the weapon `weaponId`, or to the next one only. */
-  weaponInfusion?: import('../../lib/rules/integration/nativePrimitiveWeaponRuneUpgrade').WeaponInfusion;
+  weaponInfusion?: import('../../lib/rules/combat/weaponInfusions').WeaponInfusion;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
   /** The damage type of the Potion of Resistance that was drunk. */
