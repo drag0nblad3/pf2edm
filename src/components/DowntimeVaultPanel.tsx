@@ -444,7 +444,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             onBuy={(item)=>handleBuyClick(item)}
             onBargain={bargainTask&&shopPc?(item)=>{const ok=onRecordDowntimeProject(shopPc.id,'Bargain Hunt',huntDays,item.id);setShopNotice(ok?'Bargain hunt recorded; check the ledger.':'Bargain hunt unavailable.');}:undefined}
             canBargain={bargainTask&&shopPc?(item)=>!!bargainPurchaseContext(campaign,shopPc.id,item.id,huntDays):undefined} />
-          {onLearnFormula&&<FormulaBookPanel pc={activeParty.find(p=>p.id===shopPcId)??activeParty[0]} partyLevel={highestPartyLevel} treasuryGp={treasuryGp} onLearn={onLearnFormula}/>}
+          {onLearnFormula&&<FormulaBookPanel key={shopPcId} pc={activeParty.find(p=>p.id===shopPcId)??activeParty[0]} partyLevel={highestPartyLevel} treasuryGp={treasuryGp} onLearn={onLearnFormula}/>}
         </section>
 
         {/* Right 5 Cols: Shared Party Expedition Vault */}

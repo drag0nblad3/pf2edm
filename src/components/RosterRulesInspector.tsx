@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useStatePerKey } from './useStatePerKey';
 import { Sparkles } from 'lucide-react';
 import type { CharacterSheet, ImportedFeat, SpellEntry } from '../types/pf2e';
 import { formatMod } from '../lib/pf2eRules';
@@ -11,12 +12,13 @@ import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import { FeatBrowser, FilterChip } from './RulesBrowser';
 import { buildFeatInspect, buildSpellInspect, type useInspect } from './InspectOverlay';
 
-/** The roster retains shared filters when switching between the inspector tabs. */
+/** Each character keeps their own search and filters while the roster stays open. */
 export function useRosterRulesInspector(selected: CharacterSheet | undefined) {
-  const [sheetSearch, setSheetSearch] = useState('');
-  const [sheetRankFilter, setSheetRankFilter] = useState<number[]>([]);
-  const [sheetFeatCats, setSheetFeatCats] = useState<string[]>([]);
-  const [sheetActiveOnly, setSheetActiveOnly] = useState(false);
+  const owner = selected?.id ?? '';
+  const [sheetSearch, setSheetSearch] = useStatePerKey(owner, '');
+  const [sheetRankFilter, setSheetRankFilter] = useStatePerKey<number[]>(owner, []);
+  const [sheetFeatCats, setSheetFeatCats] = useStatePerKey<string[]>(owner, []);
+  const [sheetActiveOnly, setSheetActiveOnly] = useStatePerKey(owner, false);
   const [showPrepPanel, setShowPrepPanel] = useState(false);
   const [showFeatBrowser, setShowFeatBrowser] = useState(false);
   const allSpells = selected
