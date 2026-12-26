@@ -1,16 +1,19 @@
-import type {Combatant,ConditionInstance,DamagePacket,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DamagePacket,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import {physicalDamage} from '../../damagePackets';
 import {canConcentrateWhileRaging,demoralizeHasIntimidatingGlare} from '../../playerBarbarianRules';
 import {weaponReady} from '../../playerEquipmentRules';
 import {ownedActivatedRules} from '../imports/ownedCheckRules';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {evaluateCheckDegree} from '../resolution/checks';
+import {hasScopedEffect,refreshScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {hasCondition,unseenStateFor} from '../combat/conditionState';
-import {resolveCombatSkillCheck} from '../combat/statistics';
+import {classOrSpellDC,resolveCombatSkillCheck,resolveEffectiveSave,resolveRolledEffectSave} from '../combat/statistics';
 import type {AbilityClock} from './abilityResources';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
-import {sourceImmunityBlocks,sourceImmunityChange} from './combatSourceImmunity';
-import {THINK_TWICE_IMMUNITY} from './socialSkillSourceIds';
+import {ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange} from './combatSourceImmunity';
+import {EMPATHETIC_PLEA_IMMUNITY,THINK_TWICE_IMMUNITY} from './socialSkillSourceIds';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 
@@ -27,17 +30,37 @@ export interface StrikeReactionFacts {
  critical?:boolean;ranged?:boolean;packets?:readonly DamagePacket[];
  /** The attack needs a flat check because the defender stands in dim light or darkness. */
  shadowed?:boolean;
+ /** It needs one because of fog, haze, mist or smoke. */
+ vapor?:boolean;
+ /** The defender stands in dim or bright light. */
+ lit?:boolean;
+ distanceFt?:number;
 }
+interface ReactionRoll {total:number;dc:number;degree:DegreeOfSuccess;label:string}
+/** wasted: the Strike never happens; lowered: its result is one degree worse; undoubled: a critical hit deals a hit's damage. */
+export type StrikeChange='wasted'|'lowered'|'undoubled';
 interface PublishedReaction {
- id:string;name:string;window:'targeting'|'damage';
+ /** 'hit': the attack roll would hit, before damage. */
+ id:string;name:string;window:'targeting'|'hit'|'damage';
  traits:readonly string[];
- per?:'hour'|'day'|'attacker-day';
+ per?:'ten-minutes'|'hour'|'day'|'attacker-day';
  when(defender:Combatant,facts:StrikeReactionFacts):boolean;
  after?:(defender:Combatant)=>Combatant;
  /** The attack rolls against this DC instead of AC. */
  dc?:{label:string;of(defender:Combatant):number};
  /** Added to the DC of the flat check to target the defender. */
  flatDc?:number;
+ /** A d20 the reaction calls for: the attacker's save, a flat check or the defender's own check. */
+ roll?:{label:string;of(defender:Combatant,attacker:Combatant,natural:number):ReactionRoll;
+  /** What it does to the triggering Strike. */
+  strike?(degree:DegreeOfSuccess):StrikeChange|undefined;
+  /** What it leaves on the attacker. */
+  gives?(defender:Combatant,degree:DegreeOfSuccess,applicationId:string):ConditionInstance[];
+  settle?(attacker:Combatant,defender:Combatant,degree:DegreeOfSuccess):Combatant;
+  /** The attacker is immune to another use after this result. */
+  immune?(degree:DegreeOfSuccess):boolean};
+ /** What it does to the triggering Strike without a roll. */
+ strike?:{label:string;change:StrikeChange};
  /** What the attacker is left with. */
  marks?:{label:string;of(defender:Combatant,applicationId:string):ConditionInstance};
 }
@@ -45,6 +68,22 @@ const traitsOf=(w:WeaponAttack)=>w.traits.map(t=>t.trim().toLowerCase());
 const physicalWeapon=(f:StrikeReactionFacts)=>!!f.weapon&&physicalDamage(f.weapon.damageType);
 const PRIMAL=['animal','beast','elemental','fey','fungus','plant'];
 const wieldsMelee=(a:Combatant)=>a.weapons.some(w=>!w.isRanged&&w.weaponCategory!=='unarmed'&&!traitsOf(w).includes('unarmed')&&weaponReady(a,w));
+const BLOODLESS=['construct','elemental','fungus','incorporeal','ooze','plant','spirit','undead'];
+const hasBlood=(c:Combatant)=>!c.immunities?.some(i=>i.trim().toLowerCase()==='bleed')&&!c.traits?.some(t=>BLOODLESS.includes(t.trim().toLowerCase()));
+const saveAgainst=(attacker:Combatant,save:'fortitude'|'reflex',natural:number,dc:number,traits:readonly string[]):ReactionRoll=>{
+ const r=resolveRolledEffectSave(attacker,save,natural,dc,traits);
+ return {total:r.total,dc,degree:r.degree,label:save==='reflex'?'Reflex':'Fortitude'};
+};
+const failedCheck=(d:DegreeOfSuccess)=>d==='failure'||d==='criticalFailure';
+const PLEA_RANKS=[[8,'legendary'],[6,'master'],[4,'expert'],[0,'trained']] as const;
+const pleaTraits=['auditory','emotion','mental','visual'];
+/** Marks that a defender has acted against this creature, which ends any plea to it. */
+export const markHostileAct=(state:readonly Combatant[],actorId:string,targetIds:readonly string[]):readonly Combatant[]=>{
+ const actor=state.find(c=>c.id===actorId),foes=actor?targetIds.filter(id=>state.some(c=>c.id===id&&c.side!==actor.side)&&!actedAgainst(actor,id)):[];
+ return !actor||!foes.length||!ownsSourceImmunity(actor,EMPATHETIC_PLEA_IMMUNITY)?state:state.map(c=>c.id!==actorId?c:{...c,sourceScopedEffects:foes.reduce((e,targetId)=>
+  refreshScopedEffect(e,{ownerId:actorId,targetId,sourceId:EMPATHETIC_PLEA_IMMUNITY,option:'hostile'},{kind:'daily-preparations',actorId}),c.sourceScopedEffects??[])});
+};
+const actedAgainst=(actor:Combatant,targetId:string)=>hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId,sourceId:EMPATHETIC_PLEA_IMMUNITY,option:'hostile'});
 const rows:readonly PublishedReaction[]=[
  {id:'feats:6xBu4BewIkOIt9M0',name:'Cut From the Air',window:'targeting',traits:['fighter'],
   when:(d,f)=>!!f.weapon?.isRanged&&physicalWeapon(f)&&f.aware&&!f.offGuard&&((d.freeHands??0)>=1||wieldsMelee(d))},
@@ -65,6 +104,38 @@ const rows:readonly PublishedReaction[]=[
  {id:'feats:6ZM8ZtLa4wwkrVJE',name:'Spray Ink',window:'damage',traits:['merfolk'],per:'hour',
   when:(_d,f)=>!!f.weapon&&!f.weapon.isRanged&&!hasCondition(f.attacker,'Dazzled'),
   marks:{label:'dazzles the attacker until it wipes the ink away',of:(d,applicationId)=>({name:'Dazzled',sourceId:d.id,applicationId,interactRecovery:'self',note:'Spray Ink'})}},
+ {id:'feats:FHK4ZEl8SkGOpKdF',name:'Mirror-Risen',window:'hit',traits:['concentrate','illusion','occult','visual'],per:'day',
+  when:(_d,f)=>!hasCondition(f.attacker,'Blinded')&&!explicitEffectTraitImmunities(f.attacker,['visual'],'limited').length,
+  roll:{label:'Mirror-Trickery: on a failed DC 11 flat check, the attack does one degree worse',
+   of:(_d,_a,natural)=>({total:natural,dc:11,degree:natural>=11?'success':'failure',label:'Flat check'}),
+   strike:d=>failedCheck(d)?'lowered':undefined}},
+ {id:'feats:TtlbpGchHOoWc4HN',name:'Collapse',window:'hit',traits:['skeleton'],per:'ten-minutes',
+  when:(_d,f)=>f.critical===true,
+  strike:{label:'take the damage of a normal hit, but do nothing except Stand until you re-form',change:'undoubled'},
+  after:d=>applyCombatConditionGrants(d,[{name:'Prone'},{name:'Collapsed'}])},
+ {id:'feats:Bi79QIvSE9JxJGkp',name:'Reflective Defense',window:'targeting',traits:['light','talos'],per:'ten-minutes',
+  when:(_d,f)=>f.aware&&f.lit===true&&(f.distanceFt??Infinity)<=30&&!hasCondition(f.attacker,'Blinded')&&!hasCondition(f.attacker,'Dazzled'),
+  roll:{label:'Reflex save or the attacker is dazzled',of:(d,a,natural)=>saveAgainst(a,'reflex',natural,d.classDC??10+d.level+2,['light']),
+   gives:(d,degree,applicationId)=>failedCheck(degree)?[{name:'Dazzled',sourceId:d.id,applicationId,durationRounds:1,expiresOnId:d.id,expiresAt:'end'}]:[]}},
+ {id:EMPATHETIC_PLEA_IMMUNITY,name:'Empathetic Plea',window:'targeting',traits:['auditory','emotion','gnome','mental','visual'],per:'attacker-day',
+  when:(d,f)=>!actedAgainst(d,f.attacker.id)&&!hasCondition(f.attacker,'Deafened')&&!hasCondition(f.attacker,'Blinded')&&
+   !f.attacker.traits?.some(t=>t.trim().toLowerCase()==='mindless')&&!explicitEffectTraitImmunities(f.attacker,pleaTraits,'limited',d).length,
+  roll:{label:'Diplomacy against its Will DC',of:(d,a,natural)=>{
+    const total=natural+resolveCombatSkillCheck(d,'diplomacy').total,dc=10+resolveEffectiveSave(a,'will',[],pleaTraits).total;
+    return {total,dc,degree:evaluateCheckDegree(natural,total,dc),label:'Diplomacy'};},
+   strike:d=>d==='criticalSuccess'?'wasted':undefined,
+   immune:failedCheck,
+   gives:(d,degree,applicationId)=>degree==='criticalSuccess'?[{name:'Charmed',sourceId:d.id,applicationId,durationRounds:1,expiresOnId:'attacker',expiresAt:'start',note:'Empathetic Plea'}]:[],
+   settle:(a,d,degree)=>degree!=='success'?a:{...a,sourceScopedEffects:replaceExclusiveScopedEffect(a.sourceScopedEffects??[],a.id,EMPATHETIC_PLEA_IMMUNITY,
+    {targetId:d.id,option:PLEA_RANKS.find(([rank])=>(d.skillRanks?.diplomacy??0)>=rank)![1],duration:{kind:'turns',actorId:a.id,boundary:'start',remaining:1}})}}},
+ {id:'feats:lqhhvDJAjPw6LZy5',name:'Smokesoul',window:'targeting',traits:['sylph'],when:(_d,f)=>f.vapor===true,flatDc:2},
+ {id:'feats:TYoE0GDF0URwQqZI',name:'Mistsoul',window:'targeting',traits:['undine'],when:(_d,f)=>f.vapor===true,flatDc:2},
+ {id:'feats:dmEMftRe8P5iPDKo',name:'Brinesoul',window:'damage',traits:['undine'],per:'day',
+  when:(_d,f)=>!!f.weapon&&!f.weapon.isRanged&&f.attacker.currentHp<f.attacker.maxHp&&hasBlood(f.attacker),
+  roll:{label:'Salt Wound: Fortitude save or persistent acid damage and sickened',of:(d,a,natural)=>saveAgainst(a,'fortitude',natural,classOrSpellDC(d),['acid']),
+   gives:(d,degree,applicationId)=>!failedCheck(degree)?[]:[
+    {name:'Persistent Damage',damageType:'acid',damageFormula:degree==='failure'?'1d6':'2d6',sourceId:d.id,applicationId:applicationId+':acid'},
+    {name:'Sickened',value:degree==='failure'?1:2,sourceId:d.id,applicationId}]}},
  {id:'feats:HWLD3zGFBIjCDATo',name:'Planar Sidestep',window:'damage',traits:['arcane','concentrate'],per:'day',
   when:(_d,f)=>f.ranged!==true},
  {id:'feats:Yjet0FGAHPx7gjod',name:'Hardening Necrosis',window:'damage',traits:['bugbear'],per:'hour',
@@ -84,17 +155,18 @@ function published(r:PublishedReaction,d:Combatant,weapon:WeaponAttack|undefined
   rule.key==='FlatModifier'&&rule.type==='circumstance'&&selectors.includes('ac')?number(rule.value)??0:0:
   rule.key==='Resistance'?number(rule.value)??0:0));
 }
+const PERIOD={'ten-minutes':600,hour:3600} as const;
 function ready(r:PublishedReaction,d:Combatant,attackerId:string,clock:AbilityClock):boolean{
  const action=actionOf(r,d);
- return d.side==='pc'&&!d.masterCombatantId&&d.id!==attackerId&&!d.defeated&&combatReactionEligible(d,action)&&canConcentrateWhileRaging(d,action.traits,action.id)&&
-  (r.per!=='hour'||timedActionReady(d,r.id,clock,3600))&&
+ return d.side==='pc'&&!d.masterCombatantId&&d.id!==attackerId&&!d.defeated&&ownsPublishedFeat(d,r.id,['Class','Archetype','Ancestry'])&&combatReactionEligible(d,action)&&canConcentrateWhileRaging(d,action.traits,action.id)&&
+  (r.per!=='hour'&&r.per!=='ten-minutes'||timedActionReady(d,r.id,clock,PERIOD[r.per]))&&
   (r.per!=='day'||!d.daily?.classFeatureDailyUses?.includes(r.id));
 }
 /** What accepting the reaction does; undefined when nothing would happen. */
 function effectOf(r:PublishedReaction,d:Combatant,weapon:WeaponAttack|undefined):{value:number;targetDc?:number;flatDc?:number}|undefined{
  if(r.dc)return {value:0,targetDc:r.dc.of(d)};
  if(r.flatDc)return {value:0,flatDc:r.flatDc};
- if(r.marks)return {value:0};
+ if(r.marks||r.roll||r.strike)return {value:0};
  const value=published(r,d,weapon);
  return value>0?{value}:undefined;
 }
@@ -112,27 +184,39 @@ export function publishedReactionLabel(actionId:string,defender?:Combatant):stri
  const r=rowOf(actionId);
  if(r?.dc)return r.name+' (the attack rolls against your '+r.dc.label+(defender?' of '+r.dc.of(defender):'')+' instead of your AC)';
  if(r?.flatDc)return r.name+' (the flat check to target you is '+r.flatDc+' harder)';
- if(r?.marks)return r.name+' ('+r.marks.label+')';
+ if(r?.marks||r?.roll||r?.strike)return r.name+' ('+(r.marks??r.roll??r.strike)!.label+')';
  return r&&r.name+(r.window==='targeting'?' (bonus to AC against this attack)':' (resistance against this attack)');
 }
-export function publishedReactionChanges(id:string,d:Combatant,actionId:string,eventId:string,attackerId:string,weapon:WeaponAttack|undefined,clock:AbilityClock):StateChange[]{
+export function publishedReactionChanges(id:string,d:Combatant,actionId:string,eventId:string,attacker:Combatant,weapon:WeaponAttack|undefined,clock:AbilityClock,natural?:number):StateChange[]{
  const r=rowOf(actionId);
  const effect=r&&effectOf(r,d,weapon);
  if(!r||!effect)throw Error('Unknown published reaction');
+ if(r.roll&&natural===undefined)throw Error('Missing reaction roll');
+ const degree=r.roll?.of(d,attacker,natural!).degree,attackerId=attacker.id,strike=r.strike?.change??(degree&&r.roll!.strike?.(degree));
  const source={id:r.id,kind:'feat' as const,name:r.name};
- return [{id,type:PUBLISHED_REACTION_PAYMENT,entityId:d.id,source,data:{eventId,attackerId,...effect,encounterId:clock.encounterId,round:clock.round,...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}},
-  ...(r.per==='attacker-day'?[sourceImmunityChange(id+':once',source,d.id,attackerId,immunityClock(clock))]:[])];
+ return [{id,type:PUBLISHED_REACTION_PAYMENT,entityId:d.id,source,data:{eventId,attackerId,...effect,...(degree?{natural:natural!,degree}:{}),...(strike?{strike}:{}),encounterId:clock.encounterId,round:clock.round,...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}},
+  ...(r.per==='attacker-day'&&r.roll?.immune?.(degree!)!==false?[sourceImmunityChange(id+':once',source,d.id,attackerId,immunityClock(clock))]:[])];
+}
+/** The d20 a reaction needs, and what the log says about it. */
+export const publishedReactionRolls=(actionId:string)=>!!rowOf(actionId)?.roll;
+export function publishedReactionResult(actionId:string,d:Combatant,attacker:Combatant,natural:number):{degree:DegreeOfSuccess;detail:string;name:string}|undefined{
+ const r=rowOf(actionId),result=r?.roll?.of(d,attacker,natural);
+ return result&&{name:r!.name,degree:result.degree,detail:result.label+' '+result.total+' vs DC '+result.dc+' (d20 '+natural+')'};
 }
 export function applyPublishedReaction(state:readonly Combatant[],change:StateChange):Combatant[]{
- const r=rows.find(x=>x.id===change.source.id),d=state.find(c=>c.id===change.entityId),{eventId,attackerId,value,encounterId,round,nowSeconds}=change.data;
- if(change.type!==PUBLISHED_REACTION_PAYMENT||!r||!d||typeof eventId!=='string'||!eventId||typeof attackerId!=='string'||!state.some(c=>c.id===attackerId)||
-  typeof value!=='number'||!(r.dc||r.flatDc||r.marks?value===0:value>0)||typeof encounterId!=='string'||typeof round!=='number'||nowSeconds!==undefined&&typeof nowSeconds!=='number')throw Error('Invalid published reaction receipt');
+ const r=rows.find(x=>x.id===change.source.id),d=state.find(c=>c.id===change.entityId),{eventId,attackerId,value,encounterId,round,nowSeconds,natural,degree}=change.data,attacker=state.find(c=>c.id===attackerId);
+ if(change.type!==PUBLISHED_REACTION_PAYMENT||!r||!d||typeof eventId!=='string'||!eventId||!attacker||
+  typeof value!=='number'||!(r.dc||r.flatDc||r.marks||r.roll||r.strike?value===0:value>0)||typeof encounterId!=='string'||typeof round!=='number'||nowSeconds!==undefined&&typeof nowSeconds!=='number')throw Error('Invalid published reaction receipt');
  const clock:AbilityClock={encounterId,round,...(nowSeconds!==undefined?{nowSeconds}:{})};
- if(!ready(r,d,attackerId,clock))throw Error('Published reaction unavailable');
+ if(!ready(r,d,attacker.id,clock))throw Error('Published reaction unavailable');
+ const rolled=r.roll&&typeof natural==='number'?r.roll.of(d,attacker,natural).degree:undefined;
+ if(!!r.roll!==!!rolled||rolled!==degree)throw Error('Published reaction roll mismatch');
  let paid=spendCombatReaction(d,actionOf(r,d));
- if(r.per==='hour')paid=spendTimedAction(paid,r.id,clock,3600);
+ if(r.per==='hour'||r.per==='ten-minutes')paid=spendTimedAction(paid,r.id,clock,PERIOD[r.per]);
  if(r.per==='day')paid={...paid,daily:{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],r.id]}};
  if(r.after)paid=r.after(paid);
- const next=state.map(c=>c.id===d.id?paid:c);
- return r.marks?settleCombatConditionGrants(next,attackerId,[r.marks.of(d,change.id)],undefined,false,nowSeconds):next;
+ const next=state.map(c=>c.id===d.id?paid:c.id===attacker.id&&rolled&&r.roll!.settle?r.roll!.settle(c,d,rolled):c);
+ // A clock on the attacker's own turn is written without knowing who that is.
+ const given=(r.marks?[r.marks.of(d,change.id)]:rolled?r.roll!.gives?.(d,rolled,change.id)??[]:[]).map(c=>c.expiresOnId==='attacker'?{...c,expiresOnId:attacker.id}:c);
+ return given.length?settleCombatConditionGrants(next,attacker.id,given,undefined,false,nowSeconds):next;
 }

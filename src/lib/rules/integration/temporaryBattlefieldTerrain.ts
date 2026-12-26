@@ -288,9 +288,10 @@ export function hasMovementTerrain(state:readonly Combatant[]){
 }
 /** Smoke, and not the mist of a spell or the sand of a storm. */
 const isSmoke=(g:TemporaryTerrainGrant)=>g.contact?boundSpellArea(g.contact)?.data.smoke===true:!findCompiledEntry(g.sourceId)?.actions.some(a=>a.traits.action?.some(t=>t.id==='earth'||t.id==='air'));
+const isDust=(g:TemporaryTerrainGrant)=>!!findCompiledEntry(g.sourceId)?.actions.some(a=>a.traits.action?.some(t=>t.id==='earth'));
 /** Concealing clouds as derived visibility zones (never stored with map darkness). */
 export function terrainConcealmentZones(state:readonly Combatant[]):DarknessZone[]{
- return state.flatMap(c=>[...(c.temporaryTerrain??[]).filter(g=>g.darkness).flatMap(g=>g.cells.flatMap(({x,y},i)=>[{id:'terrain:'+g.id+':dim:'+i,x,y,radiusFt:5,level:'dim' as const,reducesOnly:true as const},{id:'terrain:'+g.id+':dark:'+i,x,y,radiusFt:0,level:'dark' as const}])),...(c.temporaryTerrain??[]).filter(g=>g.concealment&&g.cells.length).map(g=>({id:'terrain:'+g.id,x:g.cells[0].x,y:g.cells[0].y,radiusFt:0,level:'dim' as const,concealCells:g.cells.map(cell=>tileKey(cell.x,cell.y)),...(isSmoke(g)?{smoke:true as const}:{})}))]);
+ return state.flatMap(c=>[...(c.temporaryTerrain??[]).filter(g=>g.darkness).flatMap(g=>g.cells.flatMap(({x,y},i)=>[{id:'terrain:'+g.id+':dim:'+i,x,y,radiusFt:5,level:'dim' as const,reducesOnly:true as const},{id:'terrain:'+g.id+':dark:'+i,x,y,radiusFt:0,level:'dark' as const}])),...(c.temporaryTerrain??[]).filter(g=>g.concealment&&g.cells.length).map(g=>({id:'terrain:'+g.id,x:g.cells[0].x,y:g.cells[0].y,radiusFt:0,level:'dim' as const,concealCells:g.cells.map(cell=>tileKey(cell.x,cell.y)),...(isSmoke(g)?{smoke:true as const}:{}),...(isDust(g)?{dust:true as const}:{})}))]);
 }
 /** Whether any zone lies on the board: one that was laid, or one a stance keeps. */
 export const hasCombatTerrain=(state:readonly Combatant[])=>state.some(a=>a.temporaryTerrain?.length||hasStanceTerrain(a));

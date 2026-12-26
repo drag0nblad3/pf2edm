@@ -1,3 +1,4 @@
+import {brokenAt,markBrokenShield} from './conditionResponses';
 import {strikeVariant} from './strikeVariants';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {spendFlankingIllusion} from '../combat/defensiveGeometry';
@@ -42,7 +43,7 @@ import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './gu
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
 import {INTERPOSE_PAYMENT,applyInterposePayment} from './interpose';
 import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
-import {PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
+import {markHostileAct,PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
 import {payReactiveDismissal} from './eidolonActions';
 import {L4_DEFENSIVE_REACTION_PAYMENT,applyL4DefensiveReactionPayment} from './l4DefensiveReactions';
 import {DEFLECT_PROJECTILE_PAYMENT,applyDeflectProjectilePayment} from './deflectProjectile';
@@ -356,6 +357,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    return applyCrashReverberation(state,change.entityId,d.targetId,d.weaponId);
  }
  if(change.type==='strike.check'){
+   if(typeof d.targetId==='string')state=markHostileAct(state,change.entityId,[d.targetId]);
    if(d.ranged!==true&&typeof d.targetId==='string')state=spendFlankingIllusion(state,d.targetId,change.entityId);
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
    let next=state.map(original=>{
@@ -408,7 +410,8 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const result=corrosiveShieldResult(t,d.dice as number[],corrosiveShieldDice(weapon));
      if(hp!==result.hp||d.broken!==result.broken)throw Error('Invalid corrosive shield durability result');
    }
-   return state.map(c=>c.id===t.id?{...c,shield:settleEquipmentHp(t.shield!,hp)}:c);
+   const struck={...t,shield:settleEquipmentHp(t.shield,hp)};
+   return state.map(c=>c.id===t.id?t.shield!.currentHp>brokenAt(t.shield!)?markBrokenShield(struck):struck:c);
  }
  if(change.type==='strike.shock-arc'){
    const amount=Number(d.amount);

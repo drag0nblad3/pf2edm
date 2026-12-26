@@ -1,7 +1,8 @@
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
-import { CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, answerConditionResponse, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
+import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
+import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
 import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
 import { consumeTurnStartTrigger, turnStartTriggerOpen } from './turnStartTriggers';
@@ -239,6 +240,17 @@ function respond(r: Run, trigger: string) {
   need(taken, trigger);
   return taken!;
 }
+const useOrSkip = (use: string) => () => [{ key: 'use', label: use }, { key: 'skip', label: 'Do not use it' }];
+/** Temporary Hit Points from the caster's own magic, until the end of their next turn. */
+const castMending: Behaviour = {
+  modes: useOrSkip('Use the reaction'),
+  run(r) {
+    const { actor } = respond(r, `${r.spec.name} answers your own spell`);
+    if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+    r.note({ detail: `${castHp(actor)} temporary Hit Points until the end of your next turn` });
+    return patch(r.state, actor.id, () => grantCombatTemporaryHp(actor, castHp(actor), l4ActionFeatId(r.spec), undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'end', remaining: r.g.turnOwnerId === actor.id ? 2 : 1 }));
+  },
+};
 // Read when called: jumping.ts may still be loading when this module runs.
 const bounceAction = () => ({ id: BOUNCE_BOOST, traits: ['tripkee'], reaction: true as const });
 /** Whether `ally` could answer the jump `jumper` is about to make. */
@@ -711,6 +723,41 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const degree = evaluateCheckDegree(natural, total, dc), amount = degree === 'criticalSuccess' ? 2 * actor.level : degree === 'success' ? actor.level : 0;
       r.note({ detail: `Performance ${total} vs DC ${dc}${amount ? `: ${amount} temporary Hit Points for 1 minute` : ''}`, degree, targetId: r.mode });
       return amount ? patch(state, r.mode!, (c) => grantCombatTemporaryHp(c, amount, KEEP_THE_PARTY_GOING, undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'start', remaining: 10 })) : state;
+    },
+  },
+  [AVENGE_IN_GLORY]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor } = respond(r, 'Avenge in Glory answers an ally within 30 feet who starts dying');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      r.note({ detail: `${actor.level} temporary Hit Points for 1 minute; +1 to attack and damage rolls while they last` });
+      return patch(r.state, actor.id, () => grantCombatTemporaryHp(actor, actor.level, AVENGE_IN_GLORY, undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'start', remaining: 10 }));
+    },
+  },
+  [REASSURING_PRESENCE]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Reassuring Presence answers an ally within 30 feet who becomes frightened');
+      const state = patch(r.state, actor.id, () => actor);
+      if (r.mode === 'skip') return state;
+      const ally = state.find((c) => c.id === given.targetId), clock = combatImmunityClock(r.g);
+      need(ally && hasCondition(ally, 'Frightened'), 'Your ally is no longer frightened');
+      need(!sourceImmunityBlocks(ally!, REASSURING_PRESENCE, actor.id, clock), `${ally!.name} is immune to your Reassuring Presence for 1 hour`);
+      r.note({ detail: `${ally!.name}'s frightened value is 1 lower`, targetId: ally!.id });
+      return applySourceImmunity(patch(state, ally!.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1) })),
+        sourceImmunityChange(`${actor.id}:reassured:${ally!.id}`, { id: REASSURING_PRESENCE, kind: 'feat', name: 'Reassuring Presence' }, actor.id, ally!.id, clock));
+    },
+  },
+  [LIFE_GIVING_MAGIC]: castMending,
+  [MAIDENS_MENDING]: castMending,
+  [CARETAKERS_RESTORATION]: {
+    modes: useOrSkip('Use it'),
+    run(r) {
+      const { actor } = respond(r, "Caretaker's Restoration answers your shield breaking");
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      const hp = brokenAt(actor.shield!) + 1;
+      r.note({ detail: `${actor.shield!.name} is back to ${hp} Hit Points` });
+      return patch(r.state, actor.id, () => ({ ...actor, shield: { ...actor.shield!, currentHp: hp } }));
     },
   },
   [BOUNCE_BOOST]: {

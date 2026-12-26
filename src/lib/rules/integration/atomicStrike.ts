@@ -334,6 +334,10 @@ export interface PendingStrikeCheck {
  /** An accepted activation gives this critical hit the weapon's specialization. */
  grantedCriticalSpecialization?:true;
  circumstanceAC?:number;
+ /** A reaction made the result one degree worse. */
+ lowered?:true;
+ /** A reaction left a critical hit with only a hit's damage. */
+ undoubled?:true;
  /** The attack rolls against this DC instead of AC. */
  targetDc?:number;
  attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;criticalOn19?:true;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
@@ -552,12 +556,13 @@ export function resolvePilotStrike(
 }
 
 /** Reuse scoped contributions when re-evaluating AC or a roll. */
-export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'|'criticalOn19'>,softened=false){
+export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'|'criticalOn19'|'lowered'>,softened=false){
  const total=plan.natural+plan.bonus;
  const rawDegree=evaluateCheckDegree(plan.natural,total,plan.ac);
  const adjusted=applyDegreeAdjustments(rawDegree,plan.degreeAdjustments);
  const sharp=plan.criticalOn19&&plan.natural===19&&adjusted.degree==='success';
- const degree=sharp?'criticalSuccess' as const:adjusted.degree;
+ const made=sharp?'criticalSuccess' as const:adjusted.degree;
+ const degree=!plan.lowered?made:made==='criticalSuccess'?'success' as const:made==='success'?'failure' as const:'criticalFailure' as const;
  return {nat:plan.natural,total,rawDegree,...adjusted,degree:softened&&degree==='criticalSuccess'?'success' as const:degree};
 }
 
@@ -690,7 +695,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      projectL4ClassWeapon(attacker,strikeVariant(instance.actionId)?.weapon?.(weapon)??monkStrikeDamageWeapon(attacker,weapon,instance.actionId)),
      state,
      geometry.round,
-     critical,
+     critical&&!plan.undoubled,
      plan.offGuard,
      useInt,
      {

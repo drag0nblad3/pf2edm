@@ -204,7 +204,7 @@ function sensedVisibilityState(
   rangedAttack=false,
   forStealthShelter=false,
   nowSeconds?:number
-): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string; /** The light that causes it. */ light?: 'dim' | 'dark' } {
+): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string; /** The light that causes it. */ light?: 'dim' | 'dark'; /** Fog, haze, mist or smoke causes it. */ vapor?: true } {
   // The visibility calculation supplies the sense/geometry facts. The universal
   // targeting mechanic supplies the base DC; ancestry effects modify that DC.
   const dc=(detection:Detection,concealed:boolean)=>{
@@ -269,9 +269,10 @@ function sensedVisibilityState(
   // Concealing clouds (Smoke Bomb): a creature inside is concealed, and
   // everything is concealed to a creature inside.
   if(!nonvisualPrecise){
-    const smokeSight=ignoresSmoke(attacker),inCloud=(c:Footprint)=>darknessZones.some(z=>z.concealCells&&!(z.smoke&&smokeSight)&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y))));
-    if(!spellRevealed&&inCloud(target))return {state:'concealed',flatCheckDC:concealedDC,reason:`Target is in smoke (DC ${concealedDC} flat check)`};
-    if(!spellRevealed&&inCloud(attacker))return {state:'concealed',flatCheckDC:concealedDC,reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};
+    const smokeSight=ignoresSmoke(attacker),clouds=(c:Footprint)=>darknessZones.filter(z=>z.concealCells&&!(z.smoke&&smokeSight)&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y)))),
+     over=clouds(target),around=clouds(attacker),vapor=(zones:readonly DarknessZone[])=>zones.some(z=>!z.dust)?{vapor:true as const}:{};
+    if(!spellRevealed&&over.length)return {state:'concealed',flatCheckDC:concealedDC,...vapor(over),reason:`Target is in smoke (DC ${concealedDC} flat check)`};
+    if(!spellRevealed&&around.length)return {state:'concealed',flatCheckDC:concealedDC,...vapor(around),reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};
   }
   if (!nonvisualPrecise&&!spellRevealed&&hasCondition(attacker, 'Dazzled')) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Attacker is Dazzled (everything is concealed; DC ${concealedDC} flat check)` };
