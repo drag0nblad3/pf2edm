@@ -4,7 +4,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {FOCUSED_STRIKE,LONG_STRIKE,longStrikeRule} from './strikeVariants';
-import {compiledAfterCast,compiledFocusedStrikes,compiledStrideStrikes,compiledStrikeSeries,type StrikeSeries} from '../imports/compiledCreatureStrikes';
+import {compiledAfterCast,compiledFocusedStrikes,compiledLandings,type Landing,compiledStrideStrikes,compiledStrikeSeries,type StrikeSeries} from '../imports/compiledCreatureStrikes';
 import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
@@ -31,7 +31,7 @@ const normalize=(s:string)=>s.trim().replace(/\s+/g,' ');
 /** Activities made of a creature's own Strikes; the last hit can carry a free maneuver. */
 const creatureStrikeActivities=new Set(['activity:published-strike-series','activity:published-flurry','activity:authored-stride-strike','activity:authored-scurry']);
 export const isCreatureStrikeActivity=(actionId:string)=>creatureStrikeActivities.has(actionId)||actionId===FOCUSED_STRIKE;
-type OwnStrikes={name:string;weapons:readonly string[];sharedShot?:true;cost?:1};
+type OwnStrikes={name:string;weapons:readonly string[];sharedShot?:true;cost?:1|3;/** Its action traits, when it has any. */traits?:readonly string[]};
 /** The placed creature's published activity and the Strikes it names, while
  * both are exactly as printed. */
 function bindOwnStrikes<T extends OwnStrikes>(actor:Combatant,g:StrikeGeometry,pick:(root:string)=>T|undefined,printed?:(p:T)=>string|undefined){
@@ -42,10 +42,10 @@ function bindOwnStrikes<T extends OwnStrikes>(actor:Combatant,g:StrikeGeometry,p
  if(!source||!p||!text)return;
  const cost=p.cost??2,projection=projectEnemyTemplate(actor,g.encounter,source.level);
  if(!projection)return;
- const rows=source.abilities.filter(a=>a.name===p.name&&a.action==='action'&&a.actions===cost&&!a.traits.length&&normalize(a.text)===text);
+ const rows=source.abilities.filter(a=>a.name===p.name&&a.action==='action'&&a.actions===cost&&sameTraits(a.traits,p.traits)&&normalize(a.text)===text);
  if(rows.length!==1)return;
  const slug=rows[0].slug??p.name.toLowerCase().replace(/\s+/g,'-');
- const owned=(a:typeof actor.abilities)=>a?.filter(v=>v.ruleSlug===slug&&v.name===p.name&&v.actions===cost&&v.type==='manual'&&!v.traits?.length&&normalize(v.description)===prefix+text)??[];
+ const owned=(a:typeof actor.abilities)=>a?.filter(v=>v.ruleSlug===slug&&v.name===p.name&&v.actions===cost&&v.type==='manual'&&sameTraits(v.traits,p.traits)&&normalize(v.description)===prefix+text)??[];
  if(owned(actor.abilities).length!==1||owned(projection.effective.abilities).length!==1)return;
  const weaponIds:string[]=[];
  for(const name of p.weapons){
@@ -63,10 +63,16 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
  const {p,cost,weaponIds}=bound,special='text' in p?p:undefined;
  return {sourceId:'sourceId' in p?p.sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing,cost,...('oncePerTurn' in p&&p.oncePerTurn?{oncePerTurn:true as const}:{}),...('grounded' in p&&p.grounded?{grounded:true as const}:{}),...(special?.sharedShot?{sharedShot:true as const}:{}),...(special?.followup?{followup:special.followup}:{})};
 }
+const sameTraits=(a:readonly string[]|undefined,b:readonly string[]|undefined)=>[...a??[]].sort().join()===[...b??[]].sort().join();
 /** "Strides and then makes a … Strike", with the Strike's weapon. */
 export function bindPublishedStrideStrike(actor:Combatant,g:StrikeGeometry){
  const bound=bindOwnStrikes(actor,g,root=>{const c=compiledStrideStrikes.get(root);return c&&{...c,weapons:[c.weapon]};});
  return bound&&{name:bound.p.name,cost:bound.cost,...(bound.p.oncePerTurn?{sourceId:bound.p.sourceId}:{}),weaponId:bound.weaponIds[0],damageAdjustment:bound.p.damageBonus??0,...(bound.p.pushFt?{pushFt:bound.p.pushFt}:{})};
+}
+/** Arrives by its own spell or out of the ground, then one melee Strike (landingStrike.ts). */
+export function bindPublishedLanding(actor:Combatant,g:StrikeGeometry){
+ const bound=bindOwnStrikes<Landing&{weapons:string[]}>(actor,g,root=>{const c=compiledLandings.get(root);return c&&{...c,weapons:[c.weapon]};});
+ return bound&&{name:bound.p.name,sourceId:bound.p.sourceId,mode:bound.p.mode,weaponId:bound.weaponIds[0],...(bound.p.leapFt?{leapFt:bound.p.leapFt}:{}),...(bound.p.critical?{critical:bound.p.critical}:{})};
 }
 /** The weapon of "attacks a single target with both its two leaves". */
 export function focusedStrikeOf(a:Combatant){

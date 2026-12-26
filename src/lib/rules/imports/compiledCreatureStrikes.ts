@@ -30,6 +30,13 @@ export interface StrideStrike {
  /** One action, once per turn; otherwise two actions. */
  cost?:1;oncePerTurn?:true;
 }
+/** A melee Strike, its strongest, where it lands: by its own Translocate, or by
+ * burrowing and a leap out of the ground of so many feet. */
+export interface Landing {sourceId:string;name:string;weapon:string;any:true;mode:'teleport'|'leap';leapFt?:number;/** What a critical hit adds. */critical?:'Prone';cost?:3;traits?:readonly string[]}
+/** A weapon that hits it sticks to it until an Athletics check pulls it free. */
+export interface Adhesive {sourceId:string;name:string;dc:number}
+/** For one action it becomes a cloud that flies and cannot Strike, and for another itself again. */
+export interface DustForm {sourceId:string;name:string;flyFt:number;traits:readonly string[]}
 /** Extra damage on a Strike made right after casting a spell, once per turn. */
 export interface AfterCast {sourceId:string;name:string;formula:string;type:string}
 /** Every limb at one target: one attack roll, more damage on a hit, and one
@@ -117,6 +124,9 @@ export const compiledClouds=read<Cloud>('creature.cloud');
 export const compiledSmokeVision=read<{sourceId:string;name:string}>('creature.smoke-vision');
 export const compiledWaterAversions=read<WaterAversion>('creature.water-aversion');
 export const compiledSpellAnswers=read<SpellAnswer>('creature.spell-answer');
+export const compiledLandings=read<Landing>('strike.landing');
+export const compiledAdhesives=read<Adhesive>('creature.adhesive');
+export const compiledDustForms=read<DustForm>('creature.dust-form');
 export const compiledTrails=read<Trail>('creature.trail');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');

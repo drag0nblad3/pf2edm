@@ -52,6 +52,7 @@ import {spendStrikeReaction} from './extraReactions';
 import {settleMetalContact} from './metalJunctionContact';
 import {VESSEL_DEFENSE,applyVesselDefense} from './vesselDefenses';
 import {SPIRIT_SHIELD_DAMAGE,applySpiritShieldDamage} from './spiritShieldRetaliation';
+import {WEAPON_STUCK,applyWeaponStuck} from './stuckWeapon';
 import {CRITICAL_RECOIL,applyCriticalRecoil} from './criticalRecoil';
 import {STRIKE_CONTACT_RETALIATION,applyStrikeContactRetaliation} from './strikeContactRetaliation';
 import {applySubmergedAirLoss} from './aquaticBreath';
@@ -164,6 +165,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===INNER_FIRE_CONTACT){if(!geometry)throw Error('Missing Inner Fire geometry');return applyInnerFireStrike(state,change,geometry);}
  if(change.type===VESSEL_DEFENSE){if(!geometry)throw Error('Missing vessel defense geometry');return applyVesselDefense(state,change,geometry);}
  if(change.type===SPIRIT_SHIELD_DAMAGE){if(!geometry)throw Error('Missing spirit shield geometry');return applySpiritShieldDamage(state,change,geometry);}
+ if(change.type===WEAPON_STUCK)return applyWeaponStuck(state,change);
  if(change.type===CRITICAL_RECOIL)return applyCriticalRecoil(state,change);
  if(change.type===STRIKE_CONTACT_RETALIATION){if(!geometry)throw Error('Missing contact retaliation geometry');return applyStrikeContactRetaliation(state,change,geometry);}
  if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);

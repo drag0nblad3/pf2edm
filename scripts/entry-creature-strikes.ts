@@ -129,6 +129,25 @@ export function readSpellAnswer(text:string):Record<string,Json>|undefined{
  const said=/^Trigger The ([\w -]+) is targeted by a spell or is within the area of a spell as it['’]s cast Effect The \1['’]s [^.@\d]+ as it gains an effect related to the tradition of the triggering spell\. This effect occurs before the \1 is affected by the triggering spell\. The effect lasts for 1 minute, until the \1 uses this ability again, or until the \1 Dismisses the effect, whichever comes first\. Arcane [^.@\d]*deals @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage to the triggering spellcaster \(@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\] save\)\. Divine The \1 gains a \+(\d) status bonus to all skill checks\. Occult The \1 becomes Invisible\. This effect ends if the \1 uses a hostile action, in addition to the normal end conditions\. Primal The \1 gains (\d+) temporary Hit Points\.(?: Effect: [\w ]+)?$/.exec(text.replace(/\s+/g,' ').trim());
  return said?{rounds:10,arcane:{formula:said[2],type:said[3],save:said[4],dc:Number(said[5])},divine:Number(said[6]),occult:'Invisible',primal:Number(said[7])}:undefined;
 }
+/** "Casts translocate, then can make a melee Strike …" and "Burrows, then Leaps out of the ground … makes a melee Strike". `strikes`: its melee Strikes by average damage. */
+export function readLanding(text:string,strikes:readonly {name:string;average:number}[]):{weapon:string;any:true;mode:'teleport'|'leap';leapFt?:number;critical?:'Prone';cost?:3;unplayed:string[]}|undefined{
+ const t=text.replace(/\s+/g,' ').trim(),best=[...strikes].sort((a,b)=>b.average-a.average)[0];
+ if(!best||strikes.filter(s=>s.name===best.name).length!==1)return;
+ const cast=/^Prerequisites The ([\w -]+) has at least one Translocate spell remaining Effect The \1 casts translocate ?, then can make a melee Strike against one creature adjacent to it at the end of its teleport\. If the \1 ends its teleport adjacent to a creature under an ongoing spell effect or who cast a spell since the \1['’]s last turn, this does not expend a casting of translocate ?\.$/.exec(t);
+ if(cast)return {weapon:best.name,any:true,mode:'teleport',unplayed:["Beside a creature that only cast a spell since its last turn, the spell is used up all the same."]};
+ const leap=/^Requirements The ([\w -]+) is burrowed Effect The \1 Burrows, then Leaps out of the ground, landing at a point within (\d+) feet\. The \1 makes a melee Strike against a creature within reach when they land\. If the Strike is a critical hit, the target is knocked Prone\.$/.exec(t);
+ return leap?{weapon:best.name,any:true,mode:'leap',leapFt:Number(leap[2]),critical:'Prone',cost:3,unplayed:[]}:undefined;
+}
+/** "A weapon that hits the living tar is stuck to the ooze. Removing it requires a successful Athletics check to Break Open. …" */
+export function readAdhesive(text:string):{dc:number;unplayed:string[]}|undefined{
+ const said=/^A weapon that hits the ([\w -]+) is stuck to the ooze\. Removing it requires a successful @Check\[athletics\|dc:(\d+)[^\]]*\] check to Break Open\. The \1 can have any number of objects or creatures stuck to it at a time\. (It can release a stuck object with an Interact action), and (the adhesive dissolves 1 minute after the ooze dies, releasing all stuck objects and creatures\.)$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{dc:Number(said[2]),unplayed:[said[3]+'.',said[4]]}:undefined;
+}
+/** "Shifts their form to a cloud of crystalline dust … They gain a fly Speed of 40 feet …" */
+export function readDustForm(text:string):{flyFt:number;unplayed:string[]}|undefined{
+ const said=/^The ([\w -]+) shifts their form to a cloud of [^.@\d]+\. They gain a fly Speed of (\d+) feet and (can fit through even tiny apertures), similar to Vapor Form\. They can cast spells but can['’]t make melee or ranged attacks\. The \1 can Dismiss this form to return to humanoid form\.$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{flyFt:Number(said[2]),unplayed:['They '+said[3]+'.']}:undefined;
+}
 export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;acAgainstRanged?:number}|undefined{
  const said=/^(?:([^.]+)\. )?(?:It|They|The [\w ]+?|[A-Z]\w+) gains? a \+([12]) circumstance bonus to AC( and Reflex(?: saves)?)? until the start of (?:its|their) next turn\.?(?: This bonus increases to \+(\d) against physical ranged attacks\.)?$/.exec(text.replace(/\s+/g,' ').trim());
  if(!said||/\d|\b(?:until|bonus|damage|adjacent|saves?|requirements?|frequency|trigger|strikes?|strides?|steps?)\b/i.test(said[1]??''))return;
@@ -201,7 +220,7 @@ export function readCriticalWard(text:string):{dc:number}|undefined{
 /** "DC 22 Reflex, 4d6 acid damage, Escape DC 22, Rupture 15", and the glossary's own rule for the rest. */
 export function readEngulf(html:string):{dc:number;formula:string;type:string;escape:number;rupture:number;unplayed:string[]}|undefined{
  const said=/^@Check\[reflex\|dc:(\d+)[^\]]*\], @Damage\[\(?(\d+d(?:4|6|8|10|12))\)?\[([a-z]+)\]\] damage, \[\[\/act escape dc=(\d+)\]\], Rupture (\d+)\s*@Localize\[PF2E\.NPC\.Abilities\.Glossary\.Engulf\]$/.exec(html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim());
- return said?{dc:Number(said[1]),formula:said[2],type:said[3],escape:Number(said[4]),rupture:Number(said[5]),unplayed:['More than one creature inside at a time, or one that is pushed along in front.']}:undefined;
+ return said?{dc:Number(said[1]),formula:said[2],type:said[3],escape:Number(said[4]),rupture:Number(said[5]),unplayed:['One that is pushed along in front.']}:undefined;
 }
 /** "A chimera gains 2 extra reactions each round that it can use only to make Reactive Strikes. It must use a different head for each reaction …" */
 export function readExtraReactions(text:string,strikes:readonly string[]):{count:number;heads:string[];unplayed:string[]}|undefined{

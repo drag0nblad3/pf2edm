@@ -5160,5 +5160,53 @@
     "integrationEvidence": [
       "A spell aimed at the creature is answered by its tradition, after the cast holds and before it does anything"
     ]
+  },
+  {
+    "id": "activity.landing-strike",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/landingStrike.ts",
+      "symbol": "createLandingStrikeHandler"
+    },
+    "testCandidate": "tests/monster-rules.landings-and-tar.cases.ts",
+    "integrationEvidence": [
+      "A creature arrives by its own spell or out of the ground, then makes one melee Strike"
+    ]
+  },
+  {
+    "id": "defense.adhesive",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/stuckWeapon.ts",
+      "symbol": "planPullFree"
+    },
+    "testCandidate": "tests/monster-rules.landings-and-tar.cases.ts",
+    "integrationEvidence": [
+      "A held weapon that hits sticks to the creature until an Athletics check pulls it free"
+    ]
+  },
+  {
+    "id": "form.dust",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/dustForm.ts",
+      "symbol": "createDustFormHandler"
+    },
+    "testCandidate": "tests/monster-rules.landings-and-tar.cases.ts",
+    "integrationEvidence": [
+      "A form that flies and casts and cannot Strike is taken and ended for one action each"
+    ]
+  },
+  {
+    "id": "containment.fills-space",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/internalContainment.ts",
+      "symbol": "canContain"
+    },
+    "testCandidate": "tests/monster-rules.landings-and-tar.cases.ts",
+    "integrationEvidence": [
+      "An engulfer holds as many creatures as its squares have room for"
+    ]
   }
 ]
