@@ -215,6 +215,10 @@ export interface SpellcasterProfile {
   archetypeDedicationSourceId?:string;
   /** Source-owned innate pool granted by a feat. */
   grantedByFeatSourceId?:string;
+  /** Innate only: one daily use covers every spell here ("cast either A or B once per day"). */
+  sharedDailyUse?:true;
+  /** Innate only: the feat whose choice at daily preparations says which spell is castable today. */
+  preparedDailyBy?:string;
   /** Native advancement opened explicit cantrip acquisition on this pool. */
   archetypeCantripAcquisition?:true;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
