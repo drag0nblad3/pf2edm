@@ -5270,5 +5270,29 @@
       "reviewedClassArmorRanks, sentinelArmorRanks, cannyRankFloor, classSkillRankFloors and classFeatSkillRankFloors consume manifest-pinned rank rules; existing general, archetype and class construction/acquisition regressions exercise builds and advancement.",
       "generalMartialRankFloor and acquiredClassChoiceRanks read the pinned level-dependent upgrades; the published ChoiceSet walker uses rankUpgradeOperand for skill/save ranks, and saved Perfection's Path replays only the chosen save. Existing general, additional-class and published-choice suites cover boundaries, acquisition and rank preservation."
     ]
+  },
+  {
+    "id": "equipment.specific-weapon-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/weaponDamage.ts",
+      "symbol": "weaponHitDamage"
+    },
+    "testCandidate": "tests/fuzz-compiled-mutations.test.ts",
+    "integrationEvidence": [
+      "Extra damage a specific magic weapon's own text adds to a hit, its activated increase until end of turn, and critical-only damage against a target that cannot see the attacker."
+    ]
+  },
+  {
+    "id": "equipment.worn-unarmed-attack",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornResistanceEquipment.ts",
+      "symbol": "wornStrikes"
+    },
+    "testCandidate": "tests/character-inventory-worn-resistance.cases.ts",
+    "integrationEvidence": [
+      "Unarmed attacks of worn, invested grafts are built with the wearer's own unarmed proficiency and handwraps."
+    ]
   }
 ]

@@ -15,6 +15,8 @@ import {wornSpeedModifiers} from '../src/lib/rules/imports/wornMovement';
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {ignoresSneakCover} from '../src/lib/rules/imports/wornRules';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import type {SourceDoc} from './compile-entries';
 import type {WornCorrection} from './entry-worn-rules';
 import {sourcePredicate} from './fuzz-passive-rules';
@@ -156,6 +158,29 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
   }
   if(degrees.size<4)fail('not every degree of success was thrown: '+[...degrees].join());
  }
+ /** An unarmed attack of its own: in the list of a character who wears and
+  * invested it, with their own attack bonus, damage bonus and handwraps. */
+ function checkStrikes(){
+  const given=published.flatMap((r,i)=>r.key==='Strike'&&compiled.has(i)?[r as unknown as {slug:string;traits:string[];damage:{base:{dice:number;die:string;damageType:string}}}]:[]);
+  if(!given.length)return;
+  const mods={str:4,dex:2,con:1,int:0,wis:0,cha:0},handwraps={id:'wraps',name:'+1 Striking Handwraps of Mighty Blows',equipmentSourceId:'equipment:FNDq4NFSN0g2HKWO',quantity:1,carryState:'worn',invested:true} as unknown as InventoryItemEntry;
+  for(const dex of [2,5])for(const wraps of [false,true])for(const [label,item,on] of [['worn and invested',owned(),true],['not invested',owned({invested:false}),false],['stowed',owned({carryState:'stowed'}),false],['another item',owned({name:'Another item'}),false]] as [string,InventoryItemEntry,boolean][]){
+   const attributes={...mods,dex},base={...buildCharacterSheetFromDraft(createRecommendedDraft('Rogue',4)),attributes};
+   const actor=initializeCombatants([{...base,inventory:[item,...(wraps?[handwraps]:[])],weapons:[]}],{id:'fuzz',name:'Fuzz',gridWidth:9,gridHeight:9,enemies:[],pcSpawns:[{x:1,y:1}],terrainTiles:[]} as never,[]).find(c=>c.side==='pc')!;
+   const mine=actor.weapons.filter(w=>w.id.startsWith('worn-strike:'));
+   cases++;
+   if(!on){if(mine.length)fail(label+': it still gives an attack');continue;}
+   bonuses++;
+   if(mine.length!==given.length)fail(label+': expected '+given.length+' attacks, got '+mine.length);
+   for(const g of given){
+    const w=mine.find(m=>m.name.toLowerCase()===g.slug),b=g.damage.base,finesse=g.traits.includes('finesse'),fist=actor.playerAttributes!,attribute=finesse&&dex>fist.str?dex:fist.str;
+    // Trained or better in unarmed attacks at 4th level, plus the handwraps' +1.
+    const got=w&&[w.damageDice,'d'+w.damageDie,w.damageType,[...w.traits].sort().join(),w.group,w.attackBonus,w.isRanged,w.reachFt,w.handsRequired].join(' ');
+    const want=[b.dice+(wraps?1:0),b.die,b.damageType,[...new Set([...g.traits,'unarmed'])].sort().join(),'brawling',attribute+4+2+(wraps?1:0),false,5,0].join(' ');
+    if(got!==want)fail(label+(wraps?' with handwraps':'')+': expected '+want+', got '+got);
+   }
+  }
+ }
  // Hide and Sneak roll against the wearer's Perception DC.
  const mark=corrections.some(c=>(c.rule as Raw|undefined)?.option===ignoresSneakCover);
  for(const action of ['hide','sneak'] as const){
@@ -240,7 +265,7 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
    if(wornPersistentResistance(owner)!==lasting||without.some(c=>wornPersistentResistance(c)))fail('persistent damage: expected resistance '+lasting);
   }
  }
- checkLore();checkResonance();checkBombs();
+ checkLore();checkResonance();checkBombs();checkStrikes();
  if(!bonuses)fail('no situation grants a bonus');
  return {cases,bonuses,failures};
 }
