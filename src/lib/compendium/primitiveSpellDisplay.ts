@@ -90,10 +90,10 @@ export function primitiveAreaLimits(spell:SpellEntry):{enemiesOnly:boolean;groun
  const row=spell.ruleStatus==='custom'?undefined:atCost(programs.records.find(r=>r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook),spell.actions);
  return {enemiesOnly:row?.areaRecipients==='enemies',groundedOnly:row?.areaGroundedOnly===true,livingOnly:row?.areaSparesNonliving===true,drawsIn:row?.areaDrawsIn===true,...(row?.areaSparesTrait?{sparesTrait:row.areaSparesTrait}:{})};
 }
-type PlacedRow={readonly rangeFt:number;readonly rangeText?:string;readonly area:{readonly type:string;readonly value:number;readonly heightFt?:number}};
+type PlacedRow={readonly rangeFt:number;readonly rangeText?:string;readonly areaSquare?:boolean;readonly area:{readonly type:string;readonly value:number;readonly heightFt?:number}};
 /** A row's area and range as its spell is published; a cylinder is a burst that says how tall it is. */
-export const publishedPlacement=({area,rangeFt,rangeText}:PlacedRow,hit:Pick<CompendiumSpell,'ar'|'rng'>):boolean=>
- hit.ar?.t===(area.heightFt?'cylinder':area.type)&&hit.ar.v===area.value&&(hit.rng??'')===(area.heightFt?rangeText:area.type==='burst'?rangeFt+' feet':'');
+export const publishedPlacement=({area,rangeFt,rangeText,areaSquare}:PlacedRow,hit:Pick<CompendiumSpell,'ar'|'rng'>):boolean=>
+ hit.ar?.t===(area.heightFt?'cylinder':areaSquare?'cube':area.type)&&hit.ar.v===area.value&&(hit.rng??'')===(area.heightFt?rangeText:area.type==='burst'?rangeFt+' feet':'');
 type SizedRow={readonly baseRank:number;readonly rangeFt:number;readonly area:{readonly type:string;readonly value:number};readonly areaHeightening?:{readonly rank:number;readonly value:number}|{readonly every:number;readonly by:number}};
 /** How wide the area is at a rank, and how far it reaches: a burst is placed at
  * the spell's own range, and every other shape starts at the caster. */
@@ -317,7 +317,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
    spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
   }
-  return {...spell,...(textualCone?{targetType:'aoeCone' as const}:{}),rangeFt:primitiveAreaSize({...row,area},rank).rangeFt,areaRadiusFt:primitiveAreaSize({...row,area},rank).value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+  return {...spell,...(textualCone?{targetType:'aoeCone' as const}:{}),...(row.areaSquare?{targetType:'aoeBurst' as const,areaSquare:true as const}:{}),rangeFt:primitiveAreaSize({...row,area},rank).rangeFt,areaRadiusFt:primitiveAreaSize({...row,area},rank).value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
  }
  if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly&&!row.allDegreeImmunity&&!hasPrimitiveTimedPenalty(steps))return row.manualFollowups?.length?{...spell,description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:spell;
  if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
