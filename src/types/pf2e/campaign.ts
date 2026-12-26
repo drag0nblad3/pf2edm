@@ -217,6 +217,8 @@ export interface CampaignState {
   variantRules?: CampaignVariantRules;
   /** Optional JSON-serializable state slice owned by a registered Adventure Path module's custom subsystems. */
   apModuleState?: Record<string, unknown>;
+  /** Its characters have been given the kits their trained skills use, which happens once per campaign. */
+  skillKitsAdded?: true;
 }
 
 export interface CampaignVariantRules {

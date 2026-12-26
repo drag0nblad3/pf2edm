@@ -129,3 +129,11 @@ User-directed: "Everything you suggested or asked about should be DNI except Ins
 - Sign Language is now DNI. Other communication content stays eligible, as decided on 2026-12-21.
 - **A background is DNI when a feat it always grants is DNI** (user, same day). 70 published backgrounds joined the list, among them Street Urchin and Animal Whisperer. `query-dni.mjs --add-entry` records them along with the feat (`scripts/dni-backgrounds.mjs`), and `dni-rechoice.test.ts` fails if one is missing. A background that lets the player choose among feats stays while another choice is left.
 - Seelah is a War Orphan now: the same boosts and Thievery training as Street Urchin, with Underworld Lore and Dirty Trick. Characters already saved with one of these backgrounds keep it.
+
+## 2026-12-26 — Kits come with the skills that use them
+
+User-directed: offer characters the relevant kits when they gain a skill that uses one, and add them to existing saves once.
+
+- `src/lib/skillKits.ts` is the one table of skills and kits. The builder's skills step and the level-up editor offer a kit for each newly trained skill. Kits the game asks for (Healer's, Repair and Thieves' Toolkits) start ticked and are free; the Artisan's Toolkit and Disguise Kit are offered unticked because nothing in play needs them. A 15 gp starting budget ticks nothing and charges the printed price.
+- **Existing saves:** `campaigns/skillKitUpdate.ts` hands out the missing kits once, recorded by `CampaignState.skillKitsAdded`. It waits while a fight is saved, because a combat checkpoint compares what its characters carry. A kit sold later stays gone.
+- A kit that would leave its owner Encumbered goes into the backpack.
