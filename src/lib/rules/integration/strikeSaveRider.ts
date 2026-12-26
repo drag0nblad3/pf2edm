@@ -26,7 +26,7 @@ export interface StrikeSaveRiderPlan {sourceItemId:string;weaponId:string;dc:num
 export function ownedStrikeSaveRider(a:Combatant,w:WeaponAttack):StrikeSaveRiderRow|undefined{
  const root=a.monsterSaveRoot,row=root&&publishedStrikeSaveRiderRow(root.parentId);
  if(!row||a.side!=='enemy'||root.actorId!==a.id||!root.placementId||root.placementId!==a.sourceEnemyId||monsterSaveOwnershipIssue(a))return;
- if(!row.weaponIds.includes(w.id)||w.isRanged||a.weapons.filter(v=>v.id===w.id).length!==1||JSON.stringify(w.attackEffects??[])!==JSON.stringify([row.slug]))return;
+ if(!row.weaponIds.includes(w.id)||w.isRanged&&!row.growth||a.weapons.filter(v=>v.id===w.id).length!==1||JSON.stringify(w.attackEffects??[])!==JSON.stringify([row.slug]))return;
  const owned=a.abilities?.filter(v=>v.name===row.name)??[];
  if(owned.length!==1||owned[0].type!=='passive'||owned[0].actions!=='free'||owned[0].ruleSlug!==row.slug||owned[0].description!==prefix+row.text||JSON.stringify(owned[0].traits??[])!==JSON.stringify(row.traits))return;
  return row;
@@ -48,6 +48,8 @@ function saveFor(t:Combatant,a:Combatant,row:StrikeSaveRiderRow,dc:number,natura
  const degree=row.traits.includes('incapacitation')?applyIncapacitation({source:{kind:'non-spell',generatingLevel:a.level},targetLevel:t.level,checkRole:'target-resisting',traits:row.traits},result.degree).degree:result.degree;
  return {total:result.rollTotal,degree};
 }
+/** The value this attacker's rider already holds on the target. */
+const heldGrowth=(a:Combatant,t:Combatant,row:StrikeSaveRiderRow)=>row.growth&&t.conditions.find(c=>c.name===row.growth!.condition&&c.sourceId===a.id&&c.applicationId?.includes(':save-rider:'));
 function outcomeState(state:readonly Combatant[],a:Combatant,t:Combatant,row:StrikeSaveRiderRow,degree:DegreeOfSuccess,applicationId:string,turnOwnerId:string|undefined,now:unknown){
  const penalty=row.failurePenalty;
  if(penalty){
@@ -60,7 +62,8 @@ function outcomeState(state:readonly Combatant[],a:Combatant,t:Combatant,row:Str
    value:(live?.value??0)+1,expiresAtSeconds:(live?.expiresAtSeconds??now)+DAY_SECONDS};
   return state.map(c=>c.id===t.id?{...c,conditions:[...c.conditions.filter(v=>v!==prior),curse]}:c);
  }
- const outcome=resolveExplicitSaveOutcome(row.outcomes,degree,[],{originId:a.id,targetId:t.id});
+ const held=heldGrowth(a,t,row),outcome=resolveExplicitSaveOutcome(row.outcomes,degree,[],{originId:a.id,targetId:t.id});
+ if(held)outcome.conditions=outcome.conditions.map(c=>c.name===held.name?{...c,value:Math.min(row.growth!.maximum,(held.value??0)+1)}:c);
  return settleSaveOutcome(state,outcome,{originId:a.id,targetId:t.id,applicationId,turnOwnerId,fallbackDamageType:'untyped',criticalDamage:false,magical:magicalRider(row)},()=>{throw Error('Unexpected Strike save rider dice');}).state;
 }
 export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:StateChange):Combatant[]{
@@ -77,7 +80,7 @@ export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:Sta
 export function settleStrikeSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,plan:StrikeSaveRiderPlan,random:RandomSource,turnOwnerId:string,damageDealt=0){
  const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===plan.weaponId),row=a&&w&&ownedStrikeSaveRider(a,w);
  if(!a||!t||!row||row.item!==plan.sourceItemId)throw Error('Unbound Strike save rider plan');
- const met=(row.on!=='critical'||plan.critical===true)&&(row.on!=='damage'||damageDealt>0)&&(!row.living||isLiving(t));
+ const met=(row.on!=='critical'||plan.critical===true)&&(row.on!=='damage'||damageDealt>0)&&(!row.living||isLiving(t))&&(!row.growth||w!.name.toLowerCase()===row.growth.strike||!!heldGrowth(a,t,row));
  // A reaction hit leaves no lastStrikeHit, because it is not the attacker's action.
  const reaction=instance.mode==='reaction';
  if(!met||t.defeated||!reaction&&a.lastStrikeHit?.targetId!==t.id||explicitEffectTraitImmunities(t,row.traits,'limited').length)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};

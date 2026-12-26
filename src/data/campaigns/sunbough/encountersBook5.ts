@@ -1630,7 +1630,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     title: 'Bridge Finale (D8): The Sovereign of Biting Swarms',
     subtitle: 'Book 5 Finale · Mandibles of Ruin Bridge (24×36)',
     description:
-      'Beneath the blazing crimson sky of Akitra, the robed Sovereign of Biting Swarms commands twin Soulshredder Cannons and Crimson Devotees on the armored bridge—while the First Sun-Mage dismantles bridge wards and stands ready to deflect a fatal blow! Remember: deal area damage at 0 HP to shatter the Sovereign’s Discorporate swarm!',
+      'Beneath the blazing crimson sky of Akitra, the robed Sovereign of Biting Swarms commands twin Soulshredder Cannons and Crimson Devotees on the armored bridge—while the First Sun-Mage dismantles bridge wards and stands ready to deflect a fatal blow! Break a cannon and the spirit drawn from it is slowed; destroy the cannon and the spirit is gone. The ship falls with its Sovereign. Remember: deal area damage at 0 HP to shatter the Sovereign’s Discorporate swarm!',
     intendedPartyLevel: 17,
     expectedSeverity: 'Severe',
     gridWidth: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.gridWidth,

@@ -75,7 +75,25 @@ const ENTROPY_CHOIR: Hazard = {
   tokenColor: '#312E81',
 };
 
-const HAZARDS = { autoTurret: AUTO_TURRET, entropyChoir: ENTROPY_CHOIR };
+/** No published AC or saves: it is an unattended object. */
+const SOUL_CANNON: Hazard = {
+  ...OBJECT,
+  traits: ['magical', 'construct', 'mindless'],
+  size: 'Large',
+  level: 15, maxHp: 150, ac: 10, speedFt: 0,
+  perception: -5, saves: { fortitude: 0, reflex: 0, will: 0 },
+  immunities: OBJECT_IMMUNITIES,
+  // Hardness 20.
+  resistances: [{ type: 'all-damage', value: 20 }],
+  weapons: [],
+  abilities: [],
+  recallKnowledgeDC: 34,
+  recallKnowledgeSkills: ['arcana', 'crafting'],
+  tactics: 'caster_support',
+  tokenColor: '#4D7C0F',
+};
+
+const HAZARDS = { autoTurret: AUTO_TURRET, entropyChoir: ENTROPY_CHOIR, soulCannon: SOUL_CANNON };
 
 export function book5Hazard(kind: keyof typeof HAZARDS, id: string, name: string, spawnX: number, spawnY: number): EnemyStatblock {
   return { ...structuredClone(HAZARDS[kind]), id, name, spawnX, spawnY };

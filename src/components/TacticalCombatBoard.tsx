@@ -45,6 +45,7 @@ import {executeLegacyBoardSpell} from './executeLegacyBoardSpell';
 import {executeLegacyBoardSkill} from './executeLegacyBoardSkill';
 import {executeLegacyBoardReaction} from './executeLegacyBoardReaction';
 import {executeLegacyEnemyTurn} from './executeLegacyEnemyTurn';
+import {callCreature,dueCall} from '../lib/rules/integration/calledCreatures';
 import {executeAllyTurn} from './executeAllyTurn';
 import {isEncounterGuest} from '../lib/campaigns/encounterGuests';
 import {defaultHeadlessDecision} from '../lib/rules/core/actionDecision';
@@ -1004,10 +1005,23 @@ function useTacticalBoardController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnOwner?.id, turnOwner?.defeated, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending,blastOwner?.id]);
 
+  // An enemy who brings others into the fight does that before anything else on its turn.
+  const calling=!!dueCall(combatants,encounter,activeCombatant?.id);
+  useEffect(()=>{
+    if(!calling||awaitedResponse||blastOwner||interactionBlocked())return;
+    const timer=setTimeout(()=>{
+      const called=callCreature(combatants,encounter,round,tileMap,activeCombatant!.id);
+      if(!called){handleEndTurn();return;}
+      setCombatants(()=>called.state);
+      pushLog({actorName:activeCombatant!.name,side:'enemy',action:called.label,detail:called.arrival.name+' joins the fight.'});
+    },620);
+    return ()=>clearTimeout(timer);
+  },[calling,combatants,battleOutcome,pendingReaction,pendingHeroReroll,resolverPending,blastOwner?.id]);
+
   /**
    * Automated Enemy AI Turn Step
    */
-  useEffect(() => awaitedResponse||blastOwner?undefined:executeLegacyEnemyTurn({ reviewedAuras,setReviewedAuras,setCombatantSnapshot,tryNativeMonsterAbility, combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark }), [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending,blastOwner?.id]);
+  useEffect(() => awaitedResponse||blastOwner||calling?undefined:executeLegacyEnemyTurn({ reviewedAuras,setReviewedAuras,setCombatantSnapshot,tryNativeMonsterAbility, combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark }), [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending,blastOwner?.id]);
 
   /** The turn of a friend who fights beside the party. */
   useEffect(()=>awaitedResponse||blastOwner?undefined:executeAllyTurn({encounter,combatantSnapshot,setCombatantSnapshot,pilotSequence,pilotBusyRef,pilotOwnerRef,resolverPending,pendingReaction,pendingHeroReroll,battleOutcome,checkpointBlocked,activeCombatant,enemyStepDelayRef,boardStrikeGeometry,dispatchBoardTransaction,handleEndTurn}),[activeCombatant,combatants,battleOutcome,pendingReaction,pendingHeroReroll,resolverPending,blastOwner?.id]);

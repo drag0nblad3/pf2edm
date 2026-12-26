@@ -118,6 +118,7 @@ export interface Combatant {
   rivalry?: { healing: number; settled?: true };
   turnEndVolley?: import('./combat').TurnEndVolley;
   oldNemesis?: import('./combat').OldNemesis;
+  boundTo?: string;
   /** Round of this creature's last attempt in each once-per-round objective group. */
   objectiveRounds?: Record<string, number>;
   weaknesses?: Array<{ type: string; value: number }>;

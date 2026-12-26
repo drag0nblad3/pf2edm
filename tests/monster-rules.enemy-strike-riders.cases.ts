@@ -218,3 +218,19 @@ import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeapo
  assert.ok(shot.snapshot.state[1].currentHp<300);
 }
 console.log('Abrikandilu native ranged sanctification with exact source and damage receipt passed.');
+
+// Drain Life: the named Strike starts the drain, then every Strike of the spirit deepens it, up to 4.
+{
+ const drain=(target:Combatant,weapon:string,roll=0)=>strikeWith('Nemhaith',weapon,{...target,currentHp:target.maxHp},roll);
+ const value=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Drained')?.value;
+ const healthy={...victim,level:15,currentHp:900,maxHp:900} as Combatant;
+ assert.equal(value(drain(healthy,'Spirit Dart')),undefined,'a dart cannot start the drain');
+ assert.equal(value(drain(healthy,'Spirit Tendril',0.99)),undefined);
+ assert.equal(value(drain({...healthy,traits:['construct']},'Spirit Tendril')),undefined);
+ let target=healthy;
+ for(const [weapon,expected] of [['Spirit Tendril',2],['Spirit Dart',3],['Spirit Tendril',4],['Spirit Dart',4]] as const){
+  target=drain(target,weapon);
+  assert.equal(value(target),expected,weapon);
+ }
+ assert.equal(value(drain({...healthy,conditions:[{name:'Drained',value:1}]},'Spirit Dart')),1,'another source is not this drain');
+}

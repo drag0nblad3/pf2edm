@@ -5088,5 +5088,29 @@
     "integrationEvidence": [
       "A flat check stops a felling blow and forces a Will save, or the helper is thrown back for 1d4 rounds"
     ]
+  },
+  {
+    "id": "encounter.called-creatures",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/calledCreatures.ts",
+      "symbol": "callCreature"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "An enemy spends three actions to bring the next creature into the fight, once the last has fallen or it is badly hurt"
+    ]
+  },
+  {
+    "id": "encounter.bound-creature",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/calledCreatures.ts",
+      "symbol": "settleBoundCreatures"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "Breaking the object a creature was drawn from slows it, destroying it ends the creature"
+    ]
   }
 ]

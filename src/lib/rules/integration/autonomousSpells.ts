@@ -9,6 +9,7 @@ import {availableCastCosts} from './spellCastVariants';
 import {anyBonusType,compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell,resumeCompiledEffectSpell,isCompiledEffectSpellAction} from './atomicSpellEffect';
 import {requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../../compendium/primitiveSpellDisplay';
 import {DEFAULT_FORCED_DIRECTION} from '../../compendium/primitiveDirectionChoice';
+import {threatens} from './autonomousTurn';
 import {weaponStrikeChoices} from './weaponStrikeProgram';
 import {forceBarrageProjectiles} from './spellAllocation';
 import {areaSaveSpellRequest,directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
@@ -18,7 +19,7 @@ export type SpellChoice={request:ActionRequest;name:string;rank:number;kind:stri
  * admission belong to the production resolver, not this policy. */
 export function chooseOffensiveSpell(s:CombatantSnapshot,a:Combatant,g:StrikeGeometry,id:string):SpellChoice|undefined{
  if(a.actionsRemaining<1)return;
- const enemies=s.state.filter(t=>t.side==='enemy'&&!t.defeated&&t.currentHp>0);
+ const enemies=s.state.filter(threatens);
  if(!enemies.length)return;
  const options=buildCastOptions(a).filter(o=>o.usable&&!o.spell.manualOnly&&!['item','scroll'].includes(o.kind));
  const injured=s.state.filter(t=>t.side==='pc'&&!t.defeated&&!t.voidHealing&&t.currentHp<t.maxHp*.65).sort((x,y)=>x.currentHp/x.maxHp-y.currentHp/y.maxHp);

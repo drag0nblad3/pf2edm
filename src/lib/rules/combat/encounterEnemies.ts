@@ -112,6 +112,7 @@ export function spawnEncounterEnemies(
       weaknesses: enemy.weaknesses,
       ...(enemy.rivalry?{rivalry:{...enemy.rivalry}}:{}),
       ...(enemy.turnEndVolley?{turnEndVolley:structuredClone(enemy.turnEndVolley)}:{}),
+      ...(enemy.boundTo?{boundTo:enemy.boundTo}:{}),
       ...(enemy.oldNemesis?{oldNemesis:{...enemy.oldNemesis}}:{}),
       resistances,
       immunities: enemy.immunities ? [...enemy.immunities] : undefined,

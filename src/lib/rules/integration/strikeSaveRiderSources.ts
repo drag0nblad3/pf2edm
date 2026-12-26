@@ -15,6 +15,7 @@ export interface StrikeSaveRiderRow {
  /** Omitted: any hit. */
  on?:'damage'|'critical';living?:true;
  failurePenalty?:{condition:'Loathsome Bite'|'Clumsy'|'Enfeebled'|'Stupefied'|'Drained';maximum:number};
+ growth?:{condition:'Clumsy'|'Enfeebled'|'Stupefied'|'Drained';strike:string;maximum:number};
 }
 type Compact={id:string;level:number;abilities:readonly {name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string}[];
  strikes:readonly {id:string;isRanged:boolean;attackEffects:readonly string[]}[]};
@@ -42,7 +43,8 @@ const active=()=>cache??=new Map([...reviewed,...readRows()].filter(row=>{
  const strikes=source.strikes.filter(s=>s.attackEffects.includes(row.slug));
  return abilities.length===1&&abilities[0].action==='passive'&&abilities[0].actions===null&&abilities[0].text===row.text&&abilities[0].slug===row.slug&&
   JSON.stringify(abilities[0].traits)===JSON.stringify(row.traits)&&row.text.includes('@Check['+row.save+'|dc:'+row.dc)&&
-  strikes.length===row.weaponIds.length&&strikes.every(s=>row.weaponIds.includes(s.id)&&!s.isRanged&&s.attackEffects.length===1);
+  strikes.length===row.weaponIds.length&&strikes.every(s=>row.weaponIds.includes(s.id)&&(!s.isRanged||!!row.growth)&&s.attackEffects.length===1)&&
+  (!row.growth||strikes.filter(s=>s.name.toLowerCase()===row.growth!.strike).length===1);
 }).map(row=>[row.root,row] as const));
 export const isPublishedStrikeSaveRiderRoot=(id:string)=>active().has(id);
 export const publishedStrikeSaveRiderRow=(id:string)=>active().get(id);
