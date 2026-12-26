@@ -5270,5 +5270,29 @@
       "reviewedClassArmorRanks, sentinelArmorRanks, cannyRankFloor, classSkillRankFloors and classFeatSkillRankFloors consume manifest-pinned rank rules; existing general, archetype and class construction/acquisition regressions exercise builds and advancement.",
       "generalMartialRankFloor and acquiredClassChoiceRanks read the pinned level-dependent upgrades; the published ChoiceSet walker uses rankUpgradeOperand for skill/save ranks, and saved Perfection's Path replays only the chosen save. Existing general, additional-class and published-choice suites cover boundaries, acquisition and rank preservation."
     ]
+  },
+  {
+    "id": "class.kineticist-impulse",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/impulseActions.ts",
+      "symbol": "finishImpulse"
+    },
+    "testCandidate": "tests/early-class-kineticist-impulses.cases.ts",
+    "integrationEvidence": [
+      "One finish for every impulse: gate junction, overflow, end of the aura."
+    ]
+  },
+  {
+    "id": "activity.area-save-blast",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/activityBlast.ts",
+      "symbol": "settleActivityBlast"
+    },
+    "testCandidate": "tests/early-class-kineticist-impulses.cases.ts",
+    "integrationEvidence": [
+      "Basic-save damage to everyone an activity catches, returning each degree."
+    ]
   }
 ]
