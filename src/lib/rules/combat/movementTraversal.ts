@@ -50,7 +50,7 @@ export interface MovementTraversalProfile {
 export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
- const baseDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
+ const baseDifficult=state&&encounter&&tiles?(flying?temporaryTerrainMovementKeys(state,encounter,tiles,true):mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
  const hampering=!flying&&state&&tiles?hamperingStanceDifficultKeys(actor,state,tiles):undefined;
  const lens=lensPassage(state,actor),slowed=[...(hampering??[]),...(!flying&&lens?lens.slow:[])];
  const temporaryDifficult=slowed.length?new Set([...(baseDifficult??[]),...slowed]):baseDifficult;
@@ -103,6 +103,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    else if(up>2.5&&up<=5)cost+=10;
    else if(up>0&&up<=2.5)cost+=5;
  }
+ // Only what floats in the air slows a flier.
+ else if(!unimpeded&&entered.some(k=>profile.temporaryDifficult?.has(k)))cost+=5;
  // A route that claims the skating bonus may not cross ground that costs more.
  if(actor.conditions.some(c=>c.name==='Item Coating'&&(c.value??0)>0&&coatingSpeedModifiers([c]).length>0)&&(cost>(isDiag&&nextDiagCount%2===0?10:5)||tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='greater_difficult')))return;
  const at=tileKey(to.x,to.y),free=!!profile.free?.has(at)&&!lensUsed,left=!!profile.free?.has(tileKey(from.x,from.y))&&!profile.free.has(at);

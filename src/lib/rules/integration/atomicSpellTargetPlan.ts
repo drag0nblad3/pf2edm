@@ -1,3 +1,4 @@
+import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {spellReachFt} from '../combat/distortionLens';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
 import {getAreaCoverBonus} from '../../combatEngine';
@@ -44,12 +45,12 @@ export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string
    if((choice.selectedIds!==undefined)!==(selection!==undefined))return fail('Area subset requires reviewed selection authority and explicit IDs');
    const selected=selectRecipientGroup(candidates,choice.selectedIds??candidates.map(t=>t.id),selection??{min:0,max:128});
    if(!selected.ok)return fail(selected.reason);
-   if(selected.targets.some(t=>caster.conditions.some(c=>c.name==='Charmed'&&c.sourceId===t.id)))return fail('Charmed: hostile action against the source forbidden');
+   if(selected.targets.some(t=>charmedBy(caster,t.id)))return fail(CHARMED_ISSUE);
    const targets=(drawsIn&&choice.aim?nearestFirst(selected.targets,choice.aim,t=>t):selected.targets).map(t=>({id:t.id,coverBonus:spell.saveType==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,tileMap):0}));
    return {ok:true,plan:{area,targets}};
  }
  if(selection||choice.kind!=='direct'||!Array.isArray(choice.targetIds))return fail('Invalid target selection');
- if(choice.targetIds.some(id=>caster.conditions.some(c=>c.name==='Charmed'&&c.sourceId===id)))return fail('Charmed: hostile action against the source forbidden');
+ if(choice.targetIds.some(id=>charmedBy(caster,id)))return fail(CHARMED_ISSUE);
  if(spell.targetType==='multiEnemy'){
    if(!spellTargetCount(spell))return fail('Explicit multi-target count unavailable');
    const result=resolveSpellTargetSelection(caster,spell,choice.targetIds,state,spell.rangeFt,encounter,tileMap);

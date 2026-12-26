@@ -1,4 +1,5 @@
 import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
+import {charmedBy} from '../combat/charmed';
 import {ampedGuidanceCasters} from './ampedGuidance';
 import {criticalShoveFt} from '../../earlyClassFeatures';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
@@ -118,7 +119,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.companionKind&&!construct||target.companionKind||
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
  combatActionRestrictions(actor,tacticalSkillAction(kind)).length)return;
- if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return;
+ if(charmedBy(actor,target.id))return;
  if(kind==='disarm'?!strengthReaches(actor,target):!athleticsTargetSizeAllowed(actor,target,kind))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
  if(kind==='shove')try{if(shoveMovement(state,actor.id,target.id,criticalShoveFt(actor),g).status==='manual')return;}catch{return;}

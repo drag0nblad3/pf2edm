@@ -33,7 +33,6 @@ import {isMassiveDamage} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
@@ -217,8 +216,10 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   let remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const massive=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
-  if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
+  const enormous=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
+  // An effect with the death trait slays outright whom it takes to 0 Hit Points, as massive damage does.
+  const massive=enormous||!link&&!sharedPartnerId&&!protectedByRegeneration&&!isPrototypeConstruct(target)&&remDmg>0&&wouldDrop===0&&extra?.damageSource?.directEffectTraits?.includes('death')===true;
+  if(enormous&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
   const survivalChoice=massive?undefined:extra?.orcFerocity,pcFerocity=survivalChoice===true;
   if(survivalChoice!==undefined&&!survivalChoices(target,dmg,isCrit,nonlethal).includes(survivalChoice))throw Error('Orc Ferocity no longer eligible');
