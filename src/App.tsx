@@ -14,7 +14,7 @@ import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
 import {DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
 import {planDowntimeProject} from './lib/campaigns/downtimeProjects';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';

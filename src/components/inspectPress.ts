@@ -72,26 +72,37 @@ function tooltipDetail(el: Element, body: string): InspectDetail {
   return {title: shown && shown.length <= 60 && !same(shown, body) ? shown : 'Details', sections: [{body}]};
 }
 
+const words = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+/** "Longsword" and "+1 Longsword" are one thing, but the Fire trait is not the Fire Ray spell it is printed on. */
+function sameSubject(named: InspectDetail, own: InspectDetail): boolean {
+  if (named.subtitle === 'Trait') return same(named.title, own.title);
+  const title = new Set(words(own.title));
+  return words(named.title).every((w) => title.has(w));
+}
+
 /** Details for the thing at a point. The words under the finger come first, then the closest thing around them. */
 export function resolvePress(target: Element, x: number, y: number, handlers: readonly PressHandler[]): InspectDetail | null {
   if (target.closest(TYPING)) return null;
-  const byName = !target.closest('[data-inspect-skip]');
-  const word = byName ? wordAt(target, x, y) : undefined;
-  let around: InspectDetail | null | undefined, tip: string | undefined, climbing = byName;
-  for (let el: Element | null = target; el && !around; el = el.parentElement) {
-    around = handlers.find((h) => h.el === el)?.getDetail();
-    if (around || !climbing) continue;
-    if (el.matches(CONTAINER) || el.getBoundingClientRect().height > MAX_ROW_HEIGHT) { climbing = false; continue; }
-    around = rowDetail(el);
-    const said = tooltip(el);
-    if (!said) continue;
-    tip = said;
-    around ??= word ? undefined : tooltipDetail(el, said);
-    break;
+  const own = (el: Element) => handlers.find((h) => h.el === el)?.getDetail() ?? undefined;
+  let named: InspectDetail | undefined, basic: InspectDetail | undefined, tip: string | undefined;
+  if (!target.closest('[data-inspect-skip]')) {
+    const word = wordAt(target, x, y);
+    if (word && isBasic(word)) basic = word; else named = word;
+    for (let el: Element | null = target; el && !tip; el = el.parentElement) {
+      if (handlers.some((h) => h.el === el) || el.matches(CONTAINER) || el.getBoundingClientRect().height > MAX_ROW_HEIGHT) break;
+      named ??= rowDetail(el);
+      tip = tooltip(el);
+      if (tip) named ??= basic ?? tooltipDetail(el, tip);
+    }
   }
-  // The element's own details carry live numbers, so they win when both are about the same thing.
-  const about = word && around && (isBasic(word) || around.title.toLowerCase().startsWith(word.title.toLowerCase()));
-  const detail = word && !about ? word : around;
+  // An element's own details carry live numbers, so they win when both are about the same thing.
+  let around: InspectDetail | undefined;
+  for (let el: Element | null = target; el; el = el.parentElement) {
+    const detail = own(el);
+    if (!detail) continue;
+    if (!named || sameSubject(named, detail)) { around = detail; break; }
+  }
+  const detail = around ?? named ?? basic;
   if (!detail) return null;
   return tip && !detail.sections.some((s) => s.body === tip) ? {...detail, sections: [{heading: 'Here', body: tip}, ...detail.sections]} : detail;
 }

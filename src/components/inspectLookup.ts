@@ -108,8 +108,11 @@ const ALIASES: Partial<Record<string, InspectKind>> = {subclass: 'feature'};
 
 /** Words the screens use for something other than the rules entry of that name. */
 const PLAIN_WORDS = new Set([
-  'ancestry', 'archetype', 'attack', 'background', 'class', 'command', 'common', 'companion', 'complex', 'focus', 'general', 'heavy', 'heritage',
-  'hide', 'light', 'medium', 'message', 'none', 'poison', 'potion', 'range', 'rune', 'scroll', 'shield', 'skill', 'spellcasting', 'summon',
+  'ancestry', 'archetype', 'area', 'attack', 'automatic', 'background', 'blocks', 'class', 'collapse', 'command', 'common', 'companion',
+  'complex', 'downtime', 'exploration', 'familiar', 'focus', 'general', 'heavy', 'heritage', 'hide', 'hype', 'independent', 'light',
+  'medium', 'message', 'mirror', 'move', 'none', 'pick', 'poison', 'potion', 'range', 'recovery', 'reflection', 'relic', 'resistance',
+  'rune', 'scatter', 'scroll', 'secret', 'set', 'shield', 'skill', 'spellcasting', 'spirit', 'status', 'stop', 'summon', 'tactics', 'zone',
+  'high alert',
   // Pathfinder Society factions, which are also printed as backgrounds.
   "envoy's alliance", 'grand archive', 'horizon hunters', 'radiant oath', 'verdant wheel', 'vigilant seal',
 ]);

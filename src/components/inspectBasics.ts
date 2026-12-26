@@ -16,6 +16,8 @@ export const BASICS: Readonly<Record<string, string>> = {
   'Will': 'The saving throw against effects on your mind, such as fear and enchantment. Uses Wisdom.',
   'Class DC': 'What enemies roll against to resist many of your class abilities: 10 plus your key attribute modifier and your proficiency with your class DC.',
   'Spell DC': 'What enemies roll against to resist your spells: 10 plus your spellcasting attribute modifier and your spellcasting proficiency.',
+  'Darkvision': 'You see in darkness and dim light as well as in bright light, but only in black and white.',
+  'Low-light vision|Low-light': 'You see in dim light as if it were bright light. Darkness still blinds you.',
   'Speed': 'How far you move, in feet, when you Stride.',
   'Hero Points': 'Spend 1 to reroll a check and use the second result, or spend all of them to avoid dying and stabilize. You start each session with 1 and can hold 3.',
   'Focus Points': 'Spent to cast focus spells. Refocusing for 10 minutes restores 1, and you can have at most 3.',

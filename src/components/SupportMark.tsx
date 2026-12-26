@@ -7,7 +7,7 @@ export function SupportDot({kind,name}:{kind:SupportKind;name:string}){
  const status=optionSupport(kind,name);
  if(!status)return null;
  const {mark,label,detail}=SUPPORT[status];
- return <span role="img" data-inspect={inspectRef(kind,name)} aria-label={label} title={label+'. '+detail} className="shrink-0 text-[10px] leading-none">{mark}</span>;
+ return <span role="img" aria-label={label} data-inspect={inspectRef(kind,name)} title={label+'. '+detail} className="shrink-0 text-[10px] leading-none">{mark}</span>;
 }
 /** Shown once, above the steps of character creation. Pickers carry only the marks. */
 export function SupportLegend(){

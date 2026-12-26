@@ -5,6 +5,9 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {liveCode} from '../scripts/option-support/live-code';
 import {SupportDot, SupportLegend} from '../src/components/SupportMark';
+import {detailForRef, detailForText, inspectRef} from '../src/components/inspectLookup';
+import {installRulesGlossary, type GlossaryData} from '../src/lib/rulesGlossary';
+import {rulesGlossary} from '../scripts/rules-glossary.mjs';
 import {installOptionSupport, optionSupport, supportMark, type SupportData, type SupportKind, type SupportStatus} from '../src/lib/optionSupport';
 
 // Only code that acts on an option counts.
@@ -59,3 +62,18 @@ assert.equal(renderToStaticMarkup(createElement(SupportLegend)).match(/<li/g)?.l
 const shown = execFileSync('git', ['grep', '-c', '--untracked', '<SupportLegend', '--', 'src'], {encoding: 'utf8'}).trim();
 assert.equal(shown, 'src/components/CharacterBuilder.tsx:1');
 console.log('option support checks passed');
+
+// Holding a name opens its rules, so what the screens print has to find the right entry.
+installRulesGlossary(rulesGlossary() as GlossaryData);
+for(const [shown,title,kind] of [
+  ['Frightened 2','Frightened','Condition'],['+1 Striking Longsword','Longsword','weapon'],['Minor Healing Potion','Healing Potion (Minor)','consumable'],
+  ['🔶 Dwarf (10 HP · 20 ft)','Dwarf','Ancestry'],['Deadly d10','Deadly','Trait'],['versatile P','Versatile','Trait'],['Adds: Shield Block','Shield Block','feat'],
+  ['Fighter','Fighter','Class'],['Stride','Stride','Action'],['AC 18','Armor Class','Basics'],['Fireball','Fireball','spell'],
+] as const){
+  const found=detailForText(shown);
+  assert.equal(found?.title,title,shown);
+  assert.ok(found?.subtitle?.includes(kind),`${shown}: ${found?.subtitle}`);
+  assert.ok(found.sections.some(s=>s.body.length>20),shown+' has rules text');
+}
+for(const plain of ['Hide','Medium','Horizon Hunters','Save draft','You find a fireball scorch on the wall.'])assert.equal(detailForText(plain),undefined,plain);
+assert.equal(detailForRef(inspectRef('subclass','Thief'))?.title,'Thief');

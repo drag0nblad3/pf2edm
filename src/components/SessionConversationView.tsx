@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import {StoryText} from './StoryText';
 import {taleBoard} from '../lib/campaigns/conversationContest';
 import {StoryContestPanel} from './StoryContestPanel';
