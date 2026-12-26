@@ -1,3 +1,4 @@
+import {brokenAt,markBrokenShield} from './conditionResponses';
 import {strikeVariant} from './strikeVariants';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {spendFlankingIllusion} from '../combat/defensiveGeometry';
@@ -408,7 +409,8 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const result=corrosiveShieldResult(t,d.dice as number[],corrosiveShieldDice(weapon));
      if(hp!==result.hp||d.broken!==result.broken)throw Error('Invalid corrosive shield durability result');
    }
-   return state.map(c=>c.id===t.id?{...c,shield:settleEquipmentHp(t.shield!,hp)}:c);
+   const struck={...t,shield:settleEquipmentHp(t.shield,hp)};
+   return state.map(c=>c.id===t.id?t.shield!.currentHp>brokenAt(t.shield!)?markBrokenShield(struck):struck:c);
  }
  if(change.type==='strike.shock-arc'){
    const amount=Number(d.amount);

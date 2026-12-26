@@ -1,4 +1,4 @@
-import type {Combatant,ConditionName} from '../../../types/pf2e';
+import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry} from '../../../types/pf2e';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {exclusiveScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
@@ -8,11 +8,13 @@ import {sizeEffect} from '../combat/sizeEffects';
 import type {AbilityClock} from './abilityResources';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {bestialRageActive} from './bestialRage';
+import {REASSURING_PRESENCE,combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 
 /** Reactions and free actions whose trigger is something that just happened:
- * the owner gained a condition, gave one to another creature, or saw an ally
- * fall. The shared settlement of conditions and damage leaves a mark on an
+ * the owner gained a condition, gave one to another creature, saw an ally get
+ * one or fall, cast a spell, or had a shield break. The shared settlement
+ * of conditions, damage and casts leaves a mark on an
  * owner who can answer; the board then asks the player, and the answer is an
  * ordinary action row. */
 export const CREATURE_COMFORTS='feats:E6fkmjX6b8Nz5B0y';
@@ -20,16 +22,28 @@ export const SAVOR_THE_HUNT='feats:jnXNqqRT5Qhw5Zau';
 export const RAZZLE_DAZZLE='feats:VcnOEAM3UR7oS0D5';
 export const POLYMORPHIC_ESCAPE='feats:d8lWzMTYq91wOgMN';
 export const KEEP_THE_PARTY_GOING='feats:AFEZ3PYAYCdyD1i9';
+export const AVENGE_IN_GLORY='feats:gKDRnsBPBdhJB0FI';
+export const LIFE_GIVING_MAGIC='feats:hSzNtRNwrma81Eeq';
+export const MAIDENS_MENDING='feats:Hmgy0GJKIawAiqHE';
+export const CARETAKERS_RESTORATION='feats:5lqVFVTA98M6E80o';
 type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
 interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
- on:'gains'|'causes'|'ally-falls';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks';
  conditions?:readonly ConditionName[];
- free?:true;per?:'hour';
+ free?:true;per?:'minute'|'hour'|'day';
  owns(actor:Combatant):boolean;
  requires?(actor:Combatant,mark?:Mark):boolean;
  /** Whether what was given counts, beyond being new or worse. */
  counts?(condition:Combatant['conditions'][number]):boolean;
+ /** How near the ally must be. */
+ within?:number;
+ /** Whether this fallen ally counts, beyond being at 0 Hit Points. */
+ fallen?(ally:Combatant):boolean;
+ /** Whether this spell counts. */
+ cast?(actor:Combatant,spell:SpellEntry,caster:SpellcasterProfile|undefined):boolean;
+ /** The creature that triggered it is immune to this owner's use of it (combatSourceImmunity.ts). */
+ immunity?:true;
  text(actor:Combatant,mark:Mark,state:readonly Combatant[]):string;
  /** The ways to use it, when there is more than yes or no. */
  uses?(actor:Combatant,state:readonly Combatant[]):readonly {label:string;mode:string}[];
@@ -39,6 +53,16 @@ export const underShapeEffect=(actor:Combatant)=>!!actor.battleForm||bestialRage
 const ancestryFeat=(id:string)=>(actor:Combatant)=>ownsPublishedFeat(actor,id,['Ancestry']);
 const named=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id)?.name??'A creature';
 export const savoredHp=(actor:Pick<Combatant,'level'>)=>Math.max(1,Math.ceil(actor.level/2));
+/** Temporary Hit Points from an innate or occult cast. */
+export const castHp=(actor:Pick<Combatant,'level'>)=>Math.max(1,Math.floor(actor.level/2));
+export const brokenAt=(s:NonNullable<Combatant['shield']>)=>s.brokenThreshold??Math.floor(s.maxHp/2);
+/** An innate spell that a heritage or ancestry feat with this trait gave; its caster carries that name. */
+function innateFrom(actor:Combatant,trait:string,caster:SpellcasterProfile|undefined):boolean{
+ if(caster?.castingType!=='innate'||!caster.name.endsWith(' (Innate)'))return false;
+ const from=caster.name.slice(0,-' (Innate)'.length).trim().toLowerCase(),is=(name?:string)=>name?.trim().toLowerCase()===from;
+ return is(actor.playerHeritage)&&actor.playerAncestry?.trim().toLowerCase()===trait||
+  !!actor.feats?.some(f=>f.category==='Ancestry'&&is(f.name)&&f.traits?.some(t=>t.trim().toLowerCase()===trait));
+}
 /** You or an ally within 30 feet, the fallen one included. */
 export const partyGoingRecipients=(actor:Combatant,state:readonly Combatant[])=>
  state.filter(c=>c.side===actor.side&&!c.defeated&&creatureDistanceFt(actor,c)<=30);
@@ -59,7 +83,28 @@ const RESPONSES:readonly ConditionResponse[]=[
  {id:KEEP_THE_PARTY_GOING,name:'Keep the Party Going',on:'ally-falls',traits:['emotion','faun','mental'],owns:ancestryFeat(KEEP_THE_PARTY_GOING),
   text:(_a,m,s)=>named(s,m.targetId)+' fell. Attempt a Performance check to grant temporary Hit Points?',
   uses:(a,s)=>partyGoingRecipients(a,s).map(c=>({label:c.id===a.id?'Use the reaction on yourself':'Use the reaction on '+c.name,mode:c.id}))},
+ {id:AVENGE_IN_GLORY,name:'Avenge in Glory',on:'ally-falls',traits:['dwarf'],per:'day',owns:ancestryFeat(AVENGE_IN_GLORY),
+  within:30,fallen:c=>hasCondition(c,'Dying'),requires:a=>a.level>a.tempHp,
+  text:(a,m,s)=>named(s,m.targetId)+' is dying. Gain '+a.level+' temporary Hit Points for 1 minute, and +1 to attack and damage rolls while they last?'},
+ {id:REASSURING_PRESENCE,name:'Reassuring Presence',on:'ally-gains',conditions:['Frightened'],traits:['anadi','auditory','visual'],owns:ancestryFeat(REASSURING_PRESENCE),
+  within:30,immunity:true,
+  text:(_a,m,s)=>named(s,m.targetId)+' became frightened '+getConditionValue(s.find(c=>c.id===m.targetId)!,'Frightened')+'. Reduce it by 1?'},
+ {id:LIFE_GIVING_MAGIC,name:'Life-Giving Magic',on:'casts',traits:['gnome'],per:'minute',owns:ancestryFeat(LIFE_GIVING_MAGIC),
+  requires:a=>castHp(a)>a.tempHp,cast:(a,_s,c)=>innateFrom(a,'gnome',c),
+  text:a=>a.name+' cast an innate spell. Gain '+castHp(a)+' temporary Hit Points until the end of your next turn?'},
+ {id:MAIDENS_MENDING,name:"Maiden's Mending",on:'casts',traits:['changeling'],per:'minute',owns:ancestryFeat(MAIDENS_MENDING),
+  requires:a=>castHp(a)>a.tempHp,cast:(a,s,c)=>!s.isCantrip&&(c?.tradition??s.tradition)==='occult'||innateFrom(a,'changeling',c),
+  text:a=>a.name+' cast a spell that stirs changeling blood. Gain '+castHp(a)+' temporary Hit Points until the end of your next turn?'},
+ {id:CARETAKERS_RESTORATION,name:"Caretaker's Restoration",on:'shield-breaks',traits:['jotunborn'],free:true,per:'day',owns:ancestryFeat(CARETAKERS_RESTORATION),
+  requires:a=>!!a.shield&&a.shield.currentHp>0&&a.shield.currentHp<=brokenAt(a.shield),
+  text:a=>a.name+"'s "+a.shield!.name+' broke. Restore it to '+(brokenAt(a.shield!)+1)+' Hit Points?'},
 ];
+const PERIOD={minute:60,hour:3600} as const;
+/** Whether its frequency allows another use. Without a clock, timed limits are left to the action itself. */
+const frequencyReady=(actor:Combatant,r:ConditionResponse,clock?:AbilityClock)=>!r.per||
+ (r.per==='day'?!actor.daily?.classFeatureDailyUses?.includes(r.id):!clock||timedActionReady(actor,r.id,clock,PERIOD[r.per]));
+const spendFrequency=(actor:Combatant,r:ConditionResponse,clock?:AbilityClock):Combatant=>!r.per?actor:
+ r.per==='day'?{...actor,daily:{...actor.daily,classFeatureDailyUses:[...actor.daily?.classFeatureDailyUses??[],r.id]}}:spendTimedAction(actor,r.id,clock!,PERIOD[r.per]);
 const ids=new Set(RESPONSES.map(r=>r.id));
 const mayAnswer=(c:Combatant)=>c.side==='pc'&&!c.defeated&&!!c.feats?.some(f=>ids.has(f.publishedFeatSourceId??''));
 const action=(r:ConditionResponse)=>({id:r.id,traits:[...r.traits]});
@@ -78,9 +123,9 @@ export function markConditionResponses(actor:Combatant,conditions:Combatant['con
   return marked(next,r,{targetId:next.id,option:gained.join(',')});
  },actor);
 }
-/** Marks owners who just gave another creature a new or worse condition. */
+/** Marks owners who just gave another creature a new or worse condition, or saw an ally get one. */
 export function markCausedConditions<S extends readonly Combatant[]>(before:readonly Combatant[],after:S):S|Combatant[]{
- return answerers(after,'causes',(owner,r)=>{
+ const caused=answerers(after,'causes',(owner,r)=>{
   for(const c of after){
    const old=before.find(o=>o.id===c.id);
    if(!old||c.id===owner.id||old.conditions===c.conditions||!sees(owner,c))continue;
@@ -88,11 +133,24 @@ export function markCausedConditions<S extends readonly Combatant[]>(before:read
    if(given)return {targetId:c.id,option:given.name};
   }
  });
+ return answerers(caused,'ally-gains',(owner,r)=>{
+  const ally=after.find(c=>c.id!==owner.id&&c.side===owner.side&&!c.defeated&&near(owner,c,r)&&r.conditions!.some(n=>getConditionValue(c,n)>getConditionValue(before.find(o=>o.id===c.id)??c,n)));
+  return ally&&{targetId:ally.id,option:r.conditions!.join(',')};
+ });
+}
+const near=(owner:Combatant,ally:Combatant,r:ConditionResponse)=>r.within===undefined||creatureDistanceFt(owner,ally)<=r.within;
+/** Marks a caster whose own spell can be answered. */
+export function markCast(actor:Combatant,spell:SpellEntry,caster:SpellcasterProfile|undefined):Combatant{
+ return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='casts'&&r.owns(next)&&able(next,r)&&r.cast!(next,spell,caster)?marked(next,r,{targetId:next.id,option:'cast'}):next,actor);
+}
+/** Marks an owner whose raised shield this damage just broke. */
+export function markBrokenShield(actor:Combatant):Combatant{
+ return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='shield-breaks'&&r.owns(next)&&able(next,r)?marked(next,r,{targetId:next.id,option:'broken'}):next,actor);
 }
 /** Marks owners who just saw an ally reduced to 0 Hit Points. */
 export function markFallenAllies<S extends readonly Combatant[]>(before:readonly Combatant[],after:S):S|Combatant[]{
- return answerers(after,'ally-falls',owner=>{
-  const fallen=after.find(c=>c.id!==owner.id&&c.side===owner.side&&c.currentHp<=0&&(before.find(o=>o.id===c.id)?.currentHp??0)>0&&sees(owner,c));
+ return answerers(after,'ally-falls',(owner,r)=>{
+  const fallen=after.find(c=>c.id!==owner.id&&c.side===owner.side&&near(owner,c,r)&&r.fallen?.(c)!==false&&c.currentHp<=0&&(before.find(o=>o.id===c.id)?.currentHp??0)>0&&sees(owner,c));
   return fallen&&{targetId:fallen.id,option:'fallen'};
  });
 }
@@ -104,11 +162,13 @@ function answerers<S extends readonly Combatant[]>(state:S,on:ConditionResponse[
  },c));
  return next.some((c,i)=>c!==state[i])?next:state;
 }
-/** Answers waiting for the player. Without a clock, hourly limits are left to the action itself. */
+/** Answers waiting for the player. */
 export function openConditionResponses(state:readonly Combatant[],clock?:AbilityClock):{key:string;actorId:string;actionId:string;name:string;text:string;uses:readonly {label:string;mode:string}[]}[]{
  return state.flatMap(actor=>!actor.sourceScopedEffects?.length?[]:RESPONSES.flatMap(r=>{
   const mark=markOf(actor,r);
-  if(!mark||!r.owns(actor)||!able(actor,r,mark)||r.per&&clock&&!timedActionReady(actor,r.id,clock,3600))return [];
+  if(!mark||!r.owns(actor)||!able(actor,r,mark)||!frequencyReady(actor,r,clock))return [];
+  const other=r.immunity&&state.find(c=>c.id===mark.targetId);
+  if(r.immunity&&(!other||sourceImmunityBlocks(other,r.id,actor.id,clock&&combatImmunityClock({encounter:{id:clock.encounterId},...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}))))return [];
   return [{key:mark.id,actorId:actor.id,actionId:r.id,name:r.name,text:r.text(actor,mark,state),uses:r.uses?.(actor,state)??[{label:r.free?'Use it':'Use the reaction',mode:'use'}]}];
  }));
 }
@@ -118,9 +178,9 @@ export function takeConditionResponse(actor:Combatant,actionId:string,accept:boo
  if(!r||!mark)return;
  const unmarked={...actor,sourceScopedEffects:removeScopedSource(actor.sourceScopedEffects??[],actor.id,r.id)};
  if(!accept)return {actor:unmarked,mark};
- if(!able(actor,r,mark)||r.per&&(!clock||!timedActionReady(actor,r.id,clock,3600)))return;
+ if(!able(actor,r,mark)||r.per&&r.per!=='day'&&!clock||!frequencyReady(actor,r,clock))return;
  const paid=r.free?unmarked:spendCombatReaction(unmarked,action(r));
- return {actor:r.per?spendTimedAction(paid,r.id,clock!,3600):paid,mark};
+ return {actor:spendFrequency(paid,r,clock),mark};
 }
 /** Creature Comforts: frightened is 1 lower. */
 export function answerConditionResponse(actor:Combatant,actionId:string,accept:boolean):Combatant|undefined{

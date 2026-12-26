@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {CharacterSheet,CombatEncounterData,Combatant,WeaponAttack} from '../src/types/pf2e';
-import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {createLevelAdvancementDraft,levelAdvancementRequirements} from '../src/lib/campaigns/levelAdvancementDraft';
@@ -13,6 +13,9 @@ import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants'
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
 import {SAVOR_THE_HUNT,openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
 import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {ancestryWeaponAttackModifiers,avengeInGloryDamageModifiers} from '../src/lib/ancestryCombatPassives';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {conditionInteractChoices,conditionInteractRequest} from '../src/lib/rules/integration/conditionInteractRecovery';
@@ -197,6 +200,46 @@ for(const [level,value] of [[9,6],[13,8],[17,10]]){
  assert.equal(open(drop('far')).length,0,'still standing');
  assert.deepEqual([answer(down,'pc',15,'foe'),answer(down,'pc',5,'foe')].map(r=>get(r.state,'pc').tempHp),[28,14]);
  assert.equal(get(answer(down.map(c=>c.id==='pc'?{...c,skills:{performance:0}}:c),'pc',10,'foe').state,'pc').tempHp,0);
+
+ // Avenge in Glory: only a dying ally within 30 feet, once a day; the bonuses last as long as the Hit Points.
+ const dwarf=kin('Avenge in Glory','Dwarf'),mourn=(who:string,owner=dwarf)=>applyCombatDamage([owner,ally,{...far,currentHp:5},weak],{targetId:who,rawDamage:6,damageType:'slashing',isCrit:false},'foe',()=>10).state;
+ const angry=get(answer(mourn('ally'),'use',10,'foe').state,'pc'),bonus=(c:Combatant)=>[ancestryWeaponAttackModifiers(c,'w'),avengeInGloryDamageModifiers(c)].map(m=>m[0]?.value);
+ assert.deepEqual([angry.tempHp,angry.temporaryHpTurnDuration?.remaining,angry.reactionAvailable,...bonus(angry)],[14,10,false,1,1]);
+ assert.deepEqual(bonus({...angry,temporaryHpSource:'else'}),[undefined,undefined],'other temporary Hit Points give nothing');
+ assert.equal(open(mourn('far')).length,0,'35 feet away');
+ assert.equal(open(mourn('ally',{...angry,reactionAvailable:true,tempHp:0} as Combatant)).length,0,'once a day');
+
+ // Reassuring Presence: an ally within 30 feet, who is then immune for an hour.
+ const anadi=kin('Reassuring Presence','Anadi',{sourceCharacterId:'pc-sheet'}),fear=(state:readonly Combatant[],id:string)=>settleCombatConditionGrants(state,id,[{name:'Frightened',value:2,sourceId:'foe'}]),frightened=(s:readonly Combatant[],id='ally')=>get(s,id).conditions.find(c=>c.name==='Frightened')?.value;
+ const calmed=answer(fear([anadi,ally,far,weak],'ally'),'use',10,'foe',1000).state;
+ assert.deepEqual([frightened(calmed),get(calmed,'pc').reactionAvailable],[1,false]);
+ assert.deepEqual([frightened(answer(fear([anadi,ally,weak],'ally'),'skip',10,'foe',1000).state),open(fear([anadi,ally,far,weak],'far')).length,open(fear([anadi,weak],'pc')).length],[2,0,0]);
+ const scaredAgain=fear(calmed.map(c=>c.id==='pc'?{...c,reactionAvailable:true}:c.id==='ally'?{...c,conditions:[]}:c),'ally');
+ assert.deepEqual([open(scaredAgain,1006,2).length,open(scaredAgain,4600,601).length],[0,1],'immune for an hour');
+
+ // Life-Giving Magic and Maiden's Mending: temporary Hit Points after the right kind of cast, once a minute.
+ const magic=(name:string,tradition:'primal'|'occult',spell:string,rank:number,castingType:'innate'|'spontaneous')=>({name,tradition,castingType,ability:'cha',attackBonus:20,spellDC:30,slotsMax:{1:2},slotsUsed:{},spells:[resolveSpellEntry(spell,rank,tradition,14,false,castingType==='innate')]}) as NonNullable<Combatant['spellcasters']>[number];
+ const cast=(a:Combatant,caster:ReturnType<typeof magic>)=>{const actor={...a,spellcasters:[caster]} as Combatant,option=buildCastOptions(actor)[0],r=planSpellCastDebit([actor,weak],{actorId:'pc',optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:option.spell.actions===1?1:2});assert.ok(r.ok,JSON.stringify(r));return r.state;};
+ const sprite=kin('Life-Giving Magic','Gnome',{playerHeritage:'Fey-Touched Gnome'}),glow=cast(sprite,magic('Fey-Touched Gnome (Innate)','primal','Light',0,'innate')),lit=get(answer(glow,'use',10,'pc',1000).state,'pc');
+ assert.deepEqual([lit.tempHp,lit.temporaryHpTurnDuration,lit.reactionAvailable],[7,{kind:'turns',actorId:'pc',boundary:'end',remaining:2},false]);
+ const later=cast({...lit,tempHp:0,reactionAvailable:true,actionsRemaining:3} as Combatant,magic('Fey-Touched Gnome (Innate)','primal','Light',0,'innate'));
+ assert.deepEqual([open(later,1030,6).length,open(later,1060,11).length],[0,1],'once a minute');
+ assert.equal(open(cast(sprite,magic('Druid','primal','Light',0,'spontaneous'))).length,0,'not an innate spell');
+ assert.equal(open(cast(sprite,magic('Moon May (Innate)','occult','Guidance',0,'innate'))).length,0,'not from a gnome feat or heritage');
+ const maiden=kin("Maiden's Mending",'Human',{playerHeritage:'Changeling'}),moon=classifyImportedFeat('Moon May','Ancestry',1);
+ assert.equal(open(cast(maiden,magic('Bard','occult','Soothe',1,'spontaneous'))).length,1);
+ assert.equal(open(cast(maiden,magic('Bard','occult','Daze',0,'spontaneous'))).length,0,'a cantrip needs changeling blood');
+ assert.equal(open(cast({...maiden,feats:[...maiden.feats!,moon]},magic('Moon May (Innate)','occult','Guidance',0,'innate'))).length,1);
+
+ // Caretaker's Restoration: a shield that breaks, but is not destroyed, comes back 1 above its Broken Threshold.
+ const steel={name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:12,brokenThreshold:10},jotun=kin("Caretaker's Restoration",'Jotunborn',{shield:steel,shieldHeld:true,hasShieldBlock:true,conditions:[{name:'Shield Raised'}]}),guard=classifyImportedFeat('Shield Block','General',1);
+ const block=(d:Combatant,damageBonus:number)=>struck({...d,feats:[...d.feats!,guard]},'w','Shield Block',42,{...foe,weapons:[{...sword,attackBonus:30,damageDie:4,damageBonus}]});
+ const cracked=block(jotun,9);
+ assert.ok(cracked.d.shield!.currentHp>0&&cracked.d.shield!.currentHp<=10,JSON.stringify([cracked.offered,cracked.d.shield]));
+ const mended=get(answer([cracked.d,cracked.foe],'use',10,'foe').state,'pc');
+ assert.deepEqual([mended.shield!.currentHp,mended.daily?.classFeatureDailyUses?.length],[11,1]);
+ assert.equal(open([block({...jotun,shield:{...steel,maxHp:60,currentHp:60,brokenThreshold:10}},9).d]).length,0,'still whole');
+ assert.equal(open([block(jotun,40).d]).length,0,'destroyed');
 }
 // Piercing Doom spends a point of doomed for void damage.
 {

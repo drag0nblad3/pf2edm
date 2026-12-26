@@ -229,7 +229,6 @@ export type ConditionName =
   | 'Elemental Assault'
   | 'Howling Aspect'
   | 'Oni Form'
-  | 'Avenge in Glory'
   | 'Collapsed'
   | 'Fisheye'
   | 'Playing Dead'
