@@ -570,7 +570,8 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
      assert.ok(!reads(s=>{s.overlays[id].system.area.value=Number(own.system.area.value)+10;}),spell.name+' reads an area its text does not give');
     }
    }
-   if(base.heightening||/for each damage type/.test(text))assert.ok(!reads(s=>{s.description.value=text.replace(/(increases? by )\d(d\d+)(?!.*increases? by \dd)/,'$19$2');}),spell.name+' reads a rise its data does not give');
+   if(/(increases? by )\d(d\d+)/.test(text)&&(base.heightening||/for each damage type/.test(text)))assert.ok(!reads(s=>{s.description.value=text.replace(/(increases? by )\d(d\d+)(?!.*increases? by \dd)/,'$19$2');}),spell.name+' reads a rise its data does not give');
+   if(base.heightening?.area&&/increases? by \d+ feet/.test(text))assert.ok(!reads(s=>{s.description.value=text.replace(/(increases? by )\d+( feet)/,'$199$2');}),spell.name+' reads an area rise its data does not give');
    reword('push of one count',/pushed 10 feet away from you \(or 20/,'pushed 15 feet away from you (or 20');
    reword('worse condition',/\{Sickened 2\}/,'{Sickened 3}');
   }
