@@ -55,3 +55,21 @@ export function readItemActivity(item:Item,html:string,actions:number,areaOf:(li
  // A burst reaches everyone in it, the thrower included.
  return {actions:cost,traits:[...new Set(traits)],data:{...data,...(ice?{leaves:{terrain:'difficult',rounds:ice}}:{}),target:{...target,...(lands?{rangeFt:Number(lands[1])}:{}),includeOrigin:target.shape==='burst'}} as unknown as Readonly<Record<string,Json>>};
 }
+/** One Activate block of a worn or held item that is a single save. `html` is
+ * its whole Effect. The words before the save only set the scene. */
+export function readUseActivity(name:string,html:string,actions:number,traits:readonly string[],magical:boolean):Readonly<Record<string,Json>>|undefined{
+ const all=[...new Set([...traits,...(magical?['magical']:[])])].filter(t=>t!=='healing');
+ if(!all.every(t=>SAVE_TRAITS.has(t)))return;
+ let text='<p>'+html.replace(/<\/?em>/g,'').replace(/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\]\s*<\/p>/g,'').replace(/^\s*/,'');
+ // "... flashes in a cone. Each creature in the area of effect must attempt ..."
+ text=text.replace(/<p>(?:[^<@]*\. )?[^<@.]* in an? (@Template\[[^\]]*\])\. Each creature in the area(?: of effect)? must attempt /,'<p>Each creature in a $1 must attempt ')
+  .replace(/Choose a point within (\d+) feet\. The [^.@]*? calls down [^.@]*? in a (@Template\[(?:type:)?burst[^\]]*\]) centered on that point, dealing (@Damage\[(?:[^[\]]|\[[^[\]]*\])*\]) damage to creatures in the area \(/,'Each creature in a $2 within $1 feet takes $3 damage (')
+  // It bites whoever the wearer picks, within a hand's reach.
+  .replace(/<p>[^<@.]* (?:snap|swing|crack) it at an enemy within your reach\. As you do, [^.@]* that foe, dealing (@Damage\[(?:[^[\]]|\[[^[\]]*\])*\]) damage with a (@Check\[[^\]]+\]) save\. On a critical failure, the target is also (@UUID\[[^\]]*\](?:\{[^}]*\})?)\./,'<p>You target a creature within 5 feet, dealing $1 damage ($2 save). On a critical failure, the target is also $3.');
+ const lead=/^<p>((?:[^<@.]*\. )+)(?=[^<.]*@)/.exec(text);
+ if(lead&&colour(lead[1]))text='<p>'+text.slice(lead[0].length);
+ const read=readSaveActivity({type:'action',name,system:{actionType:{value:'action'},actions:{value:actions},traits:{value:all},description:{value:text}}},undefined).mechanics;
+ if(!read||!['area','single-hostile'].includes(read.target.kind))return;
+ const {actions:_cost,traits:_traits,magical:_magical,frequency:_frequency,...data}=read,target=read.target;
+ return {...data,target:{...target,...(target.kind==='area'?{includeOrigin:target.shape==='burst'}:{})}} as unknown as Readonly<Record<string,Json>>;
+}

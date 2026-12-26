@@ -32,7 +32,7 @@ import {visualOriginVisible} from './visualAreaRecipients';
  * itemSpellActivation.ts. */
 type Row=Pick<StrikeGeometry,'turnOwnerId'>&Partial<StrikeGeometry>;
 export const WORN_TIMED_GRANT='worn.timed-grant';
-const combatUse=(u:CompiledUse)=>u.kind==='action'&&!u.spell;
+const combatUse=(u:CompiledUse)=>u.kind==='action'&&!u.spell&&!u.save;
 const uses:readonly CompiledUse[]=allCompiledUses.filter(combatUse),byId=new Map(uses.map(u=>[u.id,u]));
 export const wornUseActionIds:readonly string[]=uses.map(u=>u.id);
 const named=uses.filter(u=>!u.benefit),bySource=new Map(named.map(u=>[u.sourceId,u.id]));
@@ -113,6 +113,17 @@ export function wornUseIssue(state:readonly Combatant[],actorId:string,targetId:
  const a=state.find(c=>c.id===actorId),u=byId.get(actionId);
  if(!a||!g||!u||!ready(a,u,g.nowSeconds))return u?.surge?'Requires the wielded weapon, ready to activate, on your turn':'Requires an unused worn item on your turn';
  if(!wornUseEligible(state,actorId,targetId,actionId,g))return u.surge?'Requires the wielder on their turn':u.benefit?'Requires someone who can benefit, on your turn':u.timed?'Requires the wearer as target on your turn':u.heal?'Requires a willing living adjacent ally on your turn':'Requires a willing creature within reach on your turn';
+}
+const saves=new Map(allCompiledUses.filter(u=>u.kind==='action'&&u.save).map(u=>[u.id,u]));
+/** The save activities of what the actor wears or holds. */
+export function wornSaveUses(actor:Combatant,now:number|undefined):{use:CompiledUse;itemId:string;ready:boolean}[]{
+ if(gearAbsorbed(actor))return [];
+ return [...saves.values()].flatMap(use=>{const item=link(actor,use.sourceId);return item?[{use,itemId:item.id,ready:!!ready(actor,use,now)}]:[];});
+}
+/** The actor after such a use, or nothing when it is no longer theirs to use. */
+export function spendWornSaveUse(actor:Combatant,useId:string,itemId:string,now:number|undefined):Combatant|undefined{
+ const use=saves.get(useId);
+ return use&&ready(actor,use,now)?.id===itemId?spent(actor,use,itemId,now):undefined;
 }
 export function wornUsePayment(actor:Combatant,definition:ActionDefinition,transactionId:string,now?:number):StateChange{
  const u=byId.get(definition.id),item=u&&ready(actor,u,now);

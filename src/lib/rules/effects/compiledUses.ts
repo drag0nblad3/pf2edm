@@ -4,6 +4,8 @@ import {itemEntries} from '../imports/compiledEntries';
 import {WEAPON_SURGE,wieldedUsage,type WeaponSurge} from './weaponDamage';
 import {ITEM_HEAL,ITEM_TIMED,compiledGrants,type CompiledDose} from './compiledDoses';
 
+/** One saving throw, checked in full by the live definition validator before any use. */
+export const ITEM_SAVE='save.activity';
 export const ITEM_SPELL='item.spell',ITEM_CHECK_BONUS='item.check-bonus',ITEM_FEINT='item.feint',ITEM_DEFLECT='reaction.check-modifier',ITEM_BENEFIT='item.timed-benefit';
 /** What an activation gives its user or the allies around them, and until when. */
 export interface ItemBenefit {readonly recipients:{readonly to:'self'}|{readonly to:'allies';readonly areaFt:number;readonly self:boolean;readonly sense?:'see'|'hear'};readonly seconds?:number;readonly until?:'end-of-next-turn';readonly grants:readonly TimedGrant[]}
@@ -23,14 +25,17 @@ export interface CompiledUse {
  readonly checkBonus?:{readonly value:number;readonly againstFear?:number;readonly seconds:number};
  /** Until the end of the turn, what the weapon deals instead of its ordinary extra damage. */
  readonly surge?:WeaponSurge;
+ /** One save against an area or creature, settled like any other activity with a save. */
+ readonly save?:Readonly<Record<string,Json>>;
  readonly deflect?:number;readonly feint?:{readonly condition:'Dazzled';readonly rounds:number};
 }
-function benefit(effect:EffectDefinition,id:string):Pick<CompiledUse,'heal'|'timed'|'benefit'|'spell'|'surge'|'checkBonus'|'deflect'|'feint'>{
+function benefit(effect:EffectDefinition,id:string):Pick<CompiledUse,'heal'|'timed'|'benefit'|'spell'|'surge'|'save'|'checkBonus'|'deflect'|'feint'>{
  const d=effect.data as Readonly<Record<string,Json>>;
  switch(effect.type){
   case ITEM_HEAL:if(d.target==='adjacent-willing')return {heal:String(d.formula)};break;
   case ITEM_TIMED:{const grants=d.target==='wearer'?compiledGrants(d.grants):undefined;if(grants)return {timed:{...grants,seconds:Number(d.seconds),category:'worn'}};break;}
   case WEAPON_SURGE:return {surge:d as unknown as WeaponSurge};
+  case ITEM_SAVE:return {save:d};
   case ITEM_BENEFIT:return {benefit:d as unknown as ItemBenefit};
   case ITEM_SPELL:return {spell:d as unknown as ItemSpell};
   case ITEM_CHECK_BONUS:if(d.target==='touched'&&d.type==='status'&&JSON.stringify(d.checks)==='["attack","perception","save","skill"]')return {checkBonus:{value:Number(d.value),seconds:Number(d.seconds),...(d.againstFear?{againstFear:Number(d.againstFear)}:{})}};break;

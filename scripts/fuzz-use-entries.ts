@@ -28,6 +28,7 @@ import {liveTable} from './fuzz-dose-grants';
 import {probeCasterSpells} from '../src/lib/rules/integration/spellGreenlight';
 import {primitiveCastChoices} from '../src/lib/compendium/primitiveSpellDisplay';
 import {itemSpellAttack,itemSpellDC} from '../src/lib/rules/integration/itemSpellStatistics';
+import {routePlayerSaveAbility,wornActivities} from '../src/lib/rules/integration/playerSaveAbilities';
 import {getLevelDC} from '../src/lib/pf2eRules';
 import type {ReactionResult} from './fuzz-reaction-entries';
 import {measured,same} from './fuzz-spell-entries';
@@ -45,7 +46,7 @@ export function publishedUses(doc:SourceDoc):PublishedUse[]{
   const text=plain('<strong>Activate'+block),glyph=/action-glyph">\s*(\w)\s*</.exec(block)?.[1]?.toUpperCase();
   if(!glyph)continue;
   const often=/Frequency (.*?)(?= Trigger| Requirements| Effect)/.exec(text)?.[1];
-  out.push({name:/^[—–-]([^<]*)</.exec(block)?.[1].trim()??'Activate',cost:glyph==='A'?'1':glyph,traits:/\(([^)]*)\)/.exec(text.slice(0,text.search(/Frequency|Effect/)))?.[1].replace('concentration','concentrate').split(', ')??[['envision','concentrate'],['Interact','manipulate']].flatMap(([word,trait])=>new RegExp('^Activate \\w [a-zA-Z, ]*\\b'+word+'\\b','i').test(text)?[trait]:[]),
+  out.push({name:/^[—–-]([^<]*)</.exec(block)?.[1].trim()??'Activate',cost:glyph==='A'?'1':glyph,traits:[...new Set(/\(([^)]*)\)/.exec(text.slice(0,text.search(/Frequency|Effect/)))?.[1].replace('concentration','concentrate').split(', ')??[['envision','concentrate'],['Interact','manipulate'],['command','auditory concentrate'],['concentrate','concentrate'],['manipulate','manipulate']].flatMap(([word,trait])=>new RegExp('^Activate \\w [a-zA-Z, ]*\\b'+word+'\\b(?=.* (?:Frequency|Effect) )','i').test(text.slice(0,text.search(/(?<=Frequency|Effect) /)+1))?trait.split(' '):[]))],
    every:often==='once per day'?'day':often==='once every 10 minutes'?600:often==='once per hour'?3600:often==='once per minute'?60:undefined,text:text.slice(text.indexOf('Effect')+7)});
  }
  const innate=/cast (?:the )?«([^»]+)»(?: cantrip)? as an? (?:innate \w+|\w+ innate) (?:cantrip|spell)/.exec(plain(before));
@@ -192,6 +193,44 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
   }
   accepted++;
  }
+ /** A power that calls for a save: who it reaches, what each degree does, and its limit, by the text alone. */
+ function saving(use:PublishedUse,id:string){
+  const text=use.text,say=use.name+': ',[,save,dc]=/@Check\[(fortitude|reflex|will)\|dc:(\d+)/.exec(text)??[],basic=/@Check\[[^\]]*\|basic/.test(text);
+  const area=/@Template\[(?:type:)?(cone|burst|emanation)\|distance:(\d+)\]/.exec(text),feet=area?Number(area[2]):5,cost=Number(use.cost),{actor,sheet}=wearer(Number(source!.l));
+  const dealt=[...(/@Damage\[(.*?\])(?:\||\])/.exec(text)?.[1]??'').matchAll(/(\d+)d(\d+)\[(\w+)\]/g)].map(m=>[Number(m[1]),Number(m[2])]);
+  must(save&&dc&&(dealt.length>0)===basic,say+'the text states no save this can measure');
+  /** Conditions of each degree, from its own paragraph or from "On a failure". */
+  const names=(part:string)=>[...part.matchAll(/«?(Blinded|Dazzled|Deafened|Sickened)»?(?: (for 1 round|for 1 minute|until the end of their next turn))?/gi)].map(m=>m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+' '+(!m[2]?'lasting':m[2]==='for 1 minute'?10:1));
+  const parts=/ Critical Success (.*) Success (.*) Failure (.*) Critical Failure (.*?)(?: Craft Requirements|$)/.exec(text),also=/On a (critical )?failure, the (?:creature|target) is also (.*?)\./.exec(text);
+  const inflicts=(degree:number)=>parts?names(parts[4-degree]??''):also&&(degree===0||degree===1&&!also[1])?names(also[2]):[];
+  // Straight ahead at the edge, one square past it, a friend beside the user, and one who is not living.
+  const wide={...encounter,gridWidth:40},range=area?.[1]==='burst'?Number(/within (?:a range of )?(\d+) feet/.exec(text)![1])-feet:0,aim={x:2+(range||feet)/5,y:4},edge=range?aim.x+feet/5-1:aim.x; // a burst starts at a corner of the square
+  const foe=(key:string,x:number,over:Partial<Combatant>={})=>person({id:key,side:'enemy',x,...over});
+  const others=[foe('edge',edge),foe('past',edge+1),...(area&&!range?[person({id:'friend',x:3,y:4})]:[]),...(area?.[1]==='emanation'?[foe('undead',3,{y:5,traits:['undead']})]:[])];
+  const reached=(key:string)=>key==='edge'||key==='friend'||key==='undead'&&!/each living creature/.test(text);
+  const tiles=new Map(Array.from({length:480},(_,i)=>[i%40+','+Math.floor(i/40),{x:i%40,y:Math.floor(i/40),type:'floor'}])),g={...at(start,actor.id),encounter:wide,tileMap:tiles,defensiveWindows:false,outcomeWindows:false} as unknown as StrikeGeometry;
+  const run=(me:Combatant,natural:number,targetId='edge')=>{const routed=routePlayerSaveAbility(initialCombatantSnapshot([me,...others]),'power-'+natural,actor.id,{kind:'worn-activity',useId:id,...(!area?{targetId}:area[1]==='emanation'?{}:{aim})},g,{next:()=>(natural-.5)/20});ran++;
+   return routed.kind==='native'&&routed.result.status==='completed'?routed.result.snapshot.state:undefined;};
+  const ready=(c:Combatant,now:number)=>wornActivities(c,now).some(w=>w.activity.spendUse!.useId===id&&w.ready);
+  must(!run({...actor,actionsRemaining:cost-1},10),say+'it works with too few actions');
+  if(!area)must(!run(actor,10,'past'),say+'it reaches too far');
+  if(/^held-in-/.test(source!.usage??''))must(!ready({...actor,heldItemHands:{}},start),say+'it works while it is not in hand');
+  if(needsInvesting)must(!ready(wearer(Number(source!.l),false).actor,start),say+'it works without being invested');
+  for(const natural of [1,5,10,15,19,20]){
+   const state=run(actor,natural),total=natural,against=Number(dc),shift=natural===20?1:natural===1?-1:0,degree=Math.max(0,Math.min(3,(total>=against+10?3:total>=against?2:total>against-10?1:0)+shift));
+   must(state,say+'a legal use was refused');
+   const me=state!.find(c=>c.id===actor.id)!,rolled=dealt.reduce((n,[count,die])=>n+count*(1+Math.floor((natural-.5)/20*die)),0),want=basic?Math.floor(rolled*[2,1,.5,0][degree]):0;
+   must(me.actionsRemaining===3-cost&&me.currentHp===200,say+'it cost '+(3-me.actionsRemaining)+' actions, published '+cost);
+   must(use.every===undefined?ready(me,start):use.every==='day'?!ready(me,start+86400):!ready(me,start+use.every-1)&&ready(me,start+use.every),say+'its frequency is wrong');
+   must(ready(rested(me,sheet),start),say+'daily preparations did not renew it');
+   for(const other of others){
+    const after=state!.find(c=>c.id===other.id)!,hit=reached(other.id),lost=200-after.currentHp,got=after.conditions.map(c=>c.name+' '+(c.durationRounds??'lasting')).sort().join(),expected=hit?inflicts(degree).sort().join():'';
+    must(lost===(hit?want:0),say+other.id+' took '+lost+' on a '+natural+', published '+(hit?want:0));
+    must(got===expected,say+other.id+' has ['+got+'] on a '+natural+', published ['+expected+']');
+   }
+   accepted++;
+  }
+ }
  /** A spell the item casts, or a cantrip it lets its wearer cast. */
  function spell(use:PublishedUse){
   const name=/«([^»]+)»/.exec(use.cost==='cast'?'«'+use.name+'»':use.text)![1],facts=lookupCompendiumSpell(name)!,innate=use.cost==='cast',level=innate?pick([3,7,12]):Number(source!.l),{sheet,actor,item}=wearer(level);
@@ -288,10 +327,10 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
  if(entry.worn?.usage!==(entry.worn?.usage==='held shield'?'held shield':doc.type==='armor'?'worn armor':doc.system.usage?.value)||entry.worn?.invested!==(doc.system.traits?.value??[]).includes('invested'))failures.push(entry.sourceId+' worn use differs from the source');
  for(const action of entry.actions){
   try{
-   const type=action.effects[0].type,use=expect.find(u=>type==='item.spell'&&action.effects[0].data.innate?u.cost==='cast':u.cost!=='cast'&&u.name.replace(/[’]/g,"'")===action.source.name&&(type!=='item.spell'||u.text.includes('«'+String(action.effects[0].data.spell)+'»')));
+   const type=action.effects[0].type,use=expect.find(u=>type==='item.spell'&&action.effects[0].data.innate?u.cost==='cast':u.cost!=='cast'&&u.name.replace(/[’]/g,"'")===action.source.name&&(type!=='item.spell'||u.text.includes('«'+String(action.effects[0].data.spell)+'»'))&&(type!=='save.activity'||u.text.includes('dc:'+String(action.effects[0].data.dc))));
    must(use,'no published activation is called '+action.source.name);
    if(use!.cost!=='cast')must([...(action.traits.action??[]).map(t=>t.id)].sort().join()===[...use!.traits].sort().join(),use!.name+': its traits differ from the text');
-   if(type==='item.spell')spell(use!);else if(type==='reaction.check-modifier')deflect(use!);else if(type==='item.feint')feint(use!);else if(type==='item.timed-benefit'||(action.effects[0].data.grants as {kind:string}[]|undefined)?.some(g=>['temporary-hp','resistance'].includes(g.kind))||doc.type==='armor')benefit(use!,action.id);else native(use!,action.id);
+   if(type==='save.activity')saving(use!,action.id);else if(type==='item.spell')spell(use!);else if(type==='reaction.check-modifier')deflect(use!);else if(type==='item.feint')feint(use!);else if(type==='item.timed-benefit'||(action.effects[0].data.grants as {kind:string}[]|undefined)?.some(g=>['temporary-hp','resistance'].includes(g.kind))||doc.type==='armor')benefit(use!,action.id);else native(use!,action.id);
   }catch(error){failures.push(entry.sourceId+' '+(error instanceof Error?error.message:String(error)));}
  }
  return {trials:ran,accepted,disrupted:0,gaps:!accepted&&!failures.length?['never used']:gaps,failures};

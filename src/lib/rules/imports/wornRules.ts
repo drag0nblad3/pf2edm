@@ -72,6 +72,8 @@ export const wornDexterityCap=(entry:CompiledEntry):number|undefined=>{
  const value=entry.rules.find(r=>r.type==='DexterityModifierCap')?.data.value;
  return typeof value==='number'?value:undefined;
 };
+/** What a staff does for its wielder's Heal spells and for flat checks to end persistent damage. */
+export const healSpellBonus='HealSpellBonus',persistentRecovery='PersistentRecovery';
 export const givesWornBonus=(entry:CompiledEntry):boolean=>!!entry.worn&&(wornRules(entry,s=>wornSelectors.includes(s)||isLoreSelector(s)).length>0||!!wornBombAim(entry)||wornSpeeds(entry).length>0);
 export interface WornResistance {readonly type:string;readonly value:number;readonly predicate?:Predicate;
  /** Only for an item made against this. */
@@ -85,4 +87,4 @@ export const wornResistances=(entry:CompiledEntry):WornResistance[]=>!entry.worn
 /** An unarmed attack the wearer has for as long as they wear the item. */
 export interface WornStrike {readonly slug:string;readonly damage:{readonly base:{readonly dice:number;readonly die:string;readonly damageType:string}};readonly traits:readonly string[]}
 export const wornStrikes=(entry:CompiledEntry):WornStrike[]=>!entry.worn?[]:entry.rules.flatMap(r=>r.type==='Strike'?[r.data as unknown as WornStrike]:[]);
-export const playsWhileWorn=(entry:CompiledEntry):boolean=>givesWornBonus(entry)||wornResistances(entry).length>0||wornStrikes(entry).length>0;
+export const playsWhileWorn=(entry:CompiledEntry):boolean=>givesWornBonus(entry)||wornResistances(entry).length>0||wornStrikes(entry).length>0||entry.rules.some(r=>r.type===healSpellBonus||r.type===persistentRecovery);

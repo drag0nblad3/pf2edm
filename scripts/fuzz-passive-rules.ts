@@ -1,7 +1,7 @@
 // Differential check of compiled passive rules (slice 3.2). The oracle reads
 // the raw pinned Rule Element with its own small predicate and formula reader,
 // never the compiler's, and must agree with what the shared registry applies.
-import {resonantFact} from '../src/lib/rules/imports/wornRules';
+import {healSpellBonus,persistentRecovery,resonantFact} from '../src/lib/rules/imports/wornRules';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import type {CompiledEntry,Predicate,RandomSource} from '../src/lib/rules/core/contracts';
 import type {SourceDoc} from './compile-entries';
@@ -114,8 +114,9 @@ export function checkPassiveRules(entry:CompiledEntry,doc:SourceDoc,random:Rando
   const raw=doc.system.rules?.[index] as Record<string,unknown>|undefined,label=entry.sourceId+' rule '+index;
   if(!raw){failures.push(label+': no source rule');continue;}
   // No roll collects a mark, a land-derived Speed, an attack, a Dexterity cap, what goggles
-  // do for bombs or a resonance; fuzz-worn-entries.ts checks what they do.
+  // do for bombs, a resonance, or what a staff does for Heal and recovery; fuzz-worn-entries.ts checks what they do.
   if(['RollOption','BaseSpeed','DexterityModifierCap','EphemeralEffect','Strike'].includes(String(raw.key))||String(raw.selector).startsWith('alchemical-bomb-')||rules.some(r=>optionsOf(r.predicate).has(resonantFact)))continue;
+  if(rules.some(r=>r.type===healSpellBonus||r.type===persistentRecovery))continue;
   // Nor does a roll know what an item was made against.
   if(raw.key==='Resistance'&&String(raw.type).startsWith('{item|'))continue;
   // A range limit is one more yes-or-no fact: at the limit, or just past it.

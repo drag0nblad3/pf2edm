@@ -91,6 +91,7 @@ import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifie
 import {itemProvocationWillDefenseModifiers} from '../integration/heldItemVulnerability';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornContextualSaveModifiers} from '../integration/wornResistanceEquipment';
+import {wieldedSaveModifiers,wieldedSkillModifiers} from '../imports/wieldedItems';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
@@ -191,7 +192,7 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
    ...conditions,...(worn?.candidates??[]),...scopedClassModifiers(c,selector),...innovationArmorModifiers(c,selector,hasSuccessfulOverdrive(c)),
    // Curse of Torrential Knowledge: status penalty to Perception equal to cursebound.
    ...(selector==='perception'?oracleCursePerceptionModifiers(c):[]),
-   ...extra.map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
+   ...[...wieldedSkillModifiers(c,selector,context),...extra].map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
      ? {...m,applicable:false,exclusionReason:'Unknown base contribution provenance'}
      : m),
  ];
@@ -437,7 +438,7 @@ export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'
    ...maneuverPenalties(c,action),
    ...ownedCheckModifiers(c,{kind:'defense',statistic:save,action}),
    ...songOfStrengthModifiers(c)
- ],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
+ ],undefined,undefined,undefined,{defenseDC:true,action,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
 }
 /** Action-specific Will DC modifiers leave ordinary saves and DCs unchanged. */
 /** "Your class DC or spell DC, whichever is higher." */
@@ -458,7 +459,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...owned.candidates,
    ...classFeatSaveModifiers(c,effectTraits,originTraits),...eidolonNatureSaveModifiers(c,effectTraits,wornContext),...unfetteredModifiers(c,wornContext?.inflictedConditions),
    ...sparklingTargeSaveModifiers(c,wornContext?.magical),
-   ...worn.candidates,
+   ...worn.candidates,...wieldedSaveModifiers(c,save,effectTraits,wornContext,originTraits),
    ...wornContextualSaveModifiers(c,save,effectTraits,wornContext?.spellOrigin),
    ...scopedClassModifiers(c,save,{originTraits}),
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),

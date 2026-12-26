@@ -286,7 +286,10 @@ console.log('Channel Protection Amulet: living vs Harm, undead vs Heal, non-stac
 
 
 
+import {actorHandwrapsRunes,HANDWRAPS_SOURCE_ID} from '../src/lib/rules/integration/handwrapsRunes';
+import {projectCombatReadState} from '../src/lib/rules/integration/combatReadProjection';
 import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {routePlayerSaveAbility,wornActivities} from '../src/lib/rules/integration/playerSaveAbilities';
 // A graft's unarmed attack is an ordinary Strike while it is worn and invested, and gone without it.
 for(const [id,name,dice,type,mode] of [['equipment:ovXO1mVLO1Y3H5Oc','Horn','1d8','piercing','str'],['equipment:pze7NQzMOhUxvkoM','Claw','1d4','slashing','dex'],['equipment:CWoEVroYgXBYtYaU','Jaws','1d6','piercing','str'],['equipment:ACdeqHG0cnSHoaOB','Tail','1d6','bludgeoning','str']] as const){
  const source=lookupEquipment(id)!,encounter={id:'graft',name:'Graft',gridWidth:9,gridHeight:9,enemies:[],pcSpawns:[{x:1,y:1}],terrainTiles:[]} as never;
@@ -307,4 +310,65 @@ for(const [id,name,dice,type,mode] of [['equipment:ovXO1mVLO1Y3H5Oc','Horn','1d8
  assert.equal(run.snapshot.receipts[0]?.status,'completed',JSON.stringify('result' in run.route&&'issues' in run.route.result?run.route.result.issues:run.route.route));
  assert.equal(run.snapshot.state[1].currentHp,100-(1+Math.floor(.5*attack.damageDie)+1),name);
 }
-console.log('Grafts: four unarmed attacks, bought, invested and used');
+// Handwraps lend a graft their property runes, as they do a fist.
+{
+ const id='equipment:pze7NQzMOhUxvkoM',encounter={id:'graft-wraps',name:'Graft',gridWidth:9,gridHeight:9,enemies:[],pcSpawns:[{x:1,y:1}],terrainTiles:[]} as never;
+ const worn=[id,HANDWRAPS_SOURCE_ID].reduce((sheet,sourceId)=>{
+  const source=lookupEquipment(sourceId)!,added=addInventoryItem(sheet,{name:source.n,equipmentSourceId:sourceId,carryState:'worn'});
+  assert.ok(added.ok);
+  const items=ensureCharacterInventory(added.sheet),item=items.find(i=>i.equipmentSourceId===sourceId)!;
+  const runed=sourceId===HANDWRAPS_SOURCE_ID?{...added.sheet,inventory:items.map(i=>i.id===item.id?{...i,weaponRunes:{potency:1 as const,striking:0 as const,property:['Flaming']}}:i)}:added.sheet;
+  const invested=setInventoryItemInvested(runed,item.id,true);
+  assert.ok(invested.ok);
+  return invested.sheet;
+ },{...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4)),attributes:{str:1,dex:4,con:2,int:0,wis:1,cha:0}});
+ const actor={...initializeCombatants([worn],encounter,[]).find(c=>c.side==='pc')!,x:1,y:1,actionsRemaining:3,conditions:[],heroPoints:0} as Combatant;
+ assert.deepEqual(actorHandwrapsRunes(actor)?.propertyRunes,['Flaming']);
+ const claw=projectCombatReadState([actor],new Map())[0].weapons.find(w=>w.id.startsWith('worn-strike:'))!;
+ assert.deepEqual(claw.propertyRunes.map(r=>r.name),['Flaming']);
+ assert.equal(claw.potency,1);
+ const foe={id:'foe',name:'Foe',side:'enemy',size:'Medium',level:4,x:2,y:1,zFt:0,ac:15,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],feats:[],traits:[],saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false,defeated:false} as unknown as Combatant;
+ const snapshot=initialCombatantSnapshot([actor,foe]);
+ const run=dispatchCombatAction(snapshot,strikeRequest('graft-wraps',actor.id,foe.id,claw.id),snapshot.revision,{strike:{encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:0},encounter,tileMap:new Map()} as never,{next:()=>.5});
+ assert.equal(run.snapshot.receipts[0]?.status,'completed',JSON.stringify('result' in run.route&&'issues' in run.route.result?run.route.result.issues:run.route.route));
+ // 1d4 claw, Strength 1 and the rune's 1d6 fire.
+ assert.equal(run.snapshot.state[1].currentHp,100-(3+1+4));
+}
+// A worn or held item's save power is used through the ordinary save ability: printed DC, own shape, one use a day.
+{
+ const encounter={id:'item-power',name:'Item power',ambientLight:'bright',gridWidth:15,gridHeight:9,enemies:[],pcSpawns:[{x:1,y:1}],terrainTiles:[]} as never;
+ const grid=new Map(Array.from({length:135},(_,i)=>[i%15+','+Math.floor(i/15),{x:i%15,y:Math.floor(i/15),type:'floor'}])) as never;
+ for(const [id,carry,reach,harm] of [
+  ['equipment:4Pb2znon7PTxVtqM','worn',2,'1d8'],['equipment:3qTVRohDdcCyDA0w','worn',2,'2d8'],['equipment:vk8ruSuKiv6pUtlK','held',3,''],
+  ['equipment:Sdb13IJJMmryDqox','worn',2,'2d8'],['equipment:NZJkdq4AezyeUvGi','held',9,'1d8'],['equipment:9jnzgwNZMs5GbaRn','held',3,'4d6'],
+ ] as const){
+  const source=lookupEquipment(id)!,added=addInventoryItem(buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',Math.max(1,source.l))),{name:source.n,equipmentSourceId:id,carryState:carry==='held'?'stowed':'worn'});
+  assert.ok(added.ok,source.n);
+  const item=ensureCharacterInventory(added.sheet).find(i=>i.equipmentSourceId===id)!;
+  const enter=(sheet:typeof added.sheet)=>({...initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!,x:1,y:1,actionsRemaining:3,conditions:[],heroPoints:0,heldWeaponHands:{},shieldHeld:false}) as Combatant;
+  const worn=carry==='worn'?setInventoryItemInvested(added.sheet,item.id,true):undefined;
+  if(worn)assert.ok(worn.ok,source.n);
+  const base=enter(worn?.ok?worn.sheet:added.sheet),links=base.carriedItems?.filter(l=>l.id===item.id)??[];
+  assert.equal(links.length,1,source.n+' is carried');
+  const actor=carry==='held'?{...base,freeHands:1,heldItemHands:{[links[0].id]:1}} as Combatant:base;
+  // Neither uninvested gear nor gear in the pack offers its power.
+  assert.deepEqual(wornActivities(carry==='held'?{...base,heldItemHands:{}} as Combatant:enter(added.sheet),0),[],source.n);
+  const [power,...more]=wornActivities(actor,0);
+  assert.ok(power?.ready&&!more.length,source.n);
+  const {activity}=power,direct=activity.target.kind!=='area',burst=activity.target.kind==='area'&&activity.target.shape==='emanation';
+  const foe={id:'foe',name:'Foe',side:'enemy',size:'Medium',level:4,x:reach,y:1,zFt:0,ac:15,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],feats:[],traits:[],saves:{fortitude:-20,reflex:-20,will:-20},reactionAvailable:false,defeated:false} as unknown as Combatant;
+  const g={encounter,tileMap:grid,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:0} as never;
+  const choice={kind:'worn-activity' as const,useId:activity.spendUse!.useId,...(direct?{targetId:foe.id}:burst?{}:{aim:{x:reach,y:1}})};
+  const use=(state:Combatant[],key:string)=>routePlayerSaveAbility(initialCombatantSnapshot(state),key,actor.id,choice,g,{next:()=>.5});
+  const run=use([actor,foe],'power:'+id);
+  assert.ok(run.kind==='native'&&run.result.status==='completed',source.n+' '+JSON.stringify(run).slice(0,400));
+  const after=run.result.snapshot.state,user=after.find(c=>c.id===actor.id)!,hit=after.find(c=>c.id===foe.id)!;
+  assert.equal(user.actionsRemaining,3-activity.actions,source.n);
+  if(harm)assert.ok(hit.currentHp<100,source.n+' deals '+harm);
+  else assert.ok(hit.conditions.some(c=>c.name==='Blinded'),source.n);
+  assert.equal(wornActivities(user,0)[0]?.ready,false,source.n+' is spent');
+  const again=use([{...user,actionsRemaining:3},foe],'again:'+id);
+  assert.ok(again.kind!=='native'||again.result.status!=='completed',source.n+' has one use');
+ }
+}
+console.log('Grafts and item powers: bought, invested or held, and used');
