@@ -1,3 +1,4 @@
+import {TACTICAL_EXPANSION,expandedCommanderTacticNames} from '../lib/commanderTactics';
 import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
 import {selectedChampionDeity,championDevotionSpell,championDomainOptions} from '../lib/rules/progression/championDeity';
 import {SupportLegend} from './SupportMark';
@@ -423,6 +424,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     if(innovationIssue){setFeatError(innovationIssue);setStep(5);return;}
     const versatile=resolveVersatileChoices(draft.heritageName,livePreview.feats,draft.versatileChoices);
     if(versatile.issues.length){setFeatError(versatile.issues.join(' '));setStep(3);return;}
+    if(draft.className==='Commander'&&livePreview.feats.some(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION)&&expandedCommanderTacticNames(livePreview).length!==2){setFeatError('Choose two distinct eligible tactics for Tactical Expansion.');setStep(3);return;}
     if(draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&!elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')){setFeatError('Select the additional damage type for Elemental Evolution.');setStep(3);return;}
     const pirate=pirateTrainingGrant(livePreview);
     if(pirate&&!projectPirateTrainingChoice(livePreview,pirate.feat.extra)){setFeatError('Choose a Pirate Combat Training feat.');setStep(3);return;}

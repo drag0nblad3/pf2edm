@@ -1,3 +1,4 @@
+import {commanderExpansionOptions,TACTICAL_EXPANSION} from './commanderTactics';
 import {detectMagicExplorationRank} from './rules/exploration/utilitySpellAccess';
 import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
 import {grantPilgrimToken} from './rules/exploration/pilgrimToken';
@@ -246,6 +247,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       if(key==='enhanced familiar'&&order.companion!=='familiar')continue;
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
+    if(cls.name==='Commander'&&hit.sourceId===TACTICAL_EXPANSION&&assigned&&draft.commanderExpansionChoice){
+      const f=feats.find(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION);
+      if(f&&commanderExpansionOptions({source:'builder',className:'Commander',level:assigned.level,feats}).includes(draft.commanderExpansionChoice))f.extra=draft.commanderExpansionChoice;
+    }
   }
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
   if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');

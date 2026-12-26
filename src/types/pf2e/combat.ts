@@ -67,6 +67,7 @@ export type ConditionName =
   | 'Dead'
   | 'Wounded'
   | 'Persistent Damage'
+  | 'Shielded Recovery'
   | 'Shield Raised'
   | 'Spirit Trance' | 'Spirit Trance Recovery' | 'Invoke Offense'
   | 'Deft Cooperation'

@@ -4,12 +4,17 @@ import {QUICK_TEMPERED,quickTemperedOptions,quickTemperedRage} from './rage';
 import {designateRangerPrey} from '../../playerRules';
 import {FAVORED_PREY_OPTIONS} from '../../favoredPreyOptions';
 import {getTargetVisibilityState} from '../combat/visibility';
+import {characterSourceRevision} from '../../characterSourceFacts';
+import {isDniFeat} from '../../compendium/contentDni';
+import {applyRecallResult,getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge,RECALL_QUESTIONS} from '../combat/recallKnowledge';
+import type {RecallRandomPorts} from '../combat/recallKnowledge';
+import type {ImportedFeat,RecallQuestionKey} from '../../../types/pf2e';
 
 /** Free actions whose trigger is "you are about to roll initiative". The
  * player chooses them in the start-of-combat prompt; the choices are recorded
  * in the encounter-start evidence as sorted "key:characterId" entries and
  * replayed with the seed. Add a new initiative trigger as a profile here. */
-type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null}[];weapons?:readonly WeaponAttack[];subclass?:string;specials?:readonly string[];daily?:{classFeatureDailyUses?:readonly string[]}};
+type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null;id?:string;publishedFeatSourceId?:string;sourceLink?:ImportedFeat['sourceLink']}[];weapons?:readonly WeaponAttack[];subclass?:string;specials?:readonly string[];daily?:{classFeatureDailyUses?:readonly string[];folio?:readonly string[];preparedTactics?:readonly string[]}};
 export interface InitiativeFreeActionProfile {
  key:string;
  label:string;
@@ -21,6 +26,10 @@ export interface InitiativeFreeActionProfile {
  /** Targeted actions designate one enemy the player picks (by authored enemy
   * index); the entry is then "key:characterId@index". */
  target?:(pc:SheetLike,enemyTraits:readonly string[])=>boolean;
+ /** Optional question attached to a targeted opening Recall Knowledge. */
+ targetChoices?:readonly {id:string;label:string}[];
+ openingRecall?:true;
+ replacePrepared?:true;
  /** Actions with a choice of their own (which weapon to draw): the entry is
   * then "key:characterId@optionId". */
  options?:(pc:SheetLike)=>readonly {id:string;label:string}[];
@@ -48,6 +57,16 @@ const HAPPENED_BEFORE_SOURCE='feats:A2X3EBf8s5XSCYG0';
 /** Favored Prey (PC1 ranger L4, feats:oGu9AtUAx0SpRXy8): when you roll
  * initiative and can see an enemy of your chosen category (the feat's choice,
  * recorded on the feat), Hunt Prey as a free action designating it. */
+const ownsClassSource=(pc:SheetLike,name:string,id:string,level:number,cls:string)=>pc.level>=level&&pc.className?.toLowerCase()===cls&&!isDniFeat(name,id)&&
+ !!pc.feats?.some(f=>f.category==='Class'&&f.level>=level&&f.level<=pc.level&&f.name.toLowerCase()===name.toLowerCase()&&
+ (!f.publishedFeatSourceId||f.publishedFeatSourceId===id)&&(!f.id?.startsWith('feats:')||f.id===id)&&
+ (!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===characterSourceRevision));
+export const RAPID_ASSESSMENT='rapid-assessment',ADAPTIVE_STRATAGEM='adaptive-stratagem';
+/** These options never increase prepared capacity or add a tactic to the folio. */
+function preparedSwapOptions(pc:SheetLike){
+ const prepared=[...new Set(pc.daily?.preparedTactics??[])],folio=[...new Set(pc.daily?.folio??[])];
+ return prepared.filter(n=>folio.includes(n)).flatMap(from=>folio.filter(n=>!prepared.includes(n)).map(to=>({id:JSON.stringify([from,to]),label:from+' → '+to})));
+}
 export const FAVORED_PREY='favored-prey';
 const favoredPreyTraits=(pc:SheetLike)=>{const extra=pc.feats?.find(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='favored prey')?.extra;return extra&&Object.hasOwn(FAVORED_PREY_OPTIONS,extra)?FAVORED_PREY_OPTIONS[extra]:undefined;};
 /** Exploration activities whose initiative roll is Stealth. */
@@ -56,6 +75,11 @@ const deedOwner=(pc:SheetLike)=>({...pc,side:'pc' as const}) as unknown as Param
 let table:readonly InitiativeFreeActionProfile[]|undefined;
 /** Built at first use, because the profiles come from modules that import each other. */
 export const initiativeFreeActions=():readonly InitiativeFreeActionProfile[]=>table??=[
+ {key:RAPID_ASSESSMENT,label:'Rapid Assessment',owns:pc=>ownsClassSource(pc,'Rapid Assessment','feats:4BbywSvO2ByHxdbZ',2,'commander'),
+  target:()=>true,targetChoices:RECALL_QUESTIONS.map(q=>({id:q.key,label:q.label})),openingRecall:true,
+  summary:()=> 'Recall Knowledge about one observed enemy for free; choose the question. Uses your best eligible skill.'},
+ {key:ADAPTIVE_STRATAGEM,label:'Adaptive Stratagem',owns:pc=>ownsClassSource(pc,'Adaptive Stratagem','feats:44pzixSVmRQiUoba',2,'commander')&&preparedSwapOptions(pc).length>0,
+  options:preparedSwapOptions,replacePrepared:true,summary:()=> 'Replace one prepared tactic with another tactic from your folio.'},
  {key:FAVORED_PREY,label:'Favored Prey',owns:pc=>ownsFeat(pc,'favored prey',4,['ranger'])&&!!favoredPreyTraits(pc),
   target:(pc,traits)=>!!favoredPreyTraits(pc)?.some(t=>traits.some(x=>x.trim().toLowerCase()===t)),
   summary:pc=>'Hunt Prey as a free action against a visible '+(pc.feats?.find(f=>f.name.trim().toLowerCase()==='favored prey')?.extra??'').toLowerCase()+' enemy.'},
@@ -79,7 +103,7 @@ export const initiativeFreeActions=():readonly InitiativeFreeActionProfile[]=>ta
 function scoutsWarningStatistic(pc:SheetLike){
  return pc.explorationActivity!=='Deception Initiative (GM)'&&pc.explorationActivity!=='Solo Dancer Initiative'&&pc.explorationActivity!=='Gladiator Performance Initiative';
 }
-export const initiativeActionEntry=(key:string,characterId:string,targetIndex?:number)=>key+':'+characterId+(targetIndex===undefined?'':'@'+targetIndex);
+export const initiativeActionEntry=(key:string,characterId:string,targetIndex?:number|string)=>key+':'+characterId+(targetIndex===undefined?'':'@'+targetIndex);
 /** The authored enemy index a targeted initiative action designated, if chosen. */
 export function chosenInitiativeTarget(entries:readonly string[]|undefined,key:string,pc:SheetLike):number|undefined{
  const prefix=key+':'+pc.id+'@',entry=entries?.find(e=>e.startsWith(prefix));
@@ -102,6 +126,38 @@ export function applyFavoredPrey(combatants:Combatant[],party:readonly SheetLike
   logs.push({actorName:ranger.name,summary:'Favored Prey',detail:'Hunt Prey (free): '+prey.name+'.'});
  }
  return next;
+}
+/** Resolve the chosen opening actions immediately, before anybody acts. The
+ * normal knowledge engine keeps secrets, escalation and false information. */
+export function settleOpeningInitiativeActions(state:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,lightSources:readonly MapLightSource[],roll:()=>number,next:()=>number,logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{
+ let working=state;
+ for(const pc of party)for(const profile of initiativeFreeActions()){
+  if(!profile.openingRecall&&!profile.replacePrepared||!profile.owns(pc))continue;
+  const prefix=profile.key+':'+pc.id+'@',selected=entries?.filter(e=>e.startsWith(prefix));
+  if(selected?.length!==1)continue;
+  const option=selected[0].slice(prefix.length),actor=working.find(c=>c.id==='comb-pc-'+pc.id&&!c.defeated);
+  if(!actor)continue;
+  if(profile.replacePrepared){
+   // Revalidate against the live daily projection instead of trusting the prompt's input.
+   if(!actor.daily||!profile.options?.({...pc,daily:actor.daily}).some(o=>o.id===option))continue;
+   const [from,to]=JSON.parse(option) as [string,string];
+   working=working.map(c=>c.id===actor.id?{...c,daily:{...c.daily,preparedTactics:c.daily!.preparedTactics!.map(n=>n===from?to:n)}}:c);
+   logs.push({actorName:actor.name,summary:profile.label,detail:from+' replaced with '+to+'.'});
+  }else if(profile.openingRecall){
+   const match=/^(\d+)\/([a-z_]+)$/.exec(option);
+   if(!match||!profile.targetChoices?.some(c=>c.id===match[2]))continue;
+   const idx=Number(match[1]),question=match[2] as RecallQuestionKey;
+   const target=working.find(c=>c.id.startsWith('comb-en-')&&c.id.endsWith('-'+idx)&&c.side==='enemy'&&!c.defeated);
+   if(!target||getTargetVisibilityState(actor,target,encounter,tileMap,[...lightSources],[]).state==='hidden')continue;
+   const skill=getRecallSkillOptions(actor,target,0,working,tileMap).find(s=>!s.allowedQuestions||s.allowedQuestions.includes(question));
+   if(!skill)continue;
+   const random:RecallRandomPorts={roll,next,factId:n=>`initiative:${profile.key}:${actor.id}:${target.id}:${n}`};
+   const result=resolveOrganizedPlayRecallKnowledge(actor,target,question,null,skill,false,random);
+   working=applyRecallResult(working,actor.id,target,result);
+   logs.push({actorName:actor.name,summary:profile.label,detail:result.logText});
+  }
+ }
+ return working;
 }
 /** The option (a weapon to draw) this character's owned action was given, if any. */
 export function chosenInitiativeOption(entries:readonly string[]|undefined,pc:SheetLike):{key:string;option:string}|undefined{

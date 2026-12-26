@@ -1,3 +1,4 @@
+import {expandedCommanderTacticGranted} from '../../commanderTactics';
 import type {Combatant,CharacterSheet} from '../../../types/pf2e';
 import {classLevelFeatureRequirements,characterSourceRevision} from '../../characterSourceFacts';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -7,6 +8,7 @@ export const PINCER_ATTACK='actions:zLFfwNmmPTND6OMO';
 type TacticOwner=Pick<Combatant,'className'|'level'|'feats'>;
 function hasTacticGrant(a:TacticOwner,id:string,cost:number){
  if(a.className!=='Commander'||characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7')return false;
+ if(expandedCommanderTacticGranted({source:'builder',className:'Commander',level:a.level,feats:a.feats??[]},id,cost))return true;
  return [1,7].some(level=>{
   if(a.level<level)return false;
   const edge=classLevelFeatureRequirements('Commander',level)?.find(g=>g.sourceId===(level===1?'class-features:2IysodKQuf62jmd7':'class-features:ZvsiPWL9mVZk5Tz1'));

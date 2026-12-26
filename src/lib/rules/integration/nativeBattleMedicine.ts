@@ -9,6 +9,8 @@ import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '
 import {consumeGuidance} from '../../playerRules';
 import {applyCombatHealing} from './combatHealing';
 import {applyCombatDamage} from './combatDamage';
+import {shieldedRecoveryActive} from './combatToolkits';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {hasCondition} from '../combat/conditionState';
 import {isDniFeat} from '../../compendium/contentDni';
 import links from '../../../data/compendium/feats-source-links.json';
@@ -84,5 +86,12 @@ export function applyBattleMedicineChange(state:readonly Combatant[],change:Stat
  // Non-attack, non-spell untyped treatment damage has no independent
  // damage roll. Reject unexpected nested dice rather than invent them.
  if(plan.hurt)next=applyCombatDamage(next,{targetId:p.target.id,rawDamage:plan.hurt,damageType:'untyped'},g.turnOwnerId,()=>{throw Error('Unexpected treatment damage die');}).state;
+ // Shielded Recovery is owned by the treatment, not by a second action
+ // or a successful heal. Its defense expires with the source turn or adjacency.
+ if(p.actor.id!==p.target.id&&p.target.side!=='enemy'&&shieldedRecoveryActive(p.actor)){
+  next=settleCombatConditionGrants(next,p.target.id,[{name:'Shielded Recovery',durationRounds:1,expiresAt:'start',expiresOnId:p.actor.id,endsBeyondFt:5,checkModifiers:[
+   {kind:'dc',selector:'ac',type:'circumstance',value:1},{kind:'check',selector:'reflex',type:'circumstance',value:1}
+  ]}],{sourceId:p.actor.id,applicationId:change.id+':shielded-recovery'},false,g.nowSeconds);
+ }
  return next.map(c=>c.id===p.actor.id?settleBattleMedicineUse(c,p.target,plan,g.round,g.nowSeconds):c);
 }

@@ -269,3 +269,34 @@ import type {InventoryItemEntry} from '../src/types/pf2e';
  assert.equal(stat({...actor,conditions:[{name:'Blinded'}]}),undefined);
  assert.equal(stat({...actor,carriedItems:ordinaryCombatItems({...pc,inventory:(pc.inventory??[]).map(i=>i.id===row.id?{...i,invested:false}:i)})})?.modifiers.some(m=>m.source===source.id+':lore'),false);
 }
+
+// Tactical Expansion: pinned, distinct source choices increase folio capacity,
+// not prepared capacity. Both built and advancing characters use the same projection.
+import {commanderExpansionOptions,expandedCommanderTacticNames,TACTICAL_EXPANSION} from '../src/lib/commanderTactics';
+import {ownsCommanderTacticGrant} from '../src/lib/rules/integration/commanderTacticAuthority';
+import {advancementParameterOptions} from '../src/lib/advancementFeatParameters';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+{
+ const draft=createRecommendedDraft('Commander',2);
+ draft.selectedFeats=['Tactical Expansion'];
+ const base=buildCharacterSheetFromDraft(draft);
+ const choices=commanderExpansionOptions(base);
+ assert.ok(choices.length>=2);
+ const pair=choices.find(n=>n.includes('Mountaineering Training')&&n.includes('Naval Training'))??choices[0];
+ const chosen=buildCharacterSheetFromDraft({...draft,commanderExpansionChoice:pair});
+ const names=pair.split(' + ');
+ assert.deepEqual(expandedCommanderTacticNames(chosen),names);
+ assert.equal(chosen.daily?.folio?.length,7);
+ assert.equal(chosen.daily?.preparedTactics?.length,3);
+ const option=commanderTacticChoices(2).find(t=>t.name===names[0])!;
+ const record=lookupCompendiumFeat('Tactical Expansion')!;
+ assert.equal(record.sourceId,TACTICAL_EXPANSION);
+ assert.equal(advancementParameterOptions(base,record)?.options.includes(pair),true);
+ const a={...hero,className:'Commander',level:2,feats:chosen.feats};
+ const cost=Number((await import('../src/lib/pf2eRulesCompendium')).lookupTactic(option.name)!.a);
+ assert.ok(ownsCommanderTacticGrant(a,option.id,cost));
+ const forged={...a,feats:a.feats.map(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION?{...f,extra:option.name+' + '+option.name}:f)};
+ assert.ok(!ownsCommanderTacticGrant(forged,option.id,cost));
+ const unchosen=buildCharacterSheetFromDraft({...draft,commanderExpansionChoice:'unowned + invalid'});
+ assert.equal(unchosen.daily?.folio?.length,5);
+}

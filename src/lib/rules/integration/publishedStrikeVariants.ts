@@ -22,7 +22,7 @@ interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'|'snapsAllyOut'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'|'snapsAllyOut'|'afterStrike'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -39,6 +39,8 @@ const formFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack,types:readonly string
  return !a.battleForm?'You must be in a battle form':!last?.hit||last.targetId!==t.id||!deals(used)?'Your last action must be a Strike that dealt '+types.join(' or ')+' damage to this creature':deals(w)?undefined:'Use an unarmed attack that deals '+types.join(' or ')+' damage';
 };
 const rows:readonly PublishedStrike[]=[
+ {id:'feats:Um5owecqPW17dtl2',name:'Taunting Strike',cost:1,traits:['flourish','guardian'],needs:()=>undefined,
+  rest:{afterStrike:{actionId:'actions:4DYFJ4TUsNkgFBDb',mode:'visual'}}},
  {id:'feats:gVXefUaMzg7S1vpm',name:'Knock Sense',cost:1,traits:['champion','fighter'],
   rest:{snapsAllyOut:true,weapon:w=>has(w,'nonlethal')?w:{...w,traits:[...w.traits,'Nonlethal']}},
   needs:(a,t)=>(a.side==='enemy')===(t.side==='enemy')&&hasCondition(t,'Confused')?undefined:'Knock Sense needs a confused ally'},
