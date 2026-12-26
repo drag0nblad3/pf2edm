@@ -10,6 +10,7 @@ import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integra
 import {planCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
 import {applyHappenedBefore,chosenInitiativeCircumstance,initiativeActionsFor} from '../src/lib/rules/integration/initiativeFreeActions';
 import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+import {conditionInteractChoices,conditionInteractRequest} from '../src/lib/rules/integration/conditionInteractRecovery';
 import {sourceImmunityBlocks} from '../src/lib/rules/integration/combatSourceImmunity';
 
 const w=(patch:Partial<WeaponAttack>)=>({id:'w',name:'Weapon',attackBonus:20,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],weaponCategory:'martial',group:'sword',...patch}) as unknown as WeaponAttack;
@@ -97,6 +98,48 @@ for(const [level,value] of [[9,6],[13,8],[17,10]]){
  assert.ok(!has(struck(a,'w',undefined,42,{...foe,weapons:[{...sword,attackBonus:60,damageType:'fire'}]}),'Hardening'),'physical damage only');
 }
 
+// Hunter's Defense: a beast's attack rolls against Nature instead of AC, once per hour.
+{
+ const wolf={...foe,traits:['animal']} as Combatant,a=owner("Hunter's Defense",{playerAncestry:'Tripkee',playerHeritage:'Other',ac:5,skills:{nature:60}},'Ancestry');
+ const plain=struck(a,'w',undefined,42,wolf,1000),r=struck(a,'w',"Hunter's Defense",42,wolf,1000);
+ assert.ok(plain.offered.includes("Hunter's Defense (the attack rolls against your Nature DC of 70 instead of your AC)"),plain.offered.join());
+ assert.ok(plain.d.currentHp<300&&r.d.currentHp===300,'the Nature DC turns the hit into a miss');
+ assert.equal(r.d.reactionAvailable,false);
+ assert.equal(struck({...a,ac:99,skills:{nature:-60}},'w',"Hunter's Defense",42,wolf,1000).d.currentHp<300,true,'a worse DC is used too');
+ const later=(now:number,round:number)=>has(struck({...r.d,reactionAvailable:true},'w',undefined,42,{...wolf,actionsRemaining:3},now,round),"Hunter's");
+ assert.deepEqual([later(1006,2),later(4600,601)],[false,true]);
+ assert.ok(!has(struck(a,'w',undefined),"Hunter's"),'not against other creatures');
+ assert.ok(!has(struck({...a,conditions:[{name:'Blinded'}]},'w',undefined,42,wolf),"Hunter's"),'you must see it');
+}
+// Shadow Blending: the flat check for dim light is DC 7, not 5.
+{
+ const a=owner('Shadow Blending',{playerAncestry:'Fetchling',playerHeritage:'Other'},'Ancestry'),flat=(r:ReturnType<typeof struck>)=>r.receipt.events.find(e=>e.data.kind==='flat')?.data;
+ assert.ok(!has(struck(a,'w',undefined),'Shadow'),'not in bright light');
+ encounter.ambientLight='dim';
+ let turned=0;
+ for(let s=1;s<=60;s++){
+  const plain=struck(a,'w',undefined,s),r=struck(a,'w','Shadow Blending',s);
+  assert.ok(has(plain,'Shadow Blending (the flat check to target you is 2 harder)'),plain.offered.join());
+  assert.equal(r.d.reactionAvailable,false);
+  const missed=flat(r);if(missed){assert.equal(missed.dc,7);if(!flat(plain))turned++;}
+ }
+ assert.ok(turned>0,'a 5 or 6 now misses');
+ assert.ok(!has(struck(a,'w',undefined,42,{...foe,vision:'darkvision'} as Combatant),'Shadow'),'no flat check, no reaction');
+ encounter.ambientLight='bright';
+ assert.ok(!has(struck({...a,conditions:[{name:'Concealed'}]},'w',undefined),'Shadow'),'only light counts');
+}
+// Spray Ink: a melee hit leaves the attacker dazzled until it spends an Interact action.
+{
+ const a=owner('Spray Ink',{playerAncestry:'Merfolk',playerHeritage:'Cecaelia Merfolk'},'Ancestry'),r=struck(a,'w','Spray Ink',42,crit),plain=struck(a,'w',undefined,42,crit);
+ assert.ok(has(plain,'Spray Ink'),plain.offered.join());
+ assert.equal(r.d.currentHp,plain.d.currentHp,'the hit still lands');
+ assert.equal(r.d.reactionAvailable,false);
+ const [ink]=conditionInteractChoices(r.foe);
+ assert.deepEqual([ink?.name,ink?.durationRounds],['Dazzled',undefined]);
+ const wiped=dispatchCombatAction(initialCombatantSnapshot([r.d,r.foe]),conditionInteractRequest('wipe','foe',ink.applicationId!),0,geo('foe'),new SeededRandom(1)).snapshot.state.find(c=>c.id==='foe')!;
+ assert.deepEqual([wiped.conditions.some(c=>c.name==='Dazzled'),wiped.actionsRemaining],[false,r.foe.actionsRemaining-1]);
+ assert.ok(!has(struck(a,'b',undefined,42,{...crit,weapons:[{...bow,attackBonus:60}]}),'Spray'),'melee only');
+}
 // Piercing Doom spends a point of doomed for void damage.
 {
  const a=owner('Piercing Doom',{conditions:[{name:'Doomed',value:2}],weapons:[{...sword,attackBonus:60}]},'Archetype'),id='feats:4bKTV1UHBP3qSjzr';

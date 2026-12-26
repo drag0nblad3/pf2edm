@@ -1303,8 +1303,6 @@ import {
 import {
   knowOneselfEligible,
   applyKnowOneself,
-  allThisWillHappenAgainEligible,
-  applyAllThisWillHappenAgain,
   letsTryThatAgainEligible,
   applyLetsTryThatAgain,
   ancestrySkillBoostReactions,
@@ -1321,10 +1319,6 @@ import {
   applyCollapse,
   polymorphicEscapeEligible,
   applyPolymorphicEscape,
-  shadowBlendingEligible,
-  applyShadowBlending,
-  sprayInkEligible,
-  applySprayInk,
   reflectiveDefenseEligible,
   applyReflectiveDefense,
 } from '../src/lib/ancestryReactions';
@@ -1529,13 +1523,6 @@ import { WARPED_REFLECTION_IMMUNITY } from '../src/lib/rules/integration/combatS
   assert.equal(knowAfter.actor.reactionAvailable, false);
   assert.equal(knowOneselfEligible({ ...knowAfter.actor, reactionAvailable: true }, 'criticalFailure', ['emotion']), false);
 
-  const samsaran = makePc('sams-1', 'Samsaran', 'Mountaintop Samsaran', ['All This Will Happen Again']);
-  assert.equal(allThisWillHappenAgainEligible(samsaran, 'will', 'failure', ['emotion']), true);
-  assert.equal(allThisWillHappenAgainEligible(samsaran, 'fortitude', 'failure', ['emotion']), false);
-  const samsAfter = applyAllThisWillHappenAgain(samsaran, 'will', 'failure', ['emotion']);
-  assert.equal(samsAfter.modifier.value, 1);
-  assert.equal(samsAfter.actor.reactionAvailable, false);
-
   const reincarnated = makePc('reinc-1', 'Human', 'Reincarnated', ["Let's Try That Again"]);
   assert.equal(letsTryThatAgainEligible(reincarnated, 'failure'), true);
   assert.equal(letsTryThatAgainEligible(reincarnated, 'criticalFailure'), false);
@@ -1593,16 +1580,7 @@ import { WARPED_REFLECTION_IMMUNITY } from '../src/lib/rules/integration/combatS
   assert.equal(applyPolymorphicEscape(yaoguai, 'Grabbed', 16).ignored, true);
   assert.equal(applyPolymorphicEscape(yaoguai, 'Grabbed', 12).ignored, false);
 
-  const fetchling = makePc('fetch-sb', 'Fetchling', 'Bright Fetchling', ['Shadow Blending']);
-  assert.equal(shadowBlendingEligible(fetchling, true), true);
-  assert.equal(applyShadowBlending(fetchling, true, 5).flatCheckDc, 7);
-
-  const merfolk = makePc('merf-ink', 'Merfolk', 'Cecaelia Merfolk', ['Spray Ink']);
   const inkFoe = makeEnemy('ink-foe', 3, 2);
-  assert.equal(sprayInkEligible(merfolk, true), true);
-  const inkRes = applySprayInk(merfolk, inkFoe, true);
-  assert.ok(inkRes.attacker.conditions.some((c) => c.name === 'Dazzled' && c.note === 'Spray Ink'));
-
   const talos = makePc('talos-ref', 'Human', 'Talos', ['Reflective Defense']);
   assert.equal(reflectiveDefenseEligible(talos, 20, true, true), true);
   assert.equal(reflectiveDefenseEligible(talos, 35, true, true), false);
@@ -1700,8 +1678,6 @@ import {
   applySquawk,
   bounceBoostEligible,
   applyBounceBoost,
-  huntersDefenseEligible,
-  applyHuntersDefense,
   suddenMindfulnessEligible,
   applySuddenMindfulness,
   chanceDeathEligible,
@@ -1710,10 +1686,6 @@ import {
   applyDeliberateDeath,
   willingDeathEligible,
   applyWillingDeath,
-  unwaveringResilienceEligible,
-  applyUnwaveringResilience,
-  findFaultEligible,
-  applyFindFault,
   emptyVesselEligible,
   applyEmptyVessel,
   mirrorTrickeryEligible,
@@ -1927,10 +1899,6 @@ import {
   assert.equal(bncRes.modifier.value, 2);
   assert.equal(bncRes.extraDistanceFt, 5);
 
-  const huntTrip = makePc('hunt-t', 'Tripkee', 'Windweb Tripkee', ["Hunter's Defense"], { skills: { nature: 8 } });
-  assert.equal(huntersDefenseEligible(huntTrip, pleaFoe, true), true);
-  assert.equal(applyHuntersDefense(huntTrip, pleaFoe, true).targetDc, 18);
-
   const mindVanara = makePc('mind-v', 'Vanara', 'Ragdyan Vanara', ['Sudden Mindfulness']);
   assert.equal(suddenMindfulnessEligible(mindVanara, 'success', ['Dazzled']), true);
   const mindRes = applySuddenMindfulness(mindVanara, 'success', ['Dazzled'], pleaFoe);
@@ -1953,15 +1921,11 @@ import {
   assert.equal(willRes.remainingAllyDamage, 4);
 
   const unbowedPc = makePc('unb-a', 'Human', 'Ardande', ['Unbowed, Unbroken'], { level: 3 });
-  assert.equal(unwaveringResilienceEligible(unbowedPc, ['poison']), true);
-  const unbRes = applyUnwaveringResilience(unbowedPc, ['poison']);
-  assert.equal(unbRes.modifier.value, 1);
-  assert.equal(unbRes.critSuccessTempHp, 3);
-
+  assert.deepEqual(ancestryMagicSaveReactions(unbowedPc, ['poison']), ['Unwavering Resilience'], 'poison need not be magical');
+  assert.deepEqual(ancestryMagicSaveReactions(unbowedPc, ['fire'], true), []);
   const faultPc = makePc('flt-n', 'Human', 'Nephilim', ['Faultspawn']);
-  assert.equal(findFaultEligible(faultPc, ['divine'], true), true);
-  assert.equal(applyFindFault(faultPc, ['divine'], true, true).modifier.value, 2);
-  assert.equal(applyFindFault(faultPc, ['arcane'], true, false).modifier.value, 1);
+  assert.deepEqual(ancestryMagicSaveReactions(faultPc, ['arcane'], true), ['Find Fault']);
+  assert.deepEqual(ancestryMagicSaveReactions(faultPc, ['poison']), []);
 
   const clonePc = makePc('cln-r', 'Human', 'Reflection', ['Clone-Risen'], { level: 4 });
   assert.equal(emptyVesselEligible(clonePc, ['mental']), true);

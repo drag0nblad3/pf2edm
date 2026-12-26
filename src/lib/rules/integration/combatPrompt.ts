@@ -74,6 +74,8 @@ const labels:Record<string,string>={
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
  'reaction:ancestry-save:Orc Superstition':'Orc Superstition',
  'reaction:ancestry-save:Leshy Superstition':'Leshy Superstition',
+ 'reaction:ancestry-save:Find Fault':'Find Fault — +1 to this save',
+ 'reaction:ancestry-save:Unwavering Resilience':'Unwavering Resilience — +1 to this save',
  'fortune:ancestry-save:Halfling Luck':'Halfling Luck — reroll',
  "fortune:ancestry-save:Cat's Luck":"Cat's Luck — roll again and keep better result",
  'fortune:ancestry-skill:Halfling Luck':'Halfling Luck — reroll',
@@ -85,7 +87,7 @@ const labels:Record<string,string>={
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
  const reroll=SAVE_REROLLS.find(r=>choice.actionId==='fortune:save-reroll:'+r.id);
  if(reroll)return reroll.name+' (reaction) — reroll the save with +1'+(reroll.keepsHigher?', keep the higher result':'');
- const base=labels[choice.actionId]??publishedReactionLabel(choice.actionId)??talismanActivationLabel(choice.actionId)??choice.actionId;
+ const base=labels[choice.actionId]??publishedReactionLabel(choice.actionId,state.find(c=>c.id===choice.reactorId))??talismanActivationLabel(choice.actionId)??choice.actionId;
  if(['reaction:no-escape','reaction:reactive-pursuit','reaction:relentless-stalker'].includes(choice.actionId)){
   try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
  }
