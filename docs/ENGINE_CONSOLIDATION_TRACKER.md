@@ -176,8 +176,14 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - **Two general faults.** A creature inside another had no square, so the water check called it submerged and gave it resistance 5 to acid and fire. A line from a space larger than one square always started in the same row, so foes level with the other rows could not be hit.
 - **Simulated party, Session 9** (5 fights, seeds 42–44): 10 victories, 5 defeats, none blocked; the same totals as before. The party loses the crucible overlook every time.
 - **Ruling (user, 2026-12-25):** the striding fire's Burning Rush deals no damage. Neither the book's listing nor Foundry gives any. What is left to play: a straight Stride up to double its Speed without reactions, a DC 24 Reflex save for each creature it was adjacent to, Prone on a critical failure, recharge 1d4 rounds.
-- **Unfinished, noted for later (user, 2026-12-25):** Burning Rush as ruled above (striding fire); Fume and Extinguishing Aversion (brimorak); Alter Dweomer and Dweomer Leap (dweomercat); Adhesive Mass, and more than one creature inside Engulf (living tar); Clawed Feet and Statue (gargoyle); Crystalline Dust Form (axiomite); Burrowing Pounce (adamantine dragon, only while it is burrowed).
-- **Next:** Session 10, or the unfinished list, as the user chooses.
+- **Leftovers, part 1 (2026-12-26).**
+  - Burning Rush: `creature.rush` (`rush.ts`), up to double Speed as two Strides end to end without reactions, then one save for everyone beside the way, its own allies included. Rulings: a straight line is one of the grid's eight directions; the saves come after the movement.
+  - Fume: `creature.cloud` (`creatureCloud.ts`), met like the area of a spell (`boundSpellArea` reads it too). Ruling: "adjacent" is a burst that touches the creature's space and does not cover it.
+  - Smoke Vision: `creature.smoke-vision` for the 28 bestiary creatures that print it. Clouds now say whether they are smoke; the mist of a spell and a sandstorm are not.
+  - Extinguishing Aversion: `creature.water-aversion` (`waterAversion.ts`). Reading taken: whatever damage a water effect deals douses it. Not played: ordinary water, water effects without damage, and full immersion.
+  - Simulated party: the same totals (10 victories, 5 defeats, none blocked); the enemies used Fume three times and Burning Rush once. Census unchanged at 732/234/541.
+- **Still unfinished:** Alter Dweomer and Dweomer Leap (dweomercat); Adhesive Mass, and more than one creature inside Engulf (living tar); Crystalline Dust Form (axiomite); Burrowing Pounce (adamantine dragon: it needs to be burrowed, and nothing makes it burrow). Waiting for the user: Clawed Feet (the board has no altitude, so nothing is ever "below") and Statue (gargoyle).
+- **Next:** the rest of the unfinished list, then Session 10.
 
 **Session enemies, Session 8 (user, 2026-12-24).** Placed creatures only, on top of the Sessions 6–7 branches.
 - **Diseases from a Strike.** `affliction.expose` also reads a creature's disease: an onset, day-long stages, no maximum duration, and a higher DC to end persistent bleed damage (condition `Recovery Penalty`). Bogwid Fever and Nervous Consumption had no owner, so the bogwid's and the nucol's only Strike was refused.
