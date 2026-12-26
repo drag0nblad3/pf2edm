@@ -8,6 +8,10 @@ import {loadEncounterCheckpoint,saveEncounterCheckpoint} from '../src/lib/rules/
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {planPullFree} from '../src/lib/rules/integration/stuckWeapon';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
 import {person} from '../scripts/fuzz-reaction-entries';
 
 const cat='pathfinder-monster-core-2:Of7WVNrWgvkwctfE',tar='pathfinder-monster-core:EWYXtfIQYhUbWK4R',axiomite='pathfinder-monster-core:7v1gykqjBO1YHDfu',dragon='pathfinder-monster-core:CXoAvRxBt3bJ5IZQ';
@@ -41,6 +45,21 @@ const play=(b:ReturnType<typeof board>,people:readonly Combatant[],decision:Retu
  assert.ok(done.state[1].currentHp<900);
  assert.equal(roundTrip(b,done),'loaded');
  assert.notEqual(b.decide([b.foe('near',13,10)]).type,'landing');
+}
+{ // It is free beside somebody who cast a spell since its last turn, even with no spell left running, and only until its turn ends.
+ const b=board(cat),spell=resolveSpellEntry('Fear',1,'occult',9,false),mage={...b.foe('mage',15,10,{traits:['humanoid'],focusSpells:[]}),actionsRemaining:3,spellcasters:[{name:'Mage',tradition:'occult',castingType:'spontaneous',ability:'cha',attackBonus:18,spellDC:20,slotsMax:{1:2},slotsUsed:{},spells:[spell]}]} as unknown as Combatant,option=buildCastOptions(mage).find(o=>o.spell.name==='Fear')!;
+ const cast=executeCompiledEffectSpell(initialCombatantSnapshot([{...b.me,reactionAvailable:false},mage]),compiledEffectSpellRequest('fear',{actorId:'mage',optionKey:option.key,rank:1,actionCost:2},b.me.id),0,b.strike({turnOwnerId:'mage'}),{next:()=>.6});
+ assert.equal(cast.status,'completed',JSON.stringify('issues' in cast?cast.issues:''));
+ assert.deepEqual(cast.snapshot.state[1].castSinceTurnOf,[b.me.id]);
+ assert.equal(roundTrip(b,cast.snapshot),'loaded');
+ const me={...cast.snapshot.state[0],actionsRemaining:3},away={...cast.snapshot.state[1],x:25,y:10},leap=(mage:Combatant)=>play(b,[me,mage],b.decide([mage],me)).state;
+ const free=leap(away),paid=leap({...away,castSinceTurnOf:undefined});
+ assert.deepEqual([free,paid].map(s=>Object.keys(s[0].abilityResources??{}).length>Object.keys(me.abilityResources??{}).length),[false,true]);
+ const over=settleTurnBoundary(free,b.me.id,1,new Set([b.me.id]),{}).state;
+ assert.equal(over.find(c=>c.id==='mage')!.castSinceTurnOf,undefined);
+ // Nobody keeps count without a dweomercat in the fight.
+ const plain=board(tar);
+ assert.equal(executeCompiledEffectSpell(initialCombatantSnapshot([plain.me,mage]),compiledEffectSpellRequest('fear',{actorId:'mage',optionKey:option.key,rank:1,actionCost:2},plain.me.id),0,plain.strike({turnOwnerId:'mage'}),{next:()=>.6}).snapshot.state.some(c=>c.castSinceTurnOf),false);
 }
 { // Burrowing Pounce: it dives with its last action, then bursts out for all three.
  const b=board(dragon),prey=b.foe('prey',19,10),dive=b.decide([prey],{...b.me,actionsRemaining:1});

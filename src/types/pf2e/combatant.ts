@@ -34,6 +34,8 @@ export interface Combatant {
   aquaticBreathing?:'air'|'water'|'amphibious'|'none';
   aquaticBreath?:import('../../lib/rules/effects/breath').BreathState;
   aquaticCastThisTurn?:boolean;
+  /** Creatures whose latest turn ended before it last cast a spell (recentCasts.ts). */
+  castSinceTurnOf?:readonly string[];
   regenerationState?: import('../../lib/rules/integration/regeneration').RegenerationActorState;
   ownedResources?: import('../../lib/rules/integration/ownedSpecialResources').OwnedResourceEntry[];
   sourceCharacterId?: string;

@@ -16,7 +16,7 @@ import {placementGap,type ReactionResult} from './fuzz-reaction-entries';
 
 const message=(e:unknown)=>e instanceof Error?e.message:String(e),names=(c:Combatant)=>c.conditions.map(k=>k.name).sort().join();
 
-export const publishedLandingText=(d:SourceDoc)=>{const s=textOf(d);return {cost:Number(d.system.actions?.value),leap:/Leaps out of the ground/.test(s),feet:Number(/point within (\d+) feet/.exec(s)?.[1]??0),prone:/critical hit, the target is knocked .*Prone/.test(s),freeBeside:/adjacent to a creature under an ongoing spell effect.*does not expend/.test(s)};};
+export const publishedLandingText=(d:SourceDoc)=>{const s=textOf(d);return {cost:Number(d.system.actions?.value),leap:/Leaps out of the ground/.test(s),feet:Number(/point within (\d+) feet/.exec(s)?.[1]??0),prone:/critical hit, the target is knocked .*Prone/.test(s),freeBeside:/adjacent to a creature under an ongoing spell effect.*does not expend/.test(s),freeCaster:/or who cast a spell since .* last turn, this does not expend/.test(s)};};
 export function checkLandingEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedLandingText(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
  if(gap)return {...none(),gaps:[gap]};
@@ -24,10 +24,10 @@ export function checkLandingEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
  let accepted=0;
  void random;
  for(let trial=0;trial<trials;trial++){
-  const face=[1,10,20][trial%3],fed=trial%2===1,label=entry.sourceId+' #'+trial+' face '+face+(fed?' beside a spell':'')+': ';
+  const face=[1,10,20][trial%3],fed=trial%2===1,cast=trial%4>=2,label=entry.sourceId+' #'+trial+' face '+face+(fed?' beside a spell':'')+(cast?' beside a caster':'')+': ';
   try{
    const actor={...brute,actionsRemaining:3,attacksThisTurn:0,conditions:[],abilityResources:undefined,...(expect.leap?{burrowDepthFt:5}:{})} as Combatant;
-   const gapCells=expect.leap?Math.floor(expect.feet/5):Math.floor(brute.speedFt/5)+4,prey={...foe(0,20),x:Math.min(38,15+width+gapCells),y:15,ac:brute.weapons.find(w=>w.name==='Jaws')!.attackBonus+10,immunities:[],conditions:fed?[{name:'Frightened',value:1,counteractTarget:{kind:'spell'}}]:[]} as unknown as Combatant;
+   const gapCells=expect.leap?Math.floor(expect.feet/5):Math.floor(brute.speedFt/5)+4,prey={...foe(0,20),x:Math.min(38,15+width+gapCells),y:15,ac:brute.weapons.find(w=>w.name==='Jaws')!.attackBonus+10,immunities:[],conditions:fed?[{name:'Frightened',value:1,counteractTarget:{kind:'spell'}}]:[],...(cast?{castSinceTurnOf:[actor.id]}:{castSinceTurnOf:['somebody-else']})} as unknown as Combatant;
    const people=[actor,prey],dice:RandomSource={next:()=>(face-.5)/20},go=(c:LandingChoice,who=people,geo:object=g)=>dispatchCombatAction(initialCombatantSnapshot(who),landingRequest('land-'+trial,actor.id,c),0,geo as never,dice);
    const pick=chooseLanding(actor,people,[prey],g as never);
    if(!pick)throw Error('the creature never chooses it');
@@ -39,9 +39,9 @@ export function checkLandingEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
    if(!attack||attack.targetIds[0]!==prey.id)throw Error('made no Strike');
    if((hit.currentHp<prey.currentHp)!==(face>1))throw Error('a roll of '+face+' cost '+(prey.currentHp-hit.currentHp)+' HP');
    if(hit.conditions.some(c=>c.name==='Prone')!==(expect.prone&&attack.data.degree==='criticalSuccess'))throw Error(attack.data.degree+' leaves '+names(hit));
-   const spent=Object.keys(after.abilityResources??{}).length>0,want=!expect.leap&&!(fed&&expect.freeBeside&&creatureDistanceFt(after,prey)<=5);
+   const spent=Object.keys(after.abilityResources??{}).length>0,want=!expect.leap&&!((fed&&expect.freeBeside||cast&&expect.freeCaster)&&creatureDistanceFt(after,prey)<=5);
    if(spent!==want)throw Error(spent?'spent its spell':'spent no spell');
-   seen.add(String(attack.data.degree)+(fed?'+':'-'));
+   seen.add(String(attack.data.degree)+(fed?'+':'-')+(cast?'c':''));
    const far={...pick,x:pick.x<20?pick.x-1:pick.x+30};
    const bad:Record<string,ReturnType<typeof go>>={'too few actions':go(pick,[{...actor,actionsRemaining:expect.cost-1},prey]),'another turn':go(pick,people,geometry(1,prey.id)),'no such ability':go(pick,[{...actor,abilities:[]},prey]),'a place out of the map':go({...far,x:60}),'on top of its prey':go({...pick,x:prey.x,y:prey.y})};
    if(expect.leap){
@@ -58,7 +58,7 @@ export function checkLandingEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
    accepted++;
   }catch(error){failures.push(label+message(error));}
  }
- return {...none(),trials,accepted,gaps:failures.length||seen.size===6?[]:['only '+[...seen].join()+' were exercised'],failures};
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===12?[]:['only '+[...seen].join()+' were exercised'],failures};
 }
 
 export const publishedAdhesive=(d:SourceDoc)=>{const s=textOf(d);return {dc:Number(/@Check\[athletics\|dc:(\d+)/.exec(s)?.[1]),weapons:/^A weapon that hits/.test(s)};};
