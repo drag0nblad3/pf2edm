@@ -18,9 +18,9 @@ export function SessionIlluminationView({context:c}:{context:SessionRunnerViewCo
   c.setPartyConditions(prev=>({...prev,[pcId]:applyIlluminationGrant(prev[pcId]??[],grant)}));
   c.advanceClockWithFatigue(minutes,label);
  };
- return <section className="rounded-lg border border-white/10 p-3 space-y-2">
-  <button type="button" onClick={()=>setOpen(!open)} className="text-sm font-semibold text-[#E5B85C]">Light sources {open?'−':'+'}</button>
-  {open&&<div className="space-y-2 text-xs">
+ return <section className="rounded-lg border border-white/10 bg-[#11141B] px-3 pb-1 space-y-2">
+  <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)} className="w-full min-h-[40px] flex items-center justify-between text-sm font-semibold text-[#E5B85C] cursor-pointer">Light sources<span aria-hidden>{open?'−':'+'}</span></button>
+  {open&&<div className="space-y-2 pb-2 text-xs">
    <p className="text-[#B4BAC6]">Prepare a carried light source or attach a Light cantrip before entering battle.</p>
    {party.map(pc=>{
     const plan=torch(pc),lights=activeIllumination(pc.persistentConditions??[],now);
