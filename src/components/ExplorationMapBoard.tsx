@@ -90,7 +90,7 @@ interface ExplorationMapBoardProps {
   onDiscoverMarker?: (markerId: string) => void;
   // Optional Outfitter Shop hook for provisioner waypoints
   partyGoldGp?: number;
-  onOpenOutfitter?: () => void;
+  onOpenOutfitter?: React.MouseEventHandler<HTMLElement>;
   // Role-play choices made on inline dialogue
   storyChoices?: StoryChoiceRecord[];
   onRecordChoice?: (spec: StoryChoiceSpec, actor: CharacterSheet, sourceName: string) => void;

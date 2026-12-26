@@ -1,7 +1,9 @@
+import { useEffect, useRef } from 'react';
 import {refundEligible} from '../lib/campaigns/sessionInventory';
 import {
   Coins,
   ShoppingBag,
+  X,
 } from 'lucide-react';
 import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import { MerchantShop } from './MerchantShop';
@@ -9,11 +11,15 @@ import { buildCharacterInspect, buildConsumableInspect } from './InspectOverlay'
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionOutfitterView({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, longPressProps, consumablesUsedByPc, lootFound, partyCasters, partyDaily, dailyPrep, setDailyPrep, goldPurseGp, purchasedConsumablesByPc, showOutfitter, outfitterPcId, setOutfitterPcId, handleBuySupply, handleRefundSupply, handleSaveDailyPrep, highestPartyLevel } = context;
+  const { campaign, session, party, longPressProps, consumablesUsedByPc, lootFound, partyCasters, partyDaily, dailyPrep, setDailyPrep, goldPurseGp, purchasedConsumablesByPc, showOutfitter, outfitterOpenings, closeOutfitter, outfitterPcId, setOutfitterPcId, handleBuySupply, handleRefundSupply, handleSaveDailyPrep, highestPartyLevel } = context;
+  const shop = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (outfitterOpenings) shop.current?.scrollIntoView({ block: 'start' });
+  }, [outfitterOpenings]);
   return (<>
       {/* Quartermaster Bramble & Grand Bazaar Outfitter Shop */}
       {showOutfitter && (
-        <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/50 p-4 space-y-3">
+        <section ref={shop} aria-label="Outfitter shop" className="scroll-mt-14 md:scroll-mt-16 rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/50 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-base font-bold text-[#E5B85C] flex items-center gap-1.5">
@@ -28,6 +34,14 @@ export function SessionOutfitterView({context}: {context:SessionRunnerViewContex
               <Coins className="w-3.5 h-3.5 shrink-0" />
               <span>Party Purse: {goldPurseGp} gp</span>
             </div>
+            <button
+              type="button"
+              onClick={closeOutfitter}
+              className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg border border-white/15 text-xs font-semibold text-[#F3F4F6] hover:bg-white/5 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5 shrink-0" />
+              <span>Close shop</span>
+            </button>
           </div>
 
           {/* Recipient Agent Selector */}
