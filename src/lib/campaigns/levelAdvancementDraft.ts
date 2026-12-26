@@ -19,6 +19,7 @@ import {kineticistThresholdEdge,settleKineticistFork} from './kineticistThreshol
 import {secondImplementEdge,settleSecondImplement} from './secondImplementAdvancement';
 
 import type {FormulaChoices} from './formulas';
+import type {SkillKitChoices} from '../skillKits';
 import type {OracleAccessChoice} from './oracleDivineAccess';
 import type {PreparedBookChoices} from './preparedBookAdvancement';
 import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
@@ -55,6 +56,8 @@ export interface LevelAdvancementDraft {
   newApparition?:string;
   /** Formulas chosen from grants open at the new level, by grant. */
   formulaChoices?:FormulaChoices;
+  /** Kits taken or declined for skills first trained at this level. */
+  skillKits?:SkillKitChoices;
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {

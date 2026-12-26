@@ -137,6 +137,8 @@ export interface CharacterBuilderDraft {
   additionalWeaponIds?: string[];
   /** Authored or otherwise explicitly supplied starting stock, not class-derived stats. */
   startingKit?: {equipment:string[];consumables:ConsumableItem[]};
+  /** Kits taken or declined for the trained skills that use them (skillKits.ts); absent means the default. */
+  skillKits?: import('./skillKits').SkillKitChoices;
   bondedItemName?:string;
   armorId: string;
   shieldId: string;
