@@ -8,6 +8,7 @@ import {dispatchCombatAction,initialCombatantSnapshot,moveRequest} from '../src/
 import {auraContacts} from '../src/lib/rules/integration/creatureSaveAuras';
 import {chooseCreatureCloud,creatureCloudRequest} from '../src/lib/rules/integration/creatureCloud';
 import {chooseRush,rushRequest} from '../src/lib/rules/integration/rush';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {advanceCombatTerrain,terrainConcealmentZones,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,DarknessZone} from '../src/types/pf2e';
@@ -116,4 +117,23 @@ export function checkSmokeVisionEntry(entry:CompiledEntry,doc:SourceDoc,ignores=
  for(const [name,got,want] of [['through smoke',see(plain,near,true),ignores?'observed':'concealed'],['through mist',see(plain,near,false),'concealed'],['back out of smoke',see(near,plain,true),'concealed'],['without the ability',see({...plain,abilities:[]},near,true),'concealed']] as const)
   if(got!==want&&!(brute.abilities?.some(a=>/sense|sight/i.test(a.name)&&a.name!=='Smoke Vision')&&got==='observed'))failures.push(entry.sourceId+' '+name+': '+got+', by the text '+want);
  return {...none(),trials:4,accepted:4-failures.length,failures};
+}
+
+export const publishedAversion=(d:SourceDoc)=>{const m=/deals @Damage\[(\d+)d(\d+)\[(\w+)\]\] damage\. Fully/.exec(textOf(d));return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3]};};
+export function checkWaterAversionEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=24,expect=publishedAversion(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,foe}=board(root),failures:string[]=[];
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['water','fire','no damage','without the ability','immune'][trial%5],share=random.next()*.999;
+  try{
+   const beast={...brute,currentHp:4000,maxHp:4000,resistances:[],weaknesses:[],immunities:way==='immune'?[expect.type!]:[],abilities:way==='without the ability'?[]:brute.abilities} as Combatant,raw=way==='no damage'?0:7;
+   const got=applyCombatDamage([beast,foe(0,20)],{targetId:beast.id,rawDamage:raw,damageType:'spirit',extra:{attackerId:'foe-0',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:[way==='fire'?'fire':'water']}}},'foe-0',sides=>Math.floor(share*sides)+1);
+   const want=raw+(way==='water'?expect.count*(Math.floor(share*expect.sides)+1):0),lost=4000-got.state.find(c=>c.id===beast.id)!.currentHp;
+   if(lost!==want)throw Error('cost '+lost+' HP, by the text '+want);
+   accepted++;
+  }catch(error){failures.push(entry.sourceId+' #'+trial+' '+way+': '+message(error));}
+ }
+ return {...none(),trials,accepted,failures};
 }
