@@ -2,7 +2,7 @@ import type {Combatant} from '../../../types/pf2e';
 import {ownedSenseSource} from './publishedSenseSource';
 import {reviewedHeldTarget,heldStatisticCandidates} from './monsterGrab';
 import type {StrikeGeometry} from './atomicStrike';
-import {canContain,enterContainment,containmentDamage,type ContainmentPolicy} from './internalContainment';
+import {spaceSquares,canContain,enterContainment,containmentDamage,type ContainmentPolicy} from './internalContainment';
 import {maneuverAthleticsActor,maneuverAthleticsBase} from './publishedManeuverSources';
 import {resolveCombatSkillCheck,resolveEffectiveSave} from '../combat/statistics';
 import {computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
@@ -35,7 +35,7 @@ export function publishedEngulf(actor:Combatant):Omit<ContainmentPolicy,'maxSize
  const engulf=actor.side==='enemy'?compiledEngulfs.get(actor.monsterSaveRoot?.parentId??''):undefined;
  if(!engulf||actor.abilities?.filter(a=>a.name===engulf.name&&a.actions===2).length!==1)return;
  const [dice,die]=engulf.formula.split('d').map(Number);
- return {source:engulf.sourceId,save:engulf.dc,escape:engulf.escape,rupture:engulf.rupture,damage:{dice,die,bonus:0,type:engulf.type}};
+ return {source:engulf.sourceId,save:engulf.dc,escape:engulf.escape,rupture:engulf.rupture,damage:{dice,die,bonus:0,type:engulf.type},fills:true};
 }
 export function planSwallowWhole(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,paid=false){
  const held=reviewedHeldTarget(state,actorId,targetId,g),actor=state.find(c=>c.id===actorId);
@@ -74,18 +74,18 @@ export function resolveSwallowWhole(state:readonly Combatant[],actorId:string,ta
  * matching Slowed grant. Reject forged/duplicated containment rather than
  * hiding ordinary actors from targeting. */
 export function containmentCheckpointIssue(state:readonly Combatant[]):string|undefined{
- const holders=new Set<string>();
+ const holders=new Map<string,number>();
  for(const victim of state){
   const any=victim.conditions?.some(c=>c.internalContainment!==undefined);
   if(!any)continue;
   const grant=containmentGrant(victim),holder=grant&&state.find(c=>c.id===grant.sourceId);
   const policy=holder&&[publishedSwallowWhole(holder),publishedEngulf(holder)].find(p=>p?.source===grant.internalContainment!.source);
   const record=grant?.internalContainment;
-  if(!grant||!holder||!record||!policy||holders.has(holder.id)||containedById(holder)||
+  if(!grant||!holder||!record||!policy||(policy.fills?(holders.get(holder.id)??0)+spaceSquares(victim)>spaceSquares(holder):holders.has(holder.id))||containedById(holder)||
     record.source!==policy.source||record.rupture!==policy.rupture||grant.spellDC!==policy.escape||JSON.stringify(record.damage)!==JSON.stringify(policy.damage)||
     victim.x!==holder.x||victim.y!==holder.y||victim.zFt!==holder.zFt||
     victim.conditions.filter(c=>c.name==='Slowed'&&c.sourceId===holder.id&&c.value===1&&c.conditionFloor===true&&c.expiresWithCondition?.name==='Grabbed'&&c.expiresWithCondition?.sourceId===holder.id&&c.expiresWithCondition?.applicationId===grant.applicationId).length!==1||
     record.rescueActions>0&&!holder.defeated)return 'Invalid source-owned internal containment';
-  holders.add(holder.id);
+  holders.set(holder.id,(holders.get(holder.id)??0)+spaceSquares(victim));
  }
 }

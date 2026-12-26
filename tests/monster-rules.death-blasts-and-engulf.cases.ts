@@ -80,8 +80,8 @@ const roundTrip=(b:ReturnType<typeof board>,snapshot:{receipts:readonly unknown[
  // Inside another creature it is in no square, so in no water that would dampen the acid.
  assert.equal(submergedWaterFootprint(caught,b.tileMap),false);
  assert.equal(roundTrip(b,run.snapshot),'loaded');
- // Full: it fights whoever else comes near instead.
- assert.notEqual(b.decide([caught,b.foe('next',15,10)],{...run.snapshot.state[0],actionsRemaining:3}).type,'engulf');
+ // A Huge ooze has room for more than one.
+ assert.equal(b.decide([caught,b.foe('next',15,10)],{...run.snapshot.state[0],actionsRemaining:3}).type,'engulf');
 }
 { // Pounce: one action to get there and bite.
  const b=board(cat),decision=b.decide([b.foe('prey',15,10)]);

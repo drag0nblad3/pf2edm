@@ -110,6 +110,9 @@ export function innateTeleportCast(state:readonly Combatant[],action:PreparedAct
  }};
 }
 export function astralBlinkIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,x:number,y:number,preserveHidden=false){return teleportIssue(actor,state,g,x,y,false,preserveHidden);}
+/** For an activity that casts the spell as part of it (landingStrike.ts). */
+export const innateTeleportSpell=teleportSpell;
+export const innateTeleportIssue=(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry,x:number,y:number)=>teleportIssue(actor,state,g,x,y,true);
 export function chooseInnateTeleport(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,target:Combatant){
  if(actor.actionsRemaining<2||teleportActorIssue(actor,{encounterId:g.encounter.id,round:g.round,nowSeconds:g.nowSeconds},true))return;
  const current=getPf2eDistanceFt(actor.x,actor.y,target.x,target.y);

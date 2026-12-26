@@ -1,3 +1,4 @@
+import {applyWeaponStuck,planWeaponStuck} from './stuckWeapon';
 import {settleContainmentDamageRupture} from './internalContainment';
 import {corrosiveCriticalShieldDamage,shockArcTargets} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
@@ -96,6 +97,8 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
      const inner=settleInnerFireStrike(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random);
      changes=[...changes,...inner.changes];events=[...events,...inner.events];settled=inner.state;
    }
+   const stuck=plan.crashStrike?.targetId===plan.targetId?planWeaponStuck(settled,instance,plan.targetId,plan.crashStrike.weaponId):undefined;
+   if(stuck){changes=[...changes,stuck];settled=applyWeaponStuck(settled,stuck);}
    if(preview.damage>0&&plan.crashStrike?.targetId===plan.targetId){
      const recoil=settleCriticalRecoil(settled,instance,plan.targetId,plan.crashStrike.weaponId,plan.packets.filter(p=>p.amount>0).map(p=>p.type),plan.critical===true,plan.turnOwnerId,random);
      changes=[...changes,...recoil.changes];events=[...events,...recoil.events];settled=recoil.state;
