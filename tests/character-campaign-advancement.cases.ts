@@ -1,3 +1,6 @@
+import {advancementFeatCandidates} from '../src/lib/advancementFeatChoices';
+import {featPick} from '../src/lib/builderPickerOptions';
+import {dedicationsLast,isDedicationFeat} from '../src/lib/compendium/featFiltering';
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {createCampaignState} from '../src/data/campaigns/factory';
@@ -338,3 +341,14 @@ import {advancementFeatSlots,applyOwnedDedicationSkillFloors} from '../src/lib/a
  assert.equal(settleCampaignLevelUp(variant,result.character,undefined,auto.draft).ok,false);
 }
 
+
+// The level-up list keeps dedications at the bottom and can be narrowed to one level.
+{
+ const actor=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4));
+ const order=advancementFeatCandidates(actor,0).map(c=>c.feat).sort(dedicationsLast),picks=order.map(featPick);
+ const first=order.findIndex(isDedicationFeat);
+ assert.ok(first>0&&order.slice(first).every(isDedicationFeat));
+ assert.ok(order.slice(0,first).every((f,i)=>!i||order[i-1].l>=f.l),'highest level first above them');
+ assert.ok(new Set(picks.map(p=>p.tags.level)).size>1);
+ assert.ok(picks.slice(first).every(p=>p.tags.kind==='Dedication'));
+}
