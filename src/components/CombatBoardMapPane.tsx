@@ -131,6 +131,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
         <div className="combat-map-pane">
           <div
             ref={viewportRef}
+            data-map-surface
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}

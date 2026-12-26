@@ -816,6 +816,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
           {/* Interactive Pinch-Zoomable Painted Map Viewport */}
           <div
             ref={scrollWrapRef}
+            data-map-surface
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUpOrCancel}

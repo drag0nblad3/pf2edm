@@ -82,3 +82,6 @@ page and `components/inspectPress.ts` decides what was meant, in this order:
 A new screen needs nothing for named options. Use `longPressProps` only for live or story details, and `data-inspect` where
 the name is not on screen, such as an icon. Interface words that are also rules names ("Hide", "Move") go in `PLAIN_WORDS`.
 The rules text is built from the pinned Foundry source by `scripts/rules-glossary.mjs`; nothing is committed.
+
+A map asks for a longer and stiller hold than the rest of the app, because it is tapped and dragged constantly. Mark a new
+map's viewport with `data-map-surface`; the numbers are at the top of `InspectOverlay.tsx`.
