@@ -1311,14 +1311,10 @@ import {
   applyReassuringPresence,
   avengeInGloryEligible,
   applyAvengeInGlory,
-  savorTheHuntEligible,
-  applySavorTheHunt,
   unexpectedShiftEligible,
   applyUnexpectedShift,
   collapseEligible,
   applyCollapse,
-  polymorphicEscapeEligible,
-  applyPolymorphicEscape,
   reflectiveDefenseEligible,
   applyReflectiveDefense,
 } from '../src/lib/ancestryReactions';
@@ -1555,9 +1551,6 @@ import { WARPED_REFLECTION_IMMUNITY } from '../src/lib/rules/integration/combatS
   assert.equal(avengeInGloryDamageModifiers(gloryAfter.actor)[0]?.value, 1);
   assert.equal(avengeInGloryDamageModifiers({ ...gloryAfter.actor, tempHp: 0 }).length, 0);
 
-  const savorBb = makePc('savor-bb', 'Bugbear', 'Hidden Bugbear', ['Savor the Hunt'], { level: 3, tempHp: 0 });
-  assert.equal(savorTheHuntEligible(savorBb, true), true);
-  assert.equal(applySavorTheHunt(savorBb, true).tempHpGained, 2);
 
   const shiftGnome = makePc('shift-gn', 'Gnome', 'Fey-Touched Gnome', ['Unexpected Shift'], { level: 4 });
   assert.equal(unexpectedShiftEligible(shiftGnome, 10), true);
@@ -1574,11 +1567,6 @@ import { WARPED_REFLECTION_IMMUNITY } from '../src/lib/rules/integration/combatS
   assert.equal(colAfter.undoubleDamage, true);
   assert.ok(colAfter.actor.conditions.some((c) => c.name === 'Prone') && colAfter.actor.conditions.some((c) => c.name === 'Collapsed'));
 
-  const yaoguai = makePc('yao-esc', 'Yaoguai', 'Born of Animal', ['Polymorphic Escape']);
-  assert.equal(polymorphicEscapeEligible(yaoguai, 'Grabbed'), true);
-  assert.equal(polymorphicEscapeEligible(yaoguai, 'Frightened'), false);
-  assert.equal(applyPolymorphicEscape(yaoguai, 'Grabbed', 16).ignored, true);
-  assert.equal(applyPolymorphicEscape(yaoguai, 'Grabbed', 12).ignored, false);
 
   const inkFoe = makeEnemy('ink-foe', 3, 2);
   const talos = makePc('talos-ref', 'Human', 'Talos', ['Reflective Defense']);
@@ -1666,8 +1654,6 @@ import {
   ancestryNaturalLightRadii,
 } from '../src/lib/ancestryCombatPassives';
 import {
-  keepThePartyGoingEligible,
-  applyKeepThePartyGoing,
   empatheticPleaEligible,
   applyEmpatheticPlea,
   ancestryCastTempHpReactions,
@@ -1694,8 +1680,6 @@ import {
   applyVaporBlending,
   saltWoundEligible,
   applySaltWound,
-  razzleDazzleEligible,
-  applyRazzleDazzle,
   courteousComebackEligible,
   caretakersRestorationEligible,
   applyCaretakersRestoration,
@@ -1864,9 +1848,6 @@ import {
   assert.deepEqual(ancestryNaturalLightRadii(darkSprite), { brightRadiusFt: 20, dimRadiusFt: 40 });
 
   // 3. Remaining 19 ancestry reactions + 4 triggered free actions (23 feats)
-  const partyFaun = makePc('ktpg-f', 'Faun', 'Fey-Touched Faun', ['Keep the Party Going'], { level: 3 });
-  assert.equal(keepThePartyGoingEligible(partyFaun, guideAlly, true), true);
-  assert.equal(applyKeepThePartyGoing(partyFaun, guideAlly, 20, 'criticalSuccess').tempHpGained, 6);
 
   const pleaGnome = makePc('plea-g', 'Gnome', 'Fey-Touched Gnome', ['Empathetic Plea'], { skillRanks: { diplomacy: 4 } });
   const pleaFoe = makeEnemy('plea-foe', 3, 2, { currentHp: 15, maxHp: 20, saves: { fortitude: 4, reflex: 4, will: 3 }, traits: ['animal'] });
@@ -1952,9 +1933,6 @@ import {
   assert.equal(saltRes.persistentAcidFormula, '2d6');
   assert.equal(saltRes.sickenedValue, 2);
 
-  const razzGnome = makePc('razz-g', 'Gnome', 'Fey-Touched Gnome', ['Razzle-Dazzle']);
-  assert.equal(razzleDazzleEligible(razzGnome, 'Dazzled'), true);
-  assert.equal(applyRazzleDazzle(razzGnome, 'Dazzled', 1).durationRounds, 2);
 
   const comebackHuman = makePc('cmb-h', 'Human', 'Skilled Human', ['Courteous Comeback']);
   assert.equal(courteousComebackEligible(comebackHuman, 'diplomacy', 'criticalFailure', true), true);

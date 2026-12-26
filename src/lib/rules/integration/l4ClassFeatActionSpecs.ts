@@ -28,6 +28,11 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'class-features:WZUCvxqbigXos1L9', name: 'Rage', target: 'self', traits: ['barbarian', 'concentrate', 'emotion', 'mental'] },
   { id: 'feats:00OnDt8UEMwfoYWH', name: 'Ghost Wrangler', target: 'self', traits: ['barbarian', 'divine', 'rage'] },
   { id: 'feats:E6fkmjX6b8Nz5B0y', name: 'Creature Comforts', target: 'self', traits: ['barbarian', 'druid'], cost: 0, triggered: true },
+  // Ancestry reactions and a free action, asked for by the board right after their trigger (conditionResponses.ts)
+  { id: 'feats:jnXNqqRT5Qhw5Zau', name: 'Savor the Hunt', target: 'self', traits: ['bugbear'], cost: 0, triggered: true },
+  { id: 'feats:VcnOEAM3UR7oS0D5', name: 'Razzle-Dazzle', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
+  { id: 'feats:d8lWzMTYq91wOgMN', name: 'Polymorphic Escape', target: 'self', traits: ['yaoguai'], cost: 0, triggered: true },
+  { id: 'feats:AFEZ3PYAYCdyD1i9', name: 'Keep the Party Going', target: 'self', traits: ['emotion', 'faun', 'mental'], cost: 0, triggered: true },
   // Investigator
   { id: 'feats:3geVePXUZELDVQZG', name: 'Strategic Repose', target: 'self', traits: ['investigator'], cost: 0 },
   // Guardian

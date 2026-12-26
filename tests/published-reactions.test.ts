@@ -10,6 +10,11 @@ import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integra
 import {planCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
 import {applyHappenedBefore,chosenInitiativeCircumstance,initiativeActionsFor} from '../src/lib/rules/integration/initiativeFreeActions';
 import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+import type {ActionRequest} from '../src/lib/rules/core/contracts';
+import {SAVOR_THE_HUNT,openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
+import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {conditionInteractChoices,conditionInteractRequest} from '../src/lib/rules/integration/conditionInteractRecovery';
 import {sourceImmunityBlocks} from '../src/lib/rules/integration/combatSourceImmunity';
 
@@ -139,6 +144,59 @@ for(const [level,value] of [[9,6],[13,8],[17,10]]){
  const wiped=dispatchCombatAction(initialCombatantSnapshot([r.d,r.foe]),conditionInteractRequest('wipe','foe',ink.applicationId!),0,geo('foe'),new SeededRandom(1)).snapshot.state.find(c=>c.id==='foe')!;
  assert.deepEqual([wiped.conditions.some(c=>c.name==='Dazzled'),wiped.actionsRemaining],[false,r.foe.actionsRemaining-1]);
  assert.ok(!has(struck(a,'b',undefined,42,{...crit,weapons:[{...bow,attackBonus:60}]}),'Spray'),'melee only');
+}
+// Answers to something that just happened: the settlement marks who can answer, and the answer is an action.
+{
+ const kin=(feat:string,ancestry:string,patch:Partial<Combatant>={})=>owner(feat,{playerAncestry:ancestry,playerHeritage:'Other',skills:{intimidation:30,performance:30},skillRanks:{intimidation:4,performance:4},...patch},'Ancestry');
+ const weak={...foe,saves:{fortitude:0,reflex:0,will:0},vision:'darkvision'} as Combatant,get=(s:readonly Combatant[],id:string)=>s.find(c=>c.id===id)!;
+ const act=(state:readonly Combatant[],request:ActionRequest,roll:number,turn='pc',now?:number,round=1,pick?:string)=>{
+  const g=geo(turn,now,round),random={next:()=>(roll-.5)/20};
+  let run=dispatchCombatAction(initialCombatantSnapshot([...state]),request,0,g,random);
+  for(let i=0;i<4&&run.snapshot.pending;i++){
+   const prompt=pendingCombatPrompt(run.snapshot)!,choice=prompt.choices.find(c=>pick!==undefined&&c.label.startsWith(pick));
+   run=resumeCombatAction(run.snapshot,combatPromptDecision(prompt,choice?.id??null),run.snapshot.revision,g,random) as typeof run;
+  }
+  return {state:run.snapshot.state,ok:run.snapshot.revision>0,detail:JSON.stringify((run.route as {result?:{issues?:unknown}}).result?.issues??run.route).slice(0,400)};
+ };
+ const open=(s:readonly Combatant[],now?:number,round=1)=>openConditionResponses(s,{encounterId:'enc',round,...(now===undefined?{}:{nowSeconds:now})});
+ const answer=(s:readonly Combatant[],mode:string,roll=10,turn='pc',now?:number,round=1,pick?:string)=>{const [o]=open(s,now,round);assert.ok(o,'nothing to answer');return act(s,l4ClassFeatRequest('answer'+(++n),o.actorId,o.actionId,[],{mode}),roll,turn,now,round,pick);};
+ const scare=(a:Combatant,now?:number,round=1,roll=15)=>{const r=act([a,weak],{id:'scare'+(++n),actorId:'pc',actionId:'basic:demoralize',targetIds:['foe']},roll,'pc',now,round);assert.ok(r.ok,r.detail);return r.state;};
+
+ // Savor the Hunt, from a real Demoralize: half your level until your next turn, once per hour.
+ const hunter=kin('Savor the Hunt','Bugbear'),scared=scare(hunter,1000);
+ assert.equal(get(scared,'foe').conditions.some(c=>c.name==='Frightened'),true);
+ assert.deepEqual(open(scared,1000).map(o=>[o.name,o.uses.length]),[['Savor the Hunt',1]]);
+ const fed=answer(scared,'use',10,'pc',1000).state,kept=answer(scared,'skip',10,'pc',1000).state;
+ assert.deepEqual([get(fed,'pc').tempHp,get(fed,'pc').temporaryHpTurnDuration?.remaining,get(fed,'pc').reactionAvailable,open(fed,1000).length],[7,1,false,0]);
+ assert.deepEqual([get(kept,'pc').tempHp,get(kept,'pc').reactionAvailable,open(kept,1000).length],[0,true,0]);
+ const rested={...get(fed,'pc'),reactionAvailable:true,tempHp:0,demoralizedTargetIds:[],actionsRemaining:3} as Combatant;
+ assert.deepEqual([open(scare(rested,1006,2),1006,2).length,open(scare(rested,4600,601),4600,601).length],[0,1],'once per hour');
+ assert.equal(open(scare({...hunter,skills:{intimidation:-30}},1000),1000).length,0,'only when it works');
+ assert.equal(open(scare({...hunter,tempHp:20},1000),1000).length,0,'nothing to gain');
+ assert.equal(open(settleCombatConditionGrants([hunter,{...weak,id:'other'} as Combatant,weak],'foe',[{name:'Frightened',value:1}],{sourceId:'other',applicationId:'x'})).length,0,'someone else did it');
+ assert.ok(!act([hunter,weak],l4ClassFeatRequest('early','pc',SAVOR_THE_HUNT,[],{mode:'use'}),10).ok,'not without its trigger');
+
+ // Razzle-Dazzle: a free action that adds a round to your own dazzle.
+ const gnome=kin('Razzle-Dazzle','Gnome',{reactionAvailable:false}),dazzle=(durationRounds?:number)=>settleCombatConditionGrants([gnome,weak],'foe',[{name:'Dazzled',...(durationRounds?{durationRounds,expiresOnId:'pc',expiresAt:'start' as const}:{})}],{sourceId:'pc',applicationId:'flash'});
+ assert.equal(get(answer(dazzle(1),'use').state,'foe').conditions.find(c=>c.name==='Dazzled')?.durationRounds,2);
+ assert.equal(get(answer(dazzle(1),'skip').state,'foe').conditions.find(c=>c.name==='Dazzled')?.durationRounds,1);
+ assert.equal(open(dazzle()).length,0,'no duration to extend');
+
+ // Polymorphic Escape: DC 16 flat check, then an optional Step.
+ const shifter=kin('Polymorphic Escape','Yaoguai',{x:3,y:3}),grab=settleCombatConditionGrants([shifter,{...weak,x:4,y:3}],'pc',[{name:'Grabbed',sourceId:'foe',spellDC:20}]);
+ const free=answer(grab,'use',16,'foe',undefined,1,'Step west').state,stay=answer(grab,'use',16,'foe',undefined,1,"Don't move").state,held=answer(grab,'use',15,'foe').state;
+ assert.deepEqual([get(free,'pc').conditions.length,get(free,'pc').x,get(free,'pc').reactionAvailable],[0,2,false]);
+ assert.equal(get(stay,'pc').conditions.length,0);
+ assert.deepEqual([get(held,'pc').conditions.map(c=>c.name),get(held,'pc').reactionAvailable],[['Grabbed'],false]);
+ assert.equal(open(settleCombatConditionGrants([shifter,weak],'pc',[{name:'Frightened',value:1}])).length,0);
+
+ // Keep the Party Going: an ally drops, and a Performance check helps you or an ally within 30 feet.
+ const faun=kin('Keep the Party Going','Faun'),ally={...pc,id:'ally',name:'Ally',x:2,currentHp:5} as Combatant,far={...pc,id:'far',name:'Far',x:7,y:7} as Combatant;
+ const drop=(who:string)=>applyCombatDamage([faun,ally,far,weak],{targetId:who,rawDamage:6,damageType:'slashing',isCrit:false},'foe',()=>10).state,down=drop('ally');
+ assert.deepEqual(open(down).map(o=>o.uses.map(u=>u.mode)),[['pc','ally']],'the far ally is out of range');
+ assert.equal(open(drop('far')).length,0,'still standing');
+ assert.deepEqual([answer(down,'pc',15,'foe'),answer(down,'pc',5,'foe')].map(r=>get(r.state,'pc').tempHp),[28,14]);
+ assert.equal(get(answer(down.map(c=>c.id==='pc'?{...c,skills:{performance:0}}:c),'pc',10,'foe').state,'pc').tempHp,0);
 }
 // Piercing Doom spends a point of doomed for void damage.
 {

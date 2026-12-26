@@ -1,7 +1,7 @@
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
-import { CREATURE_COMFORTS, answerConditionResponse } from './conditionResponses';
+import { CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, answerConditionResponse, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
 import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
 import { consumeTurnStartTrigger, turnStartTriggerOpen } from './turnStartTriggers';
@@ -22,6 +22,7 @@ import {
   getEffectiveSave,
   getEffectiveSkill,
   resolveCombatPerceptionCheck,
+  resolveCombatSkillCheck,
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
@@ -229,6 +230,12 @@ function rollSkill(r: Run, target: Combatant, skill: SkillKey, dc: number, kind:
 const succeeded = (d: DegreeOfSuccess) => d === 'success' || d === 'criticalSuccess';
 const skillModes = (skills: readonly SkillKey[]) => (r: { actor: Combatant }) =>
   skills.map((s) => ({ key: s, label: `${s[0].toUpperCase()}${s.slice(1)} (${getEffectiveSkill(r.actor, s) >= 0 ? '+' : ''}${getEffectiveSkill(r.actor, s)})` }));
+/** The owner's answer to something that just happened: paid for unless declined. */
+function respond(r: Run, trigger: string) {
+  const taken = takeConditionResponse(r.actor, r.spec.id, r.mode !== 'skip', { encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds !== undefined ? { nowSeconds: r.g.nowSeconds } : {}) });
+  need(taken, trigger);
+  return taken!;
+}
 /** Stance entry through the shared stance slot, so only one stance is ever active. */
 function enterFeatStance(r: Run, again = false): Combatant[] {
   const id = l4ActionFeatId(r.spec);
@@ -636,6 +643,56 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(calmer, 'Creature Comforts answers becoming frightened while under a morph or polymorph effect');
       r.note({ detail: r.mode === 'skip' ? 'Reaction kept' : getConditionValue(calmer!, 'Frightened') ? `Frightened is now ${getConditionValue(calmer!, 'Frightened')}` : 'No longer frightened' });
       return patch(r.state, r.actor.id, () => calmer!);
+    },
+  },
+  [SAVOR_THE_HUNT]: {
+    modes: () => [{ key: 'use', label: 'Use the reaction' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor } = respond(r, 'Savor the Hunt answers frightening a creature you can see');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      r.note({ detail: `${savoredHp(actor)} temporary Hit Points until your next turn` });
+      return patch(r.state, actor.id, () => grantCombatTemporaryHp(actor, savoredHp(actor), SAVOR_THE_HUNT, undefined, undefined, actor.id));
+    },
+  },
+  [RAZZLE_DAZZLE]: {
+    modes: () => [{ key: 'use', label: 'Use it' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Razzle-Dazzle answers blinding or dazzling a creature');
+      const state = patch(r.state, actor.id, () => actor);
+      if (r.mode === 'skip') return state;
+      const longer = (c: ConditionInstance) => c.name === given.option && c.sourceId === actor.id && c.durationRounds !== undefined;
+      need(state.find((c) => c.id === given.targetId)?.conditions.some(longer), 'The condition has already ended');
+      r.note({ detail: `${given.option} lasts 1 round longer`, targetId: given.targetId });
+      return patch(state, given.targetId, (c) => ({ ...c, conditions: c.conditions.map((k) => (longer(k) ? { ...k, durationRounds: k.durationRounds! + 1 } : k)) }));
+    },
+  },
+  [POLYMORPHIC_ESCAPE]: {
+    modes: () => [{ key: 'use', label: 'Use the reaction' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor, mark: gained } = respond(r, 'Polymorphic Escape answers becoming grabbed, immobilized, prone or restrained');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      const flat = resolveFlatCheck(16, r.roll);
+      r.note({ detail: `Flat check ${flat.natural} vs DC 16: ${flat.success ? `no longer ${gained.option.toLowerCase().replace(/,/g, ' or ')}` : 'no escape'}` });
+      if (!flat.success) return patch(r.state, actor.id, () => actor);
+      const names = gained.option.split(',');
+      const state = patch(r.state, actor.id, () => settleCombatConditionList(actor, actor.conditions.filter((c) => !names.includes(c.name))));
+      const steps = hasCondition(state.find((c) => c.id === actor.id)!, 'Prone') ? [] : RAY.filter((v) => stepAlong(state, actor.id, [v], r.g));
+      if (!steps.length) return state;
+      const picked = r.ask('step', [...steps.map((v) => ({ key: COMPASS[`${v.x},${v.y}`], label: `Step ${COMPASS[`${v.x},${v.y}`]}`, value: `${v.x},${v.y}` })), { key: 'stay', label: "Don't move", value: 'stay' }]);
+      const [x, y] = picked.split(',').map(Number);
+      return picked === 'stay' ? state : stepAlong(state, actor.id, [{ x, y }], r.g) ?? state;
+    },
+  },
+  [KEEP_THE_PARTY_GOING]: {
+    modes: (r) => [...partyGoingRecipients(r.actor, r.state).map((c) => ({ key: c.id, label: c.id === r.actor.id ? 'Yourself' : c.name })), { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor } = respond(r, 'Keep the Party Going answers seeing an ally fall');
+      const state = patch(r.state, actor.id, () => actor);
+      if (r.mode === 'skip') return state;
+      const dc = levelBasedDC(actor.level), natural = r.roll(20), total = natural + resolveCombatSkillCheck(actor, 'performance', [], 'rolled-skill').total;
+      const degree = evaluateCheckDegree(natural, total, dc), amount = degree === 'criticalSuccess' ? 2 * actor.level : degree === 'success' ? actor.level : 0;
+      r.note({ detail: `Performance ${total} vs DC ${dc}${amount ? `: ${amount} temporary Hit Points for 1 minute` : ''}`, degree, targetId: r.mode });
+      return amount ? patch(state, r.mode!, (c) => grantCombatTemporaryHp(c, amount, KEEP_THE_PARTY_GOING, undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'start', remaining: 10 })) : state;
     },
   },
   [STRATEGIC_REPOSE]: {

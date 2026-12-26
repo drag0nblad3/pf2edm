@@ -213,18 +213,6 @@ export function applyAvengeInGlory(actor:Combatant,ally:Combatant,distanceFt:num
  };
 }
 
-/** Savor the Hunt (feats:jnXNqqRT5Qhw5Zau, Bugbear ↺ 1/hr):
- * When you cause a visible creature to become Frightened, gain ceil(level/2) temp HP until start of next turn. */
-export function savorTheHuntEligible(actor:Combatant,canSeeTarget:boolean):boolean{
- return canSeeTarget&&canSpendAncestryReaction(actor)&&ownsReactionFeat(actor,'bugbear','Savor the Hunt','feats:jnXNqqRT5Qhw5Zau');
-}
-export function applySavorTheHunt(actor:Combatant,canSeeTarget:boolean):{actor:Combatant;tempHpGained:number}{
- if(!savorTheHuntEligible(actor,canSeeTarget))throw Error('Savor the Hunt reaction is not eligible');
- const tempHpGained=Math.max(1,Math.ceil(actor.level/2));
- const spent=spendCombatReaction(actor);
- return {tempHpGained,actor:{...spent,tempHp:Math.max(spent.tempHp,tempHpGained)}};
-}
-
 /** Unexpected Shift (feats:AgR1OPBHDvwV5wKD, Gnome ↺):
  * DC 16 flat check: on success, gain resistance to all damage equal to level vs triggering effect + Dazzled 1 round. */
 export function unexpectedShiftEligible(actor:Combatant,damage:number):boolean{
@@ -257,18 +245,6 @@ export function applyCollapse(actor:Combatant,criticalStrike:boolean):{actor:Com
  return {actor:{...spent,conditions:nextConditions},undoubleDamage:true};
 }
 
-/** Polymorphic Escape (feats:d8lWzMTYq91wOgMN, Yaoguai ↺):
- * DC 16 flat check when you would become Grabbed, Immobilized, Prone, or Restrained: ignore triggering condition. */
-const polyEscapeTargets=new Set(['Grabbed','Immobilized','Prone','Restrained']);
-export function polymorphicEscapeEligible(actor:Combatant,conditionName:string):boolean{
- return polyEscapeTargets.has(conditionName)&&canSpendAncestryReaction(actor)&&ownsReactionFeat(actor,'yaoguai','Polymorphic Escape','feats:d8lWzMTYq91wOgMN');
-}
-export function applyPolymorphicEscape(actor:Combatant,conditionName:string,flatRoll:number):{actor:Combatant;ignored:boolean;canStep:boolean}{
- if(!polymorphicEscapeEligible(actor,conditionName))throw Error('Polymorphic Escape reaction is not eligible');
- const succeeded=flatRoll>=16;
- return {actor:spendCombatReaction(actor),ignored:succeeded,canStep:succeeded};
-}
-
 /** Reflective Defense (feats:Bi79QIvSE9JxJGkp, Talos ↺ 1/10min, light):
  * Trigger: visible attacker within 30 ft targets you while you are in dim or bright light.
  * Attacker rolls Reflex save vs class DC or is Dazzled until end of your next turn. */
@@ -283,25 +259,6 @@ export function applyReflectiveDefense(defender:Combatant,attacker:Combatant,dis
   ?{...attacker,conditions:[...attacker.conditions.filter(c=>!(c.name==='Dazzled'&&c.sourceId===defender.id)),{name:'Dazzled',durationRounds:2,expiresOnId:defender.id,expiresAt:'end',sourceId:defender.id}]}
   :attacker;
  return {defender:spendCombatReaction(defender),attacker:nextAttacker,dazzled};
-}
-
-/** Keep the Party Going (feats:AFEZ3PYAYCdyD1i9, Faun ↺, emotion/mental):
- * Ally reduced to 0 HP -> Performance vs level DC -> grant self or ally within 30 ft
- * level (crit: 2×level) temp HP for 1 minute. */
-export function keepThePartyGoingEligible(actor:Combatant,fallenAlly:Combatant,canSeeAlly:boolean):boolean{
- return actor.id!==fallenAlly.id&&(actor.side==='enemy')===(fallenAlly.side==='enemy')&&canSeeAlly&&canSpendAncestryReaction(actor)&&
-  ownsReactionFeat(actor,'faun','Keep the Party Going','feats:AFEZ3PYAYCdyD1i9');
-}
-export function applyKeepThePartyGoing(actor:Combatant,recipient:Combatant,distanceToRecipientFt:number,degree:DegreeOfSuccess):{actor:Combatant;recipient:Combatant;tempHpGained:number}{
- if(distanceToRecipientFt>30||(actor.side==='enemy')!==(recipient.side==='enemy'))throw Error('Keep the Party Going recipient must be self or ally within 30 feet');
- const spent=spendCombatReaction(actor);
- const tempHpGained=degree==='criticalSuccess'?Math.max(1,actor.level)*2:degree==='success'?Math.max(1,actor.level):0;
- if(!tempHpGained)return {actor:spent,recipient,tempHpGained:0};
- if(recipient.id===actor.id){
-  const updated={...spent,tempHp:Math.max(spent.tempHp,tempHpGained)};
-  return {actor:updated,recipient:updated,tempHpGained};
- }
- return {actor:spent,recipient:{...recipient,tempHp:Math.max(recipient.tempHp,tempHpGained)},tempHpGained};
 }
 
 /** Empathetic Plea (feats:MS53Ds75BT379ZFm, Gnome ↺, auditory/emotion/mental/visual):
@@ -509,17 +466,6 @@ export function applySaltWound(defender:Combatant,attacker:Combatant,meleeHit:bo
   {name:'Persistent Damage' as const,damageType:'acid',damageFormula:persistentAcidFormula,sourceId:defender.id},
  ];
  return {defender:spent,attacker:{...attacker,conditions:nextConditions},persistentAcidFormula,sickenedValue};
-}
-
-/** Razzle-Dazzle (feats:VcnOEAM3UR7oS0D5, Gnome ◇ 1/hr):
- * Extend the duration of Blinded or Dazzled you inflict by 1 round. */
-export function razzleDazzleEligible(actor:Combatant,conditionName:string):boolean{
- return (conditionName==='Blinded'||conditionName==='Dazzled')&&!actor.defeated&&actor.currentHp>0&&
-  ownsReactionFeat(actor,'gnome','Razzle-Dazzle','feats:VcnOEAM3UR7oS0D5');
-}
-export function applyRazzleDazzle(actor:Combatant,conditionName:string,baseDurationRounds:number):{durationRounds:number}{
- if(!razzleDazzleEligible(actor,conditionName))throw Error('Razzle-Dazzle is not eligible');
- return {durationRounds:baseDurationRounds+1};
 }
 
 /** Courteous Comeback (feats:DwnnmTNOvpLbp7jJ, Human ◇, fortune):

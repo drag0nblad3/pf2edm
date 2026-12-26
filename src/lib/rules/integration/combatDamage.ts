@@ -1,3 +1,4 @@
+import {markFallenAllies} from './conditionResponses';
 import {noteDealtDamage} from '../combat/dealtDamage';
 import {isDismissing} from '../combat/eidolonTether';
 import {markSplit} from './creatureSplit';
@@ -107,7 +108,7 @@ function lingeringResistance(given:readonly ReactionResistance[]|undefined,type:
 /** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
  const settled=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
- if(!blocked){const state=settleBoundCreatures(prev,settled.state,input.targetId);return state===settled.state?settled:{...settled,state};}
+ if(!blocked){const state=[...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))];return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
  return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
 }
 /** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */
