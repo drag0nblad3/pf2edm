@@ -36,7 +36,7 @@ import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
 import {readDeathBlast} from './entry-death-blast';
 import {readTraditionBite,readTraditionBreath} from './entry-tradition-breath';
-import {readWaterAversion,readRush,readCloud,readSmokeVision,readEngulf,readCriticalWard,readExtraReactions,readPounce,readWoundSpray,readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readTrail,readAttachedYoung,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
+import {readSpellAnswer,readWaterAversion,readRush,readCloud,readSmokeVision,readEngulf,readCriticalWard,readExtraReactions,readPounce,readWoundSpray,readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readTrail,readAttachedYoung,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -395,6 +395,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const cloud=root?.type==='npc'&&!override&&!rules.length&&minute&&activation==='action'&&actions.length===1&&actions[0].costs.length===2&&actions[0].costs[0].amount===2?readCloud(text,Number(root.system.details.level.value),minute):undefined;
  const smokeSight=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='passive'&&!actions.length&&readSmokeVision(text);
  const aversion=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='passive'&&!actions.length?readWaterAversion(text):undefined;
+ const spellAnswer=root?.type==='npc'&&!override&&!resources.length&&!rules.length&&activation==='reaction'&&actions.length===1?readSpellAnswer(text):undefined;
  const trail=root?.type==='npc'&&!override&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readTrail(text):undefined;
  const guard=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1?readGuard(text,published):undefined;
  const struck=root?.type==='npc'&&!override&&!traitIds.length&&!published.length&&!rules.length&&!resources.length&&!triggers.length&&activation==='reaction'&&actions.length===1?readHitRetaliation(text,melee):undefined;
@@ -441,6 +442,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(cloud){
   actions[0]={...actions[0],automation:'automated',target:{min:0,max:0,kind:'area'},effects:[{id:d.id+'/cloud',type:'creature.cloud',data:{...cloud,traits:[...new Set(traitIds)].sort()}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(spellAnswer){
+  actions[0]={...actions[0],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/answer',type:'creature.spell-answer',data:spellAnswer}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'Dismissing the effect early.');
  }else if(aversion){
   const {unplayed,...data}=aversion;
   actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/aversion',type:'creature.water-aversion',data}]});
@@ -801,7 +805,7 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
-const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','save.death','strike.series','creature.split','creature.guard','creature.trail','creature.rush','creature.cloud','creature.smoke-vision','creature.water-aversion','creature.engulf','creature.extra-reactions','strike.attached-young','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.critical-ward','strike.focused','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','save.death','strike.series','creature.split','creature.guard','creature.trail','creature.rush','creature.cloud','creature.smoke-vision','creature.water-aversion','creature.spell-answer','creature.engulf','creature.extra-reactions','strike.attached-young','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.critical-ward','strike.focused','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 /** A maneuver plays when one of the creature's melee Strikes lists it. */

@@ -52,6 +52,13 @@ export function parseStrikeSaveRider(source:string):ParsedStrikeSaveRider|undefi
   return {save:deepening[3] as SaveKey,dc:Number(deepening[4]),on:'damage',living:true,outcomes:{criticalSuccess:outcome([]),success:outcome([]),failure:start,criticalFailure:start},
    growth:{condition,strike:deepening[2],maximum:Number(deepening[8])}};
  }
+ // A curse that holds for good: it lasts through the fight. What it does to
+ // somebody at 0 Hit Points, and the sun that lifts it, are left out.
+ const cursed=/^(.*?)Each time a creature is damaged by the ([a-z' -]+)'s ([a-z' -]+) Strike, it must succeed at a @Check\[(fortitude|reflex|will)\|dc:(\d+)\] save or become permanently ([A-Z][a-z]+ \d) \(([A-Z][a-z]+ \d) on a critical failure\)[^.\d@]*\. If a creature is reduced to 0 Hit Points from the \2's \3 Strike and fails the saving throw against [a-z ]+, it's petrified\. A creature that spends 8 hours in direct sunlight can attempt a new saving throw to remove the effects of [a-z ]+, even if it has been petrified\.$/.exec(text);
+ if(cursed&&!color.test(cursed[1])){
+  const f=conditions(cursed[6]),cf=conditions(cursed[7]);
+  return f&&cf&&f[0].name===cf[0].name?{save:cursed[4] as SaveKey,dc:Number(cursed[5]),on:'damage',outcomes:{criticalSuccess:outcome([]),success:outcome([]),failure:outcome(f),criticalFailure:outcome(cf)}}:undefined;
+ }
  const checks=[...text.matchAll(check)];
  if(checks.length!==1)return;
  const [found]=checks,at=found.index!;

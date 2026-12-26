@@ -79,6 +79,8 @@ export interface Trail {sourceId:string;name:string;formula:string;damageType:st
 export interface Rush {sourceId:string;name:string;save:SaveKey;dc:number;outcomes:SpellSaveOutcomes;recharge:number;traits:readonly string[]}
 /** An area it leaves beside itself, met like the area of a spell. */
 export type Cloud=SpellArea&{readonly sourceId:string;readonly name:string;readonly dc:number;readonly cooldownRounds:number;readonly traits:readonly string[]};
+/** What it gains or does as a spell of each tradition is cast at it, for a reaction. */
+export interface SpellAnswer {sourceId:string;name:string;rounds:number;arcane:{formula:string;type:string;save:SaveKey;dc:number};/** Status bonus to skill checks. */divine:number;/** What it becomes. */occult:'Invisible';/** Temporary Hit Points. */primal:number}
 /** Damage it takes on top whenever a water effect damages it. */
 export interface WaterAversion {sourceId:string;name:string;formula:string;type:string}
 /** What it deals from a weak, an ordinary or an elite creature. */
@@ -114,6 +116,7 @@ export const compiledRushes=read<Rush>('creature.rush');
 export const compiledClouds=read<Cloud>('creature.cloud');
 export const compiledSmokeVision=read<{sourceId:string;name:string}>('creature.smoke-vision');
 export const compiledWaterAversions=read<WaterAversion>('creature.water-aversion');
+export const compiledSpellAnswers=read<SpellAnswer>('creature.spell-answer');
 export const compiledTrails=read<Trail>('creature.trail');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
