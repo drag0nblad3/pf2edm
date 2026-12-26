@@ -136,6 +136,13 @@ import { applyStrikeChange } from './atomicStrike';
 import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
 import {TRAIL_LAID,applyTrailLaid} from './trailStride';
 import {ENGULFED,applyEngulfed} from './engulf';
+import {RUSHED,applyRushed} from './rush';
+import {DUST_FORM,applyDustForm} from './dustForm';
+import {LANDED,applyLanded} from './landingStrike';
+import {applyCreatureCloud} from './creatureCloud';
+import {WEAPON_STUCK,applyWeaponStuck} from './stuckWeapon';
+import {SPELL_ANSWER,applySpellAnswer} from './spellAnswer';
+import {CREATURE_CLOUD} from './temporaryBattlefieldTerrain';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -305,9 +312,12 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===SNARE_SPRUNG){if(!geometry)throw Error('Missing snare geometry');return applySprungSnare(state,change,{...geometry,regeneration});}
   if(change.type===AURA_MET){if(!geometry)throw Error('Missing aura geometry');return applyAuraMet(state,change,{...geometry,regeneration});}
   if(change.type===ENGULFED){if(!geometry||!board||!tiles)throw Error('Missing Engulf geometry');return applyEngulfed(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
+  if(change.type===RUSHED||change.type===CREATURE_CLOUD||change.type===LANDED||change.type===DUST_FORM){if(!geometry||!board||!tiles)throw Error('Missing geometry for a creature activity');return (change.type===RUSHED?applyRushed:change.type===LANDED?applyLanded:change.type===DUST_FORM?applyDustForm:applyCreatureCloud)(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
+  if(change.type===WEAPON_STUCK)return applyWeaponStuck(state,change);
+  if(change.type===SPELL_ANSWER){if(!geometry)throw Error('Missing clock for an answer to a spell');return applySpellAnswer(state,change,geometry);}
   if(change.type===TRAIL_LAID){if(!geometry||!board||!tiles)throw Error('Missing trail geometry');return applyTrailLaid(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board,geometry?.nowSeconds);
-  if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
+  if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone'||change.type==='movement.boost-spent')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
   if(change.type===BALANCE_FALL)return applyBalanceFall(state,change,geometry?.nowSeconds);
   if(change.type===NO_ESCAPE){
     if(!board||!tiles)throw Error('Missing No Escape geometry');

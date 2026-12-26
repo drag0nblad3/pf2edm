@@ -1,35 +1,30 @@
+import {formatDuration} from '../lib/restTracking';
 import {StoryText} from './StoryText';
 import {hubLeadVisible,hubLeadAvailable} from '../lib/campaigns/hubProgress';
-import {
-  ArrowRight,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  Swords,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock } from 'lucide-react';
+import { NextStepBar } from './NextStepBar';
+import { ReadMore } from './ReadMore';
 import { ExplorationMapBoard } from './ExplorationMapBoard';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
   const { party, liveParty, inlineDialogueResults,setInlineDialogueResults,longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime , openOutfitter, canAccessOutfitter } = context;
+  const segmentTime = (segments: number) => formatDuration(segments * ((currentNode.type === 'hub' ? currentNode.segmentMinutes : undefined) ?? 60));
   return (<>
       {/* ==================== NODE TYPE: NON-LINEAR HUB ==================== */}
       {currentNode.type === 'hub' && (
-        <div className="space-y-3">
-          <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <div className="text-[11px] uppercase tracking-wider text-[#E5B85C]">{currentNode.location}</div>
-                <h2 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
+        <div className="space-y-2.5">
+          <div className="rounded-xl bg-[#1A1F2B] border border-white/10 px-3 py-2 md:p-3.5 space-y-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-[#E5B85C]">{currentNode.location}</p>
+                <h2 className="max-md:hidden font-display text-xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#11141B] border border-[#D4A24C]/40 text-xs font-mono tabular-nums text-[#E5B85C]">
-                <Clock className="w-3.5 h-3.5" />
-                <span>
-                  Time: {Math.max(0, currentNode.maxTimeSegments - timeSegmentsUsed)} / {currentNode.maxTimeSegments} Segments
-                </span>
-              </div>
+              <span className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-[#E5B85C]">
+                <Clock className="w-3.5 h-3.5" />{segmentTime(Math.max(0, currentNode.maxTimeSegments - timeSegmentsUsed))} left
+              </span>
             </div>
-            <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed whitespace-pre-line"><StoryText text={currentNode.narration}/></p>
+            <ReadMore key={currentNode.id} lines={3} className="text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line"><StoryText text={currentNode.narration}/></ReadMore>
           </div>
 
           {/* Interactive Single-Party-Token Absalom District Exploration Map */}
@@ -38,7 +33,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
             const remainingReq = Math.max(0, minReq - timeSegmentsUsed);
             const climaxLockReason =
               remainingReq > 0
-                ? `Complete at least ${remainingReq} more Absalom Confirmation lead${remainingReq === 1 ? '' : 's'} before marching north (${timeSegmentsUsed}/${minReq} required).`
+                ? `Finish ${remainingReq} more lead${remainingReq === 1 ? '' : 's'} first (${timeSegmentsUsed}/${minReq}).`
                 : null;
             return (
               <ExplorationMapBoard
@@ -76,17 +71,17 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
           })()}
 
           {/* Collapsible Leads Grid */}
-          <div className="rounded-xl bg-[#1A1F2B] border border-white/10 px-3.5 py-2.5 space-y-2.5">
+          <div className="rounded-xl bg-[#1A1F2B] border border-white/10 px-2.5 md:px-3.5 py-2 space-y-2">
             <button
               type="button"
               onClick={() => setShowHubLeadCards((v) => !v)}
               className="w-full flex items-center justify-between gap-2 text-left"
             >
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
+              <span className="min-h-[28px] text-sm font-semibold text-[#E5B85C] flex items-center gap-1.5">
                 {showHubLeadCards ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
-                <span>Confirmation Docket Leads ({visitedLeadIds.length}/{currentNode.leads.length} Visited)</span>
+                <span>Leads · {currentNode.leads.filter((lead) => visitedLeadIds.includes(lead.id)).length}/{currentNode.leads.length} done</span>
               </span>
-              <span className="text-[11px] text-[#9CA3AF]">{showHubLeadCards ? 'Collapse' : 'Expand List'}</span>
+              <span className="text-[11px] text-[#9CA3AF]">{showHubLeadCards ? 'Hide' : 'Show'}</span>
             </button>
 
             {showHubLeadCards && (
@@ -100,16 +95,16 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                       {...longPressProps(() => ({
                         title: lead.title,
                         subtitle: `${lead.category} · ${lead.location}`,
-                        badge: visited ? 'Completed' : `${lead.timeCostSegments} Seg`,
+                        badge: visited ? 'Completed' : segmentTime(lead.timeCostSegments),
                         accent: visited ? 'green' : 'gold',
                         stats: [
                           { label: 'Category', value: lead.category },
                           { label: 'Location', value: lead.location },
-                          { label: 'Time Cost', value: `${lead.timeCostSegments} Segment` },
+                          { label: 'Time Cost', value: segmentTime(lead.timeCostSegments) },
                         ],
-                        sections: [{ heading: 'Docket Brief', body: lead.description }],
+                        sections: [{ heading: 'Lead', body: lead.description }],
                       }))}
-                      className={`rounded-lg p-3 border flex flex-col justify-between gap-2.5 ${
+                      className={`rounded-lg px-3 py-2 border space-y-1 ${
                         visited
                           ? 'bg-[#11141B]/70 border-[#62C38E]/35'
                           : outOfTime
@@ -117,30 +112,28 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                           : 'bg-[#11141B] border-white/15 hover:border-[#D4A24C]/50'
                       }`}
                     >
-                      <div className="space-y-0.5">
-                        <div className="flex items-center justify-between text-[11px] text-[#E5B85C]">
-                          <span>{lead.category} · {lead.location}</span>
-                          <span className="font-mono tabular-nums">
-                            {visited ? 'Completed' : `${lead.timeCostSegments} Segment`}
-                          </span>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-display text-sm md:text-base font-bold text-[#F3F4F6]">{lead.title}</h3>
+                          <p className="text-[11px] text-[#E5B85C]">{visited ? 'Done' : segmentTime(lead.timeCostSegments)} · {lead.category} · {lead.location}</p>
                         </div>
-                        <h3 className="font-display text-sm md:text-base font-bold text-[#F3F4F6]">{lead.title}</h3>
-                        <p className="text-xs text-[#B4BAC6] leading-snug"><StoryText text={lead.description}/></p>
+                        <button
+                          type="button"
+                          disabled={outOfTime}
+                          aria-label={`${visited ? 'Revisit' : 'Pursue'} ${lead.title}`}
+                          onClick={() => handleSelectLead(currentNode, lead)}
+                          className={`shrink-0 min-h-[40px] px-3.5 rounded-md text-xs font-semibold cursor-pointer disabled:cursor-not-allowed ${
+                            visited
+                              ? 'bg-white/5 text-[#62C38E]'
+                              : outOfTime
+                              ? 'bg-white/5 text-[#6B7280]'
+                              : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/40 text-[#E5B85C]'
+                          }`}
+                        >
+                          {visited ? 'Revisit' : outOfTime ? 'No time' : 'Pursue'}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        disabled={outOfTime}
-                        onClick={() => handleSelectLead(currentNode, lead)}
-                        className={`w-full py-2 min-h-[36px] rounded-md text-xs font-semibold transition-colors ${
-                          visited
-                            ? 'bg-white/5 text-[#62C38E]'
-                            : outOfTime
-                            ? 'bg-white/5 text-[#6B7280] cursor-not-allowed'
-                            : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/40 text-[#E5B85C]'
-                        }`}
-                      >
-                        {visited ? 'Revisit Lead' : outOfTime ? 'Unavailable' : 'Pursue Lead'}
-                      </button>
+                      <p className="text-xs text-[#B4BAC6] leading-snug"><StoryText text={lead.description}/></p>
                     </div>
                   );
                 })}
@@ -148,46 +141,14 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
             )}
           </div>
 
-          {/* Act II Expedition Launch Banner (Unlocked once minimum leads completed) */}
           {(() => {
-            const minReq = currentNode.minTimeSegmentsRequired ?? 0;
-            const remainingReq = Math.max(0, minReq - timeSegmentsUsed);
-            const climaxLocked = remainingReq > 0;
+            const required = currentNode.minTimeSegmentsRequired ?? 0, missing = Math.max(0, required - timeSegmentsUsed);
             return (
-              <div
-                className={`rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
-                  climaxLocked
-                    ? 'bg-[#161B26] border-white/15'
-                    : 'bg-[#1F2636] border-[#D4A24C]/55'
-                }`}
-              >
-                <div className="space-y-0.5">
-                  <div className="text-xs uppercase tracking-wider text-[#E5B85C] font-semibold flex items-center gap-1.5">
-                    <Swords className="w-3.5 h-3.5" />
-                    <span>
-                      {climaxLocked
-                        ? `Act II Locked · Complete ${remainingReq} More Lead${remainingReq === 1 ? '' : 's'} (${timeSegmentsUsed}/${minReq})`
-                        : 'Cairnlands Expedition Ready'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#D1D5DB]">
-                    {climaxLocked
-                      ? `Pursue at least ${minReq} Absalom Confirmation leads before dusk unlocks the North Gate—you have ${currentNode.maxTimeSegments} total hours before marching into the Cairnlands.`
-                      : timeSegmentsUsed >= currentNode.maxTimeSegments
-                      ? `All ${currentNode.maxTimeSegments} Absalom hours have elapsed—march north along the Cairnlands Causeway!`
-                      : `North Gate is open! March into the Cairnlands now, or spend your final hour (${currentNode.maxTimeSegments - timeSegmentsUsed} left) on one last Absalom lead.`}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={climaxLocked}
-                  onClick={() => navigateToNode(currentNode.climaxNodeId)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold shrink-0"
-                >
-                  <span>{currentNode.climaxLabel}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+              <NextStepBar
+                label={currentNode.climaxLabel}
+                lockedHint={missing > 0 ? `Finish ${missing} more lead${missing === 1 ? '' : 's'} first (${timeSegmentsUsed}/${required}).` : null}
+                onGo={() => navigateToNode(currentNode.climaxNodeId)}
+              />
             );
           })()}
         </div>

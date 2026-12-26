@@ -236,7 +236,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'item.inscribed-spell':d=>['Casts '+(d.spell??'the spell written in it')+' at rank '+d.rank,d.rider&&'A '+words(d.rider.on)+' also deals '+d.rider.persistent.formula+' persistent '+d.rider.persistent.type+' damage'],
  'save.activity':d=>[...(d.gains?['Gains the traits: '+d.gains.join(', ')]:[]),...saveLines(d)],
  'strike.critical-ward':d=>['After a critical hit by a weapon or unarmed attack: DC '+d.dc+' flat check','Success: it is a normal hit'],
- 'creature.engulf':d=>['Strides up to double its Speed and takes in one creature it reaches: Reflex DC '+d.dc,'Failure: Grabbed and Slowed 1 inside, '+d.formula+' '+d.type+' damage now and at the end of each of its turns','Escape DC '+d.escape+', or '+d.rupture+' piercing or slashing damage at once from inside'],
+ 'creature.engulf':d=>['Strides up to double its Speed and takes in the creatures it reaches, as many as fit in its space: Reflex DC '+d.dc,'Failure: Grabbed and Slowed 1 inside, '+d.formula+' '+d.type+' damage now and at the end of each of its turns','Escape DC '+d.escape+', or '+d.rupture+' piercing or slashing damage at once from inside'],
  'creature.extra-reactions':d=>[plural(d.count,'extra reaction')+' each round, only for Reactive Strikes',d.heads.length&&'Each with a different one of: '+list(d.heads,'and')],
  'save.death':d=>['When it dies, everyone within '+d.radiusFt+' ft'+(d.restores?' that lives':''),...saveLines(d),...(d.restores?['Its undead allies there regain '+d.restores+' HP']:[])],
  'save.aura':d=>['Aura '+d.radiusFt+' ft, on '+list(d.on.map((o:string)=>o==='enter'?'entering':o+'ing a turn there'),'or'),...saveLines(d)],
@@ -264,8 +264,9 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  },
  'spell.reaction':(d,rank)=>{
   const r=atRank(d.ranks,rank);
-  return ['Rank '+r.rank+' · '+(d.target==='self'?'yourself':'yourself or 1 ally within '+d.rangeFt+' ft'),'When '+(d.strike?'a Strike':'an attack or effect')+' would deal '+(d.damageTypes?list(d.damageTypes,'or')+' ':'')+'damage to '+(d.target==='self'?'you':'the target'),
-   'Resistance '+r.value+(d.plusStrength?' + your Strength modifier':'')+' to '+(d.chooses?'one of '+list(d.resists,'or'):d.resists[0]==='all'?'all damage':list(d.resists))+(d.exceptMaterials?' (except '+list(d.exceptMaterials)+')':'')+(d.lasting?' until the target’s next turn starts':' against it')+(d.initialOnly?', but not to its persistent damage':'')];
+  return ['Rank '+r.rank+' · '+(d.target==='self'?'yourself':(d.target==='ally'?'':'yourself or ')+'1 ally within '+d.rangeFt+' ft'),'When '+(d.strike?'a Strike':d.attackOrSpell?'an attack or spell':'an attack or effect')+' would deal '+(d.damageTypes?list(d.damageTypes,'or')+' ':'')+'damage to '+(d.target==='self'?'you':'the target'),
+   d.teleport&&'Teleport'+(d.target==='self'?'':' the target')+' up to '+d.teleport.feet+' ft'+(d.teleport.closer?' closer to you':''),
+   'Resistance '+(d.equalsLevel?'equal to your level':r.value)+(d.plusStrength?' + your Strength modifier':'')+' to '+(d.chooses?'one of '+list(d.resists,'or'):d.resists[0]==='all'?'all damage':list(d.resists))+(d.exceptMaterials?' (except '+list(d.exceptMaterials)+')':'')+(d.lasting?' until the target’s next turn starts':' against it')+(d.initialOnly?', but not to its persistent damage':'')];
  },
  'spell.aura':(d,rank)=>{
   const r=atRank(d.ranks,rank);
@@ -352,6 +353,14 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
  'strike.long':d=>['A '+d.weapon+' Strike with a reach of '+d.reachFt+' feet','Through '+(/^[aeiou]/.test(d.through.trait)?'an ':'a ')+d.through.trait+' ally: '+d.through.formula+' more '+d.through.type+' damage'],
  'creature.split':d=>['With '+d.minHp+' Hit Points or more, '+list(d.types,'or')+' damage splits it in two, each with half its Hit Points'],
  'strike.attached-young':d=>[d.weapon.name+' Strike '+signed(d.weapon.attackBonus)+', range increment '+d.weapon.rangeIncrementFt+' ft: '+d.bleed+' persistent bleed damage','A hit leaves a larva attached: Drained '+d.drained+', and the bleeding cannot end until the target Escapes (DC '+d.escapeDC+') or takes damage from an area'],
+ 'creature.rush':d=>['Strides up to double its Speed in a straight line without triggering reactions','Then '+upper(d.save)+' DC '+d.dc+' for each creature it was adjacent to on the way',...outcomes(d.outcomes,[]),'Recharge: 1d'+d.recharge+' rounds',d.traits.length&&'Traits: '+list(d.traits)],
+ 'creature.cloud':d=>{const r=d.ranks[0];return [(d.smoke?'Smoke':'A cloud')+' beside it for '+spanText(d.rounds*6)+', as an effect of rank '+r.rank,...leaves(d),'Saves when a creature '+list([...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),...(d.initial?['is there when it is made']:[])],'or'),...saveLines({save:d.save,dc:d.dc,target:{...d.target,sizeFt:r.sizeFt},damage:r.damage,outcomes:r.outcomes}),d.basic&&'Basic save',d.traits.length&&'Traits: '+list(d.traits)];},
+ 'creature.smoke-vision':()=>['Smoke conceals nobody from it'],
+ 'creature.water-aversion':d=>['Takes '+d.formula+' '+d.type+' damage more whenever a water effect damages it'],
+ 'creature.spell-answer':d=>['When a spell targets it or its area takes it in, before the spell does anything','Arcane: '+d.arcane.formula+' '+d.arcane.type+' damage to the caster, basic '+upper(d.arcane.save)+' DC '+d.arcane.dc,'Divine: +'+d.divine+' status bonus to skill checks','Occult: '+d.occult+' until it does something hostile','Primal: '+d.primal+' temporary HP','Lasts '+spanText(d.rounds*6)+', or until it uses this again'],
+ 'strike.landing':d=>[d.mode==='leap'?'Only while burrowed: Burrows, then leaps out of the ground up to '+d.leapFt+' ft away':'Casts its Translocate; beside a creature under a spell this does not use the spell up','Then one '+d.weapon+' Strike'+(d.any?', its strongest':'')+(d.critical?'; a critical hit leaves the target '+d.critical:''),d.cost&&d.cost+' actions',d.traits&&'Traits: '+list(d.traits)],
+ 'creature.adhesive':d=>['A held weapon that hits it sticks fast','Pulling it free: one action, Athletics DC '+d.dc],
+ 'creature.dust-form':d=>['Becomes a cloud of dust, or itself again','As dust: fly Speed '+d.flyFt+' ft; it can cast spells and cannot Strike',d.traits.length&&'Traits: '+list(d.traits)],
  'creature.trail':d=>['Strides and leaves a trail in every square it exits, for '+spanText(d.rounds*6),d.formula+' '+d.damageType+' damage to a creature on the ground that enters such a square or starts its turn in one',d.traits.length&&'Traits: '+list(d.traits)],
  'creature.guard':d=>['+'+d.ac+' circumstance bonus to AC'+(d.reflex?' and Reflex saves':'')+' until the start of its next turn',d.acAgainstRanged&&'+'+d.acAgainstRanged+' to AC against physical ranged attacks'],
  'strike.focused':d=>['One '+d.weapon+' Strike with all '+d.limbs+' of its limbs: '+d.formula+' more '+(d.type?d.type+' ':'')+'damage on a hit, and the Strike’s own damage on a failure','Counts as '+d.limbs+' attacks'],

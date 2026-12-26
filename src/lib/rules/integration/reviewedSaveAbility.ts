@@ -1,3 +1,4 @@
+import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {canDrown} from './aquaticBreath';
 import {waterInLungs} from './waterInLungs';
 import {empowerAfterHolyCast} from './afterHolyCast';
@@ -269,7 +270,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(d.exposure&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Missing affliction clock';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
-   if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===id))return 'Charmed: hostile action against the source forbidden';
+   if(charmedBy(actor,id))return CHARMED_ISSUE;
    if(d.immunity&&d.target.kind!=='area'&&temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:saveAbilityKey(d),scope:d.immunity.scope},id,actor.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==false)return 'Target temporarily immune';
    if(saveResponsePossible(target,responseContext(d,state,actor,target,g))&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);

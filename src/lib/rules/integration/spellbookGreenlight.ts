@@ -17,7 +17,7 @@ export function prepareKnownSpell(raw:SpellcasterProfile,spell:SpellEntry):Spell
  }
  for(const rank of slotRanks(sc).filter(r=>r>=spell.rank)){
   const slots=sc.preparedSlots?.[rank]??[];
-  const i=slots.findIndex(slot=>!slot.font&&!slot.curriculum);
+  const i=slots.findIndex(slot=>!slot.font&&!slot.curriculum&&!slot.dayUse&&slot.blendedRank===undefined);
   if(i<0)continue;
   const next=slots.map((slot,j)=>j===i?{...slot,spellName:spell.name,expended:false}:slot);
   return {...sc,preparedSlots:{...sc.preparedSlots,[rank]:next}};

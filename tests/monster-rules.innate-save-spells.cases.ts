@@ -1,3 +1,4 @@
+import {classifyImportedFeat} from '../src/lib/compendium/characterRules';
 import {hero} from './support/castingBoard';
 import {heldItemVulnerability,itemProvocationWillDefenseModifiers} from '../src/lib/rules/integration/heldItemVulnerability';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
@@ -179,6 +180,20 @@ console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurren
  // One reaction helps one of two creatures that failed in the same cast.
  const second={...scared,id:'second',x:2,y:2},both=cast([scared,second,friend],['scared','second'],[5,15,5,15],again);
  assert.equal(both.seen.length,1);assert.deepEqual([both.fear('scared'),both.fear('second')].sort(),[1,2]);
+ // All This Will Happen Again: your own reroll of a Will save against an emotion effect, once a day, whatever it shows.
+ const kin=(ancestry:string,heritage:string,name:string):Combatant=>({...scared,id:'comb-pc-scared',sourceCharacterId:'scared',playerAncestry:ancestry,playerHeritage:heritage,reactionAvailable:true,feats:[{...classifyImportedFeat(name,'Ancestry',1),slot:'Level 1 Ancestry'}]});
+ const samsaran=kin('Samsaran','Other','All This Will Happen Again'),repeated=cast([samsaran],['comb-pc-scared'],[5,9],again);
+ assert.equal(repeated.fear('comb-pc-scared'),1,'9 with the status bonus succeeds');
+ assert.deepEqual(repeated.by('comb-pc-scared').daily?.classFeatureDailyUses,['feats:Un8aEKnVULYAzP5L']);
+ assert.equal(cast([samsaran],['comb-pc-scared'],[5,1],again).fear('comb-pc-scared'),3,'the second result counts');
+ assert.deepEqual(cast([{...repeated.by('comb-pc-scared'),conditions:[],reactionAvailable:true}],['comb-pc-scared'],[5,15],again).seen,[],'once a day');
+ // Unwavering Resilience: +1 before the roll against a mental effect; a critical success also bolsters.
+ const ardande=kin('Human','Ardande','Unbowed, Unbroken'),steady=(id:string)=>id==='reaction:ancestry-save:Unwavering Resilience';
+ const held=cast([ardande],['comb-pc-scared'],[9],steady);
+ assert.deepEqual([held.fear('comb-pc-scared'),held.by('comb-pc-scared').reactionAvailable,held.by('comb-pc-scared').tempHp],[1,false,0]);
+ const bolstered=cast([ardande],['comb-pc-scared'],[19],steady).by('comb-pc-scared');
+ assert.deepEqual([bolstered.tempHp,bolstered.temporaryHpTurnDuration?.remaining],[ardande.level,10]);
+ assert.equal(cast([ardande],['comb-pc-scared'],[9],()=>false).fear('comb-pc-scared'),2);
  // Your own: the new result counts even when it is worse, once a day.
  const clock={...scared,feats:[back],reactionAvailable:true};
  assert.equal(cast([clock],['scared'],[5,15],again).fear('scared'),1);

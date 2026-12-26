@@ -1,6 +1,6 @@
 import {isAeonStone,isWayfinder} from './aeonStoneSockets';
 import {ensureCharacterInventory} from './inventorySynthesis';
-import {containerReservedCapacityIssue} from './inventoryContainers';
+import {containerReservedCapacityIssue,ownsPackRat} from './inventoryContainers';
 import {needsWornForm,wornForms} from './rules/integration/wornResistanceEquipment';
 import {wandSpellChoices} from './rules/spellcasting/scrollCasting';
 import type {CharacterSheet} from '../types/pf2e';
@@ -39,7 +39,7 @@ export function recordInventoryPhysicalBulk(sheet:CharacterSheet,itemId:string,b
  if(matches.length!==1)return {ok:false,reason:'Item identity is not unique.'};
  const item=matches[0];
  const next=items.map(i=>i.id===itemId?{...i,bulk,bulkVerified:true}:i);
- const issue=item.containerId?containerReservedCapacityIssue(next,item.containerId):undefined;
+ const issue=item.containerId?containerReservedCapacityIssue(next,item.containerId,ownsPackRat(sheet)):undefined;
  if(issue)return {ok:false,reason:issue+' Unpack the item before correcting its Bulk.'};
  return {ok:true,sheet:{...sheet,inventory:next}};
 }

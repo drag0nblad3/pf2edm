@@ -8,7 +8,7 @@ interface Step {
 }
 
 /** What a spell does when it is cast with one count of actions. */
-export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'sharedTargets' | 'area' | 'areaConditionOnly' | 'areaDrawsIn' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaSparesTrait' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks' | 'exactTargets'>>;
+export type ActionCast = Pick<Program, 'cost' | 'rangeFt' | 'target' | 'targetText' | 'traits' | 'profiles'> & Partial<Pick<Program, 'sharedTargets' | 'area' | 'areaTerrain' | 'areaConditionOnly' | 'areaDrawsIn' | 'areaGroundedOnly' | 'areaSparesNonliving' | 'areaSparesTrait' | 'areaHeightening' | 'areaRecipients' | 'targetHeightening' | 'targetRanks' | 'exactTargets'>>;
 
 export interface Program {
   /** The caster chooses how many actions to spend; the row itself shows the first count. */

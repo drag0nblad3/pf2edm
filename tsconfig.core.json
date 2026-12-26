@@ -23,6 +23,7 @@
     "src/data/campaigns/starstone/roadmap.ts",
     "src/data/campaigns/starstone/worldFlags*.ts",
     "src/components/DowntimeSceneView.tsx",
+    "src/components/ReadMore.tsx",
     "src/components/StoryText.tsx"
   ],
   "exclude": [

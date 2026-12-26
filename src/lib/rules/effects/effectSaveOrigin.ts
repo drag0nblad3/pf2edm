@@ -3,7 +3,7 @@ import {validCounteractTarget,type CounteractTarget} from './counteract';
 
 /** The saving throw of the effect that applied a condition. Rules that grant
  * "a new saving throw to end an effect" read it; it is never a level-based DC. */
-export interface EffectSaveOrigin {readonly dc:number;readonly save:SaveKey;readonly traits:readonly string[];readonly retryAtNextStart?:true}
+export interface EffectSaveOrigin {readonly dc:number;readonly save:SaveKey;readonly traits:readonly string[];readonly retryAtNextStart?:true;/** Its holder saves again at the end of each of its turns, ending the effect on a success. */readonly retryEachEnd?:true}
 
 const SAVES:readonly SaveKey[]=['fortitude','reflex','will'];
 /** Stamp the originating save on a mental effect's conditions. Other effects
@@ -16,7 +16,7 @@ export function withMentalEffectSave(conditions:readonly ConditionInstance[],dc:
 }
 export function validEffectSaveOrigin(v:unknown):v is EffectSaveOrigin{
  const o=v as EffectSaveOrigin;
- return !!o&&typeof o==='object'&&Number.isSafeInteger(o.dc)&&o.dc>0&&SAVES.includes(o.save)&&Array.isArray(o.traits)&&o.traits.every(t=>typeof t==='string')&&(o.retryAtNextStart===undefined||o.retryAtNextStart===true);
+ return !!o&&typeof o==='object'&&Number.isSafeInteger(o.dc)&&o.dc>0&&SAVES.includes(o.save)&&Array.isArray(o.traits)&&o.traits.every(t=>typeof t==='string')&&(o.retryAtNextStart===undefined||o.retryAtNextStart===true)&&(o.retryEachEnd===undefined||o.retryEachEnd===true);
 }
 /** Whether a condition can carry its effect's counteract origin: a live
  * (positive or valueless) condition that no sustain or affliction owns. */

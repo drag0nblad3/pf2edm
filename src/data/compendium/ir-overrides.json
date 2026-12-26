@@ -3719,6 +3719,16 @@
     "While sickened this way, it doesn't treat any other target of the spell as an ally.",
     "and it can't end a move action within 10 feet of any other target as long as it is sickened"
    ]
+  },
+  "spells:UtINSoEJ0u630ia4": {
+   "flavor": [
+    "You get an ally out of danger with a teleporting pull."
+   ]
+  },
+  "spells:6sNjsNPipZvQ3BGe": {
+   "flavor": [
+    "You know how to swiftly escape from harm."
+   ]
   }
  }
 }

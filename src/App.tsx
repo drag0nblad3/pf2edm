@@ -704,7 +704,7 @@ export default function App() {
           onNavigate={view=>{if(!settlementBusy.current)setActiveView(view);}}
           hasActiveSession={Boolean(activeSession)}
           activeSlotName={campaign.partyName}
-          hideMobileBottomNav={activeView === 'session' || activeView === 'arena'}
+          hideMobileBottomNav={(activeView === 'session' && Boolean(activeSession)) || activeView === 'arena'}
           onOpenImport={() => {
             if(settlementBusy.current)return;
             setOpenImportModal(true);
@@ -715,14 +715,8 @@ export default function App() {
         <main inert={settling}>
           {storageWarning && <p role="alert" className="px-4 py-2 text-sm text-[#E26A66]">{storageWarning}</p>}
           {activeView === 'lodge' && (
-            <section className="max-w-7xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={exportDevice} className="px-3 py-2 rounded bg-white/10 text-xs font-semibold">Back up all campaigns &amp; progress</button>
-              <label className="px-3 py-2 rounded bg-white/10 text-xs cursor-pointer">Restore device backup<input className="hidden" type="file" accept=".json,application/json" onChange={importDevice} /></label>
-              {backupNotice && <span role="status" className="text-xs text-[#E5B85C]">{backupNotice}</span>}
-            </section>
-          )}
-          {activeView === 'lodge' && (
             <CampaignHub
+              backup={{notice:backupNotice,onExport:exportDevice,onImport:importDevice}}
               campaign={campaign}
               allCampaigns={store.campaigns}
               activeParty={activeParty}
@@ -803,7 +797,7 @@ export default function App() {
               </div>
             ))}
 
-          {activeView === 'arena' && <StandaloneArena party={activeParty} />}
+          {activeView === 'arena' && <StandaloneArena party={activeParty} onExit={() => setActiveView('lodge')} />}
         </main>
         {settling&&<div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/60"><p className="rounded-lg bg-[#1F2636] p-4">Committing expedition results…</p></div>}
         <OfflineIndicator />

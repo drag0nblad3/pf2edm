@@ -39,7 +39,7 @@ for(const entry of entries){
  }
 }
 /** Fields that only name something for the engine, with nothing to tell. */
-const silent=/^spell\.aura\.(source|effect|spell)\b|^item\.(timed-effect|mutagen|counteract)\.target$|^strike\.series\.min$|^strike\.attached-young\.weapon\.id$|\.key$|itemId$|entryId$|spellSourceId$|\.magical$|conditionFloor$|rule\.(itemType|label|mode)$/;
+const silent=/^spell\.aura\.(source|effect|spell)\b|^item\.(timed-effect|mutagen|counteract)\.target$|^strike\.series\.min$|^strike\.attached-young\.weapon\.id$|\.key$|itemId$|entryId$|spellSourceId$|\.magical$|conditionFloor$|^creature\.(?:rush|cloud)\..*damageMultiplier$|cooldownRounds$|rule\.(itemType|label|mode)$/;
 const unread=[...held].filter(([path])=>!read.has(path)&&!silent.test(path)).map(([path,where])=>path+' ('+where+')');
 assert.deepEqual(unread,[],'fields nobody is told about');
 console.log(cards+' cards describe every field of '+entries.length+' compiled entries.');

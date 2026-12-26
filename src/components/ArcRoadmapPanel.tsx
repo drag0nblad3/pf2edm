@@ -10,6 +10,7 @@ import { validateSessionModule } from '../lib/campaignEngine';
 import { parseImportedSessionJson } from '../lib/handoffPacket';
 import { formatSessionLevelLabel, validatePartyForSession } from '../lib/pf2eRules';
 import { CHAPTER_BATTLEMAP_PREVIEWS } from '../data/tokenAssets';
+import { ReadMore } from './ReadMore';
 import { useInspect } from './InspectOverlay';
 
 
@@ -42,10 +43,10 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
 
   const [chapterFilter, setChapterFilter] = useState<'all' | 'main' | 'side'>('all');
   const [expandedActs, setExpandedActs] = useState<Record<number, boolean>>(() => ({
-    1: true,
-    2: true,
     [campaign.currentAct]: true,
   }));
+  /** Chapters the player opened or closed. The rest start open only when they can be played now. */
+  const [chapterOpen, setChapterOpen] = useState<Record<number, boolean>>({});
 
   const arc = campaignRoadmap(campaign);
 
@@ -128,8 +129,8 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
     <div className="space-y-4">
       
       <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
             <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] font-semibold">
               {dmMode ? (
                 <span className="inline-flex items-center gap-1.5">
@@ -141,10 +142,8 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
               )}
             </div>
             <div className="text-xs sm:text-sm text-[#D1D5DB] tabular-nums">
-              Current Act: <strong className="text-[#F3F4F6]">Act {campaign.currentAct}</strong> ·{' '}
-              Completed: <strong className="text-[#62C38E]">{campaign.completedSessions.length}</strong>/{totalChapters} ·{' '}
-              Loaded: <strong className="text-[#F3F4F6]">{campaign.sessions.length}</strong> ·{' '}
-              Squad Avg Level: <strong className="text-[#E5B85C]">{avgLevel}</strong>
+              Act {campaign.currentAct} · <strong className="text-[#62C38E]">{campaign.completedSessions.length}</strong>/{totalChapters} complete · party level{' '}
+              <strong className="text-[#E5B85C]">{avgLevel.replace(/\.0$/, '')}</strong>
             </div>
           </div>
           <button
@@ -153,10 +152,11 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
               setTargetChapterHint(null);
               setShowImporter(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer"
+            aria-label="Import a session module"
+            className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-md border border-white/15 bg-white/5 hover:bg-white/10 text-[#D1D5DB] text-xs font-semibold cursor-pointer"
           >
             <FileJson className="w-3.5 h-3.5" />
-            <span>Import Session Module</span>
+            <span className="max-md:hidden">Import session</span>
           </button>
         </div>
 
@@ -164,9 +164,9 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {(
               [
-                { id: 'all', label: `All Chapters (${totalChapters})` },
-                { id: 'main', label: `Main Story (${mainChapterCount})` },
-                { id: 'side', label: `Side Stories (${sideStoryCount})` },
+                { id: 'all', label: `All ${totalChapters}` },
+                { id: 'main', label: `Main ${mainChapterCount}` },
+                { id: 'side', label: `Side ${sideStoryCount}` },
               ] as const
             ).map((tab) => (
               <button
@@ -188,7 +188,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
             onClick={toggleAllActs}
             className="text-xs font-medium text-[#E5B85C] hover:text-[#F3F4F6] cursor-pointer"
           >
-            {allExpanded ? 'Collapse All Acts' : 'Expand All Acts'}
+            {allExpanded ? 'Close all acts' : 'Open all acts'}
           </button>
         </div>
       </section>
@@ -355,7 +355,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
           return (
             <section
               key={act.actNumber}
-              className={`rounded-xl bg-[#1A1F2B] border p-4 space-y-3 ${
+              className={`rounded-xl bg-[#1A1F2B] border p-2.5 md:p-4 space-y-3 ${
                 !actUnlocked
                   ? 'border-dashed border-[#A78BFA]/60'
                   : isCurrentAct
@@ -385,16 +385,18 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                     <span>{act.title}</span>
                   </h3>
                 </div>
-                <span className="text-[11px] text-[#9CA3AF] tabular-nums shrink-0 pt-1">
+                <span className="max-md:hidden text-[11px] text-[#9CA3AF] tabular-nums shrink-0 pt-1">
                   {actMainCount} Main{actSideCount > 0 ? ` · ${actSideCount} Side` : ''}
                 </span>
               </button>
-              <p className={`text-xs text-[#B4BAC6] leading-relaxed ${!actUnlocked ? 'opacity-50' : ''}`}>
-                {act.summary}
-              </p>
+              {isExpanded && (
+                <ReadMore lines={2} className={`text-xs text-[#B4BAC6] leading-relaxed ${!actUnlocked ? 'opacity-50' : ''}`}>
+                  {act.summary}
+                </ReadMore>
+              )}
 
               {isExpanded && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 items-start">
                   {visibleChapters.map((chapter) => {
                     const isSideStory = chapter.chapterKind === 'side';
                     const linkedSession = findLinkedSession(chapter);
@@ -404,6 +406,8 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                     const gate = linkedSession
                       ? validatePartyForSession(activeParty, linkedSession.levelRange)
                       : null;
+                    const playable = isActive || Boolean(gate?.valid && !isCompleted && !campaign.activeSessionId);
+                    const open = chapterOpen[chapter.chapterNumber] ?? playable;
 
                     return (
                       <div
@@ -435,50 +439,43 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                               : []),
                           ],
                         }))}
-                        className={`rounded-lg bg-[#11141B] border p-3.5 flex flex-col justify-between gap-3 ${
+                        className={`rounded-lg bg-[#11141B] border px-3 py-1 flex flex-col justify-between gap-2 ${
                           isDmOnlyChapter
                             ? DM_DIM_CLASS
                             : isCompleted
                             ? 'border-[#62C38E]/35'
-                            : linkedSession
-                            ? 'border-[#D4A24C]/40'
+                            : playable
+                            ? 'border-[#D4A24C]/60'
                             : isSideStory
                             ? 'border-[#6DA3E8]/35'
                             : 'border-white/10'
                         }`}
                       >
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
-                            <span className="text-[#9CA3AF] font-medium flex items-center gap-1.5 flex-wrap">
-                              <span>
-                                Session {chapter.sessionNumber} · {formatSessionLevelLabel(chapter.levelRange)}
-                              </span>
-                              {isSideStory && (
-                                <span className="text-[#6DA3E8] font-semibold">
-                                  · Side Story{chapter.sideStoryTag ? ` (${chapter.sideStoryTag})` : ''}
-                                </span>
-                              )}
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          onClick={() => setChapterOpen((prev) => ({ ...prev, [chapter.chapterNumber]: !open }))}
+                          className="w-full min-h-[44px] flex items-center gap-2 text-left cursor-pointer"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[11px] tabular-nums text-[#9CA3AF]">
+                              Session {chapter.sessionNumber} · {formatSessionLevelLabel(chapter.levelRange)}
+                              {isSideStory && <span className="text-[#6DA3E8]"> · Side story</span>}
                             </span>
-                            {isCompleted ? (
-                              <span className="text-[#62C38E] font-semibold inline-flex items-center gap-1 shrink-0">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Completed
-                              </span>
-                            ) : linkedSession ? (
-                              <span className="text-[#E5B85C] font-semibold shrink-0">
-                                {isActive ? 'In Progress' : 'Module Ready'}
-                              </span>
-                            ) : (
-                              <span className="text-[#9CA3AF] inline-flex items-center gap-1 shrink-0">
-                                <Lock className="w-3 h-3" /> Planned
-                                <DmTag />
-                              </span>
-                            )}
-                          </div>
-
-                          <h4 className="font-display text-sm md:text-base font-bold text-[#F3F4F6]">
-                            {linkedSession?.title ?? chapter.title}
-                          </h4>
-
+                            <span className="block font-display text-sm md:text-base font-bold leading-snug text-[#F3F4F6]">
+                              {linkedSession?.title ?? chapter.title}
+                            </span>
+                          </span>
+                          {isCompleted ? (
+                            <CheckCircle2 aria-label="Completed" className="w-4 h-4 shrink-0 text-[#62C38E]" />
+                          ) : isActive ? (
+                            <span className="shrink-0 text-[11px] font-semibold text-[#E5B85C]">In progress</span>
+                          ) : !linkedSession ? (
+                            <span className="shrink-0 text-[11px] text-[#9CA3AF] inline-flex items-center gap-1"><Lock className="w-3 h-3" /> Planned <DmTag /></span>
+                          ) : null}
+                          {open ? <ChevronDown className="w-4 h-4 shrink-0 text-[#D4A24C]" /> : <ChevronRight className="w-4 h-4 shrink-0 text-[#9CA3AF]" />}
+                        </button>
+                        {open && <div className="space-y-1.5">
                           <div className="text-[11px] text-[#9CA3AF] flex items-center gap-1.5">
                             <MapPin className="w-3 h-3 text-[#D4A24C] shrink-0" />
                             <span className="truncate">
@@ -502,7 +499,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                                 />
                                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#11141B]/95 via-[#11141B]/60 to-transparent px-2 py-1 flex items-center justify-between gap-2 text-[10px]">
                                   <span className="text-[#E5B85C] font-semibold truncate">
-                                    Battlemap Ready · {CHAPTER_BATTLEMAP_PREVIEWS[chapter.sessionNumber].label}
+                                    {CHAPTER_BATTLEMAP_PREVIEWS[chapter.sessionNumber].label}
                                   </span>
                                 </div>
                               </div>
@@ -516,13 +513,13 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                               ))}
                             </div>
                           )}
-                        </div>
+                        </div>}
 
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
+                        {open && <div className="flex items-center justify-between gap-2 py-2 border-t border-white/5">
                           {linkedSession ? (
                             <>
-                              <span className="text-[11px] text-[#9CA3AF] truncate">
-                                {gate && !gate.valid ? gate.reasons[0] : 'Squad meets session level'}
+                              <span className="text-[11px] text-[#9CA3AF]">
+                                {isCompleted ? '' : gate?.valid ? 'Your party is the right level' : activeParty.length !== 4 ? 'Needs a party of four' : `Needs a ${formatSessionLevelLabel(linkedSession.levelRange).toLowerCase()} party`}
                               </span>
                               <button
                                 type="button"
@@ -560,7 +557,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                               </button>
                             </>
                           )}
-                        </div>
+                        </div>}
                       </div>
                     );
                   })}
