@@ -33,7 +33,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
   return (<>
       {/* ==================== NODE TYPE: MULTI-TURN CONVERSATION (VIEWPORT-FITTED CHAT) ==================== */}
       {currentNode.type === 'conversation' && (
-        <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10 h-[calc(100dvh-100px)] sm:h-[calc(100dvh-124px)] min-h-[400px] flex flex-col">
+        <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10 play-height min-h-[400px] flex flex-col">
           {currentNode.backdropUrl && (
             <div className="h-14 sm:h-24 relative shrink-0">
               <img src={currentNode.backdropUrl} alt={currentNode.title} referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-75" />
