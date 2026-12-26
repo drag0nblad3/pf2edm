@@ -6,6 +6,7 @@ import type {
   CombatEncounterData,
   CombatObjective,
   DarknessZone,
+  EnemyStatblock,
   ForeshadowingSeed,
   GridTile,
   KnownNpcRecord,
@@ -116,6 +117,8 @@ export interface AdventurePathEncounterSpec {
   readonly terrainTiles: readonly GridTile[];
   readonly pcSpawns: readonly { readonly x: number; readonly y: number }[];
   readonly creatures: readonly CreatureReference[];
+  /** Complete statblocks for creatures the pinned bestiary does not hold. */
+  readonly authoredCreatures?: readonly EnemyStatblock[];
   readonly lightSources?: readonly MapLightSource[];
   readonly darknessZones?: readonly DarknessZone[];
   readonly backgroundMapUrl?: string;

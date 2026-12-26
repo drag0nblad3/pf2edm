@@ -134,10 +134,11 @@ function bindAuthoredMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry
  if(ab.frequency!==undefined&&!validAbilityFrequency(ab.frequency))return;
  const common=['name','description','type','actions','rangeFt','saveType','dc','traits','ruleSlug','frequency','oncePerTargetPerEncounter'];
  const direct=ab.type==='debuff'&&!!ab.conditionApplied;
- const area=ab.type==='aoe'&&!!ab.areaShape&&!!ab.areaRadiusFt&&!!ab.damageFormula&&!!ab.damageType&&!ab.oncePerTargetPerEncounter;
+ const harmless=!ab.damageFormula&&!ab.damageType&&!!ab.saveOutcomes;
+ const area=ab.type==='aoe'&&!!ab.areaShape&&!!ab.areaRadiusFt&&(harmless||!!ab.damageFormula&&!!ab.damageType)&&!ab.oncePerTargetPerEncounter;
  const legacyBurst=area&&ab.areaShape==='burst'&&ab.frequency!==undefined&&ab.frequency!=='unlimited'&&!ab.conditionApplied;
  const explicitArea=area&&ab.saveOutcomes!==undefined;
- const permitted=direct?[...common,'conditionApplied']:explicitArea?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','conditionApplied','persistentDamage','saveOutcomes']:legacyBurst?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','persistentDamage']:[];
+ const permitted=direct?[...common,'conditionApplied']:explicitArea?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','conditionApplied','persistentDamage','saveOutcomes','sharesSpace']:legacyBurst?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','persistentDamage']:[];
  if(!permitted.length||Object.entries(ab).some(([k,v])=>v!==undefined&&!permitted.includes(k)))return;
  if(direct&&ab.oncePerTargetPerEncounter!==undefined&&typeof ab.oncePerTargetPerEncounter!=='boolean')return;
  const failed=direct?[ab.conditionApplied!]:[];
@@ -149,7 +150,7 @@ function bindAuthoredMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry
  return {id,source:{id,kind:'creature',name:ab.name,origin:placed.id},revision:dni.archiveRevision,fingerprint:JSON.stringify([g.encounter.id,placed.id,index,ab]),creatureId:placed.id,nativeAbility:ab,authoredIndex:index,review:'complete',
   actions:ab.actions,traits:[...(ab.traits??[])],save:ab.saveType,dc:ab.dc,magical:(ab.traits??[]).some(t=>['magical','arcane','divine','occult','primal'].includes(t)),frequency:'unlimited',
   target:area?{kind:'area',shape:ab.areaShape!,rangeFt:ab.rangeFt,sizeFt:ab.areaRadiusFt!,includeOrigin:false}:{kind:'single-hostile',rangeFt:ab.rangeFt},
-  damage:area?[{formula:ab.damageFormula!,type:ab.damageType!}]:[],outcomes};
+  damage:area&&!harmless?[{formula:ab.damageFormula!,type:ab.damageType!}]:[],...(ab.sharesSpace?{sharesSpace:true as const,hostileOnly:true as const}:{}),outcomes};
 }
 
 /** Until shared save-outcome choice windows cover these, preserve their

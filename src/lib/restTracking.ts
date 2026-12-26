@@ -168,6 +168,12 @@ export function isFatiguedFromAwakeTime(clock: RestClock,pcId?:string): boolean 
   return (pcId===undefined?clock.minutesSinceDailyPrep:clock.awakeMinutesByPc?.[pcId]??clock.minutesSinceDailyPrep) >= FATIGUE_THRESHOLD_MINUTES;
 }
 
+/** One creature got a full night's rest without the night: only their own awake clock starts over. */
+export function wakeRested(clock:RestClock,pcId:string,partyIds:readonly string[]):RestClock{
+ const awakeMinutesByPc=Object.fromEntries(partyIds.map(id=>[id,id===pcId?0:clock.awakeMinutesByPc?.[id]??clock.minutesSinceDailyPrep]));
+ return {...clock,awakeMinutesByPc,minutesSinceDailyPrep:Math.max(0,...Object.values(awakeMinutesByPc))};
+}
+
 export function resolveNodeRestRules(node: SessionNode): ResolvedNodeRestRules {
   if (node.type === 'debrief') {
     return { availability: 'none', maxShortRests: 0, reason: 'Session complete.', recommendLongRest: false };

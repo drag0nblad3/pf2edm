@@ -2544,6 +2544,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
 
         {tab === 'ancients' && (
           <SunboughBook6AncientsPanel
+            worldFlags={campaign.worldFlags}
             b6={b6}
             displayFont={SUNBOUGH_AP_MODULE.theme.typography.displayFont}
             selectedPc={selectedPc}

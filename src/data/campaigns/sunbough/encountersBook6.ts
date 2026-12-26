@@ -1,10 +1,12 @@
 import { acceptSurrender } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK6_MAPS } from './maps';
+import { ritualForce, sustainTheSunCircle } from './ritualForces';
 
 /**
  * Audited Book 6 ("Shadows of the Sovereign Hive", Levels 18–20) tactical encounters.
- * Every creature uses a pinned, non-troop Monster Core / Monster Core 2 / NPC Core ID
+ * Creatures use pinned, non-troop Monster Core / Monster Core 2 / NPC Core IDs (the Sun-Circle
+ * waves use authored statblocks from ritualForces.ts),
  * verified against src/data/compendium/creatures.json with exact PF2e 4-PC XP severity.
  */
 export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
@@ -474,27 +476,53 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
   },
   sunCircleWave1: {
     id: 'b6-sun-circle-wave1',
-    title: 'The Sun-Circle: Containment Ritual Wave 1',
+    title: 'The Sun-Circle: First Wave',
     subtitle: 'Book 6, Session 23 · The Sun-Circle Gazebo (36×24)',
     intendedPartyLevel: 20,
-    expectedSeverity: 'Moderate',
+    expectedSeverity: 'Low',
     backgroundMapUrl: SUNBOUGH_BOOK6_MAPS.theSunCircle.url,
     gridWidth: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridHeight,
     ambientLight: 'bright',
     terrainTiles: [],
     description:
-      'First assault wave charging the First Sun-Mage’s crystalline gazebo during the grand containment ritual.',
-    creatures: [
-      { id: 'b6-w1-1', compendiumId: 'pathfinder-monster-core-2:Loyg6crVl1LcdZ6c', name: 'Wereant Ritual Breaker West', spawnX: 11, spawnY: 12 },
-      { id: 'b6-w1-2', compendiumId: 'pathfinder-monster-core-2:Loyg6crVl1LcdZ6c', name: 'Wereant Ritual Breaker East', spawnX: 25, spawnY: 12 },
-      { id: 'b6-w1-3', compendiumId: 'pathfinder-monster-core:3IPLvfez8DzwwNqm', name: 'Apocalypse Ant Swarm Vanguard', spawnX: 18, spawnY: 5 },
+      'Four wereant disciples and a cloud of biting ants sweep in over the rooftops from every side. The First Sun-Mage stands helpless in the ritual; they cannot be harmed, so the hive turns on you. Somebody inside the Circle must keep the ritual going each round.',
+    creatures: [],
+    authoredCreatures: [
+      ritualForce('disciple', 'b6-w1-1', 'Wereant Disciple North', 18, 2),
+      ritualForce('disciple', 'b6-w1-2', 'Wereant Disciple East', 31, 10),
+      ritualForce('disciple', 'b6-w1-3', 'Wereant Disciple South', 19, 21),
+      ritualForce('disciple', 'b6-w1-4', 'Wereant Disciple West', 4, 12),
+      ritualForce('swarm', 'b6-w1-5', 'Apocalypse Ant Swarm', 26, 3),
     ],
-    pcSpawns: [{ x: 16, y: 12 }, { x: 17, y: 12 }, { x: 19, y: 12 }, { x: 20, y: 12 }],
+    objectives: [sustainTheSunCircle(1)],
+    pcSpawns: [{ x: 16, y: 12 }, { x: 17, y: 11 }, { x: 18, y: 13 }, { x: 19, y: 12 }],
   },
-  sunCircleWaveClimax: {
-    id: 'b6-sun-circle-wave-climax',
-    title: 'The Sun-Circle: Containment Ritual Climax (Waves 2 & 3)',
+  sunCircleWave2: {
+    id: 'b6-sun-circle-wave2',
+    title: 'The Sun-Circle: Second Wave',
+    subtitle: 'Book 6, Session 23 · The Sun-Circle Gazebo (36×24)',
+    intendedPartyLevel: 20,
+    expectedSeverity: 'Low',
+    backgroundMapUrl: SUNBOUGH_BOOK6_MAPS.theSunCircle.url,
+    gridWidth: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridWidth,
+    gridHeight: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridHeight,
+    ambientLight: 'bright',
+    terrainTiles: [],
+    description:
+      'Minutes later a wereant sentinel and two poisoners arrive at a run, unwilling to wait for support. Behind them a net of light spreads between the statues of the Sun-Warriors around the campus.',
+    creatures: [],
+    authoredCreatures: [
+      ritualForce('sentinel', 'b6-w2-1', 'Wereant Sentinel', 18, 3),
+      ritualForce('poisoner', 'b6-w2-2', 'Wereant Poisoner East', 27, 6),
+      ritualForce('poisoner', 'b6-w2-3', 'Wereant Poisoner West', 9, 6),
+    ],
+    objectives: [sustainTheSunCircle(2)],
+    pcSpawns: [{ x: 16, y: 12 }, { x: 17, y: 11 }, { x: 18, y: 13 }, { x: 19, y: 12 }],
+  },
+  sunCircleWave3: {
+    id: 'b6-sun-circle-wave3',
+    title: 'The Sun-Circle: Final Wave',
     subtitle: 'Book 6, Session 23 · The Sun-Circle Gazebo (36×24)',
     intendedPartyLevel: 20,
     expectedSeverity: 'Severe',
@@ -504,14 +532,19 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     ambientLight: 'bright',
     terrainTiles: [],
     description:
-      'Final desperate onslaught of elite Wereant Champions and Apocalypse Ant Swarms trying to break the Sun-Circle before the psychic doorway opens.',
-    creatures: [
-      { id: 'b6-wc-1', compendiumId: 'pathfinder-monster-core-2:TbkQnciNLvcWCrxo', name: 'Wereant Sentinel Apex North', spawnX: 14, spawnY: 6 },
-      { id: 'b6-wc-2', compendiumId: 'pathfinder-monster-core-2:TbkQnciNLvcWCrxo', name: 'Wereant Sentinel Apex South', spawnX: 22, spawnY: 18 },
-      { id: 'b6-wc-3', compendiumId: 'pathfinder-monster-core-2:Loyg6crVl1LcdZ6c', name: 'Wereant Poisoner Captain West', spawnX: 10, spawnY: 12 },
-      { id: 'b6-wc-4', compendiumId: 'pathfinder-monster-core-2:Loyg6crVl1LcdZ6c', name: 'Wereant Poisoner Captain East', spawnX: 26, spawnY: 12 },
+      'All that is left of the hive closes from two sides: a sentinel behind one great swarm, four disciples spread wide around another. Overhead the net of light starts to draw tight around the larva.',
+    creatures: [],
+    authoredCreatures: [
+      ritualForce('swarm', 'b6-w3-1', 'Apocalypse Ant Swarm West', 3, 10),
+      ritualForce('sentinel', 'b6-w3-2', 'Wereant Sentinel', 8, 12),
+      ritualForce('swarm', 'b6-w3-3', 'Apocalypse Ant Swarm East', 29, 10),
+      ritualForce('disciple', 'b6-w3-4', 'Wereant Disciple Northeast', 28, 3),
+      ritualForce('disciple', 'b6-w3-5', 'Wereant Disciple East', 34, 8),
+      ritualForce('disciple', 'b6-w3-6', 'Wereant Disciple Southeast', 28, 20),
+      ritualForce('disciple', 'b6-w3-7', 'Wereant Disciple Far East', 34, 16),
     ],
-    pcSpawns: [{ x: 16, y: 11 }, { x: 17, y: 13 }, { x: 19, y: 11 }, { x: 20, y: 13 }],
+    objectives: [sustainTheSunCircle(3)],
+    pcSpawns: [{ x: 16, y: 12 }, { x: 17, y: 11 }, { x: 18, y: 13 }, { x: 19, y: 12 }],
   },
   mindOfTheSovereign: {
     id: 'b6-mind-of-the-sovereign',

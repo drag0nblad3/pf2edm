@@ -729,7 +729,7 @@ const SUNBOUGH_WORLD_FLAGS: Readonly<Record<string, WorldFlagMetadata>> = {
     flag: 's23_circle_ritual_complete',
     title: 'The Sun-Circle Containment Ritual Complete',
     category: 'combat',
-    summary: 'Held The Sun-Circle through all three assault waves and activated the Experimental Rejuvenation Crown.',
+    summary: 'Held The Sun-Circle through all three assault waves, sustaining the containment ritual to its end.',
     rippleEffect: 'Opens the psychic threshold into the Mind of the Sovereign at full strength.',
   },
   s23_sovereign_mind_purged: {
@@ -1202,7 +1202,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book6-encounters',
     kind: 'encounter',
     referenceSlot: 'book6-core-combat-encounters',
-    mechanicalContract: '25 audited Monster Core / Monster Core 2 / NPC Core encounters spanning Levels 18–20 across The Barb (A1–A5), Protea Pavilion (B1–B7 incl. 5 Unshadowed mercy battles), The Endless Table (Potted Plant, Cat & Clock, The Drum, Ash Desert Snuffbox & Uncle Ember, Gourd Fortress & Scarlet Queen, Acid Lakeshore Ravelthread & Tarn Linnorm), The Unfurling (H1–K3), The Sun-Circle 3-wave containment ritual, and the Mind of the Sovereign 3-Aspect Level-20 finale.',
+    mechanicalContract: '26 audited encounters (Monster Core / Monster Core 2 / NPC Core, plus authored Sun-Circle forces) spanning Levels 18–20 across The Barb (A1–A5), Protea Pavilion (B1–B7 incl. 5 Unshadowed mercy battles), The Endless Table (Potted Plant, Cat & Clock, The Drum, Ash Desert Snuffbox & Uncle Ember, Gourd Fortress & Scarlet Queen, Acid Lakeshore Ravelthread & Tarn Linnorm), The Unfurling (H1–K3), The Sun-Circle 3-wave containment ritual, and the Mind of the Sovereign 3-Aspect Level-20 finale.',
     replacementStrategy: 'pinned-foundry-mechanics-original-prose',
     bundledAssetsOnly: true,
   },

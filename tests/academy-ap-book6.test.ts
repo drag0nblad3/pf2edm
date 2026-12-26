@@ -18,6 +18,7 @@ import {
   computeEndlessTableShadowProgress,
   computeMercySummary,
   computeWhistleTowerStatus,
+  countSunCircleWaves,
   ensureBook6State,
 } from '../src/data/campaigns/sunbough/book6Ancients';
 import {
@@ -97,8 +98,15 @@ function runBook6Tests() {
   assert.equal(SUNBOUGH_BOOK6_MAPS.mindOfSovereign.gridWidth, 30);
   assert.equal(SUNBOUGH_BOOK6_MAPS.mindOfSovereign.gridHeight, 20);
 
-  // 3. Verify all 25 Book 6 encounters compile cleanly with exact PF2e severity & valid bounds
-  assert.equal(SUNBOUGH_BOOK6_ENCOUNTERS.length, 25, 'Expected 25 audited Book 6 encounters');
+  // 3. Verify all 26 Book 6 encounters compile cleanly with exact PF2e severity & valid bounds
+  assert.equal(SUNBOUGH_BOOK6_ENCOUNTERS.length, 26, 'Expected 26 audited Book 6 encounters');
+  // The campus screen reads the ritual's progress from the flags its three fights set.
+  const waveFlags = ['w1', 'w2', 'w3'].map((wave) => {
+    const node = SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN.nodes[`s23-combat-circle-${wave}`];
+    assert.ok(node?.type === 'combat' && node.victoryFlag);
+    return node.victoryFlag;
+  });
+  assert.deepEqual([0, 1, 2, 3].map((won) => countSunCircleWaves(waveFlags.slice(0, won))), [0, 1, 2, 3]);
   for (const spec of SUNBOUGH_BOOK6_ENCOUNTERS) {
     const xp = computeEncounterSpecXp(spec);
     assert.deepEqual(
@@ -262,12 +270,6 @@ function runBook6Tests() {
     ).status,
     'rallied',
   );
-  dispatch({
-    type: 'ADVANCE_SUN_CIRCLE_RITUAL',
-    waveCleared: 3,
-    sustainCheckPassed: true,
-    useRejuvenationCrown: true,
-  });
 
   // Mind of the Sovereign: Evaluate + Defeat Aspects (verify +100 HP rival heal propagation)
   dispatch({
@@ -324,7 +326,7 @@ function runBook6Tests() {
   }
 
   console.log(
-    `Book 6 verification passed: 23/23 sessions audited, 25/25 encounters compiled & XP-checked, 15/15 maps verified (${customLiveCount} custom live), full subsystem & Zero-PI clean.`,
+    `Book 6 verification passed: 23/23 sessions audited, 26/26 encounters compiled & XP-checked, 15/15 maps verified (${customLiveCount} custom live), full subsystem & Zero-PI clean.`,
   );
 }
 

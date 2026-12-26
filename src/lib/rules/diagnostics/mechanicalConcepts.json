@@ -4944,5 +4944,17 @@
     "integrationEvidence": [
       "Verified in tests/academy-ap-phase-a.test.ts for Druid/Wizard Free Archetype filtering in the builder and at level-up"
     ]
+  },
+  {
+    "id": "encounter.sustained-objective",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/combatObjectives.ts",
+      "symbol": "settleSustainedObjectives"
+    },
+    "testCandidate": "tests/campaign-sustained-objective.cases.ts",
+    "integrationEvidence": [
+      "An objective somebody must succeed at every round; each lapse calls the next authored reinforcement at the end of the initiative order."
+    ]
   }
 ]
