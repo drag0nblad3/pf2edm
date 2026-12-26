@@ -2,6 +2,7 @@ import type {CharacterSheet,Combatant,DailyResources,SkillKey} from '../types/pf
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ALL_SKILLS} from './pf2eRules';
+import {preparedAncestrySpells} from './ancestryFeatMagic';
 import {DAILY_OATHS,oathKinds} from './rules/combat/championOaths';
 import {ACCLIMATED_MOUNT,acclimatedTerrains,changesAcclimatedMount} from './pf2eCompanions';
 
@@ -60,12 +61,14 @@ export function classPreparedOptions(pc:ClassPreparer):{feat:string;sourceId:str
  const owner={...pc,className,feats:[...pc.feats]};
  return changesAcclimatedMount(owner)?[...oaths,{...ACCLIMATED_MOUNT,label:'terrain your mount is used to',note:'Without a choice today, it keeps the terrain picked with the feat.',options:acclimatedTerrains(owner)}]:oaths;
 }
+/** Everything named for the day from a printed list: an innate spell, then the class choices. */
+export const dailyListChoices=(pc:ClassPreparer)=>[...preparedAncestrySpells(pc.feats,pc.level),...classPreparedOptions(pc)];
 export function validAncestryPreparationChoices(pc:ClassPreparer,choices:DailyResources['ancestryPreparationChoices']):Record<string,string>{
  const result=Object.fromEntries(ancestryPreparedResistanceOptions(pc).flatMap(row=>{
   const selected=choices?.[row.sourceId];
   return selected&&row.options.includes(selected)?[[row.sourceId,selected] as const]:[];
  }));
- for(const row of classPreparedOptions(pc)){
+ for(const row of dailyListChoices(pc)){
   const selected=choices?.[row.sourceId];
   if(selected&&row.options.includes(selected))result[row.sourceId]=selected;
  }
