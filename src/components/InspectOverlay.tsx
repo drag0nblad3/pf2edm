@@ -44,8 +44,11 @@ interface InspectContextValue {
 
 const InspectContext = createContext<InspectContextValue | null>(null);
 
-const LONG_PRESS_MS = 420;
-const MOVE_CANCEL_PX = 9;
+/** How long and how still a finger must be. A map is tapped, dragged and pinched all the time, so it asks for more. */
+const HOLD = { ms: 420, driftPx: 9 };
+const MAP_HOLD = { ms: 750, driftPx: 5 };
+const onMap = (target: Element) => !!target.closest('[data-map-surface]');
+const byTouch = (e: Event) => !['', 'mouse', undefined].includes((e as PointerEvent).pointerType);
 
 interface Press {
   target: Element;
@@ -101,20 +104,24 @@ export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       opened = false;
       if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
       begin(e);
+      const p = press.current;
+      if (!p) return;
+      const show = () => {
+        if (press.current !== p || !open(p)) return;
+        opened = true;
+        held.add('inspect-held');
+        window.getSelection()?.removeAllRanges();
+        navigator.vibrate?.(14);
+      };
       timer = window.setTimeout(() => {
-        const p = press.current;
-        void loadRulesGlossary().then(() => {
-          if (!p || press.current !== p || !open(p)) return;
-          opened = true;
-          held.add('inspect-held');
-          window.getSelection()?.removeAllRanges();
-          navigator.vibrate?.(14);
-        });
-      }, LONG_PRESS_MS);
+        // While the page was busy, a lift or a drag may be waiting its turn. Let it arrive before calling this a hold.
+        window.requestAnimationFrame(() => window.setTimeout(() => void loadRulesGlossary().then(show)));
+      }, (onMap(p.target) ? MAP_HOLD : HOLD).ms);
     };
     const onPointerMove = (e: PointerEvent) => {
       const p = press.current;
-      if (p && !opened && Math.hypot(e.clientX - p.x, e.clientY - p.y) > MOVE_CANCEL_PX) end();
+      if (!p || opened) return;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > (onMap(p.target) ? MAP_HOLD : HOLD).driftPx) end();
     };
     const onPointerUp = () => {
       end();
@@ -127,10 +134,16 @@ export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         e.stopPropagation();
         return;
       }
+      // A phone sends this partway through any touch that stays put. Only the hold above decides what a finger opens.
+      if (byTouch(e)) {
+        if (e.target instanceof Element && onMap(e.target)) e.preventDefault();
+        return;
+      }
       end();
       begin(e);
     };
     const onMenu = (e: MouseEvent) => {
+      if (byTouch(e)) return;
       const p = press.current;
       end();
       if (p && !e.defaultPrevented && open(p)) e.preventDefault();
