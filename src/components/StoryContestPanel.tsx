@@ -3,7 +3,8 @@ import {ArrowRight} from 'lucide-react';
 import type {CharacterSheet,ConversationContest,SkillKey} from '../types/pf2e';
 import {aspectDc,aspectUsesLeft,previewTaleBeat,taleBoard,tellTaleBeat} from '../lib/campaigns/conversationContest';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
-import {formatMod,rollD20} from '../lib/pf2eRules';
+import { CheckLine } from './CheckLine';
+import {rollD20} from '../lib/pf2eRules';
 import type {SessionRunnerViewContext} from './SessionRunner';
 
 const chip=(on:boolean)=>`px-2.5 py-1.5 min-h-[34px] rounded-md text-xs font-semibold cursor-pointer ${on?'bg-[#D4A24C] text-[#11141B]':'bg-[#11141B] text-[#F3F4F6] border border-white/10'}`;
@@ -40,12 +41,12 @@ export function StoryContestPanel({contest,context}:{contest:ConversationContest
     <p className="text-[11px] text-[#9CA3AF]">{easier?aspect.easier!.note:aspect.hint}</p>
     {left>0&&<div className="flex flex-wrap gap-1.5 mt-1.5">{aspect.skills.map(skill=>{
      const check=previewTaleBeat(contest,onStage,current,aspect,skill,convTranscript,sessionFlags);
-     return <button key={skill} type="button" disabled={!check} className={chip(false)+' hover:bg-white/5 disabled:opacity-40'} onClick={()=>{
+     return <button key={skill} type="button" disabled={!check} className={chip(false)+' min-w-0 max-w-full hover:bg-white/5 disabled:opacity-40'} onClick={()=>{
       const added=tellTaleBeat(contest,onStage,aspect.id,skill,convTranscript,sessionFlags,rollD20);
       if(!added)return;
       setConvTranscript(prev=>[...prev,...added]);
       advanceExplorationTime(1,'Tale: '+onStage.name);
-     }}>{check?.label??skillName(skill)} {check?formatMod(check.modifier):''} vs DC {check?.dc??aspectDc(contest,aspect,sessionFlags)}</button>;
+     }}><CheckLine label={check?.label??skillName(skill)} modifier={check?.modifier} dc={check?.dc??aspectDc(contest,aspect,sessionFlags)}/></button>;
     })}</div>}
    </div>;
   })}
