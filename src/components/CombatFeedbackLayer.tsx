@@ -36,7 +36,7 @@ export function ActingCreatureHud({context}:{context:TacticalBoardViewContext}){
  * and upright on the tilted map and are kept inside its edges.
  */
 export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardViewContext;feedback:CombatFeedback}){
-  const {viewportRef,pan,tilePx,camera,floatingTexts,storedCombatants,combatants}=context;
+  const {viewportRef,getCameraView,watchCamera,camera,floatingTexts,storedCombatants,combatants}=context;
   const layerRef=useRef<HTMLDivElement|null>(null);
   const [size,setSize]=useState({w:0,h:0});
   useLayoutEffect(()=>{
@@ -48,6 +48,7 @@ export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardVie
   },[viewportRef]);
   const [,refresh]=useState(0);
   const latest=feedback.latest;
+  const {pan,tilePx}=getCameraView();
   useEffect(()=>{if(!latest)return;const t=setTimeout(()=>refresh(n=>n+1),CALLOUT_MS+20);return ()=>clearTimeout(t);},[latest]);
 
   const project=(x:number,y:number)=>planeToScreen(pan.x+(x+.5)*tilePx,pan.y+(y+.5)*tilePx,size.w,size.h,camera);
@@ -57,6 +58,9 @@ export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardVie
   const actor=event?.actorId?combatants.find(c=>c.id===event.actorId&&!c.defeated):undefined;
   const color=TONE_COLOR[event?.outcome?.tone??'neutral'];
   const from=actor&&at(actor);
+  // Words sit in screen space, so they follow the map themselves, but only while there are any.
+  const follow=!!event||floatingTexts.length>0;
+  useEffect(()=>follow?watchCamera(()=>refresh(n=>n+1)):undefined,[follow,watchCamera]);
   const targets=event&&!event.move&&actor?event.targetIds.flatMap(id=>{const t=storedCombatants.find(c=>c.id===id);return t?[t]:[];}):[];
 
   // The callout takes its place first, so results step around it.

@@ -1,7 +1,8 @@
 import {ownsImprovisedRepair} from '../lib/rules/integration/combatRepair';
 import {SessionRecoveryClock} from './SessionRecoveryClock';
 import {SessionRecoveredLoot} from './SessionRecoveredLoot';
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
+import { Sheet } from './Sheet';
 import {nightlyArmorOption} from '../lib/inventoryArmor';
 import {restorativeFamiliarDice,familiarMedicDice,sacredGroundHealing} from '../lib/dailyResources';
 import {projectCompanionVitality,companionVitalityEntry,constructVitalityValid} from '../lib/campaigns/companionVitality';
@@ -26,6 +27,17 @@ import { formatMod } from '../lib/pf2eRules';
 import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
+/** Before a fight, recovery stands in for the board; anywhere else it opens over the scene. */
+function RecoveryFrame({ onClose, children }: { onClose?: () => void; children: ReactNode }) {
+  if (onClose) return <Sheet wide title="Rest, Recovery & Loot" onClose={onClose}>{children}</Sheet>;
+  return (
+    <section className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/40 p-4 space-y-3">
+      <h3 className="font-display text-sm font-bold text-[#62C38E]">Rest, Recovery &amp; Loot</h3>
+      {children}
+    </section>
+  );
+}
+
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
   const { handleLeshyFruit, party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
@@ -49,10 +61,9 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
           </div>
         </div>}
       {showRecoveryBar && (
-        <section className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/40 p-4 space-y-3">
+        <RecoveryFrame onClose={currentNode.type === 'combat' ? undefined : () => setShowRecoveryBar(false)}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-1">
-              <h3 className="font-display text-sm font-bold text-[#62C38E]">Rest, Recovery &amp; Loot</h3>
               <p className="text-xs text-[#9CA3AF]">
                 10-minute rests run in parallel: while one medic Treats Wounds or Repairs a shield, allies Refocus (+1 Focus) and gather vials.
               </p>
@@ -347,7 +358,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               ))}
             </div>
           )}
-        </section>
+        </RecoveryFrame>
       )}
   </>);
 }

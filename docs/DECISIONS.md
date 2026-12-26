@@ -109,3 +109,15 @@ Creatures: the generator accepts either license, but its three source books are 
 ## 2026-12-24 — Summoning and story oils are DNI
 
 User-directed. Serpent Oil (5), Beetle Gel (2), Oil of Dynamism (2), Oil of Ownership (3), Oil of Corpse Restoration and Obfuscation Oil are recorded DNI by exact source ID with no replacement. Other summoning content stays eligible.
+
+## 2026-12-26 — Results open where the player taps
+
+User-directed. Content opened by a tap draws over the current screen with `Sheet`, and a tap's result shows with `TapNotice` (`src/components/Sheet.tsx`). Do not render it elsewhere on the page or scroll the player to it. A section that expands directly under its own heading, and a choice that redraws the panel next to it, may stay in the page.
+
+## 2026-12-26 — The battle map keeps its buttons off the squares
+
+User-directed: "Move some buttons off the combat map" and make dragging, zooming and picking squares smoother.
+
+- **Buttons:** recap, objectives and the view controls sit in one bar under the map (`CombatBoardMapBar.tsx`), and their panels open upward from it. What stays on the map is the slim target card, short-lived results, and the prompt for whatever is being aimed or decided. The old Actions menu on the target card is gone; it only repeated the dock's tabs.
+- **Camera:** `useTacticalCamera.ts` paints pan and zoom straight onto the map's layers. Never put the live pan or zoom in React state: it redraws every square on each finger movement. `tilePx` catches up once the camera is still. Anything that must follow the map registers with `boardLayerRef` or `watchCamera`.
+- **Squares:** the tilted plane around the paper must not take pointer events. It lies at the paper's own depth, so browsers gave it taps meant for squares.

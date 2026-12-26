@@ -1,6 +1,7 @@
 import { EquipmentCompendiumPanel } from './EquipmentCompendiumPanel';
 import { BestiaryPanel } from './BestiaryPanel';
 import React, { useState } from 'react';
+import { Sheet } from './Sheet';
 import { AlertCircle, AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, FileJson, Lock, MapPin, Play, Upload } from 'lucide-react';
 import { DM_DIM_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 import { CampaignState, CharacterSheet, SessionModule, SessionValidationReport } from '../types/pf2e';
@@ -150,12 +151,12 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
             type="button"
             onClick={() => {
               setTargetChapterHint(null);
-              setShowImporter((v) => !v);
+              setShowImporter(true);
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer"
           >
             <FileJson className="w-3.5 h-3.5" />
-            <span>{showImporter ? 'Close Module Importer' : 'Import Session Module'}</span>
+            <span>Import Session Module</span>
           </button>
         </div>
 
@@ -197,12 +198,9 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
 
       
       {showImporter && (
-        <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/40 p-4 space-y-3">
+        <Sheet wide title="Import Session Module" onClose={() => setShowImporter(false)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-display text-base font-bold text-[#F3F4F6]">
-                Import &amp; Validate Session Module
-              </h3>
               <p className="text-xs text-[#9CA3AF]">
                 {targetChapterHint
                   ? `Slotting module into ${targetChapterHint}. Runs full scene-graph & XP budget validation.`
@@ -333,7 +331,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
               </button>
             </div>
           )}
-        </section>
+        </Sheet>
       )}
 
       
@@ -554,7 +552,6 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                                 onClick={() => {
                                   setTargetChapterHint(`Session ${chapter.sessionNumber}: ${chapter.title}`);
                                   setShowImporter(true);
-                                  window.scrollTo({ top: 0, behavior: 'smooth' });
                                 }}
                                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-[#9CA3AF] hover:text-[#E5B85C] text-xs font-medium whitespace-nowrap cursor-pointer"
                               >

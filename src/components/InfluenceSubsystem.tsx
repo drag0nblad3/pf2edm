@@ -2,7 +2,8 @@ import {StoryText} from './StoryText';
 import {influenceDcFor,challengePointDelta,influenceAwards} from '../lib/campaigns/socialChallengeProgress';
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Sheet, TapNotice, revealAfterChoice } from './Sheet';
 import {
   ArrowRight,
   Check,
@@ -90,6 +91,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   const [round, setRound] = useState<number>(() => saved?.round ?? 1);
   const [actedThisRound, setActedThisRound] = useState<string[]>(() => saved?.actedThisRound ?? []);
   const [selectedPcId, setSelectedPcId] = useState<string>('auto');
+  const actionPanel = useRef<HTMLDivElement>(null);
   const [selectedNpcId, setSelectedNpcId] = useState<string>(() =>
     saved?.selectedNpcId && scene.npcs.some((n) => n.id === saved.selectedNpcId)
       ? saved.selectedNpcId
@@ -430,7 +432,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                         ]),
                   ],
                 }))}
-                onClick={() => setSelectedNpcId(npc.id)}
+                onClick={() => { setSelectedNpcId(npc.id); revealAfterChoice(actionPanel); }}
                 className={`min-w-[240px] sm:min-w-[260px] md:min-w-0 snap-start shrink-0 md:shrink text-left rounded-xl p-2.5 sm:p-3 border transition-colors space-y-2 cursor-pointer ${
                   isSelected
                     ? 'bg-[#1F2636] border-[#D4A24C] shadow-sm shadow-[#D4A24C]/10'
@@ -576,8 +578,14 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         </div>
       )}
 
+      <TapNotice noticeKey={pendingReroll ? null : latestLog?.id} tone="plain">
+        {latestLog && <><strong>{latestLog.actor}:</strong> <StoryText text={latestLog.text}/></>}
+      </TapNotice>
+
       {/* Hero Point Reroll Banner */}
       {pendingReroll && (
+        <Sheet title="Reroll with a Hero Point?">
+        {latestLog && <p className="text-sm text-[#D1D5DB]"><strong>{latestLog.actor}:</strong> <StoryText text={latestLog.text}/></p>}
         <div className="rounded-lg bg-[#D4A24C]/15 border border-[#D4A24C]/55 p-3 flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs md:text-sm text-[#F3F4F6]">
             <strong className="text-[#E5B85C]">Hero Point Available:</strong>{' '}
@@ -603,11 +611,12 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
             </button>
           </div>
         </div>
+        </Sheet>
       )}
 
       {/* Step 2: Party Actor Selector & Two-Column Action Panel */}
       {!finished && !pendingReroll && selectedNpc && (
-        <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-3">
+        <div ref={actionPanel} className="scroll-mt-14 scroll-mb-16 rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
             <div>
               <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] font-semibold">
