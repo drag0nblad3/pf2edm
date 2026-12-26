@@ -39,6 +39,15 @@ if(result.ok){
  assert.deepEqual(next.weapons.map(w=>[w.potency,w.striking]),pc.weapons.map(w=>[w.potency,w.striking]));
 }
 assert.equal(JSON.stringify(reloaded),before);
+{
+ // Training a skill at a level-up brings its kit, unless the draft declines it; an expert already has theirs.
+ const unkitted={...pc,equipment:pc.equipment.filter(n=>!/Toolkit/.test(n)),inventory:undefined,skills:{...pc.skills,medicine:{profRank:0 as const,modifier:0}}};
+ const learn=(skill:'medicine'|'arcana',skillKits?:object)=>{const r=applyPf2eLevelUpDraft(unkitted,{...draft,skillChoices:[{kind:'skill' as const,skill}],...(skillKits?{skillKits}:{})});assert.ok(r.ok);return r;};
+ const medic=learn('medicine');
+ assert.ok(medic.character.equipment.includes("Healer's Toolkit")&&medic.preview.highlights.includes("Gear: Healer's Toolkit"));
+ assert.ok(!learn('medicine',{healing:false}).character.equipment.includes("Healer's Toolkit"));
+ assert.ok(!learn('arcana').character.equipment.some(n=>/Toolkit/.test(n)));
+}
 console.log('Shared explicit advancement transaction, persistence, authorization boundary, rollback and level history passed');
 
 import {settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
