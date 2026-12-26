@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef } from 'react';
 import {StoryText} from './StoryText';
 import {taleBoard} from '../lib/campaigns/conversationContest';
 import {StoryContestPanel} from './StoryContestPanel';
-import {formatDuration} from '../lib/restTracking';
 import {dialogueMinutes} from '../lib/campaigns/explorationTime';
 import { ArrowRight, Feather, MessageSquare, Sparkles } from 'lucide-react';
 import { formatMod } from '../lib/pf2eRules';
@@ -13,7 +12,7 @@ import { describeFlagGate } from '../lib/storyChoices';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionConversationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, freeExplorationInspection, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
+  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, freeExplorationInspection, shownCost, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
   const log = useRef<HTMLDivElement>(null);
   const read = useRef<{ nodeId: string; count: number } | null>(null);
   // Show new lines from the first of them, so a long reply is read from its start.
@@ -30,6 +29,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
     const top = first === 0 ? 0 : log.current.scrollTop + line.getBoundingClientRect().top - log.current.getBoundingClientRect().top - 8;
     log.current.scrollTo({ top, behavior: before && first > 0 ? 'smooth' : 'auto' });
   }, [currentNode, convTranscript, askedOptionIds.length]);
+  const travelNote = (nodeId: string) => { const cost = shownCost(previewTravel(nodeId)?.minutes ?? 0); return cost ? ' · ' + cost : ''; };
   return (<>
       {/* ==================== NODE TYPE: MULTI-TURN CONVERSATION (VIEWPORT-FITTED CHAT) ==================== */}
       {currentNode.type === 'conversation' && (
@@ -188,6 +188,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                             .toLowerCase()
                             .includes(opt.requiresTraitOrBgKeyword.toLowerCase());
                         const check = dialogueCheck(opt);
+                        const cost = shownCost(dialogueMinutes(opt,dialogueActor(opt),check?.actionSkill));
                         const mod = check?.modifier ?? 0;
                         const skillLabel = check?.label ?? opt.skill ?? (opt.checkAction==='sense-motive'?'Perception · Sense Motive':opt.checkAction==='seek'?'Perception · Seek':undefined);
                         const checked = !!(opt.skill || opt.checkAction || opt.isSecret || opt.dc!==undefined);
@@ -249,7 +250,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                               )}
                               <span className="min-w-0">
                                 {opt.topicTag && <span className="text-[11px] font-medium text-[#E5B85C]">{opt.topicTag} · </span>}
-                                {opt.label} <span className="text-[10px] font-normal whitespace-nowrap text-[#E5B85C]">· {check&&freeExplorationInspection(actor,opt.checkAction,dialogueMinutes(opt,actor,check.actionSkill))?'Expeditious Inspection · Free':formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                                {opt.label} <span className="text-[10px] font-normal whitespace-nowrap text-[#E5B85C]">{cost&&(check&&freeExplorationInspection(actor,opt.checkAction,dialogueMinutes(opt,actor,check.actionSkill))?'· Expeditious Inspection · Free':'· '+cost)}</span>
                               {opt.choice && (
                                 <span
                                   className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
@@ -300,7 +301,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                       onClick={() => navigateToNode(currentNode.returnNodeId)}
                       className="px-3.5 py-2 min-h-[38px] rounded-md bg-white/10 text-xs font-semibold text-[#F3F4F6] cursor-pointer"
                     >
-                      Return to {session.nodes[currentNode.returnNodeId]?.title ?? 'Hub'} · {formatDuration(previewTravel(currentNode.returnNodeId)?.minutes??0)}
+                      Return to {session.nodes[currentNode.returnNodeId]?.title ?? 'Hub'}{travelNote(currentNode.returnNodeId)}
                     </button>
                   )}
                   {currentNode.nextNodeId && (
@@ -309,7 +310,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                       onClick={() => navigateToNode(currentNode.nextNodeId!)}
                       className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold cursor-pointer"
                     >
-                      <span>{routeFor(currentNode.nextNodeId)?.label ?? `Proceed to ${session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}`} · {formatDuration(previewTravel(currentNode.nextNodeId)?.minutes??0)}</span>
+                      <span>{routeFor(currentNode.nextNodeId)?.label ?? `Proceed to ${session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}`}{travelNote(currentNode.nextNodeId)}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   )}

@@ -48,8 +48,8 @@ const validElementalContext=(h:ExplorationHotspot)=>{
  return mindlessElemental(h)&&h.skill==='diplomacy'&&!h.alternateLore&&!h.animalEmpathy&&!h.undeadEmpathy&&!h.squeeze&&!h.utilitySpell&&
   (h.checkAction==='make-impression'||h.checkAction==='request'&&h.elementalEmpathy.simpleRequest===true);
 };
-// Exploration has no persistent kinetic aura. Channel Elements as the
-// explicit, at-will preparation for this authored interaction only.
+// Channel Elements is at will: a kineticist who keeps no aura up still
+// channels for this authored interaction.
 const elementalCommunication=(actor:CharacterSheet,h:ExplorationHotspot)=>!h.elementalEmpathy||voiceAllowsMindlessSocial({...actor,side:'pc',playerSpecials:actor.specials,kineticAuraActive:true},h.targetTraits,h.checkAction,h.elementalEmpathy.simpleRequest===true);
 const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&validElementalContext(h)&&
  (h.checkAction!=='conceal-object-passive'||h.isSecret===true&&typeof h.concealObject?.small==='boolean'&&typeof h.concealObject?.lightBulkOrLess==='boolean')&&(perceptionAction(h.checkAction)

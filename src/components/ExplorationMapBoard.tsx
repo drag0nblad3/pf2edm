@@ -7,7 +7,6 @@ import {canParticipate,bestChallengeActor} from '../lib/campaigns/challengeCheck
 import {useExplorationMapZoom} from './useExplorationMapZoom';
 import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarkerInspect as markerInspect} from './ExplorationMapMarkerPresentation';
 import { dialogueMinutes,mapTravelMinutes,hotspotMinutes,explorationPartyTravelSpeed } from '../lib/campaigns/explorationTime';
-import {formatDuration} from '../lib/restTracking';
 import {isBooleanPreference,readMapPreference,writeMapPreference} from '../lib/battleMapPreferences';
 import {ExplorationAtmosphereLayer} from './ExplorationAtmosphereLayer';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -59,6 +58,10 @@ interface ExplorationMapBoardProps {
   selectedPcId: string;
   onSelectPc: (pcId: string) => void;
   onAdvanceTime?: (minutes:number,label:string)=>void;
+  /** What an activity costs, when that is worth the player's attention. */
+  shownCost: (minutes:number)=>string|undefined;
+  /** Hub leads: a number of time segments in hours. */
+  segmentTime?: (segments:number)=>string;
   hubTravel?:boolean;
   // Exploration hotspots (optional)
   hotspots?: ExplorationHotspot[];
@@ -99,6 +102,8 @@ interface ExplorationMapBoardProps {
 }
 
 
+const TimeCost = ({cost}: {cost?: string}) => cost ? <span className="text-[11px] font-normal whitespace-nowrap text-[#E5B85C]"> · {cost}</span> : null;
+
 export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   sceneId,
   sceneTitle,
@@ -109,6 +114,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   selectedPcId,
   onSelectPc,
   onAdvanceTime,
+  shownCost,
+  segmentTime,
   hubTravel=false,
   hotspots = [],
   hotspotResults = {},
@@ -380,7 +387,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
   const renderMarkerIcon = (m:ExplorationMapMarker,resolved:boolean)=>markerIcon(m,resolved,isMarkerSecret,hubLeads);
   const markerToneClass = (m:ExplorationMapMarker,resolved:boolean,isActive:boolean)=>markerTone(m,resolved,isActive,isMarkerSecret);
-  const buildMarkerInspect = (m:ExplorationMapMarker)=>markerInspect(m,isMarkerResolved,isMarkerSecret,hotspots,hubLeads,location);
+  const buildMarkerInspect = (m:ExplorationMapMarker)=>markerInspect(m,isMarkerResolved,isMarkerSecret,hotspots,hubLeads,location,segmentTime);
 
   const chatLog = useRef<HTMLDivElement>(null);
   const answers = Object.values(inlineOptionResults).filter((r) => r.sceneId === sceneId && r.markerId === activeMarkerId).length;
@@ -506,9 +513,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                 <div className="space-y-2 pt-0.5">
                   <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed">
                     {activeHotspot.description}
-                    {!hotspotResults[activeHotspot.id] && !activeHotspot.squeeze && (
-                      <span className="whitespace-nowrap text-[#E5B85C]"> · {formatDuration(hotspotMinutes(activeHotspot,hsCheck?.actor,hsCheck?.actionSkill))}</span>
-                    )}
+                    {!hotspotResults[activeHotspot.id] && !activeHotspot.squeeze && <TimeCost cost={shownCost(hotspotMinutes(activeHotspot,hsCheck?.actor,hsCheck?.actionSkill))}/>}
                   </p>
                   {hotspotResults[activeHotspot.id] ? (
                     <div className="text-xs md:text-sm text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded-md p-2.5 leading-relaxed">
@@ -669,7 +674,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                               <span className="min-w-0">
                                 {opt.topicTag && <span className="text-[11px] font-medium text-[#E5B85C]">{opt.topicTag} · </span>}
                                 {opt.label}
-                                <span className="text-[11px] font-normal whitespace-nowrap text-[#E5B85C]"> · {formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                                <TimeCost cost={shownCost(dialogueMinutes(opt,actor,check?.actionSkill))}/>
                               </span>
                               {opt.choice && (
                                 <span
@@ -705,7 +710,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                   {activeHubLead.category} · {activeHubLead.location} ·{' '}
                   {visitedLeadIds.includes(activeHubLead.id)
                     ? 'Completed'
-                    : `${activeHubLead.timeCostSegments} time ${activeHubLead.timeCostSegments === 1 ? 'segment' : 'segments'}`}
+                    : segmentTime?.(activeHubLead.timeCostSegments) ?? ''}
                 </div>
                 <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed">
                   {activeHubLead.description}
