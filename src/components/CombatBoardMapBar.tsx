@@ -1,3 +1,4 @@
+import {MAX_TILE_PX,MIN_TILE_PX} from './useTacticalCamera';
 import {useEffect,useState,type ReactNode} from 'react';
 import {isEnemyPace,readMapPreference,writeMapPreference,type EnemyPace} from '../lib/battleMapPreferences';
 import {Box,Eye,Flag,History,Layers,LocateFixed,Maximize,Minus,Plus,Sparkles,Timer,Wand2} from 'lucide-react';
@@ -54,7 +55,7 @@ function ViewOptions({context,showEffects,toggleEffects,showSight,toggleSight,ri
   <button type="button" aria-pressed={on} onClick={flip} className={ROW+(on?tone:'bg-white/5 text-white/60')}>{icon}{label} {on?'on':'off'}</button>;
  return <>
    <button type="button" onClick={cycleMapLayerMode} className={ROW+'bg-white/5 text-[#E5B85C]'}>View: {layerLabel}</button>
-   <div className="flex items-center gap-1"><button type="button" className={KEY+' flex-1 bg-white/5'} onClick={()=>zoomBy(-6)} aria-label="Zoom out"><Minus className="w-3.5 h-3.5"/></button><span className="font-mono">{Math.round(tilePx)}</span><button type="button" className={KEY+' flex-1 bg-white/5'} onClick={()=>zoomBy(6)} aria-label="Zoom in"><Plus className="w-3.5 h-3.5"/></button></div>
+   <div className="flex items-center gap-1"><button type="button" className={KEY+' flex-1 bg-white/5 disabled:opacity-40'} disabled={tilePx<=MIN_TILE_PX} onClick={()=>zoomBy(-6)} aria-label="Zoom out"><Minus className="w-3.5 h-3.5"/></button><span className="font-mono">{Math.round(tilePx)}</span><button type="button" className={KEY+' flex-1 bg-white/5 disabled:opacity-40'} disabled={tilePx>=MAX_TILE_PX} onClick={()=>zoomBy(6)} aria-label="Zoom in"><Plus className="w-3.5 h-3.5"/></button></div>
    {row(showEffects,toggleEffects,<Sparkles className="w-3 h-3"/>,'Effects','bg-violet-500/25 text-violet-200')}
    {row(richVfx,toggleRichVfx,<Wand2 className="w-3 h-3"/>,'Rich VFX','bg-violet-500/25 text-violet-200')}
    {row(tabletop,()=>setTabletop(v=>!v),<Box className="w-3 h-3"/>,'Tabletop 3D','bg-amber-500/25 text-amber-200')}

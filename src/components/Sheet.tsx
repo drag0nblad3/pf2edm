@@ -86,15 +86,20 @@ export function TapNotice({ noticeKey, tone = 'ok', children }: {
   children: React.ReactNode;
 }) {
   const first = useRef(noticeKey);
+  const text = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (noticeKey === first.current) return;
     first.current = noticeKey;
     setShown(noticeKey != null);
-    if (noticeKey == null) return;
-    const timer = window.setTimeout(() => setShown(false), 7000);
-    return () => window.clearTimeout(timer);
   }, [noticeKey]);
+  // Long results stay long enough to read.
+  useEffect(() => {
+    if (!shown) return;
+    const length = text.current?.textContent?.length ?? 0;
+    const timer = window.setTimeout(() => setShown(false), Math.max(7000, length * 70));
+    return () => window.clearTimeout(timer);
+  }, [shown, noticeKey]);
   if (!shown) return null;
   const color = tone === 'ok' ? 'border-[#62C38E]/60' : tone === 'warn' ? 'border-amber-500/60' : 'border-white/25';
   return createPortal(
@@ -103,7 +108,7 @@ export function TapNotice({ noticeKey, tone = 'ok', children }: {
       onClick={() => setShown(false)}
       className={`fixed z-[85] inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-6 mx-auto max-w-lg rounded-xl border ${color} bg-[#11141B] shadow-2xl px-4 py-3 text-left text-sm leading-relaxed text-[#F3F4F6] font-sans cursor-pointer max-h-[40dvh] overflow-y-auto`}
     >
-      <span role="status">{children}</span>
+      <span ref={text} role="status">{children}</span>
     </button>,
     document.body
   );

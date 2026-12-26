@@ -939,7 +939,7 @@ const SessionRunnerReady: React.FC<SessionRunnerReadyProps> = (props) => {
     <div
       className={
         isCombatScene
-          ? 'max-w-[1440px] mx-auto px-1.5 sm:px-4 py-1 pb-1.5 space-y-1.5'
+          ? 'max-w-[1440px] mx-auto px-1.5 sm:px-4 py-1 pb-1.5 space-y-1.5 [--session-bar:45px]' // the time row
           : 'max-w-[1440px] mx-auto px-2.5 md:px-5 py-2 pb-4 space-y-2.5'
       }
     >

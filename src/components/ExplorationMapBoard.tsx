@@ -381,6 +381,19 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const markerToneClass = (m:ExplorationMapMarker,resolved:boolean,isActive:boolean)=>markerTone(m,resolved,isActive,isMarkerSecret);
   const buildMarkerInspect = (m:ExplorationMapMarker)=>markerInspect(m,isMarkerResolved,isMarkerSecret,hotspots,hubLeads,location);
 
+  const chatLog = useRef<HTMLDivElement>(null);
+  const answers = Object.values(inlineOptionResults).filter((r) => r.sceneId === sceneId && r.markerId === activeMarkerId).length;
+  const readAnswers = useRef({ markerId: activeMarkerId, count: answers });
+  // A new answer lands at the end of the landmark's talk: show it from its first line.
+  useEffect(() => {
+    const before = readAnswers.current;
+    readAnswers.current = { markerId: activeMarkerId, count: answers };
+    const box = chatLog.current, entry = box?.lastElementChild;
+    if (!box || !entry || before.markerId !== activeMarkerId || answers <= before.count) return;
+    box.scrollTop += entry.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [activeMarkerId, answers]);
+
   const agentPicker = (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <span className="text-[10px] uppercase tracking-wider font-semibold text-[#9CA3AF] shrink-0">
@@ -574,7 +587,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
               const remainingOptions=activeMarker.inlineDialogue.options.filter(opt=>isInlineOptionAvailable(activeMarker,opt));
               return (
                 <div className="space-y-2 pt-0.5">
-                  <div className="rounded-lg bg-[#1A1F2B] border border-white/10 p-2.5 space-y-2 max-h-60 overflow-y-auto">
+                  <div ref={chatLog} className="rounded-lg bg-[#1A1F2B] border border-white/10 p-2.5 space-y-2 max-h-60 overflow-y-auto">
                     <div className="text-xs md:text-sm text-[#F3F4F6] leading-relaxed whitespace-pre-line">
                       <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] font-semibold mb-0.5">
                         {activeMarker.npcName || activeMarker.label}

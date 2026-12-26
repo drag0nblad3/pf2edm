@@ -3,8 +3,8 @@ import React, { startTransition, useCallback, useEffect, useLayoutEffect, useRef
 import type { CombatEncounterData } from '../types/pf2e';
 import { FLAT_CAMERA, TABLETOP_CAMERA, screenToPlane } from '../lib/tabletopView';
 
-const MIN_TILE_PX = 12;
-const MAX_TILE_PX = 64;
+export const MIN_TILE_PX = 12;
+export const MAX_TILE_PX = 64;
 
 /** Room kept under the map for the combat feed, so the bottom row is never hidden by it. */
 const FEED_INSET_PX = 68;

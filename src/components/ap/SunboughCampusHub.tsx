@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { TapNotice } from '../Sheet';
 import {
   BookOpen,
   Calendar,
@@ -217,7 +218,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
   const [studyTrack, setStudyTrack] = useState<'primary' | 'secondary'>('primary');
   const [selectedSkill, setSelectedSkill] = useState<string>('arcana');
   const [maskMotif, setMaskMotif] = useState<string>('Sunbird');
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ key: number; ok: boolean; text: string } | null>(null);
   const [mapImgFailed, setMapImgFailed] = useState<boolean>(false);
   const [canalMapImgFailed, setCanalMapImgFailed] = useState<boolean>(false);
   const [osiburaSecretGamble, setOsiburaSecretGamble] = useState<boolean>(false);
@@ -264,7 +265,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
     action: { readonly type: string; readonly [key: string]: unknown },
   ) => {
     const res = onDispatchApAction(subsystemId, action);
-    setNotice({ ok: res.ok, text: res.message });
+    setNotice((prior) => ({ key: (prior?.key ?? 0) + 1, ok: res.ok, text: res.message }));
   };
 
   const befriendedCount = Object.values(apState.peers).filter(
@@ -471,25 +472,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
       </div>
 
       {/* Feedback Banner */}
-      {notice && (
-        <div
-          role="status"
-          className={`px-5 py-3 text-xs border-b border-[#314239] flex items-center justify-between gap-3 ${
-            notice.ok
-              ? 'bg-[#1E7F5C]/15 text-[#AEE8CD]'
-              : 'bg-[#D95B52]/15 text-[#F6B4AE]'
-          }`}
-        >
-          <span>{notice.text}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            className="text-xs underline opacity-80 hover:opacity-100 cursor-pointer shrink-0"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      <TapNotice noticeKey={notice?.key} tone={notice?.ok ? 'ok' : 'warn'}>{notice?.text}</TapNotice>
 
       {/* Active Workspace Body */}
       <div className="p-5 md:p-6 space-y-6">
