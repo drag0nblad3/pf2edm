@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react';
 import { CharacterSheet, ExplorationActivity } from '../types/pf2e';
 import { STANDALONE_ENCOUNTERS } from '../data/initialCampaign';
 import { TacticalCombatBoard } from './TacticalCombatBoard';
+import { exploringParty } from '../lib/rules/exploration/standingEffects';
 import { DmModeRow, PlayBar, PlayMenuRow } from './PlayBar';
 
 interface StandaloneArenaProps {
@@ -41,7 +42,7 @@ export const StandaloneArena: React.FC<StandaloneArenaProps> = ({ party, onExit 
 
   const effectiveParty = useMemo(
     () =>
-      party.map((pc) => ({
+      exploringParty(party).map((pc) => ({
         ...pc,
         explorationActivity: activityOverrides[pc.id] ?? pc.explorationActivity,
       })),

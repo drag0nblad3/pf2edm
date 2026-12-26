@@ -1,3 +1,4 @@
+import {PALATINE_DEDICATION,isPalatineDetective} from './palatineDetectiveSource';
 import {freeArchetypeRestriction,type FreeArchetypeRule} from './rules/core/campaignArchetypePolicy';
 import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
 import {grantPilgrimToken,PILGRIM_TOKEN_SOURCE} from './rules/exploration/pilgrimToken';
@@ -91,6 +92,7 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     if(!owned.length||!gateChannelsImpulse(feat.t,KINETIC_ELEMENTS.filter(e=>owned.some(o=>o===e.toLowerCase()))))return false;
   }
   if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&supportedArchetypeFeat(feat);
+  if(slot.kind==='class'&&pc.level===2&&isPalatineDetective(pc.className,pc.subclass))return feat.sourceId===PALATINE_DEDICATION;
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
     kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&supportedArchetypeFeat(feat);
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
@@ -172,7 +174,8 @@ export function advancementFeatCandidates(
     if(result.status==='blocked')return [];
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':
-      feat.ra&&feat.ra!=='common'?'access-required':result.status==='check'?'prerequisite-unresolved':
+      // The class archetype itself gives access to its dedication.
+      feat.ra&&feat.ra!=='common'&&feat.sourceId!==PALATINE_DEDICATION?'access-required':result.status==='check'?'prerequisite-unresolved':
       (parameter||!chosenFocus&&!graveGrant&&featNeedsSelection(feat)&&!advancementChoiceSettled(pc,feat))?'choice-required':'eligible';
     return [{feat,status,...(parameter&&status==='choice-required'?{parameterChoices:parameter}:{})}];
   }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));

@@ -13,8 +13,10 @@ import {classOrSpellDC,resolveCombatSkillCheck,resolveEffectiveSave,resolveRolle
 import type {AbilityClock} from './abilityResources';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
-import {ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange} from './combatSourceImmunity';
-import {EMPATHETIC_PLEA_IMMUNITY,THINK_TWICE_IMMUNITY} from './socialSkillSourceIds';
+import {PALATINE_DEDICATION} from '../../palatineDetectiveSource';
+import {getEnemyKnowledge} from '../combat/enemyDeduction';
+import { sourceImmunityBlocks, sourceImmunityChange, ownsSourceImmunity } from './combatSourceImmunity';
+import { THINK_TWICE_IMMUNITY, EMPATHETIC_PLEA_IMMUNITY } from './socialSkillSourceIds';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 
@@ -49,6 +51,10 @@ interface PublishedReaction {
  free?:true;
  when(defender:Combatant,facts:StrikeReactionFacts):boolean;
  after?:(defender:Combatant)=>Combatant;
+ /** Resistance the rules publish on that action instead of the feat. */
+ resistance?:(defender:Combatant)=>number;
+ /** Answers any damage the creature deals, not only its Strikes. */
+ anyDamage?:true;
  /** The attack rolls against this DC instead of AC. */
  dc?:{label:string;of(defender:Combatant):number};
  /** Added to the DC of the flat check to target the defender. */
@@ -145,6 +151,9 @@ const rows:readonly PublishedReaction[]=[
     {name:'Sickened',value:degree==='failure'?1:2,sourceId:d.id,applicationId}]}},
  {id:'feats:HWLD3zGFBIjCDATo',name:'Planar Sidestep',window:'damage',traits:['arcane','concentrate'],per:'day',
   when:(_d,f)=>f.ranged!==true},
+ {id:PALATINE_DEDICATION,name:'Mystic Aegis',window:'damage',traits:['concentrate','magical'],anyDamage:true,
+  when:(d,f)=>(d.freeHands??0)>=1&&!!f.packets?.some(p=>p.amount>0)&&f.attacker.side==='enemy'&&!!getEnemyKnowledge(f.attacker).identifiedByIds?.includes(d.id),
+  resistance:d=>2+Math.ceil(d.level/2)},
  {id:'feats:Yjet0FGAHPx7gjod',name:'Hardening Necrosis',window:'damage',traits:['bugbear'],per:'hour',
   when:(_d,f)=>f.critical===true&&!!f.packets?.some(p=>p.amount>0&&physicalDamage(p.type)),
   // "For 1 round" must cost the action the text describes, so it lasts through the owner's next turn.
@@ -158,6 +167,7 @@ const actionOf=(r:PublishedReaction,d:Combatant)=>({id:prefix+r.id,reaction:true
  // Think Twice may lose its auditory trait to Intimidating Glare.
  traits:r.id===THINK_TWICE_IMMUNITY&&demoralizeHasIntimidatingGlare(d)?r.traits.filter(t=>t!=='auditory'):[...r.traits]});
 function published(r:PublishedReaction,d:Combatant,weapon:WeaponAttack|undefined):number{
+ if(r.resistance)return r.resistance(d);
  const rules=ownedActivatedRules(d,r.id,{kind:'defense',statistic:'reflex',...(weapon?{weapon}:{})})??[];
  return Math.max(0,...rules.map(({rule,selectors,number})=>r.window==='targeting'?
   rule.key==='FlatModifier'&&rule.type==='circumstance'&&selectors.includes('ac')?number(rule.value)??0:0:
@@ -180,18 +190,22 @@ function effectOf(r:PublishedReaction,d:Combatant,weapon:WeaponAttack|undefined)
 }
 const immunityClock=(c:AbilityClock)=>({encounterId:c.encounterId,...(c.nowSeconds!==undefined?{nowSeconds:c.nowSeconds}:{})});
 /** Cheap first question, before the caller works out sight and cover. */
-export const mayHavePublishedReaction=(d:Combatant)=>!!d.feats?.some(f=>rows.some(r=>r.name.toLowerCase()===f.name.trim().toLowerCase()));
+export const mayHavePublishedReaction=(d:Combatant)=>rows.some(r=>ownsPublishedFeat(d,r.id,['Class','Archetype','Ancestry']));
 export function publishedReactionActions(d:Combatant,window:PublishedReaction['window'],facts:StrikeReactionFacts,clock:AbilityClock):string[]{
  return rows.filter(r=>r.window===window&&ready(r,d,facts.attacker.id,clock)&&r.when(d,facts)&&
   (window!=='targeting'||unseenStateFor(facts.attacker,d)!=='undetected')&&
   (r.per!=='attacker-day'||!sourceImmunityBlocks(facts.attacker,r.id,d.id,immunityClock(clock)))&&
   !!effectOf(r,d,facts.weapon)).map(r=>prefix+r.id);
 }
+/** The same reactions against damage that no Strike deals. */
+export const anyDamageReactions=(d:Combatant,attacker:Combatant,packets:readonly DamagePacket[],clock:AbilityClock)=>
+ rows.filter(r=>r.anyDamage&&ready(r,d,attacker.id,clock)&&r.when(d,{attacker,packets,aware:true,offGuard:false})).map(r=>prefix+r.id);
 export const isPublishedReaction=(actionId:string)=>!!rowOf(actionId);
 export function publishedReactionLabel(actionId:string,defender?:Combatant):string|undefined{
  const r=rowOf(actionId);
  if(r?.dc)return r.name+' (the attack rolls against your '+r.dc.label+(defender?' of '+r.dc.of(defender):'')+' instead of your AC)';
  if(r?.flatDc)return r.name+' (the flat check to target you is '+r.flatDc+' harder)';
+ if(r?.resistance)return r.name+' (resistance'+(defender?' '+r.resistance(defender):'')+' to all of this damage)';
  if(r?.marks||r?.roll||r?.strike)return r.name+' ('+(r.marks??r.roll??r.strike)!.label+')';
  return r&&r.name+(r.window==='targeting'?' (bonus to AC against this attack)':' (resistance against this attack)');
 }

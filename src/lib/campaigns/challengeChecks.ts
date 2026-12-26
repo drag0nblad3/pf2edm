@@ -20,6 +20,8 @@ import {projectCombatConditions} from '../rules/integration/combatConditionProje
 import {activeWornItems,resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
 import {stackModifiers} from '../rules/resolution/modifiers';
 import {ownedArchetypeGrant} from '../rules/imports/archetypeGrants';
+import {auraKeptUp} from '../rules/exploration/standingEffects';
+import {kineticistSkillJunctionModifiers} from '../rules/integration/kineticistSkillJunctions';
 
 const effects=(pc:CharacterSheet)=>projectCombatConditions({conditions:pc.persistentConditions??[]});
 export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
@@ -28,7 +30,8 @@ export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
 }
 export function sessionSkillModifiers(pc:CharacterSheet,skill:SkillKey|'lore',actionScope?:string){
  const attribute=skill==='lore'?'int':ALL_SKILLS.find(s=>s.key===skill)?.ability;
- return [...conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute}),...lowHpSkillModifiers(pc,skill),...armorSkillCandidates(nativeArmorCheckProfile(pc),pc.attributes?.str,skill),...armorPropertySkillCandidates(wornArmorPropertyRunes(pc),skill,actionScope)];
+ return [...conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute}),...lowHpSkillModifiers(pc,skill),...armorSkillCandidates(nativeArmorCheckProfile(pc),pc.attributes?.str,skill),...armorPropertySkillCandidates(wornArmorPropertyRunes(pc),skill,actionScope),
+  ...(skill!=='lore'&&auraKeptUp(pc)?kineticistSkillJunctionModifiers({id:pc.id,side:'pc',className:pc.className,level:pc.level,feats:pc.feats,playerSubclass:pc.subclass,playerSpecials:pc.specials,kineticAuraActive:true,defeated:false,currentHp:pc.currentHp,conditions:pc.persistentConditions??[]},skill):[])];
 }
 export function projectSessionParty(party:readonly CharacterSheet[],hp:Record<string,number>,conditions:Record<string,NonNullable<CharacterSheet['persistentConditions']>>){
  return party.map(pc=>({...pc,currentHp:hp[pc.id]??pc.currentHp,persistentConditions:conditions[pc.id]??pc.persistentConditions}));

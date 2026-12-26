@@ -233,7 +233,7 @@ export interface ConsumableItem {
 }
 
 /** Explicit native Blessing of the Devoted choice. */
-export type ChampionArmamentRune='Ghost Touch'|'Fearsome'|'Vitalizing';
+export type ChampionArmamentRune='Ghost Touch'|'Fearsome'|'Returning'|'Shifting'|'Vitalizing';
 export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:ChampionArmamentRune;grantTracked?:true};
 
 /** Second implement choices with connected initiate activities. */
@@ -586,6 +586,8 @@ export interface CharacterSheet {
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   rangerFavoredTerrain?: RangerTerrain;
   explorationActivity: ExplorationActivity;
+  /** Free lasting effects kept running between fights (rules/exploration/standingEffects.ts): effect id to its mode, or 'off'. */
+  keptUp?: Record<string,string>;
   portraitColor: string;
   portraitUrl?: string;
   /** Selected built-in ancestry/fighting-style/skin-tone sprite configuration. */

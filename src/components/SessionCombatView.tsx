@@ -26,6 +26,7 @@ import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGene
 import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
 import type {CharacterSheet} from '../types/pf2e';
 import type { SessionRunnerViewContext } from './SessionRunner';
+import {exploringParty} from '../lib/rules/exploration/standingEffects';
 
 /** A bout with a limited number of places: the player says who steps in. */
 function FighterPicker({party,limit,onConfirm}:{party:SessionRunnerViewContext['party'];limit:number;onConfirm:(ids:string[])=>void}){
@@ -115,7 +116,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             encounterStartSeconds={campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
-            party={[...combatParty.map((p):CharacterSheet => {
+            party={[...exploringParty(combatParty).map((p):CharacterSheet => {
               const combinedConsumables=sessionInventory(p,purchasedConsumablesByPc[p.id]??[],lootFound,consumablesUsedByPc[p.id]??[]).map(row=>row.item);
               return {
                 ...projectCompanionVitality(p,partyCompanionHp[p.id],campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})),

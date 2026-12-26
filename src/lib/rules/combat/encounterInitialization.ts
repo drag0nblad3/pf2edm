@@ -17,7 +17,7 @@ import {projectEncounterAquaticPhysiology} from './aquaticPhysiology';
 import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
-import {nativeEidolonEvolutionStats,faithfulSteedTrait} from '../../pf2eCompanions';
+import {nativeEidolonEvolutionStats,faithfulSteedTrait,acclimatedMountTerrain} from '../../pf2eCompanions';
 import {applyAurochsOpeningInitiative,followExpertItemModifiers,followExpertStealth,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
 import {ownedArchetypeGrant,soloDancerAvailable} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
@@ -498,6 +498,7 @@ export function initializeEncounterWithExploration(
           skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(evolution.skills??comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
           weapons: (evolvedWeapons??comp.weapons).map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
           ...(steedTrait?{traits:[steedTrait]}:{}),
+          ...acclimatedMountTerrain(pc,comp),
           hasReactiveStrike: false,
           hasShieldBlock: false,
           hasNimbleDodge: false,
