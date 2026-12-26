@@ -1,3 +1,4 @@
+import {markFallenAllies} from './conditionResponses';
 import {noteDealtDamage} from '../combat/dealtDamage';
 import {invokeVengeanceOaths} from '../combat/championOaths';
 import {isDismissing} from '../combat/eidolonTether';
@@ -110,7 +111,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const first=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
  const more=water&&settleDamage(first.state,{targetId:input.targetId,rawDamage:water.amount,damageType:water.type,extra:{...(input.extra?.nowSeconds!==undefined?{nowSeconds:input.extra.nowSeconds}:{})}},turnOwnerId,roll,regeneration);
  const settled=more?{...first,state:more.state,target:more.target,damage:first.damage+more.damage,hpDamage:first.hpDamage+more.hpDamage}:first,blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
- if(!blocked){const state=settleBoundCreatures(prev,settled.state,input.targetId);return state===settled.state?settled:{...settled,state};}
+ if(!blocked){const state=[...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))];return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
  return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
 }
 /** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */

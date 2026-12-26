@@ -11,7 +11,8 @@ import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {ancestryFlight} from '../lib/rules/combat/ancestryFlight';
 import {roundUseIssue} from '../lib/rules/integration/abilityResources';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
-import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
+import {BOUNCE_BOOST,bounceBoost,quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
+import {canBounceBoost,l4ClassFeatRequest} from '../lib/rules/integration/l4ClassFeatActions';
 import {
   hasCondition,
 } from '../lib/combatEngine';
@@ -63,6 +64,11 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                               const chosen=moveAssurance?.actorId===activeCombatant.id&&moveAssurance.mode===mode&&moveMode===mode;
                               return <button key={'assurance-'+mode} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{if(chosen){setMoveMode('none');return;}setMoveModeRaw(mode);setMoveAssurance({actorId:activeCombatant.id,mode});}} className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs disabled:opacity-40 ${chosen?'bg-[#62C38E]/20 border-[#62C38E]':'bg-[#D4A24C]/10 border-[#D4A24C]/50'}`}><div className="font-semibold">{mode==='climb'?'Climb':mode==='tumble'?'Tumble':mode==='sneak'?'Sneak':'Quick Jump'} Assurance</div><div className="text-[10px] text-[#E5B85C]">{skill} · {fixed}</div></button>;
                             })}
+                            {!hasCondition(activeCombatant,'Prone')&&activeCombatant.side==='pc'&&context.combatantSnapshot.state.filter(ally=>canBounceBoost(ally,activeCombatant)).map(ally=><button key={'bounce-'+ally.id} type="button" onClick={()=>context.dispatchBoardTransaction(l4ClassFeatRequest('board:bounce:'+(++context.pilotSequence.current),ally.id,BOUNCE_BOOST,[activeCombatant.id]),context.boardStrikeGeometry())} className="px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs bg-[#D4A24C]/10 border-[#D4A24C]/50 text-[#F3F4F6]">
+                              <div className="font-semibold leading-tight">Bounce Boost</div>
+                              <div className="text-[10px] text-[#9CA3AF]">{ally.name}’s reaction, before you jump</div>
+                            </button>)}
+                            {bounceBoost(activeCombatant)>0&&<div className="px-2 py-2 min-h-[44px] rounded-lg border border-[#62C38E]/50 text-[11px] text-[#F3F4F6]">Bounce Boost ready: +{bounceBoost(activeCombatant)} to your next Long Jump, 5 feet farther</div>}
                             {hasCondition(activeCombatant, 'Prone') ? (
                               <button
                                 type="button"

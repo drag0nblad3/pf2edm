@@ -3,7 +3,7 @@ import {ancestryFrightenedGrantReduction,ownsVigorousHealth} from '../../ancestr
 import {ownsAuraOfCourage} from '../combat/classFeatPassives';
 import {compiledSpellEventValue,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
 import {guidedIntrospectionTreatment} from '../effects/guidedIntrospection';
-import {markConditionResponses} from './conditionResponses';
+import {markCausedConditions,markConditionResponses} from './conditionResponses';
 import {reconcileTrance} from './spiritTrance';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
@@ -49,7 +49,8 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
  return projected.conditions===projected.actor.conditions?projected.actor:settleCombatConditionList(projected.actor,projected.conditions,peer,regenerating);
 }
 export function settleCombatConditionGrants(state:readonly Combatant[],targetId:string,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false,nowSeconds?:number,flatCheckRoll?:()=>number):Combatant[]{
- return settleLinkedVitality(state,targetId,(actor,peer)=>applyCombatConditionGrants(actor,grants,origin,peer,regenerating,nowSeconds,flatCheckRoll));
+ const next=settleLinkedVitality(state,targetId,(actor,peer)=>applyCombatConditionGrants(actor,grants,origin,peer,regenerating,nowSeconds,flatCheckRoll));
+ return [...markCausedConditions(state,next)];
 }
 /** A universal condition removal clears every source. Source-specific
  * expiry instead uses the live record's source and application identity. */
