@@ -23,6 +23,8 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0,fixedMeleeRangeFt?:number,nowSeconds?:number):StrikePreflight{
  const reject=(reason:string,message?:string):StrikePreflight=>({allowed:false,reason,message});
  if(!planCombatActionDebit(state,attacker.id,actionCost,0,basic?'strike':'ordinary',weapon.id))return reject('no-actions');
+ if(attacker.conditions.some(c=>c.name==='Stuck Weapon'&&c.stuckWeaponId===weapon.id))return reject('weapon-stuck','Stuck fast. Pull it free (1◆) first.');
+ if(attacker.conditions.some(c=>c.name==='Dust Form'))return reject('dust-form','A cloud of dust cannot Strike.');
  if(charmedBy(attacker,target.id))return reject('charmed',CHARMED_ISSUE);
  if(attacker.finisherUsed&&actionCost>0)return reject('finisher-lock');
  if(attacker.side==='pc'&&attacker.devisedTargetId===target.id&&(attacker.stratagemMode==='skill'||attacker.stratagemMode==='pending'))return reject('stratagem','Resolve your stratagem choice first; Skill Stratagem prohibits Strikes against this target.');
