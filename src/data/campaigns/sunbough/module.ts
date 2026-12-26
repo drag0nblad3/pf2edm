@@ -1202,7 +1202,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book6-encounters',
     kind: 'encounter',
     referenceSlot: 'book6-core-combat-encounters',
-    mechanicalContract: '26 audited encounters (Monster Core / Monster Core 2 / NPC Core, plus authored Sun-Circle forces) spanning Levels 18–20 across The Barb (A1–A5), Protea Pavilion (B1–B7 incl. 5 Unshadowed mercy battles), The Endless Table (Potted Plant, Cat & Clock, The Drum, Ash Desert Snuffbox & Uncle Ember, Gourd Fortress & Scarlet Queen, Acid Lakeshore Ravelthread & Tarn Linnorm), The Unfurling (H1–K3), The Sun-Circle 3-wave containment ritual, and the Mind of the Sovereign 3-Aspect Level-20 finale.',
+    mechanicalContract: '31 audited encounters (official creatures plus authored Sun-Circle forces) spanning Levels 18–20 across The Barb (A1–A5), Protea Pavilion (B1–B7 incl. 5 Unshadowed mercy battles), The Endless Table (Potted Plant, Cat & Clock, The Drum, Ash Desert Snuffbox & Uncle Ember, Gourd Fortress & Scarlet Queen, Acid Lakeshore Ravelthread & Tarn Linnorm), The Unfurling (H1–K3), The Sun-Circle 3-wave containment ritual, and the Mind of the Sovereign 3-Aspect Level-20 finale, whose spell weaknesses, Evaluate checks and rival healing run in combat.',
     replacementStrategy: 'pinned-foundry-mechanics-original-prose',
     bundledAssetsOnly: true,
   },

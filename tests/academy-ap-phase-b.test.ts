@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { StoryText } from '../src/components/StoryText';
 import { auditAdventurePathModule } from '../src/lib/campaigns/apFramework/audit';
 import {
   adjustApEncounter,
@@ -274,6 +277,10 @@ function runPlayabilityTests() {
 
 /** What the party does on campus reaches its characters, its vault and its fights. */
 function runConsequenceTests() {
+  // Scene prose marks bold and italic words with asterisks; everything else stays as written.
+  const prose = (text: string) => renderToStaticMarkup(createElement(StoryText, { text })).replace(/ class="[^"]*"/g, '');
+  assert.equal(prose('**Tunde** waits. *Quietly.* 2 * 3 * 4 **x'), '<strong>Tunde</strong> waits. <em>Quietly.</em> 2 * 3 * 4 **x');
+
   const start = compileAdventurePathCampaignState(SUNBOUGH_AP_MODULE);
   const sessions = SUNBOUGH_AP_MODULE.sessions!;
 

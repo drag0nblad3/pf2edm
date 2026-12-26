@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {detectMagicExplorationRank} from '../lib/rules/exploration/utilitySpellAccess';
 import {rewardCashGp} from '../lib/campaigns/sessionInventory';
 import {ExplorationSceneIntro} from './ExplorationSceneIntro';
@@ -155,7 +156,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
               {currentNode.hotspots.filter(h => h.utilitySpell).map(h => (
                 <div key={h.id} className="rounded bg-[#11141B] p-2 space-y-1.5 text-xs">
                   <p className="text-[#F3F4F6] font-semibold">{h.label}</p><p className="text-[#9CA3AF]">{h.description}</p>
-                  {hotspotResults[h.id] ? <p className="text-[#E5B85C]">{hotspotResults[h.id]}</p> : utilityChoices(h).length ? (
+                  {hotspotResults[h.id] ? <p className="text-[#E5B85C]"><StoryText text={hotspotResults[h.id]}/></p> : utilityChoices(h).length ? (
                     <div className="flex flex-wrap gap-1">{utilityChoices(h).map(({pc,option,rank}) => (
                       <button key={pc.id+option.key+rank} type="button" onClick={() => handleUtilitySpell(currentNode,h.id,pc.id,option.key,rank)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] font-semibold">{pc.name} · {option.spell.name}{option.kind === 'cantrip' ? ' (cantrip)' : ` (rank ${rank})`}</button>
                     ))}</div>

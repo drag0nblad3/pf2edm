@@ -628,6 +628,8 @@ export interface EnemyStatblock {
   perception: number;
   saves: Record<SaveKey, number>;
   skills: Partial<Record<SkillKey, number>>;
+  /** Fights on its side's team but not with the others marked so: no flanking together, and as one falls each survivor regains this many Hit Points. */
+  rivalry?: { healing: number };
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;
   immunities?: string[];
@@ -762,6 +764,10 @@ export interface CombatObjective {
   dc?: number;
   /** DCs of single skills that differ from `dc`. */
   skillDcs?: Partial<Record<SkillKey, number>>;
+  /** Placement of the enemy this attempt studies. The first success tells the party its weaknesses. */
+  targetEnemyId?: string;
+  /** A hero may attempt only one objective of the same group each round. */
+  oncePerRoundGroup?: string;
   /** Traits of the attempt itself, such as concentrate. */
   traits?: string[];
   /** For sustain_rounds: who joins the enemies after each failed round, in order. The last one repeats. */
@@ -782,7 +788,9 @@ export interface CombatObjective {
     | 'enemies_frightened_1'
     | 'pc_blessed'
     | 'disable_hazards'
-    | 'enemy_boss_off_guard';
+    | 'enemy_boss_off_guard'
+    /** The studied enemy takes −2 to AC and saves against the spells it is weak to. */
+    | 'expose_spell_weakness';
   /** Optional session flag recorded on victory when completed. */
   setsFlagOnComplete?: string;
   /** Optional bonus loot added to encounter drops when completed. */

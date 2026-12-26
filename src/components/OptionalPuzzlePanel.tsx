@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import React, { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, KeyRound, Lock, Sparkles } from 'lucide-react';
 import { CharacterSheet, OptionalPuzzle } from '../types/pf2e';
@@ -269,7 +270,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
                   : 'bg-[#11141B] border-white/10 text-[#D1D5DB]'
               }`}
             >
-              <p className={solved ? degreeColorClass('success') : ''}>{feedback || puzzle.solveNarration}</p>
+              <p className={solved ? degreeColorClass('success') : ''}><StoryText text={feedback || puzzle.solveNarration}/></p>
               {solved && puzzle.lootReward && (
                 <div className="mt-1.5 text-[11px] text-[#E5B85C] font-medium">
                   Secret Reward Claimed: {puzzle.lootReward.name} ({puzzle.lootReward.gpValue} gp)

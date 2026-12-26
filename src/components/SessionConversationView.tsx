@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {formatDuration} from '../lib/restTracking';
 import {dialogueMinutes} from '../lib/campaigns/explorationTime';
 import { ArrowRight, Feather, MessageSquare, Sparkles } from 'lucide-react';
@@ -30,7 +31,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
               if (entry.isNarrator) {
                 return (
                   <p key={idx} className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed italic px-1 pb-1 border-b border-white/5 whitespace-pre-line">
-                    {entry.text}
+                    <StoryText text={entry.text}/>
                   </p>
                 );
               }
@@ -45,7 +46,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                       <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] font-semibold mb-0.5">
                         {entry.speaker}
                       </div>
-                      {entry.text}
+                      <StoryText text={entry.text}/>
                     </div>
                     {speakingPc &&
                       renderAvatar(
@@ -89,7 +90,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                       )}
                     </div>
                     <p className="text-xs md:text-sm leading-relaxed whitespace-pre-line">
-                      {entry.text}
+                      <StoryText text={entry.text}/>
                     </p>
                     {dmMode && entry.gmDetail && (
                       <p className={`text-[11px] not-italic ${DM_DIM_TEXT_CLASS}`}>

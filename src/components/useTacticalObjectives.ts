@@ -58,7 +58,7 @@ export function useTacticalObjectives({unsettled,encounter,combatants,battleOutc
     if (objectiveAttemptIssue(obj, activeCombatant, combatants, round, completedObjectiveIds)) return;
     const attempt = rollObjective(obj, activeCombatant, objectiveProgress[obj.id] ?? 0, rollD20(), round);
     const {skill:chosenSkill,total,dc,degree:deg,gain,progress:nextProg,required:req,complete:nowComplete} = attempt;
-    setCombatants((prev) => applyObjectiveAttempt(prev, obj, activeCombatant.id, nowComplete));
+    setCombatants((prev) => applyObjectiveAttempt(prev, obj, activeCombatant.id, nowComplete, round, gain));
 
     setObjectiveProgress((prev) => ({ ...prev, [obj.id]: nextProg }));
     if (nowComplete) {

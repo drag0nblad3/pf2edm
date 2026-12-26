@@ -88,7 +88,8 @@ const publishedDescriptors=new Set([...strikeDamageTypeTraits,'mental','death','
  * carries its type and "reach" repeats the printed distance, so on that exact
  * Strike these words add no rule of their own. */
 export function publishedDescriptorTraits(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData,admitted:readonly string[]):readonly string[]{
- return exactPublishedPlacement(a,w,encounter)?admitted.filter(t=>!publishedDescriptors.has(t.trim().toLowerCase())):admitted;
+ const root=ownedEnemyPlacement(a,encounter)?.compendiumId;
+ return !!root&&a.monsterSaveRoot?.parentId===root&&exactPublishedPlacement(a,w,encounter)?admitted.filter(t=>!publishedDescriptors.has(t.trim().toLowerCase())):admitted;
 }
 type PublishedStrike=NonNullable<ReturnType<typeof lookupCreature>>['strikes'][number];
 export function samePublishedRangedWeapon(source:PublishedStrike,other:PublishedStrike|WeaponAttack):boolean{

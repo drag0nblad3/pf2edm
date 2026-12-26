@@ -97,7 +97,8 @@ export function convert(d,pack,{includeRawRules=false,reviewTraitOnlyThrown=fals
     if(item.type==='melee'){
       const attackEffects=list(x.attackEffects?.value);
       const damageComponents=Object.values(x.damageRolls??{}).map(v=>({formula:v.damage,type:v.damageType,category:v.category}));
-      // A Strike whose only damage is persistent deals none at once.
+      // A Strike whose only damage is persistent deals none at once. One whose other
+      // effects need more than that damage is left to the ability that owns them.
       const only=damageComponents.length===1&&damageComponents[0].category==='persistent';
       // "While a creature is taking persistent piercing damage from the ...'s tendril Strike, it is also Clumsy 1."
       for(const effect of attackEffects){
@@ -106,10 +107,11 @@ export function convert(d,pack,{includeRawRules=false,reviewTraitOnlyThrown=fals
         const row=says&&says[2].toLowerCase()===item.name.toLowerCase()&&damageComponents.find(v=>v.category==='persistent'&&v.type===says[1]);
         if(row)row.whilePersistent={name:says[3],value:+says[4],entry:effect};
       }
-      const m=only?[,0,4,0]:/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(damageComponents[0]?.formula??'').replace(/\s+/g,''));
+      const alone=only&&attackEffects.every(e=>damageComponents[0].whilePersistent?.entry===e);
+      const m=alone?[,0,4,0]:/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(damageComponents[0]?.formula??'').replace(/\s+/g,''));
       const range=x.range?.increment??x.range?.max??(reviewTraitOnlyThrown?traitOnlyThrownRange(x):undefined)??Number(t.find(v=>/^range-increment-\d+$/.test(v))?.split('-').at(-1)??0);
       const isRanged=Boolean(x.range||range||t.some(v=>/^range-\d+$|^thrown-\d+$/.test(v)));
-      if(!m||!finite(x.bonus?.value)||!damageComponents[0]?.type||damageComponents[0].category&&!only||(isRanged&&!(range>0))){notes.push('Unsupported strike: '+item.name);continue;}
+      if(!m||!finite(x.bonus?.value)||!damageComponents[0]?.type||damageComponents[0].category&&!alone||(isRanged&&!(range>0))){notes.push('Unsupported strike: '+item.name);continue;}
       if(damageComponents.length>1||attackEffects.length||x.rules?.length)notes.push('Review additional damage/effects on '+item.name+'.');
       if(x.range?.max&&!x.range?.increment)notes.push('Review fixed maximum range on '+item.name+'.');
       const reach=t.find(v=>/^reach-\d+$/.test(v)),reload=t.find(v=>/^reload-\d+$/.test(v));

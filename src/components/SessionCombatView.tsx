@@ -107,6 +107,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             key={currentNode.id + ':' + JSON.stringify(Object.entries(creatureTemplatesByNode[currentNode.id] ?? {}).sort())}
             checkpointKey={combatProgressKey(sessionProgressKey(campaign.id,session.id),currentNode.id,session.schemaVersion)}
             encounter={applyEncounterTerrainModifications({ ...currentNode.encounter, creatureTemplates: creatureTemplatesByNode[currentNode.id], enemyDifficulty: enemyDifficulty ?? currentNode.encounter.enemyDifficulty, ...(campaign.variantRules?.ammunitionTracking ? { ammunitionTracking: true } : {}) }, sessionFlags)}
+            victoryNarration={currentNode.victoryNarration}
             encounterStartSeconds={campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}

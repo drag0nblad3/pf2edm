@@ -29,7 +29,7 @@
     },
     "creatures.json": {
       "count": 1376,
-      "sha256": "4704f627db51bd4633f53662ae145717e605fcb8604e732f9a3cba3b261503da",
+      "sha256": "4fee7b3f29d3ba733a02b8e42c5bd7acb894ad7ee0b2e2d42f0bcc92b3f79687",
       "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "equipment.json": {

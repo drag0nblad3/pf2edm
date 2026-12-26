@@ -4961,8 +4961,8 @@
     "id": "strike.hazard-routine",
     "stage": "implemented",
     "implementation": {
-      "path": "src/types/pf2e/equipment.ts",
-      "symbol": "WeaponAttack.hazardRoutine"
+      "path": "src/lib/rules/combat/enemyAI.ts",
+      "symbol": "decideEnemyAction"
     },
     "testCandidate": "tests/academy-ap-book5.test.ts",
     "integrationEvidence": [
@@ -4979,6 +4979,30 @@
     "testCandidate": "tests/academy-ap-book5.test.ts",
     "integrationEvidence": [
       "A condition that lasts as long as one persistent damage grant from a Strike"
+    ]
+  },
+  {
+    "id": "damage.spell-tradition-weakness",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/spellWeakness.ts",
+      "symbol": "spellTradition"
+    },
+    "testCandidate": "tests/campaign-combat-objectives.cases.ts",
+    "integrationEvidence": [
+      "Weakness to every spell of one tradition, once per spell, and a penalty to AC and saves against those spells"
+    ]
+  },
+  {
+    "id": "combat.rival-creatures",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/rivalCreatures.ts",
+      "symbol": "settleRivalFalls"
+    },
+    "testCandidate": "tests/campaign-combat-objectives.cases.ts",
+    "integrationEvidence": [
+      "Enemies who do not flank together and regain Hit Points when a rival falls"
     ]
   }
 ]
