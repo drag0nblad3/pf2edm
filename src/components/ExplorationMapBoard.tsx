@@ -45,6 +45,7 @@ import {
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { playSfx } from '../lib/sfx';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
+import { CheckLine } from './CheckLine';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 
 interface ExplorationMapBoardProps {
@@ -753,6 +754,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                 <div className="space-y-2 pt-0.5">
                   <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed">
                     {activeHotspot.description}
+                    {!hotspotResults[activeHotspot.id] && !activeHotspot.squeeze && (
+                      <span className="whitespace-nowrap text-[#E5B85C]"> · {formatDuration(hotspotMinutes(activeHotspot,hsCheck?.actor,hsCheck?.actionSkill))}</span>
+                    )}
                   </p>
                   {hotspotResults[activeHotspot.id] ? (
                     <div className="text-xs md:text-sm text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded-md p-2.5 leading-relaxed">
@@ -809,20 +813,18 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                       }))}
                       disabled={requiresExplorationCheck(activeHotspot)&&!hsCheck}
                       onClick={() => onInspectHotspot?.(activeHotspot.id)}
-                      className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] min-w-0 max-w-full rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer"
                     >
-                      <Search className="w-3.5 h-3.5 shrink-0" />
-                      <span>
+                      {!activeHotspot.skill && <Search className="w-3.5 h-3.5 shrink-0" />}
+                      <span className="flex min-w-0 items-baseline gap-[0.35em]">
                         {activeHotspot.animalEmpathy&&!hsCheck?'Requires Ranger Animal Empathy':activeHotspot.requiredRank&&!hsCheck?requiredRankLabel(activeHotspot):activeHotspot.springsTrap?'Go ahead':activeHotspot.skill
-                          ? `${hsActor.name}: ${hsCheck?.label ?? activeHotspot.skill} (${formatMod(
-                              hsCheck?.modifier ?? 0
-                            )}${activeHotspot.isSecret ? '' : ` vs DC ${(hsCheck?.dc ?? activeHotspot.dc)}`})`
-                          : `Inspect with ${hsActor.name}`} · {formatDuration(hotspotMinutes(activeHotspot,hsCheck?.actor,hsCheck?.actionSkill))}
+                          ? <CheckLine actor={hsActor.name} label={hsCheck?.label ?? activeHotspot.skill} modifier={hsCheck?.modifier ?? 0} dc={activeHotspot.isSecret ? undefined : hsCheck?.dc ?? activeHotspot.dc}/>
+                          : `Inspect with ${hsActor.name}`}
                         {dmMode && activeHotspot.isSecret && (
-                          <span className="ml-1 opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
+                          <span className="shrink-0 whitespace-nowrap opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
                         )}
                       </span>
-                    </button>{assurance&&<button type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,true)} className="px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · {assurance.label} Assurance {assurance.fixedTotal}{activeHotspot.isSecret?' (Secret)':''}</button>}{lockShotChoices?.(activeHotspot).map(shot=><button key={shot.actor.id+shot.weaponId} type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,false,{pcId:shot.actor.id,weaponId:shot.weaponId})} className="px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{shot.actor.name} · {shot.label} ({formatMod(shot.modifier)} vs DC {shot.dc})</button>)}</div>
+                    </button>{assurance&&<button type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,true)} className="min-w-0 max-w-full px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]"><CheckLine actor={assurance.actor.name} label={assurance.label}>Assurance {assurance.fixedTotal}{activeHotspot.isSecret?' (Secret)':''}</CheckLine></button>}{lockShotChoices?.(activeHotspot).map(shot=><button key={shot.actor.id+shot.weaponId} type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,false,{pcId:shot.actor.id,weaponId:shot.weaponId})} className="min-w-0 max-w-full px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]"><CheckLine actor={shot.actor.name} label={shot.label} modifier={shot.modifier} dc={shot.dc}/></button>)}</div>
                   )}
                 </div>
               );
@@ -929,15 +931,12 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                               )}
                             </span>
                             {check && (
-                              <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
-                                {isAutoBest ? `${actor.name} · ` : ''}
-                                {opt.isSecret
-                                  ? `${skillLabel} (${formatMod(mod)})`
-                                  : `${skillLabel} ${formatMod(mod)} vs DC ${opt.dc}`}
+                              <CheckLine actor={isAutoBest ? actor.name : undefined} label={skillLabel ?? ''} modifier={mod} dc={opt.isSecret ? undefined : opt.dc}
+                                className="text-[11px] text-[#E5B85C] sm:max-w-[60%] sm:shrink-0">
                                 {dmMode && opt.isSecret && (
-                                  <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
+                                  <span className={DM_DIM_TEXT_CLASS}>[DM: DC {opt.dc}]</span>
                                 )}
-                              </span>
+                              </CheckLine>
                             )}
                           </button>
                         );

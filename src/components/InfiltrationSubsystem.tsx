@@ -20,10 +20,10 @@ import { CharacterSheet, InfiltrationScene, SkillKey, DegreeOfSuccess } from '..
 import {
   degreeColorClass,
   degreeLabel,
-  formatMod,
   rollD20,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import { CheckLine } from './CheckLine';
 
 export interface InfiltrationCompletePayload {
   clean: boolean;
@@ -438,8 +438,8 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
                         >
                           <div className="text-xs font-semibold text-[#F3F4F6]">{app.label}</div>
                           <div className="text-[11px] text-[#9CA3AF]"><StoryText text={app.flavor}/></div>
-                          <div className="text-[11px] font-mono text-[#E5B85C] pt-0.5">
-                            {check&&chosenPc?chosenPc.name.split(' ')[0]+' · '+check.label+' '+formatMod(check.modifier)+' vs DC '+app.dc:'No eligible unacted character'}
+                          <div className="text-[11px] text-[#E5B85C] pt-0.5">
+                            {check&&chosenPc?<CheckLine actor={chosenPc.name.split(' ')[0]} label={check.label} modifier={check.modifier} dc={app.dc}/>:'No eligible unacted character'}
                           </div>
                         </button>
                       );
