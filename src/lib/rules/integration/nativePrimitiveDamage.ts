@@ -1,3 +1,4 @@
+import {dealtDamageThisTurn} from '../combat/dealtDamage';
 import {shatterMirrors} from './vesselDefenses';
 import type {AutomaticShieldGeometry} from './automaticShieldBlock';
 import type {ContainmentGeometry} from './internalContainment';
@@ -92,7 +93,10 @@ const persistentTypes=[...damageTypes,'bleed'];
 const persistentPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&persistentTypes.includes(String(v.type));
 const persistentSpeed=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v<0&&v>=-30&&v%5===0;
 // A source-reviewed Speed penalty lasts exactly as long as this persistent damage (Acid Grip).
-const validPersistent=(v:unknown):v is PersistentDamageComponent=>persistentPacket(v)||exact(v,['formula','type','persistentMultiplier'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&(v.persistentMultiplier===.5||v.persistentMultiplier===2)||exact(v,['formula','type','speedPenaltyFt'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&persistentSpeed(v.speedPenaltyFt);
+/** "If you already dealt damage to the creature earlier this turn, it also takes": read when the damage lands. */
+const earnedPersistent=(v:unknown):v is EarnedPersistent=>exact(v,['formula','type','when'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&v.when==='already-dealt-damage';
+type EarnedPersistent=PersistentDamageComponent&{when?:'already-dealt-damage'};
+const validPersistent=(v:unknown):v is EarnedPersistent=>earnedPersistent(v)||persistentPacket(v)||exact(v,['formula','type','persistentMultiplier'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&(v.persistentMultiplier===.5||v.persistentMultiplier===2)||exact(v,['formula','type','speedPenaltyFt'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&persistentSpeed(v.speedPenaltyFt);
 const conditionLifetime=(v:unknown):v is {effectId:string;name:ConditionName}=>exact(v,['effectId','name'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.name)&&v.name!=='Persistent Damage';
 /** Splash of the same hit: added after a critical hit doubles the rest. */
 const undoubled=(v:unknown):v is {amount:number;type:string}[]=>Array.isArray(v)&&v.length===1&&exact(v[0],['amount','type'])&&Number.isSafeInteger(v[0].amount)&&Number(v[0].amount)>0&&damageTypes.includes(String(v[0].type));
@@ -103,15 +107,15 @@ function groupedPolicy(v:unknown){
   v.materials!==undefined&&(!Array.isArray(v.materials)||v.materials.length!==1||v.materials[0]!=='silver'||v.packets.length!==1||!validPacket(v.packets[0])||v.persistent.length||v.repeat!==undefined)||new Set(v.persistent.map(p=>p.type)).size!==v.persistent.length||v.lifetime!==undefined&&(!conditionLifetime(v.lifetime)||!v.persistent.length||v.repeat!==undefined)||!([.5,1,2] as unknown[]).includes(v.multiplier)||!['whole-roll','per-type'].includes(String(v.rounding))||typeof v.magical!=='boolean'||v.repeat!==undefined&&(v.repeat!=='allocated-units'||v.packets.length!==1||v.multiplier!==1||v.persistent.length))return;
  return {packets:v.packets,persistent:v.persistent,damageType:(v.packets[0]??v.persistent[0]).type,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:v.rounding as 'whole-roll'|'per-type',allocated:v.repeat==='allocated-units',shared:false,materials:v.materials as readonly string[]|undefined,lifetime:conditionLifetime(v.lifetime)?v.lifetime:undefined,unscaled:undoubled(v.unscaled)?v.unscaled:undefined,bypass:bypassed(v.bypass)?v.bypass:undefined};
 }
-type SharedPersistentPacket=PersistentDamageComponent&{recipientAnyTraits?:string[]};
+type SharedPersistentPacket=EarnedPersistent&{recipientAnyTraits?:string[]};
 const traitSet=(v:unknown):v is string[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(t=>typeof t==='string'&&/^[a-z][a-z0-9-]*$/.test(t))&&new Set(v).size===v.length;
 const sharedPersistentPacket=(v:unknown):v is SharedPersistentPacket=>persistentPacket(v)||exact(v,['formula','type','recipientAnyTraits'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&traitSet(v.recipientAnyTraits);
 const sharedPersistent=(v:unknown):v is SharedPersistentPacket[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(sharedPersistentPacket)&&new Set(v.map(p=>p.type)).size===v.length;
 /** Match reviewed traits before settlement and strip predicate metadata. */
-export function activePersistent(packets:readonly SharedPersistentPacket[],recipient:Combatant):PersistentDamageComponent[]{
+export function activePersistent(packets:readonly SharedPersistentPacket[],recipient:Combatant,origin?:Combatant):PersistentDamageComponent[]{
  if(packets.some(p=>p.recipientAnyTraits!==undefined)&&(!Array.isArray(recipient.traits)||!recipient.traits.every(t=>typeof t==='string')))throw Error('Missing authoritative recipient traits for persistent damage');
  const traits=new Set((recipient.traits??[]).map(t=>t.toLowerCase()));
- return packets.filter(p=>!p.recipientAnyTraits||p.recipientAnyTraits.some(t=>traits.has(t))).map(({recipientAnyTraits,...packet})=>packet);
+ return packets.filter(p=>(!p.recipientAnyTraits||p.recipientAnyTraits.some(t=>traits.has(t)))&&(!p.when||!!origin&&dealtDamageThisTurn(origin,recipient.id))).map(({recipientAnyTraits,when,...packet})=>packet);
 }
 const sharedTypes=(v:unknown,kinds:unknown):v is string[]=>Array.isArray(v)&&v.length>1&&v.length<=SHARED_AMOUNTS.length&&v.every(t=>damageTypes.includes(String(t)))&&(kinds===undefined||Array.isArray(kinds)&&kinds.length===v.length&&kinds[0]===null&&kinds.every(k=>k===null||recipientKinds.includes(String(k))))&&new Set(v.map((t,i)=>t+':'+((kinds as unknown[]|undefined)?.[i]??''))).size===v.length;
 function singlePolicy(v:unknown){
@@ -171,7 +175,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const recipient=state.find(a=>a.id===recipientId)!,area=authority.area===true||action.target.kind==='area';
   if(authority.damageType!==undefined&&!damageTypes.includes(authority.damageType))throw Error('Invalid chosen damage type');
   const chosen=<P extends {type:string}>(p:P):P=>authority.damageType?{...p,type:authority.damageType}:p;
-  const everySelected=activePackets(data.packets,recipient).map(chosen),selectedPersistent=activePersistent(data.persistent,recipient);
+  const everySelected=activePackets(data.packets,recipient).map(chosen),selectedPersistent=activePersistent(data.persistent,recipient,state.find(a=>a.id===originId));
   // Beside damage of another type, void and vitality leave a creature they cannot harm alone.
   const harms=(type:string)=>type!=='vitality'&&type!=='void'||canReceiveVitalDamage(type,recipient),spares=(type:string)=>!harms(type)&&everySelected.some(p=>harms(p.type));
   const selected=everySelected.filter(p=>!spares(p.type));
@@ -211,7 +215,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
    originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).filter((_part,i)=>i===0||i===1||i===3)),targetId:recipientId,area,dealsDamage:true,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,auraTileMap:deathGeometry?.tileMap,containmentGeometry,...(data.degree===null&&!data.shared&&traits.includes('attack')&&action.source.kind==='spell'?{automaticShieldAttack:authority.automaticShieldAttack}:{}),fallbackDamageType:data.damageType,
    ...(authority.regeneration?{regeneration:authority.regeneration}:{}),
-   ...(windows?{protectDamage:(s:readonly Combatant[],p:import('../../../types/pf2e').DamagePacket[],d:DieRoller,mitigated?:number,lethality?:{critical?:boolean;nonlethal?:boolean},spells?:import('./reactionSpells').ReactionSpellOffer)=>windows.protect(s,recipientId,data.magical,p,action.source.name,d,mitigated,lethality,spells&&{...spells,...(action.source.kind==='spell'?{spell:true}:{}),ground:{...spells.ground,...(deathGeometry?{grid:deathGeometry.encounter}:{})}})}:{}),
+   ...(windows?{protectDamage:(s:readonly Combatant[],p:import('../../../types/pf2e').DamagePacket[],d:DieRoller,mitigated?:number,lethality?:import('../effects/survivalReaction').Lethality,spells?:import('./reactionSpells').ReactionSpellOffer)=>windows.protect(s,recipientId,data.magical,p,action.source.name,d,mitigated,lethality,spells&&{...spells,...(action.source.kind==='spell'?{spell:true}:{}),ground:{...spells.ground,...(deathGeometry?{grid:deathGeometry.encounter}:{})}})}:{}),
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',...(action.source.kind==='spell'?{spellSourceId:action.source.id}:{}),
    damageSource:{magical:data.magical,ghostTouch:false,directEffectTraits:traits,...(data.materials?data.shared?{}:{materials:data.materials,explicitMaterialDamage:true as const}:action.source.kind==='spell'&&ordinarySpellMaterial(action.source.id)?{materials:[]}:{}),...(data.bypass?{resistanceBypass:data.bypass}:{})}},recorded);
   const after=result.state.find(a=>a.id===recipientId);

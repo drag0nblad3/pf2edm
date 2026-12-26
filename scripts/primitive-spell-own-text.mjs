@@ -238,3 +238,57 @@ export function spellShieldRows(sources,excluded,fingerprint,checkProgram){
   return row(s,fingerprint,{rangeFt:0,rangeText:'',target:'self',targetText:'',profiles,linkedCondition:true});
  });
 }
+
+/** Area damage whose failed save calls for a second one, with its own results (Firework Blast). */
+export function secondSaveRows(sources,excluded,fingerprint,checkProgram){
+ const c=name=>'@UUID\\[[^\\]]+\\.'+name+'\\]';
+ const said=new RegExp('^<p>[^.]+\\. The \\w+ deal (\\d+)d(\\d+) (\\w+) damage\\. Creatures that fail their saves must attempt an additional @Check\\[(fortitude|will)\\] save\\. Creatures that critically fail their saves take a -(\\d) circumstance penalty to this (Fortitude|Will) save\\.<\\/p>\\s*<p><strong>Success<\\/strong> The creature is unaffected\\.<\\/p>\\s*<p><strong>Failure<\\/strong> The creature is '+c('Blinded')+' and '+c('Deafened')+' for 1 round\\.<\\/p>\\s*<p><strong>Critical Failure<\\/strong> The creature is blinded for 1 round and '+c('Dazzled')+' and deafened for 1 minute\\.<\\/p>\\s*<hr \\/>\\s*<p><strong>Heightened \\(\\+1\\)<\\/strong> The damage increases by (\\d+)d(\\d+)\\.<\\/p>$');
+ return [...sources.values()].filter(s=>s.type==='spell'&&s.parentId===null&&!excluded.has(s.id)&&(s.system?.description?.value??'').includes('must attempt an additional @Check')&&s.system.description.value.includes('take a -2 circumstance penalty to this')).map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),packets=Object.entries(sys.damage??{}),[id,p]=packets[0]??[];
+  if(!m||packets.length!==1||p.formula!==m[1]+'d'+m[2]||p.type!==m[3]||p.category!==null||m[2]!==m[8]||m[6].toLowerCase()!==m[4]||sys.heightening?.interval!==1||sys.heightening.damage?.[id]!==m[7]+'d'+m[8]||sys.defense?.save?.basic!==true||sys.area?.type!=='burst'||sys.duration.value||sys.target.value||sys.requirements)throw Error('Unread second save '+s.id);
+  const condition=(conditionId,name,duration)=>({primitive:'condition.apply',input:{recipient:'recipient',conditionId,name,value:null,duration}}),round={value:1,unit:'round'},minute={value:10,unit:'round'};
+  const blind=condition('conditions:XgEqL1kFApUbl5Z2','Blinded',round),deaf=d=>condition('conditions:9PR9y0bi4JPKnHPR','Deafened',d),dazzled=condition('conditions:TkIyaNPgTZFBCCuh','Dazzled',minute);
+  const second=penalty=>[{primitive:'check.roll',result:'second-degree',input:{kind:'save',statistic:m[4],actor:'recipient',basic:false,...(penalty?{circumstancePenalty:penalty}:{})}},
+   ...[['criticalFailure',[blind,dazzled,deaf(minute)]],['failure',[blind,deaf(round)]]].map(([degree,then])=>({primitive:'composition.branch',input:{on:'second-degree',when:{degree},then}}))];
+  const hit=multiplier=>({primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:m[3],multiplier,valueBinding:'prior-shared-roll'}});
+  const profiles=allRanks(s,checkProgram,rank=>[{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula:Number(m[1])+(rank-sys.level.value)*Number(m[7])+'d'+m[2],rollPolicy:'shared-action'}},degreeSave(sys.defense.save.statistic,true),
+   {primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:[hit(2),...second(Number(m[5]))],failure:[hit(1),...second()],success:[hit(.5)],criticalSuccess:[]}}}]);
+  return row(s,fingerprint,{target:'area',targetText:'',profiles,area:{type:'burst',value:sys.area.value}});
+ });
+}
+
+/** Damage that pays its caster only when it takes the target's last Hit Points (All-Encompassing Hunger). */
+export function lethalTemporaryHpRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+\. The target takes (\d+)d(\d+) (\w+) damage, with a basic Fortitude save\. If the creature is reduced to 0 Hit Points, it dies, and you gain temporary Hit Points equal to the damage dealt\. These temporary Hit Points last for 1 minute\.<\/p><hr \/><p><strong>Heightened \(\+1\)<\/strong> The damage increases by (\d+)d(\d+)\.<\/p>$/;
+ return own(sources,excluded,'it dies, and you gain temporary Hit Points equal to').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),packets=Object.entries(sys.damage??{}),[id,p]=packets[0]??[];
+  // Dying at once at 0 Hit Points is what the death trait says of every such spell.
+  if(!m||packets.length!==1||p.formula!==m[1]+'d'+m[2]||p.type!==m[3]||p.category!==null||m[2]!==m[5]||sys.heightening?.interval!==1||sys.heightening.damage?.[id]!==m[4]+'d'+m[5]||!sys.traits.value.includes('death')||sys.defense?.save?.statistic!=='fortitude'||sys.defense.save.basic!==true||sys.target.value!=='1 living creature'||sys.area||sys.duration.value||sys.requirements)throw Error('Unread lethal temporary Hit Points '+s.id);
+  const profiles=allRanks(s,checkProgram,rank=>{
+   const taken=multiplier=>[{primitive:'damage.combat-application',result:'settled',input:{recipient:'recipient',packets:[{formula:Number(m[1])+(rank-sys.level.value)*Number(m[4])+'d'+m[2],type:m[3]}],multiplier,rounding:'whole-roll'}},
+    {primitive:'vitality.temporary-hp',using:'settled',input:{recipient:'origin',valueBinding:'prior-damage',when:'recipient-at-0-hp',duration:{value:1,unit:'minute'}}}];
+   return [degreeSave('fortitude',true),{primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:taken(2),failure:taken(1),success:taken(.5),criticalSuccess:[]}}}];
+  });
+  return row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles});
+ });
+}
+
+/** A gaze of the caster's choice of energy, which lingers on whom they already hurt this turn (Vengeful Glare). */
+export function chosenEnergyRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+\. The gaze deals (\d+)d(\d+) damage \(basic Fortitude save\)\. It deals your choice of (\w+) damage or (\w+) damage and gains the appropriate trait\. If you already dealt damage to the creature earlier this turn, it also takes (\d+) persistent damage of the gaze's type \([^)]*\)\[\w+,persistent\]\]\{[^}]*\} or [^)]*\)\[\w+,persistent\]\]\{[^}]*\}\)\.<\/p><hr \/><p><strong>Heightened \(\+1\)<\/strong> The initial damage increases by (\d+)d(\d+) and persistent damage by (\d+)\.<\/p>$/;
+ return own(sources,excluded,'If you already dealt damage to the creature earlier this turn').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),overlays=Object.values(sys.overlays??{}),types=m?[m[3],m[4]]:[];
+  const agrees=type=>overlays.some(o=>{const [[id,p]=[],...rest]=Object.entries(o.system.damage??{});return !rest.length&&p?.type===type&&p.formula===m[1]+'d'+m[2]&&p.category===null&&o.system.heightening?.interval===1&&o.system.heightening.damage?.[id]===m[6]+'d'+m[7]&&o.system.traits.value.includes(type);});
+  if(!m||m[2]!==m[7]||overlays.length!==2||!types.every(agrees)||sys.defense?.save?.statistic!=='fortitude'||sys.defense.save.basic!==true||sys.area||sys.duration.value||sys.requirements||Object.keys(sys.damage??{}).length||sys.heightening)throw Error('Unread chosen energy '+s.id);
+  const profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const raised=rank-sys.level.value,lasting=Number(m[5])+raised*Number(m[8]);
+   profiles[String(rank)]={alternatives:Object.fromEntries(types.map(type=>{
+    const hit=multiplier=>[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:Number(m[1])+raised*Number(m[6])+'d'+m[2],type}],multiplier,rounding:'whole-roll',persistent:[{formula:String(Math.max(1,Math.floor(lasting*multiplier))),type,when:'already-dealt-damage'}]}}];
+    const steps=[degreeSave('fortitude',true),{primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:hit(2),failure:hit(1),success:hit(.5),criticalSuccess:[]}}}];
+    checkProgram(steps,s.id,rank);return [type,steps];
+   }))};
+  }
+  return row(s,fingerprint,{target:'enemy',targetText:sys.target.value,castChoice:{alternatives:types.map(type=>({key:type,sourceLabel:type[0].toUpperCase()+type.slice(1)})),addsTrait:true},profiles});
+ });
+}

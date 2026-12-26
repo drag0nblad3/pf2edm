@@ -11,7 +11,7 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
 import {primitiveProgramChoices,primitiveRankTargetMaximum,deliveryRangeFt} from '../rules/core/primitiveSpellProgramChoice.mjs';
 import programs from '../../data/compendium/primitive-spell-actions.json';
-import {atCost} from './actionCasts';
+import {atCost,damageOf} from './actionCasts';
 import {psiFormOf,psiCantripName,isPsiProgram} from './psiForms';
 import {isDniSpell} from './contentDni';
 /** Casting mode is an acquisition/resource concern, not a different save
@@ -50,7 +50,9 @@ export function hasPrimitiveTimedDefense(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='effect.damage-defense'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveTimedDefense(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveTimedDefense))));
 }
 /** A finite penalty or an affliction the native program settles; the display table never shows it. */
-const timedPenalty=(leaf:unknown):boolean=>isRecord(leaf)&&(leaf.primitive==='affliction.expose'||leaf.primitive==='effect.linked-condition')||isRecord(leaf)&&(leaf.primitive==='effect.check-modifier'||leaf.primitive==='effect.damage-defense')&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&isRecord(leaf.input.duration);
+/** A save the first one's result calls for, and what that second save brings (Firework Blast): told by the words, played by the engine alone. */
+const secondSave=(leaf:unknown):boolean=>isRecord(leaf)&&isRecord(leaf.input)&&(leaf.primitive==='check.roll'&&leaf.input.kind==='save'&&leaf.result==='second-degree'||leaf.primitive==='composition.branch'&&leaf.input.on==='second-degree');
+const timedPenalty=(leaf:unknown):boolean=>secondSave(leaf)||isRecord(leaf)&&(leaf.primitive==='affliction.expose'||leaf.primitive==='effect.linked-condition')||isRecord(leaf)&&(leaf.primitive==='effect.check-modifier'||leaf.primitive==='effect.damage-defense')&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&isRecord(leaf.input.duration);
 export function hasPrimitiveTimedPenalty(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>timedPenalty(s)||isRecord(s)&&s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveTimedPenalty(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveTimedPenalty)));
 }
@@ -259,6 +261,9 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  if(row.castTraits)spell={...spell,traits:[...new Set([...(spell.traits??[]),...row.castTraits])]};
  const max=primitiveTargetMaximum(row,rank);
  if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
+ // Damage the archive gives only in the spell's words.
+ const told=hit.dm||spell.damageFormula?[]:damageOf(steps);
+ if(told.length===1)spell={...spell,damageFormula:told[0].f,damageType:told[0].t};
  const groupedSave=projectGroupedSaveSpell(spell,hit,withoutTimedPenalties(damageBeforeAffliction(steps)),row,isPrimitiveGroupedAttack);if(groupedSave)return groupedSave!==spell&&row.manualFollowups?.length?{...groupedSave,description:groupedSave.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:groupedSave;
  if(area&&hit.sv&&!row.areaConditionOnly){
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};

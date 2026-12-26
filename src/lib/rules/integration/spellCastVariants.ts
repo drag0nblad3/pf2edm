@@ -44,7 +44,8 @@ function validVariant(v:unknown):v is SpellCastVariant{
     ['saveType','isSpellAttack','damageFormula','damageComponents','damageType','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','areaRadiusFt'].some(k=>Object.hasOwn(v,k)))return false;
   try{return !liveCompiledEffectIssue(v.compiledEffect as SpellCastVariant['compiledEffect']&{});}catch{return false;}
  }
- return !!(v.saveType||v.isSpellAttack||v.healFormula);
+ // A cast that only changes the ground (Earthworks) has an area and nothing more; the engine's program is what plays it.
+ return !!(v.saveType||v.isSpellAttack||v.healFormula||v.targetType==='aoeBurst');
 }
 /** Replace all variant-owned mechanics, including absent fields. Retain
  * spell identity, provenance, traits, resource flags and rank. */

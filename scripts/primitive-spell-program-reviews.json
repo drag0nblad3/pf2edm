@@ -5310,20 +5310,6 @@
       }
     },
     {
-      "sourceId": "spells:wJi0lq4yA5Mlj0MY",
-      "sourceFingerprint": "7f4f81f059a9629579595737636c12584fc0e8e58069542230948dd37c98d397",
-      "target": "enemy",
-      "manualFollowups": [
-        "If this spell reduces its living target to 0 HP, resolve the published death effect and grant the caster one minute of temporary HP equal to damage dealt; this lethal-receipt trigger is not automated."
-      ],
-      "saveBranches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [],
-        "criticalSuccess": []
-      }
-    },
-    {
       "sourceId": "spells:hoR6w8BqX2F35Tdx",
       "sourceFingerprint": "21902e1b6bb00d1d74e3f2ba2bb4d08b68e849469a81a0992615defe9773a609",
       "target": "enemy",
@@ -5590,15 +5576,6 @@
       "materialDamage": "silver",
       "manualFollowups": [
         "The cold packet counts as silver damage. Additional spirit damage against unholy targets requires independent packet material provenance; magical darkness counteraction is also not automated."
-      ]
-    },
-    {
-      "sourceId": "spells:1OiPVy1wuoXi6LR5",
-      "sourceFingerprint": "37f33e7b89e7d39e550d6abd7263d7375914863845ee22ce4005de3c0e80e81e",
-      "target": "area",
-      "legacy": true,
-      "manualFollowups": [
-        "The initial fire damage is bound. The secondary Fortitude save on failed Reflex saves, its critical-failure circumstance penalty, and the resulting Blinded, Deafened and Dazzled effects require a dependent save primitive and are not automated."
       ]
     },
     {
