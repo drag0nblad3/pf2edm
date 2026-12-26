@@ -1,5 +1,5 @@
-import { Award, Clock, Compass, Heart, Moon, RotateCcw, ShoppingBag } from 'lucide-react';
-import { FATIGUE_THRESHOLD_MINUTES, FATIGUE_WARNING_MINUTES, formatDuration } from '../lib/restTracking';
+import { Award, Backpack, Clock, Compass, Heart, Moon, RotateCcw, ShoppingBag } from 'lucide-react';
+import { FATIGUE_THRESHOLD_MINUTES, FATIGUE_WARNING_MINUTES } from '../lib/restTracking';
 import { formatSessionLevelLabel } from '../lib/pf2eRules';
 import { DmModeRow, PlayBar, PlayMenuRow, PLAY_BAR_KEY } from './PlayBar';
 import { SessionIlluminationView } from './SessionIlluminationView';
@@ -9,7 +9,7 @@ import type { SessionRunnerViewContext } from './SessionRunner';
 
 /** Where the party is and how the day stands. Gold and rest stay one tap away; the rest is in the menu. */
 export function SessionContextBar({context}: {context:SessionRunnerViewContext}) {
-  const { session, onExitToLodge, restClock, setShowRecoveryBar, confirmRestart, setConfirmRestart, goldPurseGp, setShowOutfitter, setShowXpDrawer, totalEarnedXp, handleRestartSession, currentNode, subtierTemplate, currentRestRules, canAccessOutfitter, openOutfitter } = context;
+  const { session, onExitToLodge, restClock, setShowRecoveryBar, confirmRestart, setConfirmRestart, goldPurseGp, setShowOutfitter, setShowXpDrawer, totalEarnedXp, handleRestartSession, currentNode, subtierTemplate, currentRestRules, canAccessOutfitter, openOutfitter, canChangeGearHere, setGearPcId, activePc, party } = context;
   const restScene = currentNode.type !== 'combat' && currentNode.type !== 'debrief';
   const canRest = restScene && currentRestRules.availability !== 'none';
   const restNow = canRest && currentRestRules.recommendLongRest;
@@ -23,7 +23,7 @@ export function SessionContextBar({context}: {context:SessionRunnerViewContext})
       backLabel="Pause to Lodge"
       title={currentNode.title}
       subtitle={<>
-        S{session.sessionNumber} · Day {restClock.day}, {formatDuration(awake)} awake
+        S{session.sessionNumber} · Day {restClock.day}
         {tired && <strong className="text-amber-300"> · {tired}</strong>}
       </>}
       menuTitle="Expedition"
@@ -43,6 +43,14 @@ export function SessionContextBar({context}: {context:SessionRunnerViewContext})
             note={currentRestRules.reason}
             disabled={!canRest}
             onClick={() => { close(); toggleRest(); }}
+          />
+        )}
+        {canChangeGearHere && (
+          <PlayMenuRow
+            icon={<Backpack className="w-4 h-4 text-[#E5B85C]" />}
+            label="Gear and lasting effects"
+            note="Change what a hero holds, wears and keeps running"
+            onClick={() => { close(); setGearPcId((activePc ?? party[0]).id); }}
           />
         )}
         <SessionTimePanel context={context}/>

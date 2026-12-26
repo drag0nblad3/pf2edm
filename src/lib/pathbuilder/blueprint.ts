@@ -41,6 +41,7 @@ export function sliceCharacterFromBlueprint(
     backgroundSummary: existing.backgroundSummary,
     personalHooks: existing.personalHooks,
     explorationActivity: existing.explorationActivity,
+    ...(existing.keptUp ? { keptUp: existing.keptUp } : {}),
     sessionsPlayed: existing.sessionsPlayed,
     xp: existing.xp,
     heroPoints: existing.heroPoints,
@@ -74,6 +75,7 @@ export function computePathbuilderUpdateMerge(
     backgroundSummary: existing.backgroundSummary,
     personalHooks: existing.personalHooks,
     explorationActivity: existing.explorationActivity,
+    ...(existing.keptUp ? { keptUp: existing.keptUp } : {}),
     sessionsPlayed: existing.sessionsPlayed,
     lastUpdatedAt: new Date().toISOString(),
   };

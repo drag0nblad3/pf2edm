@@ -1,3 +1,4 @@
+import { SIZES, shrinkSizes } from './eidolonSizes';
 import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition } from '../combat/conditionState';
 import { canPlaceFootprint, creatureDistanceFt } from '../combat/gridGeometry';
@@ -20,7 +21,6 @@ export const TANDEM_MOVEMENT = 'feats:qmx8QwVepqI9FqiD';
 export const SHRINK_DOWN = 'feats:RonS3ZJs4poFTckH';
 export const SHRINK_DISMISS = SHRINK_DOWN + ':dismiss';
 
-const SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'] as const;
 type Size = (typeof SIZES)[number];
 /** What lets go of an eidolon whose body is no longer there. */
 const BODY_BOUND = new Set(['Prone', 'Grabbed', 'Restrained', 'Immobilized', 'Unconscious', 'Dying', 'Hidden', 'Undetected']);
@@ -131,9 +131,7 @@ function fullSize(c: Combatant): Combatant {
   const size = shrunkFrom(c);
   return size ? { ...c, size, sourceScopedEffects: c.sourceScopedEffects!.filter((e) => e.sourceId !== SHRINK_DOWN) } : c;
 }
-export function shrinkSizes(eidolon: Combatant): { key: string; label: string }[] {
-  return SIZES.slice(1, Math.max(1, SIZES.indexOf(eidolon.size ?? 'Medium'))).map((s) => ({ key: s, label: s }));
-}
+export { shrinkSizes };
 export function shrinkDown(state: readonly Combatant[], eidolon: Combatant, mode: string | undefined): Combatant[] | string {
   const summoner = state.find((c) => c.id === eidolon.masterCombatantId), size = shrinkSizes(eidolon).find((s) => s.key === mode)?.key as Size | undefined;
   if (!summoner || eidolon.companionKind !== 'eidolon' || !acquiredClassFeat(summoner, 'summoner', 'shrink down', 4)) return 'Shrink Down is not acquired';

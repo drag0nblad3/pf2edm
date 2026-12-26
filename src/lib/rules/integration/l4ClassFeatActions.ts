@@ -1673,6 +1673,11 @@ export function l4ActionIssue(state: readonly Combatant[], actorId: string, acti
   if (combatActionRestrictions(actor, { id: spec.id, traits: [...spec.traits] }).length) return `You can't use ${spec.name} now`;
   return probe(state, actorId, actionId, { targetId, mode, afterUnleash: justUnleashed(actor), afterSlotRank: slotRankLastAction(actor), answers: [] }, g);
 }
+/** An action used before the fight began: the same rules, with no turn to take it in and nothing to pay. */
+export function l4StandingAction(state: readonly Combatant[], actorId: string, actionId: string, targetId: string | undefined, mode: string | undefined, g: StrikeGeometry): Combatant[] | string {
+  const issue = l4ActionIssue(state, actorId, actionId, targetId, mode, g);
+  return issue ?? execute(state, actorId, actionId, { targetId, mode, afterUnleash: false, answers: [] }, g, () => { throw Error('A standing effect rolls nothing'); }).state;
+}
 /** Creatures the action could target now, before any mode is chosen. */
 export function l4ActionTargets(state: readonly Combatant[], actorId: string, actionId: string, g: StrikeGeometry | undefined): Combatant[] {
   return state.filter((c) => {

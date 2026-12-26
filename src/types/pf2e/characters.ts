@@ -586,6 +586,8 @@ export interface CharacterSheet {
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   rangerFavoredTerrain?: RangerTerrain;
   explorationActivity: ExplorationActivity;
+  /** Free lasting effects kept running between fights (rules/exploration/standingEffects.ts): effect id to its mode, or 'off'. */
+  keptUp?: Record<string,string>;
   portraitColor: string;
   portraitUrl?: string;
   /** Selected built-in ancestry/fighting-style/skin-tone sprite configuration. */
