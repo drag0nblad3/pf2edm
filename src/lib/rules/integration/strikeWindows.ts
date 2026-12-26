@@ -41,6 +41,7 @@ import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackW
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {REACTION_SPELL_WINDOW,reactionSpellResistances} from './reactionSpells';
 import {SACRIFICE_PAYMENT} from './protectorsSacrifice';
+import {DELIBERATE_DEATH_PAYMENT,deliberateDeathStrike} from './deliberateDeath';
 import {defensiveCandidates,applyDefensiveReaction,applyCringePenalty} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
@@ -459,6 +460,14 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   return finishDamageAndSplash(state,phase.input,{...phase.plan,phaseFamiliarResistance:Number(paid.data.resistance)},geometry,random);
  }
  if(phase.kind==='damage'&&trigger.data.window==='ferocity'){
+   const lastBlow=reactionChanges.find(c=>c.type===DELIBERATE_DEATH_PAYMENT&&c.entityId===t.id);
+   if(lastBlow){
+    if(lastBlow.data.eventId!==trigger.id)throw Error('Invalid Deliberate Death receipt');
+    const foe=target(state,phase.input.instance.actorId),headless={...geometry,defensiveWindows:false,outcomeWindows:false},weapon=foe&&deliberateDeathStrike(state,t,foe,geometry);
+    if(!foe||!weapon)throw Error('Deliberate Death has no Strike');
+    const parent=phase.input.instance,struck=resolvePilotStrike(state,{id:trigger.id+':deliberate-death',rootId:parent.rootId,parentId:parent.id,actorId:t.id,actionId:STRIKE,mode:'reaction'},foe.id,weapon.id,headless,random,{reactionPaid:true});
+    return finishDamageAndSplash(struck.state,phase.input,phase.plan,geometry,random,struck.changes,struck.events);
+   }
    return finishDamageAndSplash(state,phase.input,{...phase.plan,orcFerocity:t.orcFerocityChoice},geometry,random);
  }
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');

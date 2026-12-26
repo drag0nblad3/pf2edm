@@ -17,6 +17,8 @@ import {ancestryWeaponAttackModifiers,avengeInGloryDamageModifiers} from '../src
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
 import {targetScopedRollModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {rollDyingRecovery} from '../src/lib/rules/integration/chanceDeath';
+import {endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {conditionInteractChoices,conditionInteractRequest} from '../src/lib/rules/integration/conditionInteractRecovery';
@@ -243,6 +245,51 @@ function byDegree(d:Combatant,pick:string,attacker:Combatant,now=1000){
  assert.ok(r.failure.receipt.events.some(e=>/vs DC 30/.test(String(e.data.detail))),'the higher of class DC and spell DC');
  for(const other of [{...hurt,currentHp:300},{...hurt,traits:['undead']},{...hurt,immunities:['bleed']}])assert.ok(!has(struck(a,'w',undefined,42,other as Combatant),'Brinesoul'));
  assert.ok(!has(struck(a,'b',undefined,42,{...hurt,weapons:[{...bow,attackBonus:60}]} as Combatant),'Brinesoul'),'melee only');
+}
+/** The foe's Strike against `pc` with others around, answering with `pick` when offered. */
+function brawl(state:readonly Combatant[],pick:string|undefined,seed=42){
+ const g=geo('foe',1000),offered:string[]=[];
+ let run=dispatchCombatAction(initialCombatantSnapshot([...state]),strikeRequest('brawl'+(++n),'foe','pc','w'),0,g,new SeededRandom(seed));
+ for(let i=0;i<8&&run.snapshot.pending;i++){const prompt=pendingCombatPrompt(run.snapshot)!;offered.push(...prompt.choices.map(c=>c.label));
+  run=resumeCombatAction(run.snapshot,combatPromptDecision(prompt,prompt.choices.find(c=>pick&&c.label.startsWith(pick))?.id??null),run.snapshot.revision,g,new SeededRandom(seed+1)) as typeof run;}
+ assert.ok(run.snapshot.revision>0&&!run.snapshot.pending,JSON.stringify((run.route as {result?:{issues?:unknown}}).result?.issues??run.route).slice(0,500));
+ const at=(id:string)=>run.snapshot.state.find(c=>c.id===id)!;
+ return {offered,pc:at('pc'),foe:at('foe'),at,receipt:run.snapshot.receipts.at(-1)!};
+}
+const dying=(c:Combatant)=>c.conditions.find(k=>k.name==='Dying')?.value??0;
+// Willing Death: an ally within 30 feet takes 1 + level of the damage that would drop you, whatever its resistances.
+{
+ const killer={...foe,weapons:[{...sword,attackBonus:30,damageDie:4,damageBonus:9}]} as Combatant,victim={...pc,currentHp:10} as Combatant;
+ const friend={...kinOf('Willing Death','Human','Duskwalker',{level:3,x:2,currentHp:40,maxHp:40,resistances:[{type:'all-damage',value:50}]} as Partial<Combatant>),id:'friend',name:'Friend',sourceCharacterId:'friend'} as Combatant;
+ const plain=brawl([victim,killer,friend],undefined),r=brawl([victim,killer,friend],'Willing Death');
+ assert.ok(plain.offered.some(l=>l.startsWith('Willing Death')),plain.offered.join());
+ assert.deepEqual([plain.pc.currentHp,dying(plain.pc)],[0,1]);
+ assert.equal(r.at('friend').currentHp,36,'4 damage, past every resistance');
+ assert.deepEqual([r.pc.currentHp>0,dying(r.pc),r.at('friend').reactionAvailable],[true,0,false]);
+ const offers=(f:Combatant,v=victim)=>brawl([v,killer,f],undefined).offered.some(l=>l.startsWith('Willing'));
+ assert.deepEqual([offers({...r.at('friend'),reactionAvailable:true}),offers({...friend,x:7,y:7}),offers(friend,{...victim,currentHp:100})],[false,false,false],'once a day, within 30 feet, only a blow that drops you');
+}
+// Deliberate Death: Strike the attacker, then fall.
+{
+ const killer={...foe,ac:10,weapons:[{...sword,attackBonus:30,damageBonus:30}]} as Combatant,doomed=kinOf('Deliberate Death','Human','Duskwalker',{currentHp:10});
+ const plain=brawl([doomed,killer],undefined),r=brawl([doomed,killer],'Deliberate Death');
+ assert.ok(plain.offered.some(l=>l.startsWith('Deliberate Death')),plain.offered.join());
+ assert.deepEqual([r.pc.currentHp,dying(r.pc),r.pc.daily?.classFeatureDailyUses?.length],[0,1,1]);
+ assert.ok(r.foe.currentHp<300&&plain.foe.currentHp===300,'the last blow lands first');
+ const offers=(d:Combatant,k=killer)=>brawl([d,k],undefined).offered.some(l=>l.startsWith('Deliberate'));
+ assert.deepEqual([offers({...doomed,currentHp:200}),offers({...doomed,weapons:[bow],heldWeaponHands:{b:2}}),offers({...doomed,daily:r.pc.daily})],[false,false,false]);
+}
+// Chance Death: a fatal recovery check is rolled again, once a day.
+{
+ const last=kinOf('Chance Death','Human','Duskwalker',{currentHp:0,conditions:[{name:'Dying',value:3},{name:'Unconscious'}]}),tape=(...dice:number[])=>()=>dice.shift()!;
+ const saved=rollDyingRecovery(last,13,tape(5,15)),lost=rollDyingRecovery(last,13,tape(5,4));
+ assert.deepEqual([saved.actor.defeated===true,dying(saved.actor),saved.fatal,saved.natural],[false,2,5,15]);
+ assert.deepEqual([lost.actor.defeated,lost.fatal],[true,5],'the new result stands');
+ assert.equal(rollDyingRecovery(last,13,tape(15)).fatal,undefined,'only a fatal check');
+ assert.equal(rollDyingRecovery({...last,daily:saved.actor.daily},13,tape(5)).actor.defeated,true,'once a day');
+ assert.equal(rollDyingRecovery({...last,feats:[]},13,tape(5)).actor.defeated,true);
+ const turn=dispatchCombatAction(initialCombatantSnapshot([last,foe]),endTurnRequest('end','pc','check'),0,geo('pc'),{next:tape(.2,.7)});
+ assert.equal(turn.snapshot.state.find(c=>c.id==='pc')!.defeated===true,false,JSON.stringify(turn.route).slice(0,300));
 }
 // Answers to something that just happened: the settlement marks who can answer, and the answer is an action.
 {

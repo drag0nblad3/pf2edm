@@ -54,6 +54,8 @@ const labels:Record<string,string>={
  'reaction:unexpected-shift':'Unexpected Shift — DC 16 flat check to resist this damage',
  'reaction:resilient-chassis':'Resilient Chassis — temporary HP (once per day)',
  'spells:rQYob0QMJ0I1U2sU':"Protector's Sacrifice — spend 1 Focus Point and reaction",
+ 'feats:tP8pws78OOmobWjB':'Willing Death — take 1 + your level of this damage yourself (once per day)',
+ 'feats:30e9SdbmI3t5OJQE':'Deliberate Death — Strike the attacker before you fall (once per day)',
  'actions:vhO1f7oTD2s3Ncg9':'Intercept Attack — take physical damage instead',
  'reaction:orc-ferocity':'Ferocity (stay at 1 HP, once per day)',
  'reaction:reactive-shield':'Reactive Shield',
