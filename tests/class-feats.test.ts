@@ -422,6 +422,29 @@ assert.equal(unownedRangerCompanion.companions?.length??0,0);
   assert.ok(!plain.traits?.includes('holy')&&plain.weapons.every(w=>!w.traits.includes('holy')));
   console.log('Faithful Steed: mount companion grant and shared sanctification.');
 }
+
+// Class companion selection works both in a fresh build and a later class
+// feat slot. Encounter projection preserves the exact granted companion.
+{
+ const {COMMANDERS_COMPANION_SOURCE}=await import('../src/lib/pf2eCompanions');
+ const {initializeCombatants}=await import('../src/lib/rules/combat/encounterInitialization');
+ const {acquireAdvancementFeat,advancementFeatSlots}=await import('../src/lib/advancementFeatChoices');
+ const draft=createRecommendedDraft('Commander',1);
+ const pc=buildCharacterSheetFromDraft({...draft,selectedFeats:["Commander's Companion"],attachCompanion:false,companionSubtype:'Wolf'});
+ assert.equal(pc.companions?.[0]?.companionGrantSourceId,COMMANDERS_COMPANION_SOURCE);
+ const encounter={id:'commander-companion',title:'Companion',subtitle:'Fixture',description:'Companion',severity:'Low',xpReward:0,gridWidth:10,gridHeight:10,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]} as never;
+ assert.equal(initializeCombatants([pc],encounter,[]).find(c=>c.companionKind==='animal_companion')?.companionGrantSourceId,COMMANDERS_COMPANION_SOURCE);
+ const base=buildCharacterSheetFromDraft({...draft,selectedFeats:[],attachCompanion:false});
+ const advanced={...base,level:2};
+ const slotIndex=advancementFeatSlots('Commander',2)!.findIndex(s=>s.kind==='class');
+ assert.ok(slotIndex>=0);
+ const result=acquireAdvancementFeat(advanced,{slotIndex,sourceId:COMMANDERS_COMPANION_SOURCE,extra:'Wolf'});
+ assert.ok(result.ok,JSON.stringify(result));
+ assert.equal(result.character.companions?.[0]?.subtype,'Wolf');
+ assert.equal(result.character.companions?.[0]?.companionGrantSourceId,COMMANDERS_COMPANION_SOURCE);
+ assert.equal(acquireAdvancementFeat(advanced,{slotIndex,sourceId:COMMANDERS_COMPANION_SOURCE,extra:'Invalid animal'}).ok,false);
+ console.log("Commander's Companion: builder, encounter and advancement acquisition.");
+}
 // Directed Audience (PC1 bard 2): a composition emanation may become a cone
 // 10 feet larger, aimed where the player chooses.
 {

@@ -1,3 +1,4 @@
+import {isCommanderCompanion,commanderCompanionReactionKey} from './commanderTacticAuthority';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {CHARGE} from './mountedActions';
 import {ridingFeat} from './mountedCombat';
@@ -185,7 +186,9 @@ export function applyMinionCommandChange(state:readonly Combatant[],change:State
   return state.map(c=>c.id===change.entityId?commandAnimal(owner,c,change.data.die,actionId===GALLOP):c);
  const granted=e.data.granted;
  if(granted!==1&&granted!==2&&granted!==3)throw Error('Invalid action grant');
- return state.map(c=>c.id===change.entityId?{...c,actionsRemaining:c.deliveringItem?1:granted,commandedThisTurn:granted!==1,...(granted===1?{matureFreeActionUsed:true}:{})}:c);
+ const recipient=state.find(c=>c.id===change.entityId)!;
+ const reactionKey=actionId===COMMAND_MINION&&isCommanderCompanion(owner,recipient)?commanderCompanionReactionKey(recipient):undefined;
+ return state.map(c=>c.id===change.entityId?{...c,actionsRemaining:c.deliveringItem?1:granted,commandedThisTurn:granted!==1,...(granted===1?{matureFreeActionUsed:true}:{})}:c.id===owner.id&&reactionKey?{...c,turnSourceUses:[...new Set([...c.turnSourceUses??[],reactionKey])]}:c);
 }
 
 import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';

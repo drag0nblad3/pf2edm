@@ -10,7 +10,7 @@ import {
 } from '../types/pf2e';
 import { formatMod } from '../lib/pf2eRules';
 import {
-  rangerAnimalCompanionGranted,
+  rangerAnimalCompanionGranted, commanderAnimalCompanionGranted,
   classAnimalCompanionGranted,
   championFaithfulSteedGranted,
 } from '../lib/pf2eBuilderData';
@@ -79,7 +79,7 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                         }}
                         className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                       >
-                        {(companionKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=draft.level&&(!championFaithfulSteedGranted(draft)||p.isMount))).map((p) => (
+                        {(!classAnimalCompanionGranted(draft)&&companionKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=draft.level&&(!championFaithfulSteedGranted(draft)||p.isMount)&&(!commanderAnimalCompanionGranted(draft)||!/access/i.test(p.note??'')))).map((p) => (
                           <option key={p.subtype} value={p.subtype}>{supportMark('companion',companionOptionLabel(p))}{companionOptionLabel(p)}</option>
                         ))}
                       </select>
@@ -108,7 +108,7 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={championFaithfulSteedGranted(draft)||(rangerAnimalCompanionGranted(draft)?(ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===draft.companionSubtype)?.isMount??false):draft.companionMount)}
+                            checked={championFaithfulSteedGranted(draft)||((rangerAnimalCompanionGranted(draft)||commanderAnimalCompanionGranted(draft))?(ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===draft.companionSubtype)?.isMount??false):draft.companionMount)}
                             disabled={classAnimalCompanionGranted(draft)}
                             onChange={(e) => setDraft({ ...draft, companionMount: e.target.checked })}
                           />

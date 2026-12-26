@@ -170,6 +170,36 @@ import {CAPTIVATING_CHARM,exemplarSparkRequest} from '../src/lib/rules/integrati
 import {projectCommanderBanner,COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
 import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
 import {commanderTacticRequest,STRIKE_HARD,RELOAD_TACTIC} from '../src/lib/rules/integration/commanderTactics';
+import {COMMANDERS_COMPANION_SOURCE} from '../src/lib/pf2eCompanions';
+import {commanderSignalRecipients} from '../src/lib/rules/integration/commanderTactics';
+import {minionCommandRequest} from '../src/lib/rules/integration/minionCommand';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Commander',1),selectedFeats:["Commander's Companion"],attachCompanion:false,companionSubtype:'Wolf'});
+ const comp=sheet.companions?.[0];assert.ok(comp&&comp.companionGrantSourceId===COMMANDERS_COMPANION_SOURCE&&!comp.isMature);
+ const heldSheet={...sheet,inventory:sheet.inventory?.map(i=>i.id===COMMANDER_BANNER_ITEM?{...i,carryState:'held' as const}:i)};
+ const commander:Combatant={...hero,id:'companion-commander',className:'Commander',level:1,feats:sheet.feats,commanderBanner:projectCommanderBanner(heldSheet),carriedItems:ordinaryCombatItems(heldSheet),heldItemHands:{[COMMANDER_BANNER_ITEM]:1},daily:{preparedTactics:['Strike Hard!'],commanderSquadmateIds:[]},x:0,y:1,actionsRemaining:3};
+ const animal:Combatant={...hero,id:'companion-wolf',companionKind:'animal_companion',masterCombatantId:commander.id,companionGrantSourceId:comp.companionGrantSourceId,sourceCharacterId:undefined,actionsRemaining:0,reactionAvailable:false,commandedThisTurn:false};
+ const encounter={...defensiveGeometry.encounter,id:'companion-tactic'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id,defensiveWindows:false,outcomeWindows:false}};
+ const req=commanderTacticRequest('companion-strike',{commanderId:commander.id,actionId:STRIKE_HARD,bannerConfirmed:true,recipients:[{recipientId:animal.id,weaponId:sword.id}],targetId:enemy.id});
+ const initial=initialCombatantSnapshot([commander,animal,enemy]);
+ assert.ok(commanderSignalRecipients(initial.state,commander,g.strike).some(c=>c.id===animal.id));
+ assert.ok(!commanderSignalRecipients([{...animal,companionGrantSourceId:undefined},commander],commander,g.strike).some(c=>c.id===animal.id));
+ assert.equal(dispatchCombatAction(initial,req,0,g,rng).snapshot.revision,0);
+ const commanded=dispatchCombatAction(initial,minionCommandRequest('command-companion',commander.id,animal.id),0,g,rng);
+ assert.ok(commanded.route.route==='resolver'&&commanded.route.result.status==='completed',JSON.stringify(commanded.route));
+ assert.equal(commanded.snapshot.state.find(c=>c.id===animal.id)?.actionsRemaining,2);
+ assert.equal(commanded.snapshot.state.find(c=>c.id===animal.id)?.reactionAvailable,false);
+ const resolved=dispatchCombatAction(initialCombatantSnapshot(JSON.parse(JSON.stringify(commanded.snapshot.state))),req,0,g,rng);
+ assert.ok(resolved.route.route==='resolver'&&resolved.route.result.status==='completed',JSON.stringify(resolved.route));
+ assert.equal(resolved.snapshot.state.find(c=>c.id===animal.id)?.actionsRemaining,2);
+ assert.equal(resolved.snapshot.state.find(c=>c.id===animal.id)?.reactionAvailable,false);
+ assert.equal(resolved.snapshot.state.find(c=>c.id===commander.id)?.actionsRemaining,0);
+ const restoredActions=initialCombatantSnapshot(resolved.snapshot.state.map(c=>c.id===commander.id?{...c,actionsRemaining:3}:c));
+ assert.equal(dispatchCombatAction(restoredActions,{...req,id:'duplicate-companion-strike'},0,g,rng).snapshot.revision,0);
+ console.log("Commander's Companion: source-owned companion and restricted command-then-tactic reaction.");
+}
+
 {
  const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
  const heldSheet={...sheet,inventory:sheet.inventory?.map(i=>i.id===COMMANDER_BANNER_ITEM?{...i,carryState:'held' as const}:i)};

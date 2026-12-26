@@ -2,12 +2,12 @@ import {gearAbsorbed} from './battleFormState';
 import {lookupEquipment,isPublishedBomb,isPublishedSplashVial} from '../../equipmentCompendium';
 import {bombSave} from '../effects/compiledBombs';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
-import {heldConsumableLink} from '../../combatCarriedItems';
+import {heldConsumableLink,changeOrdinaryHeldItem} from '../../combatCarriedItems';
 import {routeNativePlannedAttack,attackJson,type PlannedAttackSaveRider} from './nativePlannedAttack';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
-import {SMOKE_BOMB_ADDITIVE,planBombStrike,planQuickBomber,quickAlchemyItem,quickAlchemyProblem,bombWeaponProfile,combatResearchField,type QuickAlchemyChoice} from './alchemistActions';
+import {SMOKE_BOMB_ADDITIVE,planBombStrike,planQuickBomber,quickAlchemyItem,quickAlchemyProblem,bombWeaponProfile,combatResearchField,ownsQuickBomber,QUICK_BOMBER_SOURCE,type QuickAlchemyChoice} from './alchemistActions';
 import {planCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition} from '../combat/conditionState';
@@ -21,10 +21,10 @@ import {damageReactionCandidate} from './damageReactionEligibility';
 import {burnItSpellBonus} from '../../spellEffects';
 import type {StrikeGeometry} from './atomicStrike';
 
-export const THROW_BOMB='basic:throw-bomb', QUICK_BOMBER='feats:xbg1scOIT7RI9Fij';
+export const THROW_BOMB='basic:throw-bomb', QUICK_BOMBER=QUICK_BOMBER_SOURCE;
 /** smokeCorner: the grid intersection (a corner of the target's space) a
  * Smoke Bomb cloud is centered on; defaults to the corner nearest the thrower. */
-export type BombChoice=({kind:'held';itemId:string}|{kind:'quick';choice:QuickAlchemyChoice})&{smokeCorner?:{x:number;y:number}};
+export type BombChoice=({kind:'held'|'draw';itemId:string}|{kind:'quick';choice:QuickAlchemyChoice})&{smokeCorner?:{x:number;y:number}};
 export const SMOKE_CLOUD_DURATION_ROUNDS=10;
 function smokeCorner(actor:Combatant,target:Combatant,chosen:BombChoice['smokeCorner']){
  const corners=footprintCorners(target);
@@ -46,18 +46,27 @@ function smokeCloud(actor:Combatant,target:Combatant,item:ConsumableItem,c:BombC
 const sourceFor=(c:BombChoice)=>c.kind==='held'?{id:THROW_BOMB,kind:'basic' as const,name:'Throw Bomb'}:{id:QUICK_BOMBER,kind:'feat' as const,name:'Quick Bomber'};
 const createdId=(r:ActionRequest)=>'alchemy:'+r.id;
 function itemFor(a:Combatant,c:BombChoice,r:ActionRequest,g:StrikeGeometry):ConsumableItem|undefined{
- if(c.kind==='held')return a.consumables?.find(i=>i.id===c.itemId&&i.quantity>i.usedThisSession);
+ if(c.kind!=='quick')return a.consumables?.find(i=>i.id===c.itemId&&i.quantity>i.usedThisSession);
  const made=quickAlchemyItem(a,c.choice,g.round,createdId(r));
  return 'reason' in made?undefined:made.item;
+}
+export function quickBombDraw(actor:Combatant,item:ConsumableItem){
+ if(!ownsQuickBomber(actor)||item.category!=='bomb'||item.quantity<=item.usedThisSession||item.riderManual)return;
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[],link=links.length===1?links[0]:undefined;
+ if(!link||link.hands!==1||link.initialContainerId&&!actor.unpackedItemIds?.includes(link.id))return;
+ const next=changeOrdinaryHeldItem(actor,link.id,true);
+ return next?{...actor,...next}:undefined;
 }
 function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeometry){
  const actor=state.find(a=>a.id===r.actorId),target=state.find(a=>a.id===r.targetIds[0]);
  if(r.actionId!==sourceFor(c).id||r.targetIds.length!==1||!actor||actor.side!=='pc'||actor.id!==g.turnOwnerId||actor.masterCombatantId||!target||target.defeated||actor.side===target.side||cannotAct(actor)||hasCondition(actor,'Grabbed')||hasCondition(actor,'Restrained')||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Invalid bomb actor or target';
  if(new Set(state.map(a=>a.id)).size!==state.length||!planCombatActionDebit(state,actor.id,1,1)||gearAbsorbed(actor)||combatActionRestrictions(actor,{id:'strike',traits:['attack','manipulate']}).length)return 'Bomb action unavailable';
- if(c.kind==='quick'&&(!actor.feats?.some(f=>f.name.trim().toLowerCase()==='quick bomber')||quickAlchemyProblem(actor,g.turnOwnerId)||actor.consumables?.some(i=>i.id===createdId(r))))return 'Quick Bomber unavailable';
+ if(c.kind!=='held'&&!ownsQuickBomber(actor))return 'Requires acquired Quick Bomber';
+ if(c.kind==='quick'&&(quickAlchemyProblem(actor,g.turnOwnerId)||actor.consumables?.some(i=>i.id===createdId(r))))return 'Quick Bomber unavailable';
  const item=itemFor(actor,c,r,g);
  if(!item||item.category!=='bomb'||!item.damageFormula||item.autoHit)return 'Unsupported bomb item';
  if(item.additive!==undefined&&item.additive!==SMOKE_BOMB_ADDITIVE||c.smokeCorner!==undefined&&(item.additive!==SMOKE_BOMB_ADDITIVE||!footprintCorners(target).some(p=>p.x===c.smokeCorner!.x&&p.y===c.smokeCorner!.y)))return 'Invalid bomb additive choice';
+ if(c.kind==='draw'&&!quickBombDraw(actor,item))return 'Quick Bomber requires an accessible carried bomb and a free hand';
  if(c.kind==='held'&&item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry&&(item.riderManual||!heldConsumableLink(actor,item)))return item.riderManual??'Draw the owned bomb before throwing it.';
  if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkLineAndCover(actor.x,actor.y,target.x,target.y,g.tileMap).blocked)return 'Bomb target out of reach';
  const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
@@ -74,7 +83,8 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
  const actor=state.find(a=>a.id===r.actorId)!,target=state.find(a=>a.id===r.targetIds[0])!,item=itemFor(actor,c,r,g)!;
  const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
  const selectiveSplash=!isPublishedSplashVial(source)&&combatResearchField(actor)==='Bomber';
- const p=c.kind==='held'?planBombStrike([...state],actor.id,g.turnOwnerId,target.id,item.id,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,extraDamageBonus:burnItSpellBonus(actor,(item.itemLevel??0)/2,[{type:item.damageType??'acid',amount:1}])}):
+ const prepared=c.kind==='draw'?state.map(a=>a.id===actor.id?quickBombDraw(a,item)!:a):[...state];
+ const p=c.kind!=='quick'?planBombStrike(prepared,actor.id,g.turnOwnerId,target.id,item.id,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,extraDamageBonus:burnItSpellBonus(actor,(item.itemLevel??0)/2,[{type:item.damageType??'acid',amount:1}])}):
   planQuickBomber([...state],actor.id,g.turnOwnerId,target.id,c.choice,g.round,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,damageType:c.choice.mode==='quick-vial'?c.choice.damageType:undefined,stableItemId:createdId(r)});
  if(!p.ok)throw Error((p as {reason:string}).reason);
  // Only pure splash from a published alchemical bomb carries this fact.

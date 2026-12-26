@@ -66,6 +66,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                               hasTarget={Boolean(selectedTarget && !selectedTarget.defeated)}
                               onQuickAlchemy={handleQuickAlchemy}
                               onQuickBomber={handleQuickBomber}
+                              onDrawBomb={itemId=>{if(selectedTarget&&!context.tryNativeBomb({kind:'draw',itemId},selectedTarget.id))pushLog({actorName:activeCombatant.name,side:'pc',action:'Quick Bomber',detail:'Draw and throw unavailable in this context; no actions spent.'});}}
                               onVialHeal={handleVialHeal}
                               onImproviseAdmixture={handleImproviseAdmixture}
                               onNudgeTheScales={handleNudgeTheScales}

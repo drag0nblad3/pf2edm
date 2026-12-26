@@ -4956,5 +4956,17 @@
     "integrationEvidence": [
       "An objective somebody must succeed at every round; each lapse calls the next authored reinforcement at the end of the initiative order."
     ]
+  },
+  {
+    "id": "movement.reaction-speed-limiter",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/movementDepartureReactions.ts",
+      "symbol": "markMovementStrikeOutcome"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-feats-l4.cases.ts",
+    "integrationEvidence": [
+      "A degree-sensitive departure reaction emits an action-bound circumstance Speed penalty or disruption; movement windows enforce the remaining budget, including saved continuations."
+    ]
   }
 ]

@@ -1,3 +1,5 @@
+import {isDniFeat} from '../../compendium/contentDni';
+import {characterSourceRevision} from '../../characterSourceFacts';
 import {gearAbsorbed} from './battleFormState';
 import {spendItemUse} from '../resolution/itemUses';
 import {bindTinctureChoices} from './tinctureStock';
@@ -52,6 +54,10 @@ import {
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase();
 const featNames = (a: Pick<Combatant, 'feats'>) => (a.feats ?? []).map(f => f.name);
+export const QUICK_BOMBER_SOURCE='feats:xbg1scOIT7RI9Fij';
+export function ownsQuickBomber(a:Combatant):boolean{
+ return a.side==='pc'&&!a.masterCombatantId&&a.level>=1&&!isDniFeat('Quick Bomber',QUICK_BOMBER_SOURCE)&&!!a.feats?.some(f=>f.name.trim().toLowerCase()==='quick bomber'&&f.level>=1&&f.level<=a.level&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===QUICK_BOMBER_SOURCE)&&(!f.sourceLink||f.sourceLink.documentId===QUICK_BOMBER_SOURCE&&f.sourceLink.revision===characterSourceRevision)&&(!f.id?.startsWith('feats:')||f.id===QUICK_BOMBER_SOURCE));
+}
 const hasFeat = (a: Pick<Combatant, 'feats'>, name: string) => featNames(a).some(n => norm(n) === norm(name));
 
 export function combatResearchField(a: Pick<Combatant, 'className' | 'playerSubclass' | 'playerSpecials'>): ResearchFieldName | undefined {
@@ -301,7 +307,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
       if (c.id !== targetId) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });
     }
   next = next.map(c => c.id !== actorId ? c : { ...c, conditions: consumeWhispersOfWeakness(c.conditions, targetId), consumables: spendItemUse(c, itemId).consumables });
-  if(owned)next=next.map(c=>c.id===actorId?releaseHeldConsumable(c,item):c);
+  if(owned||heldConsumableLink(a,item))next=next.map(c=>c.id===actorId?releaseHeldConsumable(c,item):c);
   const eligibleRecipient=(c:Combatant)=>{
     const undead=!!c.traits?.some(x=>norm(x)==='undead');
     if(reviewed?.recipient==='vitality')return (undead||c.voidHealing===true)&&!damageTypeImmunity(c,'vitality');
@@ -331,7 +337,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
 export function planQuickBomber(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, choice: QuickAlchemyChoice, round: number,
   random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; stableItemId?:string; nativeSaveRiders?:true } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
   const a = state.find(c => c.id === actorId);
-  if (!a || !hasFeat(a, 'Quick Bomber')) return { ok: false, reason: 'Quick Bomber unavailable' };
+  if (!a || !ownsQuickBomber(a)) return { ok: false, reason: 'Quick Bomber unavailable' };
   const problem = quickAlchemyProblem(a, turnOwnerId);
   if (problem) return { ok: false, reason: problem };
   const made = quickAlchemyItem(a, choice, round,opts.stableItemId);

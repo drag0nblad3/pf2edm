@@ -378,6 +378,27 @@ if(nativeQuickBomb.kind==='native'){
  assert.equal(after.consumables?.find(i=>i.id==='alchemy:native-quick-bomb')?.usedThisSession,1);
 }
 
+// Quick Bomber: both an owned stowed bomb and a chosen formula, charged once.
+{
+ const item={...fire,id:'draw-bomb',quantity:2,infused:false,alchemicalCreatorId:undefined};
+ const actor={...fum,consumables:[...fum.consumables??[],item],heldWeaponHands:{},heldItemHands:{},carriedItems:[{id:'draw-stock',name:item.name,hands:1 as const,drawAllowed:true,consumableId:item.id}]};
+ const initial=initialCombatantSnapshot([actor,foe()]);
+ const result=routeNativeBomb(initial,'quick-draw',actor.id,'foe',{kind:'draw',itemId:item.id},bombGeometry,rng(0.99,.5));
+ assert.ok(result.kind==='native'&&result.result.status==='completed',JSON.stringify(result));
+ const after=result.result.snapshot.state[0];assert.equal(after.actionsRemaining,2);assert.equal(after.attacksThisTurn,1);assert.equal(after.heldItemHands?.['draw-stock'],undefined);
+ assert.equal(after.consumables?.find(c=>c.id===item.id)?.usedThisSession,1);
+ const retry=routeNativeBomb(result.result.snapshot,'quick-draw',actor.id,'foe',{kind:'draw',itemId:item.id},bombGeometry,{next:()=>{throw Error('Repeated throw rolled');}});
+ assert.ok(retry.kind==='native'&&retry.result.status==='replayed');
+ const wrong={...actor,feats:actor.feats?.map(f=>f.name==='Quick Bomber'?{...f,publishedFeatSourceId:'feats:wrong'}:f)};
+ assert.equal(routeNativeBomb(initialCombatantSnapshot([wrong,foe()]),'wrong-draw',wrong.id,'foe',{kind:'draw',itemId:item.id},bombGeometry,rng(.99)).kind,'unsupported');
+ const packed={...actor,carriedItems:actor.carriedItems.map(i=>({...i,initialContainerId:'pack'}))};
+ assert.equal(routeNativeBomb(initialCombatantSnapshot([packed,foe()]),'packed-draw',packed.id,'foe',{kind:'draw',itemId:item.id},bombGeometry,rng(.99)).kind,'unsupported');
+ const formula=routeNativeBomb(initialCombatantSnapshot(state),'quick-formula',fum.id,'foe',{kind:'quick',choice:{mode:'consumable',formula:'Frost Vial'}},bombGeometry,rng(.99,.5));
+ assert.ok(formula.kind==='native'&&formula.result.status==='completed',JSON.stringify(formula));
+ assert.equal(formula.result.snapshot.state.find(c=>c.id===fum.id)?.daily?.vials?.current,fum.daily!.vials!.current-1);
+ console.log('Quick Bomber: draw and throw or create formula and throw using one action.');
+}
+
 import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlast';
 const kinetic={...fum,className:'Kineticist',classDC:24,playerSubclass:'Fire',playerSpecials:['Fire'],kineticAuraActive:false,freeHands:1,actionsRemaining:3,attacksThisTurn:0};
 const blastSnap=initialCombatantSnapshot([kinetic,foe()]);

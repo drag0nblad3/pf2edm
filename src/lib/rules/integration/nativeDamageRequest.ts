@@ -59,8 +59,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
  let route:ReturnType<typeof routeNativeBomb>,itemId:string|undefined;
  if(actionId===THROW_BOMB||actionId===QUICK_BOMBER){
    const c=choices?.bomb as unknown as BombChoice;
-   if(!c||!['held','quick'].includes(c.kind))throw Error('Invalid pending bomb choice');
-   if(c.kind==='held')itemId=c.itemId;
+   if(!c||!['held','quick','draw'].includes(c.kind)||(c.kind==='held')!==(actionId===THROW_BOMB))throw Error('Invalid pending bomb choice');
+   if(c.kind!=='quick')itemId=c.itemId;
    route=routeNativeBomb(snapshot,id,actorId,targetId,c,g,random,decision);
  }else if(actionId===FIRE_SPELLGUN){
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
