@@ -87,7 +87,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     if(!pendingRestrictedId)return;
     if(roster.some(c=>c.id===pendingRestrictedId)){
       setSelectedId(pendingRestrictedId);setShowBuilder(false);setRestrictedCreateError('');
-    }else setRestrictedCreateError('Campaign changed during restricted character creation. No character was added; retry.');
+    }else setRestrictedCreateError('Campaign changed during character creation. No character was added; retry.');
     setPendingRestrictedId(undefined);
   },[pendingRestrictedId,roster]);
   const [showIconicPicker, setShowIconicPicker] = useState<boolean>(false);

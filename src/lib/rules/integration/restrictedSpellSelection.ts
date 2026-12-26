@@ -11,7 +11,8 @@ export interface RestrictedSpellSelectionOption {
  readonly detail:string;
  readonly selection:RestrictedSpellSelection;
 }
-/** A selection is a request for review, never an acquisition or access grant. */
+/** Ordinary class choices from the pinned catalog. None of them is uncommon or
+ * rare, so the player's explicit pick is enough; nothing is selected by default. */
 export function restrictedSpellSelectionOptions(draft:DraftContext):RestrictedSpellSelectionOption[]{
  if(!Number.isSafeInteger(draft.level)||draft.level<1||draft.level>5)return [];
  if(draft.className==='Wizard'){
@@ -41,4 +42,15 @@ export function resolveRestrictedSpellSelection(draft:DraftContext,token:Restric
  if(!token||token.scope!==restrictedSpellSelectionScope(draft))return;
  const matches=restrictedSpellSelectionOptions(draft).filter(o=>o.key===token.key);
  return matches.length===1?{...matches[0].selection}:undefined;
+}
+/** Say which choice stopped creation, in the player's words. */
+export function restrictedSpellFailureMessage(draft:DraftContext,pick:RestrictedSpellSelection,reason:string):string{
+ const label=restrictedSpellSelectionOptions(draft).find(o=>pick.kind==='curriculum'?o.selection.kind==='curriculum'&&o.selection.schoolId===pick.schoolId:
+  o.selection.kind==='font'&&o.selection.deityId===pick.deityId&&o.selection.choice===pick.choice)?.label??draft.subclassName;
+ const known:Readonly<Record<string,string>>={
+  'cleric-deity-mismatch':'your starting weapons were chosen for a different deity. Choose your weapons again.',
+  'invalid-cleric-deity-benefits':'choose the deity skill and a sanctification this deity allows.',
+  'invalid-cleric-domain-selection':'the chosen domain is not available from this deity, or you do not have Domain Initiate.',
+ };
+ return 'Could not create this '+draft.className+' with '+label+': '+(known[reason]??'the rules check failed ('+reason+').');
 }
