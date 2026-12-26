@@ -49,6 +49,11 @@ try{
   return {saved,sheet,approval};
  };
  await openBuilder('Cleric of Nethys Browser Pilot','Cleric');
+ // A cleric cannot be created until a deity is chosen.
+ await page.getByRole('button',{name:'5. Review',exact:true}).click();
+ await page.getByRole('button',{name:'Create Agent & Add to Lodge',exact:true}).click();
+ await page.getByRole('alert').filter({hasText:'Choose a deity and Divine Font'}).waitFor();
+ assert.equal((await readCampaign()).roster.some(c=>c.name==='Cleric of Nethys Browser Pilot'),false);
  await page.getByLabel('Choose deity and Divine Font').selectOption({label:'Nethys — Heal'});
  const cleric=await create('Cleric of Nethys Browser Pilot');
  assert.equal(cleric.approval.kind,'font');

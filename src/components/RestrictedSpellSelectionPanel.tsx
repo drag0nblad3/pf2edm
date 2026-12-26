@@ -22,7 +22,7 @@ export function RestrictedSpellSelectionPanel({draft,value,onChange,disabled=fal
   <select id={id} aria-describedby={id+'-help'} value={selected}
    onChange={e=>{const key=e.target.value;onChange(options.some(o=>o.key===key)?{scope,key}:undefined);}}
    className="w-full rounded-md border border-white/15 bg-[#1A1F2B] p-2 text-sm text-[#F3F4F6]">
-   <option value="">{draft.className==='Wizard'?'None (no curriculum spells)':'None (no deity benefits or Divine Font)'}</option>
+   <option value="">{draft.className==='Wizard'?'None (no curriculum spells)':'Choose a deity (required)'}</option>
    {options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}
   </select>
   {current&&<p className="text-xs text-[#D1D5DB]">{current.detail}</p>}

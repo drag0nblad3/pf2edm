@@ -61,7 +61,7 @@ import {championStartingWeaponAllowed} from '../lib/rules/progression/championDe
 import {ownsSplinterFaith,splinterChoice,withSplinterFaith} from '../lib/rules/spellcasting/splinterFaith';
 import {createdDomainFeats,domainFeatOptions} from '../lib/rules/spellcasting/domainFeats';
 import {bindNativeClericDomain,clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
-import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import {restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
 interface CharacterBuilderProps {
@@ -415,6 +415,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   const handleFinish = () => {
     if(draft.className==='Champion'&&(!selectedChampionDeity(draft.className,draft.subclassName,draft.championDeity)||!championDevotionSpell(draft,draft.level))){setFeatError('Choose a legal Champion deity, sanctification, skill and devotion spell.');setStep(2);return;}
     if(draft.className==='Champion'&&draft.selectedFeats.some(f=>/^deity['’]s domain$/i.test(f.trim()))&&!championDomainOptions(draft).some(o=>o.domain===draft.championDomain)){setFeatError("Choose a domain for Deity's Domain.");setStep(2);return;}
+    // New clerics only: saved and imported characters never pass through here.
+    if(draft.className==='Cleric'&&onCreateRestricted&&!restrictedPick&&restrictedSpellSelectionOptions(draft).length){setFeatError('Choose a deity and Divine Font. Every cleric needs one.');setStep(4);return;}
     if(!validTaggedConstructionChoices(draft.className,draft.level,draft.taggedClassChoices??[])){setFeatError('Complete the mandatory class choices.');setStep(2);return;}
     if(!validDirgeDraft(draft,livePreview.feats)){setFeatError('Choose all distinct eligible spells for your dirge. Harm is granted separately.');setStep(4);return;}
     if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}
