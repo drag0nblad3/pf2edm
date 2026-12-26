@@ -113,12 +113,14 @@ function FeatList({context,tab,slotLevel,pickLabel}:{context:CharacterBuilderVie
   const { draft, builderCtx, pickFeat, freeArchetype } = context;
   const preset=useMemo<Partial<FeatQuery>>(()=>{
     // An ancestry's or a later class's feats may sit in no core book, so the core filter would leave an empty list.
-    const core:Partial<FeatQuery>={kinds:[tab],source:'core',rarities:['common']};
-    return tab!=='ancestry'&&filterFeats({...DEFAULT_FEAT_QUERY,...core,hideOwned:false,levelMax:slotLevel},builderCtx,{slotLevel}).length?core:{kinds:[tab]};
+    // A general feat slot holds a skill feat just as well.
+    const kinds:FeatQuery['kinds']=tab==='general'?['general','skill']:[tab];
+    const core:Partial<FeatQuery>={kinds,source:'core',rarities:['common']};
+    return tab!=='ancestry'&&filterFeats({...DEFAULT_FEAT_QUERY,...core,hideOwned:false,levelMax:slotLevel},builderCtx,{slotLevel}).length?core:{kinds};
     // The filters are a starting point; they must not reset while feats are being picked.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[tab,slotLevel,draft.className,draft.ancestryName,draft.heritageName]);
-  return <FeatBrowser key={[tab,slotLevel,draft.className,draft.ancestryName,draft.heritageName].join()} title={`${TABS.find(t=>t.id===tab)!.label} feats you can take`}
+  return <FeatBrowser key={[tab,slotLevel,draft.className,draft.ancestryName,draft.heritageName].join()} title={tab==='general'?'General and skill feats you can take':`${TABS.find(t=>t.id===tab)!.label} feats you can take`}
     context={builderCtx} preset={preset} lockedKinds embedded slotLevel={slotLevel} freeArchetype={freeArchetype} pickedNames={draft.selectedFeats} pickLabel={pickLabel} onPick={f=>pickFeat(f.n)}/>;
 }
 

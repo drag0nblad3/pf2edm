@@ -53,7 +53,9 @@ try{
  await page.getByRole('button',{name:'Create Agent & Add to Lodge',exact:true}).click();
  await page.getByRole('list',{name:'Still needed on this step'}).filter({hasText:'Choose a deity and Divine Font'}).waitFor();
  assert.equal((await readCampaign()).roster.some(c=>c.name==='Cleric of Nethys Browser Pilot'),false);
- await page.getByLabel('Choose deity and Divine Font').selectOption({label:'Nethys — Heal'});
+ await page.getByRole('button',{name:/Choose deity and Divine Font/}).click();
+ await page.getByLabel('Search choose deity and divine font').fill('Nethys');
+ await page.getByRole('button',{name:/^Nethys — Heal/}).click();
  const cleric=await create('Cleric of Nethys Browser Pilot');
  assert.equal(cleric.approval.kind,'font');
  assert.equal(cleric.sheet.ancestry,'Human');

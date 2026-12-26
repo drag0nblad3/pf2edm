@@ -5,6 +5,7 @@ import { buildNativeIconicPreset, type NativePresetResult } from '../data/charac
 import { builderWeaponRank } from './builderGearProficiency';
 import { preserveCampaignCharacterState, preserveHitPointDeficit } from './characterSync';
 import { mergePreservedBuildRecords } from './characterBuildRecord';
+import { formulaGrantPools } from './campaigns/formulas';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import { weaponAttributeAdvancement } from './inventoryWeapon';
 import { baseWeaponName } from './rules/imports/equipmentProvenance';
@@ -98,6 +99,13 @@ function retrained(weapon: WeaponAttack, prior: CharacterSheet, next: CharacterS
     attackBonus: weapon.attackBonus + change.attack + trained(next) - trained(prior) };
 }
 
+/** Formulas already chosen from a grant the rebuilt character still has. */
+function grantedFormulas(prior: CharacterSheet, next: CharacterSheet) {
+  const pools = new Set(formulaGrantPools(next).map((p) => p.key));
+  const kept = Object.entries(prior.grantedFormulas ?? {}).filter(([key]) => pools.has(key));
+  return kept.length ? Object.fromEntries(kept) : undefined;
+}
+
 const sameCaster = (a: SpellcasterProfile, b: SpellcasterProfile) =>
   a.name === b.name && a.tradition === b.tradition && a.castingType === b.castingType;
 
@@ -133,7 +141,7 @@ function carryPlay(prior: CharacterSheet, next: CharacterSheet, edit: CharacterE
     xp: prior.xp, heroPoints: prior.heroPoints, sessionsPlayed: prior.sessionsPlayed,
     currentHp: preserveHitPointDeficit(prior.currentHp, prior.maxHp, kept.maxHp), tempHp: prior.tempHp,
     persistentConditions: prior.persistentConditions,
-    knownFormulas: prior.knownFormulas,
+    knownFormulas: prior.knownFormulas, grantedFormulas: grantedFormulas(prior, next),
     downtimeCompletedSession: prior.downtimeCompletedSession, downtimeUsage: prior.downtimeUsage,
     failedSpellLearning: prior.failedSpellLearning, failedSpellLearningAtSeconds: prior.failedSpellLearningAtSeconds,
     ...(sameClass ? { portraitColor: prior.portraitColor } : {}),

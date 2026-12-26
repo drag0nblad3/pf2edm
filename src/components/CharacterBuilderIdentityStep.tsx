@@ -1,5 +1,7 @@
 import { supportMark } from '../lib/optionSupport';
-import { BUILDER_ANCESTRIES, BUILDER_BACKGROUNDS } from '../lib/pf2eBuilderData';
+import { BUILDER_BACKGROUNDS } from '../lib/pf2eBuilderData';
+import { ANCESTRY_FILTERS, ANCESTRY_PICKS, HERITAGE_FILTERS, heritagePicks } from '../lib/builderPickerOptions';
+import { FilterPicker } from './FilterPicker';
 import { AncestryNaturalChoiceFields } from './AncestryNaturalChoiceFields';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
@@ -36,32 +38,11 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Ancestry</label>
-                  <select
-                    value={draft.ancestryName}
-                    onChange={(e) => handleAncestryChange(e.target.value)}
-                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
-                  >
-                    {BUILDER_ANCESTRIES.map((a) => (
-                      <option key={a.name} value={a.name}>
-                        {supportMark('ancestry',a.name)}{a.name} ({a.hp} HP · {a.speedFt} ft{a.rarity&&a.rarity!=='common'?` · ${a.rarity}`:''})
-                      </option>
-                    ))}
-                  </select>
+                  <FilterPicker label="Ancestry" value={draft.ancestryName} onChange={handleAncestryChange} filters={ANCESTRY_FILTERS} options={ANCESTRY_PICKS} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Heritage</label>
-                  <select
-                    value={draft.heritageName}
-                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageMagic: undefined, versatileChoices:undefined, ancestryFeatAnswers:undefined, heritageSkillChoice: undefined })}
-                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
-                  >
-                    {selectedAncestry.heritages.map((h) => (
-                      <option key={h.name} value={h.name}>
-                        {supportMark('heritage',h.name)}{h.name}
-                      </option>
-                    ))}
-                  </select>
+                  <FilterPicker label="Heritage" value={draft.heritageName} filters={HERITAGE_FILTERS} options={heritagePicks(selectedAncestry)}
+                    onChange={(heritageName) => setDraft({ ...draft, heritageName, heritageMagic: undefined, versatileChoices:undefined, ancestryFeatAnswers:undefined, heritageSkillChoice: undefined })} />
                   <p className="text-[11px] text-[#9CA3AF] mt-1">
                     {selectedAncestry.heritages.find((h) => h.name === draft.heritageName)?.note}
                   </p>

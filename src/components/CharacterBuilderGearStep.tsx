@@ -3,6 +3,8 @@ import { supportMark } from '../lib/optionSupport';
 import { championStartingWeaponAllowed } from '../lib/rules/progression/championDeity';
 import { builderWeaponRank } from '../lib/builderGearProficiency';
 import { ARMOR_CATALOG, SHIELD_CATALOG, WEAPON_CATALOG } from '../lib/pf2eBuilderData';
+import { ARMOR_FILTERS, armorPick, WEAPON_FILTERS, weaponPick } from '../lib/builderPickerOptions';
+import { FilterPicker } from './FilterPicker';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 export function CharacterBuilderGearStep({context}: {context:CharacterBuilderViewContext}) {
   const { draft, setDraft, livePreview, dedicationPreview, deityBenefits, proficientOnly, setProficientOnly } = context;
@@ -34,49 +36,12 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                 Show only weapons and armor I'm proficient with
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Primary Weapon</label>
-                  <select
-                    value={draft.primaryWeaponId}
-                    onChange={(e) => setDraft({ ...draft, primaryWeaponId: e.target.value })}
-                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
-                  >
-                    {listed(weapons, draft.primaryWeaponId).map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {supportMark('item',w.name)}{w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){untrained(w)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Secondary / Ranged Backup</label>
-                  <select
-                    value={draft.secondaryWeaponId}
-                    onChange={(e) => setDraft({ ...draft, secondaryWeaponId: e.target.value })}
-                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
-                  >
-                    <option value="">None</option>
-                    {listed(weapons, draft.secondaryWeaponId).map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {supportMark('item',w.name)}{w.name} (1d{w.die} {w.damageType}){untrained(w)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Armor</label>
-                  <select
-                    value={draft.armorId}
-                    onChange={(e) => setDraft({ ...draft, armorId: e.target.value })}
-                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
-                  >
-                    {listed(armors, draft.armorId).map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {supportMark('item',a.name)}{a.name} (+{a.acBonus} AC, DEX cap +{a.dexCap}){untrained(a)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <FilterPicker label="Primary Weapon" value={draft.primaryWeaponId} onChange={primaryWeaponId => setDraft({ ...draft, primaryWeaponId })}
+                  filters={WEAPON_FILTERS} options={listed(weapons, draft.primaryWeaponId).map(w => weaponPick(w, untrained(w)))} />
+                <FilterPicker label="Secondary / Ranged Backup" value={draft.secondaryWeaponId} onChange={secondaryWeaponId => setDraft({ ...draft, secondaryWeaponId })}
+                  filters={WEAPON_FILTERS} options={[{ value: '', label: 'None' }, ...listed(weapons, draft.secondaryWeaponId).map(w => weaponPick(w, untrained(w)))]} />
+                <FilterPicker label="Armor" value={draft.armorId} onChange={armorId => setDraft({ ...draft, armorId })}
+                  filters={ARMOR_FILTERS} options={listed(armors, draft.armorId).map(a => armorPick(a, untrained(a)))} />
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Shield <span className="font-normal">(needs no proficiency)</span></label>
                   <select

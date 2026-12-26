@@ -291,8 +291,18 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
   // Defer filtering so typing stays responsive with thousands of feats.
   const deferredQ = useDeferredValue(q);
   const results: FeatResult[] = useMemo(
-    () => filterFeats(deferredQ, context, { pool, slotLevel: maxLevel, ignoreDedicationLock, freeArchetype }),
-    [deferredQ, context, pool, maxLevel, ignoreDedicationLock, freeArchetype]
+    () => {
+      const found = filterFeats(deferredQ, context, { pool, slotLevel: maxLevel, ignoreDedicationLock, freeArchetype });
+      // Several fixed kinds read as groups, in the order the caller gave them.
+      return lockedKinds && deferredQ.kinds.length > 1 ? found.sort((a, b) => deferredQ.kinds.indexOf(a.kind) - deferredQ.kinds.indexOf(b.kind)) : found;
+    },
+    [deferredQ, context, pool, maxLevel, ignoreDedicationLock, freeArchetype, lockedKinds]
+  );
+  /** Feats of this level the character does not qualify for yet, so a short list explains itself. */
+  const unqualified = useMemo(
+    () => embedded && context && deferredQ.eligibility === 'eligible'
+      ? filterFeats({ ...deferredQ, eligibility: 'all' }, context, { pool, slotLevel: maxLevel, ignoreDedicationLock, freeArchetype }).length - results.length : 0,
+    [embedded, deferredQ, context, pool, maxLevel, ignoreDedicationLock, freeArchetype, results]
   );
   const traitSuggestions = useMemo(() => topTraits(results.map((r) => r.feat), q.traits), [results, q.traits]);
   const pickedSet = useMemo(() => new Set(pickedNames.map(normalizeRulesName)), [pickedNames]);
@@ -585,6 +595,11 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
             className="w-full py-2 min-h-[38px] rounded-md bg-white/5 hover:bg-white/10 text-[11px] text-[#B4BAC6]"
           >
             Show {Math.min(page, results.length - limit)} more of {results.length - limit}
+          </button>
+        )}
+        {unqualified > 0 && (
+          <button type="button" onClick={() => set({ eligibility: 'all' })} className="w-full py-2 min-h-[44px] rounded-md border border-white/15 text-xs text-[#E5B85C]">
+            {unqualified} more need something this character lacks. Show them
           </button>
         )}
       </div>
