@@ -52,6 +52,8 @@ export interface StrikeVariant {
  reachFt?:number;
  /** Reach beyond the weapon's own, for this one Strike. */
  extraReachFt?:number;
+ /** A subordinate action attempted after the Strike, even on a miss. The shared owner rechecks its legal target without another action debit. */
+ afterStrike?: {actionId:string;mode:string};
  /** A hit also raises the attacker's shield. */
  raisesShield?:true;
  /** An inventor's unstable action: the flat check follows the Strike. */
