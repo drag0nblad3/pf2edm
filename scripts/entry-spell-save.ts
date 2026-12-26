@@ -61,7 +61,8 @@ function plainer(line:string,lasts:string|undefined):string{
   // "Is held by the iron maiden for 1 round or until it uses an Interact action to get out, whichever comes first."
   .replace(/ by the [a-z ]+(?= for \d+ (?:round|minute))/,'').replace(/ \(the DC is your spell DC\)/,'').replace(/, whichever comes first(?=\.)/,'')
   .replace(/, and (feels [^.@]*)\. The (?:target|creature) also (?:becomes|is) /,(all,tale)=>story(tale)?' and becomes ':all)
-  .replace(new RegExp(', but it can attempt to '+ACT+' with an Escape DC equal to your spell DC\\.$'),all=>lasts?' for '+lasts+' or until it Escapes.':all);
+  .replace(new RegExp(', but it can attempt to '+ACT+' with an Escape DC equal to your spell DC\\.$'),all=>lasts?' for '+lasts+' or until it Escapes.':all)
+  .replace(/^((?:Critical )?(?:Success|Failure) The (?:target|creature) (?:is|becomes) @UUID\[[^\]]+\](?:\{[^}]*\})?)\.$/,(_,body)=>lasts?body+' for '+lasts+'.':body+'.');
 }
 /** Who, how much and against which save, in one sentence of a spell. */
 function clause(sentence:string):{damage?:string;save?:string;who?:string}|undefined{
@@ -99,7 +100,7 @@ function formulaSteps(told:string,from:number,to:number):string[]{
  return low.length===high.length?low.flatMap(([n,die],i)=>high[i][1]===die&&high[i][0]>n?[high[i][0]-n+die]:[]):[];
 }
 /** Heightened lines the numbers above already carry. Others end the ranks. */
-function heightenedBy(line:string,height:Heightening|undefined,base:number,told:string):{upTo:number;targets?:readonly [number,number];wider?:{readonly every:number;readonly by:number}}|undefined{
+function heightenedBy(line:string,height:Heightening|undefined,base:number,told:string):{upTo:number;targets?:readonly [number,number];targetEvery?:{readonly every:number;readonly by:number};wider?:{readonly every:number;readonly by:number}}|undefined{
  const m=/^Heightened \((?:\+(\d+)|(\d+)(?:st|nd|rd|th))\) (.+?)\.?$/.exec(line);
  if(!m)return;
  const every=m[1]?Number(m[1]):undefined,at=m[2]?Number(m[2]):undefined,upTo=at?at-1:base+every!-1;
@@ -108,6 +109,8 @@ function heightenedBy(line:string,height:Heightening|undefined,base:number,told:
   stepped=every!==undefined?formulaSteps(told,base,base+every):[],known=every!==undefined?height?.type==='interval'?height.interval===every:stepped.length>0:height?.type==='fixed'&&!!height.levels?.[at!];
  const targets=/^(?:You|The spell) can target up to (\d+|[a-z]+) creatures$/.exec(said),most=Number(targets?.[1])||counts.indexOf(targets?.[1]??'');
  if(most>1&&at!==undefined)return {upTo:10,targets:[at,most]};
+ const extraTargets=/^(?:You|The spell) can target (\d+|[a-z]+) additional creatures?$/.exec(said),moreBy=Number(extraTargets?.[1])||counts.indexOf(extraTargets?.[1]??'');
+ if(moreBy>0&&every!==undefined)return {upTo:10,targetEvery:{every,by:moreBy}};
  if(!known)return {upTo};
  const step=every!==undefined?height?.damage:undefined,amounts=new Set([...Object.values(step??{}).filter(v=>v&&v!=='0'),...stepped]);
  // "The piercing damage increases by 2d4, and the persistent bleed damage by 1."
@@ -286,15 +289,15 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
  if(odd)return {refused:'trait '+odd};
  const lasts=/^(1 round|\d+ rounds|1 minute)$/.exec(String(sustained?'':system.duration?.value??''))?.[1],length:PenaltyEnd|undefined=sustained?{sustained}:lasts?{rounds:Number(/\d+/.exec(lasts)![0])*(lasts.endsWith('minute')?10:1)}:undefined;
  if(system.duration?.value&&!lasts&&!sustained&&system.duration.value!=='varies')return {refused:'duration '+system.duration.value};
- const range=String(system.range?.value??'').trim(),feet=range==='touch'?5:Number(/^(\d+) feet$/.exec(range)?.[1]),aim=String(system.target?.value??'').trim(),area=system.area as {type:string;value:number;details?:string;heightFt?:number}|null;
+ const range=String(system.range?.value??'').trim(),feet=range==='touch'?5:Number(/^(\d+)(?: feet)?$/.exec(range)?.[1]),aim=String(system.target?.value??'').trim(),area=system.area as {type:string;value:number;details?:string;heightFt?:number}|null;
  let target:SpellSave['target'],living=false,most=1;
  if(area){
   if(area.details&&area.details!==area.value+'-foot-radius '+area.type||aim||!['burst','cone','line','emanation'].includes(area.type)||area.type==='burst'!==!!feet||range&&area.type!=='burst')return {refused:'area'};
   target={kind:'area',shape:area.type as 'burst',rangeFt:area.type==='burst'?feet:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})};
  }else{
-  const who=/^(?:1|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))(?: with a land Speed greater than yours)?$/.exec(aim);
+  const who=/^(?:1|(\d+)|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))(?: with a land Speed greater than yours)?$/.exec(aim);
   if(!who||!feet)return {refused:'target '+aim+' / '+range};
-  living=!!who[2];most=Number(who[1]??1);target={kind:'creature',rangeFt:feet};
+  living=!!who[3];most=Number(who[1]??who[2]??1);target={kind:'creature',rangeFt:feet};
  }
  const base=Number(system.level.value),lines=plainText(String(system.description?.value??'')),rises=lines.filter(l=>l.startsWith('Heightened (')),kept=sustained?readSustained(lines.filter(l=>!l.startsWith('Heightened (')),[...flavor,...left],sustained):undefined,told=kept?.told??lines.filter(l=>!l.startsWith('Heightened ('));
  if(told.some(l=>/\bsustain/i.test(l))&&sustained)return {refused:'more than its length when sustained'};
@@ -304,7 +307,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
  if(lingering&&height)height.damage={...height.damage,said:lingering.more};
  let last=10;
  const unplayed:string[]=[...(traits.includes('morph')?['Conflicts with other morph effects are not checked.']:[]),...(told.some(l=>l.includes(' and unsecured objects in the area move'))?['Unsecured objects are not moved.']:[])],targetSteps:(readonly [number,number])[]=[];
- let weaker:{readonly every:number;readonly by:number;readonly multiplied?:true}|undefined,wider:{readonly every:number;readonly by:number}|undefined;
+ let weaker:{readonly every:number;readonly by:number;readonly multiplied?:true}|undefined,wider:{readonly every:number;readonly by:number}|undefined,targetEvery:{readonly every:number;readonly by:number}|undefined;
  for(const printed of rises){
   const {line,every,by,multiplied}=weaknessStep(printed);
   if(every&&by)weaker={every,by,...(multiplied?{multiplied}:{})};
@@ -313,6 +316,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
   if(!read||read.upTo<base)return {refused:'heightening'};
   if(read.upTo<10){last=Math.min(last,read.upTo);unplayed.push(printed);}
   if(read.targets)targetSteps.push(read.targets);
+  if(read.targetEvery)targetEvery=read.targetEvery;
   if(read.wider)wider=read.wider;
  }
  if(!rises.length&&height)return {refused:'heightening without text'};
@@ -449,7 +453,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
   if(new Set(stated).size!==new Set(parts.map(([,p])=>(p.category?'persistent,':'')+p.type)).size)return {refused:'damage the text does not state'};
   void at;
   shared={save:kind,basic:!!save.basic,target,...(hostileOnly?{hostileOnly}:{}),...(living||livingOnly?{livingOnly:true}:{}),...(groundedOnly?{groundedOnly:true}:{}),...(gain?{gain}:{}),...(spares?{spares}:{}),...(effectTraits.size?{effectTraits:[...effectTraits]}:{}),...(immunity?{immunity}:{}),...(shared?.draws||Object.values(outcomes as Record<string,{forcedMovement?:{center?:true}}>).some(o=>o.forcedMovement?.center)?{draws:true as const}:{})};
-  const targets=targetSteps.filter(([r])=>rank>=r).at(-1)?.[1]??most;
+  const targets=(targetSteps.filter(([r])=>rank>=r).at(-1)?.[1]??most)+(targetEvery?Math.floor((rank-base)/targetEvery.every)*targetEvery.by:0);
   ranks.push({rank,damage:[...damage.map((p:SpellDamage)=>p.type===silver[0]?.[1].type?{...p,material:'silver' as const}:p),...added],...(sizeFt?{sizeFt}:{}),...(targets>1?{targets}:{}),outcomes,...(every.length?{penalties}:{}),...(Object.keys(escapes).length?{escapes}:{}),...(Object.keys(interacts).length?{interacts}:{})});
  }
  return shared?{data:{...shared,ranks},unplayed}:{refused:'no rank settled'};

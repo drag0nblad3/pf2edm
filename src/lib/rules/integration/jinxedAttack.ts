@@ -11,7 +11,7 @@ export const JINXED_ATTACK='strike.jinxed-attack';
 /** The change for one attack roll of `attacker`, as it was before the roll used the misfortune up. */
 export function jinxedAttackChange(id:string,attacker:Combatant,degree:DegreeOfSuccess,roll:DieRoller):StateChange|undefined{
  const held=attackMisfortune(attacker),harm=held?.attackMisfortune;
- if(!held||!harm||degree!=='failure'&&degree!=='criticalFailure')return;
+ if(!held||!harm?.formula||!harm.type||degree!=='failure'&&degree!=='criticalFailure')return;
  const action=findCompiledEntry(held.applicationId)?.actions[0];
  if(!action)throw Error('Unbound attack misfortune');
  const source:RuleSource={...action.source};

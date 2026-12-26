@@ -149,3 +149,106 @@ export function deliveryRows(sources,excluded,fingerprint,checkProgram){
  return [...rows('mentally impart to that target',mind,()=>({primitive:'effect.communicate',input:{recipient:'recipient'}})),
   ...rows('You teleport one object of light',gift,rank=>({primitive:'effect.send-held-item',input:{recipient:'recipient',maxBulk:rank>=5?1:.1}}),{farther:{rank:3,rangeFt:500}})];
 }
+
+/** Seven low-level and focus occult-only spells read whole from their pinned text:
+ * Liberating Command, Ill Omen, Hypercognition, Jealous Hex, Malicious Shadow, Astral Rain, Ghostly Shift. */
+export function tacticalOccultRows(sources,excluded,fingerprint,checkProgram){
+ const out=[];
+ const save=(statistic,basic)=>({primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic,actor:'recipient',basic}});
+ const branch=(on,branches)=>({primitive:'composition.branch',input:{on,branches}});
+ // 1. Liberating Command: recipient spends its reaction to Escape if held.
+ for(const s of own(sources,excluded,'immediately use a reaction to attempt to [[/act escape]]')){
+  const sys=s.system,said=/^<p>[^.]+\. If the target is @UUID\[[^\]]+\.Grabbed\], @UUID\[[^\]]+\.Immobilized\], or @UUID\[[^\]]+\.Restrained\], it can immediately use a reaction to attempt to \[\[\/act escape\]\]\.<\/p>$/;
+  if(!said.test(sys.description.value)||sys.time.value!=='1'||sys.range.value!=='60 feet'||sys.target.value!=='1 creature'||sys.area||sys.defense||sys.duration.value)throw Error('Unread liberating command '+s.id);
+  const profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=[{primitive:'escape.granted-reaction',input:{recipient:'recipient'}}];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  out.push(row(s,fingerprint,{target:'ally',targetText:sys.target.value,profiles}));
+ }
+ // 2. Ill Omen: Will save misfortune on first (fail) or every (crit fail) attack roll or skill check for 1 round.
+ for(const s of own(sources,excluded,'The target is struck with misfortune')){
+  const sys=s.system,said=/^<p>The target is struck with misfortune, which throws it off balance\. The target must attempt a Will save\.<\/p>\s*<p><strong>Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Failure<\/strong> The first time during the duration that the target attempts an attack roll or skill check, it must roll twice and use the worse result\.<\/p>\s*<p><strong>Critical Failure<\/strong> Every time during the duration that the target attempts an attack roll or skill check, it must roll twice and use the worse result\.<\/p>\s*<p>@UUID\[Compendium\.pf2e\.spell-effects\.Item\.Spell Effect: Ill Omen\]<\/p>$/;
+  if(!said.test(sys.description.value)||sys.time.value!=='2'||sys.range.value!=='30 feet'||sys.target.value!=='1 creature'||sys.defense?.save?.statistic!=='will'||sys.duration.value!=='1 round')throw Error('Unread ill omen '+s.id);
+  const profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=[save('will',false),branch('save-degree',{criticalSuccess:[],success:[],
+    failure:[{primitive:'effect.misfortune',input:{recipient:'recipient',mode:'once',skills:true,rounds:1}}],
+    criticalFailure:[{primitive:'effect.misfortune',input:{recipient:'recipient',mode:'all',skills:true,rounds:1}}]})];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  out.push(row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles}));
+ }
+ // 3. Hypercognition: instantly use up to 6 Recall Knowledge actions without triggers.
+ for(const s of own(sources,excluded,'instantly use up to 6 Recall Knowledge actions')){
+  const sys=s.system,said=/^<p>[^.]+\. You can instantly use up to 6 Recall Knowledge actions as part of Casting this Spell\. For these actions, you can't use any special abilities, reactions, or free actions that trigger when you Recall Knowledge\.<\/p>$/;
+  if(!said.test(sys.description.value)||sys.time.value!=='1'||sys.range.value||sys.target.value||sys.area||sys.defense||sys.duration.value)throw Error('Unread hypercognition '+s.id);
+  const profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=[{primitive:'knowledge.recall-burst',input:{count:6}}];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  out.push(row(s,fingerprint,{rangeFt:0,rangeText:'',target:'self',targetText:'',profiles}));
+ }
+ // 4. Jealous Hex: Will save curse matching target's highest attribute modifier (1 on fail, 2 on crit fail).
+ for(const s of own(sources,excluded,'cursed with an adverse condition depending on its highest attribute modifier')){
+  const sys=s.system,said=/^<p>[^.]+\. The target is cursed with an adverse condition depending on its highest attribute modifier: Strength \(@UUID\[[^\]]+\.Enfeebled\]\); Dexterity \(@UUID\[[^\]]+\.Clumsy\]\); Constitution \(@UUID\[[^\]]+\.Drained\]\); or Intelligence, Wisdom, or Charisma \(@UUID\[[^\]]+\.Stupefied\]\)\. On a tie, the creature decides which of the conditions associated with the tied attributes to take\. The target must attempt a Will save\. At the start of each of your turns, the target can attempt another Will save, ending the effect on a success\.<\/p><hr \/><p><strong>Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Failure<\/strong> The condition's value is 1\.<\/p>\s*<p><strong>Critical Failure<\/strong> The condition's value is 2<\/p>$/;
+  if(!said.test(sys.description.value)||sys.time.value!=='1'||sys.range.value!=='30 feet'||sys.target.value!=='1 creature'||sys.defense?.save?.statistic!=='will'||sys.duration.value!=='1 minute')throw Error('Unread jealous hex '+s.id);
+  const profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=[save('will',false),branch('save-degree',{criticalSuccess:[],success:[],
+    failure:[{primitive:'condition.by-highest-attribute',input:{recipient:'recipient',value:1,rounds:10}}],
+    criticalFailure:[{primitive:'condition.by-highest-attribute',input:{recipient:'recipient',value:2,rounds:10}}]})];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  out.push(row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles,manualFollowups:['The target can attempt another Will save at the start of each of your turns to end the curse early.']}));
+ }
+ // 5. Malicious Shadow: sustained melee spell attack with chosen B/P/S damage, repeated on Sustain.
+ for(const s of own(sources,excluded,'The shadow\'s Strikes are melee spell attacks')){
+  const sys=s.system,said=/^<p>[^.]+\. The shadow moves along with the target, always remaining within reach\. When you Cast the Spell, and each time you Sustain it, the shadow Strikes the target\. The shadow's Strikes are melee spell attacks that deal 2d10 damage\. You choose the type of damage \(bludgeoning, piercing, or slashing\) when you Cast the Spell\. The shadow uses and contributes to your multiple attack penalty\. The shadow doesn't take up space, grant flanking, or have any other attributes a creature would\. The shadow can't make any attacks other than its Strike\.<\/p>\s*<p>The shadow vanishes if the target ceases to cast a shadow \(usually if it moves into complete darkness or light\)\. If another effect is controlling the target's shadow when you cast <em>malicious shadow<\/em>, you can attempt to counteract that effect to temporarily take control of the shadow for <em>malicious shadow<\/em>'s duration\.<\/p><hr \/><p><strong>Heightened \(\+2\)<\/strong> The Strike damage increases by 1d10\.<\/p>$/;
+  if(!said.test(sys.description.value)||sys.time.value!=='2'||sys.range.value!=='30 feet'||sys.target.value!=='1 creature'||sys.duration.value!=='1 minute'||!sys.duration.sustained)throw Error('Unread malicious shadow '+s.id);
+  const types=['bludgeoning','piercing','slashing'],profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const dice=2+Math.floor((rank-sys.level.value)/2),alternatives={};
+   for(const type of types){
+    const hit=m=>[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:dice+'d10',type}],multiplier:m,rounding:'whole-roll'}}];
+    const steps=[{primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'melee'}},
+     branch('attack-degree',{criticalFailure:[],failure:[],success:hit(1),criticalSuccess:hit(2)})];
+    checkProgram(steps,s.id,rank);alternatives[type]=steps;
+   }
+   profiles[String(rank)]={alternatives};
+  }
+  out.push(row(s,fingerprint,{target:'enemy',targetText:sys.target.value,castChoice:{alternatives:types.map(k=>({key:k,sourceLabel:k[0].toUpperCase()+k.slice(1)}))},variantRanges:Object.fromEntries(types.map(k=>[k,30])),profiles,sustainRepeat:{rounds:10,onceATurn:true}}));
+ }
+ // 6. Astral Rain: 5-ft square (cube), bludgeoning or piercing choice, basic Reflex on cast and entry until next turn start.
+ for(const s of own(sources,excluded,'takes 4d4 bludgeoning or piercing damage (your choice), with a basic Reflex saving throw')){
+  const sys=s.system,said=/^<p>[^.]+\. Any creature that's in the area or enters the area before the start of your next turn takes 4d4 bludgeoning or piercing damage \(your choice\), with a basic Reflex saving throw\.<\/p><hr \/><p><strong>Heightened \(\+1\)<\/strong> The damage increases by 1d4\.<\/p>$/;
+  if(!said.test(sys.description.value)||sys.time.value!=='2'||sys.range.value!=='60 feet'||sys.area?.type!=='cube'||sys.area.value!==5||sys.defense?.save?.statistic!=='reflex'||!sys.defense.save.basic)throw Error('Unread astral rain '+s.id);
+  const types=['bludgeoning','piercing'],profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const formula=4+(rank-sys.level.value)+'d4',alternatives={};
+   for(const type of types){
+    const hit=m=>[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type,multiplier:m,valueBinding:'prior-shared-roll'}}];
+    const steps=[{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula,rollPolicy:'shared-action'}},
+     save('reflex',true),branch('save-degree',{criticalSuccess:[],success:hit(.5),failure:hit(1),criticalFailure:hit(2)}),
+     {primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:false,damage:{formula,type,trigger:'enter-area',save:{statistic:'reflex',basic:true}},duration:{boundary:'start',owner:'origin',turn:'next'}}}];
+    checkProgram(steps,s.id,rank);alternatives[type]=steps;
+   }
+   profiles[String(rank)]={alternatives};
+  }
+  out.push(row(s,fingerprint,{target:'area',targetText:'',area:{type:'burst',value:5},areaSquare:true,areaTerrain:true,areaTerrainDamage:true,castChoice:{alternatives:types.map(k=>({key:k,sourceLabel:k[0].toUpperCase()+k.slice(1)}))},profiles}));
+ }
+ // 7. Ghostly Shift: sustained 1-minute resistance 2 (+1/+2) to all damage except force.
+ for(const s of own(sources,excluded,'You gain resistance 2 to all damage (except force)')){
+  const sys=s.system,said=/^<p>Your body becomes insubstantial as you partially phase out\. You gain resistance 2 to all damage \(except force\)\.<\/p>\s*<p>@UUID\[Compendium\.pf2e\.spell-effects\.Item\.Spell Effect: Ghostly Shift\]<\/p><hr \/><p><strong>Heightened \(\+2\)<\/strong> The resistance increases by 1\.<\/p>$/;
+  if(!said.test(sys.description.value)||sys.time.value!=='1'||sys.duration.value!=='1 minute'||!sys.duration.sustained)throw Error('Unread ghostly shift '+s.id);
+  const profiles={};
+  for(let rank=sys.level.value;rank<=10;rank++){
+   const steps=[{primitive:'effect.damage-defense',input:{recipient:'recipient',defenses:[{defense:'resistance',damageType:'all-damage',value:Math.ceil(rank/2),exceptTypes:['force']}],duration:{kind:'maximum',value:1,unit:'minute'}}}];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  out.push(row(s,fingerprint,{rangeFt:0,rangeText:sys.range.value,target:'self',targetText:sys.target.value,profiles}));
+ }
+ return out;
+}

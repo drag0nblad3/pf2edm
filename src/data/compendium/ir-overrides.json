@@ -3713,6 +3713,12 @@
    "flavor": [
     "Your own might mingles with divine power to protect you from harm."
    ]
+  },
+  "spells:GF7mOra8KPTW5Ggb": {
+   "unplayed": [
+    "While sickened this way, it doesn't treat any other target of the spell as an ally.",
+    "and it can't end a move action within 10 feet of any other target as long as it is sickened"
+   ]
   }
  }
 }

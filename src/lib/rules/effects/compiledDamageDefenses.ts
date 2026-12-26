@@ -6,7 +6,7 @@ import type {CompiledEffectGroup,CompiledEffectState,CompiledEffectClockContext}
 
 /** Fixed typed defenses and bounded physical material exceptions. */
 export interface CompiledDefenseMember {
- id:string;kind:'damage-defense';defense:'resistance'|'weakness'|'immunity';damageType:string;value:number;exceptMaterials?:readonly string[];
+ id:string;kind:'damage-defense';defense:'resistance'|'weakness'|'immunity';damageType:string;value:number;exceptMaterials?:readonly string[];exceptTypes?:readonly string[];
 }
 export interface AppliedDefense {
  id:string;groupId:string;recipientId:string;source:RuleSource;member:CompiledDefenseMember;
@@ -27,7 +27,11 @@ export function groupIsLive(group:CompiledEffectGroup,recipientId:string,clock?:
 }
 const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 export function validCompiledDefense(v:unknown):v is CompiledDefenseMember{
- return isRecord(v)&&Object.keys(v).length===(v.exceptMaterials===undefined?5:6)&&Object.keys(v).every(k=>['id','kind','defense','damageType','value','exceptMaterials'].includes(k))&&(v.exceptMaterials===undefined||v.defense==='resistance'&&v.damageType==='physical'&&Array.isArray(v.exceptMaterials)&&v.exceptMaterials.length===1&&['silver','adamantine'].includes(v.exceptMaterials[0]))&&typeof v.id==='string'&&v.id.length>0&&v.kind==='damage-defense'&&
+ const extras=(v&&isRecord(v)?Number(v.exceptMaterials!==undefined)+Number(v.exceptTypes!==undefined):0);
+ return isRecord(v)&&Object.keys(v).length===5+extras&&Object.keys(v).every(k=>['id','kind','defense','damageType','value','exceptMaterials','exceptTypes'].includes(k))&&
+  (v.exceptMaterials===undefined||v.defense==='resistance'&&v.damageType==='physical'&&Array.isArray(v.exceptMaterials)&&v.exceptMaterials.length===1&&['silver','adamantine'].includes(v.exceptMaterials[0]))&&
+  (v.exceptTypes===undefined||v.defense==='resistance'&&v.damageType==='all-damage'&&Array.isArray(v.exceptTypes)&&v.exceptTypes.length>0&&v.exceptTypes.every(t=>typeof t==='string'&&types.has(t)))&&
+  typeof v.id==='string'&&v.id.length>0&&v.kind==='damage-defense'&&
   typeof v.damageType==='string'&&typeof v.value==='number'&&Number.isSafeInteger(v.value)&&
   (v.defense==='immunity'?(types.has(v.damageType)||['precision','fall-damage'].includes(v.damageType))&&v.value===1:(v.defense==='resistance'||v.defense==='weakness')&&(types.has(v.damageType)||v.defense==='resistance'&&['physical','all-damage'].includes(v.damageType))&&v.value>0);
 }
@@ -48,6 +52,11 @@ export function compiledDamageDefenses(state:CompiledEffectState|undefined,recip
    const key=JSON.stringify([row.member.damageType,row.member.exceptMaterials]);
    const previous=material.get(key);
    if(!previous||previous.value<row.member.value)material.set(key,{type:row.member.damageType,value:row.member.value,exceptMaterials:row.member.exceptMaterials});
+   continue;
+  }
+  if(row.member.exceptTypes){
+   const skip=new Set(row.member.exceptTypes);
+   for(const t of types)if(!skip.has(t))resistance.set(t,Math.max(resistance.get(t)??0,row.member.value));
    continue;
   }
   if(row.member.defense==='immunity'){immunity.add(row.member.damageType);continue;}
