@@ -105,15 +105,9 @@ export interface AncestryBodyStorageProfile {
   feat: string;
   maxItems: number;
   maxLightBulkEach: number;
-  maxCoins?: number;
   storeInteractActions: number;
-  emptyActionCost?: 1;
   seekStealDcCircumstanceBonus?: number;
   drawAndStrikeOneAction?: boolean;
-  impedesSpeechWhenFilled?: boolean;
-  cleansItemsOnEmpty?: boolean;
-  nonPreciousMaxHours?: number;
-  nonPreciousCondition?: 'Clumsy 1';
 }
 type StorageOwner=Partial<Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>>&{playerAncestry?:string;playerHeritage?:string};
 export function ancestryBodyStorageProfiles(pc?:StorageOwner):AncestryBodyStorageProfile[]{
@@ -123,15 +117,6 @@ export function ancestryBodyStorageProfiles(pc?:StorageOwner):AncestryBodyStorag
   const out:AncestryBodyStorageProfile[]=[];
   if(matchesAncestryFeat(['android'],ancestry,heritage)&&ownedFixedAncestrySource(pc.feats,pc.level,{feat:'Internal Compartment',sourceId:'feats:upMcjxPDgNOLuu7N'},packRatRevision)){
     out.push({sourceId:'feats:upMcjxPDgNOLuu7N',feat:'Internal Compartment',maxItems:1,maxLightBulkEach:1,storeInteractActions:3,seekStealDcCircumstanceBonus:4,drawAndStrikeOneAction:true});
-  }
-  if(heritage.trim().toLowerCase()==='dragonscaled kobold'&&matchesAncestryFeat(['kobold'],ancestry,heritage)&&ownedFixedAncestrySource(pc.feats,pc.level,{feat:"Hoarder's Craw",sourceId:'feats:nJTQIUGjzZcDsBHw'},packRatRevision)){
-    out.push({sourceId:'feats:nJTQIUGjzZcDsBHw',feat:"Hoarder's Craw",maxItems:1,maxLightBulkEach:1,maxCoins:100,storeInteractActions:1,nonPreciousMaxHours:1,nonPreciousCondition:'Clumsy 1'});
-  }
-  if(matchesAncestryFeat(['nagaji'],ancestry,heritage)&&ownedFixedAncestrySource(pc.feats,pc.level,{feat:'Throat Pocket',sourceId:'feats:XVrpC00xqwm9mO9W'},packRatRevision)){
-    out.push({sourceId:'feats:XVrpC00xqwm9mO9W',feat:'Throat Pocket',maxItems:4,maxLightBulkEach:1,storeInteractActions:1,emptyActionCost:1,impedesSpeechWhenFilled:true,cleansItemsOnEmpty:true});
-  }
-  if(matchesAncestryFeat(['ratfolk'],ancestry,heritage)&&ownedFixedAncestrySource(pc.feats,pc.level,{feat:'Cheek Pouches',sourceId:'feats:Pox93XMBaFmeLIDM'},packRatRevision)){
-    out.push({sourceId:'feats:Pox93XMBaFmeLIDM',feat:'Cheek Pouches',maxItems:4,maxLightBulkEach:1,storeInteractActions:1,emptyActionCost:1,impedesSpeechWhenFilled:true});
   }
   return out;
 }
