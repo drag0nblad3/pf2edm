@@ -13,7 +13,8 @@ import { consumeTurnStartTrigger, turnStartTriggerOpen } from './turnStartTrigge
 import { RAGE, enterRage, rageIssue, rageOptions } from './rage';
 import { HAFT_STRIKER_STANCE, hasStrikingHaft } from './haftStriker';
 import { BORN_TO_THE_TREES } from './treeAdaptation';
-import { RAVEL_OF_THORNS, growStanceTerrain } from './auraStanceTerrain';
+import { RAVEL_OF_THORNS, WINTER_SLEET, growStanceTerrain } from './auraStanceTerrain';
+import { finishImpulse, impulseActions, impulseIssue, runImpulse } from './impulseActions';
 import { designateSafeElements, safeElementsLimit, safeFromAura } from './safeElements';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, Json, RuleEvent, RuleIssue, StateChange } from '../core/contracts';
@@ -86,6 +87,8 @@ import { applyLiveCompiledEffect } from './liveCompiledEffects';
 import { removeCompiledEffect } from '../effects/compiledEffects';
 import { membersOf, type TimedGrant } from '../../compendium/compiledSpells';
 import { spendTimedAction, timedActionReady } from './timedActionCooldown';
+import { roundUseIssue } from './abilityResources';
+import { OVERFLOW_USE } from './kineticistJunctions';
 import { battleMedicineToolkit } from './combatToolkits';
 import { DUELISTS_CHALLENGE } from './bespellStrikes';
 import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
@@ -97,7 +100,7 @@ import { UNSTABLE_EFFECT } from './inventorInnovation';
 import { MORTAL_VOW } from './bespellStrikes';
 import { availableHands, equipWeapon } from '../../playerEquipmentRules';
 import { commanderBannerReady } from './commanderBanner';
-import { THERMAL_NIMBUS_SOURCE, markThermalNimbus } from './kineticistAuraJunctions';
+import { GEOLOGIC_ATTUNEMENT, MAGNETIC_FIELD, THERMAL_NIMBUS_SOURCE, markThermalNimbus, polarityOf, setPolarity, type Polarity } from './kineticistAuraJunctions';
 import { HARDWOOD_ARMOR, canCreateShield, createdArmor, endCreatedArmor, freeForImpulses, growArmor } from '../effects/createdArmor';
 import { actorVerifiedArmorClassBasis } from './stagedEquipmentModifiers';
 import { THOUSAND_VISIONS_SOURCE, thousandVisionsActive } from '../combat/classFeatPassives';
@@ -279,6 +282,13 @@ function enterFeatStance(r: Run, again = false): Combatant[] {
   if (!plan.ok) throw new Unavailable(plan.reason);
   return patch(r.state, r.actor.id, (c) => ({ ...c, stanceState: plan.state }));
 }
+/** A stance impulse: the feat, an active aura and a free hand. */
+function auraStance(r: Run): Combatant[] {
+  owned(r);
+  const issue = impulseIssue(r.actor, r.spec, r.g);
+  need(!issue, issue ?? '');
+  return enterFeatStance(r);
+}
 const guardianFeat = (r: Run, name: string, level: number) => need(acquiredClassFeat(r.actor, 'guardian', name, level), `${r.spec.name} is not acquired`);
 
 // ---------------------------------------------------------------- behaviours
@@ -364,6 +374,34 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return settled;
     },
   }])),
+  ...Object.fromEntries(Object.entries(impulseActions()).map(([id, action]): [string, Behaviour] => [id, {
+    ...(action.square ? { freeMode: true as const } : action.modes ? { modes: action.modes } : {}),
+    run: (r) => settled(runImpulse(action, r)),
+  }])),
+  // Stances that change what the kinetic aura does.
+  [GEOLOGIC_ATTUNEMENT]: { run: (r) => auraStance(r) },
+  [MAGNETIC_FIELD]: {
+    modes: () => [{ key: 'attract', label: 'Attract: hard to move away from you' }, { key: 'repel', label: 'Repel: hard to come closer' }],
+    run: (r) => setPolarity(designateSafe(r, auraStance(r)), r.actor.id, r.mode as Polarity),
+  },
+  [MAGNETIC_FIELD + ':switch']: {
+    run(r) {
+      const now = polarityOf(r.actor);
+      need(now, 'Magnetic Field is not active');
+      need(r.actor.actionsRemaining >= 3, 'You can switch the polarity only at the start of your turn');
+      return setPolarity([...r.state], r.actor.id, now === 'attract' ? 'repel' : 'attract');
+    },
+  },
+  [WINTER_SLEET]: { run: (r) => growStanceTerrain(designateSafe(r, auraStance(r)), r.actor.id, r.g.encounter, r.g.tileMap) },
+  // Cyclonic Ascent: 10 minutes of flight.
+  'feats:u9ZuPuXj0xA4dHxr': {
+    run(r) {
+      owned(r);
+      const issue = impulseIssue(r.actor, r.spec, r.g);
+      need(!issue, issue ?? '');
+      return timed(r, r.state, r.actor.id, [{ kind: 'speed', movement: 'fly', feet: Math.max(30, r.actor.speedFt) }], 100);
+    },
+  },
   [GUARDIAN_FEAT_IDS.coveringStance]: {
     run(r) {
       guardianFeat(r, 'covering stance', 2);
@@ -1418,8 +1456,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
           }
         }
       }
-      // Overflow ends the kineticist's kinetic aura.
-      return patch(next, r.actor.id, (c) => ({ ...c, kineticAuraActive: false }));
+      return next;
     },
   },
   // Sanctify Armament (L8 Cleric, 1 action): touch weapon for 1 round to grant holy/unholy + 2d6 spirit vs opposed sanctification.
@@ -1640,7 +1677,8 @@ function execute(state: readonly Combatant[], actorId: string, actionId: string,
     need(options.some((o) => o.key === inputs.mode), 'Choose an option for ' + spec.name);
   }
   const rows: ResultRow[] = [], answers = [...inputs.answers];
-  const next = behaviour.run({
+  if (spec.traits.includes('overflow')) need(!roundUseIssue(actor, OVERFLOW_USE, { encounterId: g.encounter.id, round: g.round ?? 1 }), 'You already used an overflow impulse this round');
+  const run: Run = {
     ...base,
     roll,
     mode: inputs.mode,
@@ -1651,7 +1689,10 @@ function execute(state: readonly Combatant[], actorId: string, actionId: string,
       if (!options.some((o) => o.value === value)) throw Error('Invalid class feat choice');
       return value;
     },
-  });
+  };
+  const ran = behaviour.run(run);
+  // The gate's junction and the end of the aura belong to every impulse alike.
+  const next = spec.traits.includes('impulse') && !impulseActions()[actionId] ? finishImpulse(run, { state: ran }) : ran;
   if (answers.length) throw Error('Unused class feat choice');
   // An action that rolls nothing still tells the table it was used.
   if (!rows.length) rows.push({ detail: base.target && base.target.id !== base.actor.id ? `Used on ${base.target.name}.` : 'In effect.' });

@@ -1,6 +1,8 @@
 import {BILE_BURST} from './sustainedGifts';
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
 import {MANIFEST_EIDOLON,TANDEM_MOVEMENT,eidolonMoveIssue,eidolonOf} from './eidolonActions';
+import {BURNING_JET,LAVA_LEAP,LIGHTNING_DASH,TORRENT_IN_THE_BLOOD,impulsePreview} from './impulseActions';
+import {AIR_JUNCTION_MOVE,WATER_JUNCTION_MOVE} from './kineticistJunctions';
 import {l4ActionIssue,L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActions';
 import {areaCatches} from '../combat/areaGeometry';
 import {routeTimberStrike,type TimberStrikeChoice} from './nativeTimberStrike';
@@ -87,11 +89,16 @@ export function drawFlight(actor:Square,path:readonly Square[],to:Square):readon
  if(before&&before.x===to.x&&before.y===to.y)return path.slice(0,-1);
  return gap!==1||path.length>=FLIGHT_SQUARES?path:[...path,{x:to.x,y:to.y}];
 }
-/** Actions that put a body in an empty space the player picks. */
-const PLACED:Readonly<Record<string,{label:string;actions:number;summary:string;ask:string}>>={
+/** Actions that end in a square the player picks. */
+const placedAction=(actionId:string)=>(({
+ [BURNING_JET]:{label:'Burning Jet',actions:2,summary:'Up to 40 ft in a straight line (60 ft from 6th level), over difficult ground and without reactions',ask:'Tap a square in a straight line'},
+ [LIGHTNING_DASH]:{label:'Lightning Dash',actions:2,summary:'Electricity damage in a line, basic Reflex; you appear at its end',ask:'Tap where the lightning goes',usesUp:'Ends your kinetic aura'},
+ [LAVA_LEAP]:{label:'Lava Leap',actions:2,summary:'Leap up to your Speed; bludgeoning and fire damage within 10 ft, basic Reflex; +2 AC',ask:'Tap where you land',usesUp:'Ends your kinetic aura'},
+ [TORRENT_IN_THE_BLOOD]:{label:'Torrent in the Blood',actions:2,summary:'Heals every living creature in a 30-ft cone',ask:'Tap where the wave goes',usesUp:'Ends your kinetic aura'},
+ [AIR_JUNCTION_MOVE]:{label:'Air junction',actions:0,summary:'Step, or Stride up to half your Speed',ask:'Tap where you go'},
  [MIRRORS_REFLECTION]:{label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',ask:'Tap an empty space within 15 ft'},
  [MANIFEST_EIDOLON]:{label:'Manifest Eidolon',actions:3,summary:'Your eidolon appears, then can take a single action',ask:'Tap an open space next to you'},
-};
+}) as Readonly<Record<string,{label:string;actions:number;summary:string;ask:string;usesUp?:string}>>)[actionId];
 /** What an area ability would reach from here, read from the same definition and target planner its use runs. */
 export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,ability:AreaAbility,aimed:AreaAim,g:SaveAbilityGeometry):AreaAbilityAim|undefined{
  const flight=ability.kind==='flying-flame',split=ability.kind==='tidal-hands-split',path=flight?aimed.path??[]:undefined;
@@ -104,12 +111,12 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   const open=validateSpellPoint(actor,{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},30,g.encounter,g.tileMap).ok;
   return open?{...base,cells:new Set([at.x+','+at.y]),choice:{kind:'timber-sentinel',aim:at}}:{...base,issue:'That square is out of range or blocked'};
  }
- const placed=ability.kind==='class-feat-burst'?PLACED[ability.actionId]:undefined;
+ const placed=ability.kind==='class-feat-burst'?placedAction(ability.actionId):undefined;
  if(ability.kind==='class-feat-burst'&&placed){
-  const base={label:placed.label,actions:placed.actions,summary:placed.summary,around:false,targetIds:[]};
+  const base={label:placed.label,actions:placed.actions,summary:placed.summary,around:false,targetIds:[],...(placed.usesUp?{usesUp:placed.usesUp}:{})};
   if(!at)return {...base,issue:placed.ask};
   const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,undefined,mode,g);
-  return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode}};
+  return issue?{...base,issue}:{...base,cells:new Set([mode]),...impulsePreview(ability.actionId,actor,at,state,g),feat:{actionId:ability.actionId,mode}};
  }
  if(ability.kind==='tandem-move'){
   const partner=eidolonOf(state,actor.id)?.name??'Your eidolon',key=(p:Square)=>p.x+','+p.y,first=aimed.first;
@@ -121,7 +128,7 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
  }
  if(ability.kind==='granted-move'){
   const mover=state.find(c=>c.id===ability.targetId),spec=L4_CLASS_FEAT_ACTION_SPECS.find(s=>s.id===ability.actionId)!;
-  const base={label:spec.name,actions:spec.cost??1,summary:(mover?.name??'An ally')+' moves as a reaction',around:false,targetIds:[]};
+  const base={label:spec.name,actions:spec.cost??1,summary:(mover?.name??'An ally')+(spec.id===WATER_JUNCTION_MOVE?' is moved 5 ft (10 ft in water)':' moves as a reaction'),around:false,targetIds:[]};
   if(!at)return {...base,issue:'Tap where '+(mover?.name??'they')+' should go'};
   const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,ability.targetId,mode,g);
   return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode,targetId:ability.targetId}};
