@@ -234,6 +234,14 @@ export interface NodeRestRules {
   restReason?: string;
   /** Highlights a safe overnight camp & Daily Preparations stop (e.g., right before an Extreme Act Finale). */
   recommendLongRest?: boolean;
+  /** A device each creature may wear here once for the benefit of a full night's rest, without the night. */
+  restorative?: {
+    name: string;
+    /** Minutes one creature wears it, attunement included. */
+    minutes: number;
+    /** Worn by a creature dead for at most this many hours, it returns them to life as raise dead. */
+    revivesWithinHours?: number;
+  };
 }
 
 export interface HubScene extends NodeRestRules {

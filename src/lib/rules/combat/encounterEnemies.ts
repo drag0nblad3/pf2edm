@@ -94,6 +94,8 @@ export function spawnEncounterEnemies(
       tempHp: 0,
       ac: enemy.ac,
       speedFt: enemy.speedFt,
+      // Published creatures own their other Speeds through their source; an authored statblock is its own source.
+      ...(!rawEnemy.compendiumId&&enemy.alternateSpeeds?.length?{alternateSpeeds:Object.fromEntries(enemy.alternateSpeeds.filter(s=>['fly','climb','swim'].includes(s.type)).map(s=>[s.type,s.value]))}:{}),
       perception: enemy.perception,
       // Resolve the one initiative die against the live actor statistics below.
       initiative: d20(),

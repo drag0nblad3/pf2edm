@@ -6,7 +6,8 @@ import type {SessionRecoveryContext} from './sessionRecovery';
 import {nightlyArmorOption} from '../inventoryArmor';
 import {endAtDailyPreparations} from '../rules/integration/portableCompiledEffects';
 import {settleNightlyVitality} from '../rules/integration/sessionVitality';
-import {nightlyRestHp,nightlyConditionReduction,takeDailyRest} from '../restTracking';
+import {nightlyRestHp,nightlyConditionReduction,takeDailyRest,wakeRested} from '../restTracking';
+import {raiseDead} from '../rules/integration/revivalResources';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
 import {companionVitality,projectCompanionVitality,resizeCompanionVitality} from './companionVitality';
 import {refreshSlots} from '../spellcasting';
@@ -15,7 +16,73 @@ import {playSfx} from '../sfx';
 import {validCommanderDailyPrep} from '../commanderDrill';
 import {collectAttunements} from '../animistApparitions';
 
-export function createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompiledEffects,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck}:Pick<SessionRecoveryContext,'party'|'partyHp'|'partyConditions'|'partyCasters'|'partyDaily'|'restClock'|'setPartyHp'|'setPartyConditions'|'setPartyCompiledEffects'|'setPartyCompanionHp'|'setBattleMedicineImmunity'|'setPartyFocus'|'setPartyCasters'|'setPartyDaily'|'setRestClock'|'setRecoveryLog'|'setConfirmDailyRest'|'setDailyPrep'|'onUpdateCharacter'>&{eligible:CharacterSheet[];dailyRestCheck:{allowed:boolean}}){
+export function createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompiledEffects,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck,currentNode,shortRestsAtNode,setShortRestsAtNode,campaignNowSeconds,advanceClock}:Pick<SessionRecoveryContext,'currentNode'|'shortRestsAtNode'|'setShortRestsAtNode'|'campaignNowSeconds'|'party'|'partyHp'|'partyConditions'|'partyCasters'|'partyDaily'|'restClock'|'setPartyHp'|'setPartyConditions'|'setPartyCompiledEffects'|'setPartyCompanionHp'|'setBattleMedicineImmunity'|'setPartyFocus'|'setPartyCasters'|'setPartyDaily'|'setRestClock'|'setRecoveryLog'|'setConfirmDailyRest'|'setDailyPrep'|'onUpdateCharacter'>&{eligible:CharacterSheet[];dailyRestCheck:{allowed:boolean};advanceClock:(minutes:number,note?:string)=>void}){
+  /** What a full night's rest gives back, whether slept or granted by a device. */
+  const restoreFromRest=(resting:readonly CharacterSheet[],armored:ReadonlySet<string>,options:ReadonlyMap<string,NonNullable<ReturnType<typeof nightlyArmorOption>>>,summary:string[])=>{
+    const rested=new Map(resting.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p),nightlyConditionReduction(p),armored.has(p.id)&&options.get(p.id)?.causesFatigue===true)]));
+    for(const p of resting)if(armored.has(p.id)){
+      const option=options.get(p.id)!;
+      summary.push(p.name+' slept in '+option.name+(option.causesFatigue?' and woke Fatigued.':' without armor-induced fatigue.'));
+    }
+    for(const p of resting){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
+    setPartyHp(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.hp]))}));
+    setPartyConditions(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.conditions]))}));
+    setPartyCompanionHp?.(prev=>companionVitality(party.map(pc=>{
+      const live=projectCompanionVitality(pc,prev[pc.id]);
+      return !resting.includes(pc)?live:{...live,companions:live.companions?.map(c=>recoverOwnedCompanion(c,pc.level))};
+    })));
+    setPartyFocus(prev=>({...prev,...Object.fromEntries(resting.map((p) => [p.id, p.focusPointsMax]))}));
+    setPartyCasters((prev) =>
+      ({...prev,...Object.fromEntries(resting.map((p) => [p.id, (prev[p.id] ?? p.spellcasters).map(refreshSlots)]))})
+    );
+    setPartyDaily((prev) => ({...prev,...Object.fromEntries(resting.map((p) => [p.id, refreshDailyResources({ ...p, spellcasters: partyCasters[p.id] ?? p.spellcasters }, prev[p.id])]))}));
+    if (resting.some((p) => partyDaily[p.id]?.vials)) summary.push('Versatile vials refilled.');
+    if (resting.some((p) => partyDaily[p.id]?.staff)) summary.push('Prepared staves recharged.');
+    if (resting.some((p) => p.focusPointsMax > 0)) summary.push('Focus Points refilled.');
+    if (resting.some((p) => p.spellcasters.length > 0)) summary.push('All spell slots restored.');
+  };
+
+  const restorative=currentNode.type==='debrief'||currentNode.type==='downtime'?undefined:currentNode.restorative;
+  const restorativeKey=(pcId:string)=>currentNode.id+':restorative:'+pcId;
+  /** Why this hero cannot use the scene's restorative device now, if anything. */
+  const restorativeIssue=(pc:CharacterSheet):string|undefined=>{
+    if(!restorative)return 'Nothing here restores a creature';
+    const conditions=partyConditions[pc.id]??[],dead=conditions.find(c=>c.name==='Dead');
+    if(dead){
+      if(!restorative.revivesWithinHours)return 'It cannot return the dead';
+      if(campaignNowSeconds===undefined||dead.deathAtSeconds!==undefined&&campaignNowSeconds-dead.deathAtSeconds>restorative.revivesWithinHours*3600)return 'Dead for too long';
+      return undefined;
+    }
+    if(conditions.some(c=>c.name==='Dying'))return 'Resolve Dying first';
+    return shortRestsAtNode[restorativeKey(pc.id)]?'Already restored':undefined;
+  };
+  /** One hero wears the device: the living gain a full night's rest, the recently dead return as raise dead. */
+  const handleRestorative=(pcId:string)=>{
+    const pc=party.find(p=>p.id===pcId);
+    if(!restorative||!pc||restorativeIssue(pc))return;
+    if(partyConditions[pc.id]?.some(c=>c.name==='Dead')){
+      const returned=raiseDead({...pc,spellcasters:partyCasters[pc.id]??pc.spellcasters,daily:partyDaily[pc.id]??pc.daily},partyConditions[pc.id]??[],Math.round(campaignNowSeconds!)+restorative.minutes*60);
+      setPartyHp(prev=>({...prev,[pc.id]:returned.hp}));
+      setPartyConditions(prev=>({...prev,[pc.id]:returned.conditions}));
+      setPartyCasters(prev=>({...prev,[pc.id]:returned.spellcasters}));
+      setPartyFocus(prev=>({...prev,[pc.id]:0}));
+      if(returned.daily)setPartyDaily(prev=>({...prev,[pc.id]:returned.daily!}));
+      const line=`${restorative.name}: ${pc.name} returns to life with 1 HP, no spells or daily resources, and Clumsy 2, Drained 2 and Enfeebled 2 for a week.`;
+      advanceClock(restorative.minutes,line);
+      setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
+      playSfx('heal');
+      return;
+    }
+    const summary:string[]=[];
+    const line=`${restorative.name}: ${pc.name} gains a full night's rest in ${restorative.minutes} minutes.`;
+    advanceClock(restorative.minutes,line);
+    restoreFromRest([pc],new Set(),new Map(),summary);
+    setRestClock(c=>wakeRested(c,pc.id,party.map(p=>p.id)));
+    setShortRestsAtNode(prev=>({...prev,[restorativeKey(pc.id)]:1}));
+    setRecoveryLog(prev=>[line,...summary,...prev].slice(0,13));
+    playSfx('heal');
+  };
+
   /** Rest for the night (8 hours) and make daily preparations. */
   const handleDailyRest = (armoredSleepIds:readonly string[]=[]) => {
     if (!dailyRestCheck.allowed||!Array.isArray(armoredSleepIds)||new Set(armoredSleepIds).size!==armoredSleepIds.length) return;
@@ -23,29 +90,9 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
     if(armoredSleepIds.some(id=>!options.has(id)))return;
     const summary: string[] = [];
     const armored=new Set(armoredSleepIds);
-    const rested=new Map(party.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p),nightlyConditionReduction(p),armored.has(p.id)&&options.get(p.id)?.causesFatigue===true)]));
-    for(const p of party)if(armored.has(p.id)){
-      const option=options.get(p.id)!;
-      summary.push(p.name+' slept in '+option.name+(option.causesFatigue?' and woke Fatigued.':' without armor-induced fatigue.'));
-    }
-    for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
-    setPartyHp(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.hp]))}));
-    setPartyConditions(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.conditions]))}));
+    restoreFromRest(party,armored,options,summary);
     setPartyCompiledEffects?.(endAtDailyPreparations);
-    setPartyCompanionHp?.(prev=>companionVitality(party.map(pc=>{
-      const live=projectCompanionVitality(pc,prev[pc.id]);
-      return {...live,companions:live.companions?.map(c=>recoverOwnedCompanion(c,pc.level))};
-    })));
     setBattleMedicineImmunity({});
-    setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
-    setPartyCasters((prev) =>
-      Object.fromEntries(party.map((p) => [p.id, (prev[p.id] ?? p.spellcasters).map(refreshSlots)]))
-    );
-    setPartyDaily((prev) => Object.fromEntries(party.map((p) => [p.id, refreshDailyResources({ ...p, spellcasters: partyCasters[p.id] ?? p.spellcasters }, prev[p.id])])));
-    if (party.some((p) => partyDaily[p.id]?.vials)) summary.push('Versatile vials refilled.');
-    if (party.some((p) => partyDaily[p.id]?.staff)) summary.push('Prepared staves recharged.');
-    if (party.some((p) => p.focusPointsMax > 0)) summary.push('Focus Points refilled.');
-    if (party.some((p) => p.spellcasters.length > 0)) summary.push('All spell slots restored.');
     const nextDay = restClock.day + 1;
     setRestClock((c) => takeDailyRest(c, `The party rests 8 hours and spends 1 hour on daily preparations. Day ${nextDay} begins.`));
     setRecoveryLog((prev) => [`Night's rest: Day ${nextDay} begins.`, ...prev.slice(0, 12)]);
@@ -109,5 +156,5 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
     }
     setDailyPrep(null);
   };
-  return {handleDailyRest,handleSaveDailyPrep};
+  return {handleDailyRest,handleSaveDailyPrep,handleRestorative,restorative,restorativeIssue};
 }

@@ -766,9 +766,6 @@ export interface Book6AncientsState {
   readonly defenseZonesCleared: readonly Book6DefenseZoneId[];
   readonly whistleTowerDamageRounds: number;
   readonly alumniReinforcementsSummoned: boolean;
-  readonly circleWavesCleared: number;
-  readonly circleSustainChecks: number;
-  readonly rejuvenationCrownUsed: boolean;
   readonly aspects: Readonly<Record<Book6AspectId, Book6AspectProgress>>;
   readonly sovereignMindPurged: boolean;
   readonly korideJudgment: Book6KorideJudgment;
@@ -856,12 +853,6 @@ export type Book6AncientsSubsystemAction =
       readonly clearZoneId?: Book6DefenseZoneId;
       readonly whistleTowerRoundsDelta?: number;
       readonly summonAlumni?: boolean;
-    }
-  | {
-      readonly type: 'ADVANCE_SUN_CIRCLE_RITUAL';
-      readonly waveCleared?: 1 | 2 | 3;
-      readonly sustainCheckPassed?: boolean;
-      readonly useRejuvenationCrown?: boolean;
     }
   | {
       readonly type: 'EVALUATE_OR_DEFEAT_ASPECT';

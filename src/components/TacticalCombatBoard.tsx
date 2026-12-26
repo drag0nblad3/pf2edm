@@ -4,6 +4,7 @@ import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
 import {containedById} from '../lib/rules/effects/internalContainment';
 import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
+import {settleSustainedObjectives} from '../lib/combatObjectives';
 import {openConditionResponses} from '../lib/rules/integration/conditionResponses';
 import {coverAllyRequest,coverableAllies,l4ClassFeatRequest} from '../lib/rules/integration/l4ClassFeatActions';
 import {deathBlastRequest,pendingDeathBlast} from '../lib/rules/integration/deathBlast';
@@ -93,7 +94,7 @@ import {planEquipmentAction,type EquipmentActionId,type EquipmentSelection} from
 import {refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 
 import {useTacticalCheckpointPersistence} from './useTacticalCheckpointPersistence';
-import {dispatchCombatAction,resumeCombatAction} from '../lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,resumeCombatAction,updateLegacyCombatants} from '../lib/rules/integration/basicCombatActions';
 
 import {combatPromptDecision,combatPromptTargetChoice} from '../lib/rules/integration/combatPrompt';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
@@ -279,14 +280,24 @@ function useTacticalBoardController({
     return true;
   };
   const turnGeometry=()=>({turnOwnerId:turnOwner!.id,round,encounterId:encounter.id,regeneration,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds:trustedStartSeconds,approachGeometry:boardStrikeGeometry()});
+  /** The round is over: an objective nobody sustained calls its reinforcement in the same update. */
+  const endRoundObjectives=(ended:readonly Combatant[])=>{
+    const {state,lapsed}=settleSustainedObjectives(ended,encounter,round,objectiveProgress,tileMap);
+    for(const {objective,arrival} of lapsed){
+      pushLog({actorName:objective.title,side:'system',action:'Not sustained this round',detail:arrival?arrival.name+' joins the fight.':'Nobody succeeded at the check.'});
+    }
+    return lapsed.some(l=>l.arrival)?state:undefined;
+  };
   const publishTurnBoundary=(result:ReturnType<typeof executeEndTurn>)=>{
     if(result.status==='rejected'){setPilotError(result.issues.map(i=>i.message).join('; '));return;}
     if(result.status!=='completed'&&result.status!=='pending')return;
     pilotBusyRef.current=true;setPilotError('');
     pilotOwnerRef.current=result.status==='pending'?turnOwner?.id:undefined;
-    setCombatantSnapshot(previous=>previous.revision===combatantSnapshot.revision?result.snapshot:previous);
-    if(result.status==='completed'){
-      const boundary=result.receipt.changes.find(c=>c.type==='lifecycle.turn-boundary')!;
+    const boundary=result.status==='completed'?result.receipt.changes.find(c=>c.type==='lifecycle.turn-boundary')!:undefined;
+    const joined=boundary&&Number(boundary.data.nextRound)>round?endRoundObjectives(result.snapshot.state):undefined;
+    const next=joined?updateLegacyCombatants(result.snapshot,()=>joined):result.snapshot;
+    setCombatantSnapshot(previous=>previous.revision===combatantSnapshot.revision?next:previous);
+    if(boundary){
       const index=Number(boundary.data.nextIndex);turnIndexRef.current=index;setTurnIndex(index);setRound(()=>Number(boundary.data.nextRound));
     }
   };
@@ -924,7 +935,9 @@ function useTacticalBoardController({
     if(recovery&&!legacyRecovery){
       executeBoardDyingRecovery({activeCombatant,setCombatants,pushLog,handleEndTurn:()=>finishTurn(undefined,true)},recovery==='heroic');return;
     }
-    executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry:{encounter,tileMap}, auraGeometry:{encounter,lightSources,darknessZones}, encounterStartSeconds:trustedStartSeconds, turnIndex, round, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog });
+    let roundOver=false;
+    executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry:{encounter,tileMap}, auraGeometry:{encounter,lightSources,darknessZones}, encounterStartSeconds:trustedStartSeconds, turnIndex, round, setRound:next=>{roundOver=true;setRound(next);}, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog });
+    if(roundOver&&endRoundObjectives(combatants))setCombatants(prev=>settleSustainedObjectives(prev,encounter,round,objectiveProgress,tileMap).state);
   };
 
   /**

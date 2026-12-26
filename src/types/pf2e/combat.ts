@@ -591,6 +591,8 @@ export interface EnemyAbility {
   healingTarget?: { kind: 'other-ally'; trait?: string; magical: boolean };
   /** Complete shared defender-degree outcomes for an authored save composition. */
   saveOutcomes?: SpellSaveOutcomes;
+  /** A swarm's attack: only enemies sharing its space, whatever the area says. */
+  sharesSpace?: true;
 }
 
 export interface EnemyStatblock {
@@ -747,7 +749,8 @@ export interface CombatObjective {
   id: string;
   title: string;
   description: string;
-  kind: 'interact_check' | 'morale_surrender' | 'survive_rounds';
+  /** `sustain_rounds` is never finished: someone must succeed every round, or the next reinforcement arrives as the round ends. */
+  kind: 'interact_check' | 'morale_surrender' | 'survive_rounds' | 'sustain_rounds';
   /** Optional map coordinates where a PC must stand within rangeFt (default 10 ft) to interact. */
   x?: number;
   y?: number;
@@ -755,6 +758,12 @@ export interface CombatObjective {
   /** Skills accepted for the check (PC automatically uses their highest listed skill). */
   skills?: SkillKey[];
   dc?: number;
+  /** DCs of single skills that differ from `dc`. */
+  skillDcs?: Partial<Record<SkillKey, number>>;
+  /** Traits of the attempt itself, such as concentrate. */
+  traits?: string[];
+  /** For sustain_rounds: who joins the enemies after each failed round, in order. The last one repeats. */
+  reinforcements?: EnemyStatblock[];
   /** Action cost (defaults to 1 action). */
   actions?: 1 | 2;
   /** Successes required (Crit Success counts as 2). Defaults to 2 for interact_check, 1 for morale_surrender. */
