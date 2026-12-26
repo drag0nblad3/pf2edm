@@ -1,3 +1,4 @@
+import { Sheet, useMediaQuery } from './Sheet';
 import {StoryText} from './StoryText';
 import {mapExitVisible} from '../lib/campaigns/sceneRoutes';
 import {hubLeadVisible} from '../lib/campaigns/hubProgress';
@@ -90,7 +91,7 @@ interface ExplorationMapBoardProps {
   onDiscoverMarker?: (markerId: string) => void;
   // Optional Outfitter Shop hook for provisioner waypoints
   partyGoldGp?: number;
-  onOpenOutfitter?: React.MouseEventHandler<HTMLElement>;
+  onOpenOutfitter?: () => void;
   // Role-play choices made on inline dialogue
   storyChoices?: StoryChoiceRecord[];
   onRecordChoice?: (spec: StoryChoiceSpec, actor: CharacterSheet, sourceName: string) => void;
@@ -139,6 +140,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     y: mapConfig.startYPct,
   });
   const [prevPos, setPrevPos] = useState<{ x: number; y: number } | null>(null);
+  const sideBySide = useMediaQuery('(min-width: 1024px), (orientation: landscape) and (max-height: 580px)');
   const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
   const [visitedMarkerIds, setVisitedMarkerIds] = useState<string[]>([]);
   const [showDirectory, setShowDirectory] = useState(false);
@@ -272,7 +274,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.querySelector('[aria-modal="true"]')) return;
       const step = 4.5;
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         e.preventDefault();
@@ -378,230 +380,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const markerToneClass = (m:ExplorationMapMarker,resolved:boolean,isActive:boolean)=>markerTone(m,resolved,isActive,isMarkerSecret);
   const buildMarkerInspect = (m:ExplorationMapMarker)=>markerInspect(m,isMarkerResolved,isMarkerSecret,hotspots,hubLeads,location);
 
-  return (
-    <div className="rounded-xl bg-[#1A1F2B] border border-white/10 overflow-hidden">
-      <div className="explore-split">
-        {/* Map Column (Top on Portrait, Left on Landscape & Desktop) */}
-        <div className="explore-map-col flex flex-col">
-          {/* Slim Map Header & Zoom Controls */}
-          <div className="px-2.5 sm:px-3 py-1.5 border-b border-white/10 flex items-center justify-between gap-2">
-            <div className="min-w-0 flex items-baseline gap-1.5 truncate">
-              <h2 className="font-display text-sm sm:text-base font-bold text-[#F3F4F6] truncate">
-                {sceneTitle}
-              </h2>
-              <span className="text-[11px] text-[#E5B85C] font-medium shrink-0 tabular-nums">
-                {discoveredCount}/{visibleMarkers.length}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                aria-pressed={exploreFx}
-                onClick={() => setExploreFx((v) => !v)}
-                className={`px-2 h-7 rounded-md border text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
-                  exploreFx
-                    ? 'bg-[#D4A24C]/18 border-[#D4A24C]/55 text-[#F5D38E]'
-                    : 'bg-[#11141B] border-white/15 text-[#9CA3AF] hover:text-[#F3F4F6]'
-                }`}
-                title="Toggle ambient map atmosphere and torchlight glow"
-              >
-                {exploreFx ? 'FX On' : 'FX Off'}
-              </button>
-              <button
-                type="button"
-                onClick={() => applyZoomAnchored(zoomScale - 0.25)}
-                disabled={zoomScale <= MIN_ZOOM}
-                className="w-7 h-7 rounded-md bg-[#11141B] hover:bg-white/10 disabled:opacity-40 border border-white/15 flex items-center justify-center text-[#F3F4F6] cursor-pointer"
-                title="Zoom out"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] w-9 text-center">
-                {Math.round(zoomScale * 100)}%
-              </span>
-              <button
-                type="button"
-                onClick={() => applyZoomAnchored(zoomScale + 0.25)}
-                disabled={zoomScale >= MAX_ZOOM}
-                className="w-7 h-7 rounded-md bg-[#11141B] hover:bg-white/10 disabled:opacity-40 border border-white/15 flex items-center justify-center text-[#F3F4F6] cursor-pointer"
-                title="Zoom in"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-              {zoomScale > 1 && (
-                <button
-                  type="button"
-                  onClick={() => applyZoomAnchored(1)}
-                  className="px-2 h-7 rounded-md bg-[#11141B] hover:bg-white/10 border border-white/15 text-[11px] font-medium text-[#B4BAC6] whitespace-nowrap cursor-pointer"
-                >
-                  Fit
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Interactive Pinch-Zoomable Painted Map Viewport */}
-          <div
-            ref={scrollWrapRef}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUpOrCancel}
-            onPointerCancel={handlePointerUpOrCancel}
-            className={`relative overflow-auto bg-[#0D1016] select-none explore-map-scroll ${
-              zoomScale > 1 ? 'overscroll-contain' : ''
-            }`}
-            style={{
-              touchAction: zoomScale > 1 ? 'pan-x pan-y' : 'pan-y',
-            }}
-          >
-            {/* Clipped, so the pulsing torchlight and edge labels never add and remove scrollbars around the map. */}
-            <div
-              ref={mapStageRef}
-              onClick={handleStageClick}
-              className="relative mx-auto cursor-crosshair overflow-hidden"
-          style={{
-            width: `${zoomScale * 100}%`,
-            aspectRatio: mapConfig.aspectRatio || '16 / 9',
-          }}
-        >
-          <img
-            src={mapConfig.mapImageUrl}
-            alt={sceneTitle}
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="w-full h-full object-fill block pointer-events-none"
-          />
-
-          {/* Biome Weather, Torchlight Glow, Curved Parchment Trail & Discovery Flare */}
-          <ExplorationAtmosphereLayer
-            sceneTitle={sceneTitle}
-            location={location}
-            partyPos={partyPos}
-            prevPos={prevPos}
-            discoveredPos={
-              discoveryToast
-                ? { x: discoveryToast.marker.xPct, y: discoveryToast.marker.yPct }
-                : null
-            }
-            enabled={exploreFx}
-          />
-
-          {/* Compact Map Waypoint Pins (Only Visible / Discovered Waypoints) */}
-          {visibleMarkers.map((m) => {
-            const resolved = isMarkerResolved(m);
-            const isActive = activeMarkerId === m.id;
-            const isSecret = isMarkerSecret(m);
-            const lead = m.hubLeadId ? hubLeads.find((l) => l.id === m.hubLeadId) : undefined;
-            const outOfTime = Boolean(
-              lead &&
-                !visitedLeadIds.includes(lead.id) &&
-                timeRemaining !== undefined &&
-                lead.timeCostSegments > timeRemaining
-            );
-
-            return (
-              <button
-                key={m.id}
-                type="button"
-                {...longPressProps(() => buildMarkerInspect(m))}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  movePartyTo(m.xPct, m.yPct, m.id);
-                }}
-                style={{
-                  left: `${m.xPct}%`,
-                  top: `${m.yPct}%`,
-                }}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 p-1.5 group z-10 flex flex-col items-center focus-visible:outline-none cursor-pointer ${
-                  outOfTime ? 'opacity-50' : ''
-                }`}
-                title={`${m.label} (hold to inspect)`}
-              >
-                <span
-                  className={`w-6 h-6 md:w-7 md:h-7 rounded-full shadow-md flex items-center justify-center transition-transform duration-150 group-hover:scale-110 ${markerToneClass(
-                    m,
-                    resolved,
-                    isActive
-                  )}`}
-                >
-                  {renderMarkerIcon(m, resolved)}
-                </span>
-                <span
-                  className={`mt-0.5 px-1.5 py-[1px] rounded border text-[9px] md:text-[10px] leading-tight font-semibold whitespace-nowrap shadow max-w-[104px] md:max-w-[138px] truncate transition-colors ${
-                    isSecret && !resolved
-                      ? 'bg-[#0E2430]/90 border-[#67D5E8]/55 text-[#B6F0FA]'
-                      : isActive
-                      ? 'bg-[#11141B]/95 border-[#E5B85C]/65 text-[#F3F4F6]'
-                      : 'bg-[#11141B]/80 group-hover:bg-[#11141B]/95 border-white/15 text-[#E5E7EB]'
-                  }`}
-                >
-                  {m.label}
-                </span>
-              </button>
-            );
-          })}
-
-          {/* DM Mode: undiscovered secret waypoints as dimmed, non-interactive ghost pins */}
-          {dmHiddenMarkers.map((m) => (
-            <div
-              key={`dm-${m.id}`}
-              style={{ left: `${m.xPct}%`, top: `${m.yPct}%` }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 p-1.5 z-[9] flex flex-col items-center pointer-events-none opacity-50"
-              title={`DM: ${m.label} (${describeHiddenReveal(m)})`}
-            >
-              <span className="w-6 h-6 md:w-7 md:h-7 rounded-full border-2 border-dashed border-[#A78BFA] bg-[#A78BFA]/15 flex items-center justify-center text-[#DDD6FE]">
-                {renderMarkerIcon(m, false)}
-              </span>
-              <span className="mt-0.5 px-1.5 py-[1px] rounded border border-dashed border-[#A78BFA]/70 bg-[#1B1530]/90 text-[9px] md:text-[10px] leading-tight font-semibold whitespace-nowrap text-[#DDD6FE] max-w-[120px] md:max-w-[150px] truncate">
-                DM · {m.label}
-              </span>
-            </div>
-          ))}
-
-          {/* Condensed Single Party Token (4 Agents Represented as One Medallion) */}
-          <div
-            style={{
-              left: `${partyPos.x}%`,
-              top: `${partyPos.y}%`,
-            }}
-            className="absolute -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none transition-[left,top] duration-300 ease-out"
-          >
-            <div className="relative flex flex-col items-center">
-              <div className="w-9 h-9 md:w-10 md:h-10 rounded-full p-0.5 bg-gradient-to-br from-[#F3D18A] via-[#D4A24C] to-[#8C6423] shadow-[0_4px_14px_rgba(0,0,0,0.75)] ring-2 ring-[#11141B] overflow-hidden">
-                {renderAvatar(
-                  activePc.portraitUrl,
-                  `${activePc.name} leading party`,
-                  activePc.portraitColor,
-                  'w-full h-full rounded-full'
-                )}
-              </div>
-              <div className="flex items-center -space-x-1.5 -mt-1.5">
-                {party.map((pc) => (
-                  <div
-                    key={pc.id}
-                    className={`w-3.5 h-3.5 rounded-full overflow-hidden ring-1 ${
-                      pc.id === activePc.id
-                        ? 'ring-[#E5B85C] z-10'
-                        : 'ring-[#11141B] opacity-90'
-                    }`}
-                  >
-                    {renderAvatar(pc.portraitUrl, pc.name, pc.portraitColor, 'w-full h-full')}
-                  </div>
-                ))}
-              </div>
-              <span className="mt-0.5 px-1.5 py-[1px] rounded bg-[#11141B]/90 text-[9px] font-semibold text-[#E5B85C] whitespace-nowrap shadow">
-                Party ({party.length})
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-      </div>
-
-      {/* Active Point-of-Interest Interaction Panel (Bottom on Portrait, Right on Landscape & Desktop) */}
-      <div className="explore-panel-col p-2.5 sm:p-3 space-y-2.5 bg-[#1A1F2B] border-t lg:border-t-0 lg:border-l border-white/10">
-        {/* Compact Single-Row Point Agent Picker */}
+  const agentPicker = (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <span className="text-[10px] uppercase tracking-wider font-semibold text-[#9CA3AF] shrink-0">
             Agent:
@@ -648,51 +427,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
             </button>
           ))}
         </div>
+  );
 
-        {/* Newly Discovered / Unlocked Waypoint Banner */}
-        {discoveryToast && (
-          <div className="rounded-lg bg-[#0E2430] border border-[#67D5E8]/45 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-start gap-2 min-w-0">
-              <Eye className="w-4 h-4 text-[#67D5E8] shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-[#B6F0FA]">
-                  {discoveryToast.reason === 'unlocked'
-                    ? `Waypoint Unlocked: ${discoveryToast.marker.label}`
-                    : `Hidden Waypoint Discovered: ${discoveryToast.marker.label}`}
-                </div>
-                {discoveryToast.marker.discoveryNote && (
-                  <p className="text-[11px] text-[#9CC9D4] leading-snug">
-                    {discoveryToast.marker.discoveryNote}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  const target = discoveryToast.marker;
-                  setDiscoveryToast(null);
-                  movePartyTo(target.xPct, target.yPct, target.id);
-                }}
-                className="px-2.5 py-1 min-h-[30px] rounded bg-[#67D5E8] hover:bg-[#8CE4F2] text-[#0D1016] text-xs font-semibold whitespace-nowrap cursor-pointer"
-              >
-                Inspect
-              </button>
-              <button
-                type="button"
-                onClick={() => setDiscoveryToast(null)}
-                className="p-1 rounded text-[#9CC9D4] hover:text-white cursor-pointer"
-                aria-label="Dismiss discovery notice"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Selected Landmark Panel */}
-        {activeMarker && (
+  const landmarkPanel = activeMarker && (
           <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/40 p-3 space-y-2.5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-start gap-2.5 min-w-0">
@@ -712,9 +449,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                       ? `${activeMarker.npcName}${activeMarker.npcRole ? ` · ${activeMarker.npcRole}` : ''}`
                       : activeMarker.subtitle || activeMarker.kind.replace('_', ' ')}
                   </div>
-                  <h3 className="font-display text-base font-bold text-[#F3F4F6]">
+                  {sideBySide && <h3 className="font-display text-base font-bold text-[#F3F4F6]">
                     {activeMarker.label}
-                  </h3>
+                  </h3>}
                 </div>
               </div>
               {isMarkerResolved(activeMarker) && (
@@ -1011,7 +748,282 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                 );
               })()}
           </div>
+  );
+
+  return (
+    <div className="rounded-xl bg-[#1A1F2B] border border-white/10 overflow-hidden">
+      <div className="explore-split">
+        {/* Map Column (Top on Portrait, Left on Landscape & Desktop) */}
+        <div className="explore-map-col flex flex-col">
+          {/* Slim Map Header & Zoom Controls */}
+          <div className="px-2.5 sm:px-3 py-1.5 border-b border-white/10 flex items-center justify-between gap-2">
+            <div className="min-w-0 flex items-baseline gap-1.5 truncate">
+              <h2 className="font-display text-sm sm:text-base font-bold text-[#F3F4F6] truncate">
+                {sceneTitle}
+              </h2>
+              <span className="text-[11px] text-[#E5B85C] font-medium shrink-0 tabular-nums">
+                {discoveredCount}/{visibleMarkers.length}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                aria-pressed={exploreFx}
+                onClick={() => setExploreFx((v) => !v)}
+                className={`px-2 h-7 rounded-md border text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                  exploreFx
+                    ? 'bg-[#D4A24C]/18 border-[#D4A24C]/55 text-[#F5D38E]'
+                    : 'bg-[#11141B] border-white/15 text-[#9CA3AF] hover:text-[#F3F4F6]'
+                }`}
+                title="Toggle ambient map atmosphere and torchlight glow"
+              >
+                {exploreFx ? 'FX On' : 'FX Off'}
+              </button>
+              <button
+                type="button"
+                onClick={() => applyZoomAnchored(zoomScale - 0.25)}
+                disabled={zoomScale <= MIN_ZOOM}
+                className="w-7 h-7 rounded-md bg-[#11141B] hover:bg-white/10 disabled:opacity-40 border border-white/15 flex items-center justify-center text-[#F3F4F6] cursor-pointer"
+                title="Zoom out"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] w-9 text-center">
+                {Math.round(zoomScale * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => applyZoomAnchored(zoomScale + 0.25)}
+                disabled={zoomScale >= MAX_ZOOM}
+                className="w-7 h-7 rounded-md bg-[#11141B] hover:bg-white/10 disabled:opacity-40 border border-white/15 flex items-center justify-center text-[#F3F4F6] cursor-pointer"
+                title="Zoom in"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+              {zoomScale > 1 && (
+                <button
+                  type="button"
+                  onClick={() => applyZoomAnchored(1)}
+                  className="px-2 h-7 rounded-md bg-[#11141B] hover:bg-white/10 border border-white/15 text-[11px] font-medium text-[#B4BAC6] whitespace-nowrap cursor-pointer"
+                >
+                  Fit
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Interactive Pinch-Zoomable Painted Map Viewport */}
+          <div
+            ref={scrollWrapRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUpOrCancel}
+            onPointerCancel={handlePointerUpOrCancel}
+            className={`relative overflow-auto bg-[#0D1016] select-none explore-map-scroll ${
+              zoomScale > 1 ? 'overscroll-contain' : ''
+            }`}
+            style={{
+              touchAction: zoomScale > 1 ? 'pan-x pan-y' : 'pan-y',
+            }}
+          >
+            {/* Clipped, so the pulsing torchlight and edge labels never add and remove scrollbars around the map. */}
+            <div
+              ref={mapStageRef}
+              onClick={handleStageClick}
+              className="relative mx-auto cursor-crosshair overflow-hidden"
+          style={{
+            width: `${zoomScale * 100}%`,
+            aspectRatio: mapConfig.aspectRatio || '16 / 9',
+          }}
+        >
+          <img
+            src={mapConfig.mapImageUrl}
+            alt={sceneTitle}
+            referrerPolicy="no-referrer"
+            draggable={false}
+            className="w-full h-full object-fill block pointer-events-none"
+          />
+
+          {/* Biome Weather, Torchlight Glow, Curved Parchment Trail & Discovery Flare */}
+          <ExplorationAtmosphereLayer
+            sceneTitle={sceneTitle}
+            location={location}
+            partyPos={partyPos}
+            prevPos={prevPos}
+            discoveredPos={
+              discoveryToast
+                ? { x: discoveryToast.marker.xPct, y: discoveryToast.marker.yPct }
+                : null
+            }
+            enabled={exploreFx}
+          />
+
+          {/* Compact Map Waypoint Pins (Only Visible / Discovered Waypoints) */}
+          {visibleMarkers.map((m) => {
+            const resolved = isMarkerResolved(m);
+            const isActive = activeMarkerId === m.id;
+            const isSecret = isMarkerSecret(m);
+            const lead = m.hubLeadId ? hubLeads.find((l) => l.id === m.hubLeadId) : undefined;
+            const outOfTime = Boolean(
+              lead &&
+                !visitedLeadIds.includes(lead.id) &&
+                timeRemaining !== undefined &&
+                lead.timeCostSegments > timeRemaining
+            );
+
+            return (
+              <button
+                key={m.id}
+                type="button"
+                {...longPressProps(() => buildMarkerInspect(m))}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  movePartyTo(m.xPct, m.yPct, m.id);
+                }}
+                style={{
+                  left: `${m.xPct}%`,
+                  top: `${m.yPct}%`,
+                }}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 p-1.5 group z-10 flex flex-col items-center focus-visible:outline-none cursor-pointer ${
+                  outOfTime ? 'opacity-50' : ''
+                }`}
+                title={`${m.label} (hold to inspect)`}
+              >
+                <span
+                  className={`w-6 h-6 md:w-7 md:h-7 rounded-full shadow-md flex items-center justify-center transition-transform duration-150 group-hover:scale-110 ${markerToneClass(
+                    m,
+                    resolved,
+                    isActive
+                  )}`}
+                >
+                  {renderMarkerIcon(m, resolved)}
+                </span>
+                <span
+                  className={`mt-0.5 px-1.5 py-[1px] rounded border text-[9px] md:text-[10px] leading-tight font-semibold whitespace-nowrap shadow max-w-[104px] md:max-w-[138px] truncate transition-colors ${
+                    isSecret && !resolved
+                      ? 'bg-[#0E2430]/90 border-[#67D5E8]/55 text-[#B6F0FA]'
+                      : isActive
+                      ? 'bg-[#11141B]/95 border-[#E5B85C]/65 text-[#F3F4F6]'
+                      : 'bg-[#11141B]/80 group-hover:bg-[#11141B]/95 border-white/15 text-[#E5E7EB]'
+                  }`}
+                >
+                  {m.label}
+                </span>
+              </button>
+            );
+          })}
+
+          {/* DM Mode: undiscovered secret waypoints as dimmed, non-interactive ghost pins */}
+          {dmHiddenMarkers.map((m) => (
+            <div
+              key={`dm-${m.id}`}
+              style={{ left: `${m.xPct}%`, top: `${m.yPct}%` }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 p-1.5 z-[9] flex flex-col items-center pointer-events-none opacity-50"
+              title={`DM: ${m.label} (${describeHiddenReveal(m)})`}
+            >
+              <span className="w-6 h-6 md:w-7 md:h-7 rounded-full border-2 border-dashed border-[#A78BFA] bg-[#A78BFA]/15 flex items-center justify-center text-[#DDD6FE]">
+                {renderMarkerIcon(m, false)}
+              </span>
+              <span className="mt-0.5 px-1.5 py-[1px] rounded border border-dashed border-[#A78BFA]/70 bg-[#1B1530]/90 text-[9px] md:text-[10px] leading-tight font-semibold whitespace-nowrap text-[#DDD6FE] max-w-[120px] md:max-w-[150px] truncate">
+                DM · {m.label}
+              </span>
+            </div>
+          ))}
+
+          {/* Condensed Single Party Token (4 Agents Represented as One Medallion) */}
+          <div
+            style={{
+              left: `${partyPos.x}%`,
+              top: `${partyPos.y}%`,
+            }}
+            className="absolute -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none transition-[left,top] duration-300 ease-out"
+          >
+            <div className="relative flex flex-col items-center">
+              <div className="w-9 h-9 md:w-10 md:h-10 rounded-full p-0.5 bg-gradient-to-br from-[#F3D18A] via-[#D4A24C] to-[#8C6423] shadow-[0_4px_14px_rgba(0,0,0,0.75)] ring-2 ring-[#11141B] overflow-hidden">
+                {renderAvatar(
+                  activePc.portraitUrl,
+                  `${activePc.name} leading party`,
+                  activePc.portraitColor,
+                  'w-full h-full rounded-full'
+                )}
+              </div>
+              <div className="flex items-center -space-x-1.5 -mt-1.5">
+                {party.map((pc) => (
+                  <div
+                    key={pc.id}
+                    className={`w-3.5 h-3.5 rounded-full overflow-hidden ring-1 ${
+                      pc.id === activePc.id
+                        ? 'ring-[#E5B85C] z-10'
+                        : 'ring-[#11141B] opacity-90'
+                    }`}
+                  >
+                    {renderAvatar(pc.portraitUrl, pc.name, pc.portraitColor, 'w-full h-full')}
+                  </div>
+                ))}
+              </div>
+              <span className="mt-0.5 px-1.5 py-[1px] rounded bg-[#11141B]/90 text-[9px] font-semibold text-[#E5B85C] whitespace-nowrap shadow">
+                Party ({party.length})
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      {/* Active Point-of-Interest Interaction Panel (Bottom on Portrait, Right on Landscape & Desktop) */}
+      <div className="explore-panel-col p-2.5 sm:p-3 space-y-2.5 bg-[#1A1F2B] border-t lg:border-t-0 lg:border-l border-white/10">
+        {agentPicker}
+
+        {/* Newly Discovered / Unlocked Waypoint Banner */}
+        {discoveryToast && (
+          <div className="max-lg:portrait:fixed max-lg:portrait:z-[70] max-lg:portrait:inset-x-3 max-lg:portrait:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] rounded-lg bg-[#0E2430] border border-[#67D5E8]/45 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-start gap-2 min-w-0">
+              <Eye className="w-4 h-4 text-[#67D5E8] shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[#B6F0FA]">
+                  {discoveryToast.reason === 'unlocked'
+                    ? `Waypoint Unlocked: ${discoveryToast.marker.label}`
+                    : `Hidden Waypoint Discovered: ${discoveryToast.marker.label}`}
+                </div>
+                {discoveryToast.marker.discoveryNote && (
+                  <p className="text-[11px] text-[#9CC9D4] leading-snug">
+                    {discoveryToast.marker.discoveryNote}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = discoveryToast.marker;
+                  setDiscoveryToast(null);
+                  movePartyTo(target.xPct, target.yPct, target.id);
+                }}
+                className="px-2.5 py-1 min-h-[30px] rounded bg-[#67D5E8] hover:bg-[#8CE4F2] text-[#0D1016] text-xs font-semibold whitespace-nowrap cursor-pointer"
+              >
+                Inspect
+              </button>
+              <button
+                type="button"
+                onClick={() => setDiscoveryToast(null)}
+                className="p-1 rounded text-[#9CC9D4] hover:text-white cursor-pointer"
+                aria-label="Dismiss discovery notice"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
         )}
+
+        {/* Selected landmark: beside the map where there is room, over it on phones */}
+        {activeMarker && (sideBySide ? landmarkPanel : (
+          <Sheet title={activeMarker.label} onClose={() => setActiveMarkerId(null)}>
+            {agentPicker}
+            {landmarkPanel}
+          </Sheet>
+        ))}
 
         {/* Collapsible Landmark Quick-Travel Directory */}
         <div className="pt-1 border-t border-white/10">

@@ -15,7 +15,7 @@ import {
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionContextBar({context}: {context:SessionRunnerViewContext}) {
-  const { session, onExitToLodge, longPressProps, restClock, setShowRecoveryBar, confirmRestart, setConfirmRestart, xpLedger, goldPurseGp, setShowOutfitter, setShowXpDrawer, totalEarnedXp, handleRestartSession, currentNode, subtierTemplate, currentRestRules, canAccessOutfitter , openOutfitter, showOutfitter } = context;
+  const { session, onExitToLodge, longPressProps, restClock, setShowRecoveryBar, confirmRestart, setConfirmRestart, xpLedger, goldPurseGp, setShowOutfitter, setShowXpDrawer, totalEarnedXp, handleRestartSession, currentNode, subtierTemplate, currentRestRules, canAccessOutfitter , openOutfitter } = context;
   return (<>
       {/* Slim Single-Row Session Context Bar */}
       <div className="flex items-center justify-between gap-2 text-xs text-[#9CA3AF] pb-1 border-b border-white/10 overflow-x-auto no-scrollbar">
@@ -76,7 +76,7 @@ export function SessionContextBar({context}: {context:SessionRunnerViewContext})
                   },
                 ],
               }))}
-              onClick={(event) => (showOutfitter ? setShowOutfitter(false) : openOutfitter(event))}
+              onClick={openOutfitter}
               className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-[#D4A24C]/15 hover:bg-[#D4A24C]/25 border border-[#D4A24C]/45 text-[#E5B85C] font-semibold text-[11px] whitespace-nowrap cursor-pointer"
               title="Buy potions, bombs, scrolls, and talismans for your squad"
             >

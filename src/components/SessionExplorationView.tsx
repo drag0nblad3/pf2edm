@@ -312,7 +312,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   type="button"
                   disabled={locked}
                   onClick={() => navigateToNode(currentNode.nextNodeId)}
-                  className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold text-left cursor-pointer"
                 >
                   <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}{(()=>{const t=previewTravel(currentNode.nextNodeId);return t&&t.minutes>0?' · '+formatDuration(t.minutes):'';})()}</span>
                   <ArrowRight className="w-4 h-4" />

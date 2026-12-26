@@ -1,32 +1,32 @@
 import {usesMilestoneAdvancement} from '../lib/campaigns/milestoneAdvancement';
 
+import { Sheet } from './Sheet';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionXpLedger({context}: {context:SessionRunnerViewContext}) {
-  const { session, xpLedger, showXpDrawer, totalEarnedXp } = context;
+  const { session, xpLedger, showXpDrawer, setShowXpDrawer, totalEarnedXp } = context;
   return (<>
       {/* Collapsible PF2e Remastered Live XP Ledger */}
       {showXpDrawer && (
-        <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/40 p-3.5 space-y-2 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-sm font-bold text-[#E5B85C]">
-                Expedition XP Ledger (PF2e Remastered)
-              </h3>
-              <p className="text-[11px] text-[#9CA3AF]">
-                Earned from combats (60 Low · 80 Moderate · 120 Severe), accomplishments (10 Minor · 30 Moderate), and hidden discoveries (10 XP).
-              </p>
-            </div>
+        <Sheet
+          title="Expedition XP Ledger"
+          onClose={() => setShowXpDrawer(false)}
+          aside={
             <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
               {totalEarnedXp}{usesMilestoneAdvancement(context.campaign) ? ' XP · informational' : ` / ${session.advancementXp ?? 500} XP`}
             </span>
-          </div>
+          }
+        >
+          <div className="space-y-2 text-xs">
+          <p className="text-[11px] text-[#9CA3AF]">
+            Earned from combats (60 Low · 80 Moderate · 120 Severe), accomplishments (10 Minor · 30 Moderate), and hidden discoveries (10 XP).
+          </p>
           {xpLedger.length === 0 ? (
             <p className="text-[#9CA3AF]">
               No XP logged yet—complete briefings, combats, Absalom leads, and discoveries to record accomplishment XP.
             </p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               {xpLedger.map((entry) => (
                 <div
                   key={entry.id}
@@ -40,7 +40,8 @@ export function SessionXpLedger({context}: {context:SessionRunnerViewContext}) {
               ))}
             </div>
           )}
-        </section>
+          </div>
+        </Sheet>
       )}
   </>);
 }

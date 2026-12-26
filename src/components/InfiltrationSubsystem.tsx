@@ -4,7 +4,8 @@ import {infiltrationCheckDelta,offerInfiltrationReroll,settleInfiltrationCheck} 
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {infiltrationApproachCheck,rollInfiltrationApproach} from '../lib/campaigns/infiltrationSkillChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Sheet, TapNotice, revealAfterChoice } from './Sheet';
 import {
   AlertTriangle,
   ArrowRight,
@@ -103,6 +104,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   );
   const [outcome, setOutcome] = useState<'active' | 'clean' | 'blown'>(restored?.outcome ?? 'active');
   const [logs, setLogs] = useState<InfilLogEntry[]>(restored?.logs ?? []);
+  const actionPanel = useRef<HTMLDivElement>(null);
   const [activeObstacleId, setActiveObstacleId] = useState<string>(scene.obstacles[0]?.id ?? '');
   const [selectedPcId, setSelectedPcId] = useState<string>('AUTO_BEST');
   const [pendingReroll, setPendingReroll] = useState<PendingHeroReroll | null>(restored?.pendingReroll??null);
@@ -385,7 +387,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
                   <button
                     key={obs.id}
                     type="button"
-                    onClick={() => setActiveObstacleId(obs.id)}
+                    onClick={() => { setActiveObstacleId(obs.id); revealAfterChoice(actionPanel); }}
                     className={`rounded-lg p-2.5 text-left border transition-colors cursor-pointer ${
                       cleared
                         ? 'bg-[#0F1E18] border-[#62C38E]/50'
@@ -410,7 +412,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
 
             {/* Active Obstacle Approaches */}
             {activeObstacle && (
-              <div className="rounded-lg bg-[#11141B] border border-white/10 p-3.5 space-y-2.5">
+              <div ref={actionPanel} className="scroll-mt-14 scroll-mb-16 rounded-lg bg-[#11141B] border border-white/10 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <div className="text-sm font-semibold text-[#F3F4F6]">{activeObstacle.title}</div>
@@ -449,8 +451,13 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
               </div>
             )}
 
+            <TapNotice noticeKey={pendingReroll ? null : logs[0]?.id} tone="plain">
+        {logs[0] && <><strong>{logs[0].actor}:</strong> <StoryText text={logs[0].text}/></>}
+      </TapNotice>
+
             {/* Hero Point Reroll Banner */}
             {pendingReroll && (
+              <Sheet title="Reroll with a Hero Point?">
               <div className="rounded-lg bg-[#D4A24C]/15 border border-[#D4A24C]/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs text-[#FDE68A] flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -474,6 +481,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
                   </button>
                 </div>
               </div>
+              </Sheet>
             )}
           </div>
         )}
