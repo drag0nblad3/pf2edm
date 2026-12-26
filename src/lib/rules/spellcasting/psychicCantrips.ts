@@ -42,7 +42,7 @@ const compactWarp=(spell:SpellEntry):SpellEntry=>({...spell,manualOnly:false,con
 const lentShield=(spell:SpellEntry):SpellEntry=>({...spell,targetType:'singleAlly',rangeFt:30,manualOnly:false});
 export function psiBaseSpell(spell:SpellEntry,level=1):SpellEntry{
  const hit=lookupCompendiumSpell(spell.name),rank=psiRank(level);
- const native=psiFormSpell(spell,'Psi',rank)??(hit&&projectOwnedPsiCantrip(spell,hit,rank));
+ const native=psiFormSpell(spell,'Psi',rank)??(hit&&projectOwnedPsiCantrip({...spell,publishedSpellSourceId:spell.publishedSpellSourceId??hit.sourceId},hit,rank));
  if(native)return native;
  // The self-condition owner raises the shield, on the psychic or an ally within 30 feet.
  if(norm(spell.name)==='shield')return lentShield(spell);

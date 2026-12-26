@@ -20319,6 +20319,27 @@
       "status": "DNI",
       "reason": "free-form-creation",
       "note": "User-directed 2026-12-25: shapes unworked wood into a rough form of the caster's choice. Its Session 6 use (bridging the Surge Pool) was removed; Water Walk, Safe Passage and Fly still do that. No replacement."
+    },
+    {
+      "id": "spells:WJOQryAODgYmrL6g",
+      "name": "Imprint Message",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Imprints a free-form message revealed only by Object Reading (already DNI)."
+    },
+    {
+      "id": "spells:Yv3AFIO55FONQYMH",
+      "name": "Sonata Span",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates a free-form musical bridge across arbitrary terrain gaps."
+    },
+    {
+      "id": "spells:LTUaK3smfm5eDiFK",
+      "name": "Song of Marching",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Exploration-only Hustle activity with no combat effect in placed encounters."
     }
   ],
   "clauseExclusions": [
