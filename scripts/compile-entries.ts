@@ -648,8 +648,8 @@ function reactionSpell(d:SourceDoc,linked:SourceDoc,source:RuleSource,override:E
 function countedSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
  const read=spellCasts(d);
  if(!read||'refused' in read)return;
- const each=read.casts.map(c=>({actions:c.actions,entry:onceSpell(c.spell as SourceDoc,source,override,excludedClauses,effects)}));
- if(each.some(({entry})=>entry?.actions[0].effects[0].type!=='spell.save'))return;
+ const each=read.casts.map(c=>({actions:c.actions,entry:onceSpell(c.spell as SourceDoc,source,override,excludedClauses,effects)})),kind=each[0].entry?.actions[0].effects[0].type;
+ if(!['spell.save','spell.area'].includes(kind??'')||each.some(({entry})=>entry?.actions[0].effects[0].type!==kind))return;
  return {...each[0].entry!,unresolvedClauses:[...new Set([...each.flatMap(({entry})=>entry!.unresolvedClauses),...read.unplayed.map(c=>notPlayed+c)])],
   actions:each.map(({actions,entry})=>{const {id,costs,effects:done,...action}=entry!.actions[0];return {...action,id:id+':'+actions,costs:costs.map(c=>({...c,id:c.id+':'+actions})),effects:done.map(e=>({...e,id:e.id+':'+actions}))};})};
 }

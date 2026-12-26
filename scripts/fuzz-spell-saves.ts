@@ -72,7 +72,7 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
  const inline=(raw:string)=>[...raw.matchAll(/@Damage\[(\(.*?\)|\d+)(d\d+)?\[([a-z, ]+)\]\]/g)].map(([,amount,die,types])=>{const n=resolveFoundryFormula(amount,{'item:rank':rank,'item:level':rank});return {fixed:!amount.includes('@'),formula:(n.ok?n.value:NaN)+(die??''),types:types.split(',').map(t=>t.trim())};});
  const structured=Object.entries(system.damage??{} as Record<string,{formula:string;type:string;category:string|null}>).map(([id,p])=>({formula:scale((p as {formula:string}).formula,height?.damage?.[id],times),types:[(p as {type:string}).type,...((p as {category:string|null}).category?['persistent']:[])]}));
  const main=html.split(/<strong>(?:Critical |Success|Failure|Heightened)/)[0],lingers=(p:{types:string[]})=>p.types.includes('persistent')||p.types.includes('bleed'),kind=(p:{types:string[]})=>p.types.find(t=>t!=='persistent')!;
- const every=[...structured,...inline(main)],added=/(?:creatures with the (\w+) trait take|, plus) an additional (?:(@Damage\[.*?\]\])|(\d+d\d+) (\w+))(?: damage)?(?: to (\w+) creatures)?/.exec(main),own=added&&(added[2]?inline(added[2])[0]:every.find(p=>kind(p)===added[4])),all=own?every.filter(p=>p.formula!==own.formula||kind(p)!==kind(own)):every,silver=/['’]s (\w+) damage is silver damage/.exec(words(html))?.[1];
+ const every=[...structured,...inline(main)],added=/(?:creatures with the (\w+) trait take|, plus) an additional (?:(@Damage\[.*?\]\])|(\d+d\d+) (\w+))(?: damage)?(?: to (\w+) creatures)?|The \w+ deals an additional (@Damage\[.*?\]\]) damage to creatures with the (\w+) trait in the area/.exec(main),own=added&&(added[2]||added[6]?inline(added[2]??added[6])[0]:every.find(p=>kind(p)===added[4])),all=own?every.filter(p=>p.formula!==own.formula||kind(p)!==kind(own)):every,silver=/['’]s (\w+) damage is silver damage/.exec(words(html))?.[1];
  if(added?.[3]&&!Object.values(doc.system.damage).some(p=>(p as {formula:string;type:string}).type===added[4]&&(p as {formula:string}).formula===added[3]))throw Error('Its text and its data give different extra damage');
  const sting=/You deal (\d+d\d+) (\w+) damage to the touched creature and afflict it/.exec(words(main)),always=sting?[all.find(p=>kind(p)===sting[2]&&sting[1].endsWith(p.formula.slice(1)))?.formula??'none',sting[2]] as const:undefined,damage=(always?inline(/<strong>Success<\/strong>(.*)/.exec(html)![1]):all.filter(p=>!lingers(p))).map(p=>[p.formula,kind(p)] as const),lasting=all.filter(lingers);
  const left=(half:number)=>half?lasting.map(p=>/d/.test(p.formula)?p.formula+' '+kind(p)+(half===2?'':' x'+half/2):Math.max(1,Math.floor(Number(p.formula)*half/2))+' '+kind(p)):[];
@@ -94,7 +94,7 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
  });
  let targets=1;
  for(const [,at,n] of words(html).matchAll(/Heightened \((\d+)\w\w\) You can target up to (\w+) creatures/g))if(rank>=Number(at))targets=Number(n)||counts.indexOf(n)+1;
- return {damage,...(own?{more:{who:added![1]??added![5],packet:[own.formula,kind(own)] as const}}:{}),...(silver?{silver}:{}),...(longest?{sustained:longest}:{}),degrees,targets,...(always?{always}:{})};
+ return {damage,...(own?{more:{who:added![1]??added![5]??added![7],packet:[own.formula,kind(own)] as const}}:{}),...(silver?{silver}:{}),...(longest?{sustained:longest}:{}),degrees,targets,...(always?{always}:{})};
 }
 export const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
 /** What the engine holds on a creature, in the words of `penalties`. */
@@ -105,17 +105,18 @@ export function penaltiesOf(now:Combatant,casterId:string):string[]{
 /** The pinned spell as it reads for each count of actions: the numbers its data
  * gives for the count, the text all counts share, and the count's own paragraph. */
 export function countedDocs(doc:SourceDoc):SourceDoc[]{
- const {system}=doc,span=/^(\d) to (\d)/.exec(String(system.time.value));
- if(!span)return [doc];
- const last=/rounds/.test(system.time.value)?3:Number(span[2]),changes=Object.values(system.overlays) as {system:Record<string,any>}[];
- return Array.from({length:last-Number(span[1])+1},(_,i)=>{
-  const n=Number(span[1])+i,own=changes.find(c=>new RegExp('^'+n+'$|^'+n+' to|to '+n+'$').test(String(c.system.time?.value)))?.system??{},area=own.area||system.area?{type:own.area?.areaType??own.area?.type??system.area.type,value:Number(own.area?.value??system.area.value)}:null;
+ const {system}=doc,span=/^(\d) to (\d)/.exec(String(system.time.value)),changes=Object.values(system.overlays??{}) as {system:Record<string,any>}[];
+ const twoOrThree=!span&&String(system.time.value)==='2'&&changes.some(c=>String(c.system?.time?.value)==='3');
+ if(!span&&!twoOrThree)return [doc];
+ const first=twoOrThree?2:Number(span![1]),last=twoOrThree?3:/rounds/.test(system.time.value)?3:Number(span![2]);
+ return Array.from({length:last-first+1},(_,i)=>{
+  const n=first+i,own=changes.find(c=>new RegExp('^'+n+'$|^'+n+' to|to '+n+'$').test(String(c.system.time?.value)))?.system??{},area=own.area||system.area?{type:own.area?.areaType??own.area?.type??system.area.type,value:Number(own.area?.value??system.area.value)}:null;
   const damage=Object.fromEntries([...new Set([...Object.keys(system.damage??{}),...Object.keys(own.damage??{})])].map(id=>[id,{...system.damage?.[id],...own.damage?.[id]}])),rise=own.heightening?.damage??system.heightening?.damage;
   const text=String(system.description.value).split(/(?<=<\/p>)/).filter(p=>!/<strong>Two Rounds|If you use \d actions to cast/.test(p)&&(!/action-glyph/.test(p)||p.includes('action-glyph">'+n+'<'))).join('')
    // The number is checked once, against the data, and everything else is what the count does.
    +(/If you use \d actions to cast/.test(system.description.value)?system.description.value.split(/(?<=<\/p>)/)[0].replace(/If you use \d actions to cast.*?\. /g,'')+system.description.value.replace(/^.*?<\/p>/,''):'');
   const single=!area&&/damage to a single (enemy|creature),/.exec(text)?.[1];
-  return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:area&&area.type!=='burst'?'':system.range.value},target:{value:single?'1 '+single:own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
+  return {...doc,system:{...system,time:{value:String(n)},area,damage,heightening:own.heightening||system.heightening?{...system.heightening,...own.heightening,damage:rise}:undefined,range:{value:own.range?.value??(area&&area.type!=='burst'?'':system.range.value)},target:{value:single?'1 '+single:own.target?.value??system.target.value},traits:{...system.traits,value:own.traits?.value??system.traits.value},description:{value:text.replace(/@Damage\[[^\]]*\]\]/g,'')}}};
  });
 }
 /** What is so of the caster or the target when a spell deals its larger dice; nobody chooses it. */
@@ -125,6 +126,12 @@ export function chosenDocs(doc:SourceDoc):{key:string;doc:SourceDoc;fact?:Fact}[
  const html=String(doc.system.description.value),types=/Choose one type of damage from the following list: ([^.]+)\./.exec(html)?.[1].match(/[a-z]+/g)?.filter(t=>t!=='or');
  const with_=(key:string,value:string,more:object={})=>({key,doc:{...doc,system:{...doc.system,...more,description:{value}}} as SourceDoc});
  if(types)return types.map(t=>with_(t,html.replace(/Choose one type of damage[^.]+\./,'').replaceAll('the chosen damage type',t)));
+ const instead=/a creature takes ([a-z]+) damage instead of ([a-z]+) damage from [^.<>@\d]+ if that would be more detrimental to the creature \(as determined by the GM\)\./.exec(html);
+ if(instead){
+  const [,to,from]=instead,stripped=html.replace(instead[0],''),swapped=stripped.replaceAll(' '+from+' damage',' '+to+' damage').replaceAll(','+from+']',','+to+']').replaceAll('['+from+']','['+to+']');
+  const swappedDmg=Object.fromEntries(Object.entries(doc.system.damage??{}).map(([id,p])=>[id,{...(p as object),type:to}]));
+  return [with_(from,stripped),with_(to,swapped,{damage:swappedDmg})];
+ }
  const other=Object.values(doc.system.overlays??{}).map(o=>(o as {system:Record<string,any>}).system).filter(o=>o.damage);
  const beasts=/ The damage is either (.*?) based on the animal that was conjured[^.]*\./.exec(html);
  if(beasts)return beasts[1].match(/[a-z]+ing/g)!.map(t=>with_(t,html.replace(beasts[0],''),other.find(o=>(Object.values(o.damage)[0] as {type:string}).type===t)!));

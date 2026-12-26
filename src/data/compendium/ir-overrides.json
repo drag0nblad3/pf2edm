@@ -3368,6 +3368,14 @@
     "At the end of the duration, the storm calms and the petals fall harmlessly to the ground."
    ]
   },
+  "spells:DZ9bzXYqMjAK9TzC": {
+   "flavor": [
+    "You call upon sacred energy to amplify a vial of Holy Water, tossing it an incredible distance."
+   ],
+   "unplayed": [
+    "Requirements: one vial of holy water (the game does not check this requirement)"
+   ]
+  },
   "spells:3E1p58MNQMO4GAxt": {
    "flavor": [
     "You examine the time stream in a particular area, then proceed to stick a few metaphorical pins into it, thickening and slowing down the flow of time until it rumbles along like a river of molasses."
