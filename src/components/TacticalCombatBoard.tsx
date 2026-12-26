@@ -996,7 +996,7 @@ function useTacticalBoardController({
   useEffect(()=>{
     if(!awaitedResponse||boardChoice||interactionBlocked())return;
     const {actorId,actionId,name,text,uses}=awaitedResponse;
-    setBoardChoice({title:name,text,options:[...uses.map(({label})=>({label})),{label:'Do not use it'}],onPick:i=>{
+    setBoardChoice({title:name,text,answerRequired:true,options:[...uses.map(({label})=>({label})),{label:'Do not use it'}],onPick:i=>{
       dispatchBoardTransaction(l4ClassFeatRequest('board:response:'+(++pilotSequence.current),actorId,actionId,[],{mode:uses[i]?.mode??'skip'}),boardStrikeGeometry());
     }});
   },[awaitedResponse?.key,boardChoice,combatantSnapshot,resolverPending,pendingReaction,pendingHeroReroll]);
