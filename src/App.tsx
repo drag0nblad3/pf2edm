@@ -77,6 +77,8 @@ import { OfflineIndicator } from './components/PWAInstallButton';
 
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('lodge');
+  // A page opens at its top, not wherever the last one was scrolled to.
+  useEffect(() => { window.scrollTo(0, 0); }, [activeView]);
   const settlementBusy=useRef(false);
   const [settling,setSettling]=useState(false);
   const [expeditionRevision,setExpeditionRevision]=useState(0);
