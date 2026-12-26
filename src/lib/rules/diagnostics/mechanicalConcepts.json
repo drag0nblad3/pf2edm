@@ -5114,6 +5114,42 @@
     ]
   },
   {
+    "id": "movement.straight-rush",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/rush.ts",
+      "symbol": "createRushHandler"
+    },
+    "testCandidate": "tests/monster-rules.rushes-and-smoke.cases.ts",
+    "integrationEvidence": [
+      "Double Speed in a straight line without reactions, then one save for each creature beside the way"
+    ]
+  },
+  {
+    "id": "terrain.creature-cloud",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/creatureCloud.ts",
+      "symbol": "createCreatureCloudHandler"
+    },
+    "testCandidate": "tests/monster-rules.rushes-and-smoke.cases.ts",
+    "integrationEvidence": [
+      "A cloud beside its maker asks a save of whoever enters or begins a turn there"
+    ]
+  },
+  {
+    "id": "sense.smoke-vision",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/smokeVision.ts",
+      "symbol": "ignoresSmoke"
+    },
+    "testCandidate": "tests/monster-rules.rushes-and-smoke.cases.ts",
+    "integrationEvidence": [
+      "Smoke conceals nobody from the creature; mist and sand still do"
+    ]
+  },
+  {
     "id": "damage.weapon-infusion",
     "stage": "integrated",
     "implementation": {

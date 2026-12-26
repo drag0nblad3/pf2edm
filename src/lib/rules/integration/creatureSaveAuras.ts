@@ -78,7 +78,7 @@ function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMo
  return combatTerrainRoster(state,g.encounter).flatMap(zone=>{
   const area=zone.contact&&boundSpellArea(zone.contact),owner=state.find(a=>a.id===zone.originId)!;
   if(!area)return [];
-  const {data:m,rank,name,traits}=area,follows=followsCaster(zone);
+  const {data:m,rank,name,traits,kind}=area,follows=followsCaster(zone);
   if(moment==='sustain'?!m.moves?.asks&&!m.repeats:!m.on.includes(moment))return [];
   if(owner.id===recipient.id&&m.excludeCaster||m.hostileOnly&&owner.side===recipient.side||m.livingOnly&&recipient.traits?.some(t=>t==='undead'||t==='construct')||m.groundedOnly&&isAirborne(recipient)&&!(moment==='sustain'&&m.moves?.everyone)||m.unlessImmune&&damageTypeImmunity(recipient,m.unlessImmune,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==undefined)return [];
   // One that moves with its caster is entered only by going there.
@@ -92,7 +92,7 @@ function spellAreas(state:readonly Combatant[],recipient:Combatant,moment:AuraMo
   if(m.immunity&&temporaryImmunityActivity(effects,{sourceId:id,scope:m.immunity.scope},recipient.id,owner.id,clock)!==false)return [];
   if(explicitEffectTraitImmunities(recipient,traits,'area',owner).length||traits.includes('auditory')&&!traits.includes('visual')&&hasCondition(recipient,'Deafened')||follows&&traits.includes('visual')&&!visualOriginVisible(recipient,owner,state,g))return [];
   const told=moment==='sustain'&&rank.again||rank.outcomes,outcomes=rank.escapes&&!m.grips?escapable(told,rank.escapes):told,damage=rank.damage.map(p=>({...p})),spell:SpellEntry={id,publishedSpellSourceId:id,name,rank:rank.rank,actions:1,tradition:'arcane',targetType:'emanation',rangeFt:rank.sizeFt,ruleStatus:'resolved',saveType:m.save,saveOutcomes:outcomes,description:'',...(damage[0]?{damageType:damage[0].type}:{}),traits};
-  const aura:Definition={aura:{id},...(mark?{mark}:{}),...(rank.penalties?{penalties:rank.penalties}:{}),...(m.entangles?{entangles:m.entangles}:{}),...(m.grips?{grips:true as const}:{}),...(rank.jinx?{jinx:rank.jinx}:{}),id,source:{id,kind:'spell',name,origin:'archive@'+creatureRevision,edition:'remaster'},revision:id,fingerprint:zone.id,creatureId:owner.id,nativeAbility:{name,type:'spell',actions:1,description:'',traits,spell},review:'complete',frequency:'unlimited',actions:1,traits,
+  const aura:Definition={aura:{id},...(mark?{mark}:{}),...(rank.penalties?{penalties:rank.penalties}:{}),...(m.entangles?{entangles:m.entangles}:{}),...(m.grips?{grips:true as const}:{}),...(rank.jinx?{jinx:rank.jinx}:{}),id,source:{id,kind,name,origin:'archive@'+creatureRevision,edition:'remaster'},revision:id,fingerprint:zone.id,creatureId:owner.id,nativeAbility:kind==='creature'?{name,type:'manual',actions:2,description:'',traits}:{name,type:'spell',actions:1,description:'',traits,spell},review:'complete',frequency:'unlimited',actions:1,traits,
    save:m.save,dc:zone.saveDC!,magical:true,damage,outcomes,...(m.immunity?{immunity:{...m.immunity}}:{}),target:{kind:'area',shape:m.target.shape,rangeFt:rank.sizeFt,sizeFt:rank.sizeFt,includeOrigin:!m.excludeCaster}};
   return [{ownerId:owner.id,recipientId:recipient.id,aura,...(m.draws&&zone.place?{center:{x:zone.place.x,y:zone.place.y}}:{})}];
  });

@@ -3,6 +3,7 @@ import {invokeVengeanceOaths} from '../combat/championOaths';
 import {isDismissing} from '../combat/eidolonTether';
 import {markSplit} from './creatureSplit';
 import {answerWeakness} from './weaknessAnswer';
+import {doused} from './waterAversion';
 import {rollFormula} from '../../pf2eRules';
 import {wakeFromAffliction} from './afflictionSleep';
 import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
@@ -107,7 +108,9 @@ function lingeringResistance(given:readonly ReactionResistance[]|undefined,type:
 }
 /** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
- const settled=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
+ const first=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
+ const more=water&&settleDamage(first.state,{targetId:input.targetId,rawDamage:water.amount,damageType:water.type,extra:{...(input.extra?.nowSeconds!==undefined?{nowSeconds:input.extra.nowSeconds}:{})}},turnOwnerId,roll,regeneration);
+ const settled=more?{...first,state:more.state,target:more.target,damage:first.damage+more.damage,hpDamage:first.hpDamage+more.hpDamage}:first,blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
  if(!blocked){const state=settleBoundCreatures(prev,settled.state,input.targetId);return state===settled.state?settled:{...settled,state};}
  return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
 }

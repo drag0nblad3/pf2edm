@@ -567,6 +567,8 @@ export interface DarknessZone {
    * these tile keys conceal creatures in them and everything seen from them,
    * and leave light levels alone. */
   concealCells?: readonly string[];
+  /** The cloud is smoke, which some creatures see through. */
+  smoke?: true;
   /** Never brightens: dim light over darkness stays dark. */
   reducesOnly?: true;
 }
