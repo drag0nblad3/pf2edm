@@ -27,7 +27,9 @@ export function druidOrder(className:string,subclassName:string):DruidOrder|unde
 export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' | 'evolution';
   /** Kineticist: the elements an impulse in this slot may use. */
   elements?: string[] }
-export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[]; druidExploredOrder?: string; wizardThesis?:string; wizardExperimentalFeat?:string }
+export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[]; druidExploredOrder?: string; wizardThesis?:string; wizardExperimentalFeat?:string;
+  /** Kineticist: the Gate's Threshold choice made at each level that has one. */
+  kineticistThresholds?:Readonly<Record<number,string>> }
 /** Level 2–3 native Order Explorer: an explicit other order and a real slot.
  * Never infer membership from a bare imported feat name or stale draft choice. */
 export function druidExploration(d:ClassFeatSelection,audit=auditClassFeatSlots(d)){
@@ -107,10 +109,10 @@ export function classFeatSlots(d: ClassFeatSelection): ClassFeatSlot[] {
     // Kinetic Gate (class-features:IDBB44egwiQ4qZNh): a single gate gives two impulses
     // of its element; a dual gate gives one impulse of each element.
     const elements=kineticGateElements(d.subclassName);
-    // The gate's threshold can add an element from 5th level, so only earlier slots are bound to the starting gate.
-    for(const slot of slots)if(slot.level<5)slot.elements=elements;
+    // Forking the path at a threshold adds an element from that level on.
+    for(const slot of slots)slot.elements=[...elements,...Object.entries(d.kineticistThresholds??{}).flatMap(([at,pick])=>
+      Number(at)<=slot.level&&pick.startsWith('Fork: ')?[pick.slice(6).split(' ')[0]]:[])];
     slots.push({level:1,label:'Kinetic Gate 1',restriction:'impulse',elements:elements.slice(0,1)},{level:1,label:'Kinetic Gate 2',restriction:'impulse',elements:elements.slice(-1)});
-    for (const level of [5,9,13,17]) if(level<=d.level) slots.push({level,label:'Gate Threshold '+level,restriction:'impulse'});
   }
   return slots.sort((a,b)=>a.level-b.level || Number(!a.restriction)-Number(!b.restriction));
 }

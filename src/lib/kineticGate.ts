@@ -4,6 +4,7 @@ import {auditClassFeatSlots,classFeatSlots,type ClassFeatSlot} from './classFeat
 import {classifyImportedFeat} from './compendium/characterRules';
 import {toRecordedFeat} from './characterRecordedChoices';
 import {gateChannelsImpulse,kineticGateElements} from './earlyClassFeatures';
+import {optionSupport} from './optionSupport';
 import {canonicalFeatName,featKind} from './rulesFilter';
 import {listCompendiumFeats,lookupCompendiumFeat} from './pf2eRulesCompendium';
 
@@ -93,4 +94,15 @@ export function addMissingGateImpulse(pc:CharacterSheet,label:string,impulse:str
   ...(creation?{creationRecord:{...creation,startingFeats:[...(creation.startingFeats??[]),recorded],
    ...(creation.builderDraft?{builderDraft:{...creation.builderDraft,selectedFeats:[...creation.builderDraft.selectedFeats,impulse]}}:{})}}:{}),
   ...(pc.levelHistory?{levelHistory:pc.levelHistory.map(row=>row.level===1?{...row,featsGained:[...(row.featsGained??[]),recorded]}:row)}:{})};
+}
+
+/** A threshold option reads "path — impulse (source)", then "— train skill" for a skill junction. */
+export function thresholdParts(value:string){
+ const [path,feat='',train='']=value.split(' — ');
+ return {path,feat,name:feat.replace(/ \([^)]*:[^)]*\)$/,''),train};
+}
+/** Template pick: another junction, with an impulse that plays when the marks are known. */
+export function defaultThreshold(options:readonly string[]):string{
+ const pool=options.filter(o=>/^Expand: \w+ (critical|resistance|aura) /.test(o));
+ return pool.find(o=>['complete','partial'].includes(optionSupport('feat',thresholdParts(o).name)??''))??pool[0]??options[0]??'';
 }
