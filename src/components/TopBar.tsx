@@ -44,13 +44,13 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('lodge')}
-            className="flex items-center gap-2 text-left group min-h-[36px] md:min-h-[44px] cursor-pointer"
+            className="flex items-center gap-2 min-w-0 text-left group min-h-[36px] md:min-h-[44px] cursor-pointer"
           >
             <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-[#D4A24C]/15 border border-[#D4A24C]/40 flex items-center justify-center text-[#D4A24C] shrink-0">
               <Compass className="w-4 h-4" />
             </div>
-            <div className="leading-tight">
-              <div className="font-display text-sm md:text-base font-bold tracking-wide text-[#F3F4F6] whitespace-nowrap">
+            <div className="leading-tight min-w-0">
+              <div className="font-display text-sm md:text-base font-bold tracking-wide text-[#F3F4F6] truncate">
                 Wayfinder Chronicle
               </div>
               <div className="hidden lg:block text-[11px] text-[#9CA3AF] truncate max-w-[260px]">
