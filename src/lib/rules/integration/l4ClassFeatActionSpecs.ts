@@ -33,6 +33,11 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:VcnOEAM3UR7oS0D5', name: 'Razzle-Dazzle', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
   { id: 'feats:d8lWzMTYq91wOgMN', name: 'Polymorphic Escape', target: 'self', traits: ['yaoguai'], cost: 0, triggered: true },
   { id: 'feats:AFEZ3PYAYCdyD1i9', name: 'Keep the Party Going', target: 'self', traits: ['emotion', 'faun', 'mental'], cost: 0, triggered: true },
+  { id: 'feats:gKDRnsBPBdhJB0FI', name: 'Avenge in Glory', target: 'self', traits: ['dwarf'], cost: 0, triggered: true },
+  { id: 'feats:95PmHIS041KiYIks', name: 'Reassuring Presence', target: 'self', traits: ['anadi', 'auditory', 'visual'], cost: 0, triggered: true },
+  { id: 'feats:hSzNtRNwrma81Eeq', name: 'Life-Giving Magic', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
+  { id: 'feats:Hmgy0GJKIawAiqHE', name: "Maiden's Mending", target: 'self', traits: ['changeling'], cost: 0, triggered: true },
+  { id: 'feats:5lqVFVTA98M6E80o', name: "Caretaker's Restoration", target: 'self', traits: ['jotunborn'], cost: 0, triggered: true },
   // An ally's reaction to a jump; its button sits with the jumps.
   { id: 'feats:rR4uViPbbKRzf9TE', name: 'Bounce Boost', target: 'creature', ally: true, traits: ['tripkee'], cost: 0, triggered: true },
   // Investigator
@@ -65,6 +70,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // Core L1-L4
   { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'self', traits: ['arcane', 'manipulate', 'wizard'] },
   { id: 'feats:3CPKbiweBRzXAJA9:sustain', feat: 'feats:3CPKbiweBRzXAJA9', name: 'Sustain Spell Protection Array', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:9j90iE61ZToFR8cu', name: 'Call Wizardly Tools', target: 'self', traits: ['concentrate', 'teleportation', 'wizard'] },
   { id: 'feats:sM3nmDi3PHWI64SH', name: 'Astral Tether', target: 'creature', ally: true, traits: ['occult', 'psychic'] },
   { id: 'feats:N8mhYbr5xBI8jydb', name: 'Violent Unleash', target: 'self', traits: ['mindshift', 'occult', 'psychic'] },
   { id: 'feats:ZHPSASbvbbshq1zG', name: 'Leading Dance', target: 'creature', traits: ['bravado', 'move', 'swashbuckler'] },

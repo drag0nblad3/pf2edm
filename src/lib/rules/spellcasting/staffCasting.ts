@@ -3,6 +3,7 @@ import {lookupCompendiumSpell,lookupStaff,normalizeRulesName} from '../../pf2eRu
 import {isDniCompendiumSpell} from '../../compendium/contentDni';
 import {findOrResolveSpell,heightenSpell,slotRanks} from './preparation';
 import type {CastOption,CasterLike} from './castOptions';
+import {MAKESHIFT_STAFF} from './dailySlotUses';
 import {staffEquipmentSource} from './staffEquipment';
 
 /** The same prepared item must be physically wielded. A single name-based
@@ -15,7 +16,7 @@ export function preparedStaffPossession(pc:CasterLike,name:string){
   }),
   ...(pc.weapons??[]).flatMap(w=>{
    const e=staffEquipmentSource(w.equipmentSourceId),hands=pc.heldWeaponHands?.[w.id];
-   return e&&e.n===name?[{id:w.id,held:hands===1||hands===2}]:[];
+   return e?e.n===name?[{id:w.id,held:hands===1||hands===2}]:[]:name===MAKESHIFT_STAFF&&w.name===MAKESHIFT_STAFF?[{id:w.id,held:hands===1||hands===2}]:[];
   })
  ];
  return matches.length===1?matches[0]:undefined;
@@ -25,10 +26,12 @@ export function staffCastOptions(pc:CasterLike):CastOption[]{
   // Spells from today's prepared staff: spend charges equal to the spell's rank.
   const staffState = pc.daily?.staff;
   const staff = staffState ? lookupStaff(staffState.name) : undefined;
-  const possession=staff&&preparedStaffPossession(pc,staff.n);
-  if (staff && staffState && possession) {
+  const makeshift=staffState&&(staffState.makeshift||staffState.name===MAKESHIFT_STAFF)?pc.daily?.makeshiftStaff:undefined;
+  const possession=staffState&&(staff||makeshift)&&preparedStaffPossession(pc,staff?.n??staffState.name);
+  if (staffState && possession) {
     const casters = pc.spellcasters ?? [];
-    for (const entry of staff.sp) {
+    const own=makeshift?[{n:makeshift.cantrip,r:0},{n:makeshift.spell,r:1}]:[],published=staff?.sp??[];
+    for (const entry of [...published,...own.filter(o=>!published.some(s=>s.r===o.r&&normalizeRulesName(s.n)===normalizeRulesName(o.n)))]) {
       const published = lookupCompendiumSpell(entry.n);
       if (!published?.sourceId || isDniCompendiumSpell(published) || published.fo ||
           !Number.isSafeInteger(entry.r) || entry.r < published.r ||

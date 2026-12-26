@@ -133,11 +133,11 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
      if(Number(change.data.resistance)>0)phaseFamiliarResistance=Number(change.data.resistance);
     }
    }
-   const answering=working.find(c=>c.id===targetId),clock={encounterId:'',round:0,...(nowSeconds===undefined?{}:{nowSeconds})};
-   if(phaseFamiliarResistance===undefined&&answering&&amount>0)for(const actionId of anyDamageReactions(answering,working.find(c=>c.id===request.actorId),packets,clock)){
+   const answering=working.find(c=>c.id===targetId),clock={encounterId:'',round:0,...(nowSeconds===undefined?{}:{nowSeconds})},dealer=working.find(c=>c.id===request.actorId);
+   if(phaseFamiliarResistance===undefined&&answering&&dealer&&amount>0)for(const actionId of anyDamageReactions(answering,dealer,packets,clock)){
     const windowId=prefix+':damage-window:'+(offset+index);
     if(!offer('damage',targetId,actionId,targetId,'damage.before',{window:'published-reaction',amount,label}))continue;
-    const [change]=publishedReactionChanges(windowId+':answer',answering,actionId,windowId,request.actorId,undefined,clock);
+    const [change]=publishedReactionChanges(windowId+':answer',answering,actionId,windowId,dealer,undefined,clock);
     working=applyPublishedReaction(working,change);
     phaseFamiliarResistance=Number(change.data.value);
     break;

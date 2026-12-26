@@ -59,6 +59,8 @@ import {underhandedAssaultDefinition} from './underhandedAssault';
 import {trailStrideDefinition} from './trailStride';
 import {engulfDefinition} from './engulf';
 import {rushDefinition} from './rush';
+import {dustFormDefinition} from './dustForm';
+import {landingPounceDefinition,landingStrikeDefinition} from './landingStrike';
 import {creatureCloudDefinition} from './creatureCloud';
 import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, authoredScurryDefinition, defensiveAdvanceDefinition } from './suddenCharge';
 import { runningReloadDefinition, touchAndGoDefinition } from './runningReload';
@@ -244,7 +246,7 @@ export function getBasicCombatRegistry():RuleRegistry{
    id: STAND, source: standSource, automation: 'automated', traits: { action: [{id:'move'}] },
    costs: [{id:'stand:action',resource:'actions',amount:1}],
    target: {min:0,max:0,kind:'self'},
-   effects: [conditionTransition('stand:benefit',{operation:'remove',names:['Prone','Taking Cover']}),{id:'stand:reactions',type:'action.stationary-move-window',data:{}}],
+   effects: [conditionTransition('stand:benefit',{operation:'remove',names:['Prone','Taking Cover','Collapsed']}),{id:'stand:reactions',type:'action.stationary-move-window',data:{}}],
  });
  registry.registerAction({id:KIP_UP,source:kipUpSource,automation:'automated',traits:{action:[{id:'move'}]},
   costs:[],target:{min:0,max:0,kind:'self'},effects:[conditionTransition(KIP_UP+':benefit',{operation:'remove',names:['Prone','Taking Cover']})]});
@@ -331,6 +333,9 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(trailStrideDefinition);
  registry.registerAction(engulfDefinition);
  registry.registerAction(rushDefinition);
+ registry.registerAction(dustFormDefinition);
+ registry.registerAction(landingStrikeDefinition);
+ registry.registerAction(landingPounceDefinition);
  registry.registerAction(creatureCloudDefinition);
  registry.registerAction(defensiveAdvanceDefinition);
  registry.registerAction(beastChargeDefinition);

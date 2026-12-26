@@ -74,6 +74,8 @@ export interface CharacterBuilderDraft {
   palatineCantrips?: import('./palatineDetective').PalatineCantrips;
   wizardThesis?: WizardThesis;
   wizardExperimentalFeat?: string;
+  /** Staff Nexus: the two spellbook spells in the makeshift staff. */
+  makeshiftStaff?: {cantrip?:string;spell?:string};
   psychicSubconscious?: PsychicSubconscious;
   psychicSignatures?: Record<number,string>;
   keyAbility: AttributeKey;

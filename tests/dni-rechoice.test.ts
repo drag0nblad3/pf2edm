@@ -12,6 +12,8 @@ import { psychicAcquisitionSchedule } from '../src/lib/rules/spellcasting/psychi
 import { subclassFeatGrants } from '../src/lib/classFeatSlots';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
 import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
+import contentDni from '../src/data/compendium/content-dni.json';
+import { missingDniBackgrounds, publishedBackgroundGrants } from '../scripts/dni-backgrounds.mjs';
 
 // Selection pools never offer DNI content; name lookups still resolve it for old sheets.
 assert.ok(!listCompendiumFeats().some(isDniCompendiumFeat));
@@ -147,14 +149,16 @@ for (const name of ['Captain Dedication', 'Trick Driver Dedication', 'Predispose
 assert.equal(isDniSpell('Manifestation'), true);
 for (const name of ['Resurrect', 'Reincarnate', 'Contingency']) assert.equal(isDniSpell(name), false, name);
 assert.equal(isDniFeat('Cattle Speech'), false);
-// A background whose published feat is DNI grants none and names what it leaves out.
+// A background goes DNI with the feat it grants, and the builder offers none of them.
+assert.deepEqual(missingDniBackgrounds(contentDni.entries).map((b) => b.name), [], 'record these with scripts/query-dni.mjs');
+const dniIds = new Set(contentDni.entries.map((e) => e.id));
+const dniBackgrounds = new Set(publishedBackgroundGrants().filter((b) => dniIds.has(b.id)).map((b) => b.name));
+for (const name of ['Street Urchin', 'Animal Whisperer']) assert.ok(dniBackgrounds.has(name), name);
+assert.ok(!dniBackgrounds.has('Animal Wrangler'), 'a background with another feat to choose stays');
 for (const b of BUILDER_BACKGROUNDS) {
-  assert.equal(!!b.bonusFeat && isDniFeat(b.bonusFeat), false, b.name);
-  assert.equal(!!b.omittedFeat, !b.bonusFeat, b.name);
-  if (b.omittedFeat) assert.equal(isDniFeat(b.omittedFeat), true, b.name);
+  assert.equal(dniBackgrounds.has(b.name), false, b.name);
+  assert.equal(isDniFeat(b.bonusFeat), false, b.name);
 }
-const urchin = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Rogue', 1), backgroundName: 'Street Urchin' });
-assert.ok(!characterDniSelections(urchin).length && urchin.feats.every((f) => f.name.trim()));
 console.log('Unsupported-subsystem DNI checks passed.');
 
 // Creature abilities are excluded per creature; ways to communicate stay eligible.
