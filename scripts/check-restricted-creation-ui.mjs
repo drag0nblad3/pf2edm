@@ -62,6 +62,49 @@ async function checkSessionShop(){
  assert.equal(await page.evaluate(()=>window.scrollY),scroll,'the page did not move');
  await context.close();
 }
+// The battle map on a phone: every spot takes a tap for the square drawn there, wherever the map
+// has been dragged or zoomed to, and the map's own buttons stay off it.
+async function checkBattleMap(){
+ const context=await browser.newContext({viewport:{width:412,height:915},hasTouch:true,isMobile:true});
+ const page=await context.newPage();
+ page.setDefaultTimeout(20000);
+ await page.goto(url,{waitUntil:'networkidle',timeout:60000});
+ await page.getByRole('navigation',{name:/navigation/i}).getByRole('button',{name:/Arena/}).locator('visible=true').first().click();
+ const map=page.locator('[data-map-surface]');
+ await map.waitFor();
+ await page.getByRole('button',{name:'End Turn'}).waitFor();
+ await page.waitForTimeout(800);
+ assert.equal(await map.getByRole('button',{name:/Fit full map|Center on active|Map display options|Recap|Objectives|^Actions$/}).count(),0,'no map buttons on the map');
+ const client=await context.newCDPSession(page);
+ const touch=(type,...points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
+ const box=await map.boundingBox(),mid=[box.x+box.width/2,box.y+box.height/2];
+ const layer=()=>map.locator('[data-inspect-skip]').evaluate(e=>e.style.transform);
+ for(const [dx,dy] of [[0,0],[-70,45],[55,60],[40,-80],[-65,-50]]){
+  if(dx){
+   const before=await layer();
+   await touch('touchStart',mid);
+   for(let i=1;i<=6;i++)await touch('touchMove',[mid[0]+dx*i/3,mid[1]+dy*i/3]);
+   await page.waitForTimeout(80);
+   await touch('touchEnd');
+   assert.notEqual(await layer(),before,'a drag moves the map');
+  }
+  const missed=await page.evaluate(([x,y,w,h])=>{
+   const out=[];
+   for(let i=8;i<w-8;i+=23)for(let j=70;j<h-80;j+=19){
+    const stack=document.elementsFromPoint(x+i,y+j),drawn=stack.some(e=>e.closest('[data-square]'));
+    if(drawn&&!stack[0].closest('[data-square],[data-combatant-id],[data-map-control]'))out.push([i,j]);
+   }
+   return out;
+  },[box.x,box.y,box.width,box.height]);
+  assert.deepEqual(missed,[],`taps land on the squares under them after dragging ${dx},${dy}`);
+ }
+ await touch('touchStart',[mid[0]-30,mid[1]],[mid[0]+30,mid[1]]);
+ for(let i=1;i<=6;i++)await touch('touchMove',[mid[0]-30-4*i,mid[1]],[mid[0]+30+4*i,mid[1]]);
+ await touch('touchEnd');
+ await page.waitForTimeout(600);
+ assert.doesNotMatch(await layer(),/scale/,'the board is redrawn sharp once a pinch ends');
+ await context.close();
+}
 try{
  const context=await browser.newContext({viewport:{width:1280,height:900}});
  const page=await context.newPage();
@@ -130,6 +173,7 @@ try{
  assert.deepEqual(restored.restrictedSpellJournal,saved.restrictedSpellJournal);
  assert.deepEqual(restored.roster.find(c=>c.id===sheet.id).spellcasters[0].curriculum,sheet.spellcasters[0].curriculum);
  await checkSessionShop();
+ await checkBattleMap();
  if(errors.length)throw Error(errors.join('\n'));
- console.log('Browser: player-made cleric of Nethys and school wizard, atomic journal and reload, and Session 1 shop passed.');
+ console.log('Browser: player-made cleric of Nethys and school wizard, atomic journal and reload, Session 1 shop and battle map touches passed.');
 }finally{await browser.close();}
