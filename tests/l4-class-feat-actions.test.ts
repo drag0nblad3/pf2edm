@@ -261,8 +261,8 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const squad={...ally,sourceCharacterId:'source-ally'};
   assert.equal(commanderTacticBannerReady(squadOwner,RELOAD_TACTIC),true);
   assert.equal(commanderTacticBannerReady(squadOwner,STRIKE_HARD),false);
-  assert.ok(commanderSignalRecipients([squadOwner,squad],squadOwner,geometry('actor').strike).some(c=>c.id===squad.id));
-  assert.ok(!commanderSignalRecipients([squadOwner,{...squad,conditions:[{name:'Deafened'}]}],squadOwner,geometry('actor').strike).some(c=>c.id===squad.id));
+  assert.ok(commanderSignalRecipients([squadOwner,squad],squadOwner,geometry('actor').strike!).some(c=>c.id===squad.id));
+  assert.ok(!commanderSignalRecipients([squadOwner,{...squad,conditions:[{name:'Deafened'}]}],squadOwner,geometry('actor').strike!).some(c=>c.id===squad.id));
   const spent = planted.state.map((c) => (c.id === 'ally' ? { ...c, tempHp: 2 } : c));
   assert.equal(renewPlantedBannerTempHp(spent, ['ally'], { encounter, tileMap }).find((c) => c.id === 'ally')!.tempHp, 12);
   const reset=planted.state.map(c=>c.id==='actor'?{...c,actionsRemaining:3}:c);
