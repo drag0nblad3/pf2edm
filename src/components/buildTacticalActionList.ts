@@ -1,6 +1,6 @@
 import {ALCHEMICAL_SHOT,RISKY_RELOAD} from '../lib/rules/combat/loadedShot';
 import React from 'react';
-import { Combatant } from '../types/pf2e';
+import { Combatant, ImportedFeat } from '../types/pf2e';
 import { CastOption, buildCastOptions } from '../lib/spellcasting';
 import { ActionListQuery, matchesActionQuery } from '../lib/rulesFilter';
 import { savePinnedActions } from './CombatActionFilter';
@@ -12,7 +12,7 @@ import { MANEUVER_FLURRY } from '../lib/rules/integration/maneuverFlurry';
 /** Feats played from a control of their own. The feat list would offer them a second time, as a manual ruling that only spends actions. */
 const OWN_CONTROL = new Set<string | undefined>([
   EXTRACT_ELEMENT, TAUNT, SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, MANEUVER_FLURRY, ...MOVE_ACTIVITIES.map((row) => row.id),
-  'feats:Gvx8Mdg5mxUtTD5g', // Weapon Infusion (Elemental Blast panel)
+  'feats:Gvx8Mdg5mxUtTD5g', // Weapon Infusion (Elemental Blast card)
   'feats:HXjDDIannDMNxMIz', // Wing Bounce
   'feats:4PvmSnyp3URIqJUM', // Parting Shot
   'feats:zgljg4gVI6i1Fpb5', // Paired Shots
@@ -27,12 +27,15 @@ const OWN_CONTROL = new Set<string | undefined>([
   'feats:bCizH4ByTwbLcYA1', // One for All (Tactics tab)
   'feats:xlparPCGhkgjdhx2', 'feats:qmx8QwVepqI9FqiD', 'feats:RonS3ZJs4poFTckH', // Defend Summoner, Tandem Movement, Shrink Down (with the eidolon)
 ]);
+const isImpulse = (f: ImportedFeat) => f.combatActionKey === 'elemental_blast' || !!f.traits?.some((t) => t.toLowerCase() === 'impulse');
 export const hasOwnControl = (feat: { publishedFeatSourceId?: string }) => OWN_CONTROL.has(feat.publishedFeatSourceId);
 export function buildTacticalActionList(activeCombatant:Combatant|undefined,activeActionsRemaining:number,featQuery:ActionListQuery,spellQuery:ActionListQuery,pinnedActions:Record<string,string[]>,setPinnedActions:React.Dispatch<React.SetStateAction<Record<string,string[]>>>){
   const castOptions: CastOption[] = activeCombatant && activeCombatant.side === 'pc' ? buildCastOptions(activeCombatant) : [];
-  const activeFeats = (activeCombatant?.feats ?? []).filter(
+  const playable = (activeCombatant?.feats ?? []).filter(
     (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey) && !hasOwnControl(f)
   );
+  // Impulses are not spells in the rules, but they are picked and aimed beside them.
+  const impulses = playable.filter(isImpulse), activeFeats = playable.filter((f) => !isImpulse(f));
   const pinKey = activeCombatant?.sourceCharacterId ?? activeCombatant?.name ?? '';
   const pinnedSet = new Set(pinnedActions[pinKey] ?? []);
   const togglePin = (name: string) => {
@@ -44,7 +47,7 @@ export function buildTacticalActionList(activeCombatant:Combatant|undefined,acti
     });
   };
   const actionCostOf = (a: unknown) => (typeof a === 'number' ? a : a === 'reaction' || a === 'free' ? 0 : 2);
-  const visibleFeats = activeFeats
+  const visible = (feats: ImportedFeat[], query: ActionListQuery) => feats
     .filter((f) =>
       matchesActionQuery(
         {
@@ -54,10 +57,11 @@ export function buildTacticalActionList(activeCombatant:Combatant|undefined,acti
           traits: f.traits,
           usable: activeActionsRemaining >= actionCostOf(f.customRule?.actions ?? f.actions),
         },
-        featQuery
+        query
       )
     )
     .sort((a, b) => Number(pinnedSet.has(`feat:${b.name}`)) - Number(pinnedSet.has(`feat:${a.name}`)));
+  const visibleFeats = visible(activeFeats, featQuery), visibleImpulses = visible(impulses, spellQuery); // impulses are listed in the Spells tab
   const castRankKey = (o: CastOption) => (o.kind === 'cantrip' ? 0 : o.kind === 'focus' ? -1 : o.defaultRank ?? o.spell.rank);
   const spellRanksPresent = Array.from(new Set(castOptions.map(castRankKey))).sort((a, b) => (a < 0 ? 99 : a) - (b < 0 ? 99 : b));
   const visibleCasts = castOptions
@@ -81,5 +85,5 @@ export function buildTacticalActionList(activeCombatant:Combatant|undefined,acti
         a.spell.name.localeCompare(b.spell.name)
     );
 
-  return {castOptions, activeFeats, pinnedSet, togglePin, visibleFeats, spellRanksPresent, visibleCasts};
+  return {castOptions, activeFeats, impulses, visibleImpulses, pinnedSet, togglePin, visibleFeats, spellRanksPresent, visibleCasts};
 }

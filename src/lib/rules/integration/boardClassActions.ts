@@ -1,5 +1,4 @@
 import {relinquishedActionIssue} from '../../animistPractices';
-import type {InfusionPick} from './weaponInfusion';
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellRow,bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
@@ -46,7 +45,7 @@ import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {Combatant,CombatEncounterData,CombatLogEntry,DamagePacket,DamageComponent,DarknessZone,GridTile,ImportedFeat,MapLightSource,PendingHeroReroll,SpellEntry,TurnWeaponAttempt,WeaponAttack} from '../../../types/pf2e';
 import type {PlayerActionKind} from '../../playerRules';
-import {devisedForStrike,forensicMedicine,knownKineticElements,consumeGuidance,weaponReady,combineStrikePackets,swashbucklerPrecision,eligibleSpellstrike,monkFlurryWeaponEligible,preciseStrikeWeaponEligible,strikeRangeIncrement,designateRangerPrey,hasRangerMonsterHunter} from '../../playerRules';
+import {devisedForStrike,forensicMedicine,consumeGuidance,weaponReady,combineStrikePackets,swashbucklerPrecision,eligibleSpellstrike,monkFlurryWeaponEligible,preciseStrikeWeaponEligible,strikeRangeIncrement,designateRangerPrey,hasRangerMonsterHunter} from '../../playerRules';
 import {cannotAct,hasCondition,removeCondition,resolveRolledEffectSave,unseenStateFor} from '../../combatEngine';
 import {rollD20,rollFormula,degreeLabel} from '../../pf2eRules';
 import {buildCastOptions,type CastOption} from '../../spellcasting';
@@ -55,7 +54,6 @@ import {shortBattleMedicineImmunity} from '../exploration/medicineFeats';
 import {resolveScopedModifier} from '../imports/scopedModifiers';
 import {SUDDEN_CHARGE} from './suddenCharge';
 import {hasMomentOfClarity,hasBarbarianFeat,applyRageFatigue,shakeItOffReduction,lowerFrightened } from '../../playerRules';
-import {hasDedicationBlast} from './dedicationCombatEffects';
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
 import {extravagantParryRequest} from './basicCombatRegistry';
@@ -102,12 +100,10 @@ type StrikeOptions = {
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
     };
-type BlastChoice = {actorId:string;channel:boolean;targetId:string|null;infusion?:InfusionPick};
 type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat};
 type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
 export interface BoardClassContext {
   activeCombatant: Combatant | null | undefined;
-  blastChoice: BlastChoice | null;
   tryNativeAbility?:(choice:PlayerSaveChoice)=>boolean;
   tryNativeDamageFeat?:(featId:string,targetId:string)=>boolean;
   tryNativeBlast?:(choice:import('./nativeElementalBlast').BlastActionChoice,targetId:string)=>boolean;
@@ -118,7 +114,6 @@ export interface BoardClassContext {
   setShowAdjudicate: (show: boolean) => void;
   spendActions: SpendActions;
   setCombatants: CombatantUpdater;
-  setBlastChoice: (choice: BlastChoice | null) => void;
   encounter: CombatEncounterData;
   lightSources: MapLightSource[];
   darknessZones: DarknessZone[];
@@ -155,8 +150,8 @@ export interface BoardClassContext {
 
 /** Existing active class features; prefer resolver transactions when supported. */
 const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',grasping_spirits_spell:'grasping-spirits',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',cast_down:'cast-down',heroic_recovery:'heroic-recovery',defensive_recovery:'defensive-recovery',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations'};
-export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setSpellQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
-  const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
+export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setSpellQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+  const castElementalBlast=createBoardBlast({activeCombatant,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round,boardStrikeGeometry});
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number,useMedicineAssurance=false) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -171,14 +166,10 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       startAreaAim({kind:'timber-sentinel'});
       return;
     }
-    if(isFreshProduceFeat(feat)){
-      const recipient=selectedTarget??activeCombatant;
-      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'fresh-produce',targetId:recipient.id})){refuse('Fresh Produce','Fresh Produce requires an active wood aura, free hand and an ally in the aura.');}
-      return;
-    }
-    if(isOceansBalmFeat(feat)){
-      const recipient=selectedTarget??activeCombatant;
-      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'oceans-balm',targetId:recipient.id})){refuse('Ocean’s Balm','Ocean’s Balm requires a willing living creature within touch range, active aura and a free hand.');}
+    const touch=isFreshProduceFeat(feat)?'fresh-produce' as const:isOceansBalmFeat(feat)?'oceans-balm' as const:undefined;
+    if(touch){
+      if(!canPay(activeCombatant,1)||!activeCombatant.kineticAuraActive){refuse(feat.name,feat.name+' needs an active kinetic aura and enough actions.');return;}
+      startAreaAim({kind:touch});
       return;
     }
     const impulseKinds=saveImpulseKinds(feat);
@@ -359,13 +350,6 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     if(key==='lay_on_hands'){
       const opt=buildCastOptions(activeCombatant).find(o=>o.spell.name.toLowerCase()==='lay on hands');
       if(opt)initiateSpellCast(opt);else {setAdjNote('Lay on Hands is not in the focus spell list. Check the imported character.');setShowAdjudicate(true);}return;
-    }
-    if(key==='elemental_blast'){
-      if(activeCombatant.className?.toLowerCase()!=='kineticist'&&!hasDedicationBlast(activeCombatant)){setAdjNote(feat.name+': '+(feat.rulesText??feat.summary));setShowAdjudicate(true);return;}
-      const elements=knownKineticElements([activeCombatant.playerSubclass??'',...(activeCombatant.playerSpecials??[])]);
-      if(!elements.length){setAdjNote('Choose or record your kinetic elements in the character build before using Elemental Blast. No element was reliably identified.');setShowAdjudicate(true);return;}
-      const target=selectedTarget?.side==='enemy'&&!selectedTarget.defeated?selectedTarget:null;
-      setBlastChoice({actorId:activeCombatant.id,channel:!activeCombatant.kineticAuraActive,targetId:target?.id??null});return;
     }
     if(key==='spellstrike'&&activeCombatant.spellstrikeSpent){if(isArchetypeSpellstrikeOnly(activeCombatant)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Recharge Spellstrike',detail:'Archetype Spellstrike can only be recharged as a 1-minute activity.'});return;}if(activeActionsRemaining<1)return;spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellstrikeSpent:false}:c));pushLog({actorName:activeCombatant.name,side:'pc',action:'Recharge Spellstrike',detail:'Spellstrike is ready again.'});return;}
     const target = selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated ? selectedTarget : null;

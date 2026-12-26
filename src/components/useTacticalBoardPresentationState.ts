@@ -1,4 +1,3 @@
-import type {InfusionPick} from '../lib/rules/integration/weaponInfusion';
 import {extendsRange,spellshapeKind} from '../lib/rules/integration/spellshapes';
 import type {AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -49,7 +48,6 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const reachSpellActive=extendsRange(spellshapeKind(spellshapeActive)),widenSpellActive=spellshapeKind(spellshapeActive)==='widen';
   const setReachSpellActive=(active:boolean)=>setSpellshapeActive(active?'reach':null);
   const setWidenSpellActive=(active:boolean)=>setSpellshapeActive(active?'widen':null);
-  const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null;infusion?:InfusionPick}|null>(null);
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
   const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
   const [multiSpellTargetIds,setMultiSpellTargetIds]=useState<string[]>([]);
@@ -105,7 +103,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
   const castChoiceRef = useRef<CastSelection | null>(null);
   const [pinnedActions, setPinnedActions] = useState<Record<string, string[]>>(() => loadPinnedActions());
-  const [abilityAimDraft,setAbilityAimDraft]=useState<{kind:'breath'|'psi'|'area';mode?:PsiBurstMode;ability?:AreaAbility;aim:{x:number;y:number}|null;first?:{x:number;y:number};path?:readonly {x:number;y:number}[]}|null>(null);
+  const [abilityAimDraft,setAbilityAimDraft]=useState<{kind:'breath'|'psi'|'area';mode?:PsiBurstMode;ability?:AreaAbility;aim:{x:number;y:number}|null;targetId?:string;first?:{x:number;y:number};path?:readonly {x:number;y:number}[]}|null>(null);
   const [boardAim,setBoardAim]=useState<{x:number;y:number}|null>(null);
   const [spellAimTargetId,setSpellAimTargetId]=useState<string|null>(null);
   const [spellHoverTile, setSpellHoverTile] = useState<{ x: number; y: number } | null>(null);
@@ -172,7 +170,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
     nonlethalStrikes, setNonlethalStrikes, moveAssurance, setMoveAssurance, setMoveMode, chargeDraft,
     setChargeDraft, reloadMoveChoice, setReloadMoveChoice, actionTab, setActionTab, spellshapeActive,
     setSpellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setWidenSpellActive,
-    blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, runicTargetId,
+    medicineChoice, setMedicineChoice, runicTargetId,
     setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, storedLightSources, storedDarknessZones,
     setLightSources, lightSources, darknessZones, setDarknessZones, objectiveProgress, setObjectiveProgress,
     completedObjectiveIds, setCompletedObjectiveIds, hazardsDisabled, setHazardsDisabled, viewportRef, tilePx,
