@@ -58,6 +58,7 @@ import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/sk
 import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, ensurePreparedSlots } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
+import { offeredSkillKits, pickedSkillKits, withSkillKits } from './skillKits';
 import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { withCreatedPalatineFeats } from './archetypeDomainInnateFollowups';
@@ -644,7 +645,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     'Backpack', ADVENTURERS_KIT_NAME, 'Torch (×5)',
     // Alchemist: toolkit (Quick Alchemy requirement) and the free standard formula book.
     ...(cls.name === 'Alchemist'||hasAlchemicalSciences({className:cls.name,subclass:draft.subclassName,level:lvl}) ? ["Alchemist's Toolkit", 'Formula Book'] : []),
-    ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),
+    ...(featLower.has('battle medicine')&&draft.skillKits?.healing!==false ? ["Healer's Toolkit"] : []),
   ];
 
   const specials: string[] = [
@@ -766,6 +767,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   Object.assign(sheet,classLores(sheet,[]));
   sheet=withCreatedThresholds(sheet,draft.kineticistThresholds,level=>buildCharacterSheetFromDraft({...draft,level}));
   sheet=withFormulaChoices(sheet,draft.grantedFormulas);
+  sheet=withSkillKits(sheet,pickedSkillKits(offeredSkillKits(sheet),draft.skillKits,draft.startingGearFunding==='personal-15-gp'));
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];

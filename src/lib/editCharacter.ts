@@ -15,6 +15,7 @@ import { buildReviewedPilotCharacter } from './rules/integration/reviewedPilotCh
 import { resolveRestrictedSpellSelection, restrictedSpellFailureMessage, restrictedSpellSelectionOptions, restrictedSpellSelectionScope,
   type RestrictedSpellSelectionToken } from './rules/integration/restrictedSpellSelection';
 import type { RestrictedSpellSelection } from './rules/integration/reviewedRestrictedSpellAcquisition';
+import { offeredSkillKits, pickedSkillKits, withSkillKits } from './skillKits';
 import { applyClassSpellRules } from './spellcasting';
 
 /** A level 1 character reopened in the builder with the choices it was made from. */
@@ -103,7 +104,7 @@ const sameCaster = (a: SpellcasterProfile, b: SpellcasterProfile) =>
   a.name === b.name && a.tradition === b.tradition && a.castingType === b.castingType;
 
 /** Put what happened in play back onto the rebuilt character. */
-function carryPlay(prior: CharacterSheet, next: CharacterSheet, edit: CharacterEdit, keepArt: boolean): CharacterSheet | undefined {
+function carryPlay(prior: CharacterSheet, next: CharacterSheet, edit: CharacterEdit, draft: CharacterBuilderDraft, keepArt: boolean): CharacterSheet | undefined {
   const created = asCreated(prior, edit);
   let kept: CharacterSheet = next;
   if (edit.gearChanged) {
@@ -113,6 +114,8 @@ function carryPlay(prior: CharacterSheet, next: CharacterSheet, edit: CharacterE
     if (merged === old) return;
     const planned = new Set(next.weapons.map(baseWeaponName));
     kept = { ...merged, weapons: merged.weapons.map((w) => planned.has(baseWeaponName(w)) ? w : retrained(w, prior, next)) };
+    // Kept gear still gains the kits of skills these changes train.
+    kept = withSkillKits(kept, pickedSkillKits(offeredSkillKits(next, prior), draft.skillKits, draft.startingGearFunding === 'personal-15-gp'));
   }
   const sameClass = prior.className === next.className;
   return {
@@ -155,7 +158,7 @@ export function applyCharacterEdit<T extends Scope>(state: T, id: string, draft:
   const made = buildInto(base, draft, pick, { id, createdAt: prior.lastUpdatedAt });
   if (!made.ok) return made;
   const built = made.state.roster.find((c) => c.id === id)!;
-  const edited = carryPlay(prior, built, edit, keepArt);
+  const edited = carryPlay(prior, built, edit, draft, keepArt);
   if (!edited) return { ok: false, reason: 'These changes do not fit the gear this character owns. Take off its armor in the Inventory tab and try again.' };
   // Campaigns without a journal do not need an empty one.
   const journal = state.restrictedSpellJournal || made.state.restrictedSpellJournal?.approvals.length ? made.state.restrictedSpellJournal : undefined;

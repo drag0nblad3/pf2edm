@@ -1,5 +1,6 @@
 import type { CampaignState } from '../../types/pf2e';
 import { createInitialCampaignState } from './starstone/initialState';
+import { addSkillKitsOnce } from '../../lib/campaigns/skillKitUpdate';
 import { createStarterRoster } from '../../lib/pathbuilderParser';
 import { campaignDefinition, STARSTONE_CAMPAIGN_ID } from './definitions';
 import { createRegisteredApCampaignState } from '../../lib/campaigns/apFramework/registry';
@@ -8,6 +9,10 @@ const initializers: ReadonlyMap<string, () => CampaignState> = new Map([[STARSTO
 
 /** Campaign identity is distinct from the independently saved playthrough/slot ID. */
 export function createCampaignState(definitionId = STARSTONE_CAMPAIGN_ID, title?: string): CampaignState {
+  return addSkillKitsOnce(authoredCampaignState(definitionId, title));
+}
+
+function authoredCampaignState(definitionId: string, title?: string): CampaignState {
   const definition = campaignDefinition(definitionId);
   const initialize = initializers.get(definition.id);
   if (initialize) return initialize();
