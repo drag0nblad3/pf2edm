@@ -88,7 +88,7 @@ const reactionId=(n:AncestryMagicSaveReaction)=>'reaction:ancestry-save:'+n;
 const luckId=(n:AncestryLuckName)=>'fortune:ancestry-save:'+n;
 const heroId='fortune:hero-point';
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
-const reactionOptions=(a:Combatant,c:SaveResponseContext)=>ancestryMagicSaveReactions(a,c.traits,c.magical,c.save);
+const reactionOptions=(a:Combatant,c:SaveResponseContext)=>ancestryMagicSaveReactions(a,c.traits,c.magical,c.save,c.originId);
 const luckOptions=(a:Combatant,c:SaveResponseContext,d:DegreeOfSuccess)=>ancestryLuckOptions(a,{kind:'save',save:c.save},d);
 const canHero=(a:Combatant)=>a.side==='pc'&&!a.defeated&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
 const SONG='reaction:stalwart-song',RECOGNITION='reaction:recognize-spell';
@@ -187,7 +187,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
   }
   const reaction=options.find(n=>reactionId(n)===selected);
   if(reaction){
-   const paid=applyAncestryMagicSaveReaction(actor,reaction,context.traits,context.magical,context.save);
+   const paid=applyAncestryMagicSaveReaction(actor,reaction,context.traits,context.magical,context.save,context.originId);
    actor=paid.actor;extra.push(paid.modifier);receipt.ancestrySaveReaction=reaction;
   }
  }
@@ -249,7 +249,7 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
  if(again!==undefined){
   const degree=degrees.find(d=>d===again?.first),target=state.find(a=>a.id===targetId);
   // A reaction of the target's own before the roll is still unpaid here.
-  const spentBefore=!!target&&again.reactorId===targetId&&[data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction].some(x=>x!==undefined);
+  const spentBefore=!!target&&again.reactorId===targetId&&[data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction==='Theoretical Acumen'?undefined:reaction].some(x=>x!==undefined);
   const chosen=degree&&saveRerolls(state,targetId,context,degree).find(r=>r.reactor.id===again.reactorId&&r.feat.id===again.feat);
   if(!enabled||!chosen||spentBefore||bit!==undefined||hero!==undefined||luck!==undefined)throw Error('Invalid save reroll receipt');
   state=paySaveReroll(state,targetId,chosen.reactor.id,chosen.feat);
@@ -304,7 +304,7 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
  if(reaction!==undefined){
   const selected=reactionOptions(actor,context).find(n=>n===reaction);
   if(!selected)throw Error('Ancestry save reaction no longer available');
-  actor=applyAncestryMagicSaveReaction(actor,selected,context.traits,context.magical,context.save).actor;
+  actor=applyAncestryMagicSaveReaction(actor,selected,context.traits,context.magical,context.save,context.originId).actor;
   if(selected==='Empty Vessel')actor=openVessel(actor,context.turnOwnerId);
   if(data.ancestrySaveTempHp===true)actor=bolsterUnwaveringResilience(actor);
  }

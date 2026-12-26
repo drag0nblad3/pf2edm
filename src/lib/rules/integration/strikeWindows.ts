@@ -415,7 +415,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const deflect=reactionChanges.filter(c=>c.type===DEFLECT_PROJECTILE_PAYMENT);
    if(deflect.length>1||deflect.length&&(fan.length||flashy.length||!accepted||!attacker||deflect[0].entityId!==t.id||deflect[0].data.attackerId!==attacker.id||deflect[0].data.eventId!==trigger.id))throw Error('Invalid Deflect Projectile receipt');
    const l4=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT||c.type===PUBLISHED_REACTION_PAYMENT);
-   if(l4.length>1||l4.length&&(fan.length||flashy.length||deflect.length||!accepted||l4[0].entityId!==t.id||l4[0].data.eventId!==trigger.id))throw Error('Invalid L4 defensive reaction receipt');
+   if(l4.length>1||l4.length&&(fan.length||flashy.length||deflect.length||!accepted&&l4[0].data.free!==true||l4[0].entityId!==t.id||l4[0].data.eventId!==trigger.id))throw Error('Invalid L4 defensive reaction receipt');
    // The attacker pulls the blow: the action is spent and nothing is rolled.
    if(l4[0]?.data.strike==='wasted')return {status:'finished',changes:planHostileConditionExpiry(state,phase.input.instance.id,phase.input.instance.actorId,[phase.input.targetId],strikeSource,true),events:[],trace:[]};
    const l4AcBonus=l4.length?Number(l4[0].data.value??0):0;

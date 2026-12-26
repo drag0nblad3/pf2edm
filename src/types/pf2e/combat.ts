@@ -230,6 +230,8 @@ export type ConditionName =
   | 'Howling Aspect'
   | 'Oni Form'
   | 'Collapsed'
+  | 'Skill Surge'
+  | 'Nanite Glow'
   | 'Fisheye'
   | 'Playing Dead'
   | 'Radiant Light'

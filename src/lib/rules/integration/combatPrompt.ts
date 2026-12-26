@@ -82,6 +82,10 @@ const labels:Record<string,string>={
  "fortune:ancestry-save:Cat's Luck":"Cat's Luck — roll again and keep better result",
  'fortune:ancestry-skill:Halfling Luck':'Halfling Luck — reroll',
  "fortune:ancestry-skill:Cat's Luck":"Cat's Luck — roll again and keep better result",
+ 'reaction:squawk':'Squawk! (reaction) — a failure instead of a critical failure',
+ "fortune:ancestry-skill:Let's Try That Again":"Let's Try That Again (reaction, once per day) — reroll",
+ 'reaction:ancestry-save:Empty Vessel':'Empty Vessel (reaction, once per day)',
+ 'reaction:ancestry-save:Theoretical Acumen':'Theoretical Acumen — use the skill you identified it with',
  'fortune:ancestry-skill:Spiritual Guides':'Spiritual Guides (reaction) — reroll',
 };
 /** Decode only the server-created Intercept choice for display. The

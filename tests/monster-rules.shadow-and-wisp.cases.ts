@@ -17,6 +17,11 @@ import {reviewedFlySpeed,reviewedHorizontalFlightCells} from '../src/lib/rules/c
 import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
 import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {reviewedWispLights,wispFeedRequest,wispFeedIssue,hasReviewedWispGlow} from '../src/lib/rules/integration/wispAbilities';
+import {foolObservers} from '../src/lib/rules/integration/keptAppearances';
+import {openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
+import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {computeSquareLightLevel} from '../src/lib/rules/combat/visibility';
 import {combatLightsForState,isReviewedWispShock} from '../src/lib/rules/integration/wispAbilities';
 import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
@@ -169,6 +174,20 @@ assert.equal(wispFeedIssue({...hungry,x:5},[{...hungry,x:5},{...afraid,x:1,size:
 assert.ok(wispFeedIssue(hungry,[hungry,{...afraid,conditions:[]}],feedClock,flightTiles));
 assert.equal(wispFeedIssue(hungry,[hungry,{...afraid,currentHp:0,conditions:[{name:'Dying',value:1}]}],feedClock,flightTiles),undefined);
 assert.ok(wispFeedIssue({...hungry,conditions:[{name:'Fascinated'}]},feedState.state,feedClock,flightTiles));
+// Keep up Appearances: this wisp thinks the frightened hero is calm, so it cannot feed.
+const composed=foolObservers(afraid,[hungry.id]);
+assert.ok(wispFeedIssue(hungry,[hungry,composed],feedClock,flightTiles));
+assert.equal(wispFeedIssue(hungry,[hungry,foolObservers(afraid,['another'])],feedClock,flightTiles),undefined,'only the creature that was fooled');
+const actor={...afraid,level:3,feats:[{...classifyImportedFeat('Keep up Appearances','Ancestry',1),slot:'Test'}],playerAncestry:'Human',playerHeritage:'Skilled',reactionAvailable:true,conditions:[]} as Combatant;
+const shaken=settleCombatConditionGrants([hungry,actor],actor.id,[{name:'Frightened',value:1}],{sourceId:hungry.id,applicationId:'boo'});
+const asked=openConditionResponses(shaken,feedClock);
+assert.deepEqual(asked.map(o=>o.name),['Keep up Appearances']);
+const performed=(roll:number)=>dispatchCombatAction(initialCombatantSnapshot([...shaken].map(c=>c.id===actor.id?{...c,skills:{deception:20},skillRanks:{deception:4}}:c)),l4ClassFeatRequest('calm'+roll,actor.id,asked[0].actionId,[],{mode:'use'}),0,
+ {encounter:flightEncounter,tileMap:flightTiles,strike:{encounter:flightEncounter,tileMap:flightTiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:hungry.id}},{next:()=>(roll-.5)/20}).snapshot.state;
+for(const [roll,blocked] of [[19,true],[2,false]] as const){
+ const after=performed(roll);
+ assert.deepEqual([after.find(c=>c.id===actor.id)!.reactionAvailable,!!wispFeedIssue(hungry,after,feedClock,flightTiles)],[false,blocked]);
+}
 assert.equal(decideEnemyAction(hungry,feedState.state,flightEncounter,flightTiles,1).type,'feed');
 const feedReq=wispFeedRequest('wisp-feed-1',hungry.id);
 const fed=dispatchCombatAction(feedState,feedReq,0,flightGeometry,{next:()=>0});

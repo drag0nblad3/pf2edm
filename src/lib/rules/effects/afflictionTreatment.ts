@@ -1,4 +1,4 @@
-import {guidanceBonus} from '../../playerRules';
+import {skillGuidanceBonus} from '../../playerRules';
 import {oracleCurseTreatmentModifiers} from '../../oracleClass';
 import {combatToolkitCheck} from '../integration/combatToolkits';
 import type {Combatant} from '../../../types/pf2e';
@@ -67,7 +67,7 @@ export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,
  // The hour-long Guidance immunity is not an authorization to retain a
  // one-round status bonus through eight hours of disease treatment.
  const patient=recipient?.id===target.recipientId?recipient:practitioner.id===target.recipientId?practitioner:undefined;
- const extras:NumericModifier[]=[...(kind==='poison'?[{source:'guidance',type:'status' as const,value:guidanceBonus(practitioner.conditions)}]:[]),
+ const extras:NumericModifier[]=[...(kind==='poison'?[{source:'guidance',type:'status' as const,value:skillGuidanceBonus(practitioner.conditions)}]:[]),
   ...(!assured&&patient?oracleCurseTreatmentModifiers(patient):[])];
  const mod=resolveCombatSkillCheck(practitioner,'medicine',[...extras,...(work.toolkit.bonus?[{source:work.toolkit.sourceId,type:'item' as const,value:work.toolkit.bonus}]:[])],'rolled-skill',scope);
  // Only the existing carried toolkit authority can establish a verified

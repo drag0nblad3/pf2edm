@@ -9,12 +9,16 @@ import type {AbilityClock} from './abilityResources';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {bestialRageActive} from './bestialRage';
 import {combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
+import {FOOLED,KEEP_UP_APPEARANCES} from './keptAppearances';
+import {THEORETICAL_ACUMEN} from './theoreticalAcumen';
+import {ownsFeed} from './wispAbilities';
+import {exploitsFrightened} from '../imports/enemyEphemeralOffGuard';
 import {REASSURING_PRESENCE} from './socialSkillSourceIds';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 
 /** Reactions and free actions whose trigger is something that just happened:
  * the owner gained a condition, gave one to another creature, saw an ally get
- * one or fall, cast a spell, or had a shield break. The shared settlement
+ * one or fall, cast a spell, had a shield break, or identified a creature. The shared settlement
  * of conditions, damage and casts leaves a mark on an
  * owner who can answer; the board then asks the player, and the answer is an
  * ordinary action row. */
@@ -30,7 +34,7 @@ export const CARETAKERS_RESTORATION='feats:5lqVFVTA98M6E80o';
 type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
 interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls';
  conditions?:readonly ConditionName[];
  free?:true;per?:'minute'|'hour'|'day';
  owns(actor:Combatant):boolean;
@@ -46,6 +50,10 @@ interface ConditionResponse {
  /** The creature that triggered it is immune to this owner's use of it (combatSourceImmunity.ts). */
  immunity?:true;
  text(actor:Combatant,mark:Mark,state:readonly Combatant[]):string;
+ /** Whether anyone here makes it worth asking. */
+ offer?(actor:Combatant,state:readonly Combatant[]):boolean;
+ /** What an earlier use left, which a new trigger ends. */
+ leaves?:string;
  /** The ways to use it, when there is more than yes or no. */
  uses?(actor:Combatant,state:readonly Combatant[]):readonly {label:string;mode:string}[];
 }
@@ -99,7 +107,16 @@ const RESPONSES:readonly ConditionResponse[]=[
  {id:CARETAKERS_RESTORATION,name:"Caretaker's Restoration",on:'shield-breaks',traits:['jotunborn'],free:true,per:'day',owns:ancestryFeat(CARETAKERS_RESTORATION),
   requires:a=>!!a.shield&&a.shield.currentHp>0&&a.shield.currentHp<=brokenAt(a.shield),
   text:a=>a.name+"'s "+a.shield!.name+' broke. Restore it to '+(brokenAt(a.shield!)+1)+' Hit Points?'},
+ {id:KEEP_UP_APPEARANCES,name:'Keep up Appearances',on:'gains',conditions:['Frightened'],traits:['human'],owns:ancestryFeat(KEEP_UP_APPEARANCES),leaves:FOOLED,
+  offer:(a,s)=>appearanceObservers(a,s).some(preysOnFear),
+  text:a=>a.name+' is frightened, and a foe here preys on fear. Attempt a Deception check against the Perception DC of each foe watching? Those you fool get nothing from your fear.'},
+ {id:THEORETICAL_ACUMEN,name:'Theoretical Acumen',on:'recalls',traits:['gnome'],free:true,per:'day',owns:ancestryFeat(THEORETICAL_ACUMEN),
+  text:(_a,m,s)=>'You identified '+named(s,m.targetId)+'. Until the end of your next turn, use that skill (+'+m.option+') once in place of another number against it?',
+  uses:()=>[{label:'Use it on my next Seek, Feint or Demoralize, or to defend',mode:'any'},{label:'Only to defend: a saving throw or AC',mode:'defense'}]},
 ];
+/** A foe with an ability in play that needs a frightened target. */
+const preysOnFear=(foe:Combatant)=>ownsFeed(foe)||exploitsFrightened(foe);
+export const appearanceObservers=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&c.currentHp>0&&sees(c,actor));
 const PERIOD={minute:60,hour:3600} as const;
 /** Whether its frequency allows another use. Without a clock, timed limits are left to the action itself. */
 const frequencyReady=(actor:Combatant,r:ConditionResponse,clock?:AbilityClock)=>!r.per||
@@ -120,8 +137,9 @@ export function markConditionResponses(actor:Combatant,conditions:Combatant['con
  return RESPONSES.reduce((next,r)=>{
   if(r.on!=='gains'||next.side!=='pc'||!next.feats?.length)return next;
   const gained=r.conditions!.filter(n=>getConditionValue({...next,conditions},n)>getConditionValue({...next,conditions:before},n));
-  if(!gained.length||!r.owns(next)||!able({...next,conditions},r))return next;
-  return marked(next,r,{targetId:next.id,option:gained.join(',')});
+  if(!gained.length||!r.owns(next))return next;
+  const fresh=r.leaves?{...next,sourceScopedEffects:removeScopedSource(next.sourceScopedEffects??[],next.id,r.leaves)}:next;
+  return !able({...fresh,conditions},r)?fresh:marked(fresh,r,{targetId:next.id,option:gained.join(',')});
  },actor);
 }
 /** Marks owners who just gave another creature a new or worse condition, or saw an ally get one. */
@@ -148,6 +166,10 @@ export function markCast(actor:Combatant,spell:SpellEntry,caster:SpellcasterProf
 export function markBrokenShield(actor:Combatant):Combatant{
  return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='shield-breaks'&&r.owns(next)&&able(next,r)?marked(next,r,{targetId:next.id,option:'broken'}):next,actor);
 }
+/** Marks whoever just identified this creature with that skill modifier. */
+export function markRecall(actor:Combatant,targetId:string,modifier:number):Combatant{
+ return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='recalls'&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:String(modifier)}):next,actor);
+}
 /** Marks owners who just saw an ally reduced to 0 Hit Points. */
 export function markFallenAllies<S extends readonly Combatant[]>(before:readonly Combatant[],after:S):S|Combatant[]{
  return answerers(after,'ally-falls',(owner,r)=>{
@@ -167,7 +189,7 @@ function answerers<S extends readonly Combatant[]>(state:S,on:ConditionResponse[
 export function openConditionResponses(state:readonly Combatant[],clock?:AbilityClock):{key:string;actorId:string;actionId:string;name:string;text:string;uses:readonly {label:string;mode:string}[]}[]{
  return state.flatMap(actor=>!actor.sourceScopedEffects?.length?[]:RESPONSES.flatMap(r=>{
   const mark=markOf(actor,r);
-  if(!mark||!r.owns(actor)||!able(actor,r,mark)||!frequencyReady(actor,r,clock))return [];
+  if(!mark||!r.owns(actor)||!able(actor,r,mark)||!frequencyReady(actor,r,clock)||r.offer?.(actor,state)===false)return [];
   const other=r.immunity&&state.find(c=>c.id===mark.targetId);
   if(r.immunity&&(!other||sourceImmunityBlocks(other,r.id,actor.id,clock&&combatImmunityClock({encounter:{id:clock.encounterId},...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}))))return [];
   return [{key:mark.id,actorId:actor.id,actionId:r.id,name:r.name,text:r.text(actor,mark,state),uses:r.uses?.(actor,state)??[{label:r.free?'Use it':'Use the reaction',mode:'use'}]}];
