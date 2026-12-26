@@ -63,7 +63,7 @@
 .combat-workspace {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 88px);
+  height: calc(100dvh - 88px - var(--session-bar, 0px));
   min-height: 460px;
 }
 
@@ -90,6 +90,13 @@
   flex-direction: column;
 }
 
+/* On a player's turn the dock keeps one height, so changing tabs never moves the tabs under the thumb. */
+@media (max-width: 1023px) and (orientation: portrait) {
+  .combat-dock-pane:has(.combat-command-deck) {
+    height: 46%;
+  }
+}
+
 .explore-split {
   display: flex;
   flex-direction: column;
@@ -101,7 +108,7 @@
 
 @media (min-width: 1024px) {
   .combat-workspace {
-    height: calc(100dvh - 102px);
+    height: calc(100dvh - 102px - var(--session-bar, 0px));
     min-height: 580px;
   }
   .combat-stage-split {
@@ -143,7 +150,7 @@
     height: 2.25rem !important;
   }
   .combat-workspace {
-    height: calc(100dvh - 68px);
+    height: calc(100dvh - 68px - var(--session-bar, 0px));
     min-height: 270px;
   }
   .combat-stage-split {
