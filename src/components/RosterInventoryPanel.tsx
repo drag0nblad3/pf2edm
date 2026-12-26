@@ -283,9 +283,9 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
             return (
               <div
                 key={item.id}
-                className="rounded-lg bg-[#11141B] border border-white/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs"
+                className="rounded-lg bg-[#11141B] border border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-1.5 md:gap-2.5 text-xs"
               >
-                <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="min-w-0 flex-1 max-md:basis-full space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <SupportDot kind="item" name={item.name}/><span className="font-semibold text-[#F3F4F6]">{item.name}</span>
                     {item.quantity > 1 && <span className="font-mono text-[#E5B85C] text-[11px]">×{item.quantity}</span>}
