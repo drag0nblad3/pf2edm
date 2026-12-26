@@ -4,14 +4,17 @@ import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
 import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
 import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
-import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {terrainConcealmentZones} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {loadEncounterCheckpoint,saveEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import type {Combatant,CombatEncounterData,DarknessZone} from '../src/types/pf2e';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {person} from '../scripts/fuzz-reaction-entries';
 
-const brimorak='pathfinder-monster-core:6UrgCT8MwC8CeGbu',strider='pathfinder-monster-core-2:qdelXqVZKfk1MlAB';
+const brimorak='pathfinder-monster-core:6UrgCT8MwC8CeGbu',strider='pathfinder-monster-core-2:qdelXqVZKfk1MlAB',cat='pathfinder-monster-core-2:Of7WVNrWgvkwctfE';
 function board(compendiumId:string){
  const encounter={id:'foundry',title:'Foundry',gridWidth:30,gridHeight:30,ambientLight:'bright',terrainTiles:[],pcSpawns:[],flagEffects:[],enemies:[instantiateCreature({compendiumId,id:'beast',spawnX:10,spawnY:10})]} as unknown as CombatEncounterData;
  const tileMap=buildTileMap([]),me={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,x:10,y:10,zFt:0,actionsRemaining:3} as Combatant;
@@ -57,4 +60,27 @@ const roundTrip=(b:ReturnType<typeof board>,snapshot:{receipts:readonly unknown[
  // One foe alone is not worth it.
  assert.notEqual(b.decide(prey.slice(0,1)).type,'creature-cloud');
 }
-console.log('Burning Rush, Fume and Smoke Vision passed.');
+{ // Alter Dweomer: the second use ends the first, and the fight can be saved with either.
+ const b=board(cat),fear=(kind:'occult'|'primal'|'divine',people:readonly Combatant[],revision=0)=>{
+  const spell=resolveSpellEntry('Fear',1,kind,9,false),caster={...people.find(c=>c.id==='mage')!,actionsRemaining:3,spellcasters:[{name:'Mage',tradition:kind,castingType:'spontaneous',ability:'cha',attackBonus:18,spellDC:20,slotsMax:{1:2},slotsUsed:{},spells:[spell]}]} as unknown as Combatant,option=buildCastOptions(caster).find(o=>o.spell.name==='Fear')!;
+  const run=executeCompiledEffectSpell(initialCombatantSnapshot(people.map(c=>c.id==='mage'?caster:c)),compiledEffectSpellRequest('fear-'+kind,{actorId:'mage',optionKey:option.key,rank:1,actionCost:2},b.me.id),revision,b.strike({turnOwnerId:'mage'}),{next:()=>.6});
+  assert.equal(run.status,'completed',JSON.stringify('issues' in run?run.issues:''));
+  return run;
+ };
+ const first=fear('divine',[{...b.me,reactionAvailable:true},b.foe('mage',13,10,{traits:['humanoid'],focusSpells:[]})]),me=first.snapshot.state[0];
+ assert.deepEqual([me.reactionAvailable,me.compiledEffects?.groups.length],[false,1]);
+ assert.equal(roundTrip(b,first.snapshot),'loaded');
+ const second=fear('primal',[{...me,reactionAvailable:true},first.snapshot.state[1]]),now=second.snapshot.state[0];
+ assert.deepEqual([now.tempHp,now.compiledEffects],[10,undefined]);
+}
+{ // Stone Curse: the stygira's only Strike slows whoever it wounds, for the rest of the fight.
+ const b=board('pathfinder-monster-core-2:7kiT6lveGXWzNo23'),scratch=(fortitude:number,ac=5)=>{
+  const run=dispatchCombatAction(initialCombatantSnapshot([b.me,b.foe('prey',11,10,{ac,saves:{fortitude,reflex:0,will:0}})]),strikeRequest('scratch',b.me.id,'prey',b.me.weapons[0].id),0,b.geometry(),{next:()=>.5});
+  assert.ok(run.route.route==='resolver'&&run.route.result.status==='completed',JSON.stringify(run.route).slice(0,300));
+  assert.equal(roundTrip(b,run.snapshot),'loaded');
+  return run.snapshot.state[1].conditions.map(c=>c.name+(c.value??'')+(c.durationRounds??'')).join();
+ };
+ // A roll of 11 against DC 25.
+ assert.deepEqual([scratch(14),scratch(13),scratch(4),scratch(4,60)],['','Slowed1','Slowed2','']);
+}
+console.log('Burning Rush, Fume, Smoke Vision, Alter Dweomer and Stone Curse passed.');
