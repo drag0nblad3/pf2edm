@@ -1,12 +1,14 @@
 import {constructClimbSpeed} from '../lib/rules/integration/constructCompanion';
 import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {ancestryFlight} from '../lib/rules/combat/ancestryFlight';
-import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
+import {movementAllowanceFt,reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import type {Combatant} from '../types/pf2e';
 import {isWarpedMove,warpStepSpeed} from '../lib/rules/combat/warpStep';
 import {horizontalLeapDistance} from '../lib/rules/combat/jumping';
 /** Player-facing movement and skill descriptions. No rule settlement. */
-export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
+export function tacticalActionDescriptions(activeCombatant:Combatant|undefined,combatants:readonly Combatant[]=[],nowSeconds?:number){
+  // The distance a Stride really has now, with every bonus and penalty.
+  const allowance=(mode:'stride'|'sneak')=>activeCombatant?movementAllowanceFt(activeCombatant,combatants,mode,undefined,5,nowSeconds):mode==='sneak'?10:25;
 
   const movementActions: Array<{
     mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_jump' | 'long_jump' | 'swim' | 'sneak';
@@ -17,8 +19,8 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
     {
       mode: 'stride',
       label: 'Stride',
-      shortDesc: activeCombatant&&isWarpedMove(activeCombatant,'stride')?`${activeCombatant.speedFt+warpStepSpeed(activeCombatant.conditions).reduce((best,m)=>Math.max(best,m.value),0)} ft · Warp Step (free)`:`${activeCombatant?.speedFt ?? 25} ft`,
-      rules: `Move up to your Speed (${activeCombatant?.speedFt ?? 25} ft). Difficult terrain and +2.5 ft step-ups cost 10 ft per square. Triggers Reactive Strike if leaving a threatened square.`,
+      shortDesc: activeCombatant&&isWarpedMove(activeCombatant,'stride')?`${activeCombatant.speedFt+warpStepSpeed(activeCombatant.conditions).reduce((best,m)=>Math.max(best,m.value),0)} ft · Warp Step (free)`:`${allowance('stride')} ft`,
+      rules: `Move up to your Speed (${allowance('stride')} ft). Difficult terrain and +2.5 ft step-ups cost 10 ft per square. Triggers Reactive Strike if leaving a threatened square.`,
     },
     {
       mode: 'step',
@@ -29,7 +31,7 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
     {
       mode: 'sneak',
       label: 'Sneak',
-      shortDesc: `${Math.max(5, Math.floor((activeCombatant?.speedFt ?? 25) / 10) * 5)} ft · Stealth`,
+      shortDesc: `${allowance('sneak')} ft · Stealth`,
       rules: 'Stride up to half your Speed. Against each creature you were hidden from or undetected by, the GM rolls Stealth in secret: with cover or concealment at the end, success keeps you undetected, failure leaves you hidden; otherwise you become observed. Any other move except Step reveals you.',
     },
     {

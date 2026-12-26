@@ -10,6 +10,8 @@ import {weaponInfusions} from '../src/lib/rules/integration/nativePrimitiveWeapo
 import {openGift} from '../src/lib/rules/integration/sustainedGifts';
 import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
 import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
+import {planCastExecution,previewCastExecution} from '../src/lib/rules/integration/spellCastResources';
+import {tacticalActionDescriptions} from '../src/components/tacticalActionDescriptions';
 import {picksRecipientWeapon} from '../src/lib/compendium/primitiveSpellDisplay';
 import type {CombatEncounterData,Combatant,GridTile} from '../src/types/pf2e';
 
@@ -47,6 +49,8 @@ const endTurn=(state:Combatant[])=>settleTurnBoundary(state,champion.id,1,new Se
  const surge=knows('Weapon Surge'),state=[surge,foe],unarmed=surge.weapons.find(w=>w.traits.some(t=>t.toLowerCase()==='unarmed'));
  assert.ok(picksRecipientWeapon(surge.focusSpells![0]));
  assert.equal(cast(state),undefined,'the player names the weapon');
+ const unnamed={actorId:surge.id,optionKey:buildCastOptions(surge).find(o=>o.spell.isFocus)!.key,rank:surge.focusSpells![0].rank,actionCost:1 as const};
+ assert.ok(!planCastExecution(surge,unnamed).ok&&previewCastExecution(surge,unnamed).ok,'the board can confirm first and ask for the weapon then');
  if(unarmed)assert.equal(cast(state,champion.id,unarmed.id),undefined,'an unarmed attack is not a weapon');
  const ready=cast(state,champion.id,sword.id)!,me=who(ready,champion.id);
  assert.equal(me.actionsRemaining,2);assert.equal(me.focusPointsCurrent,0);
@@ -71,6 +75,8 @@ const rough=(terrain:GridTile['terrain']):GridTile[]=>[2,3,4,5,6,7,8].flatMap(y=
 { // Agile Feet: a free move now, then 5 more feet and sure footing until the turn ends.
  const far=[knows('Agile Feet'),{...foe,x:12,y:12}],hard=board(rough('difficult')),state=cast(far,champion.id,undefined,hard)!,me=who(state,champion.id);
  assert.deepEqual([me.actionsRemaining,openGift(me)?.name],[2,'Agile Feet']);
+ const shown=(a:Combatant)=>tacticalActionDescriptions(a).movementActions[0].shortDesc;
+ assert.deepEqual([shown(far[0]),shown(me)],['20 ft','25 ft'],'the Move tab shows the Speed the Stride has');
  const go=(s:Combatant[],mode:'stride'|'step',y:number,g=hard)=>play(s,moveRequest('move',champion.id,mode,1,y),g);
  assert.equal(go(far,'stride',4,hard),undefined,'20 feet go two squares and no more');
  const moved=go(state,'stride',6)!;

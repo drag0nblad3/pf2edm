@@ -12,13 +12,14 @@ function stillReached(holder:Combatant,sourceId:string|undefined,{rangeFt}:PutOf
 }
 /** Just before these creatures' turns start: whatever was put off and no longer
  * reaches them is gone. The rest takes hold as its suppression runs out. */
-export function releasePutOff(state:readonly Combatant[],ids:readonly string[],geometry?:SizeGeometry):{state:Combatant[];damage:{targetId:string;originId:string;packets:readonly DamagePacket[]}[]}{
- const damage:{targetId:string;originId:string;packets:readonly DamagePacket[]}[]=[];
+export function releasePutOff(state:readonly Combatant[],ids:readonly string[],geometry?:SizeGeometry):{state:Combatant[];damage:{targetId:string;originId:string;packets:readonly DamagePacket[]}[];releasedIds:string[]}{
+ const releasedIds:string[]=[],damage:{targetId:string;originId:string;packets:readonly DamagePacket[]}[]=[];
  const next=state.map(a=>!ids.includes(a.id)||!a.conditions.some(c=>c.putOff)?a:{...a,conditions:a.conditions.map(c=>{
   if(!c.putOff||c.durationRounds!==1)return c;
+  releasedIds.push(a.id);
   const due=c.putOff.damage;
   if(due&&!a.defeated&&stillReached(a,due.originId,c.putOff,state,geometry))damage.push({targetId:a.id,...due});
   return {...c,suppressed:c.suppressed?.filter(k=>stillReached(a,k.sourceId,c.putOff!,state,geometry))};
  })});
- return {state:next,damage};
+ return {state:next,damage,releasedIds};
 }

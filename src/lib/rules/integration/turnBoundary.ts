@@ -235,6 +235,11 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       }
       // An effect put off a turn ago lands now, as if critically failed.
       for(const {targetId,originId,packets} of putOff.damage)contactState=applyCombatDamage(contactState,{targetId,rawDamage:packets.reduce((n,p)=>n+p.amount,0),damageType:packets[0].type,isCrit:true,extra:{attackerId:originId,packets:packets.map(p=>({...p}))}},nextActor.id,()=>1).state;
+      for(const id of putOff.releasedIds){
+        const holder=startHealed.find(c=>c.id===id)!,after=contactState.find(c=>c.id===id)!,had=new Set(holder.conditions.map(c=>c.name));
+        const came=[...putOff.damage.filter(d=>d.targetId===id).flatMap(d=>d.packets.map(p=>p.amount+' '+p.type+' damage')),...after.conditions.filter(c=>!had.has(c.name)).map(c=>c.name+(c.value?' '+c.value:''))];
+        pushLog({actorName:holder.name,side:holder.side,action:'Double Take',detail:came.length?'The effect takes hold after all: '+came.join(', ')+'.':'The effect no longer reaches '+holder.name+'.'});
+      }
       if(sizeGeometry)contactState=renewPlantedBannerTempHp(contactState,startIds,sizeGeometry);
       const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantTurnReactions(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
