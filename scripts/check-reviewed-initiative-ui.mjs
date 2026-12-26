@@ -87,7 +87,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  const url='http://localhost:8765/pf2edm/';
  await page.goto(url,{waitUntil:'networkidle',timeout:60000});
- await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
  await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
  // The reviewed General Feat 3 pilot is a legacy-save creation test, not a
  // tutorial recruit. Use a pre-Session-0 save fixture and leave all acquisition
@@ -103,7 +103,7 @@ try{
   }finally{db.close();}
  },{key});
  await page.reload({waitUntil:'networkidle',timeout:60000});
- await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
  await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
  assert.ok(!(await page.evaluate(readCommittedCampaign,{key})).sessions.some(s=>s.sessionNumber===0));
 
@@ -140,7 +140,7 @@ try{
  assert.equal(journal[0].approvals[0].selectionKey,feat.sourceLink.selectionKey);
  assert.equal(journal[0].approvals[0].acquisitionId,feat.sourceLink.acquisitionId);
  await page.reload({waitUntil:'networkidle',timeout:60000});
- await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Pathfinder Roster',exact:true}).click();
  await page.getByText(name,{exact:true}).first().waitFor({timeout:20000});
  const reloaded=await readCampaign();

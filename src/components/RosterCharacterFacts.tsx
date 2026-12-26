@@ -1,6 +1,6 @@
 import {companionHp} from '../lib/campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../lib/characterCompanionStats';
-import React from 'react';
+import React, { useState } from 'react';
 import { lookupEquipment } from '../lib/equipmentCompendium';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import type { ActorSheetDetails } from '../types/pf2e/characters';
@@ -9,30 +9,32 @@ import { getReviewedClassWeaponTraining } from '../lib/pf2eClassProgression';
 import { formatMod, profRankLabel } from '../lib/pf2eRules';
 import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText, publishedHeritageSheetFacts, equipmentSaveProjection } from '../lib/characterSheetPresentation';
 
+/** One recorded value. Values the sheet never recorded take no space, and never pass for a zero. */
 function Fact({label, value}: {label: string; value: React.ReactNode}) {
-  return <div className="rounded bg-[#11141B] border border-white/5 p-2 min-w-0">
-    <div className="text-[10px] uppercase text-[#9CA3AF]">{label}</div>
-    <div className="text-xs font-semibold text-[#F3F4F6] break-words">{value ?? 'Not recorded'}</div>
+  if (value === undefined || value === null || value === 'Not recorded') return null;
+  return <div className="rounded bg-[#11141B] border border-white/5 px-2 py-1.5 min-w-0">
+    <div className="text-[10px] leading-tight text-[#9CA3AF] first-letter:uppercase">{label}</div>
+    <div className="text-xs font-semibold text-[#F3F4F6] break-words">{value}</div>
   </div>;
 }
 
 export function RosterCharacterFacts({character: pc}: {character: CharacterSheet}) {
   return <section className="space-y-2">
     <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">Attributes & character details</h3>
-    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-      {SHEET_ATTRIBUTES.map(([key,label]) => <Fact key={key} label={label} value={typeof pc.attributes?.[key] === 'number' ? formatMod(pc.attributes[key]) : undefined} />)}
+    <div className="grid grid-cols-6 gap-1 text-center">
+      {SHEET_ATTRIBUTES.map(([key,label]) => <Fact key={key} label={label.slice(0,3)} value={typeof pc.attributes?.[key] === 'number' ? formatMod(pc.attributes[key]) : undefined} />)}
     </div>
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+    <div className="grid grid-cols-3 gap-1">
       <Fact label="Key attribute" value={SHEET_ATTRIBUTES.find(([key]) => key === pc.keyAbility)?.[1]}/>
-      <Fact label="Class DC (stored)" value={pc.classDC}/>
+      <Fact label="Class DC" value={pc.classDC}/>
       <Fact label="Size" value={pc.size}/>
       <Fact label="Temporary HP" value={pc.tempHp}/>
       <Fact label="Hero points" value={pc.heroPoints}/>
       <Fact label="Sanctification" value={pc.sanctification}/>
-      <Fact label="Exploration activity" value={pc.explorationActivity}/>
-      <Fact label="Languages" value={sheetListText(pc.languages, s => s)}/>
+      <Fact label="Exploration" value={pc.explorationActivity}/>
       <Fact label="Ancestry traits" value={sheetListText(pc.ancestryTraits, s => s)}/>
     </div>
+    <Fact label="Languages" value={sheetListText(pc.languages, s => s)}/>
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
       {pc.fighterWeaponGroup && <Fact label="Weapon mastery group" value={pc.fighterWeaponGroup}/>}
       {pc.rangerEdge && <Fact label="Hunter’s edge" value={pc.rangerEdge}/>}
@@ -65,8 +67,8 @@ export function RosterLores({character: pc}: {character: CharacterSheet}) {
 
 export function RosterInventoryFacts({character: pc}: {character: CharacterSheet}) {
   return <section className="space-y-2 text-xs">
-    <h3 className="font-semibold text-[#E5B85C]">Personal currency</h3>
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+    <h3 className="font-semibold text-[#E5B85C]">Personal currency{(['pp','gp','sp','cp'] as const).every(coin => pc.sheetDetails?.currency?.[coin] === undefined) && <span className="font-sans font-normal text-[#9CA3AF]"> · not recorded</span>}</h3>
+    <div className="grid grid-cols-4 gap-1.5">
       {(['pp','gp','sp','cp'] as const).map(coin => <Fact key={coin} label={coin.toUpperCase()} value={sheetQuantityText(pc.sheetDetails?.currency?.[coin])}/>)}
     </div>
     {pc.shield && <Fact label="Shield durability" value={pc.shield.name + ' · HP ' + pc.shield.currentHp + '/' + pc.shield.maxHp + ' · Hardness ' + pc.shield.hardness}/>}
@@ -79,15 +81,17 @@ export function RosterInventoryFacts({character: pc}: {character: CharacterSheet
 export function ActorSheetFields({details, landSpeed, vision, character}: {
   details?: ActorSheetDetails; landSpeed: number; vision: string; character?: CharacterSheet;
 }) {
+  // Phones start with these closed; the summary says what is inside.
+  const [roomy] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   const prof = details?.proficiencies;
   const publishedHeritage = character ? publishedHeritageSheetFacts(character) : undefined;
   const classTraining = character?.source === 'builder' ? getReviewedClassWeaponTraining(character.className, character.level, character.fighterWeaponGroup, character.subclass) : undefined;
   const defense = (row: {type:string;value:number;exceptions?:string}) => row.type + ' ' + row.value + (row.exceptions ? ' (' + row.exceptions + ')' : '');
   const statSelectors = ['ac','perception','fortitude','reflex','will', ...(character ? ['class-dc', ...Object.keys(character.skills ?? {})] : [])];
   const otherStats = (details?.statistics ?? []).map(s => s.selector).filter(s => !statSelectors.includes(s));
-  return <div className="space-y-3 text-xs">
-    <p className="text-[#9CA3AF]">Not recorded means the value has not been populated. These sections are informational and do not grant rules or alter combat.</p>
-    <details open className="rounded border border-white/10 p-2 space-y-2">
+  return <div className="sheet-facts space-y-2 text-xs">
+    <p className="text-[#9CA3AF]">For reference only: these don't grant rules or alter combat. Values this sheet never recorded are left out.</p>
+    <details open={roomy} className="rounded border border-white/10 p-2 space-y-2">
       <summary className="font-semibold text-[#E5B85C] cursor-pointer">Proficiencies</summary>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
         <Fact label="Perception" value={sheetRankText(prof?.perception)}/>
@@ -112,7 +116,7 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
         {classTraining.group && <Fact label={classTraining.group + ' group mastery'} value={sheetListText(classTraining.mastery, row => row.category + ': ' + sheetRankText(row.rank))}/>}
       </>}
     </details>
-    <details open className="rounded border border-white/10 p-2 space-y-2">
+    <details open={roomy} className="rounded border border-white/10 p-2 space-y-2">
       <summary className="font-semibold text-[#E5B85C] cursor-pointer">Defenses & senses</summary>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         <Fact label="Resistances" value={sheetListText(details?.resistances, defense)}/>
@@ -124,14 +128,14 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
         <Fact label="Senses with unspecified acuity" value={details?.senses === undefined ? 'Not recorded' : sheetListText(details.senses.filter(s => s.acuity === undefined), s => s.type + (s.rangeFt === undefined ? '' : ' (' + s.rangeFt + ' ft)'))}/>
       </div>
     </details>
-    {publishedHeritage && <details open className="rounded border border-white/10 p-2 space-y-2">
+    {publishedHeritage && <details open={roomy} className="rounded border border-white/10 p-2 space-y-2">
       <summary className="font-semibold text-[#E5B85C] cursor-pointer">Published heritage grants (reference only)</summary>
       <p className="text-[#9CA3AF]">Unconditional source facts, not proof of active rules. Conditional grants and other sources may add or change these values.</p>
       {publishedHeritage.senses.length > 0 && <Fact label="Additional senses" value={sheetListText(publishedHeritage.senses, s => s.acuity + ' ' + s.type + ' (' + s.rangeFt + ' ft)')}/>}
       {publishedHeritage.speeds.length > 0 && <Fact label="Base alternate speeds" value={sheetListText(publishedHeritage.speeds, s => s.mode + ' ' + s.feet + ' ft')}/>}
       {publishedHeritage.weaknesses.length > 0 && <Fact label="Base weaknesses" value={sheetListText(publishedHeritage.weaknesses, defense)}/>}
     </details>}
-    <details open className="rounded border border-white/10 p-2 space-y-2">
+    <details open={roomy} className="rounded border border-white/10 p-2 space-y-2">
       <summary className="font-semibold text-[#E5B85C] cursor-pointer">Movement speeds</summary>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
         <Fact label="Land" value={sheetQuantityText(landSpeed,' ft')}/>
@@ -192,19 +196,18 @@ export function RosterVitalStrip({character: selected}: {character: CharacterShe
   const projected=equipmentSaveProjection(selected);
   return <>
     {/* Stored statistics, not context-sensitive encounter totals. */}
-    <p className="text-[11px] text-[#9CA3AF]">Stored statistics · situational modifiers and active encounter effects may change these values.</p>
-    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+    <div className="grid grid-cols-6 gap-1 md:gap-2 text-center" title="Stored statistics: situational modifiers and encounter effects may change these.">
       {[
         { label: 'HP', value: `${selected.currentHp}/${selected.maxHp}` },
         { label: 'AC', value: `${selected.ac}` },
-        { label: 'Perception', value: formatMod(selected.perception) },
+        { label: 'Perc', value: formatMod(selected.perception) },
         { label: 'Fort', value: formatMod(selected.saves.fortitude) },
         { label: 'Ref', value: formatMod(selected.saves.reflex) },
         { label: 'Will', value: formatMod(selected.saves.will) },
       ].map((stat) => (
-        <div key={stat.label} className="rounded-lg bg-[#11141B] border border-white/10 py-2 px-1">
-          <div className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">{stat.label}</div>
-          <div className="text-sm md:text-base font-bold text-[#F3F4F6] tabular-nums mt-0.5">
+        <div key={stat.label} className="rounded-lg bg-[#11141B] border border-white/10 py-1.5 px-0.5">
+          <div className="text-[10px] text-[#9CA3AF]">{stat.label}</div>
+          <div className="text-sm md:text-base font-bold text-[#F3F4F6] tabular-nums">
             {stat.value}
           </div>
         </div>

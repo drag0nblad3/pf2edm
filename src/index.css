@@ -59,11 +59,51 @@
   display: none;
 }
 
+/* The display face is wide: section headings shrink a little on phones so most fit one line. */
+@media (max-width: 767px) {
+  h3.font-display {
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+}
+
+/* A sheet group whose every value is unrecorded shows no heading either. */
+.sheet-facts h4:has(+ div:empty) {
+  display: none;
+}
+
+/* During play phones show only the play bar: the app's top bar gives its space to the scene.
+   --play-chrome is what sits above the scene, plus the phone's own insets. */
+:root {
+  --play-chrome: calc(49px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+}
+.play-bar {
+  position: sticky;
+  top: 0;
+  padding-top: env(safe-area-inset-top);
+}
+.play-height {
+  height: calc(100dvh - var(--play-chrome) - 25px);
+}
+@media (min-width: 768px) and (min-height: 581px), (min-width: 768px) and (orientation: portrait) {
+  :root {
+    --play-chrome: 105px;
+  }
+  .play-bar {
+    top: 3.5rem;
+  }
+}
+@media (max-width: 767px), (orientation: landscape) and (max-height: 580px) {
+  .topbar-in-play {
+    display: none;
+  }
+}
+
 /* Mobile landscape & compact tactical workspace helpers */
 .combat-workspace {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 88px - var(--session-bar, 0px));
+  height: calc(100dvh - var(--play-chrome) - 12px);
   min-height: 460px;
 }
 
@@ -108,7 +148,6 @@
 
 @media (min-width: 1024px) {
   .combat-workspace {
-    height: calc(100dvh - 102px - var(--session-bar, 0px));
     min-height: 580px;
   }
   .combat-stage-split {
@@ -150,7 +189,6 @@
     height: 2.25rem !important;
   }
   .combat-workspace {
-    height: calc(100dvh - 68px - var(--session-bar, 0px));
     min-height: 270px;
   }
   .combat-stage-split {
