@@ -1,3 +1,4 @@
+import {staffEquipmentSource} from '../spellcasting/staffEquipment';
 import {hasElementalCore} from './eidolonFeatures';
 import {isCombinationWeapon} from '../traits/combinationWeapons';
 import {ownedModularWeapon} from '../../weaponEquipmentFacts';
@@ -105,13 +106,15 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  // Its two forms are a combination weapon's own rule; Critical Fusion changes only a critical specialization effect.
  if(a.side==='pc'&&w.otherForm&&isCombinationWeapon(w.equipmentSourceId))admitted=admitted.filter(t=>!/^(combination|critical[- ]fusion|tethered)$/i.test(t)&&!weaponAncestryTags.has(t.toLowerCase()));
  // Tethered retrieval shares the existing unlimited player thrown-stock policy.
- if(a.side==='pc'&&w.equipmentSourceId&&publishedRangedTrip(w)!==undefined)admitted=admitted.filter(t=>!/^tethered$/i.test(t));
+ if(a.side==='pc'&&w.equipmentSourceId&&(publishedRangedTrip(w)!==undefined||w.traits.some(t=>/^thrown \d+/i.test(t))))admitted=admitted.filter(t=>!/^tethered$/i.test(t));
  admitted=twinAdmissionTraits(a,w,ancestryWeaponAdmissionTraits(a,w,admitted));
  if(ownedRazingWeapon(a,w))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='razing'&&v.status==='recognized'));
  if(a.side==='pc'&&publishedJoustingDie(w)!==undefined&&a.weapons.filter(v=>v.id===w.id).length===1&&a.weapons.some(v=>v.id===w.id&&v.equipmentSourceId===w.equipmentSourceId&&publishedJoustingDie(v)===publishedJoustingDie(w)))
   admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='jousting'&&v.status==='recognized'));
  // Free-Hand and Concealable change hand use and concealment, never a Strike.
  if(a.side==='pc')admitted=admitted.filter(t=>!['free-hand','concealable'].includes(t.toLowerCase()));
+ // What a staff holds changes spells, never a Strike with it.
+ if(a.side==='pc'&&staffEquipmentSource(w.equipmentSourceId))admitted=admitted.filter(t=>!['staff','air'].includes(t.toLowerCase()));
  const foxfire=reviewedFoxfire(a,w),magicalRanged=publishedEnemyMagicalRangedStrike(a,w),naturalMagic=ownedNaturalMagicStrike(a,w);
  // The graveknight's acid descriptor belongs to its separate damage
  // packet. Keep ordinary mixed-type attacks subject to strict admission.

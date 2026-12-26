@@ -137,8 +137,9 @@ export function buildOptionSupport(root: string, live: LiveCode): SupportData {
     // Plain ammunition has no rules past its count, which ammunitionStock.ts keeps for any stack with a base type.
     if (e.type === 'ammo' && e.l === 0 && e.baseItem) return 'complete';
     // Any other weapon the inventory turns into a Strike when a character buys it.
-    const bought = e.type === 'weapon' && e.l <= 3 ? acquiredPublishedBaseWeapon(e) : undefined;
-    if (bought) return strikeStatus(bought);
+    const bought = e.type === 'weapon' ? acquiredPublishedBaseWeapon(e) : undefined;
+    // A magic staff is also its spells and charges, which no Strike probe covers.
+    if (bought) return e.t.includes('staff') && e.l > 0 ? 'partial' : strikeStatus(bought);
     if (mundaneArmorRecord(e)) return e.t.every((t) => armorTraits.has(t)) ? 'complete' : 'partial';
     if (e.type === 'shield' && e.l === 0 && shields.has(key)) return e.t.length ? 'partial' : 'complete';
     if (noCombatMechanics({type: e.type, system: {rules: [], traits: {value: e.t}, description: {value: e.d}}})) return 'complete';

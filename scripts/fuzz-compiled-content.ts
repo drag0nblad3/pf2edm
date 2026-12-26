@@ -17,7 +17,7 @@ import {checkUseEntry} from './fuzz-use-entries';
 import {checkSpellheartEntry} from './fuzz-spellheart-entries';
 import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import {playsWhileWorn} from '../src/lib/rules/imports/wornRules';
-import { archiveDocs, archiveGlossary, awaitingVerification, compileDocs, isExcluded, isWorn, plain, playsConstantly, runtimeEntries, runtimeFile, serializeEntries, sourceKind, type EntryOverrides, type SourceDoc, isUnplayedClause } from './compile-entries';
+import { archiveDocs, archiveGlossary, awaitingVerification, compileDocs, isExcluded, hasOwnBonuses, plain, playsConstantly, runtimeEntries, runtimeFile, serializeEntries, sourceKind, type EntryOverrides, type SourceDoc, isUnplayedClause } from './compile-entries';
 import {checkWeaponEntry} from './fuzz-weapon-entries';
 import {isWeaponEntry} from '../src/lib/rules/effects/weaponDamage';
 import {checkBombEntry} from './fuzz-bomb-entries';
@@ -89,7 +89,7 @@ function publishedUse(system:SourceDoc['system'],explodes=false):{actions:number
  const text=plain(String(system.description?.value??'')),hurled=explodes&&/hurls [\w ]+ \((?:an|another) Interact action\)/.test(text)?1:0,blast=(explodes?/explodes in [^.]*, which has the (\w+)(?: and (\w+))? traits?/.exec(text):null)?.slice(1).filter(Boolean)??[];
  return {actions:hurled+(({a:1,d:2,t:3} as Record<string,number>)[glyph]??(Number(glyph)||0)),reaction:glyph==='r'?1:0,
   // Activated by making a Strike, it has the attack trait.
-  traits:[...blast,...words].map(w=>w==='interact'?'manipulate':w==='envision'?'concentrate':w==='strike'?'attack':w)};
+  traits:[...blast,...words].flatMap(w=>w==='interact'?'manipulate':w==='envision'?'concentrate':w==='command'?['auditory','concentrate']:w==='strike'?'attack':w)};
 }
 /** References and published debits, read again from the source document. */
 export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
@@ -243,7 +243,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
    }
   }else if(e.rules.length&&!spellheartUsage(e.worn?.usage)){
    // Worn rules are compared after the reviewed corrections; the check below reads the raw ones.
-   const source=isWorn(d)?{...d,system:{...d.system,rules:wornSourceRules(d.system.rules??[],plain(d.system.description?.value??''),corrections[d.id]?.worn).rules}}:d;
+   const source=hasOwnBonuses(d)?{...d,system:{...d.system,rules:wornSourceRules(d.system.rules??[],plain(d.system.description?.value??''),corrections[d.id]?.worn).rules}}:d;
    const r=checkPassiveRules(e,source,random(e.sourceId));
    passive.entries++;passive.rules+=r.rules;passive.cases+=r.cases;failures.push(...r.failures);
   }

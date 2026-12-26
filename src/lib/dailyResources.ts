@@ -31,6 +31,7 @@ import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond'
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
 import { MAKESHIFT_STAFF } from './rules/spellcasting/dailySlotUses';
+import { canPrepareStaff } from './rules/spellcasting/staffEquipment';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
 import { advancedAlchemyPicks, defaultAdvancedAlchemy, hasAlchemicalSciences, hasArchetypeAdvancedAlchemy } from './alchemistClass';
 
@@ -152,14 +153,13 @@ const stripStaffName = (s: string) =>
     .join(' ');
 
 /** Staves in the character's equipment that the compendium knows. */
-export function ownedStaves(pc: Pick<CharacterSheet, 'equipment'>): CompendiumStaff[] {
+export function ownedStaves(pc: Pick<CharacterSheet, 'equipment' | 'className'>): CompendiumStaff[] {
   const out: CompendiumStaff[] = [];
   const all = listStaves();
   for (const item of pc.equipment ?? []) {
-    if (!/staff|stave/i.test(item)) continue;
     const name = item.replace(/\s*[x×]\s*\d+$/i, '').replace(/^\d+\s*[x×]?\s*/, '').trim();
-    const hit = lookupStaff(name) ?? all.find((s) => stripStaffName(s.n) === stripStaffName(name));
-    if (hit && !out.includes(hit)) out.push(hit);
+    const hit = lookupStaff(name) ?? (/staff|stave/i.test(item) ? all.find((s) => stripStaffName(s.n) === stripStaffName(name)) : undefined);
+    if (hit && canPrepareStaff(pc, hit) && !out.includes(hit)) out.push(hit);
   }
   return out;
 }

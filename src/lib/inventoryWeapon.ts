@@ -84,7 +84,7 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
 /** Only reviewed, mundane catalog weapons with a reproducible class baseline.
  * Other acquired gear remains recorded for manual review, not a guessed Strike. */
 export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|undefined, name:string, id:string):WeaponAttack|undefined {
-  if(!record||record.type!=='weapon'||record.l>3||record.n.toLowerCase()!==name.toLowerCase())return;
+  if(!record||record.type!=='weapon'||record.n.toLowerCase()!==name.toLowerCase())return;
   const item=(record.l===0?WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed'):undefined)??acquiredPublishedBaseWeapon(record);
   if(!item||item.sourceId&&item.sourceId!==record.id||record.category!==item.category||record.group!==item.group)return;
   if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;

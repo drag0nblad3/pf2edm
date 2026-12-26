@@ -38,7 +38,15 @@ export function wornSaveOwnershipIssue(actor:WornSaveOwner,expected?:ReadonlyMap
 /** Reintroduce an explicitly included resilient bonus as a typed candidate,
  * so worn items and situational modifiers compete rather than double-count.
  * Old encounter saves without proven provenance retain their existing total. */
-export interface WornDefenseContext {forcedMovement?:boolean;inflictsProne?:boolean;inflictedConditions?:readonly string[];magical?:boolean;defenseDC?:boolean;initialDiseaseExposure?:boolean;spellOrigin?:Partial<Pick<Combatant,'id'|'side'>>}
+export interface WornDefenseContext {/** The maneuver the DC resists. */action?:string;forcedMovement?:boolean;inflictsProne?:boolean;inflictedConditions?:readonly string[];magical?:boolean;defenseDC?:boolean;initialDiseaseExposure?:boolean;spellOrigin?:Partial<Pick<Combatant,'id'|'side'>>}
+/** What a save or its DC supplies, in the names compiled item rules use. */
+export function saveFacts(traits?:readonly string[],context?:WornDefenseContext,originTraits?:readonly string[]):string[]{
+ const lower=(t:string)=>t.trim().toLowerCase().replace(/\s+/g,' '),origin=(originTraits??[]).map(lower);
+ return [...(traits??[]).map(t=>'item:trait:'+lower(t)),...wornOriginTraits.filter(t=>origin.includes(t)).map(t=>'origin:trait:'+t),
+  ...(context?.inflictedConditions??[]).map(c=>'inflicts:'+lower(c)),
+  ...(context?.action?['action:'+context.action]:[]),
+  ...([['forced-movement',context?.forcedMovement],['inflicts:prone',context?.inflictsProne],['item:magical',context?.magical],['initial-disease-exposure',context?.initialDiseaseExposure]] as const).flatMap(([name,present])=>present===true?[name]:[])];
+}
 export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:readonly string[],context?:WornDefenseContext,originTraits?:readonly string[]){
  const state=actor.wornSaveState;
  const candidates:NumericModifier[]=[],issues:RuleIssue[]=[];
@@ -56,10 +64,7 @@ export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:reado
  if(resilient)candidates.push({source:'armor:resilient',type:'item',value:resilient});
  // Outcome and origin facts are separate from effect traits. Never authorize
  // these predicates from a user-supplied trait label or a damage type.
- const lower=(t:string)=>t.trim().toLowerCase().replace(/\s+/g,' '),origin=(originTraits??[]).map(lower);
- const options=[...(traits??[]).map(t=>'item:trait:'+lower(t)),...wornOriginTraits.filter(t=>origin.includes(t)).map(t=>'origin:trait:'+t),
-  ...(context?.inflictedConditions??[]).map(c=>'inflicts:'+lower(c)),
-  ...([['forced-movement',context?.forcedMovement],['inflicts:prone',context?.inflictsProne],['item:magical',context?.magical],['initial-disease-exposure',context?.initialDiseaseExposure]] as const).flatMap(([name,present])=>present===true?[name]:[])];
+ const options=saveFacts(traits,context,originTraits);
  for(const id of new Set(state.sourceIds)){
   const item=wornItem(id);
   if(!item){issues.push({code:'unknown-worn-save-source',ruleId:id,message:'Unverified worn save source'});continue;}

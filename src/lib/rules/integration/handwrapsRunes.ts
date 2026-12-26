@@ -126,6 +126,11 @@ export function applyHandwrapsToUnarmedWeapon(
   };
 }
 
+/** Every unarmed attack with the runes of the handwraps its owner wears. Applying it twice changes nothing. */
+export function projectHandwraps(actor:Combatant):Combatant{
+ const runes=actorHandwrapsRunes(actor);
+ return runes?{...actor,weapons:actor.weapons.map(w=>applyHandwrapsToUnarmedWeapon(w,runes))}:actor;
+}
 const tier=(value:unknown)=>typeof value==='number'?explicitRuneTier(value)??0:0;
 /** Runes that a running spell puts on every unarmed attack, such as Runic Body's. */
 function withSpellRunes(actor:Combatant):Combatant{

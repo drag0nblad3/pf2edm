@@ -1,4 +1,5 @@
 import {noteDivineHealing,ownsMortalHealing} from '../rules/integration/divineHealing';
+import {wieldedSheetItems} from '../rules/imports/wornItemModifiers';
 import type {CharacterSheet,Combatant,ConditionInstance,DailyResources,SpellcasterProfile} from '../../types/pf2e';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {sessionVitality,sessionDeathMaximum,sessionRecoveryDc,projectSessionVitality,planSessionRecoveryRound,settleSessionHealing} from '../rules/integration/sessionVitality';
@@ -166,7 +167,7 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
     messages.push(actor.name+' — Heal disrupted (rank '+rank+' expended).');continue;
    }
    const amount=Math.max(0,rollReviewedFormula(vitalSpellDice({...actor,side:'pc'},'heal',rank),roll)+rank*8+
-    sorcerousPotency({...actor,side:'pc'},plan.option.kind,rank)-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
+    sorcerousPotency({...actor,side:'pc'},plan.option.kind,rank)+Math.max(0,...wieldedSheetItems(actor.inventory).map(i=>i.healSpellBonus))-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
    after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});
    healedBy(plan.option.casterIndex);
    messages.push(actor.name+' casts rank '+rank+' Heal on '+target.name+' ('+(after.hp-before.hp)+' HP).');
