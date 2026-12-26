@@ -13,6 +13,8 @@ import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/native
 import {validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {checkState} from '../src/lib/rules/integration/encounterCheckpointState';
 import {resolveCastVariant} from '../src/lib/rules/integration/spellCastVariants';
+import {validateStrike} from '../src/lib/rules/integration/strikeCheck';
+import {ordinaryEnemyHostileTarget} from '../src/lib/rules/combat/enemyAbilityLimits';
 import {attemptedAction,lockBefore} from '../src/lib/rules/spellcasting/forbiddenThought';
 import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 import {person,weapon} from '../scripts/fuzz-reaction-entries';
@@ -62,6 +64,11 @@ export function arcaneOnlySpellCases(){
  const plainFoe=[{...caster('Charming Push',5),ac:20},other('foe',3,10),bystander],marked=plainFoe.map(c=>c.id==='foe'?{...c,conditions:after.conditions}:c);
  const penalty=(who:string)=>Number(total(strikes(plainFoe,who,12)))-Number(total(strikes(marked,who,12)));
  assert.deepEqual([penalty('caster'),penalty('ally')],[1,0],'only attacks on the caster are worse');
+ // The board's own legality check and a foe's choice of whom to attack agree.
+ const charmed=other('foe',3,10,{conditions:stunned.conditions.filter(k=>k.name==='Charmed'),weapons:[weapon({})],actionsRemaining:3}),near=[plainFoe[0],charmed,bystander];
+ const may=(id:string)=>validateStrike(charmed,near.find(c=>c.id===id)!,charmed.weapons[0],near,new Map(),1,true).allowed;
+ assert.deepEqual([may('caster'),may('ally')],[false,true]);
+ assert.deepEqual(near.filter(c=>ordinaryEnemyHostileTarget(c,charmed)).map(c=>c.id),['ally']);
  const harmless=strikes(plainFoe.map(c=>c.id==='foe'?{...c,conditions:stunned.conditions.filter(k=>k.name==='Charmed')}:c),'caster',12);
  assert.notEqual(harmless.status,'completed','it cannot attack the caster');
 
@@ -145,6 +152,8 @@ export function arcaneOnlySpellCases(){
   assert.equal(route.route,'resolver');const {result}=route as Extract<typeof route,{route:'resolver'}>;
   assert.equal(result.status,'completed',JSON.stringify(result).slice(0,900));return result.snapshot;
  };
+ // A creature's own cantrips and save spells count as spells; its other abilities don't.
+ assert.deepEqual(['cantrip','innate','prepared','authored'].map(kind=>attemptedAction({actionId:'monster-save:'+kind+':x'})),['cast-a-spell','cast-a-spell','cast-a-spell',undefined]);
  for(const [natural,times] of [[12,1],[20,2]] as const){
   const before=rent(natural),once=wounded(before),lost=of(before.state,'foe').currentHp-of(once.state,'foe').currentHp;
   assert.equal(lost,12*times);assert.equal(castBy(once),undefined,'one spell hurts once');

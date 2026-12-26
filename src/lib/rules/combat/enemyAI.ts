@@ -157,7 +157,7 @@ export function decideEnemyAction(
     // the same native Strike and movement admission for the legal choices.
     if(!enemy.quickenedAction||!nativeGeometry?.strike||hasCondition(enemy,'Confused')||hasCondition(enemy,'Fleeing'))return {type:'end'};
     const allowed=liveQuickenedActions(enemy.conditions);
-    const foes=allCombatants.filter(t=>ordinaryEnemyHostileTarget(t)&&packTargetKnown(enemy,t)).sort((a,b)=>creatureDistanceFt(enemy,a)-creatureDistanceFt(enemy,b));
+    const foes=allCombatants.filter(t=>ordinaryEnemyHostileTarget(t,enemy)&&packTargetKnown(enemy,t)).sort((a,b)=>creatureDistanceFt(enemy,a)-creatureDistanceFt(enemy,b));
     if(allowed===null||allowed.includes('strike')){
       for(const target of foes)for(const weapon of enemy.weapons){
         if(!strikePilotIssues(allCombatants,enemy.id,target.id,weapon.id,nativeGeometry.strike,'ordinary',1,false,undefined,true).length)return {type:'strike',targetId:target.id,weapon};
@@ -214,7 +214,7 @@ export function decideEnemyAction(
 
   // Ordinary tactical choices use the same hostile roster as native enemy
   // abilities, including allied NPCs but excluding incapacitated recipients.
-  const liveParty = allCombatants.filter(c=>ordinaryEnemyHostileTarget(c)&&!c.burrowDepthFt&&interiorLine(enemy,c)!==false);
+  const liveParty = allCombatants.filter(c=>ordinaryEnemyHostileTarget(c,enemy)&&!c.burrowDepthFt&&interiorLine(enemy,c)!==false);
   const livePcs=liveParty.filter(c=>packTargetKnown(enemy,c));
   if(livePcs.length===0&&liveParty.length&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
   if (livePcs.length === 0) return { type: 'end' };

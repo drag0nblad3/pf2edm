@@ -208,7 +208,7 @@ function* plannedMonsterSaves(snapshot:RuleSnapshot<Combatant[]>,actorId:string,
  const who=(ids:readonly {id:string}[])=>ids.map(p=>snapshot.state.find(a=>a.id===p.id)!);
  // A save activity takes no multiple attack penalty, so it stays legal after a
  // Strike while its actions and uses last.
- const targets=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
+ const targets=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a,actor)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  const spells=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&(a.spell?.isInnate||isPreparedEnemySave(a))).map(a=>enemySaveSpellId(placed.id,a)):[];
@@ -306,7 +306,7 @@ export function bestPublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,acto
 }
 /** What a number of actions is worth to the creature if it only Strikes. */
 export function turnStrikes(actor:Combatant,state:readonly Combatant[],g:SaveAbilityGeometry,told:Knowledge):(actions:number)=>number{
- const foes=state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)),series=seriesWorth(actor,state,g);
+ const foes=state.filter(a=>ordinaryEnemyHostileTarget(a,actor)&&packTargetKnown(actor,a)),series=seriesWorth(actor,state,g);
  return actions=>strikesWorth(actor,foes,actions,told,series);
 }
 /** An ability that recharges is better used early: waiting wastes its clock. */

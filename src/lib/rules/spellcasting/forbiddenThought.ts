@@ -13,10 +13,12 @@ const lockOf=(c:ConditionInstance)=>FORBIDDEN_NAMES.some(n=>n===c.name)&&FORBIDD
 export const forbiddenThoughts=(actor:Pick<Combatant,'conditions'>):ConditionInstance[]=>actor.conditions.filter(lockOf);
 /** What hurts the creature for the spell it is about to cast (Rend Magic), once for each spell. */
 export const castWounds=(actor:Pick<Combatant,'conditions'|'actionsRemaining'>):ConditionInstance[]=>actor.conditions.filter(c=>c.castWound&&!!c.sourceId&&!!c.applicationId&&c.castWound.paidAt!==actor.actionsRemaining);
+/** Requests that Cast a Spell; a creature's cantrips and other save spells run as its save abilities. */
+const CASTS=/^(?:spell:|cast:|monster-save:(?:cantrip|innate|prepared):)/;
 /** Which lockable action a request attempts; activities that merely contain one are not that action. */
 export function attemptedAction(request:Pick<ActionRequest,'actionId'>):ForbiddenAction|undefined{
  const id=request.actionId;
- return id==='basic:strike'?'strike':id==='basic:stride'?'stride':/^(?:spell|cast):/.test(id)?'cast-a-spell':undefined;
+ return id==='basic:strike'?'strike':id==='basic:stride'?'stride':CASTS.test(id)?'cast-a-spell':undefined;
 }
 /** The lock to surmount, or the harm to take, before the request goes ahead, on the creature's own turn. */
 export function lockBefore(actor:Pick<Combatant,'id'|'conditions'|'actionsRemaining'>|undefined,attempted:ForbiddenAction|undefined,turnOwnerId:string|undefined,id:string):ActionRequest|undefined{

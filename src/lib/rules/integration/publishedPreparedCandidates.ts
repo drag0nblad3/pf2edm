@@ -66,7 +66,7 @@ function benefit(actor:Combatant,target:Combatant,spell:SpellEntry,profile:Profi
 const healing=(actor:Combatant,target:Combatant,amount:number)=>{const missing=target.maxHp-target.currentHp;return missing<=0?0:Math.min(missing,amount)/strikeUnit(actor)*(target.currentHp*2<=target.maxHp?1.2:.4);};
 
 function* plannedCasts(snapshot:RuleSnapshot<Combatant[]>,actor:Combatant,id:string,g:StrikeGeometry,known:Knowledge,probeName?:string):Generator<PlannedCast>{
- const state=snapshot.state,foes=state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
+ const state=snapshot.state,foes=state.filter(a=>ordinaryEnemyHostileTarget(a,actor)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const allies=state.filter(a=>(a.side==='enemy')===(actor.side==='enemy')&&!a.defeated&&!a.mergedFamiliar);
  const who=(request:ActionRequest)=>request.targetIds.flatMap(t=>state.find(a=>a.id===t)??[]);
  // One benefit is worth its time; a second and third while foes close in are not.

@@ -1,3 +1,4 @@
+import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {RuleSource,StateChange} from '../core/contracts';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
@@ -43,7 +44,7 @@ export function attackWardState(target:Pick<Combatant,'id'|'conditions'>,attacke
 }
 /** Paths that cannot roll the ward's save refuse the attack instead. */
 export function attackWardIssue(state:readonly Combatant[],attackerId:string,targetId:string,turnId:string,gated:boolean):string|undefined{
- if(state.find(c=>c.id===attackerId)?.conditions.some(c=>c.name==='Charmed'&&c.sourceId===targetId))return 'Charmed: hostile action against the source forbidden';
+ if(charmedBy(state.find(c=>c.id===attackerId),targetId))return CHARMED_ISSUE;
  const target=state.find(c=>c.id===targetId);
  if(!target)return;
  const s=attackWardState(target,attackerId,turnId);
