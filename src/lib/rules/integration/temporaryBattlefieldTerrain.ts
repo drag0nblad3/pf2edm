@@ -7,6 +7,7 @@ import {bindDurationTemplate,type DurationBindingContext} from '../effects/durat
 import {advanceDuration,isValidDurationEvent,isValidEffectDuration,type DurationEvent,type EffectDuration} from '../effects/durations';
 import {lowerReviewedDuration} from '../effects/reviewedDurationTranslation';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
+import {findCompiledEntry} from '../imports/compiledEntries';
 import {boundSpellArea,spellAreaHeight,type AreaMoves,type SpellAreaBinding} from '../imports/compiledSpellAreas';
 import {compiledAmmunition} from '../effects/compiledAmmunition';
 import {compiledTrails,trailFormulas} from '../imports/compiledCreatureStrikes';
@@ -80,6 +81,8 @@ export interface TerrainPlace {readonly x:number;readonly y:number;readonly used
 export const TERRAIN_SUSTAIN_CHANGE='terrain.sustain';
 /** What a creature's own save activity leaves in its area. */
 export const LINGERING_AREA='lingering-area',LINGERING_AREA_CHANGE='ability.lingering-area';
+/** What a creature leaves beside itself for whoever comes there (creatureCloud.ts). */
+export const CREATURE_CLOUD='creature:cloud';
 const exactKeys=(v:unknown,keys:string[])=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 type Board=Pick<CombatEncounterData,'id'|'gridWidth'|'gridHeight'>;
 const validId=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
@@ -276,9 +279,11 @@ export function renewTerrainSustain(grant:TemporaryTerrainGrant,move?:TerrainMov
 export function hasMovementTerrain(state:readonly Combatant[]){
  return state.some(c=>c.temporaryTerrain?.some(g=>g.difficult||!!g.damage||!!g.balance||!!g.contact||!!g.lens?.fixed)||hasStanceTerrain(c));
 }
+/** Smoke, and not the mist of a spell or the sand of a storm. */
+const isSmoke=(g:TemporaryTerrainGrant)=>g.contact?boundSpellArea(g.contact)?.data.smoke===true:!findCompiledEntry(g.sourceId)?.actions.some(a=>a.traits.action?.some(t=>t.id==='earth'||t.id==='air'));
 /** Concealing clouds as derived visibility zones (never stored with map darkness). */
 export function terrainConcealmentZones(state:readonly Combatant[]):DarknessZone[]{
- return state.flatMap(c=>[...(c.temporaryTerrain??[]).filter(g=>g.darkness).flatMap(g=>g.cells.flatMap(({x,y},i)=>[{id:'terrain:'+g.id+':dim:'+i,x,y,radiusFt:5,level:'dim' as const,reducesOnly:true as const},{id:'terrain:'+g.id+':dark:'+i,x,y,radiusFt:0,level:'dark' as const}])),...(c.temporaryTerrain??[]).filter(g=>g.concealment&&g.cells.length).map(g=>({id:'terrain:'+g.id,x:g.cells[0].x,y:g.cells[0].y,radiusFt:0,level:'dim' as const,concealCells:g.cells.map(cell=>tileKey(cell.x,cell.y))}))]);
+ return state.flatMap(c=>[...(c.temporaryTerrain??[]).filter(g=>g.darkness).flatMap(g=>g.cells.flatMap(({x,y},i)=>[{id:'terrain:'+g.id+':dim:'+i,x,y,radiusFt:5,level:'dim' as const,reducesOnly:true as const},{id:'terrain:'+g.id+':dark:'+i,x,y,radiusFt:0,level:'dark' as const}])),...(c.temporaryTerrain??[]).filter(g=>g.concealment&&g.cells.length).map(g=>({id:'terrain:'+g.id,x:g.cells[0].x,y:g.cells[0].y,radiusFt:0,level:'dim' as const,concealCells:g.cells.map(cell=>tileKey(cell.x,cell.y)),...(isSmoke(g)?{smoke:true as const}:{})}))]);
 }
 /** Whether any zone lies on the board: one that was laid, or one a stance keeps. */
 export const hasCombatTerrain=(state:readonly Combatant[])=>state.some(a=>a.temporaryTerrain?.length||hasStanceTerrain(a));
@@ -364,6 +369,11 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
    if(receipt.status!=='completed'||change.source.kind!==(receipt.request.actionId.startsWith(ITEM_ACTIVITY)?'item':'creature')||change.source.id!==receipt.request.actionId||change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':'+LINGERING_AREA||
     !isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,LINGERING_AREA])||grant.sourceId!==change.source.id||grant.originId!==change.entityId||grant.difficult===(grant.concealment===true)||grant.damage!==undefined||grant.balance!==undefined||grant.saveDC!==undefined||
     grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.sourceTraits!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining>(change.source.kind==='item'?600:10))throw Error('Invalid lingering area history');
+   active=[...active,grant];validateRoster(active,board);
+  }else if(change.type===CREATURE_CLOUD){
+   const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant,area=isRecord(grant)&&grant.contact?boundSpellArea(grant.contact):undefined;
+   if(receipt.status!=='completed'||receipt.request.actionId!==CREATURE_CLOUD||area?.kind!=='creature'||change.source.kind!=='creature'||change.source.id!==grant.contact!.entry||grant.sourceId!==change.source.id||change.entityId!==receipt.request.actorId||grant.originId!==change.entityId||
+    grant.id!==JSON.stringify([receipt.request.id,CREATURE_CLOUD])||grant.concealment!==area.data.concealment||grant.difficult||grant.damage||grant.balance||grant.sustain||grant.duration.actorId!==grant.originId||grant.duration.remaining!==area.data.rounds)throw Error('Invalid creature cloud history');
    active=[...active,grant];validateRoster(active,board);
   }else if(change.type==='attack.planned'&&Object.hasOwn(change.data,'terrainGrant')){
    // Smoke Bomb cloud: a fixed concealment cloud owned by the thrower.

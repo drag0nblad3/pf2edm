@@ -83,6 +83,8 @@ import {createScoutsChargeHandler} from './scoutsCharge';
 import {createUnderhandedAssaultHandler} from './underhandedAssault';
 import {createTrailStrideHandler} from './trailStride';
 import {createEngulfHandler} from './engulf';
+import {createRushHandler} from './rush';
+import {createCreatureCloudHandler} from './creatureCloud';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
@@ -458,6 +460,8 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'defensive'));
 localEffects.register(createTrailStrideHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
  localEffects.register(createEngulfHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+ localEffects.register(createRushHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+ localEffects.register(createCreatureCloudHandler(geometry));
 localEffects.register(createScoutsChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createUnderhandedAssaultHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
 localEffects.register(createDiversionThenSneakHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
