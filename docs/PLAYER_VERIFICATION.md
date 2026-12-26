@@ -2,24 +2,30 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: ac67b409979c2ad85a96a0212a239caee4cc8a4a
+Input revision: b9635eb2084e331708d5d5237a38442df91328bb
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 42 | 0 |
-| changed | 50 | 0 |
-| failed | 4 | 0 |
+| baseline-pass-needs-case | 34 | 0 |
+| changed | 27 | 0 |
+| dedicated-scoped-pass-needs-case | 2 | 0 |
+| failed | 9 | 0 |
 | never | 84 | 684 |
-| scoped-pass-needs-case | 18 | 0 |
-| stale | 3225 | 314 |
+| scoped-pass-needs-case | 19 | 0 |
+| stale | 3248 | 314 |
 
-Pending direct changes: 50
+Pending direct changes: 27
 
 ## Current failures and source-review blockers
-- feat:communal crafting: Error: Unsafe test path tests/campaign-crafting.cases.ts
-- feat:recognize spell: Error: Unsafe test path tests/monster-rules.innate-save-spells.cases.ts
-- feat:refined motion in darkness: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:scar-thick skin: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:blood like water: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:chemical trail: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:elucidating vision: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:esteemed visitor: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:feather step: Error: Unsafe test path tests/rules-ground-movement-consequences.cases.ts
+- feat:jotun's eyes: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:nocturnal tripkee: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:orc ferocity: Error: Unsafe test path tests/rules-atomic-strike.monster-and-press-actions.cases.ts
+- feat:practiced paddler: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.

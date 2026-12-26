@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`ac67b40997`](https://github.com/drag0nblad3/pf2edm/commit/ac67b409979c2ad85a96a0212a239caee4cc8a4a). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`b9635eb208`](https://github.com/drag0nblad3/pf2edm/commit/b9635eb2084e331708d5d5237a38442df91328bb). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,17 +9,17 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3423 | 4 | 0 | 343 | 3 | 2 | 3071 |
+| All playable | 3423 | 4 | 0 | 348 | 3 | 20 | 3048 |
 | familiar/familiar | 79 | 0 | 0 | 0 | 0 | 0 | 79 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | feat/ancestry | 970 | 0 | 0 | 99 | 0 | 0 | 871 |
-| feat/archetype | 632 | 0 | 0 | 77 | 0 | 0 | 555 |
+| feat/archetype | 632 | 0 | 0 | 77 | 0 | 18 | 537 |
 | feat/class | 642 | 3 | 0 | 19 | 0 | 2 | 618 |
 | feat/general | 25 | 1 | 0 | 2 | 0 | 0 | 22 |
 | feat/skill | 136 | 0 | 0 | 5 | 0 | 0 | 131 |
 | spell/cantrip | 106 | 0 | 0 | 13 | 0 | 0 | 93 |
-| spell/focus | 287 | 0 | 0 | 47 | 3 | 0 | 237 |
-| spell/ranked | 540 | 0 | 0 | 81 | 0 | 0 | 459 |
+| spell/focus | 287 | 0 | 0 | 49 | 3 | 0 | 235 |
+| spell/ranked | 540 | 0 | 0 | 84 | 0 | 0 | 456 |
 
 ## Production implementation discovery (independent of verification)
 
@@ -220,7 +220,7 @@ DNI excluded from implementation groups: 2639 exact source IDs, 22 additional ro
 | Archive / heritages / group Yaksha | 6 | 3 | 1 | 0 | 2 | 0 | 0 | 4 | 4 | 5 |
 | Archive / heritages / group Yaoguai | 5 | 1 | 2 | 0 | 2 | 0 | 0 | 3 | 3 | 3 |
 | Archive / heritages / level unlevelled | 357 | 143 | 20 | 0 | 194 | 0 | 0 | 163 | 163 | 199 |
-| Playable / All | 3423 | 213 | 523 | 348 | 2339 | 4 | 347 | 1153 | 806 | 4138 |
+| Playable / All | 3423 | 213 | 525 | 360 | 2325 | 4 | 352 | 1166 | 814 | 4269 |
 | Playable / ancestry | 970 | 130 | 129 | 84 | 627 | 0 | 99 | 399 | 300 | 479 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 9 | 2 | 0 | 1 | 6 | 0 | 0 | 3 | 3 | 3 |
@@ -307,7 +307,7 @@ DNI excluded from implementation groups: 2639 exact source IDs, 22 additional ro
 | Playable / cantrip / group occult | 34 | 0 | 0 | 10 | 24 | 0 | 3 | 10 | 7 | 127 |
 | Playable / cantrip / group primal | 38 | 0 | 0 | 15 | 23 | 0 | 7 | 15 | 8 | 200 |
 | Playable / cantrip / level 0 | 106 | 0 | 3 | 34 | 69 | 0 | 13 | 37 | 24 | 441 |
-| Playable / class | 642 | 28 | 161 | 11 | 442 | 3 | 22 | 201 | 179 | 384 |
+| Playable / class | 642 | 28 | 163 | 11 | 440 | 3 | 22 | 203 | 181 | 388 |
 | Playable / class / group alchemist | 24 | 0 | 4 | 0 | 20 | 0 | 0 | 4 | 4 | 14 |
 | Playable / class / group animist | 13 | 0 | 5 | 0 | 8 | 0 | 0 | 5 | 5 | 10 |
 | Playable / class / group barbarian | 28 | 1 | 9 | 0 | 18 | 0 | 0 | 10 | 10 | 18 |
@@ -318,7 +318,7 @@ DNI excluded from implementation groups: 2639 exact source IDs, 22 additional ro
 | Playable / class / group druid | 31 | 0 | 9 | 0 | 22 | 0 | 0 | 9 | 9 | 16 |
 | Playable / class / group exemplar | 13 | 0 | 2 | 0 | 11 | 0 | 0 | 2 | 2 | 4 |
 | Playable / class / group fighter | 40 | 0 | 27 | 1 | 12 | 1 | 5 | 28 | 23 | 60 |
-| Playable / class / group guardian | 23 | 0 | 8 | 0 | 15 | 0 | 0 | 8 | 8 | 15 |
+| Playable / class / group guardian | 23 | 0 | 9 | 0 | 14 | 0 | 0 | 9 | 9 | 17 |
 | Playable / class / group gunslinger | 20 | 2 | 7 | 0 | 11 | 0 | 0 | 9 | 9 | 19 |
 | Playable / class / group inventor | 19 | 1 | 7 | 1 | 10 | 0 | 0 | 9 | 9 | 23 |
 | Playable / class / group investigator | 21 | 1 | 4 | 1 | 15 | 0 | 0 | 6 | 6 | 10 |
@@ -327,7 +327,7 @@ DNI excluded from implementation groups: 2639 exact source IDs, 22 additional ro
 | Playable / class / group monk | 35 | 2 | 21 | 0 | 12 | 0 | 15 | 23 | 8 | 46 |
 | Playable / class / group necromancer | 23 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 1 | 2 |
 | Playable / class / group oracle | 17 | 0 | 3 | 0 | 14 | 0 | 0 | 3 | 3 | 6 |
-| Playable / class / group psychic | 13 | 0 | 2 | 1 | 10 | 0 | 0 | 3 | 3 | 5 |
+| Playable / class / group psychic | 13 | 0 | 3 | 1 | 9 | 0 | 0 | 4 | 4 | 7 |
 | Playable / class / group ranger | 31 | 4 | 5 | 3 | 19 | 2 | 2 | 13 | 11 | 19 |
 | Playable / class / group rogue | 31 | 0 | 8 | 2 | 21 | 1 | 1 | 10 | 9 | 17 |
 | Playable / class / group runesmith | 19 | 0 | 1 | 0 | 18 | 0 | 0 | 1 | 1 | 1 |
@@ -338,12 +338,12 @@ DNI excluded from implementation groups: 2639 exact source IDs, 22 additional ro
 | Playable / class / group witch | 18 | 0 | 2 | 1 | 15 | 0 | 0 | 3 | 3 | 5 |
 | Playable / class / group wizard | 17 | 2 | 2 | 0 | 13 | 0 | 0 | 4 | 4 | 9 |
 | Playable / class / level 1 | 222 | 12 | 44 | 6 | 160 | 0 | 13 | 62 | 49 | 110 |
-| Playable / class / level 2 | 174 | 9 | 46 | 1 | 118 | 0 | 5 | 56 | 51 | 110 |
-| Playable / class / level 4 | 246 | 7 | 71 | 4 | 164 | 3 | 4 | 83 | 79 | 164 |
+| Playable / class / level 2 | 174 | 9 | 47 | 1 | 117 | 0 | 5 | 57 | 52 | 112 |
+| Playable / class / level 4 | 246 | 7 | 72 | 4 | 163 | 3 | 4 | 84 | 80 | 166 |
 | Playable / familiar | 79 | 3 | 0 | 0 | 76 | 0 | 0 | 3 | 3 | 3 |
 | Playable / familiar / level unlevelled | 79 | 3 | 0 | 0 | 76 | 0 | 0 | 3 | 3 | 3 |
-| Playable / focus | 287 | 0 | 12 | 73 | 202 | 0 | 47 | 87 | 40 | 797 |
-| Playable / focus / level 1 | 200 | 0 | 12 | 46 | 142 | 0 | 29 | 60 | 31 | 550 |
+| Playable / focus | 287 | 0 | 12 | 76 | 199 | 0 | 49 | 90 | 41 | 830 |
+| Playable / focus / level 1 | 200 | 0 | 12 | 49 | 139 | 0 | 31 | 63 | 32 | 583 |
 | Playable / focus / level 2 | 21 | 0 | 0 | 3 | 18 | 0 | 0 | 3 | 3 | 30 |
 | Playable / focus / level 3 | 66 | 0 | 0 | 24 | 42 | 0 | 18 | 24 | 6 | 217 |
 | Playable / general | 25 | 0 | 2 | 4 | 19 | 1 | 3 | 8 | 5 | 8 |
@@ -351,28 +351,28 @@ DNI excluded from implementation groups: 2639 exact source IDs, 22 additional ro
 | Playable / general / level 3 | 10 | 0 | 2 | 0 | 8 | 0 | 1 | 2 | 1 | 3 |
 | Playable / master | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | Playable / master / level unlevelled | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ranked | 540 | 0 | 1 | 137 | 402 | 0 | 81 | 141 | 60 | 1490 |
-| Playable / ranked / group arcane | 377 | 0 | 1 | 99 | 277 | 0 | 66 | 102 | 36 | 1119 |
-| Playable / ranked / group divine | 195 | 0 | 0 | 41 | 154 | 0 | 23 | 42 | 19 | 453 |
-| Playable / ranked / group occult | 302 | 0 | 0 | 67 | 235 | 0 | 45 | 70 | 25 | 724 |
-| Playable / ranked / group primal | 317 | 0 | 1 | 85 | 231 | 0 | 45 | 86 | 41 | 925 |
-| Playable / ranked / level 1 | 177 | 0 | 0 | 47 | 130 | 0 | 27 | 50 | 23 | 562 |
-| Playable / ranked / level 2 | 195 | 0 | 1 | 52 | 142 | 0 | 26 | 53 | 27 | 551 |
-| Playable / ranked / level 3 | 168 | 0 | 0 | 38 | 130 | 0 | 28 | 38 | 10 | 377 |
+| Playable / ranked | 540 | 0 | 1 | 146 | 393 | 0 | 84 | 149 | 65 | 1584 |
+| Playable / ranked / group arcane | 377 | 0 | 1 | 104 | 272 | 0 | 67 | 107 | 40 | 1173 |
+| Playable / ranked / group divine | 195 | 0 | 0 | 46 | 149 | 0 | 25 | 46 | 21 | 504 |
+| Playable / ranked / group occult | 302 | 0 | 0 | 72 | 230 | 0 | 45 | 74 | 29 | 776 |
+| Playable / ranked / group primal | 317 | 0 | 1 | 89 | 227 | 0 | 47 | 90 | 43 | 968 |
+| Playable / ranked / level 1 | 177 | 0 | 0 | 53 | 124 | 0 | 29 | 55 | 26 | 628 |
+| Playable / ranked / level 2 | 195 | 0 | 1 | 53 | 141 | 0 | 26 | 54 | 28 | 561 |
+| Playable / ranked / level 3 | 168 | 0 | 0 | 40 | 128 | 0 | 29 | 40 | 11 | 395 |
 | Playable / skill | 136 | 22 | 23 | 5 | 86 | 0 | 5 | 55 | 50 | 87 |
 | Playable / skill / level 1 | 78 | 17 | 17 | 2 | 42 | 0 | 4 | 40 | 36 | 63 |
 | Playable / skill / level 2 | 53 | 5 | 6 | 2 | 40 | 0 | 1 | 14 | 13 | 23 |
 | Playable / skill / level 3 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Playable / skill / level 4 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 
-Mechanical concept ledger (exclusive stages; not content counts): defined 56, implemented 81, integrated 291, exclusive 0, verified 0.
+Mechanical concept ledger (exclusive stages; not content counts): defined 56, implemented 98, integrated 292, exclusive 0, verified 0.
 
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
 |---|---:|---:|---:|---:|
-| primitive-spell-actions | 326 | 326 | 0 | 2795 |
-| runtime-creature-action-rules | 1002 | 1002 | 691 | 0 |
-| runtime-monster-save-rules | 83 | 83 | 83 | 0 |
+| primitive-spell-actions | 348 | 348 | 0 | 2992 |
+| runtime-creature-action-rules | 1127 | 1127 | 777 | 0 |
+| runtime-monster-save-rules | 87 | 87 | 87 | 0 |
 | runtime-monster-maneuvers | 179 | 174 | 166 | 0 |
 | runtime-monster-physical-modes | 44 | 0 | 44 | 0 |
 | runtime-monster-reload | 38 | 0 | 38 | 0 |
@@ -501,10 +501,10 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 56, im
 | class/thaumaturge | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | class/witch | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | class/wizard | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
-| ranked/arcane | 377 | 0 | 0 | 66 | 0 | 0 | 311 |
-| ranked/divine | 195 | 0 | 0 | 23 | 0 | 0 | 172 |
+| ranked/arcane | 377 | 0 | 0 | 67 | 0 | 0 | 310 |
+| ranked/divine | 195 | 0 | 0 | 25 | 0 | 0 | 170 |
 | ranked/occult | 302 | 0 | 0 | 45 | 0 | 0 | 257 |
-| ranked/primal | 317 | 0 | 0 | 45 | 0 | 0 | 272 |
+| ranked/primal | 317 | 0 | 0 | 47 | 0 | 0 | 270 |
 
 ## Ancestry choice depth — goal: three distinct options at each printed feat tier
 
@@ -752,25 +752,25 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - dedication-reminder: 28
 - import:automated: 83
 - import:resolved: 2322
-- manual-fallback: 1104
+- manual-fallback: 1095
 - mixed-manual-fallback: 4
 - rank-1:automated: 74
-- rank-1:manual-fallback: 268
+- rank-1:manual-fallback: 262
 - rank-1:resolved: 409
 - rank-1:reviewed-atomic-direct-save: 4
-- rank-1:save-outcomes: 67
-- rank-2:automated: 91
-- rank-2:manual-fallback: 400
-- rank-2:resolved: 608
+- rank-1:save-outcomes: 71
+- rank-2:automated: 92
+- rank-2:manual-fallback: 392
+- rank-2:resolved: 607
 - rank-2:reviewed-atomic-direct-save: 10
-- rank-2:save-outcomes: 93
-- rank-3:automated: 98
-- rank-3:manual-fallback: 546
-- rank-3:resolved: 835
+- rank-2:save-outcomes: 97
+- rank-3:automated: 99
+- rank-3:manual-fallback: 537
+- rank-3:resolved: 834
 - rank-3:reviewed-atomic-direct-save: 16
-- rank-3:save-outcomes: 138
+- rank-3:save-outcomes: 143
 - registered-stance: 17
-- scoped-spell-evidence: 139
+- scoped-spell-evidence: 144
 - structured-dedication: 75
 
 ## Catalog-wide rule registry structural readiness (not coverage)
@@ -887,8 +887,10 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Animal Speaker | ancestry | partial | Owned level-five feat permits authored animal conversation; typed impression bonus stacks normally with existing specializations. Acquisition prerequisite and campaign adoption unverified. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | Aquatic Conversationalist | ancestry | partial | Source-owned communication and typed +1 impression on explicitly aquatic/amphibious animals using existing authored animal opportunity. Campaign authoring and CI pending. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | Arcane Sense | skill | partial | Builder and staged advancement grant fixed-rank at-will Detect Magic (rank 1, 3 at master, 4 at legendary Arcana), usable for authored utility tasks and repeated exploration without slots. Tactical aura localization and legacy imported pool reconciliation remain incomplete. ([code](../src/lib/rules/spellcasting/arcaneSense.ts)) | [test reference](../tests/campaign-exploration.test.ts) |
+| Artillerist Dedication | archetype | unimplemented | Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it. ([code](../src/lib/archetypeCombatUtilityBatch.ts)) | Unverified |
 | Assisting Shot | class | partial | Native Strike follow-up modifier; other attack routes not fully migrated. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
 | Barbarian Dedication | archetype | partial | Rage base damage and AC penalty integrated; instinct anathema contextual. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | [test reference](../tests/archetype-dedications.test.ts) |
+| Blood Calls Blood | archetype | unimplemented | Acquisition only adds an action card to the sheet; nothing in play reads it. ([code](../src/lib/archetypeClassArchetypes.ts)) | Unverified |
 | Blood Like Water | ancestry | partial | Owned Samsaran level-five feat sets ordinary persistent bleed recovery DC to 10 and reduces the successful native Stop Bleeding First Aid recovery check to DC 5. Other assisted-recovery adapters remain unverified. ([code](../src/lib/ancestryHeritageRules.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Bouncy Goblin | ancestry | partial | Native Acrobatics grant and duplicate replacement; reviewed contextual Tumble Through bonus. Exact heritage acquisition now tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Break Things! | ancestry | partial | Level-scaled hardness bypass for admitted melee Strikes against published restraint objects, through shared object durability arithmetic. Other object strike routes not newly verified. ([code](../src/lib/ancestryCombatPassives.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
@@ -900,12 +902,14 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Catfolk Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Chemical Trail | ancestry | partial | Explicit authored Survival Sense Direction and Reorient checks receive typed +1 circumstance. Navigation saves and campaign hotspot adoption remain unverified. ([code](../src/lib/rules/exploration/authoredSkillActions.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | Childlike Plant | ancestry | partial | Deception grant; heritage prerequisite and Impersonate mechanics need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Clawdancer Dedication | archetype | unimplemented | Acquisition only adds two stance names to the sheet; nothing in play reads it. ([code](../src/lib/archetypeCombatUtilityBatch.ts)) | Unverified |
 | Cobra Stance | class | partial | Native stance, attack, Fortitude bonus and poison resistance; imported attack and venomous trait coverage not established. ([code](../src/lib/rules/integration/classStanceActions.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
 | Combat Grab | class | partial | Native hold; overlapping holds and broader Escape integration remain partial. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
 | Communal Crafting | skill | partial | Native downtime project accepts trained Crafting helpers when leader or helper owns feat; reserves each actual duration and discounts only the leader's successful project using Earn Income. Alternate GM-approved skills are not yet automated. ([code](../src/lib/campaigns/crafting.ts)) | [test reference](../tests/campaign-crafting.cases.ts) |
 | Cooperative Nature | ancestry | partial | Existing compiled typed Aid bonus; actual skill-check regression added; other Aid paths need whole-entry review. ([code](../src/lib/rules/imports/runtimeModifiers.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Cringe | ancestry | partial | Critical Strike reaction and reduction; 24-hour immunity persistence needs review. ([code](../src/lib/ancestryReactions.ts)) | [test reference](../tests/player-verification/cringe.test.ts) |
 | Demonbane Warrior | ancestry | partial | Existing compiled demon-target damage scaling; sin vulnerability secondary clause remains open. ([code](../src/lib/rules/imports/strikeFeatModifiers.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Dousing Spell | archetype | unimplemented | Acquisition only adds an action card to the sheet; nothing in play reads it. ([code](../src/lib/archetypeClassArchetypes.ts)) | Unverified |
 | Draconic Sycophant | ancestry | partial | Typed Perception and save bonus against explicit dragon source; immediate Make an Impression social route not implemented. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Dragon's Presence | ancestry | partial | Fear save degrees with Dragonscaled heritage; Demoralize helper requires live-call verification. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Dread Striker | class | engine | Shared attacker-specific off-guard against frightened targets. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
@@ -927,10 +931,12 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Fey Fellowship | ancestry | partial | Perception and saves against explicitly identified fey; social action remains manual. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Fire Savvy | ancestry | partial | Ordinary persistent fire recovery DC 10 and shared validated appropriate-assistance DC 5; smoke/ash suffocation success upgrade and fire assistance callers not newly verified. ([code](../src/lib/ancestryCombatPassives.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | First World Magic | ancestry | partial | Native cantrip choice and tradition; spell effects and heritage variants unverified. ([code](../src/lib/ancestryFeatEffects.ts)) | Unverified |
+| Flexible Spellcaster Dedication | archetype | unimplemented | Acquisition only adds a text line to the sheet; nothing in play reads it. ([code](../src/lib/archetypeClassArchetypes.ts)) | Unverified |
 | Forlorn | ancestry | partial | Existing compiled emotion save bonus and degree adjustment; regression added against live save path. ([code](../src/lib/rules/imports/inheritedCheckEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Friend of Fear | ancestry | partial | New Frightened applications through shared recipient condition grants reduce value by one, independent of turn-end reduction; bypassing legacy grant paths not newly verified. ([code](../src/lib/ancestryCombatPassives.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Friend to All | ancestry | partial | Typed +2 circumstance modifier to modeled target-scoped Diplomacy activities with explicit non-fey/non-humanoid creature type. Unknown type and contradictory excluded traits receive no bonus. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | General Training | ancestry | partial | Prerequisite-free common general feat choices; other prerequisites remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Geomancer Dedication | archetype | unimplemented | Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it. ([code](../src/lib/archetypeCombatUtilityBatch.ts)) | Unverified |
 | Gnome Obsession | ancestry | partial | Lore choice, rank and Assurance helper; live Lore integration unverified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
 | Gnome Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Goblin Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
@@ -950,6 +956,7 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Kobold Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Leshy Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Lunge | class | partial | Native extended-reach Strike; maneuver alternatives manual. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.test.ts) |
+| Mage's Field Dressing | archetype | unimplemented | Acquisition only adds an action card to the sheet; nothing in play reads it. ([code](../src/lib/archetypeClassArchetypes.ts)) | Unverified |
 | Marshal Dedication | archetype | partial | Position-derived fear save aura; whole entry not exhaustively verified. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | Unverified |
 | Medic Dedication | archetype | partial | Healing and immunity override implemented; hourly master cooldown approximated by encounter. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | [test reference](../tests/archetype-dedications.test.ts) |
 | Mighty Dragonet | ancestry | partial | Permanent Tiny-to-Small upgrade through native sheet creation, ancestry advancement and initial tactical placement. No retraining implementation; exact-head verification pending. ([code](../src/lib/ancestryMovement.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
@@ -964,10 +971,12 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Orc Sight | ancestry | partial | Vision projection; full source eligibility and import parity need review. ([code](../src/lib/ancestryFeatSlots.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Orc Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Otherworldly Magic | ancestry | partial | Native cantrip selection and spell profile; spell effects not certified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Palatine Detective Dedication | archetype | unimplemented | Acquisition only adds an action card to the sheet; nothing in play reads it. ([code](../src/lib/archetypeDomainInnateFollowups.ts)) | Unverified |
 | Past Life | ancestry | partial | Manual native advancement requires explicit untrained skill and new specific Lore in existing custom choice field. Grants trained proficiency and actual Additional Lore child with progression. Initial high-level builder choice and UI discoverability pending. ([code](../src/lib/advancementFeatParameters.ts)) | [test reference](../tests/foundry-compat-ancestry-advancement.test.ts) |
 | Pilgrim's Token | skill | partial | Free exact wooden symbol granted at creation and advancement; possession changes opposing initiative ties. Replacement attunement and legacy token import not yet implemented. ([code](../src/lib/rules/exploration/pilgrimToken.ts)) | [test reference](../tests/campaign-exploration.test.ts) |
 | Practiced Paddler | ancestry | partial | Existing 15-foot Swim Speed now requires Paddler Shoony heritage and exact level-five feat ownership. CI pending. ([code](../src/lib/rules/combat/waterMovement.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Prairie Rider | ancestry | partial | Nature grant; traditional mount check remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Reanimator Dedication | archetype | unimplemented | Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it. ([code](../src/lib/archetypeCombatUtilityBatch.ts)) | Unverified |
 | Recognize Spell | skill | partial | Visible, single-entry published enemy spell receivers use the actual casting tradition, secret rank DC check, common-spell identification floor and reaction debit; critical success gives +1 circumstance on the triggering native save. Attack AC, non-target observers, traps, multi-entry casters and recognition/misinformation display remain unsupported. ([code](../src/lib/rules/integration/spellRecognition.ts)) | [test reference](../tests/monster-rules.innate-save-spells.cases.ts) |
 | Refined Motion in Darkness | ancestry | partial | Owned Wayang Sneak movement allowance increases by five feet, capped at Speed, through native reachability. Chained Sneak visibility exception pending. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Rock Runner | ancestry | partial | Explicit stone terrain and Balance slice; map authoring and off-guard exception need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
@@ -977,13 +986,20 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Scamper Underfoot | ancestry | partial | Scoped Acrobatics bonus and enemy-space surcharge relief in native Tumble Through; exact-head CI pending. ([code](../src/lib/ancestryMovement.ts)) | [test reference](../tests/rules-ground-movement-consequences.cases.ts) |
 | Scar-Thick Skin | ancestry | partial | Ordinary persistent bleed recovery DC 10 and existing validated native Stop Bleeding assistance DC 5; other assistance adapters unverified. ([code](../src/lib/ancestryHeritageRules.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Seedpod | ancestry | partial | Native unarmed attack generation; source-specific traits and import parity require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Shield Spell Reinforcement | archetype | unimplemented | Acquisition only adds an action card to the sheet; nothing in play reads it. ([code](../src/lib/archetypeClassArchetypes.ts)) | Unverified |
+| Siege Ritualist | archetype | unimplemented | Acquisition only adds a text line to the sheet; nothing in play reads it. ([code](../src/lib/archetypeClassArchetypes.ts)) | Unverified |
 | Slither | ancestry | partial | Grants Quick Squeeze without requiring Acrobatics training; Squeeze resolution remains manual. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Smoke Through Bamboo | ancestry | partial | Native Step allowance and difficult-ground cost gated by New Moon Sarangay heritage and exact level-five acquisition. Exact-head CI pending. ([code](../src/lib/ancestryMovement.ts)) | [test reference](../tests/rules-ground-movement-consequences.cases.ts) |
 | Snare Setter | ancestry | partial | Crafting training and Snare Crafting grant; uncommon formula access and acquisition prerequisite unresolved. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Sniping Duo Dedication | archetype | unimplemented | Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it. ([code](../src/lib/archetypeCombatUtilityBatch.ts)) | Unverified |
 | Speak with Bats | ancestry | partial | Authored bat conversation, +2 typed impression/request gated by Nyktera heritage. CI pending. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
+| Spell-Woven Shot | archetype | unimplemented | Acquisition only adds an action card to the sheet; nothing in play reads it. ([code](../src/lib/archetypeClassArchetypes.ts)) | Unverified |
+| Starlit Sentinel Dedication | archetype | unimplemented | Acquisition only adds an action card to the sheet; nothing in play reads it. ([code](../src/lib/archetypeDomainInnateFollowups.ts)) | Unverified |
+| Stone Brawler Dedication | archetype | unimplemented | Acquisition only adds an action card to the sheet; nothing in play reads it. ([code](../src/lib/archetypeDomainInnateFollowups.ts)) | Unverified |
 | Stonemason's Eye | ancestry | partial | Crafting training and Specialty Crafting fallback; unusual stonework detection remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Strong Tail | ancestry | partial | Native builder advancement raises Merfolk ancestry land Speed base to 15 while preserving existing modifiers; imported and independently staged character routes not newly verified. ([code](../src/lib/ancestryMovement.ts)) | [test reference](../tests/foundry-compat-ancestry-advancement.test.ts) |
 | Sure Feet | ancestry | partial | Climb and Balance degree/off-guard helpers; live contexts need review. ([code](../src/lib/ancestryHeritageRules.ts)) | Unverified |
+| Tandem Onslaught | archetype | unimplemented | Acquisition only adds a text line to the sheet; nothing in play reads it. ([code](../src/lib/archetypeClassArchetypes.ts)) | Unverified |
 | Terrain Stalker | skill | partial | Explicit choice in native creation/advancement; a paid 5-ft Sneak within chosen difficult terrain while undetected by all enemies and outside 10 ft avoids the secret check. Campaign rubble and existing temporary snow supported; exploration approach-distance remains incomplete. ([code](../src/lib/rules/combat/terrainStalker.ts)) | [test reference](../tests/rules-ground-movement-consequences.cases.ts) |
 | Titan Slinger | ancestry | partial | Sling-group damage die against Large+ targets; critical and imported weapon variants need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/player-verification/titan-slinger.test.ts) |
 | Tusks (Orc) | ancestry | partial | Native unarmed attack generation; source-specific traits and import parity require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
@@ -995,6 +1011,8 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Unwavering Mien | ancestry | partial | Sleep degree and mental-duration helper; live duration choice and all saves need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Vandal | ancestry | partial | Ignore first five Hardness for existing published restraint trap melee strike adapter; training and other unattended-object/Strike routes not yet wired. ([code](../src/lib/ancestryCombatPassives.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Very Sneaky | ancestry | partial | Sneak distance increase; chained Sneak visibility exception remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Vigilante Dedication | archetype | unimplemented | Acquisition is accepted with no effect: the feat is on the sheet and nothing in play reads it. ([code](../src/lib/archetypeDomainInnateFollowups.ts)) | Unverified |
+| Vindicator Dedication | archetype | unimplemented | Acquisition only adds a text line to the sheet; nothing in play reads it. ([code](../src/lib/archetypeClassArchetypes.ts)) | Unverified |
 | Voice of the Night | ancestry | partial | Authored animal conversation permission for explicitly identified bats, rats and wolves, plus existing impression bonus. CI pending. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | Waterweave Tripkee | ancestry | partial | Source-owned amphibious breathing and trait projected at encounter setup, in addition to the existing Riverside swim speed. Sheet display and retraining not verified. ([code](../src/lib/rules/combat/aquaticPhysiology.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Well-Met Traveler | ancestry | partial | Diplomacy training and Hobnobber grant; granted social feat not certified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
