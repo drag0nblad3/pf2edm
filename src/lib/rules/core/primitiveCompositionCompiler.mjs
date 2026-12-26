@@ -12,7 +12,7 @@ const formula=x=>typeof x==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','positive','negative'];
 // A shared area roll may carry each recipient's own persistent rider.
 const traitSet=v=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(t=>typeof t==='string'&&/^[a-z][a-z0-9-]*$/.test(t))&&new Set(v).size===v.length;
-const sharedPersistent=v=>v===undefined||Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(p=>exact(p,['formula','type'],['recipientAnyTraits'])&&formula(p.formula)&&damageTypes.includes(p.type)&&(p.recipientAnyTraits===undefined||traitSet(p.recipientAnyTraits)))&&new Set(v.map(p=>p.type)).size===v.length;
+const sharedPersistent=v=>v===undefined||Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(p=>exact(p,['formula','type'],['recipientAnyTraits','persistentMultiplier'])&&formula(p.formula)&&damageTypes.includes(p.type)&&(p.recipientAnyTraits===undefined||traitSet(p.recipientAnyTraits))&&(p.persistentMultiplier===undefined||[0.5,2].includes(p.persistentMultiplier)))&&new Set(v.map(p=>p.type)).size===v.length;
 const sharedFormulas=v=>Array.isArray(v)&&v.length>=2&&v.length<=3&&v.every(formula);
 // Each type once for everyone, and once more for creatures of one kind.
 const recipientKinds=['holy','unholy','plant','wood','undead','living'];

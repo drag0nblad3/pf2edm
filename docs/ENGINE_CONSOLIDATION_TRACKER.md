@@ -805,6 +805,12 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - **Limits:** enemies are never asked and never offered as targets; a bystander splashed by a Strike is not asked about.
 - **What is left for 4.2:** about 80 other Remaster reaction spells (Eat Fire, Scintillating Safeguard), each with a trigger or result of its own; the lists in checkpoints 10 to 15 stand.
 
+**4.2, checkpoint 17 (2026-12-26).** Three Rank 4–5 Player Core / Player Core 2 primal and divine area spells on the shared Unified IR compiler: **Holy Cascade** (R4 divine), **Divine Immolation** (R5 divine; 13 creatures), and **Howling Blizzard** (R5 arcane/primal; 12 creatures).
+- **Variable-action areas with brief difficult terrain** (`entry-spell-casts.ts`, `entry-spell-area.ts`, `compile-entries.ts`, `primitive-spell-compiled.mjs`, `primitiveSpellProfile.ts`): 2-action base spells with a 3-action overlay (`Howling Blizzard`: 60-ft cone vs 500-ft 30-ft burst) compose with `spell.area` and 1-round difficult terrain (`until the start of your next turn`) without needing a later-turn `contact` save binding, and `areaTerrain` accepts `cone` (`aoeCone`).
+- **Alternative damage type & doubled shared persistent riders** (`entry-spell-choices.ts`, `extract-prose-ir.mjs`, `primitiveCompositionCompiler.mjs`, `nativePrimitiveDamage.ts`): `byInstead` emits `fire`/`spirit` choices for `Divine Immolation` (noting the GM's per-creature choice in tabletop play), and shared area rolls now accept `persistentMultiplier` (`0.5 | 2`) on persistent riders.
+- **Standalone extra trait damage & reviewed requirements** (`entry-spell-save.ts`, `ir-overrides.json`): `Holy Cascade` deals `3d6` (+1d6/+1) bludgeoning plus `((rank*2)-2)d6` spirit to `unholy` creatures, with its holy-water vial requirement noted as unplayed.
+- **Oracle & checks:** `fuzz-spell-saves.ts` (`added`, `countedDocs`, `chosenDocs`) and `fuzz-spell-areas.ts` (`countedDocs`, `cone`, brief difficult terrain) verify every rank and cast mode against the pinned text; `scripts/fuzz-compiled-content.ts --certify` (`failureCount: 0`), `tests/compile-entries.test.ts`, `tests/rules-atomic-strike.primitive-spell-vitality.cases.ts`, `tests/rules-primitive-native-binding.test.ts`, `tests/describe-compiled.test.ts`, and `scripts/check-no-live-ai.mjs`.
+
 **Audit: where Foundry has the data and play does not use it (2026-12-22, eligible content after DNI).**
 
 | Content | Eligible | Links an effect | Slice |

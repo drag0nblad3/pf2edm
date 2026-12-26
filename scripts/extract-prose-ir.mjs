@@ -171,22 +171,22 @@ export function degreeBody(raw,table,hasDamage,failure){
  }
  const multipliers={no:0,half:0.5,full:1,double:2};
  // "takes full damage and 1d6 persistent fire damage", "and no persistent damage".
- const damage=hasDamage?new RegExp('^'+SUBJECT+' takes (no|half|full|double) (?:initial )?damage(?:(?:,? and|,|,? but|,? plus) (?:takes )?(?:(no|half|full|double) persistent (?:[a-z]+ )?damage|⟦D(\\d+)⟧(?: damage)?))?(?:\\.$|(?:,? and|,) (?:it )?(?:(?:is|becomes|falls) (?:also )?)?(.+)\\.$)').exec(body):null;
+ const damage=hasDamage?new RegExp('^'+SUBJECT+' takes (no|half|full|double) (?:initial )?damage(?:(?:,? and|,|,? but|,? plus) (?:takes )?(?:(no|half|full|double)? ?(persistent) (?:[a-z]+ )?damage|⟦D(\\d+)⟧(?: damage)?))?(?:\\.$|(?:,? and|,) (?:it )?(?:(?:is|becomes|falls) (?:also )?)?(.+)\\.$)').exec(body):null;
  // "takes 2d8 persistent void damage and becomes drained 1", with no other damage.
  const lasting=!hasDamage&&new RegExp('^'+SUBJECT+' takes ⟦D(\\d+)⟧(?: damage)?(?:\\.$| and (?:(?:is|becomes|falls) )?(.+)\\.$)').exec(body);
  if(lasting){
   const read=parseDamage(table[Number(lasting[1])].body),conditions=lasting[2]?timedConditions(lasting[2],table):[];
   return read&&!read.now.length&&conditions?{...moved(conditions),persistent:read.persistent}:undefined;
  }
- const said=damage?damage[4]??'':new RegExp('^'+SUBJECT+' (?:is|becomes|falls) (.+)\\.$').exec(body)?.[1];
+ const said=damage?damage[5]??'':new RegExp('^'+SUBJECT+' (?:is|becomes|falls) (.+)\\.$').exec(body)?.[1];
  // A conditions-only degree of a damaging non-basic save would be ambiguous.
  if(said===undefined||hasDamage&&!damage)return;
- const added=damage?.[3]&&parseDamage(table[Number(damage[3])].body);
- if(damage?.[3]&&(!added||added.now.length))return;
+ const added=damage?.[4]&&parseDamage(table[Number(damage[4])].body);
+ if(damage?.[4]&&(!added||added.now.length))return;
  const move=takeMovement(said);
  if(!move)return;
  const conditions=move.text?timedConditions(move.text.replace(/^(?:knocked|falls|is|and is) /,''),table):[];
- return conditions&&{...moved(conditions,move.failure),damageMultiplier:damage?multipliers[damage[1]]:0,...(damage?.[2]?{lingering:multipliers[damage[2]]??0}:{}),...(added?{persistent:added.persistent}:{})};
+ return conditions&&{...moved(conditions,move.failure),damageMultiplier:damage?multipliers[damage[1]]:0,...(damage?.[3]?{lingering:damage[2]?multipliers[damage[2]]??0:1}:{}),...(added?{persistent:added.persistent}:{})};
 }
 /** "A creature that fails its save is ⟦U⟧ (⟦U⟧ on a critical failure) for 1 minute." */
 /** "Prone (or 1 minute on a critical failure)": the same conditions for longer,

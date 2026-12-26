@@ -12,24 +12,26 @@ import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/native
 import {sustainTerrainRequest} from '../src/lib/rules/integration/terrainSustain';
 import {terrainConcealmentZones} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {buildCastOptions} from '../src/lib/spellcasting';
+import {resolveCastVariant} from '../src/lib/rules/integration/spellCastVariants';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
 import {checkHoldingAreaEntry,holdsInArea} from './fuzz-holding-areas';
 import {checkMovedAreaEntry,movesArea} from './fuzz-moved-areas';
 import {checkRepeatedAreaEntry,repeatsArea} from './fuzz-repeated-areas';
-import {degreeOf,penaltiesOf,published,type PublishedRank,spanForCaster,spanOf} from './fuzz-spell-saves';
+import {countedDocs,degreeOf,penaltiesOf,published,type PublishedRank,spanForCaster,spanOf} from './fuzz-spell-saves';
 
 type Moment='enter'|'start'|'end';
 interface Timing {on:Moment[];initial:boolean;once?:'turn'|'round'|'entry';enemies:boolean;apart:boolean;difficult:boolean;hides:boolean;/** Who shrugs it off, by a damage type. */spares?:string;rounds:number;sustained:boolean;brief:boolean}
 const words=(html:string)=>html.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 function timing(doc:SourceDoc):Timing{
- const text=words(doc.system.description.value),meeting=text.split(/(?<=[.!?]) /).filter(s=>/\b(?:start|begin|end)(?:s|n?ing)? (?:its|their) turn/.test(s)).join(' '),length=/^(\d+) (round|minute)/.exec(doc.system.duration.value)!;
+ const text=words(doc.system.description.value),meeting=text.split(/(?<=[.!?]) /).filter(s=>/\b(?:start|begin|end)(?:s|n?ing)? (?:its|their) turn/.test(s)).join(' '),length=/^(\d+) (round|minute)/.exec(doc.system.duration.value);
+ const briefTerrain=!length&&/until the start of your next turn, making the area difficult terrain\./i.test(text);
  const once=/only once per (turn|round)/.exec(text)?.[1] as 'turn'|'round'|undefined;
  return {on:[...(/\benter(?:s|ing)?\b/.test(meeting)?['enter' as const]:[]),...(/\b(?:start|begin)(?:s|ing)? (?:its|their) turn/.test(meeting)?['start' as const]:[]),...(/\bend(?:s|ing)? (?:its|their) turn/.test(meeting)?['end' as const]:[])],
-  initial:/when (?:it['’]s created|you cast the spell)/i.test(meeting)||/When you Cast the Spell, a burst/.test(text),...(/isn['’]t immune to (\w+) damage/.test(meeting)?{spares:/isn['’]t immune to (\w+) damage/.exec(meeting)![1]}:{}),...(once?{once}:/first time an? \w+ enters [\w ]+ each round/.test(meeting)?{once:'entry' as const}:{}),
+  initial:briefTerrain||/when (?:it['’]s created|you cast the spell)/i.test(meeting)||/When you Cast the Spell, a burst/.test(text),...(/isn['’]t immune to (\w+) damage/.test(meeting)?{spares:/isn['’]t immune to (\w+) damage/.exec(meeting)![1]}:{}),...(once?{once}:/first time an? \w+ enters [\w ]+ each round/.test(meeting)?{once:'entry' as const}:{}),
   enemies:/\ban enemy\b/.test(meeting),apart:/other than you/.test(meeting)||JINXES.test(text),difficult:/(?:The (?:area|mud) is|making the area|All surfaces in the area are) difficult terrain\b/.test(text),hides:/become Concealed, and all creatures outside|with the effect of Mist\.|has the effects of Mist\b/.test(text),
-  rounds:Number(length[1])*(length[2]==='minute'?10:1),sustained:doc.system.duration.sustained===true,brief:/ this turn\./.test(text)};
+  rounds:length?Number(length[1])*(length[2]==='minute'?10:1):1,sustained:doc.system.duration.sustained===true,brief:/ this turn\./.test(text)};
 }
 const CONTINUES=/ Any creature that ends its turn in the storm takes @Damage\[\(floor\(@item\.level\/(\d+)\)\)\[\w+\]\] damage\./;
 /** "On a failure, it takes a –10-foot circumstance penalty to its Speeds …, and on a critical failure, it's also Immobilized for 1 round." */
@@ -70,6 +72,12 @@ const show=(v:unknown)=>JSON.stringify(v),labels=['criticalFailure','failure','s
 /** Everything a lasting area does: those who meet it, and where its caster moves it.
  * The harness's own tests change the document, never the entry. */
 export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48):ReactionResult{
+ const docs=countedDocs(doc);
+ if(docs.length>1){
+  if(entry.actions.map(a=>a.costs[0].amount).join()!==docs.map(d=>d.system.time.value).join())return {trials:0,accepted:0,disrupted:0,gaps:[],failures:[entry.sourceId+': it can be cast with other counts of actions']};
+  const each=docs.map(d=>checkMetArea(entry,d,random,trials));
+  return {trials:each.reduce((n,r)=>n+r.trials,0),accepted:each.reduce((n,r)=>n+r.accepted,0),disrupted:0,gaps:[...new Set(each.flatMap(r=>r.gaps))],failures:each.flatMap(r=>r.failures).slice(0,4)};
+ }
  if(holdsInArea(doc))return checkHoldingAreaEntry(entry,doc,random,trials);
  if(repeatsArea(doc))return checkRepeatedAreaEntry(entry,doc,random,trials);
  const met=timing(doc).on.length||!movesArea(doc)?checkMetArea(entry,doc,random,trials):undefined,moved=movesArea(doc)?checkMovedAreaEntry(entry,doc,random,Math.max(32,trials)):undefined;
@@ -77,7 +85,7 @@ export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
 }
 function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials:number):ReactionResult{
  const {system}=doc,when=timing(doc),base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),tradition=(system.traits.traditions?.[0]??'divine') as 'occult',cost=Number(system.time.value) as 1|2|3;
- const shape=system.area.type as 'burst'|'line'|'emanation',squares=system.area.value/5,reach=shape==='burst'?parseInt(system.range.value,10):0,save=system.defense?.save.statistic as 'fortitude'|'reflex'|'will'|undefined,dc=30,continues=CONTINUES.exec(system.description.value);
+ const shape=system.area.type as 'burst'|'cone'|'line'|'emanation',squares=system.area.value/5,reach=shape==='burst'?parseInt(system.range.value,10):0,save=system.defense?.save.statistic as 'fortitude'|'reflex'|'will'|undefined,dc=30,continues=CONTINUES.exec(system.description.value);
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:140,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map();
  const failures:string[]=[],seen=new Set<string>();
  let ran=0,accepted=0;
@@ -91,14 +99,15 @@ function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
    if(!spell||spell.manualOnly)throw Error('the game has no live spell');
    const saves={fortitude:-50,reflex:-50,will:-50,...(save?{[save]:bonus}:{})} as Combatant['saves'],body=(id:string,over:Partial<Combatant>)=>person({id,level:higher?rank*2+1:rank*2,currentHp:health,maxHp:health,saves,y:row,actionsRemaining:3,speedFt:25,...over} as Partial<Combatant>);
    // The caster stands at 5. A burst lies over them now and then.
-   const near=shape==='burst'&&!roll(2),aim=far?5+reach/5+squares+2:near?7+roll(Math.max(1,squares-2)):Math.min(5+reach/5,5+squares+3),low=shape==='burst'?aim-squares:shape==='line'?6:5-squares,high=shape==='burst'?aim+squares-1:shape==='line'?5+squares:5+squares;
+   const near=shape==='burst'&&!roll(2),aim=far?5+reach/5+squares+2:near?7+roll(Math.max(1,squares-2)):Math.min(5+reach/5,5+squares+3),low=shape==='burst'?aim-squares:shape==='line'||shape==='cone'?6:5-squares,high=shape==='burst'?aim+squares-1:shape==='line'||shape==='cone'?5+squares:5+squares;
    const inside=(c:{x:number;y:number})=>c.x>=low&&c.x<=high,me=body(meId,{sourceCharacterId:'caster',side:'pc',level,x:5,actionsRemaining:actions,freeHands:2,
     spellcasters:[{name:'Fuzz',tradition:focus?'arcane':tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:dc,slotsMax:{[rank]:2},slotsUsed:spent&&!focus?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[]});
-   const people=[me,body('foe',{side:'enemy',x:high+roll(2)}),body('ally',{side:'pc',...(spared?{immunities:[when.spares!]}:{}),...(airborne?{zFt:5}:{}),...(shape==='line'?{x:high-6}:{x:high-2,y:row-1})}),body('outside',{side:'enemy',x:high+10})],option=buildCastOptions({...me,focusPointsCurrent:focus?2:0}).find(o=>o.spell.name===doc.name);
+   const people=[me,body('foe',{side:'enemy',x:high+roll(2)}),body('ally',{side:'pc',...(spared?{immunities:[when.spares!]}:{}),...(airborne?{zFt:5}:{}),...(shape==='line'||shape==='cone'?{x:high-6}:{x:high-2,y:row-1})}),body('outside',{side:'enemy',x:high+10})],option=buildCastOptions({...me,focusPointsCurrent:focus?2:0}).find(o=>o.spell.name===doc.name);
    if(!option)throw Error('the spell cannot be chosen');
+   const chosen=resolveCastVariant(option.spell,cost,level),castSpell=chosen.ok?chosen.spell:option.spell;
    const strike=(owner:string,round:number)=>({encounter,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId:owner,defensiveWindows:true,outcomeWindows:true,nowSeconds:600+6*(round-1)});
-   const start=initialCombatantSnapshot(people),request=compiledAreaSpellRequest('cast-'+trial,{actorId:meId,optionKey:option.key,rank:focus?option.defaultRank??option.spell.rank:rank,actionCost:cost},shape==='emanation'?undefined:shape==='line'?{x:6,y:row}:{x:aim,y:row},people,option.spell,strike(meId,1) as never);
-   const cast=request&&executeCompiledEffectSpell(start,request,start.revision,strike(meId,1) as never,fixed,option.spell),top=rank===10&&!focus,legal=actions>=cost&&!far&&!spent&&!top;
+   const start=initialCombatantSnapshot(people),request=compiledAreaSpellRequest('cast-'+trial,{actorId:meId,optionKey:option.key,rank:focus?option.defaultRank??option.spell.rank:rank,actionCost:cost},shape==='emanation'?undefined:shape==='line'||shape==='cone'?{x:6,y:row}:{x:aim,y:row},people,castSpell,strike(meId,1) as never);
+   const cast=request&&executeCompiledEffectSpell(start,request,start.revision,strike(meId,1) as never,fixed,castSpell),top=rank===10&&!focus,legal=actions>=cost&&!far&&!spent&&!top;
    if((cast?.status==='completed')!==legal)throw Error(legal?'a legal cast was refused: '+show(!cast?'no area':'issues' in cast?cast.issues:cast.status):'an illegal cast went through');
    for(const [is,name] of [[actions<cost,'too few actions'],[far,'too far'],[spent,'nothing left']] as const)if(is)seen.add(name);
    if(cast?.status!=='completed'){if(cast&&show(cast.snapshot.state)!==show(start.state))throw Error('a refused cast changed something');continue;}
