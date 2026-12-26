@@ -11,7 +11,7 @@ import { ExplorationMapBoard } from './ExplorationMapBoard';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, inlineDialogueResults,setInlineDialogueResults,longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, setShowRecoveryBar, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, setShowOutfitter, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime } = context;
+  const { party, liveParty, inlineDialogueResults,setInlineDialogueResults,longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime , openOutfitter, canAccessOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: NON-LINEAR HUB ==================== */}
       {currentNode.type === 'hub' && (
@@ -70,10 +70,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                 discoveredMarkerIds={discoveredMarkerIds}
                 onDiscoverMarker={handleDiscoverMarker}
                 partyGoldGp={goldPurseGp}
-                onOpenOutfitter={() => {
-                  setShowOutfitter(true);
-                  setShowRecoveryBar(false);
-                }}
+                onOpenOutfitter={canAccessOutfitter ? openOutfitter : undefined}
               />
             );
           })()}

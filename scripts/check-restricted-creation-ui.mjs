@@ -8,6 +8,56 @@ import {readCommittedCampaign,completeFreeSkillChoices,waitForCommittedCharacter
 const browser=await chromium.launch({headless:true});
 const key='wayfinder_chronicle_slots_v1';
 const url='http://localhost:8765/pf2edm/';
+
+// Session 1 on a phone: the provisioner's button on the map brings the shop, which
+// renders above the scene, into view; a purchase debits the purse; closing returns.
+async function checkSessionShop(){
+ const context=await browser.newContext({viewport:{width:390,height:844}});
+ const page=await context.newPage();
+ page.setDefaultTimeout(20000);
+ await page.goto(url,{waitUntil:'networkidle',timeout:60000});
+ await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
+ await page.evaluate(key=>new Promise((resolve,reject)=>{
+  const open=indexedDB.open('wayfinder-saves-v2');
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{
+   const tx=open.result.transaction('records','readwrite'),store=tx.objectStore('records'),read=store.get(key);
+   read.onsuccess=()=>{
+    const saves=JSON.parse(read.result);
+    const start=value=>{
+     if(!value||typeof value!=='object')return;
+     if(Array.isArray(value.activePartyIds))value.activeSessionId='session-01-confirmation-absalom';
+     Object.values(value).forEach(start);
+    };
+    start(saves);
+    store.put(JSON.stringify(saves),key);
+   };
+   tx.oncomplete=()=>{open.result.close();resolve();};
+   tx.onerror=()=>reject(tx.error);
+  };
+ }),key);
+ await page.reload({waitUntil:'networkidle',timeout:60000});
+ await page.locator('button:enabled',{hasText:'Resume Session 1'}).last().click();
+ await page.locator('button:visible',{hasText:'Quartermaster Bra'}).first().click();
+ const browse=page.getByRole('button',{name:/Browse Provisioner/});
+ await browse.evaluate(e=>e.scrollIntoView({block:'center'}));
+ const before=await browse.boundingBox();
+ await browse.click();
+ const shop=page.getByRole('region',{name:'Outfitter shop'});
+ const purse=shop.getByText(/^Party Purse:/);
+ await purse.waitFor();
+ const top=(await shop.boundingBox()).y;
+ assert.ok(top>=0&&top<200,`the shop opens in view (top ${top})`);
+ const gold=await purse.textContent();
+ await shop.getByRole('button',{name:/^Buy (supply|to vault)$/}).first().click();
+ await page.waitForFunction(old=>![...document.querySelectorAll('span')].some(e=>e.textContent===old),gold);
+ await shop.getByRole('button',{name:'Close shop'}).click();
+ await shop.waitFor({state:'detached'});
+ await page.waitForTimeout(200);
+ const after=await browse.boundingBox();
+ assert.ok(Math.abs(after.y-before.y)<4,`closing returns to the map (${before.y} to ${after.y})`);
+ await context.close();
+}
 try{
  const context=await browser.newContext({viewport:{width:1280,height:900}});
  const page=await context.newPage();
@@ -75,6 +125,7 @@ try{
  const restored=await readCampaign();
  assert.deepEqual(restored.restrictedSpellJournal,saved.restrictedSpellJournal);
  assert.deepEqual(restored.roster.find(c=>c.id===sheet.id).spellcasters[0].curriculum,sheet.spellcasters[0].curriculum);
+ await checkSessionShop();
  if(errors.length)throw Error(errors.join('\n'));
- console.log('Browser: player-made cleric of Nethys and school wizard, atomic journal and reload passed.');
+ console.log('Browser: player-made cleric of Nethys and school wizard, atomic journal and reload, and Session 1 shop passed.');
 }finally{await browser.close();}
