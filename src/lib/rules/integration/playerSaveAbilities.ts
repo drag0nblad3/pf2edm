@@ -80,6 +80,8 @@ export interface AreaAbilityAim {label:string;actions:number;summary:string;uses
  blast?:{choice:BlastActionChoice;targetId:string;after?:BlastMove};
  /** A Sustain that moves an area already on the map to the aimed spot. */
  sustain?:{grantId:string;choice:SustainChoice};
+ /** It only puts someone somewhere, so it reaches nobody. */
+ reachesNobody?:true;
  /** The first of two cones is aimed and can be fixed in place. */
  canFixFirst?:true}
 export const FLIGHT_SQUARES=6;
@@ -116,7 +118,7 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   const base={label:placed.label,actions:placed.actions,summary:placed.summary,around:false,targetIds:[],...(placed.usesUp?{usesUp:placed.usesUp}:{})};
   if(!at)return {...base,issue:placed.ask};
   const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,undefined,mode,g);
-  return issue?{...base,issue}:{...base,cells:new Set([mode]),...impulsePreview(ability.actionId,actor,at,state,g),feat:{actionId:ability.actionId,mode}};
+  return issue?{...base,issue}:{...base,cells:new Set([mode]),...(impulsePreview(ability.actionId,actor,at,state,g)??{reachesNobody:true as const}),feat:{actionId:ability.actionId,mode}};
  }
  if(ability.kind==='tandem-move'){
   const partner=eidolonOf(state,actor.id)?.name??'Your eidolon',key=(p:Square)=>p.x+','+p.y,first=aimed.first;
@@ -131,7 +133,7 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   const base={label:spec.name,actions:spec.cost??1,summary:(mover?.name??'An ally')+(spec.id===WATER_JUNCTION_MOVE?' is moved 5 ft (10 ft in water)':' moves as a reaction'),around:false,targetIds:[]};
   if(!at)return {...base,issue:'Tap where '+(mover?.name??'they')+' should go'};
   const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,ability.targetId,mode,g);
-  return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode,targetId:ability.targetId}};
+  return issue?{...base,issue}:{...base,cells:new Set([mode]),reachesNobody:true,feat:{actionId:ability.actionId,mode,targetId:ability.targetId}};
  }
  if(ability.kind==='class-feat-burst'){
   const {rangeFt,sizeFt,...shown}=FEAT_BURSTS[ability.actionId]??SPELL_PROTECTION_BURST;

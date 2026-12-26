@@ -344,9 +344,8 @@ export function runImpulse(action:ImpulseAction,r:Run):Combatant[]|string{
  return typeof done==='string'?done:action.follows?done.state:finishImpulse(r,done);
 }
 /** What an aimed impulse covers, for the map before it is confirmed. */
-export function impulsePreview(actionId:string,actor:Combatant,at:Square,state:readonly Combatant[],g:StrikeGeometry):{cells?:ReadonlySet<string>;targetIds:readonly string[]}{
+export function impulsePreview(actionId:string,actor:Combatant,at:Square,state:readonly Combatant[],g:StrikeGeometry):{cells?:ReadonlySet<string>;targetIds:readonly string[]}|undefined{
  if(actionId===LIGHTNING_DASH){const cells=new Set(dashLine(actor,at,state,g).cells);return {cells,targetIds:caughtIn(state,actor,cells,actor.zFt??0).map(c=>c.id)};}
  if(actionId===LAVA_LEAP)return {targetIds:lavaReaches(actor,at,state,g).map(c=>c.id)};
  if(actionId===TORRENT_IN_THE_BLOOD)return {cells:torrentCells(actor,at,g),targetIds:torrentReaches(actor,at,state,g).map(c=>c.id)};
- return {targetIds:[]};
 }
