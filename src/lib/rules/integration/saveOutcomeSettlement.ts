@@ -75,7 +75,7 @@ export interface SaveOutcomeSettlementContext {
  /** The effect deals damage, though this recipient may take none. */
  dealsDamage?:boolean;
  /** The owning transaction may suspend immediately before actual damage. */
- protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean},spells?:ReactionSpellOffer)=>{reactionResistances?:readonly ReactionResistance[];state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}};
+ protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number,lethality?:import('../effects/survivalReaction').Lethality,spells?:ReactionSpellOffer)=>{reactionResistances?:readonly ReactionResistance[];state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true|string;sacrifice?:{casterId:string;amount:number}};
  /** Authoritative geometry for damage-triggered creature reactions. */
  tileMap?:Map<string,GridTile>;
  auraTileMap?:Map<string,GridTile>;
@@ -108,7 +108,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
    extra:{auraTileMap:context.auraTileMap??context.tileMap,nowSeconds:context.nowSeconds,aquaticResistance:!!context.tileMap&&submergedWaterFootprint(initialTarget,context.tileMap),spell:context.spell,...(context.spellSourceId?{spellSourceId:context.spellSourceId}:{}),packets:outcome.packets,attackerId,magical:context.magical,damageSource:context.damageSource,...(given.length?{reactionResistances:given}:{})}
  });
  const mitigated=context.protectDamage&&(castable||context.magical||initialTarget.lifelink||mayChooseSurvival(initialTarget)||mayRedirectDamage(state,context.targetId))?left(state,[]).total:undefined;
- const protection=context.protectDamage?.(state,outcome.packets,roll,mitigated,{critical:context.criticalDamage,nonlethal:context.nonlethal},castable?{left,ground:{tileMap:context.tileMap??context.auraTileMap,turnOwnerId:context.turnOwnerId,nowSeconds:context.nowSeconds}}:undefined);
+ const protection=context.protectDamage?.(state,outcome.packets,roll,mitigated,{critical:context.criticalDamage,nonlethal:context.nonlethal,death:context.damageSource?.directEffectTraits?.includes('death')===true},castable?{left,ground:{tileMap:context.tileMap??context.auraTileMap,turnOwnerId:context.turnOwnerId,nowSeconds:context.nowSeconds}}:undefined);
  if(protection){assertRegenerationMutation(state,protection.state,undefined,context.regeneration);state=protection.state;}
  const packets=protection?.packets??outcome.packets;
  const amount=packets.reduce((sum,p)=>sum+p.amount,0);

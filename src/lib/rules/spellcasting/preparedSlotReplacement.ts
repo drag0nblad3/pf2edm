@@ -2,6 +2,7 @@ import type {CharacterSheet,SpellcasterProfile} from '../../../types/pf2e';
 import {ensurePreparedSlots} from '../../spellcasting';
 import {lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
 import {curriculumShapeValid,curriculumProgressionValid,isCurriculumChoice,editPreparedSlot} from '../integration/curriculumResources';
+import {preparedSlotRank} from './dailySlotUses';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 
 export interface SlotReplacement {casterIndex:number;rank:number;slotIndex:number;oldName:string;choices:string[]}
@@ -57,7 +58,7 @@ export function slotReplacements(pc:Owner):SlotReplacement[]{
     sc.slotsUsed[rank]!==list.filter(s=>s.expended).length)continue;
   list.forEach((slot,slotIndex)=>{
    if(slot.expended||slot.font||!slot.spellName)return;
-   const choices=rule.choices(pc,sc,rank,!!slot.curriculum).filter(name=>name!==slot.spellName);
+   const choices=rule.choices(pc,sc,preparedSlotRank(slot,rank),!!slot.curriculum).filter(name=>name!==slot.spellName);
    if(choices.length)slots.push({casterIndex,rank,slotIndex,oldName:slot.spellName,choices});
   });
  }

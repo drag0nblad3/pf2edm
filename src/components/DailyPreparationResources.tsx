@@ -12,6 +12,10 @@ import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
 import {dailyPrepOptionsFor} from '../lib/restTracking';
 import {SupportDot} from './SupportMark';
+import {useStatePerKey} from './useStatePerKey';
+import {MakeshiftStaffFields} from './MakeshiftStaffFields';
+import {MAKESHIFT_STAFF} from '../lib/rules/spellcasting/dailySlotUses';
+import {ownsMakeshiftStaff,validMakeshiftSpells,type MakeshiftSpells} from '../lib/rules/spellcasting/makeshiftStaff';
 import {listFamiliarAbilities,listStaves,listTactics,lookupStaff} from '../lib/pf2eRulesCompendium';
 import {highestSlotRank,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
@@ -38,6 +42,7 @@ interface DailyResourcePorts {
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
 export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate,onAnimist,onChampionArmament}:DailyResourcePorts) {
+ const [staffPicks,setStaffPicks]=useStatePerKey<Partial<MakeshiftSpells>>(pc.id,{});
  const boostWeapons=offensiveBoostDailyWeapons(pc);
  const emblazon=emblazonArmamentOptions(pc);
  const bonded=bondedApparition(pc);
@@ -119,6 +124,8 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
       {/* Staff */}
       {(staffCharges > 0 || owned.length > 0) && (() => {
         const current = daily.staff;
+        const nexus = ownsMakeshiftStaff(pc), chosen = nexus ? daily.makeshiftStaff : undefined;
+        const settled = !!pc.daily?.makeshiftStaff || pc.weapons.some((w) => w.name === MAKESHIFT_STAFF);
         const currentStaff = current ? lookupStaff(current.name) : undefined;
         const q = staffSearch.trim().toLowerCase();
         const matches = q
@@ -138,9 +145,20 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
               Prepare one staff a day. It gets charges equal to your highest spell slot rank ({staffCharges || 'none: no spell slots'}).
+              {nexus && ' A makeshift staff only has the charges you put in it from your spell slots.'}
               Casting a spell from it costs charges equal to the spell’s rank; cantrips are free.
             </p>
+            {nexus && !settled && <MakeshiftStaffFields pc={{...pc,spellcasters:draft.spellcasters}} value={staffPicks} onChange={(picks) => {
+              setStaffPicks(picks);
+              const makeshiftStaff = validMakeshiftSpells({...pc,spellcasters:draft.spellcasters}, picks);
+              updateDaily((d) => ({...d, makeshiftStaff}));
+            }}/>}
             <div className="flex flex-wrap gap-1">
+              {chosen && (
+                <button type="button" onClick={() => chooseStaff(MAKESHIFT_STAFF)} className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
+                  current?.name === MAKESHIFT_STAFF ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
+                }`}>{MAKESHIFT_STAFF}</button>
+              )}
               {owned.map((s) => (
                 <button
                   key={s.n}
@@ -177,6 +195,18 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                   </button>
                 ))}
               </div>
+            )}
+            {chosen && current && current.name !== MAKESHIFT_STAFF && (
+              <label className="flex items-center gap-2 min-h-[32px] text-[11px] text-[#F3F4F6]">
+                <input type="checkbox" checked={!!current.makeshift} disabled={current.charges !== current.maxCharges} onChange={(e) => updateDaily((d) => {
+                  const {makeshift: _, ...staff} = d.staff!;
+                  return {...d, staff: e.target.checked ? {...staff, makeshift: true} : staff};
+                })}/>
+                Merge my makeshift staff into it
+              </label>
+            )}
+            {chosen && current && (current.makeshift || current.name === MAKESHIFT_STAFF) && (
+              <div className="text-[10px] text-[#9CA3AF]">Makeshift staff: {chosen.cantrip} <span className="text-[#E5B85C]">C</span>, {chosen.spell} <span className="text-[#E5B85C]">R1</span></div>
             )}
             {currentStaff && (
               <div className="text-[10px] text-[#9CA3AF]">

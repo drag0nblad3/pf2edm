@@ -4122,40 +4122,6 @@
       }
     },
     {
-      "sourceId": "spells:Y89dDWlECxG2vIeH",
-      "sourceFingerprint": "6e58a13a4401400e6ad609aa12760c66f4118d7b38e0ea6a002cbef7bbdca6b7",
-      "target": "enemy",
-      "check": {
-        "primitive": "check.roll",
-        "result": "attack-degree",
-        "input": {
-          "kind": "attack",
-          "statistic": "spell-attack",
-          "actor": "origin",
-          "rangeMode": "melee"
-        }
-      },
-      "damageBranches": {
-        "criticalFailure": null,
-        "failure": null,
-        "success": {
-          "packets": [
-            "jOmBhyBa0Xkq1onc"
-          ],
-          "multiplier": 1
-        },
-        "criticalSuccess": {
-          "packets": [
-            "jOmBhyBa0Xkq1onc"
-          ],
-          "multiplier": 2
-        }
-      },
-      "manualFollowups": [
-        "The subsequent force damage when the target Casts a Spell, its critical doubling, and expiration on a turn without casting are not automated."
-      ]
-    },
-    {
       "sourceId": "spells:DyiD239dNS7RIxZE",
       "sourceFingerprint": "594f30005c803380d1d7ea68bb07f38b98ee59f360c884136527073261c8faae",
       "target": "enemy",
@@ -5310,20 +5276,6 @@
       }
     },
     {
-      "sourceId": "spells:wJi0lq4yA5Mlj0MY",
-      "sourceFingerprint": "7f4f81f059a9629579595737636c12584fc0e8e58069542230948dd37c98d397",
-      "target": "enemy",
-      "manualFollowups": [
-        "If this spell reduces its living target to 0 HP, resolve the published death effect and grant the caster one minute of temporary HP equal to damage dealt; this lethal-receipt trigger is not automated."
-      ],
-      "saveBranches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [],
-        "criticalSuccess": []
-      }
-    },
-    {
       "sourceId": "spells:hoR6w8BqX2F35Tdx",
       "sourceFingerprint": "21902e1b6bb00d1d74e3f2ba2bb4d08b68e849469a81a0992615defe9773a609",
       "target": "enemy",
@@ -5590,15 +5542,6 @@
       "materialDamage": "silver",
       "manualFollowups": [
         "The cold packet counts as silver damage. Additional spirit damage against unholy targets requires independent packet material provenance; magical darkness counteraction is also not automated."
-      ]
-    },
-    {
-      "sourceId": "spells:1OiPVy1wuoXi6LR5",
-      "sourceFingerprint": "37f33e7b89e7d39e550d6abd7263d7375914863845ee22ce4005de3c0e80e81e",
-      "target": "area",
-      "legacy": true,
-      "manualFollowups": [
-        "The initial fire damage is bound. The secondary Fortitude save on failed Reflex saves, its critical-failure circumstance penalty, and the resulting Blinded, Deafened and Dazzled effects require a dependent save primitive and are not automated."
       ]
     },
     {
@@ -6783,30 +6726,6 @@
       },
       "manualFollowups": [
         "At the start of each creature's turn in the area, roll Fortitude; failure imposes the published Speed penalty until it leaves, and critical failure also knocks it prone. These entry/exit-linked effects are not automated. Higher-rank area scaling is not compiled."
-      ]
-    },
-    {
-      "sourceId": "spells:IERHT6v4o5ISvuJG",
-      "sourceFingerprint": "cf659342832a2763a6f9f0a3e6fc253d0fc607f713440bff8b4aad11453d3e43",
-      "target": "ally",
-      "temporaryHp": {
-        "recipient": "recipient",
-        "base": 1,
-        "increment": 1,
-        "die": 8,
-        "duration": {
-          "value": 1,
-          "unit": "round"
-        }
-      },
-      "manualFollowups": [
-        "Choose and end one applicable persistent acid, bleed, fire, poison, or void damage source manually. Apply the target's obvious concealment until the beginning of its next turn; it cannot be used to Hide. These riders are not automated. Temporary HP uses the linked Foundry effect's one-round turn-start lifetime on the ordinary origin clock; recipient-turn synchronization with concealment is not yet verified."
-      ],
-      "dependencies": [
-        {
-          "id": "spell-effects:Ore1RvtyWdioF5QW",
-          "fingerprint": "dd0d51b30aeb3b53e20b6e84754b39429fa473eeea00ca6f5e1c0e95e21c42d0"
-        }
       ]
     },
     {

@@ -380,6 +380,987 @@
           ]
         ]
       }
+    },
+    {
+      "name": "School of Breathtaking Influence",
+      "id": "class-features:647kka4fCkR1TwZL",
+      "rarity": "common",
+      "curriculum": {
+        "0": [
+          [
+            "Daze",
+            "spells:4gBIw4IDrSfFHik4"
+          ],
+          [
+            "Infectious Enthusiasm",
+            "spells:VACvA5VRbddjt5s9"
+          ]
+        ],
+        "1": [
+          [
+            "Command",
+            "spells:aIHY2DArKFweIrpf"
+          ],
+          [
+            "Fear",
+            "spells:4koZzrnMXhhosn0D"
+          ],
+          [
+            "Sleep",
+            "spells:o4lRVTwSxnOOn5vl"
+          ]
+        ],
+        "2": [
+          [
+            "Blood Vendetta",
+            "spells:TaaMEYdZXQXF0Sks"
+          ],
+          [
+            "Phantom Crowd",
+            "spells:WfINystwLv9ohYpS"
+          ]
+        ],
+        "3": [
+          [
+            "Enthrall",
+            "spells:IihxWhRfpsBgQ5jS"
+          ],
+          [
+            "Mind of Menace",
+            "spells:fPlFRu4dp09qJs3K"
+          ]
+        ],
+        "4": [
+          [
+            "Confusion",
+            "spells:LiGbewa9pO0yjbsY"
+          ],
+          [
+            "Outcast's Curse",
+            "spells:KSAEhNfZyXMO7Z7V"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Corentyn Armada",
+      "id": "class-features:a7yKDVnAYduaKIrL",
+      "rarity": "common",
+      "curriculum": {
+        "0": [
+          [
+            "Message",
+            "spells:vLzFcIaSXs7YTIqJ"
+          ],
+          [
+            "Spout",
+            "spells:eSL5hVT9gXrnRLtd"
+          ]
+        ],
+        "1": [
+          [
+            "Gust of Wind",
+            "spells:g8QqHpv2CWDwmIm1"
+          ],
+          [
+            "Hydraulic Push",
+            "spells:jfVCuOpzC6mUrf6f"
+          ],
+          [
+            "Rude Awakening",
+            "spells:vUEkyqkjDwBDLMZZ"
+          ]
+        ],
+        "2": [
+          [
+            "Water Breathing",
+            "spells:MZGkMsPBztFN0pUO"
+          ],
+          [
+            "Water Walk",
+            "spells:Seaah9amXg70RKw2"
+          ]
+        ],
+        "3": [
+          [
+            "Crashing Wave",
+            "spells:T4QKmtYPeCgYxVGe"
+          ]
+        ],
+        "4": [
+          [
+            "Ice Storm",
+            "spells:kHyjQbibRGPNCixx"
+          ],
+          [
+            "Telepathy",
+            "spells:HqTI6wRrck1YXp3F"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Keen Inquiry",
+      "id": "class-features:bCj5dSlq9VpjWXkU",
+      "rarity": "common",
+      "curriculum": {
+        "0": [
+          [
+            "Detect Magic",
+            "spells:gpzpAAAJ1Lza2JVl"
+          ],
+          [
+            "Sigil",
+            "spells:AUctDF2fqPZN2w4W"
+          ]
+        ],
+        "1": [
+          [
+            "Disguise Magic",
+            "spells:PRrZ7anETWPm90YY"
+          ],
+          [
+            "Illusory Disguise",
+            "spells:i35dpZFI7jZcRoBo"
+          ],
+          [
+            "Mindlink",
+            "spells:D442XMADp01qJ7Cs"
+          ]
+        ],
+        "2": [
+          [
+            "Knock",
+            "spells:6Ot4N22t5tPD51BO"
+          ],
+          [
+            "See the Unseen",
+            "spells:jwK43yKsHTkJQvQ9"
+          ]
+        ],
+        "3": [
+          [
+            "Clairaudience",
+            "spells:HXhWYJviWalN5tQ2"
+          ],
+          [
+            "Locate",
+            "spells:LQzlKbYjZSMFQawP"
+          ]
+        ],
+        "4": [
+          [
+            "Clairvoyance",
+            "spells:zvKWclOZ7A53DObE"
+          ],
+          [
+            "Detect Scrying",
+            "spells:AnWCohzPgK4L9GVl"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Nexian Spaces",
+      "id": "class-features:Eygg2xIAFtc4xZgQ",
+      "rarity": "common",
+      "curriculum": {
+        "0": [
+          [
+            "Phase Bolt",
+            "spells:5gophZ4AOKW4VW27"
+          ],
+          [
+            "Warp Step",
+            "spells:sX2g6WFSQPNW9jzx"
+          ]
+        ],
+        "1": [
+          [
+            "Alarm",
+            "spells:4WAib3GichxLjp5p"
+          ],
+          [
+            "Pet Cache",
+            "spells:F1nlmqOIucch3Cmt"
+          ],
+          [
+            "Thoughtful Gift",
+            "spells:qTr2oCgIXl703Whb"
+          ]
+        ],
+        "2": [
+          [
+            "Dimensional Drop",
+            "spells:PnZQsPSYFtTQFiU1"
+          ],
+          [
+            "Vanish Weapon",
+            "spells:tvUfRH7q4NSvTFTx"
+          ]
+        ],
+        "3": [
+          [
+            "Cozy Cabin",
+            "spells:mwPfoYfVGSMAaUec"
+          ],
+          [
+            "Far Reach",
+            "spells:zLtu2ipfuJECS4gq"
+          ]
+        ],
+        "4": [
+          [
+            "Flicker",
+            "spells:zR67Rt3UMHKC5evy"
+          ],
+          [
+            "Liminal Doorway",
+            "spells:OM5NeD7a1CYNqy8S"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Quantic Control",
+      "id": "class-features:X8BINW8OLQpIPpys",
+      "rarity": "common",
+      "curriculum": {
+        "0": [
+          [
+            "Gale Blast",
+            "spells:dDiOnjcsBFbAvP6t"
+          ],
+          [
+            "Scatter Scree",
+            "spells:zA0jNIBRgLsyTpbm"
+          ]
+        ],
+        "1": [
+          [
+            "Cradle Aloft",
+            "spells:nPb8DDs4rZpBLWIb"
+          ],
+          [
+            "Gentle Landing",
+            "spells:TTwOKGqmZeKSyNMH"
+          ],
+          [
+            "Pummeling Rubble",
+            "spells:Rn2LkoSq1XhLsODV"
+          ]
+        ],
+        "2": [
+          [
+            "Dismantle",
+            "spells:jW2asKFchuoxniSH"
+          ],
+          [
+            "Unrelenting Gravity",
+            "spells:gC3oEJ4WByq1LRO8"
+          ]
+        ],
+        "3": [
+          [
+            "Chosen Gravity",
+            "spells:ANtTpeXo9nw7BnEb"
+          ],
+          [
+            "Inertia Lock",
+            "spells:94IYF1lHbki390VN"
+          ]
+        ],
+        "4": [
+          [
+            "Containment",
+            "spells:qJQADktwD0x8kLAy"
+          ],
+          [
+            "Living Terrain",
+            "spells:ygZHabZRS1ypucaw"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Red Mantis Magic School",
+      "id": "class-features:srcPBNjhq7FBSmi3",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Figment",
+            "spells:0zU8CPejjQFnhZFI"
+          ],
+          [
+            "Gouging Claw",
+            "spells:MPxbKoR54gkYkqLO"
+          ]
+        ],
+        "1": [
+          [
+            "Fleet Step",
+            "spells:aEM2cttJ2eYcLssW"
+          ],
+          [
+            "Illusory Disguise",
+            "spells:i35dpZFI7jZcRoBo"
+          ],
+          [
+            "Sure Strike",
+            "spells:Gb7SeieEvd0pL2Eh"
+          ]
+        ],
+        "2": [
+          [
+            "Invisibility",
+            "spells:XXqE1eY3w3z6xJCB"
+          ],
+          [
+            "Mist",
+            "spells:9XHmC2JgTUIQ1CCm"
+          ]
+        ],
+        "3": [
+          [
+            "Clairaudience",
+            "spells:HXhWYJviWalN5tQ2"
+          ],
+          [
+            "Paralyze",
+            "spells:DCQHaLrYXMI37dvW"
+          ]
+        ],
+        "4": [
+          [
+            "Clairvoyance",
+            "spells:zvKWclOZ7A53DObE"
+          ],
+          [
+            "Translocate",
+            "spells:VlNcjmYyu95vOUe8"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Gates",
+      "id": "class-features:XXnGHBxNZvRsdkKM",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Message",
+            "spells:vLzFcIaSXs7YTIqJ"
+          ],
+          [
+            "Telekinetic Hand",
+            "spells:pwzdSlJgYqN7bs2w"
+          ]
+        ],
+        "1": [
+          [
+            "Fleet Step",
+            "spells:aEM2cttJ2eYcLssW"
+          ],
+          [
+            "Lock",
+            "spells:Azoh0BSoCASrA1lr"
+          ],
+          [
+            "Thoughtful Gift",
+            "spells:qTr2oCgIXl703Whb"
+          ]
+        ],
+        "2": [
+          [
+            "Knock",
+            "spells:6Ot4N22t5tPD51BO"
+          ],
+          [
+            "Warping Pull",
+            "spells:UtINSoEJ0u630ia4"
+          ]
+        ],
+        "3": [
+          [
+            "Echo Jump",
+            "spells:LpMeT0CW1OEKdaQL"
+          ],
+          [
+            "Trade Items",
+            "spells:rSpGzCyYrTMiWQoG"
+          ]
+        ],
+        "4": [
+          [
+            "Flicker",
+            "spells:zR67Rt3UMHKC5evy"
+          ],
+          [
+            "Translocate",
+            "spells:VlNcjmYyu95vOUe8"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Kalistrade",
+      "id": "class-features:jtAqb5rnhQblZuM8",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Prestidigitation",
+            "spells:Qw3fnUlaUbnn7ipC"
+          ],
+          [
+            "Read Aura",
+            "spells:OhD2Z6rIGGD5ocZA"
+          ]
+        ],
+        "1": [
+          [
+            "Alarm",
+            "spells:4WAib3GichxLjp5p"
+          ],
+          [
+            "Charm",
+            "spells:vLA0q0WOK2YPuJs6"
+          ],
+          [
+            "Item Facade",
+            "spells:4ZGte0i9YbLh4dRi"
+          ]
+        ],
+        "2": [
+          [
+            "Ghostly Carrier",
+            "spells:rthC6dGm3nNrt1xN"
+          ],
+          [
+            "Invisibility",
+            "spells:XXqE1eY3w3z6xJCB"
+          ]
+        ],
+        "3": [
+          [
+            "Clairaudience",
+            "spells:HXhWYJviWalN5tQ2"
+          ],
+          [
+            "Veil of Privacy",
+            "spells:EoKBlgf6Smt8opaU"
+          ]
+        ],
+        "4": [
+          [
+            "Outcast's Curse",
+            "spells:KSAEhNfZyXMO7Z7V"
+          ],
+          [
+            "Suggestion",
+            "spells:qwlh6aDgi86U3Q7H"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Magical Technologies",
+      "id": "class-features:dPAwM9IdabdH68mW",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Needle Darts",
+            "spells:iYRDFxeVpJ5KIjmr"
+          ],
+          [
+            "Shield",
+            "spells:TVKNbcgTee19PXZR"
+          ]
+        ],
+        "1": [
+          [
+            "Mending",
+            "spells:dINQzhqGmIsqGMUY"
+          ],
+          [
+            "Runic Weapon",
+            "spells:TFitdEOpQC4SzKQQ"
+          ],
+          [
+            "Summon Construct",
+            "spells:lKcsmeOrgHtK4xQa"
+          ]
+        ],
+        "2": [
+          [
+            "Animated Assault",
+            "spells:WqPhJNzLa8vSjrH6"
+          ],
+          [
+            "Dismantle",
+            "spells:jW2asKFchuoxniSH"
+          ]
+        ],
+        "3": [
+          [
+            "Shrink Item",
+            "spells:kWh8sJH7yawidMyW"
+          ],
+          [
+            "Wooden Double",
+            "spells:aUMmmtPmBdCdVDed"
+          ]
+        ],
+        "4": [
+          [
+            "Creation",
+            "spells:TUj8eugNqAvB1vVR"
+          ],
+          [
+            "Weapon Storm",
+            "spells:8M03UxGXjYyDFAoy"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Shadow Veils",
+      "id": "class-features:0QAFC61tpP63GUQa",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Figment",
+            "spells:0zU8CPejjQFnhZFI"
+          ],
+          [
+            "Frostbite",
+            "spells:IxhGEKl63R4QBvkj"
+          ]
+        ],
+        "1": [
+          [
+            "Disguise Magic",
+            "spells:PRrZ7anETWPm90YY"
+          ],
+          [
+            "Gloom Mantle",
+            "spells:MiDbBU5uupWqjYzm"
+          ],
+          [
+            "Illusory Object",
+            "spells:2oH5IufzdESuYxat"
+          ]
+        ],
+        "2": [
+          [
+            "Darkness",
+            "spells:4GE2ZdODgIQtg51c"
+          ],
+          [
+            "Illusory Creature",
+            "spells:f8SBoXiXQjlCKqly"
+          ]
+        ],
+        "3": [
+          [
+            "Shadow Projectile",
+            "spells:8cuqRFB3mWBOgy61"
+          ],
+          [
+            "Shared Invisibility",
+            "spells:I0j56TNRmGcTyoqJ"
+          ]
+        ],
+        "4": [
+          [
+            "Liminal Doorway",
+            "spells:OM5NeD7a1CYNqy8S"
+          ],
+          [
+            "Mirage",
+            "spells:HBJPsonQnWcC3qdX"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of the Reclamation",
+      "id": "class-features:n2LRzksKVSzOuzqN",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Telekinetic Hand",
+            "spells:pwzdSlJgYqN7bs2w"
+          ],
+          [
+            "Telekinetic Projectile",
+            "spells:60sgbuMWN0268dB7"
+          ]
+        ],
+        "1": [
+          [
+            "Fleet Step",
+            "spells:aEM2cttJ2eYcLssW"
+          ],
+          [
+            "Gust of Wind",
+            "spells:g8QqHpv2CWDwmIm1"
+          ],
+          [
+            "Mending",
+            "spells:dINQzhqGmIsqGMUY"
+          ]
+        ],
+        "2": [
+          [
+            "Knock",
+            "spells:6Ot4N22t5tPD51BO"
+          ],
+          [
+            "Mental Map",
+            "spells:PEGECeEtEmXEzwBT"
+          ]
+        ],
+        "3": [
+          [
+            "Locate",
+            "spells:LQzlKbYjZSMFQawP"
+          ],
+          [
+            "Overwhelming Memory",
+            "spells:LJHrndGJRmLdxgXD"
+          ]
+        ],
+        "4": [
+          [
+            "Bridge of Vines",
+            "spells:VUUWjeapcyLZabVA"
+          ],
+          [
+            "Shape Stone",
+            "spells:McnPlLFvKtQVXNcG"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Rooted Wisdom (Cascade Bearers)",
+      "id": "class-features:4fmks2barqWlLtik",
+      "root": "class-features:KGkWSv9rARpwWzXW",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Detect Magic",
+            "spells:gpzpAAAJ1Lza2JVl"
+          ],
+          [
+            "Telekinetic Projectile",
+            "spells:60sgbuMWN0268dB7"
+          ]
+        ],
+        "1": [
+          [
+            "Alarm",
+            "spells:4WAib3GichxLjp5p"
+          ],
+          [
+            "Force Barrage",
+            "spells:gKKqvLohtrSJj3BM"
+          ],
+          [
+            "Mystic Armor",
+            "spells:aAbfKn8maGjJjk2W"
+          ]
+        ],
+        "2": [
+          [
+            "Dispel Magic",
+            "spells:9HpwDN4MYQJnW0LG"
+          ],
+          [
+            "Telekinetic Maneuver",
+            "spells:mrDi3v933gsmnw25"
+          ]
+        ],
+        "3": [
+          [
+            "Safe Passage",
+            "spells:IFuEzfmmWyNwVbhY"
+          ],
+          [
+            "Levitate",
+            "spells:fI20AVwOzJMHXRdo"
+          ]
+        ],
+        "4": [
+          [
+            "Mountain Resilience",
+            "spells:2BV2yYPfVJ5zirZt"
+          ],
+          [
+            "Flicker",
+            "spells:zR67Rt3UMHKC5evy"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Rooted Wisdom (Emerald Boughs)",
+      "id": "class-features:JhczMKRuy53BxqBi",
+      "root": "class-features:KGkWSv9rARpwWzXW",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Detect Magic",
+            "spells:gpzpAAAJ1Lza2JVl"
+          ],
+          [
+            "Summon Instrument",
+            "spells:yvs1zN5Pai5U4CJX"
+          ]
+        ],
+        "1": [
+          [
+            "Alarm",
+            "spells:4WAib3GichxLjp5p"
+          ],
+          [
+            "Charm",
+            "spells:vLA0q0WOK2YPuJs6"
+          ],
+          [
+            "Disguise Magic",
+            "spells:PRrZ7anETWPm90YY"
+          ]
+        ],
+        "2": [
+          [
+            "Dispel Magic",
+            "spells:9HpwDN4MYQJnW0LG"
+          ],
+          [
+            "Revealing Light",
+            "spells:0qaqksrGGDj74HXE"
+          ]
+        ],
+        "3": [
+          [
+            "Safe Passage",
+            "spells:IFuEzfmmWyNwVbhY"
+          ],
+          [
+            "Hypnotize",
+            "spells:K2WpC3FFoHrqX9Q5"
+          ]
+        ],
+        "4": [
+          [
+            "Mountain Resilience",
+            "spells:2BV2yYPfVJ5zirZt"
+          ],
+          [
+            "Confusion",
+            "spells:LiGbewa9pO0yjbsY"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Rooted Wisdom (Rain-Scribes)",
+      "id": "class-features:Oa0ENh8Zh7BftViG",
+      "root": "class-features:KGkWSv9rARpwWzXW",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Detect Magic",
+            "spells:gpzpAAAJ1Lza2JVl"
+          ],
+          [
+            "Light",
+            "spells:WBmvzNDfpwka3qT4"
+          ]
+        ],
+        "1": [
+          [
+            "Alarm",
+            "spells:4WAib3GichxLjp5p"
+          ],
+          [
+            "Mending",
+            "spells:dINQzhqGmIsqGMUY"
+          ],
+          [
+            "Summon Animal",
+            "spells:4YnON9JHYqtLzccu"
+          ]
+        ],
+        "2": [
+          [
+            "Dispel Magic",
+            "spells:9HpwDN4MYQJnW0LG"
+          ],
+          [
+            "Shape Wood",
+            "spells:CXICME10TkEJxz0P"
+          ]
+        ],
+        "3": [
+          [
+            "Safe Passage",
+            "spells:IFuEzfmmWyNwVbhY"
+          ],
+          [
+            "Cozy Cabin",
+            "spells:mwPfoYfVGSMAaUec"
+          ]
+        ],
+        "4": [
+          [
+            "Mountain Resilience",
+            "spells:2BV2yYPfVJ5zirZt"
+          ],
+          [
+            "Liminal Doorway",
+            "spells:OM5NeD7a1CYNqy8S"
+          ],
+          [
+            "Unfettered Movement",
+            "spells:aqRYNoSvxsVfqglH"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Rooted Wisdom (Tempest-Sun Mages)",
+      "id": "class-features:bYooavyooaCqdhYJ",
+      "root": "class-features:KGkWSv9rARpwWzXW",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Detect Magic",
+            "spells:gpzpAAAJ1Lza2JVl"
+          ],
+          [
+            "Ignition",
+            "spells:6DfLZBl8wKIV03Iq"
+          ]
+        ],
+        "1": [
+          [
+            "Alarm",
+            "spells:4WAib3GichxLjp5p"
+          ],
+          [
+            "Breathe Fire",
+            "spells:y6rAdMK6EFlV6U0t"
+          ],
+          [
+            "Fleet Step",
+            "spells:aEM2cttJ2eYcLssW"
+          ]
+        ],
+        "2": [
+          [
+            "Dispel Magic",
+            "spells:9HpwDN4MYQJnW0LG"
+          ],
+          [
+            "Blazing Bolt",
+            "spells:ZxHC7V7HtjUsB8zH"
+          ]
+        ],
+        "3": [
+          [
+            "Safe Passage",
+            "spells:IFuEzfmmWyNwVbhY"
+          ],
+          [
+            "Fireball",
+            "spells:sxQZ6yqTn0czJxVd"
+          ]
+        ],
+        "4": [
+          [
+            "Mountain Resilience",
+            "spells:2BV2yYPfVJ5zirZt"
+          ],
+          [
+            "Fly",
+            "spells:A2JfEKe6BZcTG1S8"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "School of Rooted Wisdom (Uzunjati)",
+      "id": "class-features:ivtpFSNKYZGvApBe",
+      "root": "class-features:KGkWSv9rARpwWzXW",
+      "rarity": "uncommon",
+      "curriculum": {
+        "0": [
+          [
+            "Detect Magic",
+            "spells:gpzpAAAJ1Lza2JVl"
+          ],
+          [
+            "Daze",
+            "spells:4gBIw4IDrSfFHik4"
+          ]
+        ],
+        "1": [
+          [
+            "Alarm",
+            "spells:4WAib3GichxLjp5p"
+          ],
+          [
+            "Mindlink",
+            "spells:D442XMADp01qJ7Cs"
+          ],
+          [
+            "Ventriloquism",
+            "spells:yV7Ouzaoe7DHLESI"
+          ]
+        ],
+        "2": [
+          [
+            "Dispel Magic",
+            "spells:9HpwDN4MYQJnW0LG"
+          ],
+          [
+            "Kgalaserke's Axes",
+            "spells:yo1eB5Xz21AYfWCI"
+          ]
+        ],
+        "3": [
+          [
+            "Safe Passage",
+            "spells:IFuEzfmmWyNwVbhY"
+          ],
+          [
+            "Ibex's Harvest",
+            "spells:P7AToTm0ulueRk63"
+          ]
+        ],
+        "4": [
+          [
+            "Mountain Resilience",
+            "spells:2BV2yYPfVJ5zirZt"
+          ],
+          [
+            "Telepathy",
+            "spells:HqTI6wRrck1YXp3F"
+          ]
+        ]
+      }
     }
   ],
   "fontSpells": {

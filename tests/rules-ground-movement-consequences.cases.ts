@@ -227,6 +227,27 @@ import {longJumpRequest,runUpJumpCells} from '../src/lib/rules/integration/runUp
  assert.ok(broke.route!=='resolver'||!broke.result.allowed);
 }
 
+// Bounce Boost: an adjacent ally's reaction adds to the check and carries a success 5 feet farther, past the jumper's Speed.
+import {BOUNCE_BOOST,bounceBoost} from '../src/lib/rules/combat/jumping';
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+{
+ const wide={...geometry.encounter,gridWidth:12},g={...geometry,encounter:wide,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:mover.id}};
+ const turn={...g,strike:{encounter:wide,tileMap:g.tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:mover.id}};
+ const jumper:Combatant={...mover,level:1,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{athletics:10},skillRanks:{athletics:2},feats:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const spring:Combatant={...jumper,id:'spring',name:'Spring',sourceCharacterId:'spring',y:1,playerAncestry:'Tripkee',playerHeritage:'Other',skillRanks:{athletics:4},reactionAvailable:true,feats:[{...classifyImportedFeat('Bounce Boost','Ancestry',1),slot:'Ancestry Feat 1'}]};
+ const roll=(n:number)=>({next:()=>(n-.5)/20}),ask=(state:Combatant[])=>dispatchCombatAction(initialCombatantSnapshot(state),l4ClassFeatRequest('bounce','spring',BOUNCE_BOOST,[jumper.id]),0,turn,roll(10)).snapshot;
+ const ready=ask([jumper,spring]).state;
+ assert.deepEqual([bounceBoost(ready[0]),ready[1].reactionAvailable],[2,false]);
+ const jump=(state:readonly Combatant[],n:number,x:number)=>dispatchCombatAction(initialCombatantSnapshot([...state]),longJumpRequest('jump:'+n+':'+x,jumper.id,x,0),0,g,roll(n)).snapshot.state[0];
+ assert.deepEqual([jump([jumper,spring],5,6).x,jump(ready,5,6).x],[5,6],'5 feet farther on a success');
+ assert.deepEqual([jump([jumper,spring],4,6).x,jump(ready,4,6).x],[4,6],'the bonus turns a 14 into a success');
+ assert.deepEqual([runUpJumpCells(jumper,wide,g.tileMap,[jumper]).has('8,0'),runUpJumpCells(ready[0],wide,g.tileMap,[ready[0]]).has('8,0')],[false,true],'past its Speed');
+ assert.equal(jump(ready,20,8).x,8);
+ assert.equal(bounceBoost(jump(ready,5,6)),0,'one jump');
+ assert.equal(bounceBoost(jump(ready,1,6)),0,'spent by a failure too');
+ for(const no of [{...spring,x:4},{...spring,reactionAvailable:false},{...spring,feats:[]}])assert.equal(ask([jumper,no as Combatant]).revision,0);
+}
+
 // Calm water does not consume a die roll; Quick Swim composes the same
 // source-ranked distance contribution used by Climb.
 import {computeReachableCells as swimReachable} from '../src/lib/rules/combat/reachability';

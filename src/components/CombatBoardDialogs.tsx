@@ -16,7 +16,7 @@ export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}
         {boardChoice.text&&<p className="text-xs text-[#F3F4F6]">{boardChoice.text}</p>}
         <BoardChoiceSquares choice={boardChoice} viewer={context.activeCombatant} combatants={storedCombatants} onPick={i=>{setBoardChoice(null);boardChoice.onPick(i);}}/>
         {boardChoice.options.map((o,i)=>o.square?null:<button key={i} type="button" className="w-full min-h-[44px] rounded px-3 py-2 border border-white/15 bg-[#11141B] text-left text-xs text-white" onClick={()=>{setBoardChoice(null);boardChoice.onPick(i);}}>{o.label}</button>)}
-        <button type="button" className="w-full rounded px-3 py-2 bg-white/10 text-sm text-white" onClick={()=>setBoardChoice(null)}>Cancel</button>
+        {!boardChoice.answerRequired&&<button type="button" className="w-full rounded px-3 py-2 bg-white/10 text-sm text-white" onClick={()=>setBoardChoice(null)}>Cancel</button>}
       </div>
     </div>}
     {checkpointBlocked&&<div role="alertdialog" aria-modal="true" className="fixed inset-0 z-[210] bg-black/75 flex items-center justify-center p-4"><div className="w-full max-w-sm rounded-xl p-4 bg-[#1A1F2B] border border-amber-500/60 space-y-3"><h2 className="font-semibold text-white">Encounter checkpoint cannot be restored</h2><p className="text-sm text-amber-200">{checkpointWarning}. Your saved encounter was not overwritten. Restart this encounter only if you intend to discard its saved combat progress.</p><button type="button" className="rounded bg-amber-500 text-black font-semibold px-3 py-2" onClick={()=>{try{if(checkpointKey)campaignStorage.removeItem(checkpointKey);setRestoration({status:'empty'});setCheckpointWarning('');}catch(e){setCheckpointWarning('Could not remove checkpoint: '+String(e));}}}>Discard checkpoint and restart encounter</button></div></div>}
@@ -57,7 +57,8 @@ export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}
           {pilotError&&<div role="alert" className="text-xs text-red-300">{pilotError}</div>}
           {resolverPending.reactorSide==='enemy'&&!pilotError?<div className="text-xs text-[#B4BAC6]">Resolving enemy decision…</div>:(
             <div className="flex flex-wrap gap-1">
-              {resolverPending.choices.map((choice,i)=><button ref={i===0?focusInPlace:undefined} key={choice.id} type="button" className="min-h-10 px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] text-xs font-bold" onClick={()=>respondToPilot(choice.id)}>{choice.label}</button>)}
+              <BoardChoiceSquares choice={{title:'',options:resolverPending.choices,onPick:()=>{}}} viewer={storedCombatants.find(c=>c.id===resolverPending.reactorId)} combatants={storedCombatants} onPick={i=>respondToPilot(resolverPending.choices[i].id)}/>
+              {resolverPending.choices.map((choice,i)=>choice.square?null:<button ref={i===0?focusInPlace:undefined} key={choice.id} type="button" className="min-h-10 px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] text-xs font-bold" onClick={()=>respondToPilot(choice.id)}>{choice.label}</button>)}
               {!resolverPending.requiredChoice&&<button type="button" className="min-h-10 px-2 py-1 rounded bg-white/10 text-xs text-white" onClick={()=>respondToPilot(null)}>{resolverPending.roll?'Keep roll':'Decline'}</button>}
             </div>
           )}

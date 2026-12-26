@@ -11,7 +11,7 @@ export function createLini(now: string): CharacterSheet {
     name: 'Lini',
     ancestry: 'Gnome',
     heritage: 'Fey-Touched Gnome',
-    background: 'Animal Whisperer',
+    background: 'Herbalist',
     className: 'Druid',
     subclass: 'Animal Order',
     level: 2,

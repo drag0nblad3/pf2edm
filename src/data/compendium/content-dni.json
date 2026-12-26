@@ -20652,6 +20652,496 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Approved by the user 2026-12-26: a statue disguise does nothing once a fight has started."
+    },
+    {
+      "id": "backgrounds:1W1MSkqSi7ysK6Hv",
+      "name": "Bachuan Revolutionary",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Sign Language (feats:aAoFc10cOpxGypOY), which is DNI."
+    },
+    {
+      "id": "backgrounds:2TImvKwcFLDVhzUC",
+      "name": "Circuit Judge",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:4II2KZpizlBBcfCy",
+      "name": "Borderlands Pioneer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:4lbfPXwZEf3eE0ip",
+      "name": "Snubbed Out Stoolie",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:5L2EYBOziW9Fqyav",
+      "name": "Wandering Libertine",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:5RGLAPi5sLykRcmm",
+      "name": "Animal Whisperer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:6abqATPjYoF946LD",
+      "name": "Bandit",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:76RK9WizWYdyhMy5",
+      "name": "Mammoth Speaker",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:7fONTw7ykwEKwZqJ",
+      "name": "Scarnetti-Connected",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:84uVpQFCqn0Atfpo",
+      "name": "Legendary Parents",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:86TbxxwfpWjScwSQ",
+      "name": "Undercover Lotus Guard",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:89LEOv97ZwsjnhNx",
+      "name": "Gambler",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:8UEKgUkagUDixkL2",
+      "name": "Issian Partisan",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:8q4PhvpmIxZD7rsV",
+      "name": "Rostland Partisan",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:9LnXsMRwYcxi7nDO",
+      "name": "Bekyar Restorer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:9uTdwJaj27F18ZDX",
+      "name": "Razmiran Faithful",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:AqhHif8mzYjlGMxJ",
+      "name": "Sheriff",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:B3Z5gbhMDRUATTrE",
+      "name": "Gloriana's Fixer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Subtle Theft (feats:hVZbnsDuXihggylt), which is DNI."
+    },
+    {
+      "id": "backgrounds:B6kNrX1y8XNbQYea",
+      "name": "Goldhand Arms Dealer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:CKU1sbFofcwZUJMx",
+      "name": "Ex-Con Token Guard",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Pickpocket (feats:jDdOqFmZLwE4dblQ), which is DNI."
+    },
+    {
+      "id": "backgrounds:D00NdG0WtUNMO546",
+      "name": "Mammoth Herder",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:DKuRnepoyl8qwjLX",
+      "name": "Party Scholar",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:GNidqGnSABx1rQUQ",
+      "name": "Missionary",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:HEd2Lxgvl080nRxx",
+      "name": "Shadow Lodge Defector",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:HMIfr9N4rco1dzBO",
+      "name": "Reclaimed",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:JfGVkZkaoz2lnmov",
+      "name": "Bright Lion",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:KaIeesLNmn3s1Y1I",
+      "name": "Fightbreaker",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:LH2xktS54P9aa2uY",
+      "name": "Amateur Director",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:LWoPiYHAyLp8pvYx",
+      "name": "Broken Tusk Recruiter",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:M8EfhY6Knb2iQm6S",
+      "name": "Press-Ganged (G&G)",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Armor Assist (feats:Lc4dJZivRwU3QEmT), which is DNI."
+    },
+    {
+      "id": "backgrounds:MgiZ25JdT6O3fLbO",
+      "name": "Anti-Tech Activist",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:NXYce9NAHls2fcIf",
+      "name": "Pathfinder Recruiter",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:Phvnfdmz4bB7jrI3",
+      "name": "Barrister",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:Rcg4UorRkZi6zDfb",
+      "name": "Council of Thieves Agent",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Subtle Theft (feats:hVZbnsDuXihggylt), which is DNI."
+    },
+    {
+      "id": "backgrounds:T537wo3aem8GvnmR",
+      "name": "Hounded Thief",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Pickpocket (feats:jDdOqFmZLwE4dblQ), which is DNI."
+    },
+    {
+      "id": "backgrounds:TC7jpN5EA4UBIYep",
+      "name": "Truth Seeker",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:TQBYPTRTVGLMv7cx",
+      "name": "Local Brigand",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:UdOUj7i8XGTI72Zc",
+      "name": "Servant",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Read Lips (feats:yUuU9xyotrpwpTyC), which is DNI."
+    },
+    {
+      "id": "backgrounds:YyzIzLxn2UCFubj4",
+      "name": "Menagerie Dung Sweeper",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:ap25MWBuFGwwhYIG",
+      "name": "Aspiring Free-Captain",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:b1588nhgRoYMef44",
+      "name": "Wanderlust",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Express Rider (feats:gArdEleFCvUHtdGk), which is DNI."
+    },
+    {
+      "id": "backgrounds:bdeuzUMiPjEdlPS8",
+      "name": "Crown of Chaos",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:dAvFZ5QmbAHgXcNp",
+      "name": "Outrider",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Express Rider (feats:gArdEleFCvUHtdGk), which is DNI."
+    },
+    {
+      "id": "backgrounds:dQxmaPCHTor36bll",
+      "name": "Report Runner",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Express Rider (feats:gArdEleFCvUHtdGk), which is DNI."
+    },
+    {
+      "id": "backgrounds:dy0D2mkooBgt06VW",
+      "name": "Eagle Hunter",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:eYY3bX7xSH7aicqT",
+      "name": "Atteran Rancher",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:fML6YrXYDqQy0g7L",
+      "name": "Iolite Trainee Hobgoblin",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Sign Language (feats:aAoFc10cOpxGypOY), which is DNI."
+    },
+    {
+      "id": "backgrounds:fyKPDYFeIrgzADJB",
+      "name": "Alkenstar Outlaw",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Subtle Theft (feats:hVZbnsDuXihggylt), which is DNI."
+    },
+    {
+      "id": "backgrounds:gyqIA8jb50AnYCvw",
+      "name": "Convocation Scout",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:h98cEl4DY75IL6KJ",
+      "name": "Teamster",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:hqtL8A3LVrEFI46f",
+      "name": "Fey Friend",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:i6y4DiKvqitdE0PW",
+      "name": "Quick",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:i7q4Bjn2Eg7q0ssc",
+      "name": "Ravounelian Civil Servant",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:iaM6TjvijLCgiHeD",
+      "name": "Returning Descendant",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Pickpocket (feats:jDdOqFmZLwE4dblQ), which is DNI."
+    },
+    {
+      "id": "backgrounds:jYhazaOT8FTrBFPx",
+      "name": "Militia Member",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie to Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:moVRsnpjB5THCwxE",
+      "name": "Street Urchin",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Pickpocket (feats:jDdOqFmZLwE4dblQ), which is DNI."
+    },
+    {
+      "id": "backgrounds:nhQKn1tVV6PKCurq",
+      "name": "Butcher",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Read Lips (feats:yUuU9xyotrpwpTyC), which is DNI."
+    },
+    {
+      "id": "backgrounds:qbvzNG8hMjb8f66D",
+      "name": "Squire",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Armor Assist (feats:Lc4dJZivRwU3QEmT), which is DNI."
+    },
+    {
+      "id": "backgrounds:t0t1ck8iKpaI4o5W",
+      "name": "Charlatan",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:tQ9t7uIssRCR2y3W",
+      "name": "Final Blade Survivor",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:uNvD4XK1kdvGjQVo",
+      "name": "Child of Westcrown",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:uS1T7SpCtT0lZxep",
+      "name": "Veteran",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Armor Assist (feats:Lc4dJZivRwU3QEmT), which is DNI."
+    },
+    {
+      "id": "backgrounds:vEl3OBUsSmPh8b4N",
+      "name": "Friendly Darkmoon Kobold",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:vMyMUZpg8MYZT2AZ",
+      "name": "Wish for Riches",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Subtle Theft (feats:hVZbnsDuXihggylt), which is DNI."
+    },
+    {
+      "id": "backgrounds:vgin9ff2sUBMpuaI",
+      "name": "Former Aspis Agent",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:wZikbWmCWYpjFxQF",
+      "name": "Wanted Witness",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Read Lips (feats:yUuU9xyotrpwpTyC), which is DNI."
+    },
+    {
+      "id": "backgrounds:wqzFhMzGYKsfrgyo",
+      "name": "Foreign Diplomat",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:yK40c3082U30BUX5",
+      "name": "Grand Council Bureaucrat",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:z4cCsOT36MB7xldR",
+      "name": "Barker",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:zhSGlVwl75CfVKfR",
+      "name": "Company Agent",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
     }
   ],
   "clauseExclusions": [

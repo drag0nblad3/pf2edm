@@ -1001,13 +1001,13 @@ function useTacticalBoardController({
   /**
    * Dying Recovery Check or Hero Point Stabilize
    */
-  // Reactions to gaining a condition: ask the player before play goes on.
-  const awaitedResponse=openConditionResponses(combatantSnapshot.state)[0];
+  // Reactions to a condition or a fallen ally: ask the player before play goes on.
+  const awaitedResponse=openConditionResponses(combatantSnapshot.state,{encounterId:encounter.id,round,...(boardStrikeGeometry().strike?.nowSeconds!==undefined?{nowSeconds:boardStrikeGeometry().strike!.nowSeconds}:{})})[0];
   useEffect(()=>{
     if(!awaitedResponse||boardChoice||interactionBlocked())return;
-    const {actorId,actionId,name,text}=awaitedResponse;
-    setBoardChoice({title:name,text,options:[{label:'Use the reaction'},{label:'Do not use it'}],onPick:i=>{
-      dispatchBoardTransaction(l4ClassFeatRequest('board:response:'+(++pilotSequence.current),actorId,actionId,[],{mode:i===0?'use':'skip'}),boardStrikeGeometry());
+    const {actorId,actionId,name,text,uses}=awaitedResponse;
+    setBoardChoice({title:name,text,answerRequired:true,options:[...uses.map(({label})=>({label})),{label:'Do not use it'}],onPick:i=>{
+      dispatchBoardTransaction(l4ClassFeatRequest('board:response:'+(++pilotSequence.current),actorId,actionId,[],{mode:uses[i]?.mode??'skip'}),boardStrikeGeometry());
     }});
   },[awaitedResponse?.key,boardChoice,combatantSnapshot,resolverPending,pendingReaction,pendingHeroReroll]);
   // Covering Stance: "at the end of each of your turns ... choose one ally adjacent to you".

@@ -198,6 +198,10 @@ export interface PreparedSlot {
   curriculum?: boolean;
   /** Font slot holding the other font spell through Versatile Font. */
   versatileFont?: boolean;
+  /** Given up at daily preparations: for a blended slot, for cantrips or to charge a staff. Never cast. */
+  dayUse?: 'blend' | 'cantrips' | 'staff';
+  /** Spell Blending: this slot holds and casts spells of this higher rank. */
+  blendedRank?: number;
 }
 
 export interface SpellcasterProfile {
@@ -301,7 +305,13 @@ export interface DailyResources {
   /** A non-Psychic focus spell was cast since the last Refocus. */
   psychicNonClassFocusSpent?: boolean;
   /** The staff prepared today and its charges. */
-  staff?: { name: string; charges: number; maxCharges: number };
+  staff?: { name: string; charges: number; maxCharges: number;
+    /** Ranks of the spells put into the staff today, for extra charges. */
+    expendedRanks?: number[];
+    /** Staff Nexus: the makeshift staff's spells, by themselves or merged into another staff. */
+    makeshift?: true };
+  /** Staff Nexus: the cantrip and 1st-rank spell of the makeshift staff. Lasts across days. */
+  makeshiftStaff?: { cantrip: string; spell: string };
   /** Alchemist versatile vials. */
   vials?: { current: number; max: number };
   /** Advanced Alchemy: today's infused items (formula families and how many of each remain). */

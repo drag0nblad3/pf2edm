@@ -1,3 +1,4 @@
+import {charmedBy} from './charmed';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import type { Combatant, EnemyAbility } from '../../../types/pf2e';
 import { abilityResourceIssue, rollAbilityRecharge, spendAbilityResource, type AbilityFrequency } from '../integration/abilityResources';
@@ -10,8 +11,9 @@ import type { GridTile } from '../../../types/pf2e';
 
 /** Target selection only, never a damage-recipient restriction: an area
  * aimed at an active hostile may still affect unconscious creatures and allies. */
-export function ordinaryEnemyHostileTarget(target:Combatant):boolean{
- return (target.side==='pc'||target.side==='ally')&&!target.mergedFamiliar&&!target.defeated&&target.currentHp>0&&!hasCondition(target,'Dying')&&!hasCondition(target,'Unconscious');
+/** `enemy` leaves out whoever charmed it. */
+export function ordinaryEnemyHostileTarget(target:Combatant,enemy?:Combatant):boolean{
+ return !charmedBy(enemy,target.id)&&(target.side==='pc'||target.side==='ally')&&!target.mergedFamiliar&&!target.defeated&&target.currentHp>0&&!hasCondition(target,'Dying')&&!hasCondition(target,'Unconscious');
 }
 const targetPolicy: AbilityFrequency = { kind: 'scope', scope: 'encounter', limit: 1 };
 const targetRoundPolicy: AbilityFrequency = { kind: 'scope', scope: 'round', limit: 1 };

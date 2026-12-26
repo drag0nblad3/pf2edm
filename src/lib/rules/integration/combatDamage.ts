@@ -1,3 +1,4 @@
+import {markFallenAllies} from './conditionResponses';
 import {noteDealtDamage} from '../combat/dealtDamage';
 import {isDismissing} from '../combat/eidolonTether';
 import {markSplit} from './creatureSplit';
@@ -32,7 +33,6 @@ import {isMassiveDamage} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
@@ -110,7 +110,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const first=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
  const more=water&&settleDamage(first.state,{targetId:input.targetId,rawDamage:water.amount,damageType:water.type,extra:{...(input.extra?.nowSeconds!==undefined?{nowSeconds:input.extra.nowSeconds}:{})}},turnOwnerId,roll,regeneration);
  const settled=more?{...first,state:more.state,target:more.target,damage:first.damage+more.damage,hpDamage:first.hpDamage+more.hpDamage}:first,blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
- if(!blocked){const state=settleBoundCreatures(prev,settled.state,input.targetId);return state===settled.state?settled:{...settled,state};}
+ if(!blocked){const state=[...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))];return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
  return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
 }
 /** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */
@@ -216,8 +216,10 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   let remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const massive=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
-  if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
+  const enormous=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
+  // An effect with the death trait slays outright whom it takes to 0 Hit Points, as massive damage does.
+  const massive=enormous||!link&&!sharedPartnerId&&!protectedByRegeneration&&!isPrototypeConstruct(target)&&remDmg>0&&wouldDrop===0&&extra?.damageSource?.directEffectTraits?.includes('death')===true;
+  if(enormous&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
   const survivalChoice=massive?undefined:extra?.orcFerocity,pcFerocity=survivalChoice===true;
   if(survivalChoice!==undefined&&!survivalChoices(target,dmg,isCrit,nonlethal).includes(survivalChoice))throw Error('Orc Ferocity no longer eligible');

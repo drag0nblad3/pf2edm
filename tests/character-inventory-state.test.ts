@@ -2,7 +2,8 @@ import './character-inventory-worn-resistance.cases';
 import './character-inventory-talisman.cases';
 import './character-inventory-rune.cases';
 import './character-inventory-combat.cases';
-import { containerCapacityIssue } from '../src/lib/inventoryContainers';
+import { containerCapacityIssue, inventoryStorageOptions, ownsPackRat } from '../src/lib/inventoryContainers';
+import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 import { setInventoryContainer } from '../src/lib/inventoryState';
 import { bindImportedArmorRunes, bindTransferredArmorRunes, verifiedWornRuneCarrier } from '../src/lib/inventoryArmor';
 import { reconcileConsumableInventory } from '../src/lib/inventorySynthesis';
@@ -406,6 +407,17 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  assert.equal(computeInventorySummary(packed.sheet).bulk.totalBulk,computeInventorySummary(pc).bulk.totalBulk);
  const unpacked=setInventoryContainer(packed.sheet,item.id);assert.ok(unpacked.ok);
  assert.equal(setInventoryItemCarryState(unpacked.sheet,container.id,'dropped').ok,true);
+}
+
+// Pack Rat: half again as much in a mundane container, through the roster's own packing.
+{
+ const made=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter')),bag={id:'bag',name:'Backpack',equipmentSourceId:'equipment:3lgwjrFEsQVKzhh7',quantity:1,category:'container',carryState:'worn',bulk:0} as InventoryItemEntry;
+ const cargo=(bulk:number)=>({id:'cargo',name:'Cargo',quantity:1,category:'other',carryState:'stowed',bulk}) as InventoryItemEntry;
+ const packs=(pc:CharacterSheet,bulk:number)=>setInventoryContainer({...pc,equipment:[],consumables:[],weapons:[],inventory:[bag,cargo(bulk)]},'cargo','bag').ok;
+ const rat:CharacterSheet={...made,ancestry:'Ratfolk',heritage:'Deep Rat',feats:[{...classifyImportedFeat('Pack Rat','Ancestry',1),slot:'Level 1 Ancestry'}]};
+ assert.deepEqual([packs(made,4),packs(made,5)],[true,false]);
+ assert.deepEqual([packs(rat,6),packs(rat,7)],[true,false]);
+ assert.ok(inventoryStorageOptions([bag],ownsPackRat(rat))[0].label.endsWith('/ 6 Bulk'));
 }
 
 // Exact reviewed source container capacity and relief; unpacked objects retain full Bulk.

@@ -135,13 +135,13 @@ import type {ConditionInstance} from '../src/types/pf2e';
   assert.equal(reviewedAncestrySaveDegree({...elf,playerAncestry:'Human'},'will',original,['sleep'],()=>false),original);
  }
 }
-// Leshy Superstition answers the same window: +1 before the die is rolled.
-{
- const leshy=recipient('native-leshy','Leshy','Fruit Leshy','Leshy Superstition'),initial=initialCombatantSnapshot([origin,leshy]),request=choosePublishedMonsterSave(initial,origin.id,'leshy-before-save',g)!;
+// Leshy Superstition and Faultspawn's Find Fault answer the same window: +1 before the die is rolled.
+for(const [ancestry,heritage,feat,action] of [['Leshy','Fruit Leshy','Leshy Superstition','Leshy Superstition'],['Human','Nephilim','Faultspawn','Find Fault']] as const){
+ const leshy=recipient('native-leshy',ancestry,heritage,feat),initial=initialCombatantSnapshot([origin,leshy]),request=choosePublishedMonsterSave(initial,origin.id,'leshy-before-save',g)!;
  const offered=routeNativeDamageRequest(initial,request,g,rng(.75));
  assert.ok(offered?.route.kind==='native'&&offered.route.result.status==='pending',JSON.stringify(offered));
  const p=pendingCombatPrompt(offered.route.result.snapshot)!;
- assert.equal(p.choices[0].actionId,'reaction:ancestry-save:Leshy Superstition');
+ assert.equal(p.choices[0].actionId,'reaction:ancestry-save:'+action);
  const used=routeNativeDamageRequest(offered.route.result.snapshot,request,g,rng(.75),combatPromptDecision(p,p.choices[0].id));
  assert.ok(used?.route.kind==='native'&&used.route.result.status==='pending');
  const roll=pendingCombatPrompt(used.route.result.snapshot)!;assert.equal(roll.roll?.total,17);

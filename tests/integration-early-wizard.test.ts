@@ -1,3 +1,5 @@
+import './school-focus-spells.cases';
+import './wizard-theses.cases';
 import assert from 'node:assert/strict';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { applyPf2eLevelUp } from '../src/lib/campaignEngine';
@@ -7,8 +9,8 @@ const schools = [
   ['School of Battle Magic', 'Force Bolt', false],
   ['School of Ars Grammatica', 'Protective Wards', false],
   ['School of Unified Magical Theory', 'Hand of the Apprentice', false],
-  ['School of Civic Wizardry','Earthworks',true],
-  ['School of Mentalism','Charming Push',true],
+  ['School of Civic Wizardry','Earthworks',false],
+  ['School of Mentalism','Charming Push',false],
   ['School of Protean Form','Scramble Body',false],
   ['School of the Boundary','Fortify Summoning',true],
 ] as const;

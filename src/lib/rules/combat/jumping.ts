@@ -13,6 +13,17 @@ import {canPlaceFootprint,footprintStepFits,footprintWidth,occupiedSquareKeys,di
 import type {ReachableCell} from './reachability';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {gustLeapFt} from '../integration/sustainedGifts';
+import {exclusiveScopedEffect,removeScopedSource} from '../effects/sourceScopedEffects';
+/** Bounce Boost: an ally's reaction to this creature's High Jump or Long Jump. The mark on the
+ * jumper holds the bonus to the check; a success also carries it 5 feet farther, past its Speed. */
+export const BOUNCE_BOOST='feats:rR4uViPbbKRzf9TE';
+const BOUNCE_FT=5;
+export function bounceBoost(actor:Pick<Combatant,'id'|'sourceScopedEffects'>):number{
+ return actor.sourceScopedEffects?.length?Number(exclusiveScopedEffect(actor.sourceScopedEffects,actor.id,BOUNCE_BOOST)?.option??0):0;
+}
+export function spendBounceBoost<T extends Pick<Combatant,'id'|'sourceScopedEffects'>>(actor:T):T{
+ return bounceBoost(actor)?{...actor,sourceScopedEffects:removeScopedSource(actor.sourceScopedEffects!,actor.id,BOUNCE_BOOST)}:actor;
+}
 export type JumpMode='leap'|'quick_jump'|'long_jump';
 const owns=(actor:Combatant,name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
 export function quickJumpAvailable(actor:Combatant):boolean{
@@ -52,6 +63,7 @@ export function horizontalLeapDistance(actor:Combatant,nowSeconds?:number):numbe
  return Math.max(magical,ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance);
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess,nowSeconds?:number):number{
+ if(bounceBoost(actor)&&(degree==='success'||degree==='criticalSuccess'))return longJumpDistance(spendBounceBoost(actor),total,degree,nowSeconds)+BOUNCE_FT;
  if(actor.activityLeap?.bonusFt&&(degree==='success'||degree==='criticalSuccess'))return longJumpDistance({...actor,activityLeap:undefined},total,degree,nowSeconds)+actor.activityLeap.bonusFt;
  if(degree!=='success'&&degree!=='criticalSuccess')return horizontalLeapDistance(actor,nowSeconds);
  const speed=jumpLandSpeed(actor,nowSeconds),base=Math.max(0,Math.min(speed,Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
@@ -69,7 +81,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
  const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',longJumpDC(actor))):undefined;
  if(assured&&!fixed)return result;
- const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds):mode==='leap'?gustLeapFt(actor)??horizontalLeapDistance(actor,nowSeconds):Math.max(horizontalLeapDistance(actor,nowSeconds),jumpLandSpeed(actor,nowSeconds)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(actor.activityLeap?.bonusFt??0));
+ const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds):mode==='leap'?gustLeapFt(actor)??horizontalLeapDistance(actor,nowSeconds):Math.max(horizontalLeapDistance(actor,nowSeconds),jumpLandSpeed(actor,nowSeconds)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(actor.activityLeap?.bonusFt??0)+(bounceBoost(actor)?BOUNCE_FT:0));
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    let from={...actor},cost=0,diags=diagonalSteps(actor);
    let path=[tileKey(actor.x,actor.y)];
