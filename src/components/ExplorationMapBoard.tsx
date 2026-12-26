@@ -1,3 +1,4 @@
+import type {CheckPlace} from '../lib/rules/exploration/courteousComeback';
 import { Sheet, useMediaQuery } from './Sheet';
 import {StoryText} from './StoryText';
 import {mapExitVisible} from '../lib/campaigns/sceneRoutes';
@@ -62,6 +63,8 @@ interface ExplorationMapBoardProps {
   shownCost: (minutes:number)=>string|undefined;
   /** Hub leads: a number of time segments in hours. */
   segmentTime?: (segments:number)=>string;
+  comebackPlace?: () => CheckPlace | undefined;
+  onComeback?: (actorId: string, place: CheckPlace) => void;
   hubTravel?:boolean;
   // Exploration hotspots (optional)
   hotspots?: ExplorationHotspot[];
@@ -116,6 +119,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   onAdvanceTime,
   shownCost,
   segmentTime,
+  comebackPlace,
+  onComeback,
   hubTravel=false,
   hotspots = [],
   hotspotResults = {},
@@ -360,8 +365,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     if(!actor)return;
     const key=inlineDialogueKey(sceneId,marker.id,opt,actor);
     if(handledInline.current.has(key))return;
-    const result=resolveInlineDialogue(opt,eligible,actor.id,rollD20);
+    const result=resolveInlineDialogue(opt,eligible,actor.id,rollD20,comebackPlace?.());
     if(!result)return;
+    if(result.comeback)onComeback?.(actor.id,result.comeback);
     handledInline.current.add(key);
     onAdvanceTime?.(dialogueMinutes(opt,actor,result.actionSkill),`Conversation: ${marker.npcName||marker.label}`);
     if(opt.choice)onRecordChoice?.(opt.choice,actor,marker.npcName||marker.label);

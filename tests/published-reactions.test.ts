@@ -11,15 +11,28 @@ import {planCombatActionDebit} from '../src/lib/rules/integration/combatActionDe
 import {applyHappenedBefore,chosenInitiativeCircumstance,initiativeActionsFor} from '../src/lib/rules/integration/initiativeFreeActions';
 import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
-import {SAVOR_THE_HUNT,openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
+import {SAVOR_THE_HUNT,markRecall,openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
 import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {ancestryWeaponAttackModifiers,avengeInGloryDamageModifiers} from '../src/lib/ancestryCombatPassives';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
 import {targetScopedRollModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {rollDyingRecovery} from '../src/lib/rules/integration/chanceDeath';
+import {endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {conditionInteractChoices,conditionInteractRequest} from '../src/lib/rules/integration/conditionInteractRecovery';
+import {combatLightsForState} from '../src/lib/rules/integration/wispAbilities';
+import {planSocialCheck} from '../src/lib/rules/integration/nativeSocialChecks';
+import {guidanceBonus} from '../src/lib/playerRules';
+import {resolveEffectiveSave,resolveSeekPerception} from '../src/lib/rules/combat/statistics';
+import {ancestryMagicSaveReactions,applyAncestryMagicSaveReaction} from '../src/lib/ancestryReactions';
+import {believesUnafraid,foolObservers} from '../src/lib/rules/integration/keptAppearances';
+import {publishedReactionIds} from '../src/lib/rules/integration/publishedReactions';
+import {SAVE_REROLLS} from '../src/lib/rules/integration/nativeSaveResponses';
+import {hasOwnControl} from '../src/components/buildTacticalActionList';
+import {L4_CLASS_FEAT_ACTION_SPECS} from '../src/lib/rules/integration/l4ClassFeatActionSpecs';
+import {promptedReactionNote} from '../src/lib/rules/integration/promptedReactions';
 import {sourceImmunityBlocks} from '../src/lib/rules/integration/combatSourceImmunity';
 
 const w=(patch:Partial<WeaponAttack>)=>({id:'w',name:'Weapon',attackBonus:20,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],weaponCategory:'martial',group:'sword',...patch}) as unknown as WeaponAttack;
@@ -244,6 +257,51 @@ function byDegree(d:Combatant,pick:string,attacker:Combatant,now=1000){
  for(const other of [{...hurt,currentHp:300},{...hurt,traits:['undead']},{...hurt,immunities:['bleed']}])assert.ok(!has(struck(a,'w',undefined,42,other as Combatant),'Brinesoul'));
  assert.ok(!has(struck(a,'b',undefined,42,{...hurt,weapons:[{...bow,attackBonus:60}]} as Combatant),'Brinesoul'),'melee only');
 }
+/** The foe's Strike against `pc` with others around, answering with `pick` when offered. */
+function brawl(state:readonly Combatant[],pick:string|undefined,seed=42){
+ const g=geo('foe',1000),offered:string[]=[];
+ let run=dispatchCombatAction(initialCombatantSnapshot([...state]),strikeRequest('brawl'+(++n),'foe','pc','w'),0,g,new SeededRandom(seed));
+ for(let i=0;i<8&&run.snapshot.pending;i++){const prompt=pendingCombatPrompt(run.snapshot)!;offered.push(...prompt.choices.map(c=>c.label));
+  run=resumeCombatAction(run.snapshot,combatPromptDecision(prompt,prompt.choices.find(c=>pick&&c.label.startsWith(pick))?.id??null),run.snapshot.revision,g,new SeededRandom(seed+1)) as typeof run;}
+ assert.ok(run.snapshot.revision>0&&!run.snapshot.pending,JSON.stringify((run.route as {result?:{issues?:unknown}}).result?.issues??run.route).slice(0,500));
+ const at=(id:string)=>run.snapshot.state.find(c=>c.id===id)!;
+ return {offered,pc:at('pc'),foe:at('foe'),at,receipt:run.snapshot.receipts.at(-1)!};
+}
+const dying=(c:Combatant)=>c.conditions.find(k=>k.name==='Dying')?.value??0;
+// Willing Death: an ally within 30 feet takes 1 + level of the damage that would drop you, whatever its resistances.
+{
+ const killer={...foe,weapons:[{...sword,attackBonus:30,damageDie:4,damageBonus:9}]} as Combatant,victim={...pc,currentHp:10} as Combatant;
+ const friend={...kinOf('Willing Death','Human','Duskwalker',{level:3,x:2,currentHp:40,maxHp:40,resistances:[{type:'all-damage',value:50}]} as Partial<Combatant>),id:'friend',name:'Friend',sourceCharacterId:'friend'} as Combatant;
+ const plain=brawl([victim,killer,friend],undefined),r=brawl([victim,killer,friend],'Willing Death');
+ assert.ok(plain.offered.some(l=>l.startsWith('Willing Death')),plain.offered.join());
+ assert.deepEqual([plain.pc.currentHp,dying(plain.pc)],[0,1]);
+ assert.equal(r.at('friend').currentHp,36,'4 damage, past every resistance');
+ assert.deepEqual([r.pc.currentHp>0,dying(r.pc),r.at('friend').reactionAvailable],[true,0,false]);
+ const offers=(f:Combatant,v=victim)=>brawl([v,killer,f],undefined).offered.some(l=>l.startsWith('Willing'));
+ assert.deepEqual([offers({...r.at('friend'),reactionAvailable:true}),offers({...friend,x:7,y:7}),offers(friend,{...victim,currentHp:100})],[false,false,false],'once a day, within 30 feet, only a blow that drops you');
+}
+// Deliberate Death: Strike the attacker, then fall.
+{
+ const killer={...foe,ac:10,weapons:[{...sword,attackBonus:30,damageBonus:30}]} as Combatant,doomed=kinOf('Deliberate Death','Human','Duskwalker',{currentHp:10});
+ const plain=brawl([doomed,killer],undefined),r=brawl([doomed,killer],'Deliberate Death');
+ assert.ok(plain.offered.some(l=>l.startsWith('Deliberate Death')),plain.offered.join());
+ assert.deepEqual([r.pc.currentHp,dying(r.pc),r.pc.daily?.classFeatureDailyUses?.length],[0,1,1]);
+ assert.ok(r.foe.currentHp<300&&plain.foe.currentHp===300,'the last blow lands first');
+ const offers=(d:Combatant,k=killer)=>brawl([d,k],undefined).offered.some(l=>l.startsWith('Deliberate'));
+ assert.deepEqual([offers({...doomed,currentHp:200}),offers({...doomed,weapons:[bow],heldWeaponHands:{b:2}}),offers({...doomed,daily:r.pc.daily})],[false,false,false]);
+}
+// Chance Death: a fatal recovery check is rolled again, once a day.
+{
+ const last=kinOf('Chance Death','Human','Duskwalker',{currentHp:0,conditions:[{name:'Dying',value:3},{name:'Unconscious'}]}),tape=(...dice:number[])=>()=>dice.shift()!;
+ const saved=rollDyingRecovery(last,13,tape(5,15)),lost=rollDyingRecovery(last,13,tape(5,4));
+ assert.deepEqual([saved.actor.defeated===true,dying(saved.actor),saved.fatal,saved.natural],[false,2,5,15]);
+ assert.deepEqual([lost.actor.defeated,lost.fatal],[true,5],'the new result stands');
+ assert.equal(rollDyingRecovery(last,13,tape(15)).fatal,undefined,'only a fatal check');
+ assert.equal(rollDyingRecovery({...last,daily:saved.actor.daily},13,tape(5)).actor.defeated,true,'once a day');
+ assert.equal(rollDyingRecovery({...last,feats:[]},13,tape(5)).actor.defeated,true);
+ const turn=dispatchCombatAction(initialCombatantSnapshot([last,foe]),endTurnRequest('end','pc','check'),0,geo('pc'),{next:tape(.2,.7)});
+ assert.equal(turn.snapshot.state.find(c=>c.id==='pc')!.defeated===true,false,JSON.stringify(turn.route).slice(0,300));
+}
 // Answers to something that just happened: the settlement marks who can answer, and the answer is an action.
 {
  const kin=(feat:string,ancestry:string,patch:Partial<Combatant>={})=>owner(feat,{playerAncestry:ancestry,playerHeritage:'Other',skills:{intimidation:30,performance:30},skillRanks:{intimidation:4,performance:4},...patch},'Ancestry');
@@ -336,7 +394,80 @@ function byDegree(d:Combatant,pick:string,attacker:Combatant,now=1000){
  assert.deepEqual([mended.shield!.currentHp,mended.daily?.classFeatureDailyUses?.length],[11,1]);
  assert.equal(open([block({...jotun,shield:{...steel,maxHp:60,currentHp:60,brokenThreshold:10}},9).d]).length,0,'still whole');
  assert.equal(open([block(jotun,40).d]).length,0,'destroyed');
+
+ // Let's Try That Again: any failed skill check, once a day, second result kept.
+ const sharp={...weak,perception:15} as Combatant;
+ const second=(a:Combatant,kind:'demoralize'|'feint',rolls:number[],pick?:string,target=sharp,now?:number)=>{
+  const g=geo('pc',now),random={next:()=>((rolls.length>1?rolls.shift()!:rolls[0])-.5)/20},labels:string[]=[];
+  let run=dispatchCombatAction(initialCombatantSnapshot([a,target]),{id:kind+(++n),actorId:'pc',actionId:'basic:'+kind,targetIds:['foe']},0,g,random);
+  for(let i=0;i<4&&run.snapshot.pending;i++){
+   const prompt=pendingCombatPrompt(run.snapshot)!,choice=prompt.choices.find(c=>pick!==undefined&&c.label.startsWith(pick));labels.push(...prompt.choices.map(c=>c.label));
+   run=resumeCombatAction(run.snapshot,combatPromptDecision(prompt,choice?.id??null),run.snapshot.revision,g,random) as typeof run;
+  }
+  assert.ok(run.snapshot.revision>0&&!run.snapshot.pending,kind+n+JSON.stringify((run.route as {result?:{issues?:unknown}}).result?.issues??run.route).slice(0,300));
+  return {pc:get(run.snapshot.state,'pc'),foe:get(run.snapshot.state,'foe'),labels,degree:run.snapshot.receipts.at(-1)!.changes.find(c=>typeof c.data.degree==='string')?.data.degree};
+ };
+ const reborn=kin("Let's Try That Again",'Human',{playerHeritage:'Reincarnated',sourceCharacterId:'pc-sheet',skills:{intimidation:0}}),again=second(reborn,'demoralize',[2,19],"Let's Try");
+ assert.ok(again.labels.some(l=>l.startsWith("Let's Try That Again (reaction, once per day)")),again.labels.join());
+ assert.deepEqual([again.degree!=='failure'&&again.degree!=='criticalFailure',again.pc.reactionAvailable,again.pc.daily?.ancestryUses],[true,false,["Let's Try That Again"]]);
+ assert.deepEqual(second({...again.pc,reactionAvailable:true,demoralizedTargetIds:[],actionsRemaining:3},'demoralize',[2]).labels,[],'once per day');
+ assert.deepEqual(second({...reborn,reactionAvailable:false},'demoralize',[2]).labels,[]);
+
+ // Squawk!: a critically failed Feint only fails; the witness is wise to it for a day.
+ const bird=kin('Squawk!','Tengu',{sourceCharacterId:'pc-sheet',skills:{deception:0},skillRanks:{deception:2}}),flap=second(bird,'feint',[2],'Squawk',sharp,1000),fell=second(bird,'feint',[2],undefined,sharp,1000);
+ assert.deepEqual([fell.labels,fell.degree,flap.degree],[['Squawk! (reaction) — a failure instead of a critical failure'],'criticalFailure','failure']);
+ assert.deepEqual([flap.pc.reactionAvailable,fell.pc.reactionAvailable],[false,true]);
+ const off=(c:Combatant)=>JSON.stringify([c.conditions,c.sourceScopedEffects]);
+ assert.notEqual(off(fell.pc),off(flap.pc),'a critical failure leaves you exposed, a failure does not');
+ assert.deepEqual(second({...flap.pc,reactionAvailable:true,actionsRemaining:3},'feint',[2],undefined,flap.foe,1006).labels,[],'immune for 24 hours');
+ assert.deepEqual(second(bird,'feint',[2],undefined,{...sharp,traits:['tengu']} as Combatant).labels,[],'other tengu are not fooled');
+ assert.deepEqual(second(kin('Squawk!','Tengu',{sourceCharacterId:'pc-sheet',skills:{intimidation:0}}),'demoralize',[2]).labels,[],'a Demoralize loses nothing more');
+
+ // Nanite Surge and Community Knowledge: +2 to the next skill check this turn, once an hour.
+ const skillTotal=(s:readonly Combatant[])=>{const r=act(s,{id:'surged'+(++n),actorId:'pc',actionId:'basic:demoralize',targetIds:['foe']},10,'pc',1000);assert.ok(r.ok,r.detail);return r.state;};
+ for(const [feat,ancestry,id] of [['Nanite Surge','Android','feats:JS24EjgLYcHB9E3T'],['Community Knowledge','Kashrishi','feats:d8SK0BQmTZiJ0VT7']] as const){
+  const a=kin(feat,ancestry,{skills:{intimidation:30}}),surge=act([a,weak],l4ClassFeatRequest('surge'+(++n),'pc',id),10,'pc',1000);
+  assert.ok(surge.ok,surge.detail);
+  const lit=get(surge.state,'pc');
+  assert.deepEqual([lit.reactionAvailable,lit.actionsRemaining,lit.conditions.find(c=>c.name==='Skill Surge')?.value],[false,3,2]);
+  assert.deepEqual(combatLightsForState([],surge.state).map(l=>[l.brightRadiusFt,l.dimRadiusFt]),feat==='Nanite Surge'?[[0,10]]:[]);
+  assert.equal(planSocialCheck(surge.state,lit,weak,'demoralize',{},geo('pc',1000).strike)!.modifier-planSocialCheck([a,weak],a,weak,'demoralize',{},geo('pc',1000).strike)!.modifier,2);
+  assert.equal(guidanceBonus(lit.conditions),0,'not on attacks or saves');
+  assert.ok(!get(skillTotal(surge.state),'pc').conditions.some(c=>c.name==='Skill Surge'),'spent on the check');
+  assert.ok(!act([{...lit,reactionAvailable:true,conditions:[]},weak],l4ClassFeatRequest('surge'+(++n),'pc',id),10,'pc',1006,2).ok,'once per hour');
+  assert.ok(!act([{...a,reactionAvailable:false},weak],l4ClassFeatRequest('surge'+(++n),'pc',id),10,'pc',1000).ok);
+ }
+
+ // Theoretical Acumen: the skill that identified a creature stands in once.
+ const scholar=kin('Theoretical Acumen','Gnome',{skills:{arcana:25,deception:0,intimidation:0},skillRanks:{arcana:2,deception:2,intimidation:2},saves:{fortitude:0,reflex:0,will:0},ac:10,perception:5}),
+  recalled=[markRecall(scholar,'foe',25),weak];
+ assert.deepEqual(open(recalled).map(o=>[o.name,o.uses.map(u=>u.mode)]),[['Theoretical Acumen',['any','defense']]]);
+ const wise=get(answer(recalled,'any').state,'pc'),wary=get(answer(recalled,'defense').state,'pc'),plain=get(answer(recalled,'skip').state,'pc');
+ assert.deepEqual([wise,plain].map(c=>[c.reactionAvailable,c.daily?.classFeatureDailyUses?.length??0,c.conditions.length]),[[true,1,1],[true,0,0]]);
+ const social=(a:Combatant,kind:'feint'|'demoralize',t=sharp)=>planSocialCheck([a,t],a,t,kind,{},geo('pc').strike)!.modifier;
+ assert.deepEqual((['feint','demoralize'] as const).map(k=>[social(wise,k)-social(plain,k),social(wary,k)-social(plain,k)]),[[25,0],[25,0]]);
+ assert.equal(social(wise,'feint',{...sharp,id:'other'}),social(plain,'feint',{...sharp,id:'other'}),'only that creature');
+ assert.equal(resolveSeekPerception(wise,'foe').total,25);
+ assert.equal(second(wise,'feint',[10]).pc.conditions.some(c=>c.name==='Theoretical Acumen'),false,'used once');
+ assert.deepEqual(ancestryMagicSaveReactions(wary,['fire'],false,'reflex','foe'),['Theoretical Acumen']);
+ assert.deepEqual([ancestryMagicSaveReactions(wary,['fire'],false,'reflex','other'),ancestryMagicSaveReactions(plain,['fire'],false,'reflex','foe')],[[],[]]);
+ assert.equal(applyAncestryMagicSaveReaction(wary,'Theoretical Acumen',['fire'],false,'reflex','foe').modifier.value,25-resolveEffectiveSave(wary,'reflex',[],['fire']).total);
+ const guarded=struck({...wary,skills:{...wary.skills}},'w','Theoretical Acumen',42,{...foe,weapons:[{...sword,attackBonus:12}]} as Combatant);
+ assert.ok(guarded.offered.includes('Theoretical Acumen (the attack rolls against your recalled skill DC of 35 instead of your AC)'),guarded.offered.join());
+ assert.deepEqual([guarded.d.currentHp,guarded.d.reactionAvailable,guarded.d.conditions.length],[300,true,0]);
+
+ // Keep up Appearances: asked only when a foe here preys on fear; those fooled cannot use it.
+ const proud=kin('Keep up Appearances','Human',{skills:{deception:30},skillRanks:{deception:4}}),fright=(s:readonly Combatant[])=>settleCombatConditionGrants(s,'pc',[{name:'Frightened',value:1}],{sourceId:'foe',applicationId:'fear'+(++n)});
+ assert.equal(open(fright([proud,weak])).length,0,'nobody here gains from it');
+ const calm=foolObservers(get(fright([proud,weak]),'pc'),['foe']);
+ assert.deepEqual([believesUnafraid('foe',calm),believesUnafraid('other',calm)],[true,false]);
+ assert.equal(believesUnafraid('foe',get(settleCombatConditionGrants([calm,weak],'pc',[{name:'Frightened',value:3}],{sourceId:'foe',applicationId:'worse'}),'pc')),false,'a new fright needs a new act');
 }
+// In the feat list, each of them says when it comes up instead of opening a manual ruling.
+for(const id of [...publishedReactionIds,...SAVE_REROLLS.map(r=>r.id),...L4_CLASS_FEAT_ACTION_SPECS.filter(s=>s.triggered&&!s.feat&&s.id.startsWith('feats:')&&!hasOwnControl({publishedFeatSourceId:s.id})).map(s=>s.id)])
+ assert.match(promptedReactionNote({publishedFeatSourceId:id})??'',/^No need to press this/,id);
+for(const [name,note] of [['Squawk!','you are asked when you critically fail a Feint'],['Courteous Comeback','it happens by itself when'],['Bounce Boost','its button is beside the jumps']])
+ assert.ok(promptedReactionNote(classifyImportedFeat(name,'Ancestry',1))?.startsWith('No need to press this: '+note),name);
 // Piercing Doom spends a point of doomed for void damage.
 {
  const a=owner('Piercing Doom',{conditions:[{name:'Doomed',value:2}],weapons:[{...sword,attackBonus:60}]},'Archetype'),id='feats:4bKTV1UHBP3qSjzr';

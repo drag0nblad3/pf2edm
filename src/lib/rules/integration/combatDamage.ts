@@ -1,3 +1,4 @@
+import {closeVessels} from './emptyVessel';
 import {markFallenAllies} from './conditionResponses';
 import {noteDealtDamage} from '../combat/dealtDamage';
 import {isDismissing} from '../combat/eidolonTether';
@@ -107,7 +108,8 @@ function lingeringResistance(given:readonly ReactionResistance[]|undefined,type:
 }
 /** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
- const first=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
+ const opened=!input.extra?.persistentRecovery?.length&&(input.extra?.packets?.some(p=>p.type==='mental')??input.damageType==='mental');
+ const hurt=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),first=opened?{...hurt,state:closeVessels(hurt.state,input.targetId) as Combatant[]}:hurt,water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
  const more=water&&settleDamage(first.state,{targetId:input.targetId,rawDamage:water.amount,damageType:water.type,extra:{...(input.extra?.nowSeconds!==undefined?{nowSeconds:input.extra.nowSeconds}:{})}},turnOwnerId,roll,regeneration);
  const settled=more?{...first,state:more.state,target:more.target,damage:first.damage+more.damage,hpDamage:first.hpDamage+more.hpDamage}:first,blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
  if(!blocked){const state=[...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))];return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}

@@ -1,4 +1,4 @@
-import {consumeGuidance} from '../../playerRules';
+import {consumeSkillGuidance} from '../../playerRules';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -70,7 +70,7 @@ export function applyPoisonTreatmentChange(state:readonly Combatant[],change:Sta
  if(!result||d.total!==result.treatment.total||d.degree!==result.treatment.degree||d.value!==result.treatment.value)throw Error('Poison treatment replay mismatch');
  return state.map(c=>{
   const conditions=c.id===p.target.id?result.conditions:c.conditions;
-  const settled=c.id===p.actor.id&&!p.assured?consumeGuidance(conditions):conditions;
+  const settled=c.id===p.actor.id&&!p.assured?consumeSkillGuidance(conditions):conditions;
   return settled===c.conditions?c:{...c,conditions:settled};
  });
 }

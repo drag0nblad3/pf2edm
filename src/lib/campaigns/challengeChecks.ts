@@ -1,3 +1,4 @@
+import {comebackReady,type CheckPlace} from '../rules/exploration/courteousComeback';
 import {ownedCheckModifiers} from '../rules/imports/ownedCheckRules';
 import {explorationCompiledModifiers} from '../rules/integration/portableCompiledEffects';
 import {timedConsumablePerceptionModifiers,timedConsumablePerceptionPenalties} from '../rules/integration/timedConsumableEffects';
@@ -65,11 +66,12 @@ export function challengeModifier(pc:CharacterSheet,skill:SkillKey):number {
 export function bestChallengeActor(party:readonly CharacterSheet[],skill:SkillKey):CharacterSheet|undefined {
  return party.filter(pc=>canParticipate(pc)&&pc.skills?.[skill]).sort((a,b)=>challengeModifier(b,skill)-challengeModifier(a,skill))[0];
 }
-export function resolveChallengeCheck(pc:CharacterSheet,skill:SkillKey,dc:number,roll:DieRoller){
+export function resolveChallengeCheck(pc:CharacterSheet,skill:SkillKey,dc:number,roll:DieRoller,place?:CheckPlace):(ReturnType<typeof resolveCheck>&{comeback?:CheckPlace})|undefined{
  if(!canParticipate(pc)||!pc.skills?.[skill]||!Number.isSafeInteger(dc)||dc<=0)return;
  const baseModifier=challengeModifier(pc,skill);
  if(!Number.isSafeInteger(baseModifier))return;
- return resolveCheck({baseModifier,dc},roll);
+ const first=resolveCheck({baseModifier,dc},roll);
+ return comebackReady(pc,skill,first.degree,place)?{...resolveCheck({baseModifier,dc},roll),comeback:place}:first;
 }
 
 /** Common session actor selection, preserving explicit selection and background preference. */

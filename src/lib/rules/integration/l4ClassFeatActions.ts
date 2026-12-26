@@ -1,7 +1,11 @@
+import { COMMUNITY_KNOWLEDGE, NANITE_SURGE, skillSurgeIssue, spendSkillSurge, type SkillSurgeId } from './skillSurge';
+import { KEEP_UP_APPEARANCES, foolObservers } from './keptAppearances';
+import { THEORETICAL_ACUMEN, spendAcumen } from './theoreticalAcumen';
+import { consumeSkillGuidance } from '../../playerRules';
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
-import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
+import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
 import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
@@ -23,6 +27,7 @@ import {
   getEffectiveSave,
   getEffectiveSkill,
   resolveCombatPerceptionCheck,
+  resolveCombatPerceptionDC,
   resolveCombatSkillCheck,
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
@@ -251,6 +256,16 @@ const castMending: Behaviour = {
     return patch(r.state, actor.id, () => grantCombatTemporaryHp(actor, castHp(actor), l4ActionFeatId(r.spec), undefined, undefined, undefined, { kind: 'turns', actorId: actor.id, boundary: 'end', remaining: r.g.turnOwnerId === actor.id ? 2 : 1 }));
   },
 };
+const surgeClock = (r: Run) => ({ encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds !== undefined ? { nowSeconds: r.g.nowSeconds } : {}) });
+/** +2 to the owner's next skill check this turn. */
+const skillSurge = (id: SkillSurgeId): Behaviour => ({
+  run(r) {
+    const issue = r.g.turnOwnerId !== r.actor.id ? `${r.spec.name} is used on your own turn here` : skillSurgeIssue(r.actor, id, surgeClock(r));
+    need(!issue, issue ?? '');
+    r.note({ detail: 'Your next skill check this turn gains a +2 status bonus' });
+    return patch(r.state, r.actor.id, (c) => spendSkillSurge(c, id, surgeClock(r)));
+  },
+});
 // Read when called: jumping.ts may still be loading when this module runs.
 const bounceAction = () => ({ id: BOUNCE_BOOST, traits: ['tripkee'], reaction: true as const });
 /** Whether `ally` could answer the jump `jumper` is about to make. */
@@ -760,6 +775,29 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(r.state, actor.id, () => ({ ...actor, shield: { ...actor.shield!, currentHp: hp } }));
     },
   },
+  [KEEP_UP_APPEARANCES]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor } = respond(r, 'Keep up Appearances answers an emotion effect on you');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      const natural = r.roll(20), total = natural + resolveCombatSkillCheck(actor, 'deception', [], 'rolled-skill').total;
+      const fooled = appearanceObservers(actor, r.state).filter((c) => ['success', 'criticalSuccess'].includes(evaluateCheckDegree(natural, total, resolveCombatPerceptionDC(c, actor.id, [], 'deception').dc)));
+      r.note({ detail: `Deception ${total}: ${fooled.length ? fooled.map((c) => c.name).join(', ') + ' cannot use your fear' : 'nobody is fooled'}` });
+      return patch(r.state, actor.id, () => foolObservers({ ...actor, conditions: consumeSkillGuidance(actor.conditions) }, fooled.map((c) => c.id)));
+    },
+  },
+  [THEORETICAL_ACUMEN]: {
+    modes: () => [{ key: 'any', label: 'For my next Seek, Feint or Demoralize, or to defend' }, { key: 'defense', label: 'Only to defend' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Theoretical Acumen answers identifying a creature');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      const value = Number(given.option);
+      r.note({ detail: `+${value} stands in for one number against it before the end of your next turn`, targetId: given.targetId });
+      return patch(r.state, actor.id, () => ({ ...actor, conditions: [...spendAcumen(actor.conditions), { name: 'Theoretical Acumen' as const, vsId: given.targetId, value, sourceId: actor.id, ...(r.mode === 'defense' ? { note: 'defense' } : {}), durationRounds: r.g.turnOwnerId === actor.id ? 2 : 1, expiresOnId: actor.id, expiresAt: 'end' as const }] }));
+    },
+  },
+  [NANITE_SURGE]: skillSurge(NANITE_SURGE),
+  [COMMUNITY_KNOWLEDGE]: skillSurge(COMMUNITY_KNOWLEDGE),
   [BOUNCE_BOOST]: {
     run(r) {
       const target = targetOf(r);
