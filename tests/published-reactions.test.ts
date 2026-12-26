@@ -28,6 +28,11 @@ import {guidanceBonus} from '../src/lib/playerRules';
 import {resolveEffectiveSave,resolveSeekPerception} from '../src/lib/rules/combat/statistics';
 import {ancestryMagicSaveReactions,applyAncestryMagicSaveReaction} from '../src/lib/ancestryReactions';
 import {believesUnafraid,foolObservers} from '../src/lib/rules/integration/keptAppearances';
+import {publishedReactionIds} from '../src/lib/rules/integration/publishedReactions';
+import {SAVE_REROLLS} from '../src/lib/rules/integration/nativeSaveResponses';
+import {hasOwnControl} from '../src/components/buildTacticalActionList';
+import {L4_CLASS_FEAT_ACTION_SPECS} from '../src/lib/rules/integration/l4ClassFeatActionSpecs';
+import {promptedReactionNote} from '../src/lib/rules/integration/promptedReactions';
 import {sourceImmunityBlocks} from '../src/lib/rules/integration/combatSourceImmunity';
 
 const w=(patch:Partial<WeaponAttack>)=>({id:'w',name:'Weapon',attackBonus:20,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],weaponCategory:'martial',group:'sword',...patch}) as unknown as WeaponAttack;
@@ -458,6 +463,11 @@ const dying=(c:Combatant)=>c.conditions.find(k=>k.name==='Dying')?.value??0;
  assert.deepEqual([believesUnafraid('foe',calm),believesUnafraid('other',calm)],[true,false]);
  assert.equal(believesUnafraid('foe',get(settleCombatConditionGrants([calm,weak],'pc',[{name:'Frightened',value:3}],{sourceId:'foe',applicationId:'worse'}),'pc')),false,'a new fright needs a new act');
 }
+// In the feat list, each of them says when it comes up instead of opening a manual ruling.
+for(const id of [...publishedReactionIds,...SAVE_REROLLS.map(r=>r.id),...L4_CLASS_FEAT_ACTION_SPECS.filter(s=>s.triggered&&!s.feat&&s.id.startsWith('feats:')&&!hasOwnControl({publishedFeatSourceId:s.id})).map(s=>s.id)])
+ assert.match(promptedReactionNote({publishedFeatSourceId:id})??'',/^No need to press this/,id);
+for(const [name,note] of [['Squawk!','you are asked when you critically fail a Feint'],['Courteous Comeback','it happens by itself when'],['Bounce Boost','its button is beside the jumps']])
+ assert.ok(promptedReactionNote(classifyImportedFeat(name,'Ancestry',1))?.startsWith('No need to press this: '+note),name);
 // Piercing Doom spends a point of doomed for void damage.
 {
  const a=owner('Piercing Doom',{conditions:[{name:'Doomed',value:2}],weapons:[{...sword,attackBonus:60}]},'Archetype'),id='feats:4bKTV1UHBP3qSjzr';

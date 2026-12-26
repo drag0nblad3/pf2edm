@@ -150,6 +150,7 @@ const rows:readonly PublishedReaction[]=[
   // "For 1 round" must cost the action the text describes, so it lasts through the owner's next turn.
   after:d=>applyCombatConditionGrants(d,[{name:'Slowed',value:1,sourceId:d.id,applicationId:'feats:Yjet0FGAHPx7gjod:slowed',durationRounds:1,expiresOnId:d.id,expiresAt:'end'}])},
 ];
+export const publishedReactionIds=rows.map(r=>r.id);
 const prefix='reaction:published:';
 export const PUBLISHED_REACTION_PAYMENT='strike.published-reaction';
 const rowOf=(actionId:string)=>actionId.startsWith(prefix)?rows.find(r=>r.id===actionId.slice(prefix.length)):undefined;
