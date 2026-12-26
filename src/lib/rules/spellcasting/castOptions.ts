@@ -119,6 +119,10 @@ function sustainedRepeatOptions(pc:CasterLike,offered:readonly CastOption[]):Cas
  });
 }
 /** Shared identity of the existing caster-local daily expenditure counter. */
+/** Daily uses spent on this spell, or on any spell it shares them with. */
+export const innateUses=(sc:SpellcasterProfile,casterIndex:number,spellId:string,daily:DailyResources|undefined):number=>
+ (sc.sharedDailyUse?rankedSpells(sc).map(s=>s.id):[spellId]).reduce((n,id)=>n+(daily?.innateUsed?.[innateResourceKey(casterIndex,id)]??0),0);
+const preparedToday=(sc:SpellcasterProfile,spell:SpellEntry,daily:DailyResources|undefined)=>!sc.preparedDailyBy||daily?.ancestryPreparationChoices?.[sc.preparedDailyBy]===spell.name;
 export function innateResourceKey(casterIndex:number,spellId:string):string {
  return `i${casterIndex}-${spellId}`;
 }
@@ -194,7 +198,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       for (const entry of rankedSpells(sc)) {
         const sp=refreshPublishedRanked(entry,pc.level);
         const key=innateResourceKey(ci,sp.id);
-        const remaining=sp.innateUsesPerDay===undefined?Infinity:Math.max(0,sp.innateUsesPerDay-(pc.daily?.innateUsed?.[key]??0));
+        const remaining=sp.innateUsesPerDay===undefined?Infinity:!preparedToday(sc,entry,pc.daily)?0:Math.max(0,sp.innateUsesPerDay-innateUses(sc,ci,entry.id,pc.daily));
         out.push({ key, kind: 'innate', casterIndex: ci, spell: sp, ranks: [], defaultRank: null, remaining, usable:remaining>0 });
       }
       return;
