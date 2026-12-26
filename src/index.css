@@ -806,10 +806,11 @@
   background-image:
     repeating-linear-gradient(90deg, rgba(0,0,0,0.45) 0 2px, rgba(255,220,170,0.06) 2px 3px, transparent 3px 150px),
     repeating-linear-gradient(0deg, transparent 0 418px, rgba(0,0,0,0.35) 418px 420px, transparent 420px 900px),
-    repeating-linear-gradient(91deg, rgba(255,214,160,0.05) 0 1px, transparent 1px 6px, rgba(0,0,0,0.07) 6px 8px, transparent 8px 19px),
-    repeating-linear-gradient(89deg, transparent 0 31px, rgba(0,0,0,0.05) 31px 34px, transparent 34px 57px),
+    repeating-linear-gradient(91deg, rgba(255,214,160,0.05) 0 1px, transparent 1px 6px, rgba(0,0,0,0.07) 6px 8px, transparent 8px 20px),
+    repeating-linear-gradient(89deg, transparent 0 31px, rgba(0,0,0,0.05) 31px 34px, transparent 34px 60px),
     linear-gradient(90deg, #56371f 0 150px, #4a2d1a 150px 300px, #5d3c23 300px 450px, #44291a 450px 600px);
-  background-size: 150px 100%, 300px 900px, 19px 100%, 57px 100%, 600px 100%;
+  /* Repeats every 600 by 900 px: useTacticalCamera slides it by the remainder. */
+  background-size: 150px 900px, 300px 900px, 20px 900px, 60px 900px, 600px 900px;
 }
 .battle-paper {
   background-color: #2b2a26;

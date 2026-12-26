@@ -2,7 +2,6 @@ import {paidAuraReview} from '../lib/rules/integration/compiledSpellAuras';
 import {opposingPolicyForReview,opposingAuraTarget} from '../lib/rules/integration/reviewedOpposingAura';
 import {projectBattlefieldTiles} from '../lib/rules/integration/battlefieldObjects';
 import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview';
-import {CombatBoardObjectives} from './CombatBoardObjectives';
 import {BoardActionConfirm} from './BoardActionConfirm';
 import {reachedText} from '../lib/rules/integration/boardActionPlanning';
 import {CombatBoardMovementOverlay} from './CombatBoardMovementOverlay';
@@ -16,12 +15,12 @@ import { spellTargetCount, resolveSpellTargetSelection } from '../lib/rules/inte
 import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
 import { runicWeaponEligible } from '../lib/playerRules';
 import { planCastExecution } from '../lib/rules/integration/spellCastResources';
-import {CombatFeedPanel} from './CombatFeedPanel';
+import {CombatFeedToast} from './CombatFeedPanel';
 import type {CombatFeedback} from './useCombatFeedback';
 import { SpellTargetPromptIcon } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[];feedback:CombatFeedback}) {
+export function CombatBoardMapOverlays({context,effectAreas,feedback,recapOpen,openRecap}: {context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[];feedback:CombatFeedback;recapOpen:boolean;openRecap:()=>void}) {
   const { spellshapeActive, encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, abilityDraft, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, movementPreview, drawnPath, canDrawMovement, confirmMovementAim, abilityAimDraft, setAbilityAimDraft, abilityAimReady, confirmAbilityAim, abilityAimPreview, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
   const {mapFocus,mapPresentation}=context;
   return (<>
@@ -242,9 +241,7 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
                 );
               })()}
 
-              <CombatBoardObjectives context={context}/>
-
-              {(!mapPresentation.aiming||feedback.latestRefused)&&<CombatFeedPanel context={context} feedback={feedback}/>}
+              {!recapOpen&&(!mapPresentation.aiming||feedback.latestRefused)&&<CombatFeedToast context={context} feedback={feedback} openRecap={openRecap}/>}
             </div>
   </>);
 }
