@@ -119,6 +119,11 @@ export function readCloud(text:string,level:number,seconds:number):Record<string
 }
 /** "The brimorak ignores the concealed condition from smoke." */
 export const readSmokeVision=(text:string):boolean=>/^(?:Smoke doesn['’]t impair (?:an? |the )?[\w ]+['’]s vision; (?:they|it) ignores?|The [\w ]+ ignores) (?:the Concealed condition|Concealment) from smoke(?:, including the ash they create with their Breath Weapon)?\.$/.test(text.replace(/\s+/g,' ').trim());
+/** "Dousing a brimorak with water, … causes no physical harm to the fiend but deals 3d6 mental damage. Fully immersing …" */
+export function readWaterAversion(text:string):{formula:string;type:string;unplayed:string[]}|undefined{
+ const said=/^Dousing an? ([\w -]+) with water, either ordinary water or from a water effect, causes no physical harm to the [a-z]+ but deals @Damage\[(\d+d\d+)\[([a-z]+)\]\] damage\.( Fully immersing the \1 in water deals @Damage\[\d+d\d+\[\3\]\] damage per round\.)$/.exec(text.replace(/\s+/g,' ').trim());
+ return said?{formula:said[2],type:said[3],unplayed:['Ordinary water, or a water effect that deals no damage.',said[4].trim()]}:undefined;
+}
 export function readGuard(text:string,rules:readonly unknown[]=[]):{ac:number;reflex?:true;acAgainstRanged?:number}|undefined{
  const said=/^(?:([^.]+)\. )?(?:It|They|The [\w ]+?|[A-Z]\w+) gains? a \+([12]) circumstance bonus to AC( and Reflex(?: saves)?)? until the start of (?:its|their) next turn\.?(?: This bonus increases to \+(\d) against physical ranged attacks\.)?$/.exec(text.replace(/\s+/g,' ').trim());
  if(!said||/\d|\b(?:until|bonus|damage|adjacent|saves?|requirements?|frequency|trigger|strikes?|strides?|steps?)\b/i.test(said[1]??''))return;
