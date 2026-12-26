@@ -1,4 +1,4 @@
-import {CRINGE_IMMUNITY,EMPATHETIC_PLEA_IMMUNITY,SQUAWK_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
+import {CRINGE_IMMUNITY,SQUAWK_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
 import type {DurationClockContext} from './rules/effects/durations';
 import {combatReactionEligible,spendCombatReaction} from './rules/integration/combatReactionDebit';
 import {grantCombatTemporaryHp} from './rules/integration/combatTemporaryHp';
@@ -12,7 +12,7 @@ export const ancestryReactionNames={halflingLuck:'Halfling Luck',catLuck:"Cat's 
 /** Post-roll fortune rerolls offered after a failed check. Spiritual Guides is
  * the class entry (barbarian); its once-per-day record is daily.classFeatureDailyUses. */
 export type AncestryLuckName='Halfling Luck'|"Cat's Luck"|'Spiritual Guides';
-const ancestryDailyUseKeys=["Halfling Luck", "Cat's Luck", "Spiritual Guides", "Orc Ferocity", "Resilient Chassis", "Plane-Stepping Dash", "Elemental Assault", "Know Oneself", "Let's Try That Again", "Chance Death", "Deliberate Death", "Willing Death", "Empty Vessel", "Mirror-Trickery", "Salt Wound", "Theoretical Acumen", "Emit Defensive Odor", "Decompose", "Ask the Bones", "Aeonbound", "Internal Cohesion", "Fisheye", "Saoc Astrology:1", "Saoc Astrology:2", "Saoc Astrology:3", "Ancestral Recollection"] as const;
+const ancestryDailyUseKeys=["Halfling Luck", "Cat's Luck", "Spiritual Guides", "Orc Ferocity", "Resilient Chassis", "Plane-Stepping Dash", "Elemental Assault", "Know Oneself", "Let's Try That Again", "Chance Death", "Deliberate Death", "Willing Death", "Empty Vessel", "Theoretical Acumen", "Emit Defensive Odor", "Decompose", "Ask the Bones", "Aeonbound", "Internal Cohesion", "Fisheye", "Saoc Astrology:1", "Saoc Astrology:2", "Saoc Astrology:3", "Ancestral Recollection"] as const;
 export type AncestryDailyUse=typeof ancestryDailyUseKeys[number];
 export function isAncestryDailyUse(key:unknown):key is AncestryDailyUse{return typeof key==='string'&&ancestryDailyUseKeys.some(k=>k===key);}
 export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition'|'Find Fault'|'Unwavering Resilience';
@@ -37,8 +37,6 @@ export function ownsAncestryAbility(actor:Combatant,name:AncestryDailyUse):boole
  if(name==='Deliberate Death')return ownsReactionFeat(actor,'duskwalker','Deliberate Death','feats:30e9SdbmI3t5OJQE');
  if(name==='Willing Death')return ownsReactionFeat(actor,'duskwalker','Willing Death','feats:tP8pws78OOmobWjB');
  if(name==='Empty Vessel')return ownsReactionFeat(actor,'reflection','Clone-Risen','feats:StsFnks3lQU9YYpB');
- if(name==='Mirror-Trickery')return ownsReactionFeat(actor,'reflection','Mirror-Risen','feats:FHK4ZEl8SkGOpKdF');
- if(name==='Salt Wound')return ownsReactionFeat(actor,'undine','Brinesoul','feats:dmEMftRe8P5iPDKo');
  if(name==='Theoretical Acumen')return ownsReactionFeat(actor,'gnome','Theoretical Acumen','feats:MXkklchuimVSHZyd');
  if(name==='Emit Defensive Odor')return ownsReactionFeat(actor,'athamaru','Emit Defensive Odor','feats:dpwUwH1xX48ufXVy');
  if(name==='Decompose')return ownsReactionFeat(actor,'ardande','Moldersoul','feats:i5VCpYIZYQEWgY5S');
@@ -197,67 +195,6 @@ export function applyUnexpectedShift(actor:Combatant,damage:number,flatRoll:numb
  };
 }
 
-/** Collapse (feats:TtlbpGchHOoWc4HN, Skeleton ↺ 1/10min):
- * Reduce critical Strike damage to normal hit (un-double), fall Prone and become Collapsed until Standing. */
-export function collapseEligible(actor:Combatant,criticalStrike:boolean):boolean{
- return criticalStrike&&canSpendAncestryReaction(actor)&&ownsReactionFeat(actor,'skeleton','Collapse','feats:TtlbpGchHOoWc4HN');
-}
-export function applyCollapse(actor:Combatant,criticalStrike:boolean):{actor:Combatant;undoubleDamage:boolean}{
- if(!collapseEligible(actor,criticalStrike))throw Error('Collapse reaction is not eligible');
- const spent=spendCombatReaction(actor);
- const nextConditions=[...spent.conditions];
- if(!nextConditions.some(c=>c.name==='Prone'))nextConditions.push({name:'Prone'});
- if(!nextConditions.some(c=>c.name==='Collapsed'))nextConditions.push({name:'Collapsed'});
- return {actor:{...spent,conditions:nextConditions},undoubleDamage:true};
-}
-
-/** Reflective Defense (feats:Bi79QIvSE9JxJGkp, Talos ↺ 1/10min, light):
- * Trigger: visible attacker within 30 ft targets you while you are in dim or bright light.
- * Attacker rolls Reflex save vs class DC or is Dazzled until end of your next turn. */
-export function reflectiveDefenseEligible(defender:Combatant,distanceFt:number,canSeeAttacker:boolean,inLight:boolean):boolean{
- return distanceFt<=30&&canSeeAttacker&&inLight&&canSpendAncestryReaction(defender)&&
-  ownsReactionFeat(defender,'talos','Reflective Defense','feats:Bi79QIvSE9JxJGkp');
-}
-export function applyReflectiveDefense(defender:Combatant,attacker:Combatant,distanceFt:number,canSeeAttacker:boolean,inLight:boolean,saveDegree:DegreeOfSuccess):{defender:Combatant;attacker:Combatant;dazzled:boolean}{
- if(!reflectiveDefenseEligible(defender,distanceFt,canSeeAttacker,inLight))throw Error('Reflective Defense reaction is not eligible');
- const dazzled=failed(saveDegree);
- const nextAttacker:Combatant=dazzled
-  ?{...attacker,conditions:[...attacker.conditions.filter(c=>!(c.name==='Dazzled'&&c.sourceId===defender.id)),{name:'Dazzled',durationRounds:2,expiresOnId:defender.id,expiresAt:'end',sourceId:defender.id}]}
-  :attacker;
- return {defender:spendCombatReaction(defender),attacker:nextAttacker,dazzled};
-}
-
-/** Empathetic Plea (feats:MS53Ds75BT379ZFm, Gnome ↺, auditory/emotion/mental/visual):
- * Before attack roll by creature you haven't acted hostile toward: Diplomacy vs Will DC.
- * Crit: attack wasted + cannot act hostile until start of its next turn;
- * Success: -2/-4/-6/-8 circ penalty to Strike damage vs you by Diplomacy rank;
- * Failure/CritFail: attacker immune for 24h. */
-export function empatheticPleaEligible(defender:Combatant,attacker:Combatant,actedHostileTowardAttacker:boolean,clock?:DurationClockContext):boolean{
- if(actedHostileTowardAttacker||!canSpendAncestryReaction(defender)||!ownsSourceImmunity(defender,EMPATHETIC_PLEA_IMMUNITY))return false;
- if(sourceImmunityBlocks(attacker,EMPATHETIC_PLEA_IMMUNITY,defender.id,clock))return false;
- const immunities=new Set((attacker.immunities??[]).map(i=>i.trim().toLowerCase()));
- const traits=new Set((attacker.traits??[]).map(t=>t.trim().toLowerCase()));
- if(immunities.has('emotion')||immunities.has('mental')||immunities.has('auditory')||immunities.has('visual')||traits.has('mindless'))return false;
- return true;
-}
-export function empatheticPleaDamagePenalty(defender:Pick<Combatant,'skillRanks'>):number{
- const rank=defender.skillRanks?.diplomacy??0;
- return rank>=8?8:rank>=6?6:rank>=4?4:2;
-}
-export function applyEmpatheticPlea(defender:Combatant,attacker:Combatant,degree:DegreeOfSuccess):{defender:Combatant;attacker:Combatant;attackWasted:boolean;damagePenalty:number;becomesImmune:boolean}{
- const spent=spendCombatReaction(defender);
- if(degree==='criticalSuccess')return {defender:spent,attacker,attackWasted:true,damagePenalty:0,becomesImmune:false};
- if(degree==='success'){
-  const penalty=empatheticPleaDamagePenalty(defender);
-  const nextAttacker:Combatant={
-   ...attacker,
-   conditions:[...attacker.conditions.filter(c=>!(c.name==='Empathetic Plea'&&c.vsId===defender.id)),{name:'Empathetic Plea',value:penalty,vsId:defender.id,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'}],
-  };
-  return {defender:spent,attacker:nextAttacker,attackWasted:false,damagePenalty:penalty,becomesImmune:false};
- }
- return {defender:spent,attacker,attackWasted:false,damagePenalty:0,becomesImmune:true};
-}
-
 /** Keep up Appearances (feats:pQQhrcj1u6hUUc8L, Human ↺):
  * When affected by an emotion effect, compare Deception total against observers' Perception DCs. */
 export function keepUpAppearancesEligible(actor:Combatant,traits?:readonly string[]):boolean{
@@ -350,57 +287,6 @@ export function applyEmptyVessel(actor:Combatant,traits?:readonly string[],menta
   willModifier:{source:'feats:StsFnks3lQU9YYpB',type:'circumstance',value:2},
   mentalResistance:Math.max(1,actor.level),
  };
-}
-
-/** Mirror-Risen -> Mirror-Trickery (feats:FHK4ZEl8SkGOpKdF, Reflection ↺ 1/day, concentrate/illusion/occult/visual):
- * When you would be hit by a Strike, attacker attempts DC 11 flat check; on fail, downgrade crit->hit or hit->miss. */
-export function mirrorTrickeryEligible(actor:Combatant,strikeDegree:DegreeOfSuccess):boolean{
- return !ragingConcentrateBlocked(actor)&&(strikeDegree==='success'||strikeDegree==='criticalSuccess')&&canSpendAncestryReaction(actor)&&
-  ownsReactionFeat(actor,'reflection','Mirror-Risen','feats:FHK4ZEl8SkGOpKdF')&&!(actor.daily?.ancestryUses??[]).includes('Mirror-Trickery');
-}
-export function applyMirrorTrickery(actor:Combatant,strikeDegree:DegreeOfSuccess,attackerFlatRoll:number):{actor:Combatant;degree:DegreeOfSuccess;tricked:boolean}{
- if(!mirrorTrickeryEligible(actor,strikeDegree))throw Error('Mirror-Trickery reaction is not eligible');
- const tricked=attackerFlatRoll<11;
- const nextDegree:DegreeOfSuccess=!tricked?strikeDegree:strikeDegree==='criticalSuccess'?'success':'failure';
- return {actor:{...spendCombatReaction(actor),daily:spendAncestryDailyUse(actor.daily,'Mirror-Trickery')},degree:nextDegree,tricked};
-}
-
-/** Smokesoul -> Smoke Blending (feats:lqhhvDJAjPw6LZy5, Sylph ↺) &
- * Mistsoul -> Mist Blending (feats:TYoE0GDF0URwQqZI, Undine ↺):
- * Increase flat check DC by +2 when Concealed or Hidden due to fog, haze, mist, or smoke. */
-export function vaporBlendingEligible(actor:Combatant,obscuredByFogHazeMistSmoke:boolean):'Smoke Blending'|'Mist Blending'|undefined{
- if(!obscuredByFogHazeMistSmoke||!canSpendAncestryReaction(actor))return undefined;
- if(ownsReactionFeat(actor,'sylph','Smokesoul','feats:lqhhvDJAjPw6LZy5'))return 'Smoke Blending';
- if(ownsReactionFeat(actor,'undine','Mistsoul','feats:TYoE0GDF0URwQqZI'))return 'Mist Blending';
- return undefined;
-}
-export function applyVaporBlending(actor:Combatant,obscuredByFogHazeMistSmoke:boolean,baseDc:number):{actor:Combatant;flatCheckDc:number;reaction:'Smoke Blending'|'Mist Blending'}{
- const reaction=vaporBlendingEligible(actor,obscuredByFogHazeMistSmoke);
- if(!reaction)throw Error('Smoke/Mist Blending reaction is not eligible');
- return {actor:spendCombatReaction(actor),flatCheckDc:baseDc+2,reaction};
-}
-
-/** Brinesoul -> Salt Wound (feats:dmEMftRe8P5iPDKo, Undine ↺ 1/day):
- * Blooded injured attacker hits you with melee Strike -> Fort save vs higher of class/spell DC;
- * fail: 1d6 persistent acid + Sickened 1; crit fail: 2d6 persistent acid + Sickened 2. */
-export function saltWoundEligible(defender:Combatant,attacker:Pick<Combatant,'currentHp'|'maxHp'|'traits'>,meleeHit:boolean,hasBlood=true):boolean{
- return meleeHit&&hasBlood&&attacker.currentHp<attacker.maxHp&&canSpendAncestryReaction(defender)&&
-  ownsReactionFeat(defender,'undine','Brinesoul','feats:dmEMftRe8P5iPDKo')&&!(defender.daily?.ancestryUses??[]).includes('Salt Wound');
-}
-export function applySaltWound(defender:Combatant,attacker:Combatant,meleeHit:boolean,saveDegree:DegreeOfSuccess,hasBlood=true):{defender:Combatant;attacker:Combatant;persistentAcidFormula?:string;sickenedValue:number}{
- if(!saltWoundEligible(defender,attacker,meleeHit,hasBlood))throw Error('Salt Wound reaction is not eligible');
- const spent={...spendCombatReaction(defender),daily:spendAncestryDailyUse(defender.daily,'Salt Wound')};
- if(!failed(saveDegree))return {defender:spent,attacker,sickenedValue:0};
- const crit=saveDegree==='criticalFailure';
- const persistentAcidFormula=crit?'2d6':'1d6';
- const sickenedValue=crit?2:1;
- const existingSickened=attacker.conditions.find(c=>c.name==='Sickened')?.value??0;
- const nextConditions=[
-  ...attacker.conditions.filter(c=>c.name!=='Sickened'),
-  {name:'Sickened' as const,value:Math.max(existingSickened,sickenedValue)},
-  {name:'Persistent Damage' as const,damageType:'acid',damageFormula:persistentAcidFormula,sourceId:defender.id},
- ];
- return {defender:spent,attacker:{...attacker,conditions:nextConditions},persistentAcidFormula,sickenedValue};
 }
 
 /** Courteous Comeback (feats:DwnnmTNOvpLbp7jJ, Human ◇, fortune):

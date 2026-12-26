@@ -235,7 +235,6 @@ export type ConditionName =
   | 'Radiant Light'
   | 'Terrifying Croak'
   | 'Dance of the Mousedeer'
-  | 'Empathetic Plea'
   | 'Theoretical Acumen'
   | 'Tiger Stance'
   | 'Crane Stance'
