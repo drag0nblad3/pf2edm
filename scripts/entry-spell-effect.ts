@@ -289,7 +289,7 @@ export function withoutForms<T extends LinkedSource>(effect:T):T{
  * reviewer must accept by name is in `differs`. */
 export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[],native=false):{data:SpellGrant;unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
  // What the engine plays itself needs no reading: only who carries the spell, and for how long.
- if(native)spell={...spell,system:{...spell.system,area:null,range:{value:''},target:{value:''},defense:null,damage:{},duration:{...spell.system.duration,value:/^\d+ \w+/.exec(String(spell.system.duration?.value))?.[0]}}};
+ if(native)spell={...spell,system:{...spell.system,area:null,range:{value:''},target:{value:''},defense:null,damage:{},duration:{...spell.system.duration,value:/^\d+ \w+/.exec(String(spell.system.duration?.value??'').replace(/^(?:until the end of the current turn)?$/,'1 round'))?.[0]}}};
  const {system}=spell,recipient=recipientOf(system,text);
  if(!recipient)return {refused:'target or range'};
  if(system.publication?.remaster!==true)return {refused:'not a Remaster spell'};

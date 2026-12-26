@@ -19,8 +19,9 @@ const results=['criticalFailure','failure','criticalSuccess'] as const;
 type Result=typeof results[number];
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid affliction evidence');return v;};
-function policy(d:unknown):{degree:Result;dc:number}|undefined{
- return exact(d,['degree','dc'])&&results.includes(d.degree as Result)&&typeof d.dc==='number'&&Number.isSafeInteger(d.dc)&&d.dc>0?{degree:d.degree as Result,dc:d.dc}:undefined;
+interface Policy {readonly degree:Result;readonly dc:number;/** The spell, with the caster's choice when it settles what the affliction does. */readonly affliction:string}
+function policy(d:unknown):Policy|undefined{
+ return exact(d,['degree','dc','affliction'])&&isNonemptyString(d.affliction)&&results.includes(d.degree as Result)&&typeof d.dc==='number'&&Number.isSafeInteger(d.dc)&&d.dc>0?{degree:d.degree as Result,dc:d.dc,affliction:d.affliction}:undefined;
 }
 /** Whether the spell says this creature can't have its affliction: "creatures
  * that have the goblin trait and goblin dogs are immune". */
@@ -34,9 +35,9 @@ export function printedAfflictionImmunity(spellId:string|undefined,target:Combat
  * exposure's own, so its result picks the first stage, and the affliction
  * goes on in the same owner that keeps poisons and diseases. */
 export function nativePrimitiveAffliction(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,nowSeconds:number|undefined):{contract:PrimitiveNativeContract<Combatant[],NativeAfflictionReview>;mutate:MutationPort<Combatant[]>}{
- function settle(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string,id:string,p:{degree:Result;dc:number},roll:(sides:number)=>number){
-  const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId),printed=spellExposure(action.source.id),sourceItemId=spellAfflictionSource(action.source.id,p.dc),bound=publishedAfflictionByItem(sourceItemId);
-  if(action.source.kind!=='spell'||!printed||!bound||!origin||!target||new Set(state.map(a=>a.id)).size!==state.length)throw Error('Unbound spell affliction');
+ function settle(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string,id:string,p:Policy,roll:(sides:number)=>number){
+  const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId),printed=spellExposure(p.affliction),sourceItemId=spellAfflictionSource(p.affliction,p.dc),bound=publishedAfflictionByItem(sourceItemId);
+  if(action.source.kind!=='spell'||p.affliction.split('/')[0]!==action.source.id||!printed||!bound||!origin||!target||new Set(state.map(a=>a.id)).size!==state.length)throw Error('Unbound spell affliction');
   if(typeof nowSeconds!=='number'||!Number.isSafeInteger(nowSeconds)||nowSeconds<0)throw Error('An affliction needs the game clock');
   const clock={nowSeconds},binding={sourceId:bound.review.definition.id,scope:'all-casters' as const},none={state:[...state],hits:[]};
   // The same spell's damage can have dropped it first.
@@ -65,8 +66,8 @@ export function nativePrimitiveAffliction(lookup:(id:string)=>ActionDefinition|u
   }
  },bind(op,review,authority){
   const d=op.data;
-  if(review.action.source.kind!=='spell'||op.scope!=='target'||!exact(d,['recipient','affliction','degree'])||d.recipient!=='recipient'||d.affliction!==review.sourceId||!spellExposure(review.sourceId))return {ok:false,reason:'Requires the spell\'s own affliction'};
-  const data={degree:d.degree,dc:authority.recoveryDC};
+  if(review.action.source.kind!=='spell'||op.scope!=='target'||!exact(d,['recipient','affliction','degree'])||d.recipient!=='recipient'||typeof d.affliction!=='string'||d.affliction.split('/')[0]!==review.sourceId||!spellExposure(d.affliction))return {ok:false,reason:'Requires the spell\'s own affliction'};
+  const data={degree:d.degree,dc:authority.recoveryDC,affliction:d.affliction};
   return policy(data)?{ok:true,data:json(data) as Record<string,Json>}:{ok:false,reason:'Requires a failed save and the cast DC'};
  }},mutate(state,change){
   const d=change.data;

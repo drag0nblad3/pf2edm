@@ -1,5 +1,6 @@
 import { auditStartingGear } from '../lib/startingGearBudget';
 import { supportMark } from '../lib/optionSupport';
+import { championArmamentRunesFor } from '../lib/rules/progression/champion';
 import { championStartingWeaponAllowed } from '../lib/rules/progression/championDeity';
 import { builderWeaponRank } from '../lib/builderGearProficiency';
 import { ARMOR_CATALOG, SHIELD_CATALOG, WEAPON_CATALOG } from '../lib/pf2eBuilderData';
@@ -25,6 +26,8 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
   const listed = <T extends { id: string; proficient: boolean }>(items: T[], chosenId?: string) =>
     items.filter(i => !proficientOnly || i.proficient || i.id === chosenId);
   const untrained = (i: { proficient: boolean }) => i.proficient ? '' : ' · Not proficient';
+  const blessedWeapon = WEAPON_CATALOG.find(w => w.id === (draft.championArmamentSlot === 'secondary' ? draft.secondaryWeaponId : draft.primaryWeaponId));
+  const blessedRunes = blessedWeapon ? championArmamentRunesFor(blessedWeapon) : [];
   if (context.editing?.gearChanged) return (
     <div className="space-y-4">
     <p className="rounded-md border border-white/15 p-3 text-sm text-[#F3F4F6]">
@@ -70,8 +73,8 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                       <option value="primary">Primary weapon</option>
                       <option value="secondary" disabled={!draft.secondaryWeaponId||draft.secondaryWeaponId===draft.primaryWeaponId}>Secondary weapon</option>
                     </select>
-                    <label className="block text-xs text-[#B4BAC6]">Blessed rune<select className="w-full rounded bg-[#11141B] p-2" value={draft.championArmamentRune??'Ghost Touch'} onChange={e=>{const rune=e.target.value;if(rune==='Ghost Touch'||rune==='Fearsome'||rune==='Vitalizing')setDraft(prev=>({...prev,championArmamentRune:rune}));}}><option>Ghost Touch</option><option>Fearsome</option><option>Vitalizing</option></select></label>
-                    <p className="text-xs text-[#B4BAC6]">The selected weapon gains critical specialization and a bonus property rune. Returning and Shifting still require their item activation routes.</p>
+                    <label className="block text-xs text-[#B4BAC6]">Blessed rune<select className="w-full rounded bg-[#11141B] p-2" value={blessedRunes.find(r=>r===draft.championArmamentRune)??'Ghost Touch'} onChange={e=>{const rune=blessedRunes.find(r=>r===e.target.value);if(rune)setDraft(prev=>({...prev,championArmamentRune:rune}));}}>{blessedRunes.map(r=><option key={r}>{r}</option>)}</select></label>
+                    <p className="text-xs text-[#B4BAC6]">The selected weapon gains critical specialization and a bonus property rune. Returning needs a thrown weapon and Shifting a melee weapon.</p>
                   </>}
               </div>}
                 <BuilderFormulas context={context} />

@@ -131,6 +131,14 @@ export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
  return {...plan,spell:variant.spell};
 }
 
+/** What the player is shown while aiming: the weapon a spell changes is asked for only once they confirm. */
+export function previewCastExecution(actor:Actor,selection:CastExecutionSelection):ReturnType<typeof planCastExecution>{
+ const plan=planCastExecution(actor,selection);
+ if(plan.ok||selection.programChoice!==undefined)return plan;
+ const paid=planCastResources(actor,selection),variant=paid.ok&&resolveCastVariant(paid.spell,selection.actionCost,actor.level);
+ return paid.ok&&variant&&variant.ok&&requiresPrimitiveWeaponChoice(variant.spell)?{...paid,spell:variant.spell}:plan;
+}
+
 /** Presentation derives from the same authoritative plan as the cast debit. */
 export function castResourceLabel(plan:ReturnType<typeof planCastExecution>|undefined):string|undefined{
  if(!plan?.ok)return;

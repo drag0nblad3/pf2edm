@@ -30,7 +30,7 @@ import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,exec
 import {withSpellshape,withBloodMagic} from '../lib/rules/integration/compiledSpellRequests';
 import {communalHealingOptions,castigationKind} from '../lib/rules/integration/vitalityRiders';
 import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
-import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
+import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,picksRecipientWeapon} from '../lib/compendium/primitiveSpellDisplay';
 import {devotionFeatsFor,mercyConditions,securityAllies} from '../lib/rules/integration/devotionFeats';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {directedChannelAvailable,wideHarmAvailable,withDirectedChannel,WIDE_HARM,type ChannelShape} from '../lib/rules/integration/primitiveSpellRecipients';
@@ -67,6 +67,7 @@ import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} f
 import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
 import { championDevotionStatistic } from '../lib/rules/progression/champion';
 import { consumeGuidance, runicWeaponEligible } from '../lib/playerRules';
+import { weaponReady } from '../lib/playerEquipmentRules';
 import {paidAuraReview} from '../lib/rules/integration/compiledSpellAuras';
 import {auraSummary,executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
 import { buildCastOptions } from '../lib/spellcasting';
@@ -294,8 +295,16 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!chosenTarget||vitalSpellMode(lowerSpellName,chosenTarget,chosenTarget.side===activeCombatant.side)==='none')return;
     }
     if(['life boost','stoke the heart'].includes(lowerSpellName)&&(!chosenTarget||chosenTarget.side!==activeCombatant.side))return;
-    const runic=['runic weapon','magic weapon'].includes(lowerSpellName);
-    if(runic){
+    const runic=picksRecipientWeapon(spell);
+    if(runic&&spell.targetType==='self'){
+      const weapons=activeCombatant.weapons.filter(w=>runicWeaponEligible(w)&&weaponReady(activeCombatant,w));
+      if(!selection?.weaponId){
+        if(weapons.length)ports.setBoardChoice({title:spell.name+': choose the weapon',options:weapons.map(w=>({label:w.name})),onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,weaponId:weapons[i].id})});
+        else pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'You are not wielding a weapon it can affect.'});
+        return;
+      }
+      if(!weapons.some(w=>w.id===selection.weaponId))return;
+    }else if(runic){
       if(!chosenTarget||chosenTarget.side!=='pc')return;
       if(!selection?.weaponId){setRunicTargetId(chosenTarget.id);return;}
       if(!chosenTarget.weapons.some(w=>w.id===selection.weaponId&&runicWeaponEligible(w)))return;
@@ -587,7 +596,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       setShowAdjudicate(true);
       return;
     }
-    if(runic&&chosenTarget&&selection?.weaponId){
+    if(['runic weapon','magic weapon'].includes(lowerSpellName)&&chosenTarget&&selection?.weaponId){
       const weaponId=selection.weaponId;
       setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:[...c.conditions.filter(k=>!(k.name==='Runic Weapon'&&k.weaponId===weaponId)),{name:'Runic Weapon',weaponId,value:Math.max(1,spell.rank),durationRounds:10,expiresOnId:activeCombatant.id,expiresAt:'start'}]}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' — '+chosenTarget.weapons.find(w=>w.id===weaponId)?.name+' empowered for 1 minute.'});return;
