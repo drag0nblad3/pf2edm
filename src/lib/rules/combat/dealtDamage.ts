@@ -1,9 +1,16 @@
 import type {Combatant} from '../../../types/pf2e';
 
-/** Kept with the other per-turn notes: dealt damage to an enemy with a Strike or spell this turn. */
+/** Kept with the other per-turn notes: dealt damage to an enemy with a Strike or spell this turn, and to whom. */
 const DEALT_DAMAGE='turn:dealt-damage';
-export const dealtDamageThisTurn=(a:Pick<Combatant,'turnSourceUses'>):boolean=>a.turnSourceUses?.includes(DEALT_DAMAGE)===true;
-/** Notes on the creature whose turn it is that its Strike or spell damaged a foe. */
+const to=(id:string)=>DEALT_DAMAGE+':'+id;
+/** Whether they hurt an enemy this turn, or this very creature. */
+export const dealtDamageThisTurn=(a:Pick<Combatant,'turnSourceUses'>,targetId?:string):boolean=>a.turnSourceUses?.includes(targetId===undefined?DEALT_DAMAGE:to(targetId))===true;
+/** Notes on the creature whose turn it is whom its Strike or spell damaged. */
 export function noteDealtDamage(state:Combatant[],sourceId:string,target:Combatant,turnOwnerId:string|undefined):Combatant[]{
- return sourceId!==turnOwnerId?state:state.map(c=>c.id!==sourceId||dealtDamageThisTurn(c)||(c.side==='enemy')===(target.side==='enemy')?c:{...c,turnSourceUses:[...c.turnSourceUses??[],DEALT_DAMAGE]});
+ if(sourceId!==turnOwnerId||sourceId===target.id)return state;
+ return state.map(c=>{
+  if(c.id!==sourceId)return c;
+  const uses=c.turnSourceUses??[],notes=[...((c.side==='enemy')===(target.side==='enemy')?[]:[DEALT_DAMAGE]),to(target.id)].filter(n=>!uses.includes(n));
+  return notes.length?{...c,turnSourceUses:[...uses,...notes]}:c;
+ });
 }

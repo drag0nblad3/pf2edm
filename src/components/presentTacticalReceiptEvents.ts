@@ -4,6 +4,11 @@ import {ENEMY_RETCH} from '../lib/rules/integration/enemyRetch';
 import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
 import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
 import {VITALITY_RIDER,VITALITY_RIDER_NAMES} from '../lib/rules/integration/vitalityRiders';
+import {CREATURE_CLOUD} from '../lib/rules/integration/temporaryBattlefieldTerrain';
+import {SPELL_ANSWER} from '../lib/rules/integration/spellAnswer';
+import {WEAPON_STUCK} from '../lib/rules/integration/stuckWeapon';
+import {DUST_FORM} from '../lib/rules/integration/dustForm';
+import {LANDED} from '../lib/rules/integration/landingStrike';
 import {TRAIL_LAID} from '../lib/rules/integration/trailStride';
 import type {TemporaryTerrainGrant} from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import {INTERPOSE_PAYMENT} from '../lib/rules/integration/interpose';
@@ -49,6 +54,31 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(change.type==='strike.unexpected-shift'){
           const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
           if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:'Unexpected Shift',detail:'Flat check '+change.data.natural+' against DC 16: '+(Number(change.data.resistance)>0?'resistance '+change.data.resistance+' to this damage, and Dazzled for 1 round.':'no effect.')});
+          continue;
+        }
+        if(change.type===WEAPON_STUCK){
+          const wielder=combatantSnapshot.state.find(c=>c.id===change.entityId),ooze=combatantSnapshot.state.find(c=>c.id===change.data.targetId);
+          if(wielder&&ooze)pushLog({actorName:ooze.name,side:ooze.side,action:change.source.name,detail:wielder.name+"'s "+(wielder.weapons.find(w=>w.id===change.data.weaponId)?.name??'weapon')+' sticks fast. Pull it free with one action.'});
+          continue;
+        }
+        if(change.type===DUST_FORM){
+          const shifter=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(shifter)pushLog({actorName:shifter.name,side:shifter.side,action:change.source.name,detail:change.data.dust?'Turns into a cloud of glittering dust: it flies, casts, and cannot Strike.':'Takes solid form again.'});
+          continue;
+        }
+        if(change.type===LANDED){
+          const mover=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(mover)pushLog({actorName:mover.name,side:mover.side,action:change.source.name,detail:change.data.leap?'Bursts out of the ground.':'Translocates'+(change.data.free?', fed by the magic beside it: the spell is not used up.':'.')});
+          continue;
+        }
+        if(change.type===SPELL_ANSWER){
+          const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:change.source.name+' ↺',detail:'Answers the '+String(change.data.tradition)+' spell: '+String(change.data.gains)+'.'});
+          continue;
+        }
+        if(change.type===CREATURE_CLOUD){
+          const maker=combatantSnapshot.state.find(c=>c.id===change.entityId),ground=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
+          if(maker)pushLog({actorName:maker.name,side:maker.side,action:change.source.name,detail:'Fills '+ground.cells.length+' squares with smoke for '+(ground.duration.remaining===10?'1 minute':ground.duration.remaining+' rounds')+'. Whoever enters it or begins a turn there saves against DC '+ground.saveDC+'.'});
           continue;
         }
         if(change.type===TRAIL_LAID){

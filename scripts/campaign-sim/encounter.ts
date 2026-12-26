@@ -2,6 +2,9 @@ import {autonomousRequest} from '../../src/lib/rules/integration/autonomousTurn'
 import {callCreature} from '../../src/lib/rules/integration/calledCreatures';
 import {withoutGuests} from '../../src/lib/campaigns/encounterGuests';
 import {deathBlastRequest,pendingDeathBlast} from '../../src/lib/rules/integration/deathBlast';
+import {CUT_FREE,containmentRequest,rescueChoices} from '../../src/lib/rules/integration/internalContainmentActions';
+import {containedById} from '../../src/lib/rules/effects/internalContainment';
+import {planPullFree,stuckWeapon} from '../../src/lib/rules/integration/stuckWeapon';
 import {planExpelWater,waterInLungs} from '../../src/lib/rules/integration/waterInLungs';
 import {reconcileAquaticBreath} from '../../src/lib/rules/integration/aquaticBreath';
 import {nativeSaveAbilityIndices} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
@@ -15,7 +18,7 @@ import type {CharacterSheet,CombatEncounterData,Combatant,CampaignState} from '.
 import type {ActionRequest,ReactionDecision} from '../../src/lib/rules/core/contracts';
 import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 import {initializeEncounterWithExploration} from '../../src/lib/rules/combat/encounterInitialization';
-import {buildTileMap,getPf2eDistanceFt} from '../../src/lib/rules/combat/gridGeometry';
+import {buildTileMap,creatureDistanceFt,getPf2eDistanceFt} from '../../src/lib/rules/combat/gridGeometry';
 import {computeReachableCells} from '../../src/lib/rules/combat/reachability';
 import {canStandInFootprint} from '../../src/lib/rules/combat/gridGeometry';
 import {cannotAct,hasCondition} from '../../src/lib/rules/combat/conditionState';
@@ -41,6 +44,18 @@ const player=(a:Combatant)=>a.side==='pc'&&!a.masterCombatantId;
 const decision=(s:CombatantSnapshot,n:number):ReactionDecision=>defaultHeadlessDecision(s.pending!,n);
 const distance=(a:Pick<Combatant,'x'|'y'>,b:Pick<Combatant,'x'|'y'>)=>getPf2eDistanceFt(a.x,a.y,b.x,b.y);
 /** Guests fight like any hero, and the settlement forgets them as the session does. */
+/** With every enemy down, somebody still inside one has to be cut out: walk there, then cut. */
+function cutFreeRequest(state:readonly Combatant[],actor:Combatant,g:GroundGeometry,id:()=>string):ActionRequest|undefined{
+ if(state.some(c=>c.side==='enemy'&&!c.defeated)||containedById(actor))return;
+ const held=state.find(c=>c.side==='pc'&&!c.defeated&&containedById(c)),body=held&&state.find(c=>c.id===containedById(held));
+ if(!held||!body)return;
+ const [ready]=rescueChoices(state,actor.id,g.strike);
+ if(ready)return containmentRequest(id(),actor.id,ready.id,CUT_FREE);
+ const now=creatureDistanceFt(actor,body);
+ if(now<=5)return;
+ const [to]=[...computeReachableCells(actor,g.encounter,g.tileMap,[...state],'stride').keys()].map(k=>{const [x,y]=k.split(',').map(Number);return {x,y,away:creatureDistanceFt({...actor,x,y},body)};}).filter(p=>p.away<now&&planGroundMovement(state,actor.id,'stride',p.x,p.y,g).route==='resolver').sort((a,b)=>a.away-b.away);
+ return to&&moveRequest(id(),actor.id,'stride',to.x,to.y);
+}
 export function simulateEncounter(campaign:CampaignState,heroes:CharacterSheet[],encounter:CombatEncounterData,flags:string[],seed:number,maxRounds=12,encounterStartSeconds=0):EncounterRun{
  const rng=new SeededRandom(seed),party=[...heroes,...structuredClone(encounter.guests??[])];
  let snapshot:CombatantSnapshot=initialCombatantSnapshot([]),round=1,actions=0,sequence=0,ownerId='';
@@ -112,6 +127,12 @@ export function simulateEncounter(campaign:CampaignState,heroes:CharacterSheet[]
      const coughed=planExpelWater(snapshot.state,actor.id,ownerId,Math.floor(rng.next()*20)+1,a=>reconcileAquaticBreath(a,tileMap));
      if(!coughed)return report('blocked','A drowning hero cannot save');
      snapshot=updateLegacyCombatants(snapshot,()=>coughed.state);actions++;continue;
+    }else if(cutFreeRequest(snapshot.state,actor,geometry,id)){
+     request=cutFreeRequest(snapshot.state,actor,geometry,id);
+    }else if(stuckWeapon(actor)&&!actor.weapons.some(w=>!w.isRanged&&w.weaponCategory!=='unarmed'&&!stuckWeapon(actor,w.id))&&planPullFree(snapshot.state,actor.id,ownerId,20)){
+     // With another weapon to hand it fights on; the stuck one can wait.
+     const pulled=planPullFree(snapshot.state,actor.id,ownerId,Math.floor(rng.next()*20)+1)!;
+     snapshot=updateLegacyCombatants(snapshot,()=>pulled.state);actions++;continue;
     }else{
      const g=geometry.strike!;
      // Only use actual inventory instances. Draw is a native action; the

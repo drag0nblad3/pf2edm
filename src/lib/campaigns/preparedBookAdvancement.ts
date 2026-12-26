@@ -6,11 +6,13 @@ import {resolveSpellEntry} from '../pf2eCompendium';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from '../rules/spellcasting/magusSpellcasting';
 import {necromancerHarm} from '../reducedPreparedCasting';
 import {pinnedBoundedSlotCapacity} from '../pf2eClassProgression';
+import {preparedSlotRank} from '../rules/spellcasting/dailySlotUses';
 import {slotRanks} from '../spellcasting';
 import {necromancerSlotCapacity} from '../rules/spellcasting/lateClassSlots';
 import {ordinaryFullListCapacity,settleFullListPreparedAdvance} from './preparedSpellAdvancement';
 import {witchPatron} from '../rules/integration/witchPatrons';
 import {curriculumProgressionValid,advanceReviewedCurriculum,REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL} from '../rules/integration/curriculumResources';
+import {wizardThesisChoice} from '../rules/spellcasting/wizardTheses';
 import catalog from '../../data/compendium/reviewed-restricted-spell-sources.json';
 
 export interface PreparedBookChoices {ordinarySourceIds:string[];curriculumSourceId?:string}
@@ -28,8 +30,8 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  sc.tradition!==((wizard||magus)?'arcane':necromancer?'occult':patron!.tradition)||sc.archetypeDedicationSourceId||sc.batterySlotRank||sc.fontSlots||sc.fontAcquisition||
  !sc.preparedSlots||!Array.isArray(sc.preparedCantrips))return;
  if(wizard){
-  // Other theses have distinct acquisition/resource obligations.
-  if(pc.wizardThesis!=='Spell Substitution'&&pc.wizardThesis!=='Experimental Spellshaping')return;
+  // Every thesis learns the same spells; blended and given-up slots keep their place.
+  if(!wizardThesisChoice(pc.className,pc.wizardThesis))return;
   if(sc.curriculum){
    if(toLevel>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL||sc.curriculum.ownerId!==pc.id||!curriculumProgressionValid(sc,pc.level))return;
   }else if(pc.subclass!=='School of Unified Magical Theory')return;
@@ -58,7 +60,7 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  for(const r of ranks.map(Number)){
   const list=sc.preparedSlots[r],count=before[r]+Number(!!sc.curriculum);
   if(sc.slotsMax[r]!==count||list?.length!==count||list.filter(s=>s.expended).length!==(sc.slotsUsed[r]??0)||
-    list.some(s=>s.font||s.spellName&&!knows(s.spellName,r)))return;
+    list.some(s=>s.font||s.spellName&&!knows(s.spellName,preparedSlotRank(s,r))))return;
  }
  const priorGrants=remastered?magusStudiousBookGrants(pc.subclass,pc.level):[];
  const nextGrants=remastered?magusStudiousBookGrants(pc.subclass,toLevel):[];

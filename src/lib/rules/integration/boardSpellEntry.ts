@@ -220,7 +220,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
     if (!canPay(activeCombatant,cost,'cast-a-spell')) return;
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
 
-    if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
+    if (spell.isFocus && !spell.isCantrip && !spell.sustainedRepeat && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
       const choice = option.ranks.find((r) => r.rank === rank);
       if (!choice || choice.free <= 0) return;

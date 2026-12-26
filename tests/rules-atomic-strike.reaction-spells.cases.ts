@@ -135,3 +135,29 @@ const hidebound=(rank=2)=>resolveSpellEntry('Hidebound',rank,'primal',7);
   assert.equal(braced.events.filter(e=>e.data.kind==='reaction-spell').length,asks?1:0);
  }
 }
+{
+ // Warping Pull takes an ally, never its caster, to the free square its caster picks nearer to them.
+ const pull=resolveSpellEntry('Warping Pull',3,'arcane',7),ally:Combatant={...victim,x:7,y:1},mage=caster('mage',{x:2,y:1,spellcasters:slots([{...pull}],{3:1}).map(b=>({...b,tradition:'arcane' as const}))});
+ const moves=(labels:string[])=>labels.filter(l=>/teleports? up to/.test(l));
+ const hit=(state:Combatant[],pick:(who:string,labels:string[])=>string|undefined)=>{
+  const foe:Combatant={...enemy,x:state[0].x+1,y:0,sourceEnemyId:'fixture',abilities:[],weapons:[{...sword,attackBonus:19}]},dice={next:()=>.5};
+  let snapshot=dispatchCombatAction(initialCombatantSnapshot([foe,...state]),strikeRequest('hit',foe.id,state[0].id,sword.id),0,geometry,dice).snapshot;
+  const asked:string[]=[];
+  for(let ui=pendingCombatPrompt(snapshot);ui;ui=pendingCombatPrompt(snapshot)){
+   const labels=ui.choices.map(c=>c.label),label=pick(ui.reactorName,labels);asked.push(...labels);
+   assert.equal(ui.choices.filter(c=>c.square).length,moves(labels).length,'each square can be picked on the map');
+   snapshot=resumeCombatAction(JSON.parse(JSON.stringify(snapshot)),combatPromptDecision(ui,ui.choices.find(c=>c.label===label)?.id??null),snapshot.revision,geometry,dice).snapshot;
+  }
+  assert.equal(snapshot.receipts.at(-1)?.status,'completed');checkState(snapshot.state as Combatant[]);
+  return {asked,get:(id:string)=>(snapshot.state as Combatant[]).find(c=>c.id===id)!};
+ };
+ const stay=hit([ally,mage],()=>undefined),near=hit([ally,mage],(_,labels)=>moves(labels).find(l=>l.endsWith('to square 6, 2')));
+ assert.ok(moves(stay.asked).length>1);assert.deepEqual([stay.get(ally.id).x,stay.get(ally.id).y],[7,1]);
+ assert.deepEqual([near.get(ally.id).x,near.get(ally.id).y,near.get('mage').reactionAvailable],[5,1,false]);
+ assert.equal(lost(stay.get(ally.id))-lost(near.get(ally.id)),5);
+ assert.deepEqual(moves(hit([{...mage,ac:5},{...ally,x:12}],()=>undefined).asked),[],'the caster is no ally of theirs');
+ // Rapid Retreat takes its caster out of reach, with resistance equal to their level.
+ const runner=focused('runner','Rapid Retreat'),taken=hit([{...runner,x:7,y:1,ac:5,currentHp:200,maxHp:200}],()=>undefined),away=hit([{...runner,x:7,y:1,ac:5,currentHp:200,maxHp:200}],(_,labels)=>moves(labels)[0]);
+ assert.equal(lost(taken.get('runner'))-lost(away.get('runner')),7);
+ assert.notDeepEqual([away.get('runner').x,away.get('runner').y],[7,1]);assert.equal(away.get('runner').focusPointsCurrent,0);
+}

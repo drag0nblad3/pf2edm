@@ -121,3 +121,11 @@ User-directed: "Move some buttons off the combat map" and make dragging, zooming
 - **Buttons:** recap, objectives and the view controls sit in one bar under the map (`CombatBoardMapBar.tsx`), and their panels open upward from it. What stays on the map is the slim target card, short-lived results, and the prompt for whatever is being aimed or decided. The old Actions menu on the target card is gone; it only repeated the dock's tabs.
 - **Camera:** `useTacticalCamera.ts` paints pan and zoom straight onto the map's layers. Never put the live pan or zoom in React state: it redraws every square on each finger movement. `tilePx` catches up once the camera is still. Anything that must follow the map registers with `boardLayerRef` or `watchCamera`.
 - **Squares:** the tilted plane around the paper must not take pointer events. It lies at the paper's own depth, so browsers gave it taps meant for squares.
+
+## 2026-12-26 — More low-level feats are DNI
+
+User-directed: "Everything you suggested or asked about should be DNI except Inspired Memory". 45 general, skill and ancestry feats up to level 5 joined `content-dni.json`.
+
+- Sign Language is now DNI. Other communication content stays eligible, as decided on 2026-12-21.
+- **A background is DNI when a feat it always grants is DNI** (user, same day). 70 published backgrounds joined the list, among them Street Urchin and Animal Whisperer. `query-dni.mjs --add-entry` records them along with the feat (`scripts/dni-backgrounds.mjs`), and `dni-rechoice.test.ts` fails if one is missing. A background that lets the player choose among feats stays while another choice is left.
+- Seelah is a War Orphan now: the same boosts and Thievery training as Street Urchin, with Underworld Lore and Dirty Trick. Characters already saved with one of these backgrounds keep it.

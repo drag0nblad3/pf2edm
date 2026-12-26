@@ -4,7 +4,8 @@ import {rewardCashGp} from '../lib/campaigns/sessionInventory';
 import {ExplorationSceneIntro} from './ExplorationSceneIntro';
 import {formatDuration} from '../lib/restTracking';
 import { EXPLORATION_TIME, hotspotMinutes } from '../lib/campaigns/explorationTime';
-import { ArrowRight, ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
+import { NextStepBar } from './NextStepBar';
 import { ExplorationActivity } from '../types/pf2e';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import { squeezeEligibility } from '../lib/rules/exploration/squeeze';
@@ -18,11 +19,11 @@ import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, trapRetryNotes, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter , openOutfitter } = context;
+  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, trapRetryNotes, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter , openOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: EXPLORATION ==================== */}
       {currentNode.type === 'exploration' && (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <ExplorationSceneIntro node={currentNode} context={context} />
 
           {/* Interactive Single-Party-Token Explorable Map */}
@@ -73,9 +74,9 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 onClick={() => setShowSquadDossier((v) => !v)}
                 className="w-full flex items-center justify-between gap-2 text-left"
               >
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-[#E5B85C] flex items-center gap-1.5">
                   {showSquadDossier ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
-                  <span>Your Squad · {session.golarionRegion}</span>
+                  <span>Your squad</span>
                 </span>
                 <span className="text-[11px] text-[#9CA3AF]">{showSquadDossier ? 'Hide' : `${party.length} Agents`}</span>
               </button>
@@ -115,9 +116,9 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
               onClick={() => setShowExplorationBar((v) => !v)}
               className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
             >
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] flex items-center gap-1.5 min-w-0">
+              <span className="text-xs font-semibold text-[#9CA3AF] flex items-center gap-1.5 min-w-0">
                 {showExplorationBar ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />}
-                <span className="truncate">Exploration Activities ({party.map((p) => `${p.name}: ${p.explorationActivity}`).join(' · ')})</span>
+                <span className="truncate">While exploring: {party.map((p) => `${p.name} ${p.explorationActivity}`).join(' · ')}</span>
               </span>
               <span className="text-[11px] text-[#9CA3AF] shrink-0">{showExplorationBar ? 'Hide' : 'Edit'}</span>
             </button>
@@ -268,59 +269,8 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 })}
               </div>
 
-              {(() => {
-                const resolvedHere = currentNode.hotspots.filter((h) => hotspotAttempted(hotspotResults,h.id)).length;
-                const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-                const locked = Boolean(explorationLock(currentNode, hotspotResults, squeezeProgress));
-                return (
-                  <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                    {locked ? (
-                      <span className="text-xs text-[#E5B85C]">
-                        {currentNode.minHotspotsHint ||
-                          `Investigate at least ${reqHotspots} clue(s) before proceeding (${resolvedHere}/${reqHotspots}).`}
-                      </span>
-                    ) : (
-                      <span />
-                    )}
-                    <button
-                      type="button"
-                      disabled={locked}
-                      onClick={() => navigateToNode(currentNode.nextNodeId)}
-                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold"
-                    >
-                      <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}{(()=>{const t=previewTravel(currentNode.nextNodeId);return t&&t.minutes>0?' · '+formatDuration(t.minutes):'';})()}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                );
-              })()}
             </div>
-          ) : (() => {
-            const resolvedHere = currentNode.hotspots.filter((h) => hotspotAttempted(hotspotResults,h.id)).length;
-            const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-            const locked = Boolean(explorationLock(currentNode, hotspotResults, squeezeProgress));
-            return (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {locked ? (
-                  <span className="text-xs text-[#E5B85C]">
-                    {currentNode.minHotspotsHint ||
-                      `Investigate at least ${reqHotspots} clue(s) on the map before advancing (${resolvedHere}/${reqHotspots}).`}
-                  </span>
-                ) : (
-                  <span />
-                )}
-                <button
-                  type="button"
-                  disabled={locked}
-                  onClick={() => navigateToNode(currentNode.nextNodeId)}
-                  className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold max-w-full text-left cursor-pointer"
-                >
-                  <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}{(()=>{const t=previewTravel(currentNode.nextNodeId);return t&&t.minutes>0?' · '+formatDuration(t.minutes):'';})()}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            );
-          })()}
+          ) : null}
 
           {currentNode.optionalPuzzle && (
             <OptionalPuzzlePanel
@@ -362,6 +312,21 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
               }}
             />
           )}
+
+          {(() => {
+            const required = currentNode.minHotspotsRequired ?? 0;
+            const resolved = currentNode.hotspots.filter((h) => hotspotAttempted(hotspotResults,h.id)).length;
+            const travel = previewTravel(currentNode.nextNodeId);
+            return (
+              <NextStepBar
+                label={(routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')) + (travel&&travel.minutes>0 ? ' · '+formatDuration(travel.minutes) : '')}
+                lockedHint={explorationLock(currentNode, hotspotResults, squeezeProgress)
+                  ? currentNode.minHotspotsHint || `Look into ${Math.max(1, required - resolved)} more ${required - resolved > 1 ? 'places' : 'place'} first (${resolved}/${required}).`
+                  : null}
+                onGo={() => navigateToNode(currentNode.nextNodeId)}
+              />
+            );
+          })()}
         </div>
       )}
   </>);
