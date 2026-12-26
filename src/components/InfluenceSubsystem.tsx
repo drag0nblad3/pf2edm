@@ -27,6 +27,7 @@ import { DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 import { playSfx } from '../lib/sfx';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
+import { CheckLine } from './CheckLine';
 
 interface InfluenceSubsystemProps {
   scene: InfluenceScene;
@@ -798,10 +799,8 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                           <div className="text-[#F3F4F6] font-medium capitalize">{inf.skill}</div>
                           {inf.note && <div className="text-[11px] text-[#9CA3AF]">{inf.note}</div>}
                         </div>
-                        <span className="font-mono tabular-nums text-[#62C38E] shrink-0">
-                          {isAutoBest ? `${actor.name} · ` : ''}
-                          {formatMod(challengeModifier(actor,inf.skill))} vs DC {inf.dc}
-                        </span>
+                        <CheckLine actor={isAutoBest ? actor.name : undefined} modifier={challengeModifier(actor,inf.skill)} dc={inf.dc}
+                          className="text-[#62C38E] max-w-[65%] shrink-0"/>
                       </button>
                     );
                   })}

@@ -7,6 +7,7 @@ import {dialogueMinutes} from '../lib/campaigns/explorationTime';
 import { ArrowRight, Feather, MessageSquare, Sparkles } from 'lucide-react';
 import { formatMod } from '../lib/pf2eRules';
 import { buildCharacterInspect } from './InspectOverlay';
+import { CheckLine } from './CheckLine';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import { describeFlagGate } from '../lib/storyChoices';
 import type { SessionRunnerViewContext } from './SessionRunner';
@@ -251,7 +252,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label}</span><span className="text-[10px] font-normal text-[#E5B85C]">· {check&&freeExplorationInspection(actor,opt.checkAction,dialogueMinutes(opt,actor,check.actionSkill))?'Expeditious Inspection · Free':formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                              <span>{opt.label} <span className="text-[10px] font-normal whitespace-nowrap text-[#E5B85C]">· {check&&freeExplorationInspection(actor,opt.checkAction,dialogueMinutes(opt,actor,check.actionSkill))?'Expeditious Inspection · Free':formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span></span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
@@ -266,13 +267,12 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                               )}
                             </div>
                             {checked && (
-                              <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
-                                {unavailable ? 'No eligible speaker · ' : isAutoBest && actor ? `${actor.name} · ` : ''}
-                                {opt.isSecret ? `${skillLabel} (${formatMod(mod)})` : `${skillLabel} ${formatMod(mod)} vs DC ${opt.dc}`}
+                              <CheckLine actor={unavailable ? 'No eligible speaker' : isAutoBest ? actor?.name : undefined} label={skillLabel ?? ''} modifier={mod} dc={opt.isSecret ? undefined : opt.dc}
+                                className="text-[11px] text-[#E5B85C] sm:max-w-[60%] sm:shrink-0">
                                 {dmMode && opt.isSecret && (
-                                  <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
+                                  <span className={DM_DIM_TEXT_CLASS}>[DM: DC {opt.dc}]</span>
                                 )}
-                              </span>
+                              </CheckLine>
                             )}
                           </button>
                         );
