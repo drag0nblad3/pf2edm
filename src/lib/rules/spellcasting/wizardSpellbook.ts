@@ -9,6 +9,8 @@ import { resolveSpellEntry } from '../../pf2eCompendium';
 export function wizardInitialRankedBudget(level:number,school:string):number {
   return 5 + Number(school==='School of Unified Magical Theory') + 2*Math.max(0,Math.min(3,level)-1);
 }
+/** Whether a school needs the GM's leave, as a note beside its name. */
+export const wizardSchoolNote=(school:string):string=>catalog.schools.find(s=>s.name===school)?.rarity==='uncommon'?' (uncommon)':'';
 export const WIZARD_INITIAL_CANTRIPS = 10;
 
 function ordinaryArcaneSpell(name:string,rank:number) {

@@ -1,6 +1,7 @@
 import {prepareRootMagicGifts} from '../rules/exploration/rootMagic';
 import {settleChampionArmamentDaily} from './championBlessingAdvancement';
 import type {CharacterSheet} from '../../types/pf2e';
+import {withMakeshiftStaffItem} from '../rules/spellcasting/makeshiftStaff';
 import type {DailyPrepPatch} from '../../components/DailyPreparationsPanel';
 import type {SessionRecoveryContext} from './sessionRecovery';
 import {nightlyArmorOption} from '../inventoryArmor';
@@ -145,14 +146,14 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
       const persistent=companions?projectCompanionVitality(prepared,resizeCompanionVitality(pc,companions,{})):prepared;
       const {pool:_pool,...attunement}=attuned.get(id)??{pool:undefined};
       // Save the preparations (not today's spent slots) so they carry into future days and sessions.
-      onUpdateCharacter({
+      onUpdateCharacter(withMakeshiftStaffItem({
         ...persistent,
         spellcasters: patch.spellcasters.map(refreshSlots),
         feats: patch.feats,
 
         daily: patch.daily ?? pc.daily,
         ...attunement,
-      });
+      }));
     }
     setDailyPrep(null);
   };

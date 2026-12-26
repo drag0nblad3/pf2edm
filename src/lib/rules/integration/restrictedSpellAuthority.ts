@@ -53,7 +53,7 @@ export function restrictedSpellCheckpointIssue(actor:Combatant,authority?:Restri
   for(const [r,list] of Object.entries(initial.preparedSlots??{})){
    const now=actual.preparedSlots?.[Number(r)];
    if(!now||now.length!==list.length||list.some((s,j)=>{const n=now[j];return !n||
-    typeof n.expended!=='boolean'||s.expended&&!n.expended||s.spellName!==n.spellName||
+    typeof n.expended!=='boolean'||s.expended&&!n.expended||s.spellName!==n.spellName||s.dayUse!==n.dayUse||s.blendedRank!==n.blendedRank||
     Boolean(s.font)!==Boolean(n.font)||Boolean(s.curriculum)!==Boolean(n.curriculum);}))return fail;
   }
  }

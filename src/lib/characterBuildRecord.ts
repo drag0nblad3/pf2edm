@@ -47,6 +47,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   for(const choice of d.taggedClassChoices??[])set(choice.sourceId+':'+choice.flag,choice.value);
   set('Wizard Thesis', d.wizardThesis);
   set('Experimental Spellshaping Feat', d.wizardExperimentalFeat);
+  if(d.wizardThesis==='Staff Nexus'&&d.makeshiftStaff?.cantrip&&d.makeshiftStaff.spell)set('Makeshift Staff',[d.makeshiftStaff.cantrip,d.makeshiftStaff.spell]);
   set('Psychic Subconscious Mind', d.psychicSubconscious);
   set('Fighter Weapon Group', d.fighterWeaponGroup);
   if (d.championBlessingChoice) {

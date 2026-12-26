@@ -3,6 +3,7 @@
 // Pure and read-only. A selection comes only from what the player saved on
 // the sheet; nothing here picks an option, even when only one is legal.
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
+import {wizardSchoolFeature} from '../spellcasting/wizardSchoolFocus';
 import type {RuleIssue} from '../core/contracts';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 
@@ -39,7 +40,7 @@ type SavedFeat=NonNullable<SavedChoiceOwner['feats']>[number];
  * fields hold the chosen option's name (the builder's rogue labels add
  * " Racket"); `slot` names the builder slot that holds the chosen feat. */
 const SAVED_CHOICES:readonly {sourceId:string;flag:string;labels?:(o:SavedChoiceOwner)=>(string|undefined)[];suffix?:string;slot?:string}[]=[
- {sourceId:'class-features:7nbKDBGvwSx9T27G',flag:'arcaneSchool',labels:o=>[o.subclass??o.playerSubclass]},
+ {sourceId:'class-features:7nbKDBGvwSx9T27G',flag:'arcaneSchool',labels:o=>[wizardSchoolFeature(o.subclass??o.playerSubclass)]},
  {sourceId:'class-features:tyrBwBTzo5t9Zho7',flag:'doctrine',labels:o=>[o.subclass??o.playerSubclass]},
  {sourceId:'class-features:uGuCGQvUmioFV2Bd',flag:'roguesRacket',labels:o=>[o.subclass??o.playerSubclass],suffix:' racket'},
  {sourceId:'class-features:M89l9FOnjHe63wD7',flag:'arcaneThesis',labels:o=>o.wizardThesis?[o.wizardThesis]:[...(o.specials??o.playerSpecials??[])]},
