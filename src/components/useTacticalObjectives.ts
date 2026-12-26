@@ -56,7 +56,7 @@ export function useTacticalObjectives({unsettled,encounter,combatants,battleOutc
   const handleAttemptObjective = (obj: CombatObjective) => {
     if (!activeCombatant || battleOutcome !== 'active') return;
     if (objectiveAttemptIssue(obj, activeCombatant, combatants, round, completedObjectiveIds)) return;
-    const attempt = rollObjective(obj, activeCombatant, objectiveProgress[obj.id] ?? 0, rollD20());
+    const attempt = rollObjective(obj, activeCombatant, objectiveProgress[obj.id] ?? 0, rollD20(), round);
     const {skill:chosenSkill,total,dc,degree:deg,gain,progress:nextProg,required:req,complete:nowComplete} = attempt;
     setCombatants((prev) => applyObjectiveAttempt(prev, obj, activeCombatant.id, nowComplete));
 
@@ -80,7 +80,7 @@ export function useTacticalObjectives({unsettled,encounter,combatants,battleOutc
         action: obj.title,
         degree: deg,
         detail: `${chosenSkill.toUpperCase()} ${total} vs DC ${dc} (${degreeLabel(deg)}) — ${
-          gain > 0 ? `Progress ${nextProg}/${req}.` : 'No progress on the objective yet.'
+          obj.kind === 'sustain_rounds' ? (gain > 0 ? obj.completionText : objectiveProgress[obj.id] === round ? 'Already held this round.' : 'Not held yet this round.') : gain > 0 ? `Progress ${nextProg}/${req}.` : 'No progress on the objective yet.'
         }`,
       });
     }

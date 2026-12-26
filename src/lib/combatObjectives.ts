@@ -1,11 +1,14 @@
 import {applyCombatConditionGrants} from './rules/integration/combatConditionGrants';
-import type {Combatant,CombatObjective,DegreeOfSuccess,SkillKey} from '../types/pf2e';
+import {combatActionRestrictions} from './rules/integration/combatConditionProjection';
+import {canConcentrateWhileRaging} from './playerBarbarianRules';
+import {planReinforcement,createReinforcement} from './rules/integration/linkedCombatants';
+import type {Combatant,CombatEncounterData,CombatObjective,DegreeOfSuccess,GridTile,SkillKey} from '../types/pf2e';
 import {creatureDistanceFt,getEffectiveSkill} from './combatEngine';
 import {evaluateDegreeOfSuccess} from './pf2eRules';
 
 /** Encounter secondary objectives, shared by the battle board and the
  * campaign simulator so both apply the same gates, check and reward. */
-export const objectiveRequiredSuccesses=(obj:CombatObjective)=>obj.requiredSuccesses??(obj.kind==='morale_surrender'?1:obj.kind==='survive_rounds'?3:2);
+export const objectiveRequiredSuccesses=(obj:CombatObjective)=>obj.requiredSuccesses??(obj.kind==='morale_surrender'?1:obj.kind==='survive_rounds'?3:obj.kind==='sustain_rounds'?1:2);
 export function enemyHpPercent(combatants:readonly Combatant[]){
  const max=combatants.filter(c=>c.side==='enemy').reduce((s,e)=>s+e.maxHp,0);
  const cur=combatants.filter(c=>c.side==='enemy'&&!c.defeated).reduce((s,e)=>s+Math.max(0,e.currentHp),0);
@@ -22,15 +25,23 @@ export function objectiveAttemptIssue(obj:CombatObjective,actor:Combatant|undefi
  if(obj.maxRound&&round>obj.maxRound)return 'Expired';
  if(actor.actionsRemaining<(obj.actions??1))return 'Not enough actions';
  if(!objectiveInRange(obj,actor))return 'Out of range';
+ if(obj.traits?.length&&(!canConcentrateWhileRaging(actor,obj.traits,'objective')||combatActionRestrictions(actor,{id:'objective',traits:obj.traits}).length))return 'Cannot take this action now';
  if(obj.kind==='morale_surrender'&&enemyHpPercent(combatants)>(obj.unlockWhenEnemyHpPctBelow??55))return 'Enemies not yet broken';
 }
 export interface ObjectiveAttempt {skill:SkillKey;total:number;dc:number;degree:DegreeOfSuccess;gain:number;progress:number;required:number;complete:boolean}
-/** The hero uses their best listed skill; a critical success counts twice. */
-export function rollObjective(obj:CombatObjective,actor:Combatant,progress:number,natural:number):ObjectiveAttempt{
+/** The listed skill with the best odds for this hero against its own DC. */
+export function objectiveCheck(obj:CombatObjective,actor:Combatant):{skill:SkillKey;modifier:number;dc:number}{
  const skills=obj.skills?.length?obj.skills:(['thievery'] as const);
- let skill=skills[0],best=-99;
- for(const sk of skills){const m=getEffectiveSkill(actor,sk);if(m>best){best=m;skill=sk;}}
- const dc=obj.dc??18,total=natural+best,degree=evaluateDegreeOfSuccess(natural,total,dc);
+ return skills.map(skill=>({skill,modifier:getEffectiveSkill(actor,skill),dc:obj.skillDcs?.[skill]??obj.dc??18})).reduce((a,b)=>b.modifier-b.dc>a.modifier-a.dc?b:a);
+}
+/** The hero uses their best listed skill; a critical success counts twice. An
+ * objective to sustain keeps the last round someone succeeded in as its progress. */
+export function rollObjective(obj:CombatObjective,actor:Combatant,progress:number,natural:number,round=0):ObjectiveAttempt{
+ const {skill,modifier,dc}=objectiveCheck(obj,actor),total=natural+modifier,degree=evaluateDegreeOfSuccess(natural,total,dc);
+ if(obj.kind==='sustain_rounds'){
+  const held=degree==='success'||degree==='criticalSuccess';
+  return {skill,total,dc,degree,gain:held?1:0,progress:held?round:progress,required:1,complete:false};
+ }
  const gain=degree==='criticalSuccess'?2:degree==='success'?1:0,required=objectiveRequiredSuccesses(obj),next=progress+gain;
  return {skill,total,dc,degree,gain,progress:next,required,complete:gain>0&&next>=required};
 }
@@ -41,6 +52,19 @@ export function applyObjectiveAttempt(combatants:readonly Combatant[],obj:Combat
   if(complete)u=applyObjectiveReward(u,obj);
   return u;
  });
+}
+/** As a round ends, each objective nobody sustained during it calls its next
+ * reinforcement, who enters at the end of the initiative order. */
+export function settleSustainedObjectives(combatants:readonly Combatant[],encounter:CombatEncounterData,round:number,progress:Readonly<Record<string,number>>,tiles:Map<string,GridTile>):{state:Combatant[];lapsed:{objective:CombatObjective;arrival?:Combatant}[]}{
+ let state=[...combatants];const lapsed:{objective:CombatObjective;arrival?:Combatant}[]=[];
+ if(!state.some(c=>c.side==='enemy'&&!c.defeated))return {state,lapsed};
+ for(const objective of encounter.objectives??[]){
+  if(objective.kind!=='sustain_rounds'||progress[objective.id]===round)continue;
+  const link=planReinforcement(state,encounter,objective,round,tiles);
+  if(link)state=createReinforcement(state,link,encounter,tiles);
+  lapsed.push({objective,...(link?{arrival:state[state.length-1]}:{})});
+ }
+ return {state,lapsed};
 }
 export function applyObjectiveReward(c:Combatant,obj:CombatObjective):Combatant{
  if(c.defeated)return c;

@@ -27,7 +27,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { handleLeshyFruit, party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSlotReplacement, handleAnimistRefocus,handleCommanderDrill } = context;
+  const { handleLeshyFruit, party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
   const [armoredSleepIds,setArmoredSleepIds]=useState<string[]>([]);
   const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
@@ -38,6 +38,16 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
   const hasRepairTools=crafters.length>0;
   const spentLoot=new Set(liveParty.flatMap(pc=>sessionInventory(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]).flatMap(row=>row.kind==='loot'&&'dropId' in row&&row.item.usedThisSession>0?[row.dropId]:[])));
   return (<>
+        {restorative&&<div className="rounded-xl border border-[#D4A24C]/50 bg-[#D4A24C]/10 p-3 space-y-2">
+          <div className="text-xs font-semibold text-[#E5B85C]">{restorative.name}: each hero wears it for {restorative.minutes} minutes</div>
+          <div className="flex flex-wrap gap-1.5">
+            {party.map(pc=>{const issue=restorativeIssue(pc),dead=partyConditions[pc.id]?.some(c=>c.name==='Dead');
+              return <button key={pc.id} type="button" disabled={!!issue} title={issue} onClick={()=>handleRestorative(pc.id)}
+                className="px-3 py-2 min-h-[38px] rounded-md bg-[#D4A24C] text-xs font-semibold text-[#11141B] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
+                {pc.name}: {issue??(dead?'return to life':"full night's rest")}
+              </button>;})}
+          </div>
+        </div>}
       {showRecoveryBar && (
         <section className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/40 p-4 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">

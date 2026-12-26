@@ -50,6 +50,7 @@ export function computeEncounterSpecXp(spec: AdventurePathEncounterSpec): {
     const level = effectiveCreatureLevel(record.level, ref.template);
     totalXp += creatureXp(level, spec.intendedPartyLevel);
   }
+  for (const creature of spec.authoredCreatures ?? []) totalXp += creatureXp(creature.level, spec.intendedPartyLevel);
   return {
     totalXp,
     severity: classifyEncounterSeverity(totalXp),
@@ -79,8 +80,9 @@ export function compileEncounterSpec(spec: AdventurePathEncounterSpec): CombatEn
   if (!Number.isInteger(spec.gridWidth) || spec.gridWidth < 4 || !Number.isInteger(spec.gridHeight) || spec.gridHeight < 4) {
     throw new Error(`AP encounter "${spec.id}" requires integer grid dimensions >= 4x4.`);
   }
-  if (spec.creatures.length === 0) {
-    throw new Error(`AP encounter "${spec.id}" must place at least one pinned creature.`);
+  const authored = spec.authoredCreatures ?? [];
+  if (spec.creatures.length + authored.length === 0) {
+    throw new Error(`AP encounter "${spec.id}" must place at least one creature.`);
   }
   if (spec.pcSpawns.length === 0) {
     throw new Error(`AP encounter "${spec.id}" must define at least one PC spawn.`);
@@ -103,7 +105,7 @@ export function compileEncounterSpec(spec: AdventurePathEncounterSpec): CombatEn
 
   const seenEnemyIds = new Set<string>();
   const enemies: EnemyStatblock[] = [];
-  for (const ref of spec.creatures) {
+  for (const ref of [...spec.creatures, ...authored]) {
     if (seenEnemyIds.has(ref.id)) {
       throw new Error(`AP encounter "${spec.id}" contains duplicate enemy placement id "${ref.id}".`);
     }
@@ -120,8 +122,8 @@ export function compileEncounterSpec(spec: AdventurePathEncounterSpec): CombatEn
       );
     }
     seenEnemyIds.add(ref.id);
-    enemies.push(instantiateCreature(ref));
   }
+  enemies.push(...spec.creatures.map((ref) => instantiateCreature(ref)), ...authored.map((creature) => structuredClone(creature)));
 
   const { totalXp, severity } = computeEncounterSpecXp(spec);
 

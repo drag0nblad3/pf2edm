@@ -27,6 +27,7 @@ import {
   computeMercySummary,
   computeSovereignAspectStatus,
   computeWhistleTowerStatus,
+  countSunCircleWaves,
 } from '../../data/campaigns/sunbough/book6Ancients';
 import { ALL_SUNBOUGH_BOOK6_MAPS } from '../../data/campaigns/sunbough/maps';
 import type {
@@ -39,6 +40,8 @@ type Book6SubView = 'ceremony' | 'table' | 'masks-defense' | 'finale';
 
 interface Props {
   readonly b6: Book6AncientsState;
+  /** World flags of the playthrough, to show what the sessions have settled. */
+  readonly worldFlags: readonly string[];
   readonly displayFont: string;
   readonly selectedPc?: CharacterSheet;
   readonly onDispatch: (action: Book6AncientsSubsystemAction) => void;
@@ -50,6 +53,7 @@ function rollD20(): number {
 
 export const SunboughBook6AncientsPanel: React.FC<Props> = ({
   b6,
+  worldFlags,
   displayFont,
   selectedPc,
   onDispatch,
@@ -69,6 +73,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
   const pcId = selectedPc?.id ?? 'lead-paragon';
   const pcName = selectedPc?.name ?? 'Lead Sun-Warrior';
   const pcLevel = selectedPc?.level ?? 19;
+  const sunCircleWaves = countSunCircleWaves(worldFlags);
   const phaseLabel = computeBook6Phase(b6);
   const mercy = computeMercySummary(b6);
   const shadowProgress = computeEndlessTableShadowProgress(b6);
@@ -135,7 +140,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
           <span aria-hidden="true">·</span>
           <span>
             Sun-Circle Waves{' '}
-            <strong className="text-[#D49226] ml-1">{b6.circleWavesCleared}/3</strong>
+            <strong className="text-[#D49226] ml-1">{sunCircleWaves}/3</strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
@@ -913,53 +918,17 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
       {/* SUBVIEW 4: SUN-CIRCLE, MIND OF THE SOVEREIGN & GRAND EPILOGUE */}
       {subView === 'finale' && (
         <div className="space-y-5">
-          {/* Sun-Circle Ritual & Rejuvenation Crown */}
-          <div className="rounded-xl bg-[#1B241F] border border-[#314239] p-4 space-y-3">
+          {/* The Sun-Circle is fought in Session 23; this only reports it. */}
+          <div className="rounded-xl bg-[#1B241F] border border-[#314239] p-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                The Sun-Circle Containment Ritual (3 Assault Waves)
-              </h4>
-              <span className="text-xs font-mono text-[#D49226]">
-                Waves {b6.circleWavesCleared}/3 · Sustains {b6.circleSustainChecks}
-              </span>
+              <h4 className="text-sm font-semibold text-[#F4F1E8]">The Sun-Circle Containment Ritual</h4>
+              <span className="text-xs font-mono text-[#D49226]">Waves won {sunCircleWaves}/3</span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {([1, 2, 3] as const).map((wave) => (
-                <button
-                  key={wave}
-                  type="button"
-                  onClick={() =>
-                    onDispatch({
-                      type: 'ADVANCE_SUN_CIRCLE_RITUAL',
-                      waveCleared: wave,
-                      sustainCheckPassed: true,
-                    })
-                  }
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                    b6.circleWavesCleared >= wave
-                      ? 'bg-[#1E7F5C]/25 text-[#40B584] border border-[#40B584]/40'
-                      : 'bg-[#233029] hover:bg-[#2C3D34] text-[#F4F1E8] border border-[#314239]'
-                  }`}
-                >
-                  {b6.circleWavesCleared >= wave ? `Wave ${wave} Cleared` : `Clear Wave ${wave}`}
-                </button>
-              ))}
-              <button
-                type="button"
-                disabled={b6.rejuvenationCrownUsed}
-                onClick={() =>
-                  onDispatch({
-                    type: 'ADVANCE_SUN_CIRCLE_RITUAL',
-                    useRejuvenationCrown: true,
-                  })
-                }
-                className="px-3 py-1.5 rounded-lg bg-[#D49226] hover:bg-[#E0A136] disabled:opacity-45 text-xs font-semibold text-[#141A17] cursor-pointer"
-              >
-                {b6.rejuvenationCrownUsed
-                  ? 'Rejuvenation Crown Used (Full Rest Applied)'
-                  : 'Activate Experimental Rejuvenation Crown'}
-              </button>
-            </div>
+            <p className="text-xs text-[#A8B5AD]">
+              Played in Session 23. Each round one hero inside the Circle must succeed at Arcana or Nature (DC 35) or
+              Occultism or Religion (DC 40), or more of the hive arrives. Afterwards the Rejuvenation Crown gives each
+              hero a full night&rsquo;s rest.
+            </p>
           </div>
 
           {/* Mind of the Sovereign: 3 Aspects */}

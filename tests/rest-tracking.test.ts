@@ -413,3 +413,4 @@ test('Magic Hands upgrades Medicine Treat Wounds dice to d10s and adds level sta
  assert.deepEqual(treatWoundsHealDice({...cleric,level:5},'success','medicine'),{formula:'2d8',statusBonus:0});
  assert.deepEqual(treatWoundsHealDice({level:6,feats:[]},'success','medicine'),{formula:'2d8',statusBonus:0});
 });
+import './restorative-device.cases';

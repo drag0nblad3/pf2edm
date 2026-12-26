@@ -4,7 +4,8 @@ import {reconcileAquaticBreath} from '../../src/lib/rules/integration/aquaticBre
 import {nativeSaveAbilityIndices} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {encounterOutcome} from '../../src/lib/rules/combat/encounterOutcome';
 import {defaultHeadlessDecision} from '../../src/lib/rules/core/actionDecision';
-import {applyObjectiveAttempt,applyObjectiveReward,objectiveAttemptIssue,objectiveRequiredSuccesses,rollObjective} from '../../src/lib/combatObjectives';
+import {projectLinkedCombatantEncounter} from '../../src/lib/rules/integration/linkedCombatants';
+import {applyObjectiveAttempt,applyObjectiveReward,objectiveAttemptIssue,objectiveRequiredSuccesses,rollObjective,settleSustainedObjectives} from '../../src/lib/combatObjectives';
 import {dieRollerFromRandom} from '../../src/lib/rules/resolution/checks';
 import {updateLegacyCombatants} from '../../src/lib/rules/integration/basicCombatSnapshots';
 import type {CharacterSheet,CombatEncounterData,Combatant,CampaignState} from '../../src/types/pf2e';
@@ -100,7 +101,8 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    // hidden-movement authority (TacticalCombatBoard boardStrikeGeometry).
    // Like the live board: terrain from battlefield objects (thrown crates).
    const tileMap=projectBattlefieldTiles(encounter,snapshot.receipts,snapshot.state,baseTiles);
-   let geometry:GroundGeometry={encounter,tileMap,movementConsequences:{encounterLevel,hazardsDisabled:(encounter.objectives??[]).some(o=>o.tacticalReward==='disable_hazards'&&completedObjectiveIds.includes(o.id)),turnOwnerId:ownerId},strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
+   const board=projectLinkedCombatantEncounter(encounter,snapshot.state);
+   let geometry:GroundGeometry={encounter:board,tileMap,movementConsequences:{encounterLevel,hazardsDisabled:(encounter.objectives??[]).some(o=>o.tacticalReward==='disable_hazards'&&completedObjectiveIds.includes(o.id)),turnOwnerId:ownerId},strike:{encounter:board,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
    if(actor.side==='enemy')geometry=enemyPickupGeometry(snapshot,actor,geometry);
    let request:ActionRequest|undefined;
    if(fallen)request=deathBlastRequest(id(),fallen.id);
@@ -169,9 +171,9 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
        if(pre.route==='resolver'&&pre.result.allowed){request=req;break;}
       }
      }
-     const obj=request?undefined:encounter.objectives?.find(o=>!objectiveAttemptIssue(o,actor,snapshot.state,round,completedObjectiveIds));
+     const obj=request?undefined:encounter.objectives?.find(o=>!(o.kind==='sustain_rounds'&&objectiveProgress[o.id]===round)&&!objectiveAttemptIssue(o,actor,snapshot.state,round,completedObjectiveIds));
      if(obj){
-      const attempt=rollObjective(obj,actor,objectiveProgress[obj.id]??0,dieRollerFromRandom(rng)(20));
+      const attempt=rollObjective(obj,actor,objectiveProgress[obj.id]??0,dieRollerFromRandom(rng)(20),round);
       objectiveProgress[obj.id]=attempt.progress;
       snapshot=updateLegacyCombatants(snapshot,state=>applyObjectiveAttempt(state,obj,actor.id,attempt.complete));actions++;
       if(attempt.complete){completedObjectiveIds.push(obj.id);if(encounterOutcome(snapshot.state,encounter,completedObjectiveIds)==='victory')return settle('victory');}
@@ -204,7 +206,9 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    if(ended.status!=='completed')return report('blocked','End Turn: '+JSON.stringify('issues' in ended?ended.issues:ended.status).slice(0,500));
    const receipt=ended.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='lifecycle.turn-boundary')?.data;
    if(typeof receipt?.nextIndex!=='number'||typeof receipt.nextRound!=='number')return report('blocked','Missing native turn receipt');
-   snapshot=ended.snapshot;round=receipt.nextRound;ownerId=snapshot.state[receipt.nextIndex]?.id??'';
+   snapshot=ended.snapshot;
+   if(receipt.nextRound>round){const over=settleSustainedObjectives(snapshot.state,encounter,round,objectiveProgress,tileMap);if(over.state.length>snapshot.state.length)snapshot=updateLegacyCombatants(snapshot,()=>over.state);}
+   round=receipt.nextRound;ownerId=snapshot.state[receipt.nextIndex]?.id??'';
   }
   return report('limit','Bounded ordinary policy did not settle within round/action budget');
  }catch(error){return report('blocked',error instanceof Error?error.message:String(error));}

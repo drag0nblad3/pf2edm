@@ -492,9 +492,6 @@ export function createDefaultBook6State(): Book6AncientsState {
     defenseZonesCleared: [],
     whistleTowerDamageRounds: 0,
     alumniReinforcementsSummoned: false,
-    circleWavesCleared: 0,
-    circleSustainChecks: 0,
-    rejuvenationCrownUsed: false,
     aspects: {
       hunger: { evaluated: false, critDebuffed: false, defeated: false, rivalHealsTriggered: 0 },
       insects: { evaluated: false, critDebuffed: false, defeated: false, rivalHealsTriggered: 0 },
@@ -520,10 +517,15 @@ export function ensureBook6State(state: SunboughApState): Book6AncientsState {
   };
 }
 
+/** Sun-Circle waves the party has beaten, read from the fights themselves. */
+export function countSunCircleWaves(flags: readonly string[]): number {
+  return [1, 2, 3].filter((wave) => flags.includes(`s23_combat_circle_w${wave}_won`)).length;
+}
+
 export function computeBook6Phase(b6: Book6AncientsState): string {
   if (b6.epilogueSealed) return 'Epilogue Sealed';
   if (b6.sovereignMindPurged) return 'Grand Campaign Epilogue';
-  if (b6.circleWavesCleared >= 3 || b6.rejuvenationCrownUsed) return 'Mind of the Sovereign';
+  if (computeSovereignAspectStatus(b6).defeatedCount > 0) return 'Mind of the Sovereign';
   if (b6.defenseZonesCleared.length > 0 || b6.rescueVisitOrder.length >= 3) return 'The Unfurling & Sun-Circle';
   if (b6.eggCrackedLevel20) return 'Level 20 Masks & Timed Rescues';
   if (b6.enteredEndlessTable) return 'The Endless Table';
@@ -1118,36 +1120,6 @@ export const book6AncientsSubsystem: AdventurePathSubsystem<
             alumniReinforcementsSummoned: summoned,
           },
           log: appendLog(state, 'b6-unfurling', summary),
-        },
-        worldFlagsAdded: flags.length ? flags : undefined,
-        logEntry: summary,
-      };
-    }
-
-    if (action.type === 'ADVANCE_SUN_CIRCLE_RITUAL') {
-      const nextWaves = action.waveCleared
-        ? Math.max(b6.circleWavesCleared, action.waveCleared)
-        : b6.circleWavesCleared;
-      const nextSustains = b6.circleSustainChecks + (action.sustainCheckPassed ? 1 : 0);
-      const crownUsed = action.useRejuvenationCrown ? true : b6.rejuvenationCrownUsed;
-      const flags: string[] = [];
-      if (nextWaves >= 3) flags.push('s23_circle_ritual_complete');
-      if (crownUsed) flags.push('s23_rejuvenation_crown_used');
-      const summary =
-        `The Sun-Circle Containment Ritual — Waves cleared ${nextWaves}/3 (Sustains: ${nextSustains})` +
-        (crownUsed ? ' · Experimental Rejuvenation Crown granted full night’s rest!' : '.');
-      return {
-        ok: true,
-        state: {
-          ...state,
-          bookNumber: 6,
-          book6: {
-            ...b6,
-            circleWavesCleared: nextWaves,
-            circleSustainChecks: nextSustains,
-            rejuvenationCrownUsed: crownUsed,
-          },
-          log: appendLog(state, 'b6-circle', summary),
         },
         worldFlagsAdded: flags.length ? flags : undefined,
         logEntry: summary,

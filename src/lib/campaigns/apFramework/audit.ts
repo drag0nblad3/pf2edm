@@ -140,6 +140,12 @@ export function auditAdventurePathModule<TState extends Record<string, unknown>>
       }
     }
 
+    const authored = spec.authoredCreatures ?? [];
+    for (const creature of authored) {
+      manualAbilityCount += creature.abilities.filter((ability) => ability.type === 'manual' || ability.type === 'passive').length;
+      if (creature.compendiumId) errors.push(`Encounter "${spec.id}" authors "${creature.id}" but names a compendium ID; reference it instead.`);
+    }
+
     if (xp.unresolvedCreatureIds.length === 0) {
       try {
         compileEncounterSpec(spec);
@@ -163,7 +169,7 @@ export function auditAdventurePathModule<TState extends Record<string, unknown>>
       computedSeverity: xp.severity,
       expectedSeverity: spec.expectedSeverity,
       severityMatches,
-      creatureCount: spec.creatures.length,
+      creatureCount: spec.creatures.length + authored.length,
       manualAbilityCount,
       dniAbilityCount,
     });
