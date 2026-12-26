@@ -15,6 +15,7 @@ import {DEDICATIONS} from '../src/data/archetypes/dedications';
 import {archetypeGrantBindings,archetypeCheckBindings} from '../src/lib/rules/imports/archetypeGrants';
 import {classFeatFocusGrantBindings} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
 import {classSkillFloorBindings,classSkillRankFloors} from '../src/lib/classSkillFloors';
+import {publishedRankFloor} from '../src/lib/rules/imports/ownedRankUpgrades';
 import {MAGUS_HYBRID_STUDIES} from '../src/lib/earlyClassFeatures';
 import {allClassSourceNames,classSourceFacts,classLevelFeatureRequirements,classLiteralActionGrantTargets,classProficiencyFloor,classAdvancementEntitlements,classCriticalRules} from '../src/lib/characterSourceFacts';
 import {classLiteralFeatGrantRecords} from '../src/lib/compendium/directClassFeatureGrants';
@@ -94,7 +95,8 @@ export function characterImplementationBindings(rows:readonly Row[]):Implementat
  for(const r of classFeatFocusGrantBindings)add(r.featId,'acquisition:class-focus:'+r.spellId,'integrated');
  for(const r of Object.values(MAGUS_HYBRID_STUDIES))add(r.sourceId,'acquisition:hybrid-study:conflux');
  for(const r of classSkillFloorBindings){
-  if(r.parentId||classSkillRankFloors(r.className,r.level)[r.skill]===r.rank)add(r.sourceId,'acquisition:class-skill-floor:'+r.skill);
+  const rank=publishedRankFloor(r.sourceId,'system.skills.'+r.skill+'.rank',r.level);
+  if(rank&&(r.parentId||classSkillRankFloors(r.className,r.level)[r.skill]===rank))add(r.sourceId,'acquisition:class-skill-floor:'+r.skill);
  }
  // Use actual class progression consumers, not every mandatory feature
  // identity. Plain passive wrapper records never earn a mechanic count.

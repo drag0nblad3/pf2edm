@@ -1,9 +1,10 @@
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../types/pf2e';
 import {classifyImportedFeat} from './compendium/characterRules';
+import {publishedRankFloor} from './rules/imports/ownedRankUpgrades';
 import {isDniFeat} from './compendium/contentDni';
 
 type Child={name:string;id:string;skill?:SkillKey;rank?:ProficiencyRank;minimumLevel?:number;category?:'Skill'|'Feature'};
-type Rule={name:string;id:string;classes:readonly string[];level:number;floor?:{skill:SkillKey;rank:ProficiencyRank};children:readonly Child[]};
+type Rule={name:string;id:string;classes:readonly string[];level:number;floor?:{skill:SkillKey};children:readonly Child[]};
 // Literal source-owned grants, not extra elective slots. The other clauses of
 // these class feats are handled separately by the ordinary action primitives.
 export const classFeatSkillGrantBindings:readonly Rule[]=[
@@ -11,9 +12,9 @@ export const classFeatSkillGrantBindings:readonly Rule[]=[
  {name:'Plummeting Roll',id:'feats:I9m5XxKzazrqDKu6',classes:['Swashbuckler'],level:1,children:[{name:'Cat Fall',id:'feats:LQw0yIMDUJJkq1nD',skill:'acrobatics',rank:2}]},
  {name:'Deceptive Tactics',id:'feats:MuhskZsUcN6g8QK6',classes:['Commander'],level:1,children:[{name:'Lengthy Diversion',id:'feats:HEBXaS656MZTiWFu'}]},
  {name:'Student of Water',id:'feats:WHplmUTHN8L6q1b2',classes:['Monk'],level:2,children:[{name:'Underwater Marauder',id:'feats:iOY6YfGBaOvMNAor',skill:'athletics',rank:2},{name:'Water Sprint',id:'feats:MTO0spetPKyIa4sT',skill:'athletics',rank:6,minimumLevel:7}]},
- {name:"Officer's Medical Training",id:'feats:YgVl3kHqhavaqcEw',classes:['Commander'],level:1,floor:{skill:'medicine',rank:2},children:[{name:'Battle Medicine',id:'feats:wYerMk6F1RZb0Fwt'}]},
- {name:'Munitions Crafter',id:'feats:lFVqejlf52cdYrZy',classes:['Gunslinger'],level:1,floor:{skill:'crafting',rank:2},children:[{name:'Alchemical Crafting',id:'feats:is3Oz9wt11lNq62K'}]},
- {name:'Greenwatch Initiate',id:'feats:rPbh7sOhhL7i3j1z',classes:['Gunslinger','Investigator','Ranger'],level:4,floor:{skill:'survival',rank:4},children:[{name:'Experienced Tracker',id:'feats:urQZwmzg2kS53vd5'},{name:'Survey Wildlife',id:'feats:tGIXuk0XeWmG04CX'}]},
+ {name:"Officer's Medical Training",id:'feats:YgVl3kHqhavaqcEw',classes:['Commander'],level:1,floor:{skill:'medicine'},children:[{name:'Battle Medicine',id:'feats:wYerMk6F1RZb0Fwt'}]},
+ {name:'Munitions Crafter',id:'feats:lFVqejlf52cdYrZy',classes:['Gunslinger'],level:1,floor:{skill:'crafting'},children:[{name:'Alchemical Crafting',id:'feats:is3Oz9wt11lNq62K'}]},
+ {name:'Greenwatch Initiate',id:'feats:rPbh7sOhhL7i3j1z',classes:['Gunslinger','Investigator','Ranger'],level:4,floor:{skill:'survival'},children:[{name:'Experienced Tracker',id:'feats:urQZwmzg2kS53vd5'},{name:'Survey Wildlife',id:'feats:tGIXuk0XeWmG04CX'}]},
  {name:'Raging Intimidation',id:'feats:XseJI9XhKNtZN8pv',classes:['Barbarian'],level:1,children:[{name:'Intimidating Glare',id:'feats:xQMz6eDgX75WX2ce',skill:'intimidation',rank:2},{name:'Scare to Death',id:'feats:mZttsiWl1ql5NvrH',skill:'intimidation',rank:8,minimumLevel:15}]},
 ];
 function owns(className:string,level:number,feats:readonly ImportedFeat[],rule:Rule){
@@ -22,7 +23,9 @@ function owns(className:string,level:number,feats:readonly ImportedFeat[],rule:R
 export function classFeatSkillRankFloors(className:string,level:number,feats:readonly ImportedFeat[]){
  const floors:Partial<Record<SkillKey,ProficiencyRank>>={};
  for(const rule of classFeatSkillGrantBindings)if(rule.floor&&owns(className,level,feats,rule)){
-  const {skill,rank}=rule.floor;
+  const {skill}=rule.floor;
+  const rank=publishedRankFloor(rule.id,'system.skills.'+skill+'.rank',level);
+  if(!rank)continue;
   floors[skill]=Math.max(floors[skill]??0,rank) as ProficiencyRank;
  }
  return floors;

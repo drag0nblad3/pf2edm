@@ -5,6 +5,7 @@ import type {ImplementationBinding,BindingStage} from './implementation-coverage
 import {normalizeRulesName} from '../src/lib/pf2eRulesCompendium';
 import {classFeatPassiveBindings} from '../src/lib/rules/combat/classFeatPassives';
 import {classFeatSkillGrantBindings} from '../src/lib/classFeatSkillGrants';
+import {publishedRankFloor} from '../src/lib/rules/imports/ownedRankUpgrades';
 import {classArmorDefenseBindings} from '../src/lib/rules/imports/ownedClassArmorDefenses';
 import {scopedIkonModifierBindings,scopedIncomingAttackBindings,seerDefenseSource,skinId} from '../src/lib/rules/imports/scopedClassRules';
 import {mentalWardsSource,classSaveChoiceBinding} from '../src/lib/classSaveChoices';
@@ -30,7 +31,7 @@ export function combatImplementationBindings(rows:readonly Row[]):Implementation
  const named=(category:string,name:string)=>{const ids=names.get(category+'|'+normalizeRulesName(name));return ids?.size===1?[...ids][0]:undefined;};
  for(const [key,r] of Object.entries(classFeatPassiveBindings))add(r.id,'combat:class-passive:'+key);
  for(const r of classFeatSkillGrantBindings){
-  if(r.floor)add(r.id,'acquisition:class-feat-skill-floor:'+r.floor.skill,'integrated');
+  if(r.floor&&publishedRankFloor(r.id,'system.skills.'+r.floor.skill+'.rank',r.level))add(r.id,'acquisition:class-feat-skill-floor:'+r.floor.skill,'integrated');
   for(const c of r.children)add(r.id,'acquisition:class-feat-grant:'+c.id,'integrated');
  }
  for(const r of classArmorDefenseBindings)add(r.id,'combat:class-armor-resistance','integrated');
