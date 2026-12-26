@@ -36,6 +36,19 @@ export function validCriticalBlastChoice(element:BlastElement,choice:CriticalBla
 const earthDescentFeet=(choice?:CriticalBlastChoice)=>choice?.startsWith('descend-')?Number(choice.slice(8)):20;
 export type BlastActionChoice={element:BlastElement;damageType:string;mode:'melee'|'ranged';cost:1|2;channel:boolean;metalType?:MetalJunctionType;movementJunction?:MovementJunctionChoice;criticalJunction?:CriticalBlastChoice;infusion?:WeaponInfusion};
 const source={id:ELEMENTAL_BLAST,kind:'class',name:'Elemental Blast'} as const;
+/** Whether the blast reaches this creature from where its actor will stand. */
+export function blastReachIssue(state:readonly Combatant[],actor:Combatant,target:Combatant,c:BlastActionChoice,g:StrikeGeometry):string|undefined{
+ const move=c.movementJunction,from=move?.kind==='air'&&move.timing==='before'?applyAirJunction(state,actor,move,g)?.find(x=>x.id===actor.id):actor;
+ if(!from)return 'Air junction destination unavailable';
+ if(creatureDistanceFt(from,target)>blastReachFt(c.mode,blastElements[c.element].range,c.infusion)||checkLineAndCover(from.x,from.y,target.x,target.y,g.tileMap).blocked)return 'Impulse target out of reach';
+}
+/** Why this creature cannot blast now, whoever the target is. Costs are checked when it is paid. */
+export function blastActorIssue(a:Combatant,c:BlastActionChoice):string|undefined{
+ if(!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(c.element)||!blastDamageTypes(a,c.element).includes(c.damageType))return 'Your kinetic gate does not channel that';
+ if(c.channel&&(c.cost!==1||a.className?.toLowerCase()!=='kineticist')||!c.channel&&!a.kineticAuraActive)return 'Channel Elements first';
+ if(a.finisherUsed||cannotAct(a)||hasCondition(a,'Restrained'))return 'You cannot attack now';
+ if(!freeForImpulses(a))return 'You need a free hand';
+}
 function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,paid=false){
  let a=state.find(a=>a.id===r.actorId);const t=state.find(a=>a.id===r.targetIds[0]),profile=blastElements[c.element];
  if(!a||!t||t.defeated||t.side===a.side||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||!profile||r.targetIds.length!==1||new Set(state.map(x=>x.id)).size!==state.length)return 'Invalid impulse actor or target';
@@ -50,10 +63,10 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:
   if(c.metalType||availableBlastJunction(a,c.element,c.damageType,c.cost,{encounterId:g.encounter.id,round:g.round},undefined,move.kind)!==move.kind||!['air','water'].includes(move.kind))return 'Invalid movement junction selection';
   if(move.kind==='air'){
    if(!airJunctionPlan(state,a,move,g))return 'Air junction destination unavailable';
-   if(move.timing==='before'){state=applyAirJunction(state,a,move,g)!;a=state.find(x=>x.id===r.actorId)!;}
   }else if(!move.destination||!waterJunctionPaths(state,t,g).has(move.destination.x+','+move.destination.y))return 'Water junction destination unavailable';
  }
- if(creatureDistanceFt(a,t)>blastReachFt(c.mode,profile.range,c.infusion)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Impulse target out of reach';
+ const unreached=blastReachIssue(state,a,t,c,g);if(unreached)return unreached;
+ if(move?.kind==='air'&&move.timing==='before'){state=applyAirJunction(state,a,move,g)!;a=state.find(x=>x.id===r.actorId)!;}
  if(c.criticalJunction!=='skip'&&c.element==='water'&&ownsCriticalBlastJunction(a,c.element)&&splashRecipients(state,t,'criticalSuccess',false,g.tileMap).some(v=>v.id!==t.id&&!v.mergedFamiliar&&!weaponParrySplashImmune(v)&&(v.companionKind==='eidolon'||!!v.masterCombatantId||mayChooseSurvival(v)||!g.defensiveWindows&&attackDamageReactionIssue(state,v,true))))return 'Splash recipient needs supported damage response';
  if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,true))return 'Impulse damage reaction not migrated';
  if(!paid&&rootManipulateReactionIssue(state,a,{encounter:g.encounter,tileMap:g.tileMap,strike:g}))return 'Impulse attack reaction not migrated';

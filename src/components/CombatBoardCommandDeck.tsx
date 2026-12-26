@@ -31,7 +31,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
   // Another tab starts at the top of its own list, another creature at the top of everything.
   useLayoutEffect(() => bringToTop(tabContent.current), [actionTab, showAdjudicate]);
   useLayoutEffect(() => { if (actions.current) actions.current.scrollTop = 0; }, [activeCombatant?.id]);
-  // A choice the player just opened (Elemental Blast, Battle Medicine) sits above the list they tapped it in.
+  // A choice the player just opened (Battle Medicine, Exploit Vulnerability) sits above the list they tapped it in.
   useLayoutEffect(() => {
     const shown = [...(actions.current?.querySelectorAll<HTMLElement>('[data-deck-choice]') ?? [])];
     const opened = shown.find((e) => !openChoices.current.includes(e.dataset.deckChoice!));

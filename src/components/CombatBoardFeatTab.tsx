@@ -3,7 +3,6 @@ import {SupportDot} from './SupportMark';
 import {meddlingFuturesRequest} from '../lib/rules/integration/meddlingFutures';
 import {WingBounceControls} from './WingBounceControls';
 import {investigationCheckModifier} from '../lib/rules/integration/investigatorLead';
-import {ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
 import {PairedWeaponControls} from './PairedWeaponControls';
 import {BeastChargeControls} from './BeastChargeControls';
 import {DefensiveAdvanceControls} from './DefensiveAdvanceControls';
@@ -48,7 +47,6 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             <FanDancerFeintControls key={'fan-feint:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <WingBounceControls key={'wing-bounce:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <PairedWeaponControls key={'paired-weapons:'+activeCombatant.id} context={context}/>
-                            {ownsExtractElement(activeCombatant)&&<button type="button" className="w-full rounded border border-white/20 px-2 py-2 text-left text-xs disabled:opacity-40" disabled={!selectedTarget||activeActionsRemaining<1||!canExtractElement(activeCombatant,selectedTarget)} onClick={()=>{if(selectedTarget&&!context.tryNativeAbility({kind:'extract',targetId:selectedTarget.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Extract Element',detail:'Unsupported target, range or reaction context; no actions spent.'});}}>Extract Element · 1 action</button>}
                             {activeFeats.some(ft=>ft.publishedFeatSourceId===TAUNT)&&<div className="rounded border border-white/15 p-2 space-y-1">
                               <div className="text-xs font-semibold">Taunt · 1 action</div>
                               <div className="text-[10px] text-[#9CA3AF]">{selectedTarget?'Target: '+selectedTarget.name:'Select an enemy within '+guardianTauntRange(activeCombatant)+' ft'}</div>
@@ -126,7 +124,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             )}
                             {activeFeats.length === 0 ? (
                               activeCombatant.daily?.vials || activeCombatant.daily?.archetypeItems?.length || activeCombatant.daily?.preparedTactics?.length ? null : <p className="text-xs text-[#9CA3AF]">
-                                No active combat feats bound yet. Hold any action to inspect or use Adjudicate (gavel icon).
+                                {context.impulses.length>0?'Your impulses are in the Spells tab.':'No active combat feats bound yet.'} Hold any action to inspect or use Adjudicate (gavel icon).
                               </p>
                             ) : visibleFeats.length === 0 ? (
                               <p className="text-xs text-[#9CA3AF]">No feats match these filters.</p>

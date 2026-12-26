@@ -204,9 +204,10 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
               )}
 
               {mapFocus==='ability'&&abilityAimDraft&&<div className="pointer-events-auto rounded-lg border border-[#F5C563]/75 bg-[#1A160E]/95 p-2 text-xs flex flex-wrap gap-2 items-center">
-                <strong>{abilityDraft?.label}{context.areaAim?.around?' · surrounds you':' · Tap or drag to aim'}</strong>
+                <strong>{abilityDraft?.label}{context.areaAim?.around?' · surrounds you':context.areaAim?.pickable?' · Choose target':' · Tap or drag to aim'}</strong>
                 {context.areaAim&&<span className="w-full text-[#D1D5DB]">{context.areaAim.summary}</span>}
                 {abilityDraft&&!abilityDraft.issue&&!(context.areaAim?.sustain&&!context.areaAim.sustain.choice.asks)&&<span>{reachedText(combatants,activeCombatant,abilityDraft.targetIds??[])}</span>}
+                {!!context.areaAim?.pickable?.length&&<details className="w-full text-[10px] text-[#D1D5DB]"><summary>Targets ({context.areaAim.pickable.length})</summary><div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">{context.areaAim.pickable.map(id=>{const t=combatants.find(c=>c.id===id);return t&&<button key={id} type="button" aria-pressed={context.areaAim?.targetIds.includes(id)} onClick={()=>context.selectAbilityAim(t.x,t.y,id)} className="px-2.5 py-1 min-h-[40px] rounded text-[11px] font-semibold border border-[#F5C563]/65 text-[#FDE68A] whitespace-nowrap shrink-0 aria-pressed:bg-[#F5C563] aria-pressed:text-[#11141B]">{t.name} ({t.side==='enemy'?getEnemyWoundStatus(t).label:t.currentHp+'/'+t.maxHp})</button>;})}</div></details>}
                 {context.areaAim?.canFixFirst&&<button type="button" onClick={()=>setAbilityAimDraft({...abilityAimDraft,first:abilityAimDraft.aim??undefined,aim:null})} className="px-2 py-2 rounded bg-white/10">{abilityAimDraft.ability?.kind==='tandem-move'?'Fix this square':'Fix this cone'}</button>}
                 {!!abilityAimDraft.path?.length&&<button type="button" onClick={()=>setAbilityAimDraft({...abilityAimDraft,path:[],aim:null})} className="px-2 py-2 rounded bg-white/10">Redraw path</button>}
                 {abilityDraft&&<BoardActionConfirm draft={abilityDraft} onConfirm={confirmAbilityAim} verb="Confirm ability"/>}

@@ -13,12 +13,6 @@ export const infusionDamageTypes=['bludgeoning','piercing','slashing'] as const;
 type MeleeShape=keyof typeof infusionShapes.melee;
 type RangedShape=keyof typeof infusionShapes.ranged;
 export interface WeaponInfusion {readonly shape?:MeleeShape|RangedShape;readonly damageType?:typeof infusionDamageTypes[number]}
-/** What the player set before choosing between a melee and a ranged blast. */
-export interface InfusionPick {readonly melee?:MeleeShape;readonly ranged?:RangedShape;readonly damageType?:WeaponInfusion['damageType']}
-export function infusionFor(pick:InfusionPick|undefined,mode:'melee'|'ranged'):WeaponInfusion|undefined{
- const shape=pick?.[mode];
- return shape||pick?.damageType?{...(shape?{shape}:{}),...(pick?.damageType?{damageType:pick.damageType}:{})}:undefined;
-}
 export const validWeaponInfusion=(a:Combatant,mode:'melee'|'ranged',i:WeaponInfusion)=>ownsWeaponInfusion(a)&&(i.shape===undefined||Object.hasOwn(infusionShapes[mode],i.shape))&&(i.damageType===undefined||infusionDamageTypes.includes(i.damageType));
 
 const increments:Readonly<Record<RangedShape,number>>={volley:100,propulsive:50,thrown:20};

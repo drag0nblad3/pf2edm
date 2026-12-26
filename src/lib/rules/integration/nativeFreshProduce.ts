@@ -34,6 +34,9 @@ function produceSource(){
 export function isFreshProduceFeat(feat:ImportedFeat){
  const row=produceSource();return !!row&&feat.category==='Class'&&feat.publishedFeatSourceId===row.sourceId;
 }
+export function freshProduceReaches(a:Combatant,t:Combatant,tiles:StrikeGeometry['tileMap']){
+ return !t.defeated&&!t.mergedFamiliar&&t.side===a.side&&creatureDistanceFt(a,t)<=10&&!checkCreatureLine(a,t,tiles).blocked;
+}
 /** Leshies within reach, the actor too, whose fruit of the day is still on them. */
 export function fruitChoices(state:readonly Combatant[],actor:Combatant,g:Pick<StrikeGeometry,'tileMap'>):{kind:'pick-fruit';targetId:string}[]{
  if(actor.side!=='pc'||!actor.heldWeaponHands||availableHands(actor)<1)return [];
@@ -63,7 +66,7 @@ export function routeFreshProduce(snapshot:RuleSnapshot<Combatant[]>,id:string,a
   const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
   if(!a||!t||a.side!=='pc'||a.masterCombatantId||a.id!==g.turnOwnerId||a.defeated||!a.heldWeaponHands||combatActionRestrictions(a,{id:actionId,traits}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Invalid produce action owner or cost';
   if(creating){
-   if(a.className!=='Kineticist'||!a.kineticAuraActive||availableHands(a)<1&&!freeForImpulses(a)||a.feats?.filter(isFreshProduceFeat).length!==1||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes('wood')||t.defeated||t.mergedFamiliar||t.side!==a.side||creatureDistanceFt(a,t)>10||checkCreatureLine(a,t,g.tileMap).blocked)return 'Fresh Produce requires an active wood aura and recipient within 10 feet';
+   if(a.className!=='Kineticist'||!a.kineticAuraActive||availableHands(a)<1&&!freeForImpulses(a)||a.feats?.filter(isFreshProduceFeat).length!==1||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes('wood')||!freshProduceReaches(a,t,g.tileMap))return 'Fresh Produce requires an active wood aura and recipient within 10 feet';
   }else if(!('pieceId' in choice)){if(!fruitChoices(state,a,g).some(p=>p.targetId===targetId))return 'No ripe fruit within reach of a free hand';
   }else if(!produceChoices(state,a,g).some(p=>p.kind===choice.kind&&p.targetId===targetId&&p.pieceId===choice.pieceId))return 'Produce is unavailable, out of reach, or eater is full';
   return nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??(!paid&&!creating?rootManipulateReactionIssue(state,a,geometry):undefined);
