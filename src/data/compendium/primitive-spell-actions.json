@@ -73080,466 +73080,6 @@
    }
   },
   {
-   "sourceId": "spells:Y89dDWlECxG2vIeH",
-   "sourceFingerprint": "6e58a13a4401400e6ad609aa12760c66f4118d7b38e0ea6a002cbef7bbdca6b7",
-   "name": "Rend Magic",
-   "publication": "Pathfinder Impossible Magic",
-   "baseRank": 3,
-   "cost": 2,
-   "rangeFt": 5,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "attack",
-    "concentrate",
-    "force",
-    "manipulate"
-   ],
-   "traditions": [
-    "arcane"
-   ],
-   "target": "enemy",
-   "targetText": "1 creature",
-   "profiles": {
-    "3": [
-     {
-      "primitive": "check.roll",
-      "result": "attack-degree",
-      "input": {
-       "kind": "attack",
-       "statistic": "spell-attack",
-       "actor": "origin",
-       "rangeMode": "melee"
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "attack-degree",
-       "branches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll"
-          }
-         }
-        ]
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "check.roll",
-      "result": "attack-degree",
-      "input": {
-       "kind": "attack",
-       "statistic": "spell-attack",
-       "actor": "origin",
-       "rangeMode": "melee"
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "attack-degree",
-       "branches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "3d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll"
-          }
-         }
-        ]
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "check.roll",
-      "result": "attack-degree",
-      "input": {
-       "kind": "attack",
-       "statistic": "spell-attack",
-       "actor": "origin",
-       "rangeMode": "melee"
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "attack-degree",
-       "branches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll"
-          }
-         }
-        ]
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "check.roll",
-      "result": "attack-degree",
-      "input": {
-       "kind": "attack",
-       "statistic": "spell-attack",
-       "actor": "origin",
-       "rangeMode": "melee"
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "attack-degree",
-       "branches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "5d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll"
-          }
-         }
-        ]
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "check.roll",
-      "result": "attack-degree",
-      "input": {
-       "kind": "attack",
-       "statistic": "spell-attack",
-       "actor": "origin",
-       "rangeMode": "melee"
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "attack-degree",
-       "branches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "7d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "7d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll"
-          }
-         }
-        ]
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "check.roll",
-      "result": "attack-degree",
-      "input": {
-       "kind": "attack",
-       "statistic": "spell-attack",
-       "actor": "origin",
-       "rangeMode": "melee"
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "attack-degree",
-       "branches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "7d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "7d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll"
-          }
-         }
-        ]
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "check.roll",
-      "result": "attack-degree",
-      "input": {
-       "kind": "attack",
-       "statistic": "spell-attack",
-       "actor": "origin",
-       "rangeMode": "melee"
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "attack-degree",
-       "branches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "9d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "9d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll"
-          }
-         }
-        ]
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "check.roll",
-      "result": "attack-degree",
-      "input": {
-       "kind": "attack",
-       "statistic": "spell-attack",
-       "actor": "origin",
-       "rangeMode": "melee"
-      }
-     },
-     {
-      "primitive": "composition.branch",
-      "input": {
-       "on": "attack-degree",
-       "branches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "9d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 1,
-           "rounding": "whole-roll"
-          }
-         }
-        ],
-        "criticalSuccess": [
-         {
-          "primitive": "damage.combat-application",
-          "input": {
-           "recipient": "recipient",
-           "packets": [
-            {
-             "formula": "9d10",
-             "type": "force"
-            }
-           ],
-           "multiplier": 2,
-           "rounding": "whole-roll"
-          }
-         }
-        ]
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": "touch",
-   "manualFollowups": [
-    "The subsequent force damage when the target Casts a Spell, its critical doubling, and expiration on a turn without casting are not automated."
-   ]
-  },
-  {
    "sourceId": "spells:DyiD239dNS7RIxZE",
    "sourceFingerprint": "594f30005c803380d1d7ea68bb07f38b98ee59f360c884136527073261c8faae",
    "name": "Holy Light",
@@ -230822,6 +230362,642 @@
     ]
    },
    "linkedCondition": true
+  },
+  {
+   "sourceId": "spells:Y89dDWlECxG2vIeH",
+   "sourceFingerprint": "6e58a13a4401400e6ad609aa12760c66f4118d7b38e0ea6a002cbef7bbdca6b7",
+   "name": "Rend Magic",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 3,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "attack",
+    "concentrate",
+    "force",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane"
+   ],
+   "rangeText": "touch",
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "1d10",
+           "type": "force",
+           "multiplier": 1,
+           "rounds": 10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "1d10",
+           "type": "force",
+           "multiplier": 2,
+           "rounds": 10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "1d10",
+           "type": "force",
+           "multiplier": 1,
+           "rounds": 10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "1d10",
+           "type": "force",
+           "multiplier": 2,
+           "rounds": 10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "2d10",
+           "type": "force",
+           "multiplier": 1,
+           "rounds": 10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "2d10",
+           "type": "force",
+           "multiplier": 2,
+           "rounds": 10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "2d10",
+           "type": "force",
+           "multiplier": 1,
+           "rounds": 10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "2d10",
+           "type": "force",
+           "multiplier": 2,
+           "rounds": 10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "3d10",
+           "type": "force",
+           "multiplier": 1,
+           "rounds": 10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "3d10",
+           "type": "force",
+           "multiplier": 2,
+           "rounds": 10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "3d10",
+           "type": "force",
+           "multiplier": 1,
+           "rounds": 10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "3d10",
+           "type": "force",
+           "multiplier": 2,
+           "rounds": 10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "4d10",
+           "type": "force",
+           "multiplier": 1,
+           "rounds": 10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "4d10",
+           "type": "force",
+           "multiplier": 2,
+           "rounds": 10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "4d10",
+           "type": "force",
+           "multiplier": 1,
+           "rounds": 10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d10",
+             "type": "force"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "effect.linked-condition",
+          "input": {
+           "recipient": "recipient",
+           "kind": "cast-wound",
+           "formula": "4d10",
+           "type": "force",
+           "multiplier": 2,
+           "rounds": 10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "manualFollowups": [
+    "A spell the target casts as a reaction on another turn does not hurt it by itself."
+   ]
   },
   {
    "sourceId": "spells:8uVMoiYDzhzWJEZ2",

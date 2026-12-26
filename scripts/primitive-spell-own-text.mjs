@@ -292,3 +292,18 @@ export function chosenEnergyRows(sources,excluded,fingerprint,checkProgram){
   return row(s,fingerprint,{target:'enemy',targetText:sys.target.value,castChoice:{alternatives:types.map(type=>({key:type,sourceLabel:type[0].toUpperCase()+type.slice(1)})),addsTrait:true},profiles});
  });
 }
+
+/** A melee spell attack that goes on hurting its target for each spell they cast (Rend Magic). */
+export function castWoundRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+\. Make a melee spell attack against the target's AC\. If it hits, the target takes (\d+)d(\d+) (\w+) damage, then takes @Damage\[\(ceil\(@item\.rank\/2\)-1\)d(\d+)\[(\w+)\]\] damage each time it Casts a Spell for 1 minute; on a critical hit, double the initial damage and the damage when the target casts spells\. This spell ends immediately if the target ends its turn without Casting a Spell\.<\/p><hr \/><p><strong>Heightened \(\+2\)<\/strong> The initial \w+ damage increases by (\d+)d(\d+), and the \w+ damage taken whenever the target casts a spell increases by 1d(\d+)\.<\/p>$/;
+ return own(sources,excluded,'damage each time it Casts a Spell for 1 minute').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),packets=Object.entries(sys.damage??{}),[id,p]=packets[0]??[];
+  if(!m||packets.length!==1||p.formula!==m[1]+'d'+m[2]||p.type!==m[3]||p.category!==null||m[5]!==m[3]||m[7]!==m[2]||m[8]!==m[4]||sys.heightening?.interval!==2||sys.heightening.damage?.[id]!==m[6]+'d'+m[7]||sys.defense||sys.area||sys.range.value!=='touch'||sys.target.value!=='1 creature'||sys.requirements||!sys.traits.value.includes('attack'))throw Error('Unread cast wound '+s.id);
+  const profiles=allRanks(s,checkProgram,rank=>{
+   const hit=multiplier=>[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:Number(m[1])+Math.floor((rank-sys.level.value)/2)*Number(m[6])+'d'+m[2],type:m[3]}],multiplier,rounding:'whole-roll'}},
+    {primitive:'effect.linked-condition',input:{recipient:'recipient',kind:'cast-wound',formula:Math.ceil(rank/2)-1+'d'+m[4],type:m[5],multiplier,rounds:10}}];
+   return [{primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'melee'}},{primitive:'composition.branch',input:{on:'attack-degree',branches:{criticalFailure:[],failure:[],success:hit(1),criticalSuccess:hit(2)}}}];
+  });
+  return row(s,fingerprint,{rangeFt:5,rangeText:'touch',target:'enemy',targetText:sys.target.value,profiles,manualFollowups:['A spell the target casts as a reaction on another turn does not hurt it by itself.']});
+ });
+}

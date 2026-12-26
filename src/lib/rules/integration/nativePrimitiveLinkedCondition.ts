@@ -7,6 +7,7 @@ import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {startTurnSustainClock} from '../effects/durations';
 import {applyCombatHealing} from './combatHealing';
 import {settleCombatHpLoss} from './dyingState';
+import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import {CLASS_STANCES,type ClassStanceName} from '../../earlyClassFeatures';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {actionEffectTargeting,explicitEffectTraitImmunities} from './creatureImmunity';
@@ -32,7 +33,10 @@ const tie=(d:unknown):d is Tie=>
 /** 'spell-shield': resistance to damage from spells on top of a stance's own. At its end it goes on while that stance does (Conjurer's Countermeasure). */
 type SpellShield={recipient:'recipient';kind:'spell-shield';value:number;whileStance:ClassStanceName};
 const shield=(d:unknown):d is SpellShield=>exact(d,['recipient','kind','value','whileStance'])&&d.recipient==='recipient'&&d.kind==='spell-shield'&&count(d.value)&&CLASS_STANCES.some(s=>s===d.whileStance);
-const valid=(d:unknown):d is Tie|AgainstOrigin|SpellShield=>tie(d)||against(d)||shield(d);
+/** 'cast-wound': damage each time the recipient Casts a Spell, until a turn of theirs without one (Rend Magic). */
+type CastWound={recipient:'recipient';kind:'cast-wound';formula:string;type:string;multiplier:1|2;rounds:number};
+const wound=(d:unknown):d is CastWound=>exact(d,['recipient','kind','formula','type','multiplier','rounds'])&&d.recipient==='recipient'&&d.kind==='cast-wound'&&isReviewedAmountFormula(d.formula)&&isNonemptyString(d.type)&&(d.multiplier===1||d.multiplier===2)&&count(d.rounds);
+const valid=(d:unknown):d is Tie|AgainstOrigin|SpellShield|CastWound=>tie(d)||against(d)||shield(d)||wound(d);
 
 const isPainLink=(c:ConditionInstance)=>c.painLink===true&&!!c.sourceId;
 /** Hit Points move from the caster to the linked creature. It is neither
@@ -66,6 +70,12 @@ export function nativePrimitiveLinkedCondition(lookup:(id:string)=>ActionDefinit
    return settleCombatConditionGrants(state,targetId,[{name:action.source.name as ConditionName,vsId:originId,note:origin.name,durationRounds:data.rounds,expiresOnId:originId,expiresAt:'start',effectTraits:traits,
     checkModifiers:data.to==='saves'?(['save','reflex'] as const).map(selector=>({kind:'check' as const,selector,...each})):[{kind:'check',selector:'attack',...each},{kind:'damage',selector:'attack',...each}],
     ...(data.saveEachTurn?{effectSave:{dc:saveDC!,save:data.saveEachTurn,traits,retryEachEnd:true as const}}:{})}],{sourceId:originId,applicationId});
+  }
+  if(data.kind==='cast-wound'){
+   const recipient=state.find(a=>a.id===targetId)!,traits=[...new Set([...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id))].sort();
+   if(recipient.defeated)return [...state];
+   return settleCombatConditionGrants(state,targetId,[{name:action.source.name as ConditionName,note:(data.multiplier===2?'double ':'')+data.formula+' '+data.type+' damage each time it Casts a Spell',durationRounds:data.rounds,expiresOnId:originId,expiresAt:'start',effectTraits:traits,
+    castWound:{formula:data.formula,type:data.type,multiplier:data.multiplier}}],{sourceId:originId,applicationId});
   }
   // Until the end of the caster's next turn: the turn it is cast on ends first.
   if(data.kind==='spell-shield'){

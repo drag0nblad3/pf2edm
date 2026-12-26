@@ -154,7 +154,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
  },bind(op,review,authority){
   const d=op.data;
   const altSkill=isRecord(d)&&Object.hasOwn(d,'alternativeSkill'),worse=isRecord(d)&&Object.hasOwn(d,'circumstancePenalty');
-  if(!authority||!exact(d,['actor','statistic','basic','dc',...(altSkill?['alternativeSkill']:[]),...(worse?['circumstancePenalty']:[])])||worse&&(!validPenalty(d.circumstancePenalty)||authority.normalSpellSave!==true)||altSkill&&(d.alternativeSkill!=='acrobatics'||environmental||'normalClassSave' in authority&&authority.normalClassSave===true)||d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc))
+  if(!authority||!exact(d,['actor','statistic','basic','dc',...(altSkill?['alternativeSkill']:[]),...(worse?['circumstancePenalty']:[])])||worse&&(!validPenalty(d.circumstancePenalty)||!('normalSpellSave' in authority))||altSkill&&(d.alternativeSkill!=='acrobatics'||environmental||'normalClassSave' in authority&&authority.normalClassSave===true)||d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc))
    return {ok:false,reason:'Only independently reviewed ordinary saves supported'};
   if(environmental){
    const traits=[...(review.action.traits.action??[]),...(review.action.traits.effect??[])];

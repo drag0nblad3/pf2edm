@@ -186,6 +186,13 @@ export function tickConditionDurations(
         conds.push(cond);
         continue;
       }
+      // It ends with its holder's turn, unless they Cast a Spell during it.
+      if(cond.castWound&&phase==='end'&&owners.has(c.id)){
+        changed=true;
+        if(!cond.castWound.cast){expired.push({combatantId:c.id,name:cond.name});continue;}
+        const {cast:_cast,paidAt:_paidAt,...castWound}=cond.castWound;
+        cond={...cond,castWound};
+      }
       if(cond.spellShield&&!spellShieldHolds(c,cond.spellShield)){changed=true;expired.push({combatantId:c.id,name:cond.name});continue;}
       if (typeof cond.durationRounds !== 'number') {
         conds.push(cond);
