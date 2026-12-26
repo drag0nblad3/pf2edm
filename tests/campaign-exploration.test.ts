@@ -1,5 +1,6 @@
 import './campaign-armored-stealth.cases';
 import './campaign-combat-objectives.cases';
+import './campaign-exploration-upkeep.cases';
 import './campaign-scene-traps.cases';
 import './campaign-gifts-and-contests.cases';
 import './campaign-sustained-objective.cases';
