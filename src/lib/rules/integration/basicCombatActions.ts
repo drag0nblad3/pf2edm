@@ -1,3 +1,4 @@
+import {closeVessels} from './emptyVessel';
 import {markHostileAct} from './publishedReactions';
 import {PACK_SEEK} from './unattendedItemIdentity';
 import {PICKUP_ITEM,RELEASE_ITEM,projectUnattendedItems,looseConsumableTag,looseItemGeometry as projectLooseGeometry} from './unattendedItems';
@@ -160,10 +161,11 @@ export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:
 }
 /** Targeted actions that harm nobody. */
 const HARMLESS=new Set(['feats:kqW6d3Dfk4nApd7y','feats:B6jXVgfPuPWWLx2K','basic:recall-knowledge','basic:create-a-diversion','basic:hide','basic:tumble','basic:aid']);
-/** Strikes are recorded with their own check; this is for everything else aimed at a foe. */
-function rememberHostility(before:CombatantSnapshot,after:CombatantSnapshot,request:ActionRequest|undefined):CombatantSnapshot{
- if(!request||after.revision===before.revision||HARMLESS.has(request.actionId))return after;
- const state=markHostileAct(after.state,request.actorId,request.targetIds);
+/** What an action leaves behind once it is complete: it was hostile to its targets (Strikes record that with
+ * their own check), and a reaction that covered only this effect is over. */
+function closeAction(before:CombatantSnapshot,after:CombatantSnapshot,request:ActionRequest|undefined):CombatantSnapshot{
+ if(!request||after.revision===before.revision)return after;
+ const state=after.pending?after.state:closeVessels(HARMLESS.has(request.actionId)?after.state:markHostileAct(after.state,request.actorId,request.targetIds));
  return state===after.state?after:{...after,state:[...state]};
 }
 export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
@@ -174,7 +176,7 @@ export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRe
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)),getOwnership()).dispatch(request,expectedRevision,random);
- return {route,snapshot:rememberHostility(snapshot,store.read(),request)};
+ return {route,snapshot:closeAction(snapshot,store.read(),request)};
 }
 export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  // Enforce the same pending splash authority on live resume as on checkpoint import.
@@ -188,7 +190,7 @@ export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionD
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,snapshot.pending?.request.actionId)),getOwnership()).resume(decision,expectedRevision,random);
- return {route,snapshot:rememberHostility(snapshot,store.read(),snapshot.pending?.request)};
+ return {route,snapshot:closeAction(snapshot,store.read(),snapshot.pending?.request)};
 }
 
 export function pairedActivityRequest(id:string,activity:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],stunningBlows=false,stumblingFeint=false):ActionRequest{

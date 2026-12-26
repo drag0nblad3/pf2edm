@@ -39,7 +39,8 @@ import {hasActionGrant} from '../imports/actionGrants';
 import {aggressiveBlockChange} from './aggressiveBlock';
 import {CHAMPION_WINDOW,CHAMPION_REACTION,championStrikeCandidates,championReactionChange} from './championStrikeReaction';
 import {REACTION_SPELL_WINDOW,isReactionSpell,reactionSpellChange,strikeReactionSpellChoices,strikeSpellGround} from './reactionSpells';
-import {PROTECTORS_SACRIFICE,sacrificeCandidates,sacrificePayment} from './protectorsSacrifice';
+import {DELIBERATE_DEATH,deliberateDeathPayment,deliberateDeathWeapon} from './deliberateDeath';
+import {isSacrifice,sacrificeCandidates,sacrificePayment} from './protectorsSacrifice';
 import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {combatReactionEligible} from './combatReactionDebit';
 import type {Combatant} from '../../../types/pf2e';
@@ -193,6 +194,8 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
      choices.push({id:JSON.stringify([trigger.id,t.id,'cringe']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:cringe'});
  }
  if(survival.includes(true))choices.push(survivalOffer(true));
+ if(regular&&trigger.data.window==='ferocity'&&trigger.data.splash!==true&&deliberateDeathWeapon(state,t,a,Number(trigger.data.amount),trigger.data.nonlethal===true,geometry))
+   choices.push({id:JSON.stringify([trigger.id,t.id,DELIBERATE_DEATH]),eventId:trigger.id,reactorId:t.id,actionId:DELIBERATE_DEATH});
  choices.push(...spellBlocks);
  if(regular&&trigger.data.window==='damage'&&Array.isArray(trigger.data.packets)&&scarsOfSteelEligible(t,a,trigger.data.critical===true,trigger.data.packets as unknown as PendingStrikeDamage['packets']))
    choices.push({id:JSON.stringify([trigger.id,t.id,'scars-of-steel']),eventId:trigger.id,reactorId:t.id,actionId:SCARS_OF_STEEL});
@@ -252,9 +255,9 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
   if(!random)throw Error('Missing reaction spell RNG');
   return {status:'finished',changes:[reactionSpellChange(state,choice,trigger,dieRollerFromRandom(random)(20),strikeSpellGround(geometry))],events:[],trace:[]};
  }
- if(choice.actionId===PROTECTORS_SACRIFICE){
+ if(isSacrifice(choice.actionId)){
   if(!random)throw Error('Missing sacrifice RNG');
-  return {status:'finished',changes:[sacrificePayment(state,choice,trigger,dieRollerFromRandom(random)(20))],events:[],trace:[]};
+  return {status:'finished',changes:[sacrificePayment(state,choice,trigger,()=>dieRollerFromRandom(random)(20))],events:[],trace:[]};
  }
  if(choice.actionId==='reaction:phase-familiar'){
   if(!random)throw Error('Missing reaction RNG');
@@ -264,6 +267,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
   if(!random)throw Error('Missing Unexpected Shift RNG');
   return {status:'finished',changes:[unexpectedShiftPayment(choice.id+':spend',t,trigger.id,Number(trigger.data.amount),dieRollerFromRandom(random)(20))],events:[],trace:[]};
  }
+ if(choice.actionId===DELIBERATE_DEATH)return {status:'finished',changes:[deliberateDeathPayment(choice)],events:[],trace:[]};
  if(choice.actionId===RESILIENT_CHASSIS)return {status:'finished',changes:[change(choice.id+':protect','strike.resilient-chassis',t.id,{amount:trigger.data.amount})],events:[],trace:[]};
  if(armorTalisman(choice.actionId)?.survive)return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{talisman:choice.actionId})],events:[],trace:[]};
  if(choice.actionId==='reaction:orc-ferocity')return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{})],events:[],trace:[]}; // payment is atomic with damage settlement below

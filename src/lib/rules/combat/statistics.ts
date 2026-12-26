@@ -1,3 +1,4 @@
+import {acumenForCheck} from '../integration/theoreticalAcumen';
 import {lensDistanceFt} from './distortionLens';
 import {runningModifiers} from '../imports/liveEffectRules';
 import {borrowedMartialTraining,isUnarmedAttack} from './borrowedTraining';
@@ -265,6 +266,7 @@ export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{dista
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Clue In',type:'circumstance',value:clueBonus},
   ...(lift?[lift]:[]),
+  ...acumenForCheck(c,targetId,()=>resolveCombatPerceptionCheck(c,{action:'seek',seekTarget:sought,hearingBased:!nonAuditory,againstActorId:targetId,effectClock}).total),
   ...harshJudgementModifiers(c,targetId),
   {source:investigation?'Pursue a Lead':'Skill Stratagem',type:'circumstance',value:investigation+(activeSkillStratagem(c,targetId)?1:0)},
  ]);

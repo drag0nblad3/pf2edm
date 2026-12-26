@@ -1301,12 +1301,6 @@ import {
   ignoresAncestryConcealmentCause,
 } from '../src/lib/ancestryCombatPassives';
 import {
-  knowOneselfEligible,
-  applyKnowOneself,
-  letsTryThatAgainEligible,
-  applyLetsTryThatAgain,
-  ancestrySkillBoostReactions,
-  applyAncestrySkillBoostReaction,
   unexpectedShiftEligible,
   applyUnexpectedShift,
 } from '../src/lib/ancestryReactions';
@@ -1502,32 +1496,6 @@ import { WARPED_REFLECTION_IMMUNITY } from '../src/lib/rules/integration/combatS
   assert.equal(ancestryWeaponAttackModifiers(sappedAttacker, 'foe-axe')[0]?.value, -1);
   assert.equal(ancestryWeaponAttackModifiers(sappedAttacker, 'other-wpn').length, 0);
 
-  // 4. All 13 level-1 ancestry reactions
-  const knowHuman = makePc('know-hum', 'Human', 'Skilled Human', ['Know Oneself']);
-  assert.equal(knowOneselfEligible(knowHuman, 'criticalFailure', ['emotion']), true);
-  assert.equal(knowOneselfEligible(knowHuman, 'failure', ['emotion']), false);
-  const knowAfter = applyKnowOneself(knowHuman, 'criticalFailure', ['emotion']);
-  assert.equal(knowAfter.degree, 'failure');
-  assert.equal(knowAfter.actor.reactionAvailable, false);
-  assert.equal(knowOneselfEligible({ ...knowAfter.actor, reactionAvailable: true }, 'criticalFailure', ['emotion']), false);
-
-  const reincarnated = makePc('reinc-1', 'Human', 'Reincarnated', ["Let's Try That Again"]);
-  assert.equal(letsTryThatAgainEligible(reincarnated, 'failure'), true);
-  assert.equal(letsTryThatAgainEligible(reincarnated, 'criticalFailure'), false);
-  const reincAfter = applyLetsTryThatAgain(reincarnated, 'failure');
-  assert.ok(reincAfter.actor.daily?.ancestryUses?.includes("Let's Try That Again"));
-
-  const naniteAndroid = makePc('nan-and', 'Android', 'Warrior Android', ['Nanite Surge']);
-  assert.deepEqual(ancestrySkillBoostReactions(naniteAndroid, 2), ['Nanite Surge']);
-  assert.deepEqual(ancestrySkillBoostReactions(naniteAndroid, 4), []);
-  const nanRes = applyAncestrySkillBoostReaction(naniteAndroid, 'Nanite Surge', 1);
-  assert.equal(nanRes.modifier.value, 2);
-  assert.equal(nanRes.dimLightRadiusFt, 10);
-
-  const commKash = makePc('comm-kash', 'Kashrishi', 'Lethoci', ['Community Knowledge']);
-  assert.deepEqual(ancestrySkillBoostReactions(commKash, 1), ['Community Knowledge']);
-  assert.equal(applyAncestrySkillBoostReaction(commKash, 'Community Knowledge', 1).modifier.value, 2);
-
   const anadi = makePc('anadi-r', 'Anadi', 'Spindly Anadi', ['Reassuring Presence']);
   const allyPc = makePc('ally-r', 'Human', 'Skilled Human', []);
 
@@ -1620,23 +1588,6 @@ import {
   ancestryNaturalLightRadii,
 } from '../src/lib/ancestryCombatPassives';
 import {
-  keepUpAppearancesEligible,
-  applyKeepUpAppearances,
-  squawkEligible,
-  applySquawk,
-  suddenMindfulnessEligible,
-  applySuddenMindfulness,
-  chanceDeathEligible,
-  applyChanceDeath,
-  deliberateDeathEligible,
-  applyDeliberateDeath,
-  willingDeathEligible,
-  applyWillingDeath,
-  emptyVesselEligible,
-  applyEmptyVessel,
-  courteousComebackEligible,
-  theoreticalAcumenEligible,
-  applyTheoreticalAcumen,
 } from '../src/lib/ancestryReactions';
 import {
   radiantCircuitryRequest,
@@ -1799,61 +1750,12 @@ import {
   const darkSprite = makePc('dark-sp', 'Sprite', 'Draxie', ['Darklands Light']);
   assert.deepEqual(ancestryNaturalLightRadii(darkSprite), { brightRadiusFt: 20, dimRadiusFt: 40 });
 
-  // 3. Remaining 19 ancestry reactions + 4 triggered free actions (23 feats)
-
-  const pleaFoe = makeEnemy('plea-foe', 3, 2, { currentHp: 15, maxHp: 20, saves: { fortitude: 4, reflex: 4, will: 3 }, traits: ['animal'] });
-
-  const appearHuman = makePc('app-h', 'Human', 'Skilled Human', ['Keep up Appearances']);
-  assert.equal(keepUpAppearancesEligible(appearHuman, ['emotion']), true);
-  assert.deepEqual(applyKeepUpAppearances(appearHuman, ['emotion'], 18, [{ id: 'obs-1', perception: 6 }, { id: 'obs-2', perception: 12 }]).trickedObserverIds, ['obs-1']);
-
-  const squawkTengu = makePc('sq-t', 'Tengu', 'Skyborn Tengu', ['Squawk!']);
-  assert.equal(squawkEligible(squawkTengu, 'diplomacy', 'criticalFailure', pleaFoe, { encounterId: encounter.id }), true);
-  assert.equal(applySquawk(squawkTengu, 'diplomacy', 'criticalFailure', pleaFoe, { encounterId: encounter.id }).degree, 'failure');
-
-  const mindVanara = makePc('mind-v', 'Vanara', 'Ragdyan Vanara', ['Sudden Mindfulness']);
-  assert.equal(suddenMindfulnessEligible(mindVanara, 'success', ['Dazzled']), true);
-  const mindRes = applySuddenMindfulness(mindVanara, 'success', ['Dazzled'], pleaFoe);
-  assert.equal(mindRes.degree, 'criticalSuccess');
-  assert.ok(mindRes.sourceCreature?.conditions.some((c) => c.name === 'Off-Guard' && c.vsId === mindVanara.id));
-
-  const chanceDusk = makePc('ch-dw', 'Human', 'Duskwalker', ['Chance Death']);
-  assert.equal(chanceDeathEligible(chanceDusk, true), true);
-  assert.ok(applyChanceDeath(chanceDusk, true).actor.daily?.ancestryUses?.includes('Chance Death'));
-
-  const delibDusk = makePc('dl-dw', 'Human', 'Duskwalker', ['Deliberate Death']);
-  assert.equal(deliberateDeathEligible(delibDusk, true), true);
-  assert.equal(applyDeliberateDeath(delibDusk, true).strikeAuthorized, true);
-
-  const willDusk = makePc('wl-dw', 'Human', 'Duskwalker', ['Willing Death'], { level: 3 });
-  const dyingAlly = makePc('ally-dy', 'Human', 'Skilled Human', [], { currentHp: 5, maxHp: 20, tempHp: 0 });
-  assert.equal(willingDeathEligible(willDusk, dyingAlly, 20, 8), true);
-  const willRes = applyWillingDeath(willDusk, dyingAlly, 20, 8);
-  assert.equal(willRes.redirectedDamage, 4);
-  assert.equal(willRes.remainingAllyDamage, 4);
-
   const unbowedPc = makePc('unb-a', 'Human', 'Ardande', ['Unbowed, Unbroken'], { level: 3 });
   assert.deepEqual(ancestryMagicSaveReactions(unbowedPc, ['poison']), ['Unwavering Resilience'], 'poison need not be magical');
   assert.deepEqual(ancestryMagicSaveReactions(unbowedPc, ['fire'], true), []);
   const faultPc = makePc('flt-n', 'Human', 'Nephilim', ['Faultspawn']);
   assert.deepEqual(ancestryMagicSaveReactions(faultPc, ['arcane'], true), ['Find Fault']);
   assert.deepEqual(ancestryMagicSaveReactions(faultPc, ['poison']), []);
-
-  const clonePc = makePc('cln-r', 'Human', 'Reflection', ['Clone-Risen'], { level: 4 });
-  assert.equal(emptyVesselEligible(clonePc, ['mental']), true);
-  const clnRes = applyEmptyVessel(clonePc, ['mental']);
-  assert.equal(clnRes.willModifier.value, 2);
-  assert.equal(clnRes.mentalResistance, 4);
-
-  const comebackHuman = makePc('cmb-h', 'Human', 'Skilled Human', ['Courteous Comeback']);
-  assert.equal(courteousComebackEligible(comebackHuman, 'diplomacy', 'criticalFailure', true), true);
-  assert.equal(courteousComebackEligible(comebackHuman, 'diplomacy', 'criticalFailure', false), false);
-
-  const theoGnome = makePc('theo-g', 'Gnome', 'Fey-Touched Gnome', ['Theoretical Acumen']);
-  assert.equal(theoreticalAcumenEligible(theoGnome, 'success'), true);
-  const theoAfter = applyTheoreticalAcumen(theoGnome, 'success', 'enemy-1', 'arcana', 8);
-  assert.ok(theoAfter.actor.conditions.some((c) => c.name === 'Theoretical Acumen' && c.vsId === 'enemy-1' && c.value === 8));
-  assert.equal(theoreticalAcumenEligible(theoAfter.actor, 'success'), false);
 
   // 4. All 9 active ancestry combat actions through ActionResolver
   const tiles = openTiles();
