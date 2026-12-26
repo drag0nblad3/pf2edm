@@ -81,6 +81,7 @@ import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/character
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
 import { PAIRED_WEAPON, WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
+import { withCreatedThresholds } from './campaigns/kineticistThresholdAdvancement';
 import { kineticGateSummary } from './kineticGate';
 import { isArchetypeStance, isMonkStance, monkStanceAttack, MONK_STANCES } from './earlyClassFeatures';
 
@@ -756,6 +757,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,chosenHeritageLandSpeed(anc.name,heritage.name,versatile.choices.heritage,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt)),feats,sheet.speedFt));
   Object.assign(sheet,classLores(sheet,[]));
+  sheet=withCreatedThresholds(sheet,draft.kineticistThresholds,level=>buildCharacterSheetFromDraft({...draft,level}));
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];

@@ -57,6 +57,8 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  /** Kineticist: the Gate's Threshold choice for each level (5, 9, 13, 17) already reached. */
+  kineticistThresholds?: Record<number,string>;
   eidolonBuild?: import('./eidolonPresets').EidolonBuild;
   dragonBreathChoice?: import('./rules/integration/eidolonBreathChoice').DragonBreathChoice;
   /** Ordered five initial tactic IDs, then two at level 7. */

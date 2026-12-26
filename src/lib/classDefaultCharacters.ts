@@ -1,7 +1,9 @@
-import { createRecommendedDraft, builderLockedSkills, builderFreeSkillBudget, computeDraftAttributes } from './pf2eBuilderData';
+import { buildCharacterSheetFromDraft, createRecommendedDraft, builderLockedSkills, builderFreeSkillBudget, computeDraftAttributes } from './pf2eBuilderData';
 import { ancestryLanguagePlan } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import { defaultGateImpulses } from './kineticGate';
+import { createdThresholdOptions } from './campaigns/kineticistThresholdAdvancement';
+import { defaultThreshold } from './kineticGate';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 
 /** Shared starting template for quick creation. No level-two sheets are downscaled. */
@@ -23,6 +25,12 @@ export function createClassDefaultDraft(className: string, level = 1): Character
     draft.selectedFeats = [...new Set([...draft.selectedFeats, 'Haughty Obstinacy',
       ...(draft.heritageName === 'Versatile Human' ? ['Toughness'] : [])])];
   }
-  if (draft.className === 'Kineticist') draft.selectedFeats = [...defaultGateImpulses(draft.subclassName), ...draft.selectedFeats];
+  if (draft.className === 'Kineticist') {
+    draft.selectedFeats = [...defaultGateImpulses(draft.subclassName), ...draft.selectedFeats];
+    for (const at of [5, 9, 13, 17].filter(l => l <= level)) {
+      const options = createdThresholdOptions(at, l => buildCharacterSheetFromDraft({ ...draft, level: l })).at(-1)!.options;
+      draft.kineticistThresholds = { ...draft.kineticistThresholds, [at]: defaultThreshold(options) };
+    }
+  }
   return draft;
 }

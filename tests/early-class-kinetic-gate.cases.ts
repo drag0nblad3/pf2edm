@@ -61,3 +61,42 @@ assert.deepEqual(missingGateImpulses(mislabeled).map(m=>[m.slot.label,m.slot.ele
 assert.deepEqual(missingGateImpulses({...old,source:'pathbuilder'}),[]);
 assert.deepEqual(missingGateImpulses(buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1))),[]);
 console.log('Kinetic gate starting impulses passed.');
+
+// Created above 4th level: each threshold asks what that level-up would have, and its junction plays.
+import {createdThresholdOptions,openGateThresholds} from '../src/lib/campaigns/kineticistThresholdAdvancement';
+import {ownsFirstThresholdJunction,kineticistJunctionResistances} from '../src/lib/rules/integration/kineticistJunctions';
+{
+ const high=(level:number,picks:Record<number,string>)=>({...draftFor('Fire Gate',['Flying Flame','Burning Jet']),level,kineticistThresholds:picks});
+ const options=(level:number,picks:Record<number,string>)=>createdThresholdOptions(level,l=>buildCharacterSheetFromDraft({...high(level,picks),level:l})).at(-1)!.options;
+ const picks:Record<number,string>={};
+ assert.deepEqual(openGateThresholds(buildCharacterSheetFromDraft(high(5,picks))),[5]);
+ for(const [level,path] of [[5,'Expand: Fire critical — '],[9,'Fork: Earth — '],[13,'Expand: Earth resistance — '],[17,'Expand: Fire skill — ']] as const){
+  picks[level]=options(level,picks).find(o=>o.startsWith(path))!;
+  assert.ok(picks[level],path);
+ }
+ const pc=buildCharacterSheetFromDraft(high(18,picks));
+ assert.deepEqual(openGateThresholds(pc),[]);
+ assert.equal(new Set(pc.feats.map(f=>f.id)).size,pc.feats.length);
+ assert.equal(pc.feats.filter(f=>f.slot?.startsWith("Gate's Threshold")).length,4);
+ const actor={id:'k',side:'pc' as const,className:pc.className,level:pc.level,feats:pc.feats,playerSubclass:pc.subclass,playerSpecials:pc.specials,kineticAuraActive:true};
+ assert.ok(ownsFirstThresholdJunction(actor,'fire','critical'));
+ assert.ok(ownsFirstThresholdJunction(actor,'fire','skill'));
+ assert.ok(!ownsFirstThresholdJunction(actor,'earth','critical'));
+ assert.ok(!ownsFirstThresholdJunction({...actor,level:16},'fire','skill'));
+ assert.deepEqual(kineticistJunctionResistances(actor),[{type:'poison',value:18}]);
+ const trained=picks[17].split('train ')[1] as keyof typeof pc.skills,base=buildCharacterSheetFromDraft(high(18,{}));
+ assert.equal(pc.skills[trained].profRank,2);
+ assert.equal(pc.skills[trained].modifier,base.skills[trained].modifier+20);
+ // A later threshold can expand an element an earlier one added.
+ {
+  const forked:Record<number,string>={5:options(5,{}).find(o=>o.startsWith('Fork: Earth — '))!};
+  forked[9]=options(9,forked).find(o=>o.startsWith('Expand: Earth skill — '))!;
+  assert.deepEqual(openGateThresholds(buildCharacterSheetFromDraft(high(9,forked))),[]);
+ }
+ // Forked elements open later class feat slots, not earlier ones.
+ const audit=(level:number)=>auditClassFeatSlots({...high(level,picks),selectedFeats:['Flying Flame','Burning Jet','Tremor']}).unmatched;
+ assert.deepEqual(audit(8),['Tremor']);
+ assert.deepEqual(audit(10),[]);
+ assert.deepEqual(openGateThresholds(buildCharacterSheetFromDraft(createClassDefaultDraft('Kineticist',17))),[]);
+}
+console.log('Kinetic gate thresholds at creation passed.');
