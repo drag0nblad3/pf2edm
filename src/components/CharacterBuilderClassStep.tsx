@@ -15,7 +15,6 @@ import { BUILDER_CLASSES, SPELL_POOL_BY_TRADITION, resolveClassTradition, rogueK
 import { sorcererBloodline, sorcererFreeChoices } from '../lib/rules/spellcasting/sorcererAcquisition';
 import { druidVoiceOfNatureOptions, resolveDruidVoiceOfNature } from '../lib/druidVoiceOfNature';
 import { ORACLE_MYSTERIES, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
-import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBookBudget, formulaFamily } from '../lib/alchemistClass';
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { druidOrder } from '../lib/classFeatSlots';
 import { ClassFeatureFields } from './CharacterBuilderClassFeatures';
@@ -94,19 +93,6 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     <input value={draft.oracleLore??''} placeholder="Academia Lore" onChange={e=>setDraft(prev=>({...prev,oracleLore:e.target.value}))} className="w-full mt-1 px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"/>
                   </label>}
                 </div>;})()}
-                {selectedClass.name==='Alchemist'&&(()=>{const field=alchemistResearchField(draft.subclassName);if(!field)return null;
-                  const defaults=defaultFormulaBook(field,draft.level);const budget=formulaBookBudget(draft.level).chosen;
-                  const chosen=[...new Set((draft.alchemistFormulas??defaults.chosen).map(formulaFamily).filter(f=>!defaults.field.includes(f)))].slice(0,budget);
-                  const options=[...new Set(commonFormulas('any',draft.level).map(r=>formulaFamily(r.n)))].filter(f=>!defaults.field.includes(f)&&!chosen.includes(f));
-                  const set=(list:string[])=>setDraft(prev=>({...prev,alchemistFormulas:list}));
-                  return <div className="space-y-1.5 text-xs" data-testid="alchemist-formulas">
-                    <div className="text-[#B4BAC6] font-medium">Formula book ({chosen.length}/{budget} chosen)</div>
-                    <p className="text-[#9CA3AF]">Research field formulas: {defaults.field.join(', ')}. One formula covers every type of that item.</p>
-                    <div className="flex flex-wrap gap-1">{chosen.map(f=><button key={f} type="button" onClick={()=>set(chosen.filter(x=>x!==f))} className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E]">{f} ×</button>)}</div>
-                    {chosen.length<budget&&<select aria-label="Add formula" value="" onChange={e=>e.target.value&&set([...chosen,e.target.value])} className="w-full px-2 py-2 rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6]">
-                      <option value="">Add a common formula…</option>{options.map(f=><option key={f} value={f}>{supportMark('item',f)}{f}</option>)}
-                    </select>}
-                  </div>;})()}
                 {selectedClass.name==='Psychic'&&<label className="block text-xs font-medium text-[#B4BAC6]">Subconscious mind (sets your key attribute)
                   <select value={psychicSubconscious(draft.psychicSubconscious,draft.keyAbility)} onChange={e=>{const mind=e.target.value as PsychicSubconscious;setDraft(prev=>({...prev,psychicSubconscious:mind,keyAbility:PSYCHIC_SUBCONSCIOUS[mind].ability}));}} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">{Object.entries(PSYCHIC_SUBCONSCIOUS).map(([name,m])=><option key={name} value={name}>{supportMark('feature',name)}{name} ({m.ability.toUpperCase()})</option>)}</select>
                 </label>}

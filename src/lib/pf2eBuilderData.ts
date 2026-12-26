@@ -73,6 +73,7 @@ import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, her
 import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision, projectOwnedAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
+import { withFormulaChoices } from './campaigns/formulas';
 import { builderWeaponRank } from './builderGearProficiency';
 import { classArmorCategories, dedicationExtra, resolveDedications, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
@@ -760,6 +761,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,chosenHeritageLandSpeed(anc.name,heritage.name,versatile.choices.heritage,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt)),feats,sheet.speedFt));
   Object.assign(sheet,classLores(sheet,[]));
   sheet=withCreatedThresholds(sheet,draft.kineticistThresholds,level=>buildCharacterSheetFromDraft({...draft,level}));
+  sheet=withFormulaChoices(sheet,draft.grantedFormulas);
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];

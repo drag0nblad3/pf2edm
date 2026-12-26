@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createCampaignState } from '../src/data/campaigns/factory';
+import { formulaGrantPools, grantedFormulaOptions } from '../src/lib/campaigns/formulas';
 import { applyCharacterEdit, characterEdit } from '../src/lib/editCharacter';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { createCombinedCampaignCharacter } from '../src/lib/rules/integration/combinedCampaignAcquisitions';
@@ -74,6 +75,18 @@ for (const pc of campaign.roster) {
     const journal = validateRestrictedSpellCampaign(rogue.state);
     assert.ok(journal.ok && !journal.journal.approvals.some((a) => a.ownerId === id));
   } else assert.fail('no cleric choice could be created');
+}
+
+// Formulas learned from a feat or class grant come back into the edit, and leave with the grant.
+{
+  const draft = { ...createRecommendedDraft('Investigator', 1), subclassName: 'Alchemical Sciences', name: 'Tess' };
+  const made = applyClassSpellRules(buildCharacterSheetFromDraft(draft));
+  const [pool] = formulaGrantPools(made), [first, second] = grantedFormulaOptions(made, pool);
+  const learned = { ...made, grantedFormulas: { [pool.key]: [first.id] } };
+  assert.deepEqual(save(withHero(learned), made.id, {}).pc.grantedFormulas, learned.grantedFormulas);
+  const swapped = { [pool.key]: [second.id] };
+  assert.deepEqual(save(withHero(learned), made.id, { grantedFormulas: swapped }).pc.grantedFormulas, swapped);
+  assert.equal(save(withHero(learned), made.id, { ...createRecommendedDraft('Fighter', 1), name: 'Tess' }).pc.grantedFormulas, undefined);
 }
 
 assert.equal(characterEdit({ ...hero('Rogue'), level: 2 }), undefined, 'editing ends at level 2');

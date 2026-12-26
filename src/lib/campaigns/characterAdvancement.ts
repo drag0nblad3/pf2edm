@@ -45,6 +45,7 @@ import { normalizeRulesName } from '../pf2eRulesCompendium';
 import { rescaleCompanionToLevel, hasMatureCompanionFeat, reconcileClassFamiliarGrant } from '../pf2eCompanions';
 import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus } from '../pf2eClassProgression';
 import {earlyClericWeaponProficiencyDelta} from '../rules/integration/clericDomains';
+import {openFormulaChoices,withFormulaChoices} from './formulas';
 import {advanceFromBlueprint} from './blueprintAdvancement';
 import { applyClassSpellRules } from '../spellcasting';
 import { applyFamiliarAbilities } from '../dailyResources';
@@ -389,8 +390,11 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   // Existing current balances are preserved; this is not daily preparation.
   if(projected.daily?.ownedPools||dailyOwnedResourceDefinitions(projected).length)
     projected.daily=reconcileDailyOwnedResources(projected,projected.daily??{});
-  const updated = {...projected,currentHp:preserveHitPointDeficit(pc.currentHp,pc.maxHp,projected.maxHp),
+  const updated = {...withFormulaChoices(projected,draft?.formulaChoices),currentHp:preserveHitPointDeficit(pc.currentHp,pc.maxHp,projected.maxHp),
     focusPointsCurrent:Math.max(0,Math.min(projected.focusPointsMax,pc.focusPointsCurrent))};
+
+  const formulas=openFormulaChoices(updated);
+  if(formulas>0)highlights.push(`${formulas} formula${formulas===1?'':'s'} still to choose`);
 
   const preview: LevelUpPreview = {
     fromLevel,

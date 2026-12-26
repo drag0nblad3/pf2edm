@@ -18,6 +18,7 @@ import {blessingChoiceEdge,settleChampionBlessing} from './championBlessingAdvan
 import {kineticistThresholdEdge,settleKineticistFork} from './kineticistThresholdAdvancement';
 import {secondImplementEdge,settleSecondImplement} from './secondImplementAdvancement';
 
+import type {FormulaChoices} from './formulas';
 import type {OracleAccessChoice} from './oracleDivineAccess';
 import type {PreparedBookChoices} from './preparedBookAdvancement';
 import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
@@ -52,6 +53,8 @@ export interface LevelAdvancementDraft {
   preparedBookChoices?:PreparedBookChoices;
   oracleAccessChoice?:OracleAccessChoice;
   newApparition?:string;
+  /** Formulas chosen from grants open at the new level, by grant. */
+  formulaChoices?:FormulaChoices;
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {

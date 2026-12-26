@@ -145,6 +145,8 @@ export interface CharacterBuilderDraft {
   oracleLore?: string;
   /** Alchemist: formulas chosen for the formula book (beyond the research field's two). */
   alchemistFormulas?: string[];
+  /** Formulas chosen from feat and class feature grants, by grant. */
+  grantedFormulas?: Record<string, string[]>;
   bardSignatureChoices?: Record<number,string>;
   /** One additional muse for the level-2 Multifarious Muse selection. */
   bardAdditionalMuse?:string;

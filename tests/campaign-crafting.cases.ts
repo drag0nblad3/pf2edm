@@ -237,7 +237,7 @@ const apprentice={...crafter,equipment:[basic],equipmentSourceIds:{[basic]:BASIC
 assert.equal(knowsFormula(apprentice,bedrollItem),bedrollItem.src==='Pathfinder Player Core');
 
 // Feat-granted formulas: chosen once per pool, free, no formula book; automatic grants need no choice.
-import {chooseGrantedFormula,formulaGrantPools,grantedFormulaOptions} from '../src/lib/campaigns/formulas';
+import {chooseGrantedFormula,formulaGrantPools,grantedFormulaOptions,withFormulaChoices} from '../src/lib/campaigns/formulas';
 const feat=(id:string,name:string,level=1)=>({id,name,level,publishedFeatSourceId:id});
 assert.equal(formulaGrantPools(crafter).length,0);
 const alchemist={...crafter,feats:[feat('feats:is3Oz9wt11lNq62K','Alchemical Crafting')]} as CharacterSheet;
@@ -262,7 +262,8 @@ assert.ok(talisman);assert.equal(knowsFormula(dabbler,talisman),true);assert.equ
 assert.equal(knowsFormula({...crafter,level:20,feats:[feat('feats:zOK6IFSz3DIBRjEw','Craft Philosopher\'s Stone',20)]} as CharacterSheet,lookupEquipment('equipment:Fv97oB3iEIFAyzTu')!),true);
 
 // One known list: class formula book, bought and feat-granted alchemical formulas all feed Quick/Advanced Alchemy and Craft.
-import {knownAlchemicalFormulas,advancedAlchemyOptions} from '../src/lib/alchemistClass';
+import {knownAlchemicalFormulas,advancedAlchemyOptions,formulaFamily} from '../src/lib/alchemistClass';
+import {applyPf2eLevelUpDraft,planAutomaticPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
 const fireLesser=searchEquipmentForTest('Alchemist\'s Fire (Lesser)'),frost=searchEquipmentForTest('Frost Vial (Lesser)');
 function searchEquipmentForTest(n:string){const r=lookupEquipmentByNameForTest(n);assert.ok(r,n);return r!;}
 function lookupEquipmentByNameForTest(n:string){return craftingChoicesPool().find(r=>r.n===n);}
@@ -492,4 +493,37 @@ import {advancedAlchemyCapacity} from '../src/lib/alchemistClass';
   assert.equal(craftBatchLimit(life,invalid),4);
   assert.equal(prepareCraftingProject({...c,roster:[invalid]},invalid.id,life.id,2,()=>{throw Error('illegal batch rolled')},'2026-12-25',8),undefined);
  }
+}
+
+// Formulas are chosen at creation and level-up, not only in the lodge.
+{
+ const draft=(className:string,level=1,extra={})=>({...createRecommendedDraft(className,level),name:'Tess',...extra});
+ const newAlchemist=buildCharacterSheetFromDraft(draft('Alchemist'));
+ assert.equal(formulaGrantPools(newAlchemist).length,0,'the starting book already holds the Alchemical Crafting formulas');
+ assert.equal(formulaGrantPools(buildCharacterSheetFromDraft(draft('Alchemist',4))).length,0,'a book written at level 4 covers levels 1 to 4');
+ const second={...newAlchemist,level:2} as CharacterSheet;
+ const [book,...rest]=formulaGrantPools(second);
+ assert.equal(rest.length,0);assert.equal(book.count,2);assert.equal(book.chosen.length,0);
+ const offered=grantedFormulaOptions(second,book);
+ assert.ok(offered.length>2&&offered.every(i=>i.l<=2&&i.ra==='common'&&i.t.includes('alchemical')));
+ assert.equal(new Set(offered.map(i=>formulaFamily(i.n))).size,offered.length,'one entry for each item, not each type');
+ const learned=withFormulaChoices(second,{[book.key]:offered.slice(0,3).map(i=>i.id),'feats:none#base':[offered[3].id]});
+ assert.deepEqual(learned.grantedFormulas,{[book.key]:offered.slice(0,2).map(i=>i.id)},'no more than the grant allows, and none without a grant');
+ assert.ok(knownAlchemicalFormulas(learned).includes(formulaFamily(offered[0].n)),'learned formulas can be used');
+ const legacy={...second,creationRecord:undefined} as CharacterSheet;
+ assert.equal(formulaGrantPools(legacy).length,1);
+
+ const investigator=buildCharacterSheetFromDraft(draft('Investigator',1,{subclassName:'Alchemical Sciences'}));
+ const pool=formulaGrantPools(investigator)[0],[first]=grantedFormulaOptions(investigator,pool);
+ const picked=buildCharacterSheetFromDraft(draft('Investigator',1,{subclassName:'Alchemical Sciences',grantedFormulas:{[pool.key]:[first.id]}}));
+ assert.equal(knowsFormula(picked,first),true);
+ assert.equal(buildCharacterSheetFromDraft(draft('Fighter',1,{grantedFormulas:{[pool.key]:[first.id]}})).grantedFormulas,undefined,'a pick goes when its grant does');
+
+ // The level-up draft carries the picks to the new sheet.
+ const plan=planAutomaticPf2eLevelUp(newAlchemist);
+ assert.ok(plan.ok);
+ assert.ok(plan.preview.highlights.includes('2 formulas still to choose'));
+ const chosen=offered.slice(0,2).map(i=>i.id),up=applyPf2eLevelUpDraft(newAlchemist,{...plan.draft!,formulaChoices:{[book.key]:chosen}});
+ assert.ok(up.ok);
+ assert.deepEqual(up.character.grantedFormulas,{[book.key]:chosen});
 }
