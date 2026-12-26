@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {ChevronDown,History} from 'lucide-react';
+import {History} from 'lucide-react';
 import {shortNames,summarizeEffects,type CombatFeedbackEvent,type UnitCue} from '../lib/rules/combat/combatFeedback';
 import type {Combatant} from '../types/pf2e';
 import {CombatAvatarThumb} from './CombatBoardTokens';
@@ -58,29 +58,32 @@ function EventRow({event,units,names,detail,full=false}:{full?:boolean;names:Rea
   </div>;
 }
 
-/** What just happened, in one place on the map; tap for everything since the player's last turn. */
-export function CombatFeedPanel({context,feedback}:{context:TacticalBoardViewContext;feedback:CombatFeedback}){
+/** What just happened, shown over the map for as long as it is news; tap for the full recap. */
+export function CombatFeedToast({context,feedback,openRecap}:{context:TacticalBoardViewContext;feedback:CombatFeedback;openRecap:()=>void}){
   const {events,latest,sinceLastTurn,playerTurn,playerHasActed}=feedback;
   const units=context.storedCombatants;
   const names=useMemo(()=>shortNames(units),[units]);
-  const [open,setOpen]=useState(false);
   const [,refresh]=useState(0);
   useEffect(()=>{if(!latest)return;const t=setTimeout(()=>refresh(n=>n+1),VISIBLE_MS+20);return ()=>clearTimeout(t);},[latest]);
-  useEffect(()=>{if(!playerTurn)setOpen(false);},[playerTurn]);
   if(!events.length)return null;
   const showing=!!latest&&Date.now()-latest.at<VISIBLE_MS;
   const summary=playerTurn&&!playerHasActed?summarizeEffects(sinceLastTurn).map(s=>s.side==='enemy'?{...s,parts:s.parts.filter(p=>!p.condition||!p.helpful)}:s).filter(s=>s.parts.length):[];
+  if(!showing&&!summary.length)return null;
   const recent=events.slice(playerTurn?-1:-2);
-  if(open){
-    const rows=sinceLastTurn.length?sinceLastTurn:events.slice(-8);
-    return <div className="pointer-events-auto w-full max-w-[460px] rounded-lg border border-white/20 bg-[#11141B]/96 shadow-xl">
-      <button type="button" onClick={()=>setOpen(false)} aria-expanded="true" className="w-full min-h-9 px-2 flex items-center gap-1.5 text-xs font-semibold text-[#F5C563] cursor-pointer"><History className="w-3.5 h-3.5"/>{sinceLastTurn.length?'During enemy turns':'Recent actions'}<ChevronDown className="ml-auto w-4 h-4"/></button>
-      <div className="max-h-[210px] overflow-y-auto overscroll-contain divide-y divide-white/10 border-t border-white/10 touch-pan-y">{rows.map(e=><EventRow key={e.id} event={e} units={units} names={names} detail full/>)}</div>
-    </div>;
-  }
-  return <button type="button" onClick={()=>setOpen(true)} aria-expanded="false" title="Show recent actions" className={'pointer-events-auto text-left cursor-pointer rounded-lg border border-white/20 bg-[#11141B]/92 shadow-xl '+(showing||summary.length?'w-full max-w-[460px]':'self-start min-h-9 min-w-9 px-2 flex items-center gap-1.5 text-xs text-[#D1D5DB]')}>
+  return <button type="button" onClick={openRecap} title="Show recent actions" className="pointer-events-auto text-left cursor-pointer rounded-lg border border-white/20 bg-[#11141B]/92 shadow-xl w-full max-w-[460px]">
     {showing?<div className="divide-y divide-white/10" aria-live="polite">{recent.map((e,i)=><div key={e.id} className={i===recent.length-1?'combat-feed-row':'opacity-70'}><EventRow event={e} units={units} names={names} detail={i===recent.length-1}/></div>)}</div>
-    :summary.length?<div className="px-2 py-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#B4BAC6]"><History className="w-3.5 h-3.5 text-[#F5C563]"/><span>During enemy turns</span>{summary.map(s=><SummaryChip key={s.unitId} summary={s} units={units} names={names}/>)}</div>
-    :<><History className="w-3.5 h-3.5 text-[#F5C563]"/>Recap</>}
+    :<div className="px-2 py-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#B4BAC6]"><History className="w-3.5 h-3.5 text-[#F5C563]"/><span>During enemy turns</span>{summary.map(s=><SummaryChip key={s.unitId} summary={s} units={units} names={names}/>)}</div>}
   </button>;
+}
+
+/** Everything since the player's last turn, opened from the bar under the map. */
+export function CombatRecapPanel({context,feedback}:{context:TacticalBoardViewContext;feedback:CombatFeedback}){
+  const {events,sinceLastTurn}=feedback;
+  const units=context.storedCombatants;
+  const names=useMemo(()=>shortNames(units),[units]);
+  const rows=sinceLastTurn.length?sinceLastTurn:events.slice(-8);
+  return <>
+    <div className="px-2 py-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#F5C563]"><History className="w-3.5 h-3.5"/>{sinceLastTurn.length?'During enemy turns':'Recent actions'}</div>
+    <div className="divide-y divide-white/10 border-t border-white/10">{rows.map(e=><EventRow key={e.id} event={e} units={units} names={names} detail full/>)}</div>
+  </>;
 }
