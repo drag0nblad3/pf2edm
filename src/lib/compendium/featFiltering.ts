@@ -544,6 +544,10 @@ export interface FeatResult {
   score: number;
 }
 
+export const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
+/** Lists that offer class feats keep dedications at the bottom, below every other choice. */
+export const dedicationsLast = (a: CompendiumFeat, b: CompendiumFeat) => Number(isDedicationFeat(a)) - Number(isDedicationFeat(b));
+
 export function filterFeats(
   query: FeatQuery,
   ctx: CharacterFilterContext | null,

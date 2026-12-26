@@ -2,6 +2,8 @@ import type { AncestryOption, ArmorCatalogItem, WeaponCatalogItem } from '../dat
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { WEAPON_CATALOG } from '../data/characterBuilder/equipment';
 import { supportMark } from './optionSupport';
+import { featKind, isDedicationFeat } from './compendium/featFiltering';
+import type { CompendiumFeat } from './pf2eRulesCompendium';
 import type { EquipmentRecord } from './equipmentCompendium';
 import { ALL_SKILLS } from './pf2eRules';
 import { catalogWeaponId, CHAMPION_DEITIES } from './rules/progression/championDeity';
@@ -30,6 +32,14 @@ const FORMULA_KINDS = ['bomb', 'elixir', 'mutagen', 'poison', 'healing', 'drug',
 export const formulaPick = (item: EquipmentRecord, name = item.n, value = item.id) => ({
   value, label: `${supportMark('item', item.n)}${name}`, detail: [`Level ${item.l}`, ...item.t].join(' · '),
   tags: { kind: FORMULA_KINDS.filter((k) => item.t.includes(k)).map(title), level: `Level ${item.l}` },
+});
+
+export const FEAT_FILTERS = { level: 'Level', kind: 'Kind', trait: 'Trait' };
+export const featPick = (f: CompendiumFeat) => ({
+  value: f.sourceId ?? f.n,
+  label: `${supportMark('feat', f.n)}${f.n}`,
+  detail: [`Level ${f.l}`, ...f.t, f.pre && `requires ${f.pre}`].filter(Boolean).join(' · '),
+  tags: { level: `Level ${f.l}`, kind: isDedicationFeat(f) ? 'Dedication' : title(featKind(f)), trait: f.t.map(title) },
 });
 
 export const DEITY_FILTERS = { font: 'Divine Font', domain: 'Domain', weapon: 'Favored weapon', sanctification: 'Sanctification', skill: 'Divine skill' };
