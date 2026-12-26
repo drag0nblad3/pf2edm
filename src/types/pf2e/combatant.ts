@@ -277,6 +277,8 @@ export interface Combatant {
   burrowDepthFt?:5;
   alternateSpeeds?: Partial<Record<'fly' | 'climb' | 'swim', number>>;
   companionKind?: CompanionKind;
+  /** Provenance of the acquired companion profile, if any. */
+  companionGrantSourceId?: string;
   constructPrototype?: ConstructPrototypeChoice;
   constructAdvanced?:boolean;
   constructStage?:import('../../lib/rules/integration/constructCompanion').ConstructStage;

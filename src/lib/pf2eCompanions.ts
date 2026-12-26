@@ -1,6 +1,7 @@
 import {classifyImportedFeat} from './pf2eCompendium';
 import {ownsSpiritFamiliar,shamanEnhancedFamiliar} from './animistPractices';
 import {isDniFeat} from './compendium/contentDni';
+import {characterSourceRevision} from './characterSourceFacts';
 import {createPrototypeConstruct,validConstructChoice,projectedConstructStage,type ConstructStage,type ConstructBreakthrough,type ConstructRevolution} from './rules/integration/constructCompanion';
 import {rescaledCompanionHp,recoverCompanionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats, specializedFamiliarGrant } from './characterCompanionStats';
@@ -432,6 +433,11 @@ export function createSummonedMinionCombatant(
 
 const sharedFamiliarSource='feats:bcxIg7wi8ZAhvhOD';
 /** Faithful Steed (Player Core 2 champion 1): a young animal companion as a mount. */
+export const COMMANDERS_COMPANION_SOURCE='feats:cxWEBBu8oyKTrqbi';
+export function ownsCommandersCompanion(className:string|undefined,level:number,feats:readonly ImportedFeat[]):boolean{
+ return className?.trim().toLowerCase()==='commander'&&!isDniFeat("Commander's Companion",COMMANDERS_COMPANION_SOURCE)&&feats.some(f=>f.name.trim().toLowerCase()==="commander's companion"&&f.level>=1&&f.level<=level&&!!f.slot&&f.category==='Class'&&
+  (!f.id?.startsWith('feats:')||f.id===COMMANDERS_COMPANION_SOURCE)&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===COMMANDERS_COMPANION_SOURCE)&&(!f.sourceLink||f.sourceLink.documentId===COMMANDERS_COMPANION_SOURCE&&f.sourceLink.revision===characterSourceRevision));
+}
 export const FAITHFUL_STEED_SOURCE='feats:9umJBQEcV1Fax4bd';
 export function ownsFaithfulSteed(className:string,level:number,feats:readonly ImportedFeat[]):boolean{
  return className.trim().toLowerCase()==='champion'&&feats.some(f=>f.name.trim().toLowerCase()==='faithful steed'&&f.level>=1&&f.level<=level&&!!f.slot&&f.category==='Class'&&

@@ -98,7 +98,7 @@ return createMovementWindowHandler<Combatant[]>({
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const gusting=mode==='fly'&&gustingFlightChild(actor,invocation);
     const chosenPath=invocation.action.context.facts['movement.path'];
-    const ordinaryAllowance=movementAllowanceFt(skateForPath(actor,Array.isArray(chosenPath)?chosenPath.filter((k):k is string=>typeof k==='string'):undefined,mode,state,geometry.encounter,geometry.tileMap),state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance??(invocation.action.definition.id===TAP_INTO_BLOOD?tapIntoBloodStepFt(actor):undefined),geometry.strike?.nowSeconds??geometry.nowSeconds);
+    const ordinaryAllowance=movementAllowanceFt(skateForPath(actor,Array.isArray(chosenPath)?chosenPath.filter((k):k is string=>typeof k==='string'):undefined,mode,state,geometry.encounter,geometry.tileMap),state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance??(invocation.action.definition.id===TAP_INTO_BLOOD?tapIntoBloodStepFt(actor):undefined),geometry.strike?.nowSeconds??geometry.nowSeconds,progress.speedPenaltyFt);
     const allowance=gusting||mode==='stride'&&invocation.action.context.instance?.mode==='subordinate'&&invocation.action.context.parentActionId==='activity:fan-dancer-feint'?Math.min(10,ordinaryAllowance):ordinaryAllowance;
     const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];
@@ -126,11 +126,11 @@ return createMovementWindowHandler<Combatant[]>({
     }
     if(!step)return null;
     const spentFt=progress.spentFt+step.cost;
-    return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed,...(step.lensUsed?{lensUsed:true as const}:{})}:null;
+    return spentFt<=allowance||progress.speedPenaltyFt?{spentFt,ruggedUsed:step.ruggedUsed,...(progress.speedPenaltyFt?{budgetFt:Math.min(progress.budgetFt??Infinity,allowance)}:{}),...(step.lensUsed?{lensUsed:true as const}:{})}:null;
   },
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random,progress)=>{
-    if(path.kind==='jump'&&geometry)return resolveJumpStep(state,invocation,to,geometry,random);
+    if(path.kind==='jump'&&geometry)return resolveJumpStep(state,invocation,to,geometry,random,progress?.speedPenaltyFt??0);
     const special=beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap),()=>geometry?.strike?combatEffectClock(state,geometry.strike):{nowSeconds:geometry?.nowSeconds});
     if(special.status==='disrupted')return special;
     const balance=beforeTerrainBalance(state,invocation,from,to,index,random,geometry,progress,movementMode(invocation.action.definition.id));

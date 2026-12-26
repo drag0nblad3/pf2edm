@@ -1,3 +1,6 @@
+import {CORE_REST_FEAT_SPECS,ownsCoreRestFeat} from './classFeatsL4CoreRest';
+import type {Combatant} from '../../../types/pf2e';
+import type {OwnedSaveAbility} from './reviewedSaveAbilityDefinition';
 import {isReviewedTemporaryTincture} from './tinctureStock';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {bindEnergyGrant,storedEnergyChoice,validEnergyGrant} from './energyMutagenRules';
@@ -24,10 +27,34 @@ export function healingDoseEffect(item:ConsumableItem){
 export function reviewedTimedFoodSource(id:string|undefined){
  return !!id&&Object.hasOwn(definitions,id)&&definitions[id].category==='other'&&!!lookupEquipment(id);
 }
+export const NUMBING_SPICE=CORE_REST_FEAT_SPECS.numbingSpiceExhalation.id;
+export function reviewedAlchemicalFood(id:string|undefined):boolean{
+ const source=id&&lookupEquipment(id);
+ return !!source&&reviewedTimedFoodSource(id)&&source.t.includes('alchemical')&&source.t.includes('consumable');
+}
+export function reviewedInfusedFood(item:ConsumableItem):boolean{
+ return item.category==='other'&&item.infused===true&&!!item.alchemicalCreatorId&&reviewedAlchemicalFood(item.equipmentSourceId)&&lookupEquipment(item.equipmentSourceId!)?.n===item.name&&item.healFormula===undefined;
+}
+/** Source-owned food grants the eater an independent, expiring, single-use activity. */
+export function numbingSpiceGrant(state:readonly Combatant[],item:ConsumableItem,nowSeconds:number|undefined,applicationId:string):ConditionInstance|undefined{
+ if(item.additive!==NUMBING_SPICE||!reviewedInfusedFood(item)||!Number.isSafeInteger(nowSeconds)||nowSeconds!<0||!Number.isSafeInteger(nowSeconds!+3600))return;
+ const owners=state.filter(c=>c.side==='pc'&&c.sourceCharacterId===item.alchemicalCreatorId&&!c.masterCombatantId);
+ const a=owners.length===1?owners[0]:undefined;
+ if(!a||!ownsCoreRestFeat(a,'numbingSpiceExhalation')||a.level<4||a.level>20||!Number.isSafeInteger(a.classDC)||a.classDC!<1)return;
+ return {name:'Consumable Effect',sourceId:NUMBING_SPICE,applicationId,sourceLevel:a.level,spellDC:a.classDC,expiresAtSeconds:nowSeconds!+3600};
+}
+type LentAbility=Omit<OwnedSaveAbility,'owner'|'id'|'source'>;
+export function numbingSpiceActivities(conditions:readonly ConditionInstance[],nowSeconds:number|undefined):{sourceId:string;expiresAtSeconds:number;name:string;activity:LentAbility}[]{
+ if(!Number.isSafeInteger(nowSeconds)||nowSeconds!<0)return [];
+ return conditions.flatMap(c=>{
+  if(c.name!=='Consumable Effect'||c.sourceId!==NUMBING_SPICE||!c.applicationId||!Number.isSafeInteger(c.sourceLevel)||c.sourceLevel!<4||c.sourceLevel!>20||!Number.isSafeInteger(c.spellDC)||c.spellDC!<1||!Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds!<=nowSeconds!)return [];
+  return [{sourceId:NUMBING_SPICE+':'+c.applicationId,expiresAtSeconds:c.expiresAtSeconds!,name:'Numbing Spice Exhalation',activity:{frequency:'unlimited',actions:1,traits:['fire'],save:'reflex',dc:c.spellDC!,magical:false,target:{kind:'area',shape:'cone',rangeFt:15,sizeFt:15,includeOrigin:false},damage:[{formula:Math.floor(c.sourceLevel!/2)+'d6',type:'fire'}],outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}},consumeDose:{sourceId:NUMBING_SPICE,applicationId:c.applicationId,expiresAtSeconds:c.expiresAtSeconds!}}}];
+ });
+}
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
  // A preventive source must be available in the admitted equipment catalog.
- return def&&id&&lookupEquipment(id)&&(def.category!=='other'||lookupEquipment(id)?.n===item.name)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(mutagenSkillRule(id)?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??'elixir')&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item))?def:undefined;
+ return def&&id&&lookupEquipment(id)&&(def.category!=='other'||lookupEquipment(id)?.n===item.name)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(mutagenSkillRule(id)?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??'elixir')&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item)||reviewedInfusedFood(item))?def:undefined;
 }
 /** The damage types a potion like this can be made against. */
 export const resistanceChoices=(item:ConsumableItem|undefined):readonly string[]=>item?.equipmentSourceId&&Object.hasOwn(definitions,item.equipmentSourceId)?definitions[item.equipmentSourceId].chosenResistance?.types??[]:[];

@@ -1,10 +1,12 @@
+import {ownsCoreRestFeat} from '../lib/rules/integration/classFeatsL4CoreRest';
 import {creationMutagenSkillChoices} from '../lib/rules/integration/temporaryMutagenSkills';
 import {supportMark} from '../lib/optionSupport';
 import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagenProfiles';
 import React, { useState } from 'react';
 import type { Combatant } from '../types/pf2e';
 import { ALCHEMIST_RESEARCH_FIELDS, bestItemForFormula,bestTinctureForFormula,hasAlchemicalSciences } from '../lib/alchemistClass';
-import { additiveKind, availableAdditives, canAssistAlchemy, combatResearchField, hasQuickAlchemy, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
+import { additiveKind, availableAdditives, canAssistAlchemy, combatResearchField, hasQuickAlchemy, ownsQuickBomber, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
+import {quickBombDraw} from '../lib/rules/integration/nativeBomb';
 import { curseboundValue, maxCursebound, oracleCurseMystery } from '../lib/oracleClass';
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -15,6 +17,8 @@ const sel = 'min-h-[30px] rounded bg-[#0B0D12] border border-white/10 text-[11px
 export interface AlchemistOracleHandlers {
   onQuickAlchemy: (choice: QuickAlchemyChoice, assistantId?:string) => void;
   onQuickBomber: (choice: QuickAlchemyChoice) => void;
+  onLongshanks?: (choice:QuickAlchemyChoice,combine:boolean)=>void;
+  onDrawBomb: (itemId:string)=>void;
   onVialHeal: (itemId: string) => void;
   onImproviseAdmixture: () => void;
   onNudgeTheScales: () => void;
@@ -26,7 +30,7 @@ export interface AlchemistOracleHandlers {
 /** Combat controls for alchemist Quick Alchemy and oracle cursebound feats. Every
  * button dispatches a rules-engine plan; nothing here resolves effects itself. */
 export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Combatant; actionsRemaining: number; hasTarget: boolean } & AlchemistOracleHandlers> = ({
-  actor, assistant, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness, onMeddlingFutures,
+  actor, assistant, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onLongshanks,onDrawBomb, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness, onMeddlingFutures,
 }) => {
   const field = combatResearchField(actor);
   const types = field ? ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes : ['acid'];
@@ -36,6 +40,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
   const chosen = formula && formulas.includes(formula) ? formula : formulas[0];
   const vials = actor.daily?.vials;
   const quick = hasQuickAlchemy(actor);
+  const slam=ownsCoreRestFeat(actor,'longshanksSlam')&&onLongshanks,combine=ownsQuickBomber(actor),slamCost=combine?1:2;
   const tincture=hasAlchemicalSciences(actor);
   const tinctures=(actor.formulaBook??[]).filter(f=>bestTinctureForFormula(f,actor.level));
   const [tinctureChoices,setTinctureChoices]=useState<Record<string,string>>({});
@@ -45,7 +50,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
   const cbMax = maxCursebound(actor.level);
   const helper=assistant&&canAssistAlchemy(actor,assistant)&&assistant.actionsRemaining>0?assistant:undefined;
   const none = actionsRemaining < 1;
-  const additives=availableAdditives(actor,'bomb'),mixes=[...additives,...availableAdditives(actor,'poison'),...availableAdditives(actor,'healing-elixir')];
+  const additives=availableAdditives(actor,'bomb'),mixes=[...additives,...availableAdditives(actor,'poison'),...availableAdditives(actor,'healing-elixir'),...availableAdditives(actor,'food')];
   const [additiveChoice,setAdditive]=useState('');
   const additive=additives.some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
   const formulaItem=chosen?bestItemForFormula(chosen,actor.level):undefined;
@@ -72,7 +77,8 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
             )}
             <button type="button" className={btn} disabled={none} onClick={() => onQuickAlchemy({ mode: 'quick-vial', damageType, ...additive })}>Quick Vial</button>
             {helper&&<button type="button" className={btn} onClick={()=>onQuickAlchemy({mode:'quick-vial',damageType,...additive},helper.id)}>Lab Assistant · Quick Vial (1◆)</button>}
-            {owns(actor, 'Quick Bomber') && (
+            {slam&&<button type="button" className={btn} disabled={actionsRemaining<slamCost||!hasTarget} onClick={()=>slam({mode:'quick-vial',damageType,...additive},combine)}>Longshanks Slam ({slamCost}◆)</button>}
+            {ownsQuickBomber(actor) && (
               <button type="button" className={btn} disabled={none || !hasTarget} onClick={() => onQuickBomber({ mode: 'quick-vial', damageType, ...additive })}>Quick Bomber</button>
             )}
           </div>
@@ -82,9 +88,12 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
                 {formulas.map(f => <option key={f} value={f}>{supportMark('item',f)}{f}</option>)}
               </select>
               <button type="button" className={btn} disabled={none || !vials || vials.current < 1} onClick={() => chosen && onQuickAlchemy({ mode: 'consumable', formula: chosen, ...formulaAdditive })}>Create (1 vial)</button>
+              {ownsQuickBomber(actor)&&formulaItem?.category==='bomb'&&<button type="button" className={btn} disabled={none||!hasTarget||!vials?.current} onClick={()=>chosen&&onQuickBomber({mode:'consumable',formula:chosen,...formulaAdditive})}>Create &amp; throw (1◆, 1 vial)</button>}
+              {slam&&formulaItem?.category==='bomb'&&<button type="button" className={btn} disabled={actionsRemaining<slamCost||!hasTarget||!vials?.current} onClick={()=>chosen&&slam({mode:'consumable',formula:chosen,...formulaAdditive},combine)}>Longshanks Slam · formula ({slamCost}◆, 1 vial)</button>}
               {helper&&<button type="button" className={btn} disabled={!vials?.current} onClick={()=>chosen&&onQuickAlchemy({mode:'consumable',formula:chosen,...formulaAdditive},helper.id)}>Lab Assistant · Create (1◆, 1 vial)</button>}
             </div>
           )}
+          {(actor.consumables??[]).filter(i=>quickBombDraw(actor,i)).map(i=><button key={i.id} type="button" className={btn} disabled={none||!hasTarget} onClick={()=>onDrawBomb(i.id)}>Draw &amp; throw {i.name} (1◆)</button>)}
           {owns(actor, 'Improvise Admixture') && vials && (
             <button type="button" className={btn} disabled={none || vials.current >= vials.max || Boolean(actor.daily?.improviseAdmixtureUsed)} onClick={onImproviseAdmixture}>
               Improvise Admixture{actor.daily?.improviseAdmixtureUsed ? ' (used today)' : ''}

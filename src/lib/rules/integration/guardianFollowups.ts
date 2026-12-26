@@ -1,4 +1,5 @@
-import type { Combatant, DegreeOfSuccess } from '../../../types/pf2e';
+import {proudNailStrikeExtraDice} from './l4WeaponProjections';
+import type { Combatant } from '../../../types/pf2e';
 import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
 import { exclusiveScopedEffect, replaceExclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
@@ -69,32 +70,6 @@ export function bodyguardChargeId(guardian: Combatant): string | undefined {
 export function guardianTauntPenaltyForTargets(guardian: Combatant, targetIds: readonly string[]): number {
   const charge = bodyguardChargeId(guardian);
   return charge && targetIds.includes(charge) ? -2 : -1;
-}
-
-// --- Shoulder Check (L1, 1 action) ---
-export function canUseShoulderCheck(actor: Combatant): boolean {
-  return ownsGuardian(actor, GUARDIAN_FEAT_IDS.shoulderCheck, 'Shoulder Check', 1) && wearingMediumOrHeavy(actor);
-}
-
-export function settleShoulderCheck(
-  state: readonly Combatant[],
-  actorId: string,
-  targetId: string,
-  degree: DegreeOfSuccess,
-): Combatant[] {
-  const actor = state.find((c) => c.id === actorId);
-  const target = state.find((c) => c.id === targetId);
-  if (!actor || !target || !canUseShoulderCheck(actor)) return [...state];
-  if (degree === 'criticalSuccess') {
-    return settleCombatConditionGrants([...state], targetId, [{ name: 'Off-Guard', durationRounds: 2, expiresAt: 'end', expiresOnId: actorId }], { sourceId: GUARDIAN_FEAT_IDS.shoulderCheck, applicationId: `shoulder-check:${actorId}:${targetId}` });
-  }
-  if (degree === 'success') {
-    return settleCombatConditionGrants([...state], targetId, [{ name: 'Off-Guard', durationRounds: 1, expiresAt: 'end', expiresOnId: actorId }], { sourceId: GUARDIAN_FEAT_IDS.shoulderCheck, applicationId: `shoulder-check:${actorId}:${targetId}` });
-  }
-  if (degree === 'criticalFailure') {
-    return settleCombatConditionGrants([...state], actorId, [{ name: 'Off-Guard', durationRounds: 2, expiresAt: 'end', expiresOnId: targetId }], { sourceId: GUARDIAN_FEAT_IDS.shoulderCheck, applicationId: `shoulder-check-cf:${actorId}:${targetId}` });
-  }
-  return [...state];
 }
 
 // --- Covering Stance (L2, stance; entered through the shared stance slot) ---
@@ -224,22 +199,10 @@ export function resolveArmoredCourage(
   });
 }
 
-// --- Not So Fast! (L4, reaction; requires Hampering Stance) ---
-export type NotSoFastOutcome = { disrupted: boolean; speedPenaltyFt: number };
-export function notSoFastOutcome(actor: Combatant, degree: DegreeOfSuccess): NotSoFastOutcome | undefined {
-  if (!ownsGuardian(actor, GUARDIAN_FEAT_IDS.notSoFast, 'Not So Fast!', 4) || !isHamperingStanceActive(actor)) return undefined;
-  if (degree === 'criticalSuccess') return { disrupted: true, speedPenaltyFt: 0 };
-  if (degree === 'success') return { disrupted: false, speedPenaltyFt: 10 };
-  if (degree === 'failure') return { disrupted: false, speedPenaltyFt: 5 };
-  return { disrupted: false, speedPenaltyFt: 0 };
-}
-
 // --- Proud Nail (L4, 1 action) ---
 /** Extra weapon damage dice when hitting the Guardian's taunted enemy while it is Off-Guard from violating Taunt. */
 export function proudNailExtraDice(guardian: Combatant, target: Combatant): number {
-  if (!ownsGuardian(guardian, GUARDIAN_FEAT_IDS.proudNail, 'Proud Nail', 4)) return 0;
-  if (tauntedEnemy(guardian) !== target.id || !hasCondition(target, 'Off-Guard')) return 0;
-  return guardian.level >= 18 ? 3 : guardian.level >= 10 ? 2 : 1;
+  return proudNailStrikeExtraDice(guardian,target,GUARDIAN_FEAT_IDS.proudNail);
 }
 
 // --- Shielded Attrition (L4, 1 action) ---

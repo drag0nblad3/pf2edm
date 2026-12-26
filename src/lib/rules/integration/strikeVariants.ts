@@ -3,7 +3,7 @@ import {actsOnOwnerTurn} from './constructCompanion';
 import {compiledFocusedStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
 import {UNSTABLE_EFFECT} from './inventorInnovation';
 import {unstableReady} from './inventorUnstable';
-import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleSource} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {StrikeDamageContributions} from './strikeContributions';
@@ -43,6 +43,8 @@ export interface StrikeVariant {
  weapon?(weapon:WeaponAttack):WeaponAttack;
  /** Conditions placed on the target by a hit (critical when the Strike crits). */
  onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string,weapon?:WeaponAttack):ConditionInstance[];
+ /** Conditions applied to either combatant by the actual resolved degree. */
+ outcomeConditions?(attacker:Combatant,target:Combatant,degree:DegreeOfSuccess):{recipient:'attacker'|'target';condition:ConditionInstance}[];
  /** What the target does about it before the roll: AC for this attack, and conditions it takes on hit or miss. */
  targetAC?(target:Combatant,hasCover:boolean):NumericModifier[];
  targetTakes?(target:Combatant):ConditionInstance[];

@@ -28,8 +28,8 @@ export function weaponTalismanSource(source:EquipmentRecord|undefined):source is
 export function armorTalismanSource(source:EquipmentRecord|undefined):boolean{
  return !!source&&lookupEquipment(source.id)===source&&!!armorTalisman(source.id)&&source.type==='consumable'&&['ORC','OGL'].includes(source.license)&&source.t.includes('talisman')&&source.usage==='affixed-to-armor';
 }
-/** Whether this item is attached to a weapon or a suit of armor. */
-export const isAffixed=(item:{affixedToWeaponId?:string;affixedToArmorId?:string})=>!!(item.affixedToWeaponId||item.affixedToArmorId);
+/** Whether this physical item is attached to another object or creature. */
+export const isAffixed=(item:{affixedToWeaponId?:string;affixedToArmorId?:string;affixedToCompanionId?:string})=>!!(item.affixedToWeaponId||item.affixedToArmorId||item.affixedToCompanionId);
 export function talismanFits(sourceId:string|undefined,weapon:FittedWeapon):boolean{
  const source=sourceId===undefined?undefined:lookupEquipment(sourceId);
  return weaponTalismanSource(source)&&usages[usageOf(source)!](weapon);

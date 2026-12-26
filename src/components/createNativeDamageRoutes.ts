@@ -53,7 +53,7 @@ export function createNativeDamageRoutes({dispatchBoardTransaction,activeCombata
     if(route.kind==='unsupported')return false;
     const result=route.result;
     if(publishNativeActivity(result)&&result.status==='completed'){
-      const item=choice.kind==='held'?activeCombatant.consumables?.find(i=>i.id===choice.itemId):undefined;
+      const item=choice.kind!=='quick'?activeCombatant.consumables?.find(i=>i.id===choice.itemId):undefined;
       const pc=activeCombatant.sourceCharacterId;
       if(item&&pc&&!isAlchemistInfusion(item))setConsumablesUsedByPc(prev=>({...prev,[pc]:[...(prev[pc]??[]),item.name]}));
     }

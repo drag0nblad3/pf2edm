@@ -26,7 +26,7 @@ import {executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
 import {routeNativeAuthoredDamageItem,USE_AUTHORED_DAMAGE_ITEM} from './nativeAuthoredDamageItem';
 import {routeNativeBlast,ELEMENTAL_BLAST,type BlastActionChoice} from './nativeElementalBlast';
 import {FIRE_SPELLGUN,routeNativeSpellgun} from './nativeSpellgun';
-import {routeNativeBomb,THROW_BOMB,QUICK_BOMBER,type BombChoice} from './nativeBomb';
+import {routeNativeBomb,THROW_BOMB,QUICK_BOMBER,LONGSHANKS_SLAM,type BombChoice} from './nativeBomb';
 import {routePlayerSaveAbility,ENERGY_MUTAGEN_BURST} from './playerSaveAbilities';
 import {ITEM_ACTIVITY} from '../effects/compiledItemActivities';
 import {LENT_ACTIVITY} from './reviewedSaveAbilityDefinition';
@@ -57,10 +57,10 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
  const {id,actorId,actionId,targetIds,choices}=request;
  const targetId=targetIds[0];
  let route:ReturnType<typeof routeNativeBomb>,itemId:string|undefined;
- if(actionId===THROW_BOMB||actionId===QUICK_BOMBER){
+ if(actionId===THROW_BOMB||actionId===QUICK_BOMBER||actionId===LONGSHANKS_SLAM){
    const c=choices?.bomb as unknown as BombChoice;
-   if(!c||!['held','quick'].includes(c.kind))throw Error('Invalid pending bomb choice');
-   if(c.kind==='held')itemId=c.itemId;
+   if(!c||!['held','quick','draw'].includes(c.kind)||(c.kind==='held')!==(actionId===THROW_BOMB)||(c.kind==='quick'&&!!c.longshanks)!==(actionId===LONGSHANKS_SLAM))throw Error('Invalid pending bomb choice');
+   if(c.kind!=='quick')itemId=c.itemId;
    route=routeNativeBomb(snapshot,id,actorId,targetId,c,g,random,decision);
  }else if(actionId===FIRE_SPELLGUN){
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;

@@ -12,7 +12,7 @@ import {EXTRACT_ELEMENT,canExtractElement} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON,EIDOLON_BREATH_FREQUENCY} from './eidolonBreathChoice';
 import {eidolonDragonBreathSpec,canEidolonDragonBreath} from './eidolonDragonBreath';
 import type {Combatant,ConsumableItem,SpellSaveOutcomes} from '../../../types/pf2e';
-import {lentSaveActivities} from './timedConsumableEffects';
+import {lentSaveActivities,numbingSpiceActivities} from './timedConsumableEffects';
 import {battleFormBreath} from './battleForms';
 import {isActivityItem,itemSaveActivity,thrownEmanation} from '../effects/compiledItemActivities';
 import {itemUsesLeft} from '../resolution/itemUses';
@@ -35,7 +35,7 @@ import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import type {RandomSource,ReactionDecision} from '../core/contracts';
 
 /** Save activities a live dose or a battle form lends its user. */
-export const lentActivities=(actor:Combatant,nowSeconds:number|undefined)=>{const breath=battleFormBreath(actor);return [...lentSaveActivities(actor.conditions,nowSeconds),...(breath?[breath]:[])];};
+export const lentActivities=(actor:Combatant,nowSeconds:number|undefined)=>{const breath=battleFormBreath(actor);return [...lentSaveActivities(actor.conditions,nowSeconds),...numbingSpiceActivities(actor.conditions,nowSeconds),...(breath?[breath]:[])];};
 export const ENERGY_MUTAGEN_BURST='item:energy-mutagen-burst';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {aimCreature,isCreatureAbility,type BlastMove,type CreatureAbility} from './creatureAim';

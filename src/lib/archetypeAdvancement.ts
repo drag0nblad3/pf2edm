@@ -21,7 +21,7 @@ import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
 import {classifyImportedFeat} from './pf2eCompendium';
-import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS,rescaleCompanionToLevel} from './pf2eCompanions';
+import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS,rescaleCompanionToLevel,COMMANDERS_COMPANION_SOURCE,ownsCommandersCompanion} from './pf2eCompanions';
 import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules/imports/archetypeRecovery';
 import {reviewedBountyHunterDedication} from './archetypeMartialDedications';
 import {reviewedDirectUtilityDedication,canAcquireDirectUtilityDedication} from './archetypeUtilityDedications';
@@ -355,27 +355,30 @@ const companionRoots={
 function animalRoot(feat:CompendiumFeat){
  return (Object.keys(companionRoots) as (keyof typeof companionRoots)[]).find(k=>feat.n===companionRoots[k].name&&feat.sourceId===companionRoots[k].id&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId));
 }
-export function isAnimalDedicationChoice(feat:CompendiumFeat){return !!animalRoot(feat);}
+function commanderCompanionChoice(feat:CompendiumFeat){return feat.sourceId===COMMANDERS_COMPANION_SOURCE&&feat.l===1&&!isDniFeat(feat.n,feat.sourceId);}
+export function isAnimalDedicationChoice(feat:CompendiumFeat){return !!animalRoot(feat)||commanderCompanionChoice(feat);}
 export function reviewedCompanionDedication(feat:CompendiumFeat){
- return isAnimalDedicationChoice(feat)||(familiarFollowUp(feat)==='familiarMaster'&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId));
+ return !!animalRoot(feat)||(familiarFollowUp(feat)==='familiarMaster'&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId));
 }
 export function animalDedicationOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
  const key=animalRoot(feat);
- if(!key||pc.source!=='builder'||pc.level<2||pc.feats.some(f=>f.name===feat.n||f.publishedFeatSourceId===feat.sourceId)||
+ const commander=commanderCompanionChoice(feat)&&pc.className==='Commander';
+ if((!key&&!commander)||pc.source!=='builder'||pc.level<feat.l||pc.feats.some(f=>f.name===feat.n||f.publishedFeatSourceId===feat.sourceId)||
   pc.companions?.some(c=>c.kind==='animal_companion'))return [];
  const nature=pc.skills.nature?.profRank??0,society=pc.skills.society?.profRank??0;
- if(nature<2&&(key==='beastmaster'||society<2))return [];
+ if(!commander&&nature<2&&(key==='beastmaster'||society<2))return [];
  return ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=pc.level&&!p.note?.includes('access')&&!p.note?.includes('Access')&&
-  (key==='beastmaster'||p.isMount&&creatureSizeRank(p.size)>creatureSizeRank(pc.size))).map(p=>p.subtype);
+  (commander||key==='beastmaster'||p.isMount&&creatureSizeRank(p.size)>creatureSizeRank(pc.size))).map(p=>p.subtype);
 }
 export function applyAnimalDedicationAcquisition(pc:CharacterSheet,feat:CompendiumFeat,record:CharacterSheet['feats'][number]):CharacterSheet|undefined{
  const key=animalRoot(feat);
- if(!key||record.publishedFeatSourceId!==feat.sourceId||!record.slot||!ownedArchetypeGrant({...pc,side:'pc'},key))return;
+ const commander=commanderCompanionChoice(feat)&&ownsCommandersCompanion(pc.className,pc.level,pc.feats);
+ if(record.publishedFeatSourceId!==feat.sourceId||!record.slot||(!commander&&(!key||!ownedArchetypeGrant({...pc,side:'pc'},key))))return;
  const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
  if(!record.extra||!animalDedicationOptions(before,feat).includes(record.extra))return;
  const id=pc.id+':'+feat.sourceId+':animal';
  if(pc.companions?.some(c=>c.id===id))return;
- return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id}]};
+ return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id,...(commander?{companionGrantSourceId:COMMANDERS_COMPANION_SOURCE}:{})}]};
 }
 
 function maturityGrant(feat:CompendiumFeat){

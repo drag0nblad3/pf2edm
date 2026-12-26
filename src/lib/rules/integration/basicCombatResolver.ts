@@ -193,7 +193,7 @@ export function createResolver(geometry?:GroundGeometry){
   :c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike)
   :c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike)
   :c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike)
-  :c.type==='tactic.drilled-reaction'?applyDrilledReaction(s,c,geometry?.strike)
+  :(c.type==='tactic.drilled-reaction'||c.type==='tactic.restricted-reaction')?applyDrilledReaction(s,c,geometry?.strike)
   :c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(
    s,
    c,

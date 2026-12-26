@@ -1,3 +1,4 @@
+import {planHostileTargetHistory,applyHostileTargetHistory,OBSERVED_TARGET_CHANGE} from './classFeatsL4NonCoreMartial';
 import {canReceiveItem,sendsItem} from './thoughtfulGift';
 import {benefitsCaster,tetheredCreature} from './astralTether';
 import {warpSquareOk,warpedCaster,warpedState} from './warpSpace';
@@ -341,6 +342,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
    // A spell aimed at a foe is a hostile action; it ends the caster's own spell ward.
    const caster=initial.find(a=>a.id===request.actorId);
+   if(status==='completed'&&request.targetIds.length&&!profile?.area&&!profile?.emanation)changes.push(...planHostileTargetHistory(state,request.id,request.actorId,request.targetIds,actualSource));
    if(primitive&&status==='completed'&&caster&&request.targetIds.some(id=>{const t=initial.find(a=>a.id===id);return !!t&&t.side!==caster.side;}))
     changes.push(...planHostileConditionExpiry(state,request.id,request.actorId,request.targetIds.filter(id=>state.some(a=>a.id===id)),actualSource),...planHostileConditionExpiry(state,request.id,request.actorId,request.targetIds.filter(id=>state.some(a=>a.id===id)),actualSource,true));
    if(status==='completed'&&profile&&!profile.area&&!profile.emanation&&!profile.areaTerrain)
@@ -353,6 +355,11 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    return changes;
   },
   mutate:(state,change)=>{
+    if(change.type===OBSERVED_TARGET_CHANGE){
+      const [expected]=planHostileTargetHistory(state,request.id,request.actorId,request.targetIds,actualSource);
+      if(profile?.area||profile?.emanation||!expected||JSON.stringify(expected)!==JSON.stringify(change))throw Error('Invalid spell targeting history');
+      return applyHostileTargetHistory(state,change);
+    }
     if(change.type===PREPARED_COUNTERACT_CHANGE){if(!countercast)throw Error('Missing cast counteract authority');return applyPreparedCounteractChange(state,change,request,countercast,g);}
     if(change.type===CONSUME_SPELL_DEFENSE)return consumeSpellDefense(state,change,request,actualSource);
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);

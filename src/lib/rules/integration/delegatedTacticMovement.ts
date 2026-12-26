@@ -1,6 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import {computeReachableCells,getTileElevationFt} from '../../combatEngine';
-import {canPlaceFootprint,creatureDistanceFt,footprintWidth,occupiedSquareKeys} from '../combat/gridGeometry';
+import {canPlaceFootprint,creatureDistanceFt,footprintWidth,footprintStepFits,occupiedSquareKeys} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {planGroundMovement,projectGroundMove,type GroundPlan} from './groundMovement';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -10,6 +10,7 @@ import {cannotAct,reconcileReachBoundConditions} from '../combat/conditionState'
 import {combatLightsForState} from './wispAbilities';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
+import {clingingFollowers} from './clingingAttachment';
 
 export const PASSAGE_OF_LINES='actions:BfC5pWAns8PNewW3';
 export const GATHER_TO_ME='actions:URxnrN8ji84AoVup';
@@ -113,25 +114,36 @@ export function projectDefensiveRetreat(state:readonly Combatant[],recipientId:s
 }
 
 
-/** Atomic exchange of two willing adjacent one-square allies. Both endpoints
+/** Atomic exchange of two willing adjacent equal-footprint allies. Both endpoints
  * must fit in the final occupancy state; do not resolve temporary overlaps,
  * unsafe terrain, linked tokens or unhandled reaction windows by teleporting.
- * Unequal/larger footprints and consequential paths require a fuller route. */
+ * Unequal footprints, offset large bodies and consequential paths require a fuller route. */
 export function projectAdjacentSwap(state:readonly Combatant[],firstId:string,secondId:string,g:StrikeGeometry):Combatant[]|undefined{
  const a=state.find(c=>c.id===firstId),b=state.find(c=>c.id===secondId);
  if(!a||!b||a.id===b.id||a.side==='enemy'||b.side==='enemy'||creatureDistanceFt(a,b)!==5||a.zFt!==b.zFt||a.x===b.x&&a.y===b.y||
-  hasMovementTerrain(state)||[a,b].some(c=>c.defeated||cannotAct(c)||c.masterCombatantId||c.mountedOnId||c.mountedRiderId||c.companionKind||footprintWidth(c)!==1||c.speedFt<=0||
+  footprintWidth(a)!==footprintWidth(b)||footprintWidth(a)>1&&a.x!==b.x&&a.y!==b.y||hasMovementTerrain(state)||[a,b].some(c=>c.defeated||cannotAct(c)||c.masterCombatantId||c.mountedOnId||c.mountedRiderId||c.companionKind||clingingFollowers(c,state).length||c.speedFt<=0||
    c.conditions.some(k=>['Grabbed','Restrained','Immobilized','Hidden','Undetected','Confused','Fleeing','Controlled','Flying','Climbing','Swimming'].includes(k.name))))return;
  if(checkCreatureLine(a,b,g.tileMap,5,true).blocked)return;
  const z=a.zFt??0;
- if([a,b].some(c=>occupiedSquareKeys(c).some(key=>{
+ const safeTerrain=(c:Combatant)=>!occupiedSquareKeys(c).some(key=>{
   const tile=g.tileMap.get(key);
-  return (tile?.elevationFt??0)!==z||tile?.terrain!==undefined&&!['normal','floor','empty'].includes(tile.terrain);
- })))return;
+  return (tile?.elevationFt??0)!==z||tile?.terrain!==undefined&&tile.terrain!=='open';
+ });
  const swappedA={...a,x:b.x,y:b.y},swappedB={...b,x:a.x,y:a.y};
  const others=state.filter(c=>c.id!==a.id&&c.id!==b.id);
  if(!canPlaceFootprint(swappedA,g.encounter,g.tileMap,[...others,swappedB])||!canPlaceFootprint(swappedB,g.encounter,g.tileMap,[...others,swappedA]))return;
- if([a,b].some(c=>reactiveStrikeCandidates(c,c,state,'departure',(reactor,p)=>!checkCreatureLine(reactor,{...c,...p},g.tileMap).blocked,g).length))return;
+ for(const [mover,dest] of [[a,swappedA],[b,swappedB]] as const){
+  const dx=Math.sign(dest.x-mover.x),dy=Math.sign(dest.y-mover.y);
+  const steps=Math.max(Math.abs(dest.x-mover.x),Math.abs(dest.y-mover.y));
+  if(!safeTerrain(mover)||mover.speedFt<steps*5)return;
+  let prev=mover;
+  for(let i=1;i<=steps;i++){
+   const next={...mover,x:mover.x+dx*i,y:mover.y+dy*i};
+   if(!footprintStepFits(prev,next,g.encounter,g.tileMap)||!safeTerrain(next)||!canPlaceFootprint(next,g.encounter,g.tileMap,others))return;
+   if(reactiveStrikeCandidates(mover,prev,state,'departure',(reactor,p)=>!checkCreatureLine(reactor,{...mover,...p},g.tileMap).blocked,g).length)return;
+   prev=next;
+  }
+ }
  const first=applyLegacyMovementPlacement([...state],a,b.x,b.y,z);
  return reconcileReachBoundConditions(applyLegacyMovementPlacement(first,b,a.x,a.y,z));
 }

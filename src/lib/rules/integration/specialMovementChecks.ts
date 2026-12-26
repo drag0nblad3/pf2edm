@@ -92,10 +92,18 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
 }
 /** Airborne transit is one departure and one landing. The chosen landing can
  * shorten after the Long Jump check; no intermediate ground entries occur. */
-export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to:MovementPoint,geometry:GroundGeometry,random:RandomSource){
+export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to:MovementPoint,geometry:GroundGeometry,random:RandomSource,movementPenaltyFt=0){
  const actor=state.find(c=>c.id===i.action.context.actorId);
  if(!actor)return result([],[],true);
  const mode=movementMode(i.action.definition.id);
+ if(mode==='leap'&&movementPenaltyFt){
+   const now=geometry.strike?.nowSeconds??geometry.nowSeconds,requested=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,false,now).get(tileKey(to.x,to.y));
+   const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,false,now,movementPenaltyFt);
+   const landing=requested&&chooseJumpLanding(cells,requested,Infinity);
+   if(!landing)return result([],[],true);
+   const [x,y]=landing.key.split(',').map(Number);
+   return {...result(),destination:{x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)}};
+ }
  if(mode!=='quick_jump'&&mode!=='long_jump')return result();
  const assured=i.action.context.facts['movement.assured']===true;
  const dc=longJumpDC(actor);
@@ -104,8 +112,9 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor)],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total;
  const degree=fixed?.degree??evaluateCheckDegree(natural,total,dc);
- const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,geometry.strike?.nowSeconds??geometry.nowSeconds),requested=cells.get(tileKey(to.x,to.y));
- const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined;
+ const now=geometry.strike?.nowSeconds??geometry.nowSeconds,requested=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,now).get(tileKey(to.x,to.y));
+ const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,now,movementPenaltyFt);
+ const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree,now,movementPenaltyFt)):undefined;
  const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false})];
  const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',degree,total,dc,natural,assured,landingFt:landing?.cell.cost??0})];
  const prone=degree==='criticalFailure'?[mutation(i,'jump-prone','movement.landing-prone',{})]:[];

@@ -5,14 +5,12 @@ import {
   setBodyguardCharge,
   bodyguardChargeId,
   guardianTauntPenaltyForTargets,
-  settleShoulderCheck,
   chooseCoveringStanceAlly,
   coveringStanceAcBonus,
   isHamperedDifficultTerrain,
   resolveShieldingTaunt,
   settleTauntingStrikeTaunt,
   resolveArmoredCourage,
-  notSoFastOutcome,
   proudNailExtraDice,
   resolveShieldedAttrition,
   blockedFromAllyMoveReactions,
@@ -146,13 +144,6 @@ gState = settlePaidTaunt([...gState, otherAlly], 'g1', 'e1', 'g1', geom, 'audito
 assert.equal(guardianTauntContributions(gState, 'e1', ['a1'], true).modifiers[0]?.value, -2);
 assert.equal(guardianTauntContributions(gState, 'e1', ['a2'], true).modifiers[0]?.value, -1);
 
-// Shoulder Check: success/crit success/crit failure Off-Guard
-const scHit = settleShoulderCheck([guardian, foe], 'g1', 'e1', 'success');
-assert.ok(hasCondition(scHit.find((c) => c.id === 'e1')!, 'Off-Guard'));
-const scCf = settleShoulderCheck([guardian, foe], 'g1', 'e1', 'criticalFailure');
-assert.ok(hasCondition(scCf.find((c) => c.id === 'g1')!, 'Off-Guard'));
-assert.equal(settleShoulderCheck([{ ...guardian, wornArmorCategory: 'light' }, foe], 'g1', 'e1', 'success').find((c) => c.id === 'e1')!.conditions.length, 0);
-
 // Covering Stance: +1 lesser cover while adjacent, clears when leaving adjacency
 const inStance = (id: string) => ({ ...guardian, stanceState: { active: { id, effectIds: [id] } } });
 const cov = chooseCoveringStanceAlly([inStance(GUARDIAN_FEAT_IDS.coveringStance), ally], 'g1', 'a1')!;
@@ -165,10 +156,6 @@ assert.equal(coveringStanceAcBonus(applyLegacyMovementPlacement(movedCov, movedC
 const hamp = [inStance(GUARDIAN_FEAT_IDS.hamperingStance), foe];
 assert.equal(isHamperedDifficultTerrain(hamp, foe, 2, 2), true);
 assert.equal(isHamperedDifficultTerrain(hamp, ally, 2, 2), false);
-assert.deepEqual(notSoFastOutcome(hamp[0], 'criticalSuccess'), { disrupted: true, speedPenaltyFt: 0 });
-assert.deepEqual(notSoFastOutcome(hamp[0], 'success'), { disrupted: false, speedPenaltyFt: 10 });
-assert.deepEqual(notSoFastOutcome(hamp[0], 'failure'), { disrupted: false, speedPenaltyFt: 5 });
-assert.equal(notSoFastOutcome(guardian, 'success'), undefined);
 
 // Shielding Taunt & Taunting Strike
 const st = resolveShieldingTaunt([guardian, foe], 'g1', 'e1', 'g1', geom)!;
@@ -187,7 +174,7 @@ assert.equal(resolveArmoredCourage(ac, 'g1', { encounterId: 'enc-priority', roun
 assert.ok(resolveArmoredCourage(ac, 'g1', { encounterId: 'enc-priority', round: 3, nowSeconds: 3800 }));
 
 // Proud Nail: extra dice when taunted enemy is Off-Guard
-const tauntedState = settlePaidTaunt([guardian, { ...foe, conditions: [{ name: 'Off-Guard' }] }], 'g1', 'e1', 'g1', geom, 'auditory')!;
+const tauntedState = settlePaidTaunt([guardian, { ...foe, conditions: [{ name: 'Off-Guard',sourceId:guardian.id,applicationId:JSON.stringify([TAUNT,guardian.id,'hostile']),expiresAt:'start',expiresOnId:foe.id,durationRounds:1 }] }], 'g1', 'e1', 'g1', geom, 'auditory')!;
 assert.equal(proudNailExtraDice(tauntedState[0], tauntedState[1]), 1);
 assert.equal(proudNailExtraDice({ ...tauntedState[0], level: 10 }, tauntedState[1]), 2);
 assert.equal(proudNailExtraDice({ ...tauntedState[0], level: 18 }, tauntedState[1]), 3);

@@ -31,7 +31,7 @@ import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibilit
 import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition } from '../combat/conditionState';
 import { forcedMovementPermission, settleForcedMovementPath } from '../combat/legacyBoardMovement';
 import { updateCombatantsWithEnemyIntel } from '../combat/enemyDeduction';
-import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
+import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
 import type { EffectDuration } from '../effects/durations';
 import { enterStance } from '../effects/stances';
 import { acquiredClassFeat } from '../../playerClassFeatOwnership';
@@ -69,7 +69,7 @@ import {
   resolveSnapOutOfItMarshal,
   resolvePushBackTheDead,
 } from './marshalFollowups';
-import { NONCORE_MARTIAL_FEAT_SPECS, ownsNonCoreMartialFeat, plantedBannerContains, plantBannerTempHp } from './classFeatsL4NonCoreMartial';
+import { NONCORE_MARTIAL_FEAT_SPECS, ownsNonCoreMartialFeat, plantedBannerContains, plantedBannerCorner, plantBannerTempHp } from './classFeatsL4NonCoreMartial';
 import { NONCORE_CASTER_FEAT_SPECS, ownsNonCoreCasterFeat } from './classFeatsL4NonCoreCasters';
 import { applyCombatHealing } from './combatHealing';
 import { applyLiveCompiledEffect } from './liveCompiledEffects';
@@ -87,6 +87,7 @@ import { UNSTABLE_EFFECT } from './inventorInnovation';
 import { MORTAL_VOW } from './bespellStrikes';
 import { availableHands, equipWeapon } from '../../playerEquipmentRules';
 import { commanderBannerReady } from './commanderBanner';
+import {commanderBannerAffects} from './commanderBannerAura';
 import { THERMAL_NIMBUS_SOURCE, markThermalNimbus } from './kineticistAuraJunctions';
 import { HARDWOOD_ARMOR, canCreateShield, createdArmor, endCreatedArmor, freeForImpulses, growArmor } from '../effects/createdArmor';
 import { actorVerifiedArmorClassBasis } from './stagedEquipmentModifiers';
@@ -667,11 +668,15 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   [PUSH_BACK_THE_DEAD_ID]: { run: (r) => marshalAlly(r, resolvePushBackTheDead(r.actor, targetOf(r), lineBlocked(r))) },
   [NONCORE_MARTIAL_FEAT_SPECS.plantBanner.id]: {
     // The four corners of the commander's own square.
-    modes: (r) => [[0, 0, 'northwest'], [1, 0, 'northeast'], [0, 1, 'southwest'], [1, 1, 'southeast']].map(([x, y, label]) => ({ key: `${r.actor.x + Number(x)},${r.actor.y + Number(y)}`, label: `Plant it in the ${label} corner` })),
+    modes: (r) => plantedBannerCorner(r.actor)?[{key:'retrieve',label:'Retrieve banner'}]:[[0, 0, 'northwest'], [1, 0, 'northeast'], [0, 1, 'southwest'], [1, 1, 'southeast']].map(([x, y, label]) => ({ key: `${r.actor.x + Number(x)},${r.actor.y + Number(y)}`, label: `Plant it in the ${label} corner` })),
     run(r) {
       need(ownsNonCoreMartialFeat(r.actor, 'plantBanner'), 'Plant Banner is not acquired');
-      need(commanderBannerReady(r.actor), 'You need your banner');
       const id = NONCORE_MARTIAL_FEAT_SPECS.plantBanner.id;
+      if(plantedBannerCorner(r.actor)){
+        need(r.mode==='retrieve'&&plantedBannerContains(r.actor,r.actor,5,r.g),'You must be adjacent to the planted banner');
+        return patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:removeScopedSource(c.sourceScopedEffects??[],c.id,id)}));
+      }
+      need(!r.actor.commanderBanner?.companionId&&commanderBannerReady(r.actor), 'You need your own unplanted banner');
       const planted = patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, id, { targetId: c.id, option: r.mode!, duration: { kind: 'until-removed' } }) }));
       const owner = planted.find((c) => c.id === r.actor.id)!;
       return planted.map((c) => (c.id !== owner.id && c.side === owner.side && !c.defeated && plantedBannerContains(owner, c, 30, r.g) ? plantBannerTempHp(owner, c) : c));
@@ -681,8 +686,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     run(r) {
       const id = NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration.id;
       need(ownsNonCoreMartialFeat(r.actor, 'bannersInspiration'), "Banner's Inspiration is not acquired");
-      need(commanderBannerReady(r.actor), 'You need your banner');
-      const allies = r.state.filter((c) => c.id !== r.actor.id && c.side === r.actor.side && !c.defeated && creatureDistanceFt(r.actor, c) <= 30 && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length);
+      const allies = r.state.filter((c) => c.id !== r.actor.id && commanderBannerAffects(r.state,r.actor,c,r.g) && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length);
       need(allies.some((c) => getConditionValue(c, 'Frightened') > 0 || (mentalEffects(c).length && !marked(r.actor, id, c.id, 'immune'))), 'No ally in your banner’s aura would benefit');
       let next = [...r.state];
       for (const ally of allies) {

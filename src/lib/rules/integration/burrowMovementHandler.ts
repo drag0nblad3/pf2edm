@@ -32,6 +32,10 @@ export function createBurrowHandler(g:GroundGeometry|undefined,mutate:MutationPo
    return from&&p?{points:[from,{x:p.x,y:p.y,zFt:from.zFt,...(!p.surface?{layer:'underground' as const}:{})}],cost:p.cost,suppressReactions:from.layer==='underground',kind:'layered'}:null;
   },
   position,
+  reactionBudget(state,i,path,penaltyFt){
+   const end=path.points.at(-1)!;
+   return !!planBurrowDestination(state,i.action.context.actorId,end.x,end.y,end.layer!=='underground',g,penaltyFt);
+  },
   canContinue(state,i,next){const p=read(state,i);return !!p&&p.x===next.x&&p.y===next.y&&p.surface===(next.layer===undefined)&&next.zFt===position(state,i.action.context.actorId)?.zFt;},
   move(state,i){const p=read(state,i);if(!p)throw Error('Burrow destination no longer legal');return [{id:i.occurrenceId,type:BURROW,entityId:i.action.context.actorId,source:burrowDefinition.source,data:{...p}}];}
  });

@@ -198,7 +198,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
         dcAdjustment: dcAdj,
         loreTier: universal||warfareQuestions?undefined:isSpecific?'specific':'unspecific',
         allowedQuestions: warfareQuestions,
-        notes: `${warfareQuestions?'Warfare Expertise (offense and weakest save; standard DC)':universal?lore.name+' (standard DC)':isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
+        notes: `${warfareQuestions?'Warfare Expertise (offense and weakest save; standard DC)':universal?lore.name+' (standard DC)':isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +'+assessmentBonus+' Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
       });
     }
   }

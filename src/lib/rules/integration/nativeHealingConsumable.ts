@@ -1,3 +1,4 @@
+import {NUMBING_SPICE,numbingSpiceGrant,reviewedInfusedFood} from './timedConsumableEffects';
 import {gearAbsorbed} from './battleFormState';
 import {isLiving,receivesVoidHealing} from '../../spellEffects';
 import {publishedNpcDoseStockValid} from './publishedNpcDoses';
@@ -75,6 +76,8 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(thrown?recipient.id!==a.id&&(creatureDistanceFt(a,recipient)>HEALING_BOMB_RANGE_FT||checkCreatureLine(a,recipient,g.tileMap).blocked):recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return thrown?'A Healing Bomb reaches a creature within 20 feet':'Healing recipient must be adjacent and reachable';
   if(needsResistance(item))return 'Record which damage type this potion resists in the roster first';
   const timed=preventiveDoseEffect(item);
+  if(reviewedInfusedFood(item)&&!timedConsumableGrant(item,g.nowSeconds,recipientId))return 'Food needs a supported timed effect';
+  if(item.additive===NUMBING_SPICE&&!numbingSpiceGrant(state,item,g.nowSeconds,id+':spice'))return 'Numbing Spice requires its owned alchemist and elapsed clock';
   if((timed?.retaliation||timed?.waterBreathing||timed?.flySpeed||timed?.stoneFist)&&!timedConsumableGrant(item,g.nowSeconds,recipientId))return 'Timed potion or elixir requires a trusted elapsed clock';
   const oil=isVoidHealingOilSource(item),remedy=externalRemedy(item);
   if(remedy){const reason=externalRemedyIssue(item,a,recipient,g.nowSeconds);if(reason)return reason;}
@@ -160,7 +163,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    ownedGrant={...grant,unrecoverableHp:Math.max(0,before.currentHp-after.currentHp)};
   }
   const recovered=persistentRecovery?.success?withDrawback.map(c=>c.id===recipientId?{...c,conditions:removePersistentDamageType(c.conditions,persistentRecovery.type)}:c):withDrawback;
-  const effected=ownedGrant?settleCombatConditionGrants(recovered,recipientId,[ownedGrant]):recovered;
+  const spice=numbingSpiceGrant(state,item,g.nowSeconds,id+':spice');
+  const grants=[...(ownedGrant?[ownedGrant]:[]),...(spice?[spice]:[])];
+  const effected=grants.length?settleCombatConditionGrants(recovered,recipientId,grants):recovered;
   const withMutagen=grant?effected.map(c=>c.id===recipientId?activateFullHealthTemporaryHp(grantRecurringConsumableTemporaryHp(c,grant.sourceId),grant.sourceId,g.nowSeconds):c):effected;
   const mutagenist=grant&&mutagen?mutagenistTempHp(recipient,g.nowSeconds):0;
   const withField=mutagenist>0?withMutagen.map(c=>{

@@ -1,3 +1,4 @@
+import {reviewedInfusedFood} from './rules/integration/timedConsumableEffects';
 import {publishedFreeHandWeapon,publishedHandFan,publishedModularWeapon,ownedModularWeapon,modularPhysicalDamageTypes,type ModularDamageType} from './weaponEquipmentFacts';
 import {heldProduceLinks} from './rules/integration/freshProduceStock';
 import {wornLoreItemSource} from './rules/imports/wornLoreModifiers';
@@ -42,7 +43,7 @@ const onTheBody=(i:CombatCarriedItem):boolean=>!!(i.toolkit?.worn||i.wornFreeHan
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
- if(!item.infused||!item.quickAlchemyExpiry||!['start-next-turn','end-next-turn','end-turn'].includes(item.quickAlchemyExpiry)||!(item.category==='elixir'&&item.healFormula&&item.id.startsWith('quick-alchemy-')||isReviewedTemporaryTincture(item))||item.quantity!==1||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.usedThisSession>1||!Number.isSafeInteger(item.quickAlchemyRound) )return;
+ if(!item.infused||!item.quickAlchemyExpiry||!['start-next-turn','end-next-turn','end-turn'].includes(item.quickAlchemyExpiry)||!(item.category==='elixir'&&item.healFormula&&item.id.startsWith('quick-alchemy-')||isReviewedTemporaryTincture(item)||reviewedInfusedFood(item)&&item.id.startsWith('quick-alchemy-'))||item.quantity!==1||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.usedThisSession>1||!Number.isSafeInteger(item.quickAlchemyRound) )return;
  return {id:'quick-dose:'+item.id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,quickHealingDose:true};
 }
 export function attachQuickHealingDose(actor:Combatant,item:ConsumableItem):Combatant{
@@ -138,7 +139,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  const prepared=advancedAlchemyConsumables(pc);
  for(const item of prepared){
   const id='prepared-dose:'+item.id;
-  if(item.category!=='elixir'||!item.healFormula||!Number.isSafeInteger(item.quantity)||item.quantity<1||
+  if(!(item.category==='elixir'&&item.healFormula||reviewedInfusedFood(item))||!Number.isSafeInteger(item.quantity)||item.quantity<1||
      prepared.filter(x=>x.id===item.id).length!==1||pc.consumables.some(x=>x.id===item.id)||physical.some(x=>x.id===id||x.consumableId===item.id))continue;
   physical.push({id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,preparedDoseQuantity:item.quantity});
  }
@@ -174,13 +175,14 @@ export function reconcilePackedEquipment(actor:Combatant):Combatant{
  if(!retrieved.some(id=>!actor.unpackedItemIds?.includes(id)))return actor;
  return {...actor,unpackedItemIds:[...new Set([...(actor.unpackedItemIds??[]),...retrieved])].sort()};
 }
-export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis;armorCheck?:ArmorCheckProfile;armorClassBasis?:ArmorClassBasis;links?:PackedEquipmentLink[];droppedWeapons?:string[];droppedShield?:boolean;arcaneBondItem?:ArcaneBondItem|null;commanderBanner?:CommanderBanner;apparitions?:ApparitionAuthority;pincerSquad?:readonly string[];weaponInnovation?:WeaponInnovation;armorInnovationItemId?:string}>;
+export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis;armorCheck?:ArmorCheckProfile;armorClassBasis?:ArmorClassBasis;links?:PackedEquipmentLink[];droppedWeapons?:string[];droppedShield?:boolean;arcaneBondItem?:ArcaneBondItem|null;commanderBanner?:CommanderBanner;apparitions?:ApparitionAuthority;pincerSquad?:readonly string[];companionGrantSources?:readonly {id:string;sourceId:string}[];weaponInnovation?:WeaponInnovation;armorInnovationItemId?:string}>;
 export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedItemAuthority{
- return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),weaponInnovation:projectWeaponInnovation(p),armorInnovationItemId:ownedArmorInnovation(p)?.id,apparitions:apparitionAuthority(p),pincerSquad:pincerAuthority(p),commanderBanner:projectCommanderBanner(p),arcaneBondItem:projectArcaneBondItem(p),bulk:combatBulkBasis(p),armorCheck:nativeArmorCheckProfile(p),armorClassBasis:verifiedWornArmorClassBasis(p),links:packedEquipmentLinks(p),droppedWeapons:p.weapons.filter(w=>!availableEncounterWeapons(p).some(x=>x.id===w.id)).map(w=>w.id),droppedShield:!!p.shield&&!availableEncounterShield(p)}]));
+ return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),weaponInnovation:projectWeaponInnovation(p),armorInnovationItemId:ownedArmorInnovation(p)?.id,apparitions:apparitionAuthority(p),pincerSquad:pincerAuthority(p),companionGrantSources:(p.companions??[]).flatMap(c=>c.companionGrantSourceId?[{id:'comb-comp-'+c.id,sourceId:c.companionGrantSourceId}]:[]),commanderBanner:projectCommanderBanner(p),arcaneBondItem:projectArcaneBondItem(p),bulk:combatBulkBasis(p),armorCheck:nativeArmorCheckProfile(p),armorClassBasis:verifiedWornArmorClassBasis(p),links:packedEquipmentLinks(p),droppedWeapons:p.weapons.filter(w=>!availableEncounterWeapons(p).some(x=>x.id===w.id)).map(w=>w.id),droppedShield:!!p.shield&&!availableEncounterShield(p)}]));
 }
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
   const issue=deliveryIssue(actor,state);if(issue)return issue;
+  if(actor.companionGrantSourceId!==undefined&&(!actor.masterCombatantId||!authority.get(actor.masterCombatantId)?.companionGrantSources?.some(c=>c.id===actor.id&&c.sourceId===actor.companionGrantSourceId)))return 'Companion grant differs from encounter-start character sheet.';
   if(actor.conditions.some(c=>isAffixedMarker(c)&&!activeAffixedMarker(actor,c)||isArmorTalismanMarker(c)&&!activeArmorTalismanMarker(actor,c)))return 'Affixed talisman effect lacks spent physical talisman authority.';
   const npc=actor.side==='enemy'&&actor.carriedItems?publishedNpcDoses(actor):undefined;
   if(npc&&!publishedNpcDoseStockValid(actor))return 'Published NPC consumable stock differs from its source.';

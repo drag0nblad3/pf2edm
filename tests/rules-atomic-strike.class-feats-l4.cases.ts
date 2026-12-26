@@ -245,6 +245,29 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  const prey=accept({...ranger,huntedPreyId:'foe'},'reaction:disrupt-prey',.999);
  assert.equal(prey.state.find(c=>c.id==='foe')!.x,1,'Disrupt Prey critical hit disrupts');
  console.log('Stand Still and Disrupt Prey: reaction Strike on movement, critical hit disrupts the move');
+ // Not So Fast! uses the same native departure and normal reaction resource.
+ const guardian={...monk,className:'Guardian',level:4,weapons:[{...fist,attackBonus:20}],feats:[feat('Not So Fast!'),feat('Hampering Stance')],stanceState:{active:{id:'feats:UKXaMhb9qlPYw1HD',effectIds:[]}}} as Combatant;
+ const move=moveRequest('nsf-move','foe','stride',6,0,['1,0','2,0','3,0','4,0','5,0','6,0']);
+ const resolve=(a:Combatant,roll:number)=>{
+  const pending=dispatchCombatAction(initialCombatantSnapshot([a,foe]),move,0,g,{next:()=>roll}).snapshot;
+  if(!pending.pending)return pending;
+  const c=pending.pending.choices.find(c=>c.actionId==='feats:46mkvetP7cdi7LO0');
+  assert.ok(c,'Not So Fast! offered');
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(pending)),{id:'accept-nsf',transactionId:move.id,windowId:pending.pending.windowId,choiceId:c.id},pending.revision,g,{next:()=>roll});
+  return done.snapshot;
+ };
+ for(const [roll,x,penalty] of [[.999,1,0],[.55,4,10],[.3,5,5],[0,6,0]] as const){
+  const settled=resolve(guardian,roll),mover=settled.state.find(c=>c.id==='foe')!;
+  assert.equal(mover.x,x,'degree-sensitive movement limit');
+  assert.equal(mover.actionsRemaining,2);
+  assert.equal(settled.state.find(c=>c.id==='monk')!.reactionAvailable,false);
+  assert.equal(mover.speedFt,25,'penalty does not persist past triggering movement');
+  assert.equal(settled.receipts.at(-1)?.events.find(e=>e.data.movementSpeedPenaltyFt)?.data.movementSpeedPenaltyFt??0,penalty);
+ }
+ assert.equal(resolve({...guardian,stanceState:undefined},.55).state.find(c=>c.id==='foe')!.x,6);
+ assert.equal(resolve({...guardian,feats:[feat('Hampering Stance')]},.55).state.find(c=>c.id==='foe')!.x,6);
+ console.log('Not So Fast!: scoped movement speed penalty by degree, stance gate, replay and reaction cost.');
+
 }
 
 // Deflect Projectile: +4 circumstance AC against a physical ranged attack, free hand, not off-guard.
@@ -646,4 +669,10 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  const invalid=init([initiativeActionEntry(RAPID_ASSESSMENT,pc.id,'99/lowest_save'),initiativeActionEntry(ADAPTIVE_STRATAGEM,pc.id,JSON.stringify([from,'unowned']))]);
  assert.deepEqual(invalid.combatants.find(a=>a.side==='pc')!.daily?.preparedTactics,pc.daily.preparedTactics);
  assert.equal(getEnemyKnowledge(invalid.combatants.find(a=>a.side==='enemy')!).rkAskedQuestions.length,0);
+ const fabricated={...pc,daily:{...pc.daily,folio:[...(pc.daily.folio??[]),'End It!','Fake Tactic']}};
+ assert.ok(!offers.find(x=>x.profile.key===ADAPTIVE_STRATAGEM)!.profile.options!(fabricated).some(o=>o.label.endsWith('End It!')&&!pc.daily?.folio?.includes('End It!')||o.label.endsWith('Fake Tactic')));
+ const wall={...arena,terrainTiles:Array.from({length:10},(_,y)=>({x:3,y,terrain:'wall' as const}))};
+ const unseen=initializeEncounterWithExploration([pc],wall,[],'none',[],{next:()=>.999},[],undefined,[initiativeActionEntry(RAPID_ASSESSMENT,pc.id,'0/lowest_save')]);
+ assert.equal(getEnemyKnowledge(unseen.combatants.find(a=>a.side==='enemy')!).rkAskedQuestions.length,0);
+
 }

@@ -129,9 +129,9 @@ export function nativeClassLandSpeedBonus(actor:Combatant):number{
 }
 export type ReachableMovementMode='stride'|'step'|'tumble'|'climb'|'fly'|'swim'|'crawl'|'sneak';
 /** Shared effective movement allowance; legality is checked separately. */
-export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number,stepDistanceFt=5,nowSeconds?:number):number{
+export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number,stepDistanceFt=5,nowSeconds?:number,movementPenaltyFt=0):number{
   if(mode==='sneak'&&usesFlightForSneak(actor)){
-    const speed=movementAllowanceFt(actor,allCombatants,'fly',reviewedFlySpeed(actor,nowSeconds),stepDistanceFt,nowSeconds);
+    const speed=movementAllowanceFt(actor,allCombatants,'fly',reviewedFlySpeed(actor,nowSeconds),stepDistanceFt,nowSeconds,movementPenaltyFt);
     return skillMovementAllowance(actor,'sneak',speed,verySneakyMaxDistance(actor,speed));
   }
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
@@ -141,7 +141,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   if(mode==='swim'&&!canUseSwim(actor))return 0;
   // A derived Speed already includes live land modifiers; do not apply them twice.
   const fraction=mode==='climb'||mode==='swim'||mode==='fly'?derivedSpeedFraction(actor,mode):undefined;
-  const derivedSpeed=fraction===undefined?undefined:Math.min(Math.floor(movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds)*fraction),mode!=='climb'&&mode!=='swim'&&mode!=='fly'||!liveSpeedEqualsLand(actor,mode,nowSeconds)?Infinity:liveSpeedShareCap(actor,mode,nowSeconds));
+  const derivedSpeed=fraction===undefined?undefined:Math.min(Math.floor(movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds,movementPenaltyFt)*fraction),mode!=='climb'&&mode!=='swim'&&mode!=='fly'||!liveSpeedEqualsLand(actor,mode,nowSeconds)?Infinity:liveSpeedShareCap(actor,mode,nowSeconds));
   if(derivedSpeed!==undefined&&alternate===undefined)return derivedSpeed;
   // Encounter speed already includes the Strength reduction. Restore only
   // that relief, preserving independent armor exceptions and alternate speeds.
@@ -156,7 +156,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},{source:'condition:movement-speed-bonus',type:'circumstance',value:mode==='stride'?Math.max(0,actor.conditions.find(c=>c.name==='Movement Speed Bonus')?.value??0):0},...compiled,...wornSpeedModifiers(actor,isFlying?'fly':alternate!==undefined&&(mode==='climb'||mode==='swim')?mode:'land'),...(alternate===undefined&&!isFlying?coatingSpeedModifiers(actor.conditions):[]),...l4StatusSpeedModifiers(actor),...warpStepSpeed(actor.conditions),...ownedRuleSpeedModifiers(actor,alternate===undefined&&!isFlying),...(mode!=='swim'&&mode!=='climb'?kineticAirAuraSpeedModifiers(actor):[]),...clingingSpeedModifiers(actor,allCombatants),...stanceTerrainSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...conditionOwnedSpeedModifiers(actor.conditions,true),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?ancestryLandSpeedModifiers(actor):[]),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(alternate===undefined&&!isFlying&&actor.rageDamageMode==='wooden'&&hasCondition(actor,'Raging')?[{source:'class-features:qVAeSFTI1dq64bB8',type:'untyped' as const,value:-10}]:[]),...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
+  const stacked=stackModifiers([{source:'active-movement-speed-penalty',type:'circumstance',value:-movementPenaltyFt},{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},{source:'condition:movement-speed-bonus',type:'circumstance',value:mode==='stride'?Math.max(0,actor.conditions.find(c=>c.name==='Movement Speed Bonus')?.value??0):0},...compiled,...wornSpeedModifiers(actor,isFlying?'fly':alternate!==undefined&&(mode==='climb'||mode==='swim')?mode:'land'),...(alternate===undefined&&!isFlying?coatingSpeedModifiers(actor.conditions):[]),...l4StatusSpeedModifiers(actor),...warpStepSpeed(actor.conditions),...ownedRuleSpeedModifiers(actor,alternate===undefined&&!isFlying),...(mode!=='swim'&&mode!=='climb'?kineticAirAuraSpeedModifiers(actor):[]),...clingingSpeedModifiers(actor,allCombatants),...stanceTerrainSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...conditionOwnedSpeedModifiers(actor.conditions,true),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?ancestryLandSpeedModifiers(actor):[]),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(alternate===undefined&&!isFlying&&actor.rageDamageMode==='wooden'&&hasCondition(actor,'Raging')?[{source:'class-features:qVAeSFTI1dq64bB8',type:'untyped' as const,value:-10}]:[]),...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
@@ -169,7 +169,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
-      ? alternate===undefined?climbMovementAllowance(actor,speed,'criticalSuccess'):Math.max(speed,skillMovementHasFullSpeed(actor,'climb')?movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds):0)
+      ? alternate===undefined?climbMovementAllowance(actor,speed,'criticalSuccess'):Math.max(speed,skillMovementHasFullSpeed(actor,'climb')?movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds,movementPenaltyFt):0)
       : mode==='swim'&&alternate===undefined?swimMovementAllowance(actor,speed,'criticalSuccess')
       : speed;
 
