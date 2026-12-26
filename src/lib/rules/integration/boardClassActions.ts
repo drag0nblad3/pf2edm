@@ -224,7 +224,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         }
         const allies=variant.id===RESTORATIVE_STRIKE&&selectedTarget?restorativeAllies(combatants,activeCombatant,selectedTarget):[];
         if(!allies.length||!setBoardChoice){go(w);return;}
-        setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)'})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});
+        setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)',targetId:a.id})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});
       };
       if(!weapons.length){refuse(variant.source.name,(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');}
       else if(weapons.length===1||!setBoardChoice)strike(weapons[0]);
@@ -440,7 +440,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
          const go=(other:Combatant)=>dispatchBoardTransaction(twoTargetStrikesRequest('board:'+activity+':'+(++pilotSequence.current),activity,activeCombatant.id,[target.id,other.id],w.id),boardStrikeGeometry());
          if(!others.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No second enemy can be targeted.'});return;}
          if(others.length===1||!setBoardChoice)go(others[0]);
-         else setBoardChoice({title:feat.name,text:'Choose the second target.',options:others.map(o=>({label:o.name})),onPick:i=>go(others[i])});
+         else setBoardChoice({title:feat.name,text:'Choose the second target.',options:others.map(o=>({label:o.name,targetId:o.id})),onPick:i=>go(others[i])});
        };
        if(weapons.length===1||!setBoardChoice)second(weapons[0]);
        else setBoardChoice({title:feat.name,text:'Choose the weapon for both Strikes.',options:weapons.map(w=>({label:w.name})),onPick:i=>second(weapons[i])});
