@@ -1222,6 +1222,10 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
       { x: 3, y: 6 },
       { x: 3, y: 7 },
       { x: 3, y: 8 },
+      { x: 2, y: 5 },
+      { x: 2, y: 6 },
+      { x: 2, y: 7 },
+      { x: 2, y: 8 },
     ],
     creatures: [
       {

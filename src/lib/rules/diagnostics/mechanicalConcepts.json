@@ -2481,7 +2481,7 @@
       "src/lib/rules/integration/primitiveSpellProfile.ts: the cast choice lowers the direction (or drops the push) before binding",
       "src/lib/rules/integration/nativePrimitiveForcedMovement.ts: the vector settles through settleRadialForcedMovement",
       "src/components/CombatBoardSpellTab.tsx: the board offers the directions as the ordinary cast choice",
-      "scripts/campaign-sim/spells.ts: the playthrough pushes away from the caster"
+      "src/lib/rules/integration/autonomousSpells.ts: the playthrough pushes away from the caster"
     ]
   },
   {
@@ -2557,7 +2557,7 @@
       "src/lib/rules/integration/nativePrimitiveWeaponStrikeDamage.ts: settles through planStrikeDamage, planCriticalSpecialization (granted) and finishStrikeDamage",
       "scripts/primitive-spell-weapon-runes.mjs: weaponStrikeProgramRow publishes Hand of the Apprentice as a spell attack with an empty degree table",
       "src/components/CombatBoardSpellTab.tsx: the caster's eligible held weapons are the board cast choice",
-      "scripts/campaign-sim/spells.ts: the playthrough casts it with the first eligible held weapon"
+      "src/lib/rules/integration/autonomousSpells.ts: the playthrough casts it with the first eligible held weapon"
     ]
   },
   {
@@ -5038,7 +5038,7 @@
     },
     "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
     "integrationEvidence": [
-      "Checks in a judged conversation score 2, 1, 0 or -1 points against rivals with fixed totals"
+      "Each hero tells a tale beat by beat, scores 2, 1, 0 or -1 points per check, and is ranked separately against rivals with fixed totals"
     ]
   },
   {
@@ -5051,6 +5051,42 @@
     "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
     "integrationEvidence": [
       "Items people hand over arrive once when their flag gate is met or a scene is reached, including after a peaceful ending"
+    ]
+  },
+  {
+    "id": "encounter.allied-guests",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/encounterGuests.ts",
+      "symbol": "withoutGuests"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "Story allies join one fight as party-side combatants and leave nothing behind in the settlement"
+    ]
+  },
+  {
+    "id": "turn.autonomous-ally",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/autonomousTurn.ts",
+      "symbol": "autonomousRequest"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "The board's allies and the simulator's heroes share one policy: heal the badly hurt, cast, Strike, close in"
+    ]
+  },
+  {
+    "id": "damage.old-nemesis-block",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/oldNemesis.ts",
+      "symbol": "nemesisBlocks"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "A flat check stops a felling blow and forces a Will save, or the helper is thrown back for 1d4 rounds"
     ]
   }
 ]
