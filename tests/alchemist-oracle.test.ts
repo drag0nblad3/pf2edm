@@ -618,3 +618,61 @@ console.log('alchemist-oracle: Meddling Futures ok');
  assert.ok(miss.ok);
  assert.ok(miss.plan.damage.every(d=>!d.persistent));
 }
+
+
+// Source-owned bomb activity modifiers: scoped target and action cost,
+// optional subordinate Step, and no splash leaking to bystanders.
+import {routeNativeBomb as nativeSlam} from '../src/lib/rules/integration/nativeBomb';
+import {alchemistBombSplash as splashAmount} from '../src/lib/rules/integration/alchemistActions';
+{
+ const slamFeat={name:'Longshanks Slam',level:4,category:'Class',publishedFeatSourceId:'feats:qhHSZ2vHsF3uwBCG'} as NonNullable<Combatant['feats']>[number];
+ const calculated={name:'Calculated Splash',level:4,category:'Class',publishedFeatSourceId:'feats:UjWLK86BgHxz3Itd'} as NonNullable<Combatant['feats']>[number];
+ const owner={...fum,size:'Small' as const, x:2,y:1,feats:[...(fum.feats??[]),slamFeat,calculated],actionsRemaining:3};
+ const target=foe({size:'Large',x:3,y:1,weaknesses:[]}),near=foe({id:'near',x:2,y:2,weaknesses:[]});
+ const g={encounter:fight(),tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:owner.id};
+ const choice={kind:'quick' as const,choice:{mode:'quick-vial' as const,damageType:'fire'},longshanks:{combine:true,step:{x:2,y:0}}};
+ const snap=initialCombatantSnapshot([owner,target,near]);
+ const result=nativeSlam(snap,'longshanks',owner.id,target.id,choice,g,rng(.99,.5));
+ assert.ok(result.kind==='native'&&result.result.status==='completed',JSON.stringify(result));
+ const after=result.result.snapshot.state;
+ assert.deepEqual([after[0].actionsRemaining,after[0].attacksThisTurn,after[0].x,after[0].y],[2,1,2,0]);
+ assert.equal(after[0].currentHp,owner.currentHp);
+ assert.equal(after[2].currentHp,near.currentHp);
+ assert.ok(after[1].currentHp<target.currentHp);
+ assert.equal(nativeSlam(result.result.snapshot,'longshanks',owner.id,target.id,choice,g,{next:()=>{throw Error('Replay rolled');}}).kind,'native');
+ const withoutQuick={...owner,feats:owner.feats?.filter(f=>f.name!=='Quick Bomber')};
+ const two=nativeSlam(initialCombatantSnapshot([withoutQuick,target,near]),'slam-two',owner.id,target.id,{...choice,longshanks:{combine:false}},g,rng(.99,.5));
+ assert.ok(two.kind==='native'&&two.result.status==='completed');
+ assert.equal(two.result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(nativeSlam(initialCombatantSnapshot([owner,{...target,size:'Small'}]),'same-size',owner.id,target.id,choice,g,rng(.99)).kind,'unsupported');
+ assert.equal(nativeSlam(initialCombatantSnapshot([{...owner,feats:owner.feats?.filter(f=>f.name!=='Longshanks Slam')},target]),'unowned-slam',owner.id,target.id,choice,g,rng(.99)).kind,'unsupported');
+ const bomb={...alchemicalItemByName("Alchemist's Fire (Lesser)")!,id:"calculated",quantity:1,usedThisSession:0};
+ assert.equal(splashAmount(owner,bomb),Math.max(bomb.splashDamage??0,owner.playerAttributes?.int??0));
+ assert.equal(splashAmount({...owner,feats:owner.feats?.filter(f=>f.name!=='Calculated Splash')},bomb),bomb.splashDamage);
+}
+
+// A reviewed alchemical food keeps its ordinary dose effect while lending
+// the eater one independently expiring source-owned cone activity.
+import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {lentActivities,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {NUMBING_SPICE} from '../src/lib/rules/integration/timedConsumableEffects';
+{
+ const owner={...fum,level:4,classDC:20,actionsRemaining:3,x:1,y:1,feats:[...(fum.feats??[]),{name:'Numbing Spice Exhalation',category:'Class',level:4,publishedFeatSourceId:NUMBING_SPICE} as NonNullable<Combatant['feats']>[number]],formulaBook:[...(fum.formulaBook??[]),"Witch's Finger"]};
+ const eater={...owner,id:'food-eater',sourceCharacterId:'food-eater',x:2,y:1,level:1,classDC:15};
+ const enemy=foe({x:4,y:1,weaknesses:[]});
+ const prepared=planQuickAlchemy([owner,eater,enemy],owner.id,owner.id,{mode:'consumable',formula:"Witch's Finger",additive:NUMBING_SPICE},1);
+ assert.ok(prepared.ok,JSON.stringify(prepared));
+ const g={encounter:fight(),tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:owner.id,nowSeconds:100};
+ const eating=routeNativeHealingConsumable(initialCombatantSnapshot(prepared.state),'spiced-food',owner.id,prepared.item.id,g,rng(.5),undefined,eater.id);
+ assert.ok(eating.kind==='native'&&eating.result.status==='completed',JSON.stringify(eating));
+ const after=eating.result.snapshot.state.find(a=>a.id===eater.id)!;
+ const lent=lentActivities(after,100).find(a=>a.name==='Numbing Spice Exhalation')!;
+ assert.ok(lent);
+ assert.equal(lent.activity.dc,20,'uses creator DC, not eater DC');
+ assert.equal(lent.activity.damage[0].formula,'2d6');
+ assert.ok(!lentActivities(after,3700).some(a=>a.sourceId===lent.sourceId));
+ const use=routePlayerSaveAbility(eating.result.snapshot,'spice-exhale',eater.id,{kind:'lent-activity',sourceId:lent.sourceId,aim:{x:4,y:1}},{...g,turnOwnerId:eater.id},rng(.5));
+ assert.ok(use.kind==='native'&&use.result.status==='completed',JSON.stringify(use));
+ assert.ok(!lentActivities(use.result.snapshot.state.find(a=>a.id===eater.id)!,100).some(a=>a.sourceId===lent.sourceId),'one breath per eaten food');
+ assert.equal(use.result.snapshot.state.find(a=>a.id===eater.id)?.actionsRemaining,2);
+}

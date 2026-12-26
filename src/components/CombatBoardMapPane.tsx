@@ -131,6 +131,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
         <div className="combat-map-pane">
           <div
             ref={viewportRef}
+            data-map-surface
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
@@ -151,6 +152,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
             {/* Map Stage */}
             <div
               ref={stageRef}
+              data-inspect-skip
               onPointerDownCapture={stageDown}
               style={{
                 width: encounter.gridWidth * tilePx,

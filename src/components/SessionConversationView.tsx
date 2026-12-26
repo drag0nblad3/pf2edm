@@ -1,14 +1,35 @@
+import { useLayoutEffect, useRef } from 'react';
+import {StoryText} from './StoryText';
+import {taleBoard} from '../lib/campaigns/conversationContest';
+import {StoryContestPanel} from './StoryContestPanel';
 import {formatDuration} from '../lib/restTracking';
 import {dialogueMinutes} from '../lib/campaigns/explorationTime';
 import { ArrowRight, Feather, MessageSquare, Sparkles } from 'lucide-react';
 import { formatMod } from '../lib/pf2eRules';
 import { buildCharacterInspect } from './InspectOverlay';
+import { CheckLine } from './CheckLine';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import { describeFlagGate } from '../lib/storyChoices';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionConversationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, freeExplorationInspection, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
+  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, freeExplorationInspection, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
+  const log = useRef<HTMLDivElement>(null);
+  const read = useRef<{ nodeId: string; count: number } | null>(null);
+  // Show new lines from the first of them, so a long reply is read from its start.
+  useLayoutEffect(() => {
+    if (currentNode.type !== 'conversation' || !log.current) return;
+    const before = read.current, count = convTranscript.length;
+    read.current = { nodeId: currentNode.id, count };
+    if (before?.nodeId === currentNode.id && before.count === count) return;
+    const resumed = !before && askedOptionIds.length > 0;
+    const first = before?.nodeId === currentNode.id && count > before.count ? before.count
+      : resumed ? Math.max(0, convTranscript.findLastIndex((entry) => entry.isPc)) : 0;
+    const line = log.current.children[first];
+    if (!line) return;
+    const top = first === 0 ? 0 : log.current.scrollTop + line.getBoundingClientRect().top - log.current.getBoundingClientRect().top - 8;
+    log.current.scrollTo({ top, behavior: before && first > 0 ? 'smooth' : 'auto' });
+  }, [currentNode, convTranscript, askedOptionIds.length]);
   return (<>
       {/* ==================== NODE TYPE: MULTI-TURN CONVERSATION (VIEWPORT-FITTED CHAT) ==================== */}
       {currentNode.type === 'conversation' && (
@@ -25,12 +46,12 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
           )}
 
           {/* Unified Conversation Chat Log (Scrolls independently inside the viewport card) */}
-          <div className="flex-1 min-h-0 p-2.5 sm:p-3.5 space-y-2 overflow-y-auto border-b border-white/10">
+          <div ref={log} className="flex-1 min-h-0 p-2.5 sm:p-3.5 space-y-2 overflow-y-auto border-b border-white/10">
             {convTranscript.map((entry, idx) => {
               if (entry.isNarrator) {
                 return (
                   <p key={idx} className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed italic px-1 pb-1 border-b border-white/5 whitespace-pre-line">
-                    {entry.text}
+                    <StoryText text={entry.text}/>
                   </p>
                 );
               }
@@ -45,7 +66,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                       <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] font-semibold mb-0.5">
                         {entry.speaker}
                       </div>
-                      {entry.text}
+                      <StoryText text={entry.text}/>
                     </div>
                     {speakingPc &&
                       renderAvatar(
@@ -89,7 +110,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                       )}
                     </div>
                     <p className="text-xs md:text-sm leading-relaxed whitespace-pre-line">
-                      {entry.text}
+                      <StoryText text={entry.text}/>
                     </p>
                     {dmMode && entry.gmDetail && (
                       <p className={`text-[11px] not-italic ${DM_DIM_TEXT_CLASS}`}>
@@ -103,11 +124,10 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                 </div>
               );
             })}
-            <div ref={convLogEndRef} />
           </div>
 
           {/* Pinned Bottom Decisions & PC Speaker Picker */}
-          <div className="shrink-0 max-h-[48%] overflow-y-auto p-2.5 sm:p-3.5 space-y-2 bg-[#151923]">
+          <div key={convTurnId ?? 'end'} className="shrink-0 max-h-[48%] overflow-y-auto p-2.5 sm:p-3.5 space-y-2 bg-[#151923]">
             {(() => {
               const activeTurn = !convCompleted && convTurnId ? currentNode.turns[convTurnId] : null;
               const unaskedOptions = activeTurn
@@ -121,6 +141,9 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                     (opt) => optionAvailability(opt, dialogueActor(opt)) === 'gated'
                   )
                 : [];
+
+              if (currentNode.contest && !convCompleted && !taleBoard(convTranscript).closed)
+                return <StoryContestPanel contest={currentNode.contest} context={context}/>;
 
               if (activeTurn && (remainingOptions.length>0||unaskedOptions.some(opt=>opt.choice?.scope==='character'&&dialogueSpeakers(opt).some(p=>optionAvailability(opt,p)==='open')))) {
                 return (
@@ -229,7 +252,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label}</span><span className="text-[10px] font-normal text-[#E5B85C]">· {check&&freeExplorationInspection(actor,opt.checkAction,dialogueMinutes(opt,actor,check.actionSkill))?'Expeditious Inspection · Free':formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                              <span>{opt.label} <span className="text-[10px] font-normal whitespace-nowrap text-[#E5B85C]">· {check&&freeExplorationInspection(actor,opt.checkAction,dialogueMinutes(opt,actor,check.actionSkill))?'Expeditious Inspection · Free':formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span></span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
@@ -244,13 +267,12 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                               )}
                             </div>
                             {checked && (
-                              <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
-                                {unavailable ? 'No eligible speaker · ' : isAutoBest && actor ? `${actor.name} · ` : ''}
-                                {opt.isSecret ? `${skillLabel} (${formatMod(mod)})` : `${skillLabel} ${formatMod(mod)} vs DC ${opt.dc}`}
+                              <CheckLine actor={unavailable ? 'No eligible speaker' : isAutoBest ? actor?.name : undefined} label={skillLabel ?? ''} modifier={mod} dc={opt.isSecret ? undefined : opt.dc}
+                                className="text-[11px] text-[#E5B85C] sm:max-w-[60%] sm:shrink-0">
                                 {dmMode && opt.isSecret && (
-                                  <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
+                                  <span className={DM_DIM_TEXT_CLASS}>[DM: DC {opt.dc}]</span>
                                 )}
-                              </span>
+                              </CheckLine>
                             )}
                           </button>
                         );

@@ -1,3 +1,4 @@
+import {planHostileTargetHistory,applyHostileTargetHistory,OBSERVED_TARGET_CHANGE} from './classFeatsL4NonCoreMartial';
 import {castsThisTurn} from './constructCompanion';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {planHostileSaveActionExpiry,applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
@@ -219,10 +220,16 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    },
    finalize:(initial,state,request,action,status)=>[
      ...planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
+     ...(status==='completed'&&!area?planHostileTargetHistory(state,request.id,request.actorId,request.targetIds,actualSource):[]),
      ...(status==='completed'&&!area?spellDefenseChanges(state,request,actualSource):[]),
      ...(status==='completed'?planHostileSaveActionExpiry(state,request.id,request.actorId,request.targetIds,actualSource,true):[]),
    ],
    mutate:(state,change)=>{
+     if(change.type===OBSERVED_TARGET_CHANGE){
+       const [expected]=planHostileTargetHistory(state,request.id,request.actorId,request.targetIds,actualSource);
+       if(area||!expected||JSON.stringify(expected)!==JSON.stringify(change))throw Error('Invalid spell targeting history');
+       return applyHostileTargetHistory(state,change);
+     }
      if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
      if(shape&&change.type===SPELLSHAPE_DEBIT){
        if(change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Invalid spellshape debit');

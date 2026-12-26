@@ -1,3 +1,4 @@
+import {skillIncreaseRanks} from './builderSkillIncreases';
 import {commanderExpansionOptions,TACTICAL_EXPANSION} from './commanderTactics';
 import {detectMagicExplorationRank} from './rules/exploration/utilitySpellAccess';
 import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
@@ -66,13 +67,15 @@ import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import {chosenHeritageFeat,chosenHeritageLandSpeed,chosenHeritageTraits,heritageSkillChoice} from './heritageChoices';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision, projectOwnedAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
-import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
+import { withFormulaChoices } from './campaigns/formulas';
+import { builderWeaponRank } from './builderGearProficiency';
+import { classArmorCategories, dedicationExtra, resolveDedications, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { alchemistResearchField,hasAlchemicalSciences } from './alchemistClass';
@@ -81,6 +84,8 @@ import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/character
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
 import { PAIRED_WEAPON, WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
+import { withCreatedThresholds } from './campaigns/kineticistThresholdAdvancement';
+import { kineticGateSummary } from './kineticGate';
 import { isArchetypeStance, isMonkStance, monkStanceAttack, MONK_STANCES } from './earlyClassFeatures';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
@@ -181,7 +186,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     addFeat('Mystic Strikes','Feature',3);
   }
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
-  if (cls.name==='Kineticist') { addFeat('Kinetic Aura','Feature',1); addFeat('Base Kinesis','Feature',1); }
+  if (cls.name==='Kineticist') {
+    addFeat('Kinetic Gate','Feature',1);
+    const gate=feats.find(f=>f.name==='Kinetic Gate');
+    if(gate)Object.assign(gate,{extra:draft.subclassName,summary:kineticGateSummary(draft.subclassName),ruleStatus:'resolved'});
+    addFeat('Kinetic Aura','Feature',1); addFeat('Base Kinesis','Feature',1);
+  }
   if (lvl>=3&&cls.name==='Kineticist') addFeat('Extract Element','Feature',3);
   if (lvl>=5&&cls.name==='Monk') addFeat('Expert Strikes','Feature',5);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
@@ -344,12 +354,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
   const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl,ancestrySkills.locked,builderFreeSkillBudget(draft,mods.int)+training.replacements):undefined;
   for(const feat of feats){const skill=skillTrainingChoice(feat.name,feat.extra);if(skill&&feat.category==='Skill'&&feat.slot&&!feat.isFreeArchetype)baseTrained.add(skill);}
+  const heritageExpertSkill=heritageSkillChoice(anc.name,heritage.name)?.expertAt5?ancestrySkills.heritageChoice:undefined;
+  const chosenRanks=cls.name!=='Rogue'&&draft.skillIncreases?skillIncreaseRanks(draft,baseTrained,heritageExpertSkill).ranks:undefined;
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
   for (const sk of ALL_SKILLS) {
     const isTrained=baseTrained.has(sk.key);
     const heritageExpert=lvl>=5&&heritageSkillChoice(anc.name,heritage.name)?.expertAt5&&ancestrySkills.heritageChoice===sk.key;
     const rangerIncrease = cls.name==='Ranger' && lvl>=3 && (draft.rangerLevelThreeSkill ?? 'survival')===sk.key;
-    baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
+    baseSkillRanks[sk.key] = (chosenRanks ? chosenRanks[sk.key] : rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
       : cls.name==='Ranger' ? Math.max(rangerIncrease ? (isTrained?4:2) : isTrained?2:0, isTrained&&heritageExpert?4:0)
       : isTrained ? (heritageExpert||lvl >= 3 && !isAdditionalClass(cls.name) && cls.name!=='Thaumaturge' && cls.name!=='Summoner' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
   }
@@ -502,9 +514,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item||!championStartingWeaponAllowed(draft,item.id)) return null;
-    const profCategory = familiarCategory(dedications, item);
-    const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName,draft.versatileChoices)) as ProficiencyRank;
-    const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
+    const weaponProf = builderWeaponRank(item, { className: cls.name, level: lvl, subclassName: draft.subclassName, fighterWeaponGroup, feats, versatileChoices: draft.versatileChoices, dedications });
     const fistTraits=item.id==='fist'&&(ironFists||ferrousoul)?[...new Set([...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),...(ironFists?['Shove']:[]),...(ferrousoul?['Modular']:[])])]:undefined;
     return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(martialArtist||otherFistUpgrade||ferrousoul?Math.max(6,getClassFistDie(cls.name)):getClassFistDie(cls.name)):undefined,traits:fistTraits,lethalUnarmed:otherLethalUnarmed});
   };
@@ -750,6 +760,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,chosenHeritageLandSpeed(anc.name,heritage.name,versatile.choices.heritage,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt)),feats,sheet.speedFt));
   Object.assign(sheet,classLores(sheet,[]));
+  sheet=withCreatedThresholds(sheet,draft.kineticistThresholds,level=>buildCharacterSheetFromDraft({...draft,level}));
+  sheet=withFormulaChoices(sheet,draft.grantedFormulas);
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];

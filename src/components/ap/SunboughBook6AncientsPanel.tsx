@@ -29,7 +29,7 @@ import {
   computeWhistleTowerStatus,
   countSunCircleWaves,
 } from '../../data/campaigns/sunbough/book6Ancients';
-import { ALL_SUNBOUGH_BOOK6_MAPS } from '../../data/campaigns/sunbough/maps';
+import { ALL_SUNBOUGH_BOOK6_MAPS, hasOwnBook6Art } from '../../data/campaigns/sunbough/maps';
 import type {
   Book6AncientsState,
   Book6AncientsSubsystemAction,
@@ -82,9 +82,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
     b6.alumniReinforcementsSummoned,
   );
   const aspectStatus = computeSovereignAspectStatus(b6);
-  const liveMapsCount = ALL_SUNBOUGH_BOOK6_MAPS.filter((m) =>
-    m.url.startsWith('/assets/aistudio/b6_'),
-  ).length;
+  const liveMapsCount = ALL_SUNBOUGH_BOOK6_MAPS.filter(hasOwnBook6Art).length;
 
   return (
     <div className="space-y-6">
@@ -194,7 +192,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
             {ALL_SUNBOUGH_BOOK6_MAPS.map((m) => {
-              const isCustom = m.url.startsWith('/assets/aistudio/b6_');
+              const isCustom = hasOwnBook6Art(m);
               return (
                 <div
                   key={m.id}
@@ -945,8 +943,9 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
               </span>
             </div>
             <p className="text-xs text-[#A8B5AD]">
-              Use Evaluate Aspect (DC 40) to expose tradition Weaknesses 20 (Crit inflicts -2
-              AC/saves). Defeating one Aspect heals every surviving rival for +100 HP!
+              These rules run in the final fight itself: hidden weaknesses to two kinds of
+              spells, an Evaluate attempt (DC 40) for each Aspect, and 100 HP for each surviving
+              rival when one falls. Use this page to plan and keep a record.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {BOOK6_SOVEREIGN_ASPECTS.map((aspect) => {

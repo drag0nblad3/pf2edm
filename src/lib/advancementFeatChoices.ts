@@ -41,7 +41,8 @@ import {projectAncestryNaturalUpgrade,projectDraconicNaturalUpgrade} from './anc
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { reviewedLoreLanguageDedication, reviewedPirateDedication, advancementChoiceSettled, advancementEligibilityFeat, advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { additionalArchetypeFeat, checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
-import {knownKineticElements,blastElements} from './playerRules';
+import {knownKineticElements} from './playerRules';
+import {gateChannelsImpulse,KINETIC_ELEMENTS} from './earlyClassFeatures';
 
 export type AdvancementFeatEntitlement=ClassAdvancementEntitlements['featSlots'][number]|{kind:'free-archetype';restriction?:undefined};
 /** Authority is supplied by the campaign, never by a submitted feat pick. */
@@ -87,8 +88,7 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
   const kind=featKind(feat);
   if(pc.className==='Kineticist'&&feat.t.includes('impulse')){
     const owned=knownKineticElements([pc.subclass??'',...pc.specials]);
-    const elements=Object.keys(blastElements).filter(e=>feat.t.includes(e));
-    if(!owned.length||elements.some(e=>!owned.includes(e as typeof owned[number])))return false;
+    if(!owned.length||!gateChannelsImpulse(feat.t,KINETIC_ELEMENTS.filter(e=>owned.some(o=>o===e.toLowerCase()))))return false;
   }
   if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&supportedArchetypeFeat(feat);
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||

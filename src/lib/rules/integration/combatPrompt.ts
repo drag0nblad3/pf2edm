@@ -16,6 +16,7 @@ const labels:Record<string,string>={
  'reaction:avenging-bite':'Retaliate — Strike the attacker',
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
+ 'feats:l3YdGb3S9f4dVdUz':'Defensive Swap — trade places with',
  'reaction:defend-mount':'Defend Mount — take the attack instead',
  'reaction:reactive-strike':'Reactive Strike',
  'feats:46mkvetP7cdi7LO0':'Not So Fast! (Strike; slows or disrupts the move)',
@@ -89,6 +90,9 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
  const base=labels[choice.actionId]??publishedReactionLabel(choice.actionId)??talismanActivationLabel(choice.actionId)??choice.actionId;
  if(['reaction:no-escape','reaction:reactive-pursuit','reaction:relentless-stalker'].includes(choice.actionId)){
   try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
+ }
+ if(choice.actionId==='feats:l3YdGb3S9f4dVdUz'){
+  try{const ally=state.find(a=>a.id===JSON.parse(choice.id)[3]);if(ally)return base+' '+ally.name;}catch{}
  }
  if(choice.actionId==='reaction:rapid-response'){
   try{const [, ,,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}

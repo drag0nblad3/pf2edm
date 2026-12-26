@@ -57,6 +57,8 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  /** Kineticist: the Gate's Threshold choice for each level (5, 9, 13, 17) already reached. */
+  kineticistThresholds?: Record<number,string>;
   eidolonBuild?: import('./eidolonPresets').EidolonBuild;
   dragonBreathChoice?: import('./rules/integration/eidolonBreathChoice').DragonBreathChoice;
   /** Ordered five initial tactic IDs, then two at level 7. */
@@ -83,6 +85,9 @@ export interface CharacterBuilderDraft {
   rogueMastermindSkill?: 'arcana'|'nature'|'occultism'|'religion';
   /** Index zero is the level 2 skill increase; blank means not selected. */
   rogueSkillIncreases?: (SkillKey|'')[];
+  /** Skill increases by slot (see builderSkillIncreases). Rogues keep rogueSkillIncreases. Absent on older drafts,
+   * which keep their automatic increase; an empty record means none chosen yet. */
+  skillIncreases?: Record<string,SkillKey>;
   witchInitialHex?: 'Phase Familiar' | 'Patron’s Puppet';
   witchLesson?: string;
   witchArmament?: WitchArmament;
@@ -140,6 +145,8 @@ export interface CharacterBuilderDraft {
   oracleLore?: string;
   /** Alchemist: formulas chosen for the formula book (beyond the research field's two). */
   alchemistFormulas?: string[];
+  /** Formulas chosen from feat and class feature grants, by grant. */
+  grantedFormulas?: Record<string, string[]>;
   bardSignatureChoices?: Record<number,string>;
   /** One additional muse for the level-2 Multifarious Muse selection. */
   bardAdditionalMuse?:string;

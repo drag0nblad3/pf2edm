@@ -1,13 +1,15 @@
+import {StoryText} from './StoryText';
 import {NativeAuraSustainBar} from './NativeAuraSustainBar';
 import {EntreatSpiritControl} from './EntreatSpiritControl';
+import {isEncounterGuest} from '../lib/campaigns/encounterGuests';
 import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Eye, Flame, Footprints, ScrollText, Sparkles, Swords, Zap, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { ConditionName } from '../types/pf2e';
 import { getConditionValue, hasCondition } from '../lib/combatEngine';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 type ActionTab = TacticalBoardViewContext['actionTab'];
-import { CombatBoardActiveHeader } from './CombatBoardActiveHeader';
+import { CombatBoardActiveChoices, CombatBoardActiveHeader } from './CombatBoardActiveHeader';
 import { CombatBoardCompanionStrip } from './CombatBoardCompanionStrip';
 import { CombatBoardStrikeTab } from './CombatBoardStrikeTab';
 import { CombatBoardMovementTab } from './CombatBoardMovementTab';
@@ -18,7 +20,25 @@ import { CombatPartyStatus } from './CombatPartyStatus';
 import { CombatBoardLogTab } from './CombatBoardLogTab';
 
 export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewContext}) {
-  const { onDefeat,round, setMoveMode, actionTab, setActionTab, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
+  const { onDefeat,victoryNarration,round, setMoveMode, actionTab, setActionTab, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
+  const actions = useRef<HTMLDivElement>(null);
+  const tabContent = useRef<HTMLDivElement>(null);
+  const openChoices = useRef<string[]>([]);
+  const bringToTop = (element: HTMLElement | null) => {
+    const list = actions.current;
+    if (list && element) list.scrollTop += element.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  };
+  // Another tab starts at the top of its own list, another creature at the top of everything.
+  useLayoutEffect(() => bringToTop(tabContent.current), [actionTab, showAdjudicate]);
+  useLayoutEffect(() => { if (actions.current) actions.current.scrollTop = 0; }, [activeCombatant?.id]);
+  // A choice the player just opened (Battle Medicine, Exploit Vulnerability) sits above the list they tapped it in.
+  useLayoutEffect(() => {
+    const shown = [...(actions.current?.querySelectorAll<HTMLElement>('[data-deck-choice]') ?? [])];
+    const opened = shown.find((e) => !openChoices.current.includes(e.dataset.deckChoice!));
+    openChoices.current = shown.map((e) => e.dataset.deckChoice!);
+    if (opened) bringToTop(opened);
+  });
+  const guestTurn=isEncounterGuest(context.encounter,activeCombatant);
   const autonomous=!!activeCombatant&&autonomousConstructAction(activeCombatant);
   return (<>
         <div className="combat-dock-pane">
@@ -37,6 +57,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                   ? `All hostile forces neutralized in ${round} rounds.`
                   : onDefeat?'The party has been overwhelmed. Restore the last long-rest autosave (or expedition entry if no long rest was taken).':'The party has been overwhelmed.'}
               </p>
+              {battleOutcome==='victory'&&victoryNarration&&<p className="text-xs text-[#D1D5DB] leading-relaxed whitespace-pre-line max-h-40 overflow-y-auto"><StoryText text={victoryNarration}/></p>}
               <button
                 type="button"
                 onClick={handleFinishEncounter}
@@ -45,17 +66,18 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                 {battleOutcome==='victory'?'Continue Chronicle':onDefeat?'Reload last rest':'Recover from Defeat'}
               </button>
             </div>
-          ) : activeCombatant?.side === 'pc' ? (
+          ) : activeCombatant?.side === 'pc' && !guestTurn ? (
             <div className="rounded-xl bg-[#1A1F2B] border border-white/10 flex flex-col flex-1 min-h-0 overflow-hidden">
               <CombatBoardActiveHeader context={context}/>
-              <NativeAuraSustainBar context={context}/>
-              <EntreatSpiritControl context={context}/>
-
               <CombatBoardCompanionStrip context={context}/>
 
               {/* Dying Recovery Override OR 6-Tab Command Deck */}
               {hasCondition(activeCombatant, 'Dying') ? (
-                <div className="p-3 space-y-2 flex-1 overflow-y-auto">
+                <div ref={actions} className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+                  <CombatBoardActiveChoices context={context}/>
+                  <NativeAuraSustainBar context={context}/>
+                  <EntreatSpiritControl context={context}/>
+                  <div className="p-3 space-y-2">
                   <p className="text-xs text-[#E26A66]">
                     {activeCombatant.name} is Dying {getConditionValue(activeCombatant, 'Dying')}! Roll a Recovery Check or spend Hero Points to stabilize.
                   </p>
@@ -77,6 +99,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                       </button>
                     )}
                   </div>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -96,6 +119,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                         key={t.id}
                         type="button"
                         onClick={() => {
+                          if (actionTab === t.id) bringToTop(tabContent.current);
                           setActionTab(t.id);
                           setShowAdjudicate(false);
                           if (t.id !== 'move') setMoveMode('none');
@@ -112,8 +136,12 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                     ))}
                   </div>
 
-                  {/* Scrollable Action Area (Inner scroll only — outer page NEVER scrolls!) */}
-                  <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1.5">
+                  {/* Everything below the tabs scrolls together, so no class control can push the list out of view. */}
+                  <div ref={actions} className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+                    <CombatBoardActiveChoices context={context}/>
+                    <NativeAuraSustainBar context={context}/>
+                    <EntreatSpiritControl context={context}/>
+                    <div ref={tabContent} className="p-2 space-y-1.5">
                     {showAdjudicate&&!autonomous ? (
                       <div className="space-y-2 text-xs">
                         <div className="flex items-center justify-between">
@@ -176,6 +204,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
               <CombatBoardLogTab context={context}/>
                       </>
                     )}
+                    </div>
                   </div>
                 </>
               )}
@@ -195,7 +224,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                     onClick={handleEndTurn}
                     className="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-[11px] text-[#9CA3AF] hover:text-[#F3F4F6] shrink-0 cursor-pointer"
                   >
-                    Skip Enemy Turn
+                    {guestTurn?'Skip Ally Turn':'Skip Enemy Turn'}
                   </button>
                 )}
               </div>

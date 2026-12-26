@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK2_ENCOUNTER_MAP } from './encountersBook2';
 import { SUNBOUGH_BOOK2_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 /**
  * Book 2, Chapter 2B: Trials of Kafira — Commissions 7–10 (Levels 6 -> 7).
@@ -94,7 +95,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
     {
       fromNodeId: 's6-swamp-entry',
       defaultTargetId: 's6-thrasher-combat',
-      targetNodeId: 's6-dragonfly-bridge-parley',
+      targetNodeId: 's6-swamp-lieutenants-combat',
       requiresFlag: 's6_thrasher_whistled',
       label: 'Sound the Brass Swamp Whistle & Skirt Past Old Thrasher (Full 80 XP Bypass)',
       xpReward: 80,
@@ -297,7 +298,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           category: 'Optional Combat',
           description:
             'Outwit Old Thrasher, bargain with vain river dragon Vesper-Scale on Dragonfly Bridge, recover the bismuth leopard, and arrest Lady Frog-Foot alive!',
-          targetNodeId: 's6-swamp-entry',
+          targetNodeId: 's6-swamp-safehouse-combat',
           timeCostSegments: 1,
         },
         {
@@ -463,7 +464,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             xPct: 84,
             yPct: 14,
             hubLeadId: 'lead-s6-swamp',
-            targetNodeId: 's6-swamp-entry',
+            targetNodeId: 's6-swamp-safehouse-combat',
           },
           {
             id: 'mk-s6-woodcarver',
@@ -501,24 +502,19 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
         'A turquoise subterranean stream glides beneath a mossy sandstone overhang into **Furnace-Pot Uba’s Cliffside Forge**. Red-hot embers glow through an iron portcullis up the eastern tunnel, while a precarious counterweight boulder hangs silently above the northern passage and charred contract scraps blow across the sandy landing.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
-      minHotspotsHint: 'Scout the boulder deadfall trap or read the charred kiln contract before facing the outer forge guards!',
+      minHotspotsHint: 'Look over the boulders or read the charred kiln contract before facing the outer forge guards!',
       hotspots: [
         {
           id: 'hs-s6-deadfall',
-          label: 'Spot & Jam the Poised Boulder Deadfall',
-          description:
-            'Inspect the taut hemp tripwire threaded across the north rocky corridor.',
-          skill: 'thievery',
-          dc: 21,
+          label: 'Study the Boulders Over the Cave Mouth',
+          description: 'They are not holding themselves up. Find out what is.',
+          checkAction: 'seek',
+          dc: 25,
           timeMinutes: 10,
-          setFlagOnSuccess: 's6_deadfall_disarmed',
+          setFlagOnSuccess: 's6_deadfall_spotted',
           outcomes: {
-            criticalSuccess:
-              'You wedge an iron spike into the pulley block cleanly—disarming the crashing rockslide completely and preventing Uba’s guards from springing an ambush!',
-            success:
-              'You unhook the taut bronze tripwire quietly, securing safe passage along the north wall.',
-            failure:
-              'Pebbles clatter down the tunnel, putting the Fireskin Minotaurs ahead on full alert!',
+            success: 'A timber cradle, a rod running down behind the rock, and one flagstone inside the entrance that sits higher than the rest. You know exactly where not to step.',
+            failure: 'The boulders look back at you. Whatever holds them up is out of sight from here.',
           },
         },
         {
@@ -552,7 +548,34 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.forgeFireskinMinotaurs),
       victoryFlag: 's6_forge_guards_cleared',
       victoryNarration:
-        'As the smoking minotaurs and cinder-fiend collapse beside the iron portcullis, a towering gaunt alchemist wearing soot-streaked leather aprons and brass heat-goggles steps out of the roaring eastern kiln sanctum! **Furnace-Pot Uba** raises a glowing clay fire-pot in one hand while a snarling **Hellcat** prowls beside his anvil: *"Stay right there, golden-robed crows!! Come to laugh at my ‘unrefined’ fire-craft one more time?!"*',
+        '"Tell the alchemist I quit!" shouts the last minotaur, already running. The forge camp is yours. Mind the balanced boulders over the cave mouth on your way in: one flagstone just past the entrance sits a finger’s width too high.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's6-boulder-deadfall',
+    },
+    's6-boulder-deadfall': SUNBOUGH_TRAP_SCENES.forgeBoulderDeadfall,
+    's6-forge-fires-combat': {
+      id: 's6-forge-fires-combat',
+      type: 'combat',
+      title: 'The Pit That Climbs Out',
+      location: 'Cliffside Forge · Central Cavern & Portcullis',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.forgeStridingFires),
+      victoryFlag: 's6_forge_fires_quenched',
+      victoryNarration:
+        'The last of the fire folds back down into the pit. You find the smoke valve on the wall and turn it before the cavern fills.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's6-forge-rajata-combat',
+    },
+    's6-forge-rajata-combat': {
+      id: 's6-forge-rajata-combat',
+      type: 'combat',
+      title: 'Uba’s House Cat',
+      location: 'Cliffside Forge · Central Cavern & Portcullis',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.forgeRajata),
+      victoryFlag: 's6_forge_rajata_gone',
+      victoryNarration:
+        'Rajata decides that no amount of cream is worth this and is gone, in one long streak of light. A gaunt man in scorched leather and brass goggles steps out of the study beyond with a glowing clay pot in his hand. "That was my cat," says Furnace-Pot Uba.',
       allowPostCombatRecovery: true,
       nextNodeId: 's6-uba-parley',
     },
@@ -582,7 +605,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               topicTag: 'Forged Contract',
               requiresFlag: 's6_uba_contract_evidence',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 24,
               setsFlag: 's6_uba_calmed',
               nextTurnId: 'turn-uba-resolution',
               outcomes: {
@@ -599,7 +622,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Sense Motive/Crafting] Look past his bluster and praise the ingenious dual-draft heat-baffle ventilation built into his cliffside kiln.',
               topicTag: 'Sense Motive',
               skill: 'crafting',
-              dc: 21,
+              dc: 24,
               isSecret: true,
               setsFlag: 's6_uba_calmed',
               nextTurnId: 'turn-uba-resolution',
@@ -618,7 +641,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               topicTag: 'Nonviolent Protest',
               requiresFlag: 's6_phosphorus_analyzed',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 24,
               setsFlag: 's6_uba_calmed',
               nextTurnId: 'turn-uba-resolution',
               outcomes: {
@@ -635,7 +658,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Society] Acknowledge Kafira’s brutal debtors’ courts and offer Sunbough legal witness to audit whoever swindled his kiln contract.',
               topicTag: 'Civic Law',
               skill: 'society',
-              dc: 21,
+              dc: 28,
               setsFlag: 's6_uba_calmed',
               nextTurnId: 'turn-uba-resolution',
               outcomes: {
@@ -689,7 +712,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Fair Restitution] Pledge full civic restitution for his cheated kiln order and swear to expose whoever forged the emerald seal!',
               tone: 'Principled',
               skill: 'diplomacy',
-              dc: 21,
+              dc: 28,
               concludesConversation: true,
               setsFlag: 's6_uba_resolved_peacefully',
               choice: {
@@ -710,7 +733,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Crafting] Offer to co-author a kiln-baffle treatise with Uba for Sunbough’s Flame-Vigil scholars—clearing his name and commissioning his crucibles directly!',
               tone: 'Scholarly',
               skill: 'crafting',
-              dc: 21,
+              dc: 24,
               concludesConversation: true,
               setsFlag: 's6_uba_resolved_peacefully',
               choice: {
@@ -733,7 +756,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Intimidation] Remind Uba his minotaur guards are down and Ayo’s watch boats are circling—drop the fire-pot now and fight his contract in daylight court!',
               tone: 'Firm',
               skill: 'intimidation',
-              dc: 22,
+              dc: 28,
               concludesConversation: true,
               setsFlag: 's6_uba_resolved_peacefully',
               choice: {
@@ -770,10 +793,10 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           options: [
             {
               id: 'opt-uba-last-chance',
-              label: '[Diplomacy DC 23] Shout one final offer—that Sunbough wants the forger who robbed him, not Uba’s blood!',
+              label: '[Diplomacy DC 28] Shout one final offer—that Sunbough wants the forger who robbed him, not Uba’s blood!',
               tone: 'Urgent',
               skill: 'diplomacy',
-              dc: 23,
+              dc: 28,
               concludesConversation: true,
               setsFlag: 's6_uba_resolved_peacefully',
               outcomes: {
@@ -1252,6 +1275,20 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
 
     // ── COMMISSION 9: FINDING THE MARSH QUEEN (THIEVES' SWAMP) ───────────────
 
+    's6-swamp-safehouse-combat': {
+      id: 's6-swamp-safehouse-combat',
+      type: 'combat',
+      title: 'The Lookouts’ Hut',
+      location: 'Northeast Marsh · Old Thrasher’s Lagoon',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.swampSafehouse),
+      victoryFlag: 's6_swamp_lookouts_beaten',
+      victoryNarration:
+        'The last lookout drops their weapon when they see they are alone. The strongbox is not even locked, and from the hut’s back porch you can see the whole boardwalk.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's6-swamp-entry',
+    },
+
     's6-swamp-entry': {
       id: 's6-swamp-entry',
       type: 'exploration',
@@ -1304,7 +1341,6 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       nextNodeId: 's6-thrasher-combat',
       nextLabel: 'Battle Past Old Thrasher Along the Swamp Boardwalk',
     },
-
     's6-thrasher-combat': {
       id: 's6-thrasher-combat',
       type: 'combat',
@@ -1315,6 +1351,19 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       victoryFlag: 's6_thrasher_cleared',
       victoryNarration:
         'Splashing back into the deep reeds, Old Thrasher yields the boardwalk—leading your cohort directly up to the carved timber span of **Dragonfly Bridge**!',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's6-swamp-lieutenants-combat',
+    },
+    's6-swamp-lieutenants-combat': {
+      id: 's6-swamp-lieutenants-combat',
+      type: 'combat',
+      title: 'The High Hut',
+      location: 'Thieves’ Swamp · West Boardwalk Lagoon',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.swampLieutenants),
+      victoryFlag: 's6_swamp_lieutenants_beaten',
+      victoryNarration:
+        'Kolb the Smiler explains, at length, that he was really on your side the whole time. The strongbox key is in his boot. From the porch you can see the last bridge, and something glittering on its ropes.',
       allowPostCombatRecovery: true,
       nextNodeId: 's6-dragonfly-bridge-parley',
     },
@@ -1499,7 +1548,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.swampMarshQueen),
       victoryFlag: 's6_frog_foot_subdued',
       victoryNarration:
-        'With her twin swamp-enforcers disarmed and the stolen **bismuth leopard** secured safely off her trophy table, **Lady Frog-Foot** drops to one knee panting heavily—her violet cloak splashed with marsh mud, yet her golden eyes blazing with fierce defiance as your cohort lowers nonlethal restraints.',
+        'With Grub the Jinxer face down in the reeds and the stolen **bismuth leopard** secured safely off her trophy table, **Lady Frog-Foot** drops to one knee panting heavily—her violet cloak splashed with marsh mud, yet her golden eyes blazing with fierce defiance as your cohort lowers nonlethal restraints.',
       allowPostCombatRecovery: true,
       nextNodeId: 's6-kriki-interrogation',
     },
@@ -1529,7 +1578,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               tone: 'Compassionate',
               requiresFlag: 's6_kriki_dossier_read',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 24,
               setsFlag: 's6_kriki_redeemed',
               nextTurnId: 'turn-kriki-bombshell',
               choice: {
@@ -1570,7 +1619,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Society/Law] Cite Kafira’s Chime-Ringer Witness Charter—testifying against foreign infiltrators commutes prison time into supervised civic work!',
               tone: 'Lawful',
               skill: 'society',
-              dc: 20,
+              dc: 24,
               setsFlag: 's6_kriki_redeemed',
               nextTurnId: 'turn-kriki-bombshell',
               choice: {
@@ -1593,7 +1642,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Diplomacy] Lay out every clue linking her syndicate to the emerald serpent seal—testify against the real mastermind or take the entire fall alone!',
               tone: 'Principled',
               skill: 'diplomacy',
-              dc: 21,
+              dc: 24,
               nextTurnId: 'turn-kriki-bombshell',
               choice: {
                 id: 's6_kriki_outcome',
@@ -1613,7 +1662,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Intimidation] Hold up the stolen bismuth leopard and emerald wax seals—her patron already left her to rot, so start naming names!',
               tone: 'Stern',
               skill: 'intimidation',
-              dc: 22,
+              dc: 24,
               nextTurnId: 'turn-kriki-bombshell',
               choice: {
                 id: 's6_kriki_outcome',
@@ -1866,10 +1915,10 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           options: [
             {
               id: 'opt-gona-intimidate-killer',
-              label: '[Intimidation DC 22] Warn the assassin that Kriki already flipped and Bell-Captain Ayo’s watch is closing in—surrender now!',
+              label: '[Intimidation DC 24] Warn the assassin that Kriki already flipped and Bell-Captain Ayo’s watch is closing in—surrender now!',
               tone: 'Stern',
               skill: 'intimidation',
-              dc: 22,
+              dc: 24,
               concludesConversation: true,
               setsFlag: 's6_assassin_rattled',
               outcomes: {

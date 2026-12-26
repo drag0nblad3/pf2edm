@@ -1,3 +1,5 @@
+import {updateCombatantsWithEnemyIntel} from './rules/combat/enemyDeduction';
+import {exposedWeakness} from './rules/spellcasting/spellWeakness';
 import {applyCombatConditionGrants} from './rules/integration/combatConditionGrants';
 import {combatActionRestrictions} from './rules/integration/combatConditionProjection';
 import {canConcentrateWhileRaging} from './playerBarbarianRules';
@@ -22,6 +24,8 @@ export function objectiveAttemptIssue(obj:CombatObjective,actor:Combatant|undefi
  if(!actor||actor.side!=='pc'||actor.defeated)return 'Not a hero\'s turn';
  if(completed.includes(obj.id))return 'Already complete';
  if(obj.kind==='survive_rounds')return 'Completes by surviving';
+ if(obj.targetEnemyId&&!combatants.some(c=>c.sourceEnemyId===obj.targetEnemyId&&!c.defeated))return 'Nothing left to study';
+ if(obj.oncePerRoundGroup&&actor.objectiveRounds?.[obj.oncePerRoundGroup]===round)return 'Already attempted this round';
  if(obj.maxRound&&round>obj.maxRound)return 'Expired';
  if(actor.actionsRemaining<(obj.actions??1))return 'Not enough actions';
  if(!objectiveInRange(obj,actor))return 'Out of range';
@@ -45,10 +49,14 @@ export function rollObjective(obj:CombatObjective,actor:Combatant,progress:numbe
  const gain=degree==='criticalSuccess'?2:degree==='success'?1:0,required=objectiveRequiredSuccesses(obj),next=progress+gain;
  return {skill,total,dc,degree,gain,progress:next,required,complete:gain>0&&next>=required};
 }
-/** Pay the action cost and, on completion, apply the authored tactical reward. */
-export function applyObjectiveAttempt(combatants:readonly Combatant[],obj:CombatObjective,actorId:string,complete:boolean):Combatant[]{
- return combatants.map(c=>{
-  let u=c.id===actorId?{...c,actionsRemaining:Math.max(0,c.actionsRemaining-(obj.actions??1))}:c;
+/** Pay the action cost, tell the party what a success learned and, on completion,
+ * apply the authored tactical reward. */
+export function applyObjectiveAttempt(combatants:readonly Combatant[],obj:CombatObjective,actorId:string,complete:boolean,round=0,gain=0):Combatant[]{
+ const group=obj.oncePerRoundGroup,studied=gain>0&&obj.targetEnemyId?combatants.find(c=>c.sourceEnemyId===obj.targetEnemyId):undefined;
+ const state=studied?updateCombatantsWithEnemyIntel([...combatants],studied.id,intel=>({...intel,noWeaknessesKnown:!studied.weaknesses?.length,
+  knownWeaknesses:(studied.weaknesses??[]).map(w=>({type:w.type,value:w.value,exact:true}))})):combatants;
+ return state.map(c=>{
+  let u=c.id===actorId?{...c,actionsRemaining:Math.max(0,c.actionsRemaining-(obj.actions??1)),...(group?{objectiveRounds:{...c.objectiveRounds,[group]:round}}:{})}:c;
   if(complete)u=applyObjectiveReward(u,obj);
   return u;
  });
@@ -68,6 +76,10 @@ export function settleSustainedObjectives(combatants:readonly Combatant[],encoun
 }
 export function applyObjectiveReward(c:Combatant,obj:CombatObjective):Combatant{
  if(c.defeated)return c;
+ if(obj.tacticalReward==='expose_spell_weakness'&&c.sourceEnemyId===obj.targetEnemyId){
+  const exposed=exposedWeakness(c,obj.id);
+  return exposed&&!c.conditions.some(k=>k.sourceId===obj.id)?{...c,conditions:[...c.conditions,exposed]}:c;
+ }
  if(obj.tacticalReward==='strip_enemy_resistance'&&c.side==='enemy')return {...c,resistances:[]};
  if(obj.tacticalReward==='enemies_frightened_1'&&c.side==='enemy')return applyCombatConditionGrants(c,[{name:'Frightened',value:1}]);
  if(obj.tacticalReward==='pc_blessed'&&c.side==='pc')return applyCombatConditionGrants(c,[{name:'Blessed'}]);

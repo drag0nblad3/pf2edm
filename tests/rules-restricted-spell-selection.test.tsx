@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {RestrictedSpellSelectionPanel} from '../src/components/RestrictedSpellSelectionPanel';
 import {createRecommendedDraft} from '../src/lib/pf2eBuilderData';
-import {restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection} from '../src/lib/rules/integration/restrictedSpellSelection';
+import {restrictedSpellFailureMessage,restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection} from '../src/lib/rules/integration/restrictedSpellSelection';
 import {createRestrictedSpellRosterMember} from '../src/lib/rules/integration/restrictedSpellJournal';
 
 const wizard=createRecommendedDraft('Wizard',1),cleric=createRecommendedDraft('Cleric',1);
@@ -26,17 +26,20 @@ assert.equal(new Set(font.map(o=>o.key)).size,font.length);
 for(const label of ['Asmodeus — Harm','Nethys — Harm','Nethys — Heal','Sarenrae — Heal','Iomedae — Heal','Pharasma — Heal','Urgathoa — Harm'])assert.ok(font.some(o=>o.label===label),label);
 assert.equal(font.some(o=>o.label==='Iomedae — Harm'),false,'only the deity font');
 const blank=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={wizard} onChange={()=>{}}/>);
-assert.match(blank,/No reviewed selection/);
+assert.match(blank,/None \(no curriculum spells\)/);
 assert.match(blank,/value="" selected=""/);
 const chosen=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={wizard} value={token} onChange={()=>{}}/>);
 assert.match(chosen,/One restricted prepared slot/);
-assert.match(chosen,/requires independent acquisition/i);
+assert.doesNotMatch(chosen,/approval|review/i);
 const stale=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={{...wizard,level:2}} value={token} onChange={()=>{}}/>);
 assert.match(stale,/value="" selected=""/);
 assert.doesNotMatch(stale,/One restricted prepared slot/);
 assert.equal(renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={createRecommendedDraft('Fighter',1)} onChange={()=>{}}/>),'');
 const campaign={id:'selection-fixture',roster:[] as import('../src/types/pf2e').CharacterSheet[]};
 assert.equal(createRestrictedSpellRosterMember(campaign,wizard,pick,()=>undefined).ok,false);
+// Failure messages name the choice that caused them.
+for(const [label,reason,expected] of [['Nethys — Heal','cleric-deity-mismatch',/Cleric with Nethys — Heal: your starting weapons/],['Shelyn — Heal','invalid-cleric-deity-benefits',/Shelyn — Heal: choose the deity skill/]] as const)
+ assert.match(restrictedSpellFailureMessage(cleric,font.find(o=>o.label===label)!.selection,reason),expected);
 assert.ok(createRestrictedSpellRosterMember(campaign,wizard,pick,a=>a).ok);
 
 import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';

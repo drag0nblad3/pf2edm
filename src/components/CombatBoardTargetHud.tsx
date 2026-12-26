@@ -114,7 +114,7 @@ export function CombatBoardTargetHud({context}: {context:TacticalBoardViewContex
                     <div className="absolute top-full left-0 mt-0.5 w-28 rounded bg-[#11141B] border border-white/15 shadow-xl p-1 space-y-0.5">
                       {selectedTarget.side==='enemy'&&activeCombatant.weapons.length>0&&<button type="button" className="w-full min-h-9 text-left px-1.5 rounded bg-white/5" onClick={e=>{context.setActionTab('strikes');e.currentTarget.closest('details')?.removeAttribute('open');}}>Strikes</button>}
                       {selectedTarget.side==='enemy'&&<button type="button" className="w-full min-h-9 text-left px-1.5 rounded bg-white/5" onClick={e=>{context.setActionTab('tactics');e.currentTarget.closest('details')?.removeAttribute('open');}}>Tactics</button>}
-                      {!!activeCombatant.spellcasters?.length&&<button type="button" className="w-full min-h-9 text-left px-1.5 rounded bg-white/5" onClick={e=>{context.setActionTab('spells');e.currentTarget.closest('details')?.removeAttribute('open');}}>Spells</button>}
+                      {(!!activeCombatant.spellcasters?.length||context.impulses.length>0)&&<button type="button" className="w-full min-h-9 text-left px-1.5 rounded bg-white/5" onClick={e=>{context.setActionTab('spells');e.currentTarget.closest('details')?.removeAttribute('open');}}>Spells</button>}
                       <button type="button" className="w-full min-h-9 text-left px-1.5 rounded bg-white/5" onClick={e=>{context.setActionTab('move');e.currentTarget.closest('details')?.removeAttribute('open');}}>Movement</button>
                     </div>
                   </details>}

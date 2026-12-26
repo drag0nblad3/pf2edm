@@ -2481,7 +2481,7 @@
       "src/lib/rules/integration/primitiveSpellProfile.ts: the cast choice lowers the direction (or drops the push) before binding",
       "src/lib/rules/integration/nativePrimitiveForcedMovement.ts: the vector settles through settleRadialForcedMovement",
       "src/components/CombatBoardSpellTab.tsx: the board offers the directions as the ordinary cast choice",
-      "scripts/campaign-sim/spells.ts: the playthrough pushes away from the caster"
+      "src/lib/rules/integration/autonomousSpells.ts: the playthrough pushes away from the caster"
     ]
   },
   {
@@ -2557,7 +2557,7 @@
       "src/lib/rules/integration/nativePrimitiveWeaponStrikeDamage.ts: settles through planStrikeDamage, planCriticalSpecialization (granted) and finishStrikeDamage",
       "scripts/primitive-spell-weapon-runes.mjs: weaponStrikeProgramRow publishes Hand of the Apprentice as a spell attack with an empty degree table",
       "src/components/CombatBoardSpellTab.tsx: the caster's eligible held weapons are the board cast choice",
-      "scripts/campaign-sim/spells.ts: the playthrough casts it with the first eligible held weapon"
+      "src/lib/rules/integration/autonomousSpells.ts: the playthrough casts it with the first eligible held weapon"
     ]
   },
   {
@@ -4955,6 +4955,162 @@
     "testCandidate": "tests/campaign-sustained-objective.cases.ts",
     "integrationEvidence": [
       "An objective somebody must succeed at every round; each lapse calls the next authored reinforcement at the end of the initiative order."
+    ]
+  },
+  {
+    "id": "strike.hazard-routine",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/combat/enemyAI.ts",
+      "symbol": "decideEnemyAction"
+    },
+    "testCandidate": "tests/academy-ap-book5.test.ts",
+    "integrationEvidence": [
+      "A hazard's attack routine: no multiple attack penalty and one attack per creature per turn"
+    ]
+  },
+  {
+    "id": "damage.condition-while-persistent",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatDamage.ts",
+      "symbol": "applyCombatDamage"
+    },
+    "testCandidate": "tests/academy-ap-book5.test.ts",
+    "integrationEvidence": [
+      "A condition that lasts as long as one persistent damage grant from a Strike"
+    ]
+  },
+  {
+    "id": "damage.spell-tradition-weakness",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/spellWeakness.ts",
+      "symbol": "spellTradition"
+    },
+    "testCandidate": "tests/campaign-combat-objectives.cases.ts",
+    "integrationEvidence": [
+      "Weakness to every spell of one tradition, once per spell, and a penalty to AC and saves against those spells"
+    ]
+  },
+  {
+    "id": "combat.rival-creatures",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/rivalCreatures.ts",
+      "symbol": "settleRivalFalls"
+    },
+    "testCandidate": "tests/campaign-combat-objectives.cases.ts",
+    "integrationEvidence": [
+      "Enemies who do not flank together and regain Hit Points when a rival falls"
+    ]
+  },
+  {
+    "id": "exploration.scene-trap",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/sceneTraps.ts",
+      "symbol": "springSceneTrap"
+    },
+    "testCandidate": "tests/campaign-scene-traps.cases.ts",
+    "integrationEvidence": [
+      "Authored traps in exploration scenes roll their save, damage and lasting effects against the party or whoever sprang them"
+    ]
+  },
+  {
+    "id": "challenge.quarry-pace",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/socialChallengeProgress.ts",
+      "symbol": "quarryObstacle"
+    },
+    "testCandidate": "tests/campaign-scene-traps.cases.ts",
+    "integrationEvidence": [
+      "A chased quarry clears one obstacle a round and is caught when the party reaches its obstacle"
+    ]
+  },
+  {
+    "id": "conversation.judged-contest",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/conversationContest.ts",
+      "symbol": "settleContest"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "Each hero tells a tale beat by beat, scores 2, 1, 0 or -1 points per check, and is ranked separately against rivals with fixed totals"
+    ]
+  },
+  {
+    "id": "reward.flag-gift",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/sessionGifts.ts",
+      "symbol": "dueGifts"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "Items people hand over arrive once when their flag gate is met or a scene is reached, including after a peaceful ending"
+    ]
+  },
+  {
+    "id": "encounter.allied-guests",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/encounterGuests.ts",
+      "symbol": "withoutGuests"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "Story allies join one fight as party-side combatants and leave nothing behind in the settlement"
+    ]
+  },
+  {
+    "id": "turn.autonomous-ally",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/autonomousTurn.ts",
+      "symbol": "autonomousRequest"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "The board's allies and the simulator's heroes share one policy: heal the badly hurt, cast, Strike, close in"
+    ]
+  },
+  {
+    "id": "damage.old-nemesis-block",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/oldNemesis.ts",
+      "symbol": "nemesisBlocks"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "A flat check stops a felling blow and forces a Will save, or the helper is thrown back for 1d4 rounds"
+    ]
+  },
+  {
+    "id": "encounter.called-creatures",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/calledCreatures.ts",
+      "symbol": "callCreature"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "An enemy spends three actions to bring the next creature into the fight, once the last has fallen or it is badly hurt"
+    ]
+  },
+  {
+    "id": "encounter.bound-creature",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/calledCreatures.ts",
+      "symbol": "settleBoundCreatures"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "Breaking the object a creature was drawn from slows it, destroying it ends the creature"
     ]
   },
   {

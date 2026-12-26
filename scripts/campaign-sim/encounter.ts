@@ -1,3 +1,6 @@
+import {autonomousRequest} from '../../src/lib/rules/integration/autonomousTurn';
+import {callCreature} from '../../src/lib/rules/integration/calledCreatures';
+import {withoutGuests} from '../../src/lib/campaigns/encounterGuests';
 import {deathBlastRequest,pendingDeathBlast} from '../../src/lib/rules/integration/deathBlast';
 import {planExpelWater,waterInLungs} from '../../src/lib/rules/integration/waterInLungs';
 import {reconcileAquaticBreath} from '../../src/lib/rules/integration/aquaticBreath';
@@ -26,7 +29,7 @@ import {enemyPickupGeometry} from '../../src/lib/rules/integration/enemyPhysical
 import {executeEndTurn,resumeEndTurn,endTurnRequest} from '../../src/lib/rules/integration/nativeTurnBoundary';
 import {restrictedSpellSessionAuthority} from '../../src/lib/rules/integration/restrictedSpellSession';
 import {settleEncounter,type CombatCompletionPayload} from '../../src/lib/rules/integration/encounterSettlement';
-import {chooseOffensiveSpell,executeOffensiveSpell} from './spells';
+import {chooseOffensiveSpell,executeOffensiveSpell} from '../../src/lib/rules/integration/autonomousSpells';
 import {isOrdinaryHealingConsumable,healingDoseReadiness,routeNativeHealingConsumable} from '../../src/lib/rules/integration/nativeHealingConsumable';
 import {battleMedicineRequest} from '../../src/lib/rules/integration/nativeBattleMedicine';
 import {previewBattleMedicine} from '../../src/lib/rules/integration/battleMedicinePlan';
@@ -37,42 +40,15 @@ const live=(a:Combatant)=>!a.defeated&&a.currentHp>0;
 const player=(a:Combatant)=>a.side==='pc'&&!a.masterCombatantId;
 const decision=(s:CombatantSnapshot,n:number):ReactionDecision=>defaultHeadlessDecision(s.pending!,n);
 const distance=(a:Pick<Combatant,'x'|'y'>,b:Pick<Combatant,'x'|'y'>)=>getPf2eDistanceFt(a.x,a.y,b.x,b.y);
-/** Deliberately modest ordinary PC policy, not an optimized PF2e player.
- * No tactical reaction acceptance, equipment swapping or
- * resource replenishment is invented. Unsupported requests stop the run. */
-function pcRequest(s:CombatantSnapshot,a:Combatant,g:GroundGeometry,id:string):ActionRequest|undefined{
- if(!g.strike||cannotAct(a)||a.actionsRemaining<=0)return;
- // Whoever is held or stuck cannot stand, and fights on from the ground.
- if(hasCondition(a,'Prone')&&!(['Grabbed','Restrained','Immobilized'] as const).some(c=>hasCondition(a,c))){
-  // Like enemyAI: Stand needs an unshared space, otherwise Crawl out first.
-  if(canStandInFootprint(a,s.state))return standRequest(id,a.id);
-  const dest=[...computeReachableCells(a,g.encounter,g.tileMap,s.state,'crawl').keys()].map(k=>k.split(',').map(Number)).find(([x,y])=>canStandInFootprint({...a,x,y},s.state));
-  return dest&&planGroundMovement(s.state,a.id,'crawl',dest[0],dest[1],g).route==='resolver'?moveRequest(id,a.id,'crawl',dest[0],dest[1]):undefined;
- }
- const enemies=s.state.filter(t=>t.side==='enemy'&&live(t)).sort((x,y)=>distance(a,x)-distance(a,y));
- for(const target of enemies){
-  const weapons=[...a.weapons].sort((x,y)=>y.attackBonus-x.attackBonus);
-  const weapon=weapons.find(w=>strikePilotIssues(s.state,a.id,target.id,w.id,g.strike!,'ordinary',1).length===0);
-  if(weapon)return strikeRequest(id,a.id,target.id,weapon.id);
- }
- const target=enemies[0];if(!target)return;
- const cells=[...computeReachableCells(a,g.encounter,g.tileMap,s.state,'stride')].flatMap(([key,cell])=>{
-  const [x,y]=key.split(',').map(Number);
-  return cell.cost>0&&distance({x,y},target)<distance(a,target)?[{x,y,cell}]:[];
- }).sort((x,y)=>distance(x,target)-distance(y,target)||x.cell.cost-y.cell.cost);
- for(const {x,y,cell} of cells){
-  if(planGroundMovement(s.state,a.id,'stride',x,y,g,cell.path).route==='resolver')return moveRequest(id,a.id,'stride',x,y,cell.path);
- }
- return;
-}
-export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],encounter:CombatEncounterData,flags:string[],seed:number,maxRounds=12,encounterStartSeconds=0):EncounterRun{
- const rng=new SeededRandom(seed);
+/** Guests fight like any hero, and the settlement forgets them as the session does. */
+export function simulateEncounter(campaign:CampaignState,heroes:CharacterSheet[],encounter:CombatEncounterData,flags:string[],seed:number,maxRounds=12,encounterStartSeconds=0):EncounterRun{
+ const rng=new SeededRandom(seed),party=[...heroes,...structuredClone(encounter.guests??[])];
  let snapshot:CombatantSnapshot=initialCombatantSnapshot([]),round=1,actions=0,sequence=0,ownerId='';
  const spellCasts:Record<string,number>={},itemUses:Record<string,string[]>={};
  const completedObjectiveIds:string[]=[],objectiveProgress:Record<string,number>={};
  const report=(status:EncounterRun['status'],reason?:string):EncounterRun=>({status,seed,round,actions,spellCasts:{...spellCasts},itemUses:structuredClone(itemUses),...(reason?{reason}:{}),...(ownerId?{actor:ownerId}:{}),...(completedObjectiveIds.length?{completedObjectiveIds:[...completedObjectiveIds]}:{}),hp:Object.fromEntries(snapshot.state.filter(player).map(a=>[a.sourceCharacterId??a.id,a.currentHp])),enemyHp:Object.fromEntries(snapshot.state.filter(a=>a.side==='enemy').map(a=>[a.id,a.currentHp]))});
  try{
-  const authority=restrictedSpellSessionAuthority(campaign,party);
+  const authority=restrictedSpellSessionAuthority(campaign,heroes);
   if(!authority.ok)return report('blocked','Restricted caster authority: '+authority.reason);
   const initial=initializeEncounterWithExploration(party,encounter,flags,'none',[],rng);
   snapshot=initialCombatantSnapshot(initial.combatants);
@@ -80,11 +56,11 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
   const first=snapshot.state.find(a=>!a.masterCombatantId&&!a.defeated);
   if(!first||!snapshot.state.some(player)||!snapshot.state.some(a=>a.side==='enemy'))return report('blocked','Encounter has no valid opposing actors');
   ownerId=first.id;
-  const encounterLevel=Math.round(party.reduce((sum,p)=>sum+p.level,0)/Math.max(1,party.length));
+  const encounterLevel=Math.round(heroes.reduce((sum,p)=>sum+p.level,0)/Math.max(1,heroes.length));
   const id=()=>encounter.id+':'+seed+':'+(++sequence);
   const settle=(outcome:'victory'|'defeat')=>{
    const result=settleEncounter({party,combatants:snapshot.state,initialRestrictedAuthority:authority.authority,encounter,completedObjectiveIds,battleOutcome:outcome,round,encounterStartSeconds,consumablesUsedByPc:itemUses,adjudicationNotes:[]});
-   return result.ok?{...report(outcome),settlement:result.payload}:report('blocked','Encounter settlement: '+result.reason);
+   return result.ok?{...report(outcome),settlement:withoutGuests(result.payload,(encounter.guests??[]).map(g=>g.id))}:report('blocked','Encounter settlement: '+result.reason);
   };
   while(round<=maxRounds&&sequence<maxRounds* Math.max(1,snapshot.state.length)*12){
    const fallen=pendingDeathBlast(snapshot.state,{encounter}),outcome=fallen?'active':encounterOutcome(snapshot.state,encounter,completedObjectiveIds);
@@ -103,6 +79,8 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    const tileMap=projectBattlefieldTiles(encounter,snapshot.receipts,snapshot.state,baseTiles);
    const board=projectLinkedCombatantEncounter(encounter,snapshot.state);
    let geometry:GroundGeometry={encounter:board,tileMap,movementConsequences:{encounterLevel,hazardsDisabled:(encounter.objectives??[]).some(o=>o.tacticalReward==='disable_hazards'&&completedObjectiveIds.includes(o.id)),turnOwnerId:ownerId},strike:{encounter:board,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
+   const called=fallen?undefined:callCreature(snapshot.state,encounter,round,tileMap,actor.id);
+   if(called){snapshot=updateLegacyCombatants(snapshot,()=>called.state);actions++;continue;}
    if(actor.side==='enemy')geometry=enemyPickupGeometry(snapshot,actor,geometry);
    let request:ActionRequest|undefined;
    if(fallen)request=deathBlastRequest(id(),fallen.id);
@@ -175,7 +153,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
      if(obj){
       const attempt=rollObjective(obj,actor,objectiveProgress[obj.id]??0,dieRollerFromRandom(rng)(20),round);
       objectiveProgress[obj.id]=attempt.progress;
-      snapshot=updateLegacyCombatants(snapshot,state=>applyObjectiveAttempt(state,obj,actor.id,attempt.complete));actions++;
+      snapshot=updateLegacyCombatants(snapshot,state=>applyObjectiveAttempt(state,obj,actor.id,attempt.complete,round,attempt.gain));actions++;
       if(attempt.complete){completedObjectiveIds.push(obj.id);if(encounterOutcome(snapshot.state,encounter,completedObjectiveIds)==='victory')return settle('victory');}
       continue;
      }
@@ -188,7 +166,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
       const key=cast.name+' (rank '+cast.rank+', '+cast.kind+')';spellCasts[key]=(spellCasts[key]??0)+1;
       continue;
      }
-     request??=pcRequest(snapshot,actor,geometry,id());
+     request??=autonomousRequest(snapshot,actor,geometry,id());
      if(!request&&actor.shield){const raise=shieldRequest(id(),actor.id);const pre=previewBasicAction(snapshot,raise,geometry);if(pre.route==='resolver'&&pre.result.allowed)request=raise;}
     }
    }
@@ -196,7 +174,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
     let result=dispatchCombatAction(snapshot,request,snapshot.revision,geometry,rng);
     for(let n=0;result.snapshot.pending&&n<12;n++)result=resumeCombatAction(result.snapshot,decision(result.snapshot,n),result.snapshot.revision,geometry,rng);
     if(result.route.route!=='resolver')return report('blocked',request.actionId+' routed to '+result.route.route);
-    if(result.route.result.status!=='completed'&&result.route.result.status!=='disrupted')return report('blocked',request.actionId+': '+JSON.stringify('issues' in result.route.result?result.route.result.issues:result.route.result.status).slice(0,500));
+    if(result.route.result.status!=='completed'&&result.route.result.status!=='disrupted')return report('blocked',request.actionId+" by "+actor.name+" "+JSON.stringify(request.choices)+": "+JSON.stringify('issues' in result.route.result?result.route.result.issues:result.route.result.status).slice(0,500));
     if(result.snapshot.pending||result.snapshot.revision<=snapshot.revision)return report('blocked','Action failed to settle: '+request.actionId);
     snapshot=result.snapshot;actions++;continue;
    }

@@ -293,3 +293,20 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   denied([minotaur, farFoe], { ...longCharge, strike: { targetId: 'foe', weaponId: 'sword' } });
 }
 console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap, Black Powder Boost, Skirmish Strike, Rallying Charge, Running Tackle and Goring Charge in play');
+
+{
+ const tackle=row('Flying Tackle'),guardian=hero('Guardian','Flying Tackle'),target=foe({x:6,y:2}),state=[guardian,target];
+ const path=route(state,'stride-leap','3,2');
+ const leap:MoveActivitySelection={actorId:'hero',actionId:tackle.id,move:'stride-leap',path,leapTo:'5,2',at:path.length-1,maneuver:{targetId:'foe',actionId:'basic:trip'}};
+ const done=play(state,leap,10);
+ assert.deepEqual([done.hero.x,done.hero.actionsRemaining,done.hero.attacksThisTurn,done.hero.flourishUsed],[5,1,1,true]);
+ assert.ok(done.foe.conditions.some(c=>c.name==='Prone'));
+ assert.ok(done.foe.currentHp<target.currentHp,'successful Trip becomes a critical success');
+ assert.ok(done.events.some(e=>e.type==='check.after'&&e.actionId==='basic:trip'&&e.data.degree==='criticalSuccess'));
+ denied(state,{...leap,leapTo:'4,2'});
+ denied([{...guardian,skillRanks:{athletics:0}},target],leap);
+ denied([{...guardian,flourishUsed:true},target],leap);
+ const longPath=route(state,'long-jump','5,2'),long={...leap,move:'long-jump' as const,path:longPath,at:longPath.length-1,leapTo:undefined};
+ const jumped=play(state,long,15);
+ assert.deepEqual([jumped.hero.x,jumped.hero.actionsRemaining,jumped.hero.attacksThisTurn],[5,1,1]);
+}

@@ -1,6 +1,8 @@
-import type { CampaignState, CombatEncounterData, ConditionInstance, EnemyStatblock } from '../../../types/pf2e';
+import { welcomeWalkAllies } from './fightAllies';
+import type { CampaignState, CombatEncounterData, ConditionInstance, EnemyStatblock, OldNemesis, TurnEndVolley } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { computeJularaGarrisonCount, computeSacrificeBossTier, ensureBook3State } from './academia';
+import { book5Hazard } from './book5Hazards';
 import { computeCombatRuseTier, ensureBook4State } from './book4TempleCity';
 import { SUNBOUGH_BOOK3_ENCOUNTER_MAP } from './encountersBook3';
 import { SILVER_CHIMING_BELL } from './quartermaster';
@@ -21,6 +23,32 @@ function withEnemies(
   change: (enemy: EnemyStatblock, index: number) => EnemyStatblock | undefined,
 ): CombatEncounterData {
   return { ...encounter, enemies: encounter.enemies.flatMap((enemy, index) => change(enemy, index) ?? []) };
+}
+
+/** Spears and stones from the ledge above the river. */
+const FEY_VOLLEY: TurnEndVolley = {
+  label: 'Spears and Stones from the Fey', packets: [{ formula: '2d8', type: 'bludgeoning' }, { formula: '2d8', type: 'piercing' }],
+};
+/** Freed but still half a spirit, he can reach the bridge only for a moment. */
+const FIRST_SUN_MAGE: OldNemesis = { name: 'The First Sun-Mage', flatDc: 11, willDc: 44 };
+
+/** The queen is off the ship by now, so he has to draw each spirit out of its
+ * cannon himself: one at once, the other when it falls or he is badly hurt. */
+function bridgeFight(encounter: CombatEncounterData): CombatEncounterData {
+  const cannons = { 'b5-sovereign-swarms-5': 'b5-soul-cannon-port', 'b5-sovereign-swarms-6': 'b5-soul-cannon-starboard' } as const;
+  const spirits = encounter.enemies.filter((enemy) => enemy.id in cannons)
+    .map((enemy) => ({ ...enemy, boundTo: cannons[enemy.id as keyof typeof cannons] }));
+  return {
+    ...encounter,
+    enemies: [
+      ...encounter.enemies.filter((enemy) => !(enemy.id in cannons))
+        .map((enemy) => (enemy.id === 'b5-sovereign-swarms-1' ? { ...enemy, oldNemesis: FIRST_SUN_MAGE } : enemy)),
+      book5Hazard('soulCannon', cannons['b5-sovereign-swarms-5'], 'Soulshredder Cannon (Port)', 7, 8),
+      book5Hazard('soulCannon', cannons['b5-sovereign-swarms-6'], 'Soulshredder Cannon (Starboard)', 16, 8),
+    ],
+    calls: [{ id: 'cannon-spirits', callerId: 'b5-sovereign-swarms-1', callerHpBelow: 200, label: 'Draws a spirit from the cannon', creatures: spirits }],
+    decidedByEnemyId: 'b5-sovereign-swarms-1',
+  };
 }
 
 const startsWith = (enemy: EnemyStatblock, conditions: ConditionInstance[]): EnemyStatblock =>
@@ -82,6 +110,18 @@ export function adjustSunboughEncounter(
           ? startsWith(enemy, [{ name: 'Clumsy', value }, { name: 'Enfeebled', value }]) : enemy))
         : encounter;
     }
+    case 'sunbough-b1-welcome-griffons':
+      return { ...encounter, guests: welcomeWalkAllies() };
+    case 'sunbough-b4-azure-worms': {
+      const mate = encounter.enemies.find((enemy) => enemy.id === 'b4-azure-worm-beta');
+      const drivenOff = flags.has('s13_dajerma_ascended') && mate;
+      const watched = flags.has('s13_gambula_allied') ? withEnemies(encounter, (enemy) => ({ ...enemy, turnEndVolley: FEY_VOLLEY })) : encounter;
+      return drivenOff
+        ? { ...withEnemies(watched, (enemy) => (enemy.id === mate.id ? undefined : enemy)), severity: 'Moderate', drivenOffLevels: [mate.level] }
+        : watched;
+    }
+    case 'sunbough-b5-bridge-sovereign':
+      return bridgeFight(encounter);
     default:
       return encounter;
   }

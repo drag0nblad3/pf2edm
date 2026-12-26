@@ -1,3 +1,4 @@
+import {planHostileTargetHistory,applyHostileTargetHistory} from './classFeatsL4NonCoreMartial';
 import {mayCastReactionSpell,strikeSpellGround} from './reactionSpells';
 import type {ReactionResistance} from './combatDamageInput';
 import {mayRedirectDamage} from './protectorsSacrifice';
@@ -126,6 +127,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
      for(const grant of grants)event('condition.apply',{condition:grant.name},recipient.id);
    }
  }
+ if(b.strike||b.source.kind==='spell')for(const history of planHostileTargetHistory(working,r.id,r.actorId,r.targetIds,b.source))working=applyHostileTargetHistory(working,history);
  if(b.afterEffects){const next=b.afterEffects(working,plan,roll);assertRegenerationMutation(working,next,undefined,g.regeneration);working=next;}
  if(plan.terrainGrant)working=grantCombatTerrain(working,g.encounter,plan.terrainGrant);
  windows.finish();

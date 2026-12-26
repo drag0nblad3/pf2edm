@@ -1,3 +1,4 @@
+import {planHostileTargetHistory,observationalAssessmentBonus} from './classFeatsL4NonCoreMartial';
 import {ampedGuidanceBonus,ampedGuidanceCasters} from './ampedGuidance';
 import type {NumericModifier} from '../resolution/modifiers';
 import {STRIKE_MARK_SPENT,strikeMarkId,strikeTargetMarks} from './strikeTargetMarks';
@@ -459,6 +460,7 @@ export function resolvePilotStrike(
       if(variant?.afterStrike)append('strike.followup-action',attacker.id,{targetId,variantId:instance.actionId});
      if(exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
      if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:'failure'});
+     for(const history of planHostileTargetHistory(working,instance.id,attacker.id,[targetId],strikeSource)){working=applyStrikeChange(working,history,undefined,undefined,geometry);changes.push(history);}
      if(instance.actionId===SUPLEX){const release=suplexSettlement(instance.id,attacker.id,targetId,weaponId,'flatFailure');working=applyStrikeChange(working,release,undefined,undefined,geometry);changes.push(release);}
      events.push(event(instance,'check.after',targetId,{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}));
      return {status:'continue' as const,changes,events,trace:[],state:working};
@@ -585,7 +587,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  const splash=strikeSplashProjection(state,attacker,target,weapon,check.degree,geometry);
  const splashFollowup:StrikeSplashFollowup|undefined=splash?.recipients.length?{weaponId,primaryId:targetId,recipientIds:splash.recipients}:undefined;
   if(hit&&strikeVariant(instance.actionId)?.recalls)append('strike.recall-offer',attacker.id,{targetId,bonus:check.degree==='criticalSuccess'?2:0});
-  if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?(check.degree==='criticalSuccess'?2:0):-1});
+  if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?observationalAssessmentBonus(attacker,targetId,check.degree==='criticalSuccess'):-1});
   if(strikeVariant(instance.actionId)?.afterStrike)append('strike.followup-action',attacker.id,{targetId,variantId:instance.actionId});
  const outcomeVariant=strikeVariant(instance.actionId);
  for(const [index,{recipient,condition}] of (outcomeVariant?.outcomeConditions?.(attacker,target,check.degree)??[]).entries()){
@@ -631,6 +633,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
+ for(const history of planHostileTargetHistory(working,instance.id,attacker.id,[targetId],strikeSource)){working=applyStrikeChange(working,history,undefined,undefined,geometry);changes.push(history);}
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,...(hit&&plan.offGuard?{offGuard:true}:{}),ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
  // The attack has actually been rolled, including a miss. Independent

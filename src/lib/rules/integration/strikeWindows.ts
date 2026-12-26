@@ -41,7 +41,7 @@ import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackW
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {REACTION_SPELL_WINDOW,reactionSpellResistances} from './reactionSpells';
 import {SACRIFICE_PAYMENT} from './protectorsSacrifice';
-import {defensiveCandidates,applyDefensiveReaction,applyCringePenalty} from './strikeDefensiveReactions';
+import {defensiveCandidates,applyDefensiveReaction,applyCringePenalty,TARGET_SWAP_WINDOW,TARGET_SWAP_CHANGE} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
 export {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
@@ -66,7 +66,7 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 export type StrikeInput={decisionWindows?:true;instance:ActionInstance;targetId:string;weaponId:string;/** What a reaction Aid gave this attack. */attackAid?:number;sharedAllyId?:string;expendSlot?:string;retreatStep?:{x:number;y:number};pressMove?:import('../core/contracts').Json;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:import('../core/contracts').Json;parentEventId?:string;movementReaction?:boolean;activity?:{/** A failure jams the weapon. */misfires?:boolean;combination?:boolean;map:number;deferMap:boolean;penalty:number;circumstanceAttackBonus?:number;attackModifiers?:import('../resolution/modifiers').NumericModifier[];collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;presetNatural?:number;sharedDamageRolls?:readonly number[];ignoreLesserCoverActorId?:string;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
 type ChoiceKind=keyof typeof choicePurpose;
-type Phase={kind:ChoiceKind;input:StrikeInput;plan:PendingStrikeCheck}|{kind:'reaction-spell';input:StrikeInput;plan:PendingStrikeDamage;skipFamiliar:boolean}|{kind:'amped-guidance';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder'|'misfire';input:StrikeInput}|{kind:'wounded-rage';input:StrikeInput;dutiful:boolean}|{kind:'attack-aid';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:ChoiceKind;input:StrikeInput;plan:PendingStrikeCheck}|{kind:'reaction-spell';input:StrikeInput;plan:PendingStrikeDamage;skipFamiliar:boolean}|{kind:'amped-guidance';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder'|'misfire';input:StrikeInput}|{kind:'wounded-rage';input:StrikeInput;dutiful:boolean}|{kind:'attack-aid';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'target-swap';input:StrikeInput;reactionPaid:boolean}|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type StrikePhaseKind=Phase['kind'];
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage};
 import {target,json,event} from './strikeWindowEvents';
@@ -229,13 +229,20 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
  const result=targetingPhase(working,input,geometry,random,alreadyPaidReaction);
  return {...result,changes:[...expiry,...result.changes]};
 }
-function targetingPhase(working:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,alreadyPaidReaction:boolean):PhaseResult{
+function targetingPhase(working:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,alreadyPaidReaction:boolean,swapOffered=false):PhaseResult{
  const reaction=input.instance.mode==='reaction';
+ if(!swapOffered){
+  const swap=event(input,'check.before',{window:TARGET_SWAP_WINDOW,weaponId:input.weaponId});
+  if(defensiveCandidates(working,swap,geometry).length){
+   const changes=reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,strikeReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[];
+   return {status:'window',event:swap,continuation:json({kind:'target-swap',input,reactionPaid:reaction}),changes,events:[],trace:[]};
+  }
+ }
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  const options=defensiveCandidates(working,trigger,geometry);
  if(options.length){
    const changes=[...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,strikeReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[])];
-   return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction,...(options[0].actionId==='reaction:defend-mount'?{defender:options[0].reactorId}:{})}),changes,events:[],trace:[]};
+   return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction||alreadyPaidReaction,...(options[0].actionId==='reaction:defend-mount'?{defender:options[0].reactorId}:{})}),changes,events:[],trace:[]};
  }
  return rollPhase(working,input,geometry,random,false,alreadyPaidReaction);
 }
@@ -393,6 +400,13 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const before=getEffectiveAC(plan.target,plan.attacker,[...state],geometry.tileMap,options).ac;
    const after=getEffectiveAC(t,plan.attacker,[...state],geometry.tileMap,options).ac;
    return settleCheck(state,phase.input,{...plan,ac:plan.ac+(accepted?after-before:0)},geometry,random);
+ }
+ if(phase.kind==='target-swap'){
+  if(trigger.data.window!==TARGET_SWAP_WINDOW)throw Error('Invalid target swap continuation');
+  const paid=reactionChanges.filter(c=>c.type===TARGET_SWAP_CHANGE);
+  if(paid.length>1||paid.length&&(target(state,paid[0].entityId)?.reactionAvailable!==false||paid[0].data.eventId!==trigger.id||paid[0].data.originalId!==phase.input.targetId))throw Error('Invalid target swap receipt');
+  const next=paid.length?(paid[0].entityId===phase.input.targetId?String(paid[0].data.allyId):paid[0].entityId):phase.input.targetId;
+  return targetingPhase(state,{...phase.input,targetId:next},geometry,random,phase.reactionPaid,true);
  }
  if(phase.kind==='targeting'&&trigger.data.window==='targeting'){
    const rider=phase.defender?target(state,phase.defender):undefined;

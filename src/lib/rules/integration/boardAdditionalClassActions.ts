@@ -39,7 +39,10 @@ export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedF
       return true;
     }
     choose(feat.name,open.map(s=>s.name+(cost(s)?' ('+'◆'.repeat(cost(s))+')':' (free)')),v=>{
-      const spec=open[v],targets=targetsFor(spec);
+      const spec=open[v];
+      // An impulse is aimed on the map, as a spell is.
+      if(spec.target!=='self'&&spec.traits.includes('impulse')&&!l4ActionNeedsSquare(spec.id)){startAreaAim({kind:'feat-target',actionId:spec.id});return;}
+      const targets=targetsFor(spec);
       const send=(target?:Combatant)=>{
         if(l4ActionNeedsSquare(spec.id)){startAreaAim(target?{kind:'granted-move',actionId:spec.id,targetId:target.id}:{kind:'class-feat-burst',actionId:spec.id});return;}
         const modes=l4ActionModes(state,actor.id,spec.id,target?.id,g);

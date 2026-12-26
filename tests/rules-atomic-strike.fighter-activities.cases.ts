@@ -414,3 +414,24 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  assert.ok(!missed.snapshot.receipts[0].events.some(isTdSave),'no save unless both Strikes dealt damage');
  console.log('Twin Distraction: Will save after two damaging Twin Feint Strikes.');
  }
+
+// A prior allied targeting occurrence is not the assessment's own Strike;
+// the observer's next start keeps it, the following start expires it.
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const commander={...assessmentHero,className:'Commander',level:4,feats:[...(assessmentHero.feats??[]),{...exactFeat,name:'Observational Analysis',level:4,publishedFeatSourceId:'feats:bYyou5TjkCmzoizu'}]};
+ const ally={...hero,id:'observing-ally',x:1,y:1};
+ const target={...exactEnemy,currentHp:100,maxHp:100};
+ const start=initialCombatantSnapshot([commander,target,ally]);
+ const prior=dispatchCombatAction(start,strikeRequest('prior-target','observing-ally','enemy','sword'),0,{...geometry,strike:{...geometry.strike,turnOwnerId:ally.id}},{next:()=>0});
+ assert.ok(prior.route.route==='resolver'&&prior.route.result.status==='completed',JSON.stringify(prior.route));
+ const marked=prior.snapshot.state.find(c=>c.id===commander.id)!;
+ const valid=advanceCombatOwnedEffects(marked,{kind:'turn',actorId:commander.id,boundary:'start'});
+ const stale=advanceCombatOwnedEffects(valid,{kind:'turn',actorId:commander.id,boundary:'start'});
+ for(const [actor,nat,bonus] of [[commander,10,0],[valid,10,2],[valid,20,4],[stale,20,2]] as const){
+  let rolls=0;
+  const r=dispatchCombatAction(initialCombatantSnapshot([actor,target,ally]),combatAssessmentRequest('observed-'+bonus,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-.5)/20:.5});
+  assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));
+  assert.equal(r.snapshot.state[0].combatAssessmentOffer?.bonus,bonus);
+ }
+}

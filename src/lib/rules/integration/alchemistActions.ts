@@ -1,3 +1,6 @@
+import {NUMBING_SPICE,reviewedAlchemicalFood} from './timedConsumableEffects';
+import {ownsCoreRestFeat} from './classFeatsL4CoreRest';
+import {creatureSizeRank} from '../combat/gridGeometry';
 import {isDniFeat} from '../../compendium/contentDni';
 import {characterSourceRevision} from '../../characterSourceFacts';
 import {gearAbsorbed} from './battleFormState';
@@ -67,11 +70,21 @@ export function combatResearchField(a: Pick<Combatant, 'className' | 'playerSubc
  * bomb plan selects the better of normal splash and Intelligence; a zero
  * splash item never becomes a splash weapon. Source identity and acquisition
  * level are required rather than the research-field label alone. */
+export function ownsCalculatedSplash(a:Combatant):boolean{
+ return a.side==='pc'&&!a.masterCombatantId&&norm(a.className)==='alchemist'&&a.level>=4&&!isDniFeat('Calculated Splash','feats:UjWLK86BgHxz3Itd')&&
+ !!a.feats?.some(f=>f.category==='Class'&&f.level===4&&f.publishedFeatSourceId==='feats:UjWLK86BgHxz3Itd'&&norm(f.name)==='calculated splash');
+}
+export function eligibleLongshanksTarget(a:Combatant,t:Combatant){
+ return ownsCoreRestFeat(a,'longshanksSlam')&&!t.defeated&&a.side!==t.side&&creatureSizeRank(t.size)>creatureSizeRank(a.size)&&creatureDistanceFt(a,t)===5;
+}
 export function alchemistBombSplash(a:Combatant,item:ConsumableItem):number{
  const normal=item.splashDamage??0;
  const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
- if(normal<=0||item.category!=='bomb'||isPublishedSplashVial(source)||combatResearchField(a)!=='Bomber'||a.side!=='pc'||a.level<5||
-  !a.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:8QAFgy9U8PxEa7Dw'&&f.name==='Field Discovery (Bomber)'))return normal;
+ if(normal<=0||item.category!=='bomb'||isPublishedSplashVial(source))return normal;
+ const discovery=combatResearchField(a)==='Bomber'&&a.side==='pc'&&a.level>=5&&
+  !!a.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:8QAFgy9U8PxEa7Dw'&&f.name==='Field Discovery (Bomber)');
+ const calculated=ownsCalculatedSplash(a)&&item.traits?.includes('alchemical')&&item.traits.includes('splash')&&(!source||source.t.includes('alchemical')&&source.t.includes('splash'));
+ if(!discovery&&!calculated)return normal;
  const intelligence=a.playerAttributes?.int;
  return Number.isSafeInteger(intelligence)?Math.max(normal,1,intelligence!):normal;
 }
@@ -102,18 +115,19 @@ export const PERNICIOUS_POISON_ADDITIVE='feats:cZED3aBrjCgO0dPC';
 /** Healing Bomb (alchemist L4): an elixir of life thrown up to 20 feet that also heals creatures next to its target. */
 export const HEALING_BOMB_ADDITIVE='feats:xXHwktc9SymSY8d6',HEALING_BOMB_RANGE_FT=20;
 export const isHealingBomb=(item:Pick<ConsumableItem,'additive'|'healFormula'>|undefined)=>item?.additive===HEALING_BOMB_ADDITIVE&&!!item.healFormula;
-type AdditiveKind='bomb'|'poison'|'healing-elixir';
-const ADDITIVES:readonly {sourceId:string;feat:string;category:AdditiveKind}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'},{sourceId:'feats:AhrF360kZt0QJIub',feat:'Invigorating Elixir',category:'healing-elixir'},{sourceId:HEALING_BOMB_ADDITIVE,feat:'Healing Bomb',category:'healing-elixir'}];
+type AdditiveKind='bomb'|'poison'|'healing-elixir'|'food';
+const additives=():readonly {sourceId:string;feat:string;category:AdditiveKind}[]=>[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'},{sourceId:'feats:AhrF360kZt0QJIub',feat:'Invigorating Elixir',category:'healing-elixir'},{sourceId:HEALING_BOMB_ADDITIVE,feat:'Healing Bomb',category:'healing-elixir'},{sourceId:NUMBING_SPICE,feat:'Numbing Spice Exhalation',category:'food'}];
 /** The additive slot an alchemical item offers: bombs, or poisons. */
-export function additiveKind(item:Pick<ConsumableItem,'category'|'traits'>|undefined):AdditiveKind|undefined{
-  return item?.category==='bomb'?'bomb':item?.traits?.includes('poison')?'poison':item?.category==='elixir'&&item.traits?.includes('healing')?'healing-elixir':undefined;
+export function additiveKind(item:Pick<ConsumableItem,'category'|'traits'|'equipmentSourceId'>|undefined):AdditiveKind|undefined{
+  return reviewedAlchemicalFood(item?.equipmentSourceId)?'food':item?.category==='bomb'?'bomb':item?.traits?.includes('poison')?'poison':item?.category==='elixir'&&item.traits?.includes('healing')?'healing-elixir':undefined;
 }
 /** Additives this alchemist can mix into a Quick Alchemy item of this kind. */
 export function availableAdditives(a:Pick<Combatant,'feats'>,category:string|undefined,itemName?:string){
-  return ADDITIVES.filter(x=>x.category===category&&hasFeat(a,x.feat)&&(itemName===undefined||x.sourceId!==HEALING_BOMB_ADDITIVE||/^elixir of life\b/i.test(itemName))).map(x=>({sourceId:x.sourceId,name:x.feat}));
+  return additives().filter(x=>x.category===category&&hasFeat(a,x.feat)&&(itemName===undefined||x.sourceId!==HEALING_BOMB_ADDITIVE||/^elixir of life\b/i.test(itemName))).map(x=>({sourceId:x.sourceId,name:x.feat}));
 }
 function withAdditive(a:Combatant,item:ConsumableItem,additive:string|undefined):ConsumableItem|undefined{
   if(additive===undefined)return item;
+  if(additive===NUMBING_SPICE&&!ownsCoreRestFeat(a,'numbingSpiceExhalation'))return;
   return availableAdditives(a,additiveKind(item),item.name).some(x=>x.sourceId===additive)&&item.traits?.includes('alchemical')?{...item,additive}:undefined;
 }
 
@@ -253,10 +267,11 @@ export function bombStrikeEquipmentSource(actor:Combatant,item:ConsumableItem):s
  * target and creatures within 5 feet on a hit or a failure; selective splash (Bomber)
  * keeps it to the target. Pass `skipCost` only for Quick Bomber's combined action. */
 export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, itemId: string, random: RandomSource,
-  tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; skipCost?: boolean; extraDamageBonus?: number; nativeSaveRiders?:true } = {}): AlchemyResult<{ plan: BombStrikePlan }> {
+  tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; skipCost?: boolean; extraDamageBonus?: number; nativeSaveRiders?:true; longshanks?:true } = {}): AlchemyResult<{ plan: BombStrikePlan }> {
   const a = state.find(c => c.id === actorId), t = state.find(c => c.id === targetId);
   if (!a || a.id !== turnOwnerId || cannotAct(a)) return { ok: false, reason: 'Not your turn' };
   if (!t || t.defeated) return { ok: false, reason: 'Choose a target' };
+  if(opts.longshanks&&!eligibleLongshanksTarget(a,t))return {ok:false,reason:'Longshanks Slam requires an adjacent larger target'};
   const item = a.consumables?.find(i => i.id === itemId && i.quantity > i.usedThisSession);
   if (!item?.damageFormula || item.category !== 'bomb') return { ok: false, reason: 'No bomb in hand' };
   if(bombSave(item.equipmentSourceId)&&!opts.nativeSaveRiders)return {ok:false,reason:'Bomb save rider requires the native attack route.'};
@@ -277,7 +292,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const atk = getEffectiveAttackBonus(attacker, weapon, t);
   const bombSourceId=bombStrikeEquipmentSource(attacker,item);
   const reviewed=bombMechanics(bombSourceId);
-  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId }).ac;
+  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId, activityOffGuard:opts.longshanks===true }).ac;
   const natural = roll(20), total = natural + atk.bonus, degree = evaluateDegreeOfSuccess(natural, total, ac);
   // Field vials: Bomber's energy choice; Toxicologist poison (acid against poison-immune foes).
   const field = combatResearchField(a);
@@ -287,7 +302,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   // The request may opt out, but cannot grant a research field benefit.
   const selective = !reviewed?.divine && field === 'Bomber' && (opts.selectiveSplash ?? true);
   const hit = degree === 'success' || degree === 'criticalSuccess', crit = degree === 'criticalSuccess';
-  const splash = alchemistBombSplash(a,item);
+  const splash = opts.longshanks?0:alchemistBombSplash(a,item);
   const damage: BombDamage[] = [];
   if (hit) {
     const rolled=reviewed?.persistentOnly?0:rollFormula(item.damageFormula,roll).total+(opts.extraDamageBonus??0);
@@ -335,22 +350,24 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
 
 /** Quick Bomber: Quick Vial (or a bomb from Quick Alchemy) and Strike with it, 1 action total. */
 export function planQuickBomber(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, choice: QuickAlchemyChoice, round: number,
-  random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; stableItemId?:string; nativeSaveRiders?:true } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
+  random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; stableItemId?:string; nativeSaveRiders?:true; longshanks?:true; combine?:boolean } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
   const a = state.find(c => c.id === actorId);
-  if (!a || !ownsQuickBomber(a)) return { ok: false, reason: 'Quick Bomber unavailable' };
+  const t=state.find(c=>c.id===targetId);
+  if(!a||(opts.longshanks?(!t||!eligibleLongshanksTarget(a,t)||opts.combine===true&&!ownsQuickBomber(a)):!ownsQuickBomber(a)))return {ok:false,reason:'Quick bomb activity unavailable'};
+  const cost=opts.longshanks&&!opts.combine?2:1;
   const problem = quickAlchemyProblem(a, turnOwnerId);
   if (problem) return { ok: false, reason: problem };
   const made = quickAlchemyItem(a, choice, round,opts.stableItemId);
   if ('reason' in made) return { ok: false, reason: made.reason };
   if(a.consumables?.some(i=>i.id===made.item.id))return {ok:false,reason:'Duplicate alchemy item identity'};
   if (made.item.category !== 'bomb') return { ok: false, reason: 'Quick Bomber needs a bomb' };
-  const debit = planCombatActionDebit(state, actorId, 1, 1);
+  const debit = planCombatActionDebit(state, actorId, cost, 1);
   if (!debit) return { ok: false, reason: 'Insufficient actions' };
   const paid = applyCombatActionDebit(state, debit).map(c => c.id === actorId ? { ...c, attacksThisTurn: c.attacksThisTurn - 1 } : c);
   const withItem = addItem(paid, actorId, made.item, made.spendsVial);
   const strike = planBombStrike(withItem, actorId, turnOwnerId, targetId, made.item.id, random, tiles, { ...opts, skipCost: true });
   if (!strike.ok) return strike;
-  return { ...strike, item: made.item, detail: `Quick Bomber: ${strike.detail}` };
+  return { ...strike, item: made.item, detail: `${opts.longshanks?'Longshanks Slam':'Quick Bomber'}: ${strike.detail}` };
 }
 
 // ---------------------------------------------------------------- Chirurgeon field vials

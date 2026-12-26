@@ -109,9 +109,9 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
             },
             {
               id: 'opt-s22-rescue-skrit',
-              label: '[Diplomacy / Arcana DC 39] Calm Quartermaster Skrit for all 3 True Elixirs of Life first, then teleport to the Acid Island & Guest Quarters!',
+              label: '[Diplomacy / Arcana DC 40] Calm Quartermaster Skrit for all 3 True Elixirs of Life first, then teleport to the Acid Island & Guest Quarters!',
               skill: 'diplomacy',
-              dc: 39,
+              dc: 40,
               setsFlag: 's22_all_timed_rescues_done',
               concludesConversation: true,
               outcomes: {

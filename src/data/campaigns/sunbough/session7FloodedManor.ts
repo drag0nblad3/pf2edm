@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK2_ENCOUNTER_MAP } from './encountersBook2';
 import { SUNBOUGH_BOOK2_MAPS, SUNBOUGH_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 /**
  * Book 2, Chapter 3: The Flooded Manor, Ordeal of the Caustic Egg & Graduation (Levels 7 -> 8).
@@ -396,11 +397,25 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       victoryNarration:
         'The three serpentfolk guards drop across the marble tiles, spilling a tarnished *Hat of Disguise* beside the reflecting pool. Swinging open the central archway reveals the breathtaking—and perilous—sight of the **Submerged Grand Hall (G3)**: waist-deep turquoise canal water swirling over a sunken ornate carpet, crackling faintly with blue sparks along the eastern pillars!',
       allowPostCombatRecovery: true,
-      nextNodeId: 's7-flooded-hall-hub',
+      nextNodeId: 's7-manor-greeting-combat',
+    },
+    's7-manor-greeting-combat': {
+      id: 's7-manor-greeting-combat',
+      type: 'combat',
+      title: 'The Venom Caller at the Door',
+      location: 'Flooded Manor · Vestibule (G1–G2)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorGreeting),
+      victoryFlag: 's7_greeting_room_cleared',
+      victoryNarration:
+        'Atath throws down her staff once her guards are beaten. "Take him," she says. "He thinks he is one of you now. He will not even answer to his own name."',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's7-electrified-hall',
     },
 
     // ── INTERACTIVE 11-ROOM FLOODED MANOR HUB (G3-G11) ───────────────────────
 
+    's7-electrified-hall': SUNBOUGH_TRAP_SCENES.manorElectrifiedHall,
     's7-flooded-hall-hub': {
       id: 's7-flooded-hall-hub',
       type: 'hub',
@@ -450,7 +465,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
         },
         {
           id: 'lead-g8-upper',
-          title: 'Room G8 · Raised Dry Meeting Hall (Dweomercat & Venom-Caller)',
+          title: 'Room G8 · Raised Dry Meeting Hall (Syrith & Longshimmer)',
           location: 'Flooded Manor · Raised North Hall (G8)',
           category: 'Optional Combat',
           description:
@@ -465,7 +480,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           category: 'Conversation',
           description:
             'Use the captured key (or secret stairwell) to reach the imprisoned Mayor—convince him you aren’t another illusion and learn Salathar’s fatal psychic flaw!',
-          targetNodeId: 's7-rescue-asani-parley',
+          targetNodeId: 's7-asani-guards-combat',
           timeCostSegments: 1,
         },
       ],
@@ -474,84 +489,8 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
         aspectRatio: '24 / 32',
         startXPct: 50,
         startYPct: 62,
-        ambientHint: 'Disable the electrified hall ward, explore the flooded wings (G4–G7), breach the dry northern council (G8), rescue Asani (G10), and face Salathar (G11)!',
+        ambientHint: 'Explore the flooded wings (G4–G7), breach the dry northern council (G8), rescue Asani (G10), and face Salathar (G11)!',
         markers: [
-          {
-            id: 'mk-g3-ward',
-            label: 'Inspect Sparking Pillars (G3 Ward)',
-            subtitle: 'Electrified Water Trap · Arcana/Thievery',
-            kind: 'conversation',
-            xPct: 50,
-            yPct: 52,
-            npcName: 'Electrified Water Ward (G3)',
-            npcRole: 'Magical Manor Hazard',
-            inlineDialogue: {
-              greeting:
-                'Faint turquoise lightning crackles between two bronze serpent sconces bolted just above the waterline of the Grand Hall (G3)—primed to discharge an electric surge through anyone wading straight toward the northern steps!',
-              options: [
-                {
-                  id: 'inl-g3-disable',
-                  label: '[Arcana DC 22] Ground both bronze serpent sconces with dry silk and counter-runes to disarm the Electrified Water Ward!',
-                  skill: 'arcana',
-                  dc: 22,
-                  stayOnTurn: true,
-                  setsFlag: 's7_electric_ward_disabled',
-                  outcomes: {
-                    criticalSuccess:
-                      'Clean neutralization! Both bronze sconces pop with harmless sparks and go completely dark—turning the whole central grand hall into safe wading water for your cohort!',
-                    success:
-                      'You sever the rune-bridge cleanly, draining the deadly charge harmlessly into the floor tiles.',
-                    failure:
-                      'A sharp jolt stings your knuckles before the ward flickers out—still clearing the way north, albeit noisily!',
-                  },
-                },
-                {
-                  id: 'inl-g3-thievery',
-                  label: '[Thievery DC 22] Hook the submerged copper grounding chain above the waterline and unclip its discharge pin dry-handed.',
-                  skill: 'thievery',
-                  dc: 22,
-                  stayOnTurn: true,
-                  setsFlag: 's7_electric_ward_disabled',
-                  outcomes: {
-                    criticalSuccess:
-                      'Deft fingers! You lift the copper link free without a single spark—leaving both sconces completely inert and salvaging a charged bronze rune-coil!',
-                    success:
-                      'Click—the discharge pin pops clear, silencing the crackling blue arcs across the central hall.',
-                    failure:
-                      'Your pick slips with a bright blue pop, stinging your fingertips before the circuit shorts out harmlessly.',
-                  },
-                },
-                {
-                  id: 'inl-g3-crafting',
-                  label: '[Crafting DC 21] Wedge dry cedar bench-slats behind the brass wall brackets to break the circuit against the damp marble.',
-                  skill: 'crafting',
-                  dc: 21,
-                  stayOnTurn: true,
-                  setsFlag: 's7_electric_ward_disabled',
-                  outcomes: {
-                    success:
-                      'Smart dry-insulation engineering! Both sconces flicker twice and go stone cold as the water stops tingling.',
-                    failure:
-                      'The wet cedar chars sharply before snapping the bracket free—clearing the trap with a loud hiss of steam.',
-                  },
-                },
-                {
-                  id: 'inl-g3-causeway',
-                  label: '[Survival/Athletics DC 21] Lash floating dining benches into a dry elevated boardwalk hugging the west colonnade.',
-                  skill: 'survival',
-                  dc: 21,
-                  stayOnTurn: true,
-                  setsFlag: 's7_electric_ward_disabled',
-                  outcomes: {
-                    success:
-                      'Without even touching the arcane sconces, your cohort glides dry-shod along the steady timber bridge straight toward the northern stairs!',
-                    failure:
-                      'One plank dips into the turquoise ripples with a mild tingle before you scramble safely onto the dry upper step.',
-                  },
-                },
-              ],
-            },
-          },
           {
             id: 'mk-g4-dining',
             label: 'G4 · Flooded Dining Hall',
@@ -585,7 +524,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           {
             id: 'mk-g8-upper',
             label: 'G8 · Dry Northern Meeting Hall',
-            subtitle: 'Dweomercat & Serpent Cabal (Severe 7)',
+            subtitle: 'Syrith & Longshimmer',
             kind: 'hub_lead',
             xPct: 50,
             yPct: 24,
@@ -600,7 +539,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             xPct: 76,
             yPct: 20,
             hubLeadId: 'lead-g10-asani',
-            targetNodeId: 's7-rescue-asani-parley',
+            targetNodeId: 's7-asani-guards-combat',
           },
           {
             id: 'mk-g11-salathar',
@@ -656,7 +595,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               id: 'opt-grodair-tall-tails',
               label: '[Tall Tails Champion!] Bow deeply at the pause, applaud the Clever Heron stanza, and offer your winning Golden Crane tale in exchange!',
               tone: 'Storyteller',
-              requiresFlag: 's5_tall_tails_complete',
+              requiresFlag: 's5_tall_tails_won',
               skill: 'performance',
               dc: 19,
               setsFlag: 's7_grodairs_befriended',
@@ -710,7 +649,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Nature/Fey Lore] Address them in rhythmic First-River courtesy and vow to let their stanza finish untouched before you speak a word!',
               tone: 'Gentle',
               skill: 'nature',
-              dc: 21,
+              dc: 22,
               setsFlag: 's7_grodairs_befriended',
               nextTurnId: 'turn-grodair-lore',
               outcomes: {
@@ -727,7 +666,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Society] Recognize the classic Kafira Clever Heron folktale and chime in on the traditional chorus refrain right on beat!',
               tone: 'Clever',
               skill: 'society',
-              dc: 21,
+              dc: 22,
               setsFlag: 's7_grodairs_befriended',
               nextTurnId: 'turn-grodair-lore',
               outcomes: {
@@ -900,7 +839,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           description:
             'Inspect the panelled northeastern wall behind the floating instrument crates.',
           checkAction: 'seek',
-          dc: 21,
+          dc: 20,
           timeMinutes: 5,
           setFlagOnSuccess: 's7_secret_stair_found',
           outcomes: {
@@ -1046,7 +985,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
     's7-upper-meeting-combat': {
       id: 's7-upper-meeting-combat',
       type: 'combat',
-      title: 'Dweomercat & Serpent Cabal of the Dry Hall',
+      title: 'Syrith’s Council in the Dry Hall',
       location: 'Flooded Manor · Raised Meeting Hall (G8)',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorUpperMeeting),
@@ -1054,10 +993,37 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       victoryNarration:
         'Quiet returns to the dry marble Meeting Hall around the round council table! From the defeated Venom-Caller’s belt you seize two game-changing items:\n\n1. **A Heavy Bronze Bedroom Key** labeled *"Asani — G10"* (unlocking the northeast chamber where the real Magistrate-Mayor is held!).\n2. **A Locked Iron Serpentfolk Journal**, whose decoded margins expose why the entire conspiracy invaded Kafira: **Salathar ("The Mirror-Tongue")** is hunting an ultra-corrosive insect relic—**"The Caustic Egg"**—kept secretly inside **Instructor Koride’s** domed lab on Sunbough Island!',
       allowPostCombatRecovery: true,
+      nextNodeId: 's7-guest-room-combat',
+    },
+    's7-guest-room-combat': {
+      id: 's7-guest-room-combat',
+      type: 'combat',
+      title: 'Two Bored Venom Callers',
+      location: 'Flooded Manor · Raised Meeting Hall (G8)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorGuestRoom),
+      victoryFlag: 's7_guest_room_cleared',
+      victoryNarration:
+        'On the desk lie the mayor’s own notes about the city council and a journal bound in locked metal. The journal starts out in a spiky, foreign hand. By the last page it could be Asani’s own.',
+      allowPostCombatRecovery: true,
       nextNodeId: 's7-flooded-hall-hub',
     },
 
     // ── G10: RESCUING THE SUSPICIOUS REAL MAGISTRATE-MAYOR ASANI ─────────────
+
+    's7-asani-guards-combat': {
+      id: 's7-asani-guards-combat',
+      type: 'combat',
+      title: 'The Mayor’s Jailers',
+      location: 'Flooded Manor · Northeast Locked Chamber (G10)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorMayorGuards),
+      victoryFlag: 's7_asani_guards_beaten',
+      victoryNarration:
+        'With the last jailer down, a thin voice from behind the bed asks which of his own faces has come to visit him this time.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's7-rescue-asani-parley',
+    },
 
     's7-rescue-asani-parley': {
       id: 's7-rescue-asani-parley',
@@ -1083,7 +1049,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Diplomacy] Ring your bronze Chime-Ringer token, show your spirit masks, and recount how your cohort repaired Amadi’s levee and saved Kafira’s buskers!',
               tone: 'Sincere',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 23,
               setsFlag: 's7_asani_convinced',
               nextTurnId: 'turn-asani-secret',
               outcomes: {
@@ -1129,7 +1095,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Medicine] Set down a fresh Sunbough honey-water canteen and clean herbal lint—real warmth and real water no serpent illusion can fake!',
               tone: 'Compassionate',
               skill: 'medicine',
-              dc: 19,
+              dc: 23,
               setsFlag: 's7_asani_convinced',
               nextTurnId: 'turn-asani-secret',
               outcomes: {
@@ -1146,7 +1112,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Society] Recite Kafira’s municipal canal-charter oath and name his favorite quiet terrace overlooking the Golden Crane!',
               tone: 'Scholarly',
               skill: 'society',
-              dc: 20,
+              dc: 23,
               setsFlag: 's7_asani_convinced',
               nextTurnId: 'turn-asani-secret',
               outcomes: {
@@ -1253,7 +1219,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               topicTag: 'Confuse Identity',
               requiresFlag: 's7_asani_rescued',
               skill: 'diplomacy',
-              dc: 22,
+              dc: 25,
               setsFlag: 's7_salathar_shaken',
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {
@@ -1271,7 +1237,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               topicTag: 'Personal Fracture',
               requiresFlag: 's7_asani_memories_armed',
               skill: 'diplomacy',
-              dc: 20,
+              dc: 23,
               setsFlag: 's7_salathar_shaken',
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {
@@ -1304,7 +1270,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Performance] Step smoothly into his phantom gala raising an imaginary toast to "the Greatest Mayor Kafira Never Elected"—turning his own theater into a psychic snare!',
               tone: 'Storyteller',
               skill: 'performance',
-              dc: 22,
+              dc: 25,
               setsFlag: 's7_salathar_shaken',
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {
@@ -1321,7 +1287,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Society] Fire rapid municipal questions—Potter Amadi’s levee permits, Uba’s guild audit, Chime-Ringer charters—trapping him between civic duty and Coil sabotage!',
               tone: 'Scholarly',
               skill: 'society',
-              dc: 22,
+              dc: 25,
               setsFlag: 's7_salathar_shaken',
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {

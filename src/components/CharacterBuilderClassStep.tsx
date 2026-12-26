@@ -1,42 +1,34 @@
-import {ChampionChoiceFields} from './ChampionChoiceFields';
-import {supportMark} from '../lib/optionSupport';
-import {EidolonBuildFields} from './EidolonBuildFields';
-import {DragonBreathChoiceFields} from './DragonBreathChoiceFields';
-import {TaggedClassChoiceFields} from './TaggedClassChoiceFields';
-import {recommendedWitchBook} from '../lib/pf2eBuilderData';
-import {
-  AttributeKey,
-} from '../types/pf2e';
+import { ChampionChoiceFields } from './ChampionChoiceFields';
+import { supportMark } from '../lib/optionSupport';
+import { EidolonBuildFields } from './EidolonBuildFields';
+import { DragonBreathChoiceFields } from './DragonBreathChoiceFields';
+import { TaggedClassChoiceFields } from './TaggedClassChoiceFields';
+import { recommendedWitchBook } from '../lib/pf2eBuilderData';
+import {KineticGateFields} from './KineticGateFields';
+import {keepGateImpulses} from '../lib/kineticGate';
 import { PSYCHIC_SUBCONSCIOUS, psychicSubconscious, psychicMind, type PsychicSubconscious } from '../data/characterBuilder/classes';
 import { WIZARD_THESES, EXPERIMENTAL_SPELLSHAPE_FEATS, wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
-import type {WizardThesis} from '../types/pf2e';
+import type { WizardThesis } from '../types/pf2e';
 import { recommendedWizardBook } from '../lib/rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices } from '../lib/rules/spellcasting/bardAcquisition';
-import {
-  BUILDER_CLASSES,
-  CharacterBuilderDraft,
-  SPELL_POOL_BY_TRADITION,
-  resolveClassTradition,
-  rogueKeyAbilities,
-} from '../lib/pf2eBuilderData';
+import { BUILDER_CLASSES, SPELL_POOL_BY_TRADITION, resolveClassTradition, rogueKeyAbilities } from '../lib/pf2eBuilderData';
 import { sorcererBloodline, sorcererFreeChoices } from '../lib/rules/spellcasting/sorcererAcquisition';
 import { druidVoiceOfNatureOptions, resolveDruidVoiceOfNature } from '../lib/druidVoiceOfNature';
 import { ORACLE_MYSTERIES, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
-import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBookBudget, formulaFamily } from '../lib/alchemistClass';
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import { canonicalFeatName } from '../lib/rulesFilter';
 import { druidOrder } from '../lib/classFeatSlots';
+import { ClassFeatureFields } from './CharacterBuilderClassFeatures';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderClassStep({context}: {context:CharacterBuilderViewContext}) {
-  const { ATTRS, step, draft, setDraft, selectedAncestry, selectedBackground, selectedClass, requiredAncestryFree, order, companionKind, handleClassChange, toggleInList } = context;
-  return (<>
-          {step === 2 && (
+  const { draft, setDraft, selectedClass, order, handleClassChange } = context;
+  return (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Class</label>
+                  <label htmlFor="builder-class" className="block text-xs font-medium text-[#B4BAC6] mb-1">Class</label>
                   <select
+                    id="builder-class"
                     value={draft.className}
                     onChange={(e) => handleClassChange(e.target.value)}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
@@ -64,6 +56,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                         ...prev,
                         subclassName: sub,
                         eidolonBuild: undefined,
+                        ...(selectedClass.name==='Kineticist'?{selectedFeats:keepGateImpulses(prev.selectedFeats,sub)}:{}),
                         druidExploredOrder: sub===prev.druidExploredOrder?undefined:prev.druidExploredOrder,
                         keyAbility:selectedClass.name==='Rogue'&&!rogueKeyAbilities(sub).includes(prev.keyAbility)?'dex':prev.keyAbility,
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
@@ -90,46 +83,19 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                   </select>
                 </div>
                 <ChampionChoiceFields draft={draft} setDraft={setDraft}/>
+                <KineticGateFields draft={draft} setDraft={setDraft}/>
                 <TaggedClassChoiceFields draft={draft} setDraft={setDraft}/>
                 <EidolonBuildFields draft={draft} setDraft={setDraft}/>
                 <DragonBreathChoiceFields draft={draft} setDraft={setDraft}/>
-                {selectedClass.name==='Bard'&&draft.level>=2&&draft.selectedFeats.some(n=>canonicalFeatName(n)==='multifarious muse')&&<div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Multifarious Muse</label>
-                  <select value={draft.bardAdditionalMuse??''} onChange={e=>setDraft(prev=>({...prev,bardAdditionalMuse:e.target.value||undefined}))} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
-                    <option value="">Choose a different muse</option>{selectedClass.subclasses.filter(s=>s!==draft.subclassName).map(s=><option key={s} value={s}>{supportMark('subclass',s)}{s}</option>)}
-                  </select><p className="text-xs text-[#9CA3AF]">Grants its 1st-level muse feat and prerequisites, not its bonus repertoire spell.</p>
-                </div>}
                 {selectedClass.name==='Oracle'&&(()=>{const m=oracleMysteryName(draft.subclassName);const info=m?ORACLE_MYSTERIES[m]:undefined;return info&&<div className="space-y-1 text-xs text-[#9CA3AF]" data-testid="oracle-mystery">
                   <p>Trained in {info.skill}{m==='Lore'?' and a Lore of your choice':''}. Revelation spell: {info.revelation}. Mystery feat: {info.feat}. Curse: {info.curse.name}.</p>
                   {m==='Lore'&&<label className="block">Mystery Lore
                     <input value={draft.oracleLore??''} placeholder="Academia Lore" onChange={e=>setDraft(prev=>({...prev,oracleLore:e.target.value}))} className="w-full mt-1 px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"/>
                   </label>}
                 </div>;})()}
-                {selectedClass.name==='Alchemist'&&(()=>{const field=alchemistResearchField(draft.subclassName);if(!field)return null;
-                  const defaults=defaultFormulaBook(field,draft.level);const budget=formulaBookBudget(draft.level).chosen;
-                  const chosen=[...new Set((draft.alchemistFormulas??defaults.chosen).map(formulaFamily).filter(f=>!defaults.field.includes(f)))].slice(0,budget);
-                  const options=[...new Set(commonFormulas('any',draft.level).map(r=>formulaFamily(r.n)))].filter(f=>!defaults.field.includes(f)&&!chosen.includes(f));
-                  const set=(list:string[])=>setDraft(prev=>({...prev,alchemistFormulas:list}));
-                  return <div className="space-y-1.5 text-xs" data-testid="alchemist-formulas">
-                    <div className="text-[#B4BAC6] font-medium">Formula book ({chosen.length}/{budget} chosen)</div>
-                    <p className="text-[#9CA3AF]">Research field formulas: {defaults.field.join(', ')}. One formula covers every type of that item.</p>
-                    <div className="flex flex-wrap gap-1">{chosen.map(f=><button key={f} type="button" onClick={()=>set(chosen.filter(x=>x!==f))} className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E]">{f} ×</button>)}</div>
-                    {chosen.length<budget&&<select aria-label="Add formula" value="" onChange={e=>e.target.value&&set([...chosen,e.target.value])} className="w-full px-2 py-2 rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6]">
-                      <option value="">Add a common formula…</option>{options.map(f=><option key={f} value={f}>{supportMark('item',f)}{f}</option>)}
-                    </select>}
-                  </div>;})()}
-                <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">{selectedClass.name==='Psychic'?'Subconscious Mind (sets key attribute)':'Class Key Attribute (+1)'}</label>
-                  {selectedClass.name==='Psychic'?<select value={psychicSubconscious(draft.psychicSubconscious,draft.keyAbility)} onChange={e=>{const mind=e.target.value as PsychicSubconscious;setDraft(prev=>({...prev,psychicSubconscious:mind,keyAbility:PSYCHIC_SUBCONSCIOUS[mind].ability}));}} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">{Object.entries(PSYCHIC_SUBCONSCIOUS).map(([name,m])=><option key={name} value={name}>{supportMark('feature',name)}{name} ({m.ability.toUpperCase()})</option>)}</select>:<select
-                    value={draft.keyAbility}
-                    onChange={(e) => setDraft({ ...draft, keyAbility: e.target.value as AttributeKey })}
-                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] uppercase"
-                  >
-                    {(selectedClass.name==='Rogue'?rogueKeyAbilities(draft.subclassName):selectedClass.keyAbilities).map((ka) => (
-                      <option key={ka} value={ka}>{ka.toUpperCase()}</option>
-                    ))}
-                  </select>}
-                </div>
+                {selectedClass.name==='Psychic'&&<label className="block text-xs font-medium text-[#B4BAC6]">Subconscious mind (sets your key attribute)
+                  <select value={psychicSubconscious(draft.psychicSubconscious,draft.keyAbility)} onChange={e=>{const mind=e.target.value as PsychicSubconscious;setDraft(prev=>({...prev,psychicSubconscious:mind,keyAbility:PSYCHIC_SUBCONSCIOUS[mind].ability}));}} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">{Object.entries(PSYCHIC_SUBCONSCIOUS).map(([name,m])=><option key={name} value={name}>{supportMark('feature',name)}{name} ({m.ability.toUpperCase()})</option>)}</select>
+                </label>}
               </div>
 
               <p className="text-xs text-[#B4BAC6]">
@@ -174,173 +140,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                   {['Spell Blending','Staff Nexus'].includes(draft.wizardThesis??'')&&<p className="text-[11px] text-[#9CA3AF]">Thesis is recorded; unsupported preparation or staff effects require manual adjudication.</p>}
                 </div>
               )}
-
-              {/* Remastered Attribute Boost Matrix */}
-              <div className="space-y-3 pt-2 border-t border-white/10">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-[#E5B85C]">
-                    PF2e Remastered Attribute Boosts (Live Modifiers Below)
-                  </div>
-                  {selectedAncestry.fixedBoosts.length > 0 && (
-                    <label className="inline-flex items-center gap-2 text-xs text-[#B4BAC6] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={draft.useAlternateAncestryBoosts}
-                        onChange={(e) => {
-                          const alt = e.target.checked;
-                          setDraft((prev) => {
-                            const altBoosts: AttributeKey[] =
-                              prev.keyAbility === 'con' ? ['con', 'dex'] : [prev.keyAbility, 'con'];
-                            const stdFree: AttributeKey[] = selectedAncestry.fixedBoosts.includes('con')
-                              ? ['dex']
-                              : ['con'];
-                            return {
-                              ...prev,
-                              useAlternateAncestryBoosts: alt,
-                              ancestryFreeBoosts: alt ? altBoosts : stdFree,
-                            };
-                          });
-                        }}
-                      />
-                      <span>Use Remastered 2 Free Ancestry Boosts</span>
-                    </label>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <div className="text-[11px] text-[#9CA3AF]">
-                    Ancestry ({draft.ancestryName}):{' '}
-                    {!draft.useAlternateAncestryBoosts && selectedAncestry.fixedBoosts.length > 0
-                      ? `Fixed ${selectedAncestry.fixedBoosts.map((k) => `+${k.toUpperCase()}`).join(' ')}${selectedAncestry.flaw ? ` / -${selectedAncestry.flaw.toUpperCase()}` : ''} + Pick ${requiredAncestryFree} Free`
-                      : `Pick ${requiredAncestryFree} Free Boosts`}
-                  </div>
-                  <div className="grid grid-cols-6 gap-1.5">
-                    {ATTRS.map((a) => {
-                      const isFixed = !draft.useAlternateAncestryBoosts && selectedAncestry.fixedBoosts.includes(a.key);
-                      const isSelected = draft.ancestryFreeBoosts.includes(a.key);
-                      return (
-                        <button
-                          key={`anc-${a.key}`}
-                          type="button"
-                          disabled={isFixed}
-                          onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              ancestryFreeBoosts: toggleInList(prev.ancestryFreeBoosts, a.key, requiredAncestryFree),
-                            }))
-                          }
-                          className={`py-2 min-h-[40px] rounded text-xs font-mono font-semibold border transition-colors ${
-                            isFixed
-                              ? 'bg-[#62C38E]/20 border-[#62C38E]/40 text-[#62C38E]'
-                              : isSelected
-                              ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B]'
-                              : 'bg-[#11141B] border-white/10 text-[#9CA3AF]'
-                          }`}
-                        >
-                          {a.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
-                      Background Boost 1 ({selectedBackground.name})
-                    </label>
-                    <select
-                      value={draft.backgroundFixedBoost}
-                      onChange={(e) => {
-                        const val = e.target.value as AttributeKey;
-                        setDraft((prev) => ({
-                          ...prev,
-                          backgroundFixedBoost: val,
-                          backgroundFreeBoost: prev.backgroundFreeBoost === val ? ATTRS.find((x) => x.key !== val)!.key : prev.backgroundFreeBoost,
-                        }));
-                      }}
-                      className="w-full px-2.5 py-2 min-h-[42px] rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6] uppercase"
-                    >
-                      {selectedBackground.boostOptions.map((k) => (
-                        <option key={k} value={k}>{k.toUpperCase()}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
-                      Background Boost 2 (Free, must differ)
-                    </label>
-                    <select
-                      value={draft.backgroundFreeBoost}
-                      onChange={(e) => setDraft({ ...draft, backgroundFreeBoost: e.target.value as AttributeKey })}
-                      className="w-full px-2.5 py-2 min-h-[42px] rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6] uppercase"
-                    >
-                      {ATTRS.filter((a) => a.key !== draft.backgroundFixedBoost).map((a) => (
-                        <option key={a.key} value={a.key}>{a.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <div className="text-[11px] text-[#9CA3AF]">
-                    Level 1 Free Boosts (Pick 4 distinct attributes: {draft.freeBoostsLvl1.length}/4)
-                  </div>
-                  <div className="grid grid-cols-6 gap-1.5">
-                    {ATTRS.map((a) => {
-                      const active = draft.freeBoostsLvl1.includes(a.key);
-                      return (
-                        <button
-                          key={`l1-${a.key}`}
-                          type="button"
-                          onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              freeBoostsLvl1: toggleInList(prev.freeBoostsLvl1, a.key, 4),
-                            }))
-                          }
-                          className={`py-2 min-h-[40px] rounded text-xs font-mono font-semibold border transition-colors ${
-                            active
-                              ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B]'
-                              : 'bg-[#11141B] border-white/10 text-[#9CA3AF]'
-                          }`}
-                        >
-                          {a.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                {draft.level >= 5 && (
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] text-[#9CA3AF]">
-                      Level 5 Attribute Boosts (also used at 10, 15 and 20; pick 4 distinct attributes: {draft.freeBoostsLvl5.length}/4)
-                    </div>
-                    <div className="grid grid-cols-6 gap-1.5">
-                      {ATTRS.map((a) => {
-                        const active = draft.freeBoostsLvl5.includes(a.key);
-                        return (
-                          <button
-                            key={`l5-${a.key}`}
-                            type="button"
-                            onClick={() =>
-                              setDraft((prev) => ({
-                                ...prev,
-                                freeBoostsLvl5: toggleInList(prev.freeBoostsLvl5, a.key, 4),
-                              }))
-                            }
-                            className={`py-2 min-h-[40px] rounded text-xs font-mono font-semibold border transition-colors ${
-                              active
-                                ? 'bg-[#62C38E] border-[#62C38E] text-[#11141B]'
-                                : 'bg-[#11141B] border-white/10 text-[#9CA3AF]'
-                            }`}
-                          >
-                            {a.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <ClassFeatureFields context={context}/>
             </div>
-          )}
-  </>);
+  );
 }

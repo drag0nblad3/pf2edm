@@ -12,7 +12,7 @@ import {EXTRACT_ELEMENT,canExtractElement} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON,EIDOLON_BREATH_FREQUENCY} from './eidolonBreathChoice';
 import {eidolonDragonBreathSpec,canEidolonDragonBreath} from './eidolonDragonBreath';
 import type {Combatant,ConsumableItem,SpellSaveOutcomes} from '../../../types/pf2e';
-import {lentSaveActivities} from './timedConsumableEffects';
+import {lentSaveActivities,numbingSpiceActivities} from './timedConsumableEffects';
 import {battleFormBreath} from './battleForms';
 import {isActivityItem,itemSaveActivity,thrownEmanation} from '../effects/compiledItemActivities';
 import {itemUsesLeft} from '../resolution/itemUses';
@@ -35,9 +35,11 @@ import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import type {RandomSource,ReactionDecision} from '../core/contracts';
 
 /** Save activities a live dose or a battle form lends its user. */
-export const lentActivities=(actor:Combatant,nowSeconds:number|undefined)=>{const breath=battleFormBreath(actor);return [...lentSaveActivities(actor.conditions,nowSeconds),...(breath?[breath]:[])];};
+export const lentActivities=(actor:Combatant,nowSeconds:number|undefined)=>{const breath=battleFormBreath(actor);return [...lentSaveActivities(actor.conditions,nowSeconds),...numbingSpiceActivities(actor.conditions,nowSeconds),...(breath?[breath]:[])];};
 export const ENERGY_MUTAGEN_BURST='item:energy-mutagen-burst';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {aimCreature,isCreatureAbility,type BlastMove,type CreatureAbility} from './creatureAim';
+import type {BlastActionChoice} from './nativeElementalBlast';
 type DartMode='piercing'|'slashing'|'bludgeoning';
 export function ambientDartModes(actor:Combatant):DartMode[]{
  if(!ownedArchetypeGrant(actor,'ostilli'))return [];
@@ -63,14 +65,17 @@ const FEAT_BURSTS:Readonly<Record<string,FeatBurst>>={
  [BILE_BURST]:{label:'Earth’s Bile',actions:0,summary:'A 10-foot burst within 30 ft: fire and bludgeoning damage, basic Reflex',rangeFt:30,sizeFt:10},
  'feats:pHBHQaqI77pYtaCU':{label:'Sanguivolent Roots',actions:3,summary:'A 15-foot burst within 120 ft: piercing damage, basic Fortitude, and living allies heal',rangeFt:120,sizeFt:15},
 };
-export type AreaAbility={kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'tandem-move'}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
+export type AreaAbility=CreatureAbility|{kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'tandem-move'}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
 /** Where the player has pointed so far: one square, a first cone, or a path. */
-export interface AreaAim {aim?:Square|null;first?:Square;path?:readonly Square[]}
+export interface AreaAim {aim?:Square|null;targetId?:string;first?:Square;path?:readonly Square[]}
 export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
  /** It surrounds its user, so there is nothing to aim. */
  around:boolean;cells?:ReadonlySet<string>;targetIds:readonly string[];issue?:string;choice?:PlayerSaveChoice;
  /** A class feat action that takes the aimed square as its choice. */
- feat?:{actionId:string;mode:string;targetId?:string};
+ feat?:{actionId:string;mode?:string;targetId?:string};
+ /** Creatures that can be picked, for an ability with one target. */
+ pickable?:readonly string[];
+ blast?:{choice:BlastActionChoice;targetId:string;after?:BlastMove};
  /** A Sustain that moves an area already on the map to the aimed spot. */
  sustain?:{grantId:string;choice:SustainChoice};
  /** The first of two cones is aimed and can be fixed in place. */
@@ -91,6 +96,7 @@ const PLACED:Readonly<Record<string,{label:string;actions:number;summary:string;
 export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,ability:AreaAbility,aimed:AreaAim,g:SaveAbilityGeometry):AreaAbilityAim|undefined{
  const flight=ability.kind==='flying-flame',split=ability.kind==='tidal-hands-split',path=flight?aimed.path??[]:undefined;
  const pointed=flight?path!.at(-1):aimed.aim,at=pointed?{x:pointed.x,y:pointed.y}:undefined;
+ if(isCreatureAbility(ability))return aimCreature(state,actor,ability,aimed,g);
  if(ability.kind==='moved-area')return aimMovedArea(state,actor,ability,at,g);
  if(ability.kind==='timber-sentinel'){
   const base={label:'Timber Sentinel',actions:2,summary:'Grows a tree in an empty square within 30 ft',around:false,targetIds:[]};

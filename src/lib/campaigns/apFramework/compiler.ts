@@ -60,10 +60,10 @@ export function computeEncounterSpecXp(spec: AdventurePathEncounterSpec): {
 
 /** GM Core encounter threat bands for a standard 4-PC party. */
 export function classifyEncounterSeverity(totalXp: number): EncounterSeverityTier {
-  if (totalXp <= 40) return 'Trivial';
-  if (totalXp <= 60) return 'Low';
-  if (totalXp <= 80) return 'Moderate';
-  if (totalXp <= 120) return 'Severe';
+  if (totalXp < 60) return 'Trivial';
+  if (totalXp < 80) return 'Low';
+  if (totalXp < 120) return 'Moderate';
+  if (totalXp < 160) return 'Severe';
   return 'Extreme';
 }
 
@@ -139,6 +139,7 @@ export function compileEncounterSpec(spec: AdventurePathEncounterSpec): CombatEn
     ambientLight: spec.ambientLight,
     terrainTiles: spec.terrainTiles.map((tile) => ({ ...tile })),
     pcSpawns: spec.pcSpawns.map((s) => ({ x: s.x, y: s.y })),
+    ...(spec.maxHeroes ? { maxHeroes: spec.maxHeroes } : {}),
     enemies,
     ...(spec.lightSources ? { lightSources: spec.lightSources.map((l) => ({ ...l })) } : {}),
     ...(spec.darknessZones ? { darknessZones: spec.darknessZones.map((d) => ({ ...d })) } : {}),

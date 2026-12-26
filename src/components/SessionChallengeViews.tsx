@@ -1,5 +1,5 @@
 import {challengeReward,challengeMinutes} from '../lib/campaigns/challengeRewards';
-import {rewardCashGp} from '../lib/campaigns/sessionInventory';
+import {shareOutDrops} from '../lib/campaigns/sessionGifts';
 import {sessionProgressKey} from '../lib/campaigns/sessionProgress';
 import {SceneErrorBoundary} from './SceneErrorBoundary';
 import {formatDuration} from '../lib/restTracking';
@@ -58,18 +58,9 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, []);
               if (res.lootEarned.length > 0) {
-                let coinGain = 0;
-                const drops = res.lootEarned.map((d, idx) => {
-                  const creditedGoldGp=rewardCashGp(d);
-                  coinGain+=creditedGoldGp;
-                  return {
-                    id: `infil-loot-${session.id}-${currentNode.id}-${idx}`,
-                    ...d,creditedGoldGp,
-                    assignedToPcId: party[idx % Math.max(1, party.length)]?.id ?? party[0]?.id ?? '',
-                  };
-                });
-                if (coinGain > 0) setGoldPurseGp((g) => g + coinGain);
-                setLootFound((prev) => [...prev, ...drops]);
+                const {loot,coinGp}=shareOutDrops(res.lootEarned,`infil-loot-${session.id}-${currentNode.id}`,party.map(p=>p.id));
+                if (coinGp > 0) setGoldPurseGp((g) => g + coinGp);
+                setLootFound((prev) => [...prev, ...loot]);
               }
               awardXp(challengeReward(campaign,currentNode,res.clean));
               advanceClockWithFatigue(
@@ -89,14 +80,14 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
         >
           <ChaseSubsystem
             key={currentNode.id}
-            scene={currentNode}
+            scene={{...currentNode,obstacles:currentNode.obstacles.map(o=>({...o,approaches:o.approaches.filter(a=>!a.requiresFlag||sessionFlags.includes(a.requiresFlag))}))}}
             party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:chase:${currentNode.id}`}
             onComplete={(res) => {
               if(!claimChallengeCompletion(res.heroPointsByPc))return;
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds([res.flagEarned], []);
-              awardXp(challengeReward(campaign,currentNode));
+              if(res.won||!currentNode.quarryPace)awardXp(challengeReward(campaign,currentNode));
               const minutes=challengeMinutes(currentNode);
               advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${formatDuration(minutes)}).`);
               navigateToNode(currentNode.nextNodeId);

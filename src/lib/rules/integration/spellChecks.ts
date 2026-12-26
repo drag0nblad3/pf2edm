@@ -1,3 +1,4 @@
+import {spellTraditionModifiers} from '../spellcasting/spellWeakness';
 import {runningModifiers} from '../imports/liveEffectRules';
 import {relinquishedSaveModifiers} from '../../animistPractices';
 import {nextAttackModifiers} from '../combat/nextAttack';
@@ -33,7 +34,7 @@ import {nominalDamageMean} from '../resolution/damageFormula';
 import {applyDegreeAdjustments,applyIncapacitation,incapacitationEligibility,evaluateCheckDegree,multipleAttackPenalty,resolveD20,type D20Selection,type DieRoller,type DegreeAdjustment,type IncapacitationContext,type MAPCandidate} from '../resolution/checks';
 import {circumstancePenaltyAdjustments,stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 
-type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'|'itemActivation'>;
+type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'|'itemActivation'>&Partial<Pick<SpellEntry,'name'|'publishedSpellSourceId'|'tradition'>>;
 type SaveModifierSource=Pick<SpellEntry,'saveModifiers'|'damageFormula'|'damageComponents'|'persistentDamage'|'saveOutcomes'>;
 const persistentTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 // Bounded option domains: only projected target conditions and typed active persistence.
@@ -136,10 +137,10 @@ export interface ScopedSpellCheckAdjustments {
  modifierAdjustments?:readonly NumericModifierAdjustment[];
  degreeAdjustments?:readonly DegreeAdjustment[];
 }
-export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'|'traits'|'recallCreatureId'|'side'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
+export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'|'traits'|'recallCreatureId'|'side'|'spellcasters'|'focusSpells'|'monsterSaveRoot'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
  const projected=projectSpellEphemeral(adjustments.ephemeral,caster.id,target.id,'save',save);
  const compiled=projectSpellBeforeRoll(adjustments.beforeRoll,caster.id,target.id,spell,'save',save);
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),...relinquishedSaveModifiers(target,spell),...originScopedCheckModifiers(target,save,caster.id,spell.traits,true),...terrifyingResistanceModifiers(target,caster.id,adjustments.effectClock?.nowSeconds),...constructSpellDefense(target,true),...innovationArmorSpellDefense(target,true),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...nextSaveModifiers(target,caster.id),...ancestryRecallSaveModifiers(target,caster),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],caster.traits,{...adjustments,originId:caster.id,damaging:spellSaveInflictsDamage(spell),magical:true,spellOrigin:{id:caster.id,side:caster.side},hostileEffect:caster.side==='enemy'&&target.side==='pc',movement:movementSaveContext(spell.saveOutcomes)});
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellTraditionModifiers(target,caster,spell,save==='reflex'?'reflex':'save'),...spellSaveModifierCandidates(spell,target,caster.id),...relinquishedSaveModifiers(target,spell),...originScopedCheckModifiers(target,save,caster.id,spell.traits,true),...terrifyingResistanceModifiers(target,caster.id,adjustments.effectClock?.nowSeconds),...constructSpellDefense(target,true),...innovationArmorSpellDefense(target,true),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...nextSaveModifiers(target,caster.id),...ancestryRecallSaveModifiers(target,caster),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],caster.traits,{...adjustments,originId:caster.id,damaging:spellSaveInflictsDamage(spell),magical:true,spellOrigin:{id:caster.id,side:caster.side},hostileEffect:caster.side==='enemy'&&target.side==='pc',movement:movementSaveContext(spell.saveOutcomes)});
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted,scopedDegreeAdjustmentTrace:result.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
 }
@@ -181,7 +182,7 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
 }
 /** Feed the target's contextual typed defensive modifier into the existing AC stack. */
 export function spellAttackAC(target:Combatant,origin:Combatant,state:Combatant[],tiles:Parameters<typeof getEffectiveAC>[3],spell:SpellRankSource,effectClock?:CompiledEffectClockContext,ranged=true,extra:readonly NumericModifier[]=[],offGuard=false){
- return getEffectiveAC(target,origin,state,tiles,{ranged,spell:true,...(offGuard?{activityOffGuard:true}:{}),effectClock,extraModifiers:[...classFeatSpellAttackDefense(target,spell.traits),...extra]});
+ return getEffectiveAC(target,origin,state,tiles,{ranged,spell:true,...(offGuard?{activityOffGuard:true}:{}),effectClock,extraModifiers:[...classFeatSpellAttackDefense(target,spell.traits),...spellTraditionModifiers(target,origin,spell,'ac'),...extra]});
 }
 export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>&Partial<Combatant>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){
  const projected=projectSpellEphemeral(context.ephemeral,caster.id,target.id,'attack','attack');

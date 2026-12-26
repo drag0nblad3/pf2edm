@@ -1,10 +1,11 @@
+import type {RuleSource,StateChange} from '../core/contracts';
 import {areaCatches} from '../combat/areaGeometry';
 import {getTileElevationFt} from '../combat/gridGeometry';
 import type { Combatant, CombatEncounterData, DegreeOfSuccess, GridTile } from '../../../types/pf2e';
 import { isDniFeat } from '../../compendium/contentDni';
 
 import { getBurstCells } from '../combat/areaGeometry';
-import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
+import { exclusiveScopedEffect, refreshScopedEffect, hasScopedEffect } from '../effects/sourceScopedEffects';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { grantCombatTemporaryHp } from './combatTemporaryHp';
 import { settleCombatConditionGrants } from './combatConditionGrants';
@@ -89,6 +90,30 @@ export function ownsNonCoreMartialFeat(actor: Partial<Combatant>, key: NonCoreMa
 export function flyingTackleTripDegree(actor: Combatant, degree: DegreeOfSuccess): DegreeOfSuccess {
   if (!ownsNonCoreMartialFeat(actor, 'flyingTackle')) return degree;
   return degree === 'success' ? 'criticalSuccess' : degree;
+}
+
+// Hostile target history is recorded by the shared Strike and spell action
+// owners (not by the eventual assessment action). Its clock is the observer's
+// turn, so reactions and allies' turns are covered without round arithmetic.
+export const OBSERVED_TARGET_CHANGE='combat.hostile-target-history';
+const observationIdentity=(observer:Combatant,targetId:string)=>({ownerId:observer.id,sourceId:NONCORE_MARTIAL_FEAT_SPECS.observationalAnalysis.id,targetId,option:'prior-strike-or-spell'});
+const observedEligible=(observer:Combatant,origin:Combatant)=>!observer.defeated&&ownsNonCoreMartialFeat(observer,'observationalAnalysis')&&origin.side!=='enemy'&&observer.side!=='enemy';
+export function observationalAssessmentBonus(observer:Combatant,targetId:string,critical:boolean){
+ return (critical?2:0)+(ownsNonCoreMartialFeat(observer,'observationalAnalysis')&&hasScopedEffect(observer.sourceScopedEffects??[],observationIdentity(observer,targetId))?2:0);
+}
+/** Returns a receipt only when a live observer can benefit. Targets are
+ * derived from the validated action, never inferred from damage recipients. */
+export function planHostileTargetHistory(state:readonly Combatant[],id:string,actorId:string,targetIds:readonly string[],source:RuleSource):StateChange[]{
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||!state.some(c=>observedEligible(c,actor)))return [];
+ const ids=[...new Set(targetIds)].filter(id=>state.some(t=>t.id===id&&t.side==='enemy'));
+ return ids.length?[{id:id+':target-history',type:OBSERVED_TARGET_CHANGE,entityId:actorId,source,data:{targetIds:ids}}]:[];
+}
+export function applyHostileTargetHistory(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const actor=state.find(c=>c.id===change.entityId),ids=change.data.targetIds;
+ if(!actor||actor.side==='enemy'||change.type!==OBSERVED_TARGET_CHANGE||!change.id.endsWith(':target-history')||
+ !Array.isArray(ids)||ids.length===0||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!state.some(t=>t.id===id&&t.side==='enemy')))throw Error('Invalid hostile targeting history');
+ return state.map(c=>observedEligible(c,actor)?{...c,sourceScopedEffects:(ids as string[]).reduce((effects,id)=>refreshScopedEffect(effects,observationIdentity(c,id),{kind:'turns',actorId:c.id,boundary:'start',remaining:2}),c.sourceScopedEffects??[])}:c);
 }
 
 // --- Commander: Plant Banner ---

@@ -367,5 +367,6 @@ import {runMonkFollowupCases} from './monk-followup-feats.cases';
 runMonkFollowupCases({base,target,weapon,engineEncounter});
 
 import './early-class-kineticist-junctions.cases';
+import './early-class-kinetic-gate.cases';
 
 import './level-six-class-feats.cases';

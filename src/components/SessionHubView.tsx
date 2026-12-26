@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {hubLeadVisible,hubLeadAvailable} from '../lib/campaigns/hubProgress';
 import {
   ArrowRight,
@@ -10,7 +11,7 @@ import { ExplorationMapBoard } from './ExplorationMapBoard';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, inlineDialogueResults,setInlineDialogueResults,longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, setShowRecoveryBar, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, setShowOutfitter, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime } = context;
+  const { party, liveParty, inlineDialogueResults,setInlineDialogueResults,longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime , openOutfitter, canAccessOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: NON-LINEAR HUB ==================== */}
       {currentNode.type === 'hub' && (
@@ -28,7 +29,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                 </span>
               </div>
             </div>
-            <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
+            <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed whitespace-pre-line"><StoryText text={currentNode.narration}/></p>
           </div>
 
           {/* Interactive Single-Party-Token Absalom District Exploration Map */}
@@ -69,10 +70,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                 discoveredMarkerIds={discoveredMarkerIds}
                 onDiscoverMarker={handleDiscoverMarker}
                 partyGoldGp={goldPurseGp}
-                onOpenOutfitter={() => {
-                  setShowOutfitter(true);
-                  setShowRecoveryBar(false);
-                }}
+                onOpenOutfitter={canAccessOutfitter ? openOutfitter : undefined}
               />
             );
           })()}
@@ -127,7 +125,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                           </span>
                         </div>
                         <h3 className="font-display text-sm md:text-base font-bold text-[#F3F4F6]">{lead.title}</h3>
-                        <p className="text-xs text-[#B4BAC6] leading-snug">{lead.description}</p>
+                        <p className="text-xs text-[#B4BAC6] leading-snug"><StoryText text={lead.description}/></p>
                       </div>
                       <button
                         type="button"

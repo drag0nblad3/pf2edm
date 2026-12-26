@@ -20,7 +20,7 @@ import { lookupCompendiumFeat, listCompendiumSpells } from './pf2eRulesCompendiu
 import { canonicalFeatName } from './rulesFilter';
 import { validAncestryBoosts } from './ancestryFeatSlots';
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
-import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily } from './alchemistClass';
+import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBookBudget, formulaFamily } from './alchemistClass';
 import type { ClassOption } from '../data/characterBuilder/types';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import {selectedChampionDeity} from './rules/progression/championDeity';
@@ -29,6 +29,7 @@ import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
+import type { BuilderIssue } from './characterBuilderSteps';
 import {gunslingerWay} from './gunslingerWays';
 
 /** Recommended oracle signature spells: the first known non-cantrip of each rank. */
@@ -49,6 +50,21 @@ export function alchemistFormulaBook(draft:Pick<CharacterBuilderDraft,'className
  const defaults=defaultFormulaBook(field,draft.level);
  const chosen=(draft.alchemistFormulas??defaults.chosen).map(formulaFamily).filter(f=>!defaults.field.includes(f));
  return [...new Set([...defaults.field,...chosen])].slice(0,defaults.field.length+formulaBookBudget(draft.level).chosen);
+}
+
+/** The fixed and chosen parts of a new alchemist's formula book, and what else it can hold. */
+export function alchemistBookChoices(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'|'alchemistFormulas'>){
+ const field=draft.className==='Alchemist'?alchemistResearchField(draft.subclassName):undefined;
+ const fixed=field?defaultFormulaBook(field,draft.level).field:[],budget=field?formulaBookBudget(draft.level).chosen:8;
+ const chosen=alchemistFormulaBook(draft,!field).filter(f=>!fixed.includes(f));
+ const options=commonFormulas('any',field?draft.level:1).filter((r,i,all)=>{const f=formulaFamily(r.n);
+  return !fixed.includes(f)&&!chosen.includes(f)&&all.findIndex(o=>formulaFamily(o.n)===f)===i;});
+ return {fixed,budget,chosen,options};
+}
+export function alchemistBookRoom(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'|'alchemistFormulas'>,sheet:{formulaBook?:string[]}):number{
+ if(!sheet.formulaBook?.length&&!draft.alchemistFormulas)return 0;
+ const {budget,chosen}=alchemistBookChoices(draft);
+ return Math.max(0,budget-chosen.length);
 }
 
 export const ROGUE_MASTERMIND_SKILLS=['arcana','nature','occultism','religion'] as const;
@@ -247,21 +263,21 @@ export function investigatorMethodologySkill(className:string,subclassName:strin
 }
 
 /** Validate creation choices at the commit boundary, not during an incomplete preview. */
-export function validateBuilderIdentityAndBoosts(draft: CharacterBuilderDraft): {step:1|2; message:string} | undefined {
-  if (!Number.isInteger(draft.level) || draft.level < 1 || draft.level > 20) return {step:1,message:'Choose a level from 1 to 20.'};
+export function validateBuilderIdentityAndBoosts(draft: CharacterBuilderDraft): BuilderIssue | undefined {
+  if (!Number.isInteger(draft.level) || draft.level < 1 || draft.level > 20) return {step:'ancestry',message:'Choose a level from 1 to 20.'};
   const ancestry = BUILDER_ANCESTRIES.find(a => a.name === draft.ancestryName);
-  if (!ancestry || !ancestry.heritages.some(h => h.name === draft.heritageName)) return {step:1,message:'Choose a valid ancestry and heritage.'};
+  if (!ancestry || !ancestry.heritages.some(h => h.name === draft.heritageName)) return {step:'ancestry',message:'Choose a valid ancestry and heritage.'};
   const background = BUILDER_BACKGROUNDS.find(b => b.name === draft.backgroundName);
-  if (!background) return {step:1,message:'Choose a valid background.'};
-  if (!BUILDER_CLASSES.some(c => c.name === draft.className)) return {step:2,message:'Choose a valid class.'};
-  if(draft.className==='Animist'&&!validApparitions(draft.level,draft.animistApparitions))return {step:2,message:'Choose distinct attuned apparitions, primary first.'};
-  if(!validTaggedConstructionChoices(draft.className,draft.level,draft.taggedClassChoices??[])) return {step:2,message:'Choose distinct eligible mandatory class features.'};
+  if (!background) return {step:'ancestry',message:'Choose a valid background.'};
+  if (!BUILDER_CLASSES.some(c => c.name === draft.className)) return {step:'class',message:'Choose a valid class.'};
+  if(draft.className==='Animist'&&!validApparitions(draft.level,draft.animistApparitions))return {step:'class',message:'Choose distinct attuned apparitions, primary first.'};
+  if(!validTaggedConstructionChoices(draft.className,draft.level,draft.taggedClassChoices??[])) return {step:'class',message:'Choose distinct eligible mandatory class features.'};
   const keys = ['str','dex','con','int','wis','cha'];
   const validBoostSet = (boosts: readonly AttributeKey[] | undefined) => boosts?.length === 4 && new Set(boosts).size === 4 && boosts.every(key => keys.includes(key));
-  if (!background.boostOptions.includes(draft.backgroundFixedBoost) || !keys.includes(draft.backgroundFreeBoost) || draft.backgroundFixedBoost === draft.backgroundFreeBoost) return {step:2,message:'Choose two distinct background boosts, including an eligible fixed boost.'};
-  if (!validBoostSet(draft.freeBoostsLvl1)) return {step:2,message:'Choose four distinct level 1 attribute boosts.'};
+  if (!background.boostOptions.includes(draft.backgroundFixedBoost) || !keys.includes(draft.backgroundFreeBoost) || draft.backgroundFixedBoost === draft.backgroundFreeBoost) return {step:'attributes',message:'Choose two distinct background boosts, including an eligible fixed boost.'};
+  if (!validBoostSet(draft.freeBoostsLvl1)) return {step:'attributes',message:'Choose four distinct level 1 attribute boosts.'};
   for (const [level, boosts] of [[5,draft.freeBoostsLvl5],[10,draft.freeBoostsLvl10??draft.freeBoostsLvl5],[15,draft.freeBoostsLvl15??draft.freeBoostsLvl5],[20,draft.freeBoostsLvl20??draft.freeBoostsLvl5]] as const) {
-    if (draft.level >= level && !validBoostSet(boosts)) return {step:2,message:'Choose four distinct level '+level+' attribute boosts.'};
+    if (draft.level >= level && !validBoostSet(boosts)) return {step:'attributes',message:'Choose four distinct level '+level+' attribute boosts.'};
   }
   return undefined;
 }

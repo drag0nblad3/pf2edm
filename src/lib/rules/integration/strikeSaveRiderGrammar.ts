@@ -10,6 +10,9 @@ export interface ParsedStrikeSaveRider {
  living?:true;
  /** Instead of the outcomes: a failure adds 1 to the condition, which loses 1 a day. */
  failurePenalty?:{condition:'Clumsy'|'Enfeebled'|'Stupefied'|'Drained';maximum:number};
+ /** Damage from the named Strike starts the condition. Once it holds, damage from
+  * any Strike that lists the rider asks for the save again, and a failure adds 1. */
+ growth?:{condition:'Clumsy'|'Enfeebled'|'Stupefied'|'Drained';strike:string;maximum:number};
 }
 const check=/@Check\[(fortitude|reflex|will)\|dc:(\d+)(?:\|options:[a-z:,-]+)?\]/g;
 type Conditions=SpellSaveOutcomeCondition[];
@@ -43,6 +46,12 @@ export function parseStrikeSaveRider(source:string):ParsedStrikeSaveRider|undefi
  const text=source.replace(/@UUID\[Compendium\.pf2e\.conditionitems\.Item\.([A-Za-z-]+)\]/g,'$1').replace(/\s+/g,' ').trim();
  const growing=/^A (living )?creature that (takes damage from|is hit by) an? [a-z' -]+ must succeed at a @Check\[(fortitude|reflex|will)\|dc:(\d+)\] save or become (?:\w+)?\{?(Clumsy|Enfeebled|Stupefied|Drained) 1\}?\. Each time a target fails an additional save against this ability, the condition value increases by 1 \(to a maximum of \5 (\d)\)\. This condition value decreases by 1 every 24 hours\.$/.exec(text);
  if(growing)return {save:growing[3] as SaveKey,dc:Number(growing[4]),...(growing[2]==='takes damage from'?{on:'damage' as const}:{}),...(growing[1]?{living:true as const}:{}),outcomes:undefined as never,failurePenalty:{condition:growing[5] as 'Clumsy',maximum:Number(growing[6])}};
+ const deepening=/^When the ([a-z' -]+) damages a living creature with its ([a-z' -]+) Strike, the creature must succeed at a @Check\[(fortitude|reflex|will)\|dc:(\d+)(?:\|options:[a-z:,-]+)?\] save or become (Clumsy|Enfeebled|Stupefied|Drained) (\d)\. Further damage dealt by the \1 increases the condition value by 1 on a failed save, to a maximum of (\w+) (\d)\.$/.exec(text);
+ if(deepening&&title(deepening[7])===deepening[5]&&Number(deepening[8])>Number(deepening[6])){
+  const condition=deepening[5] as 'Drained',start=outcome([{name:condition,value:Number(deepening[6])}]);
+  return {save:deepening[3] as SaveKey,dc:Number(deepening[4]),on:'damage',living:true,outcomes:{criticalSuccess:outcome([]),success:outcome([]),failure:start,criticalFailure:start},
+   growth:{condition,strike:deepening[2],maximum:Number(deepening[8])}};
+ }
  const checks=[...text.matchAll(check)];
  if(checks.length!==1)return;
  const [found]=checks,at=found.index!;

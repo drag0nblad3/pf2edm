@@ -67,7 +67,8 @@ assert.equal(classFeatSlots({...casterDraft,subclassName:'School of Unified Magi
 assert.equal(classFeatSlots({...casterDraft,ancestryName:'Human',selectedFeats:['Natural Ambition']}).length,1);
 assert.equal(classFeatSlots(createRecommendedDraft('Barbarian',1)).length,2);
 assert.equal(classFeatSlots(createRecommendedDraft('Kineticist',1)).length,3);
-assert.equal(classFeatSlots(createRecommendedDraft('Kineticist',5)).length,6);
+// The Gate's Threshold impulse is chosen with the threshold itself, not from this pool.
+assert.equal(classFeatSlots(createRecommendedDraft('Kineticist',5)).length,5);
 assert.deepEqual(subclassFeatGrants('Druid','Animal Order'),['Animal Companion']);
 assert.deepEqual(subclassFeatGrants('Bard','Maestro Muse'),['Lingering Composition']);
 const druid = buildCharacterSheetFromDraft({...createRecommendedDraft('Druid',1),selectedFeats:[]});

@@ -1,3 +1,4 @@
+import {reviewedInfusedFood} from './rules/integration/timedConsumableEffects';
 import {publishedFreeHandWeapon,publishedHandFan,publishedModularWeapon,ownedModularWeapon,modularPhysicalDamageTypes,type ModularDamageType} from './weaponEquipmentFacts';
 import {heldProduceLinks} from './rules/integration/freshProduceStock';
 import {wornLoreItemSource} from './rules/imports/wornLoreModifiers';
@@ -42,7 +43,7 @@ const onTheBody=(i:CombatCarriedItem):boolean=>!!(i.toolkit?.worn||i.wornFreeHan
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
- if(!item.infused||!item.quickAlchemyExpiry||!['start-next-turn','end-next-turn','end-turn'].includes(item.quickAlchemyExpiry)||!(item.category==='elixir'&&item.healFormula&&item.id.startsWith('quick-alchemy-')||isReviewedTemporaryTincture(item))||item.quantity!==1||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.usedThisSession>1||!Number.isSafeInteger(item.quickAlchemyRound) )return;
+ if(!item.infused||!item.quickAlchemyExpiry||!['start-next-turn','end-next-turn','end-turn'].includes(item.quickAlchemyExpiry)||!(item.category==='elixir'&&item.healFormula&&item.id.startsWith('quick-alchemy-')||isReviewedTemporaryTincture(item)||reviewedInfusedFood(item)&&item.id.startsWith('quick-alchemy-'))||item.quantity!==1||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.usedThisSession>1||!Number.isSafeInteger(item.quickAlchemyRound) )return;
  return {id:'quick-dose:'+item.id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,quickHealingDose:true};
 }
 export function attachQuickHealingDose(actor:Combatant,item:ConsumableItem):Combatant{
@@ -138,7 +139,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  const prepared=advancedAlchemyConsumables(pc);
  for(const item of prepared){
   const id='prepared-dose:'+item.id;
-  if(item.category!=='elixir'||!item.healFormula||!Number.isSafeInteger(item.quantity)||item.quantity<1||
+  if(!(item.category==='elixir'&&item.healFormula||reviewedInfusedFood(item))||!Number.isSafeInteger(item.quantity)||item.quantity<1||
      prepared.filter(x=>x.id===item.id).length!==1||pc.consumables.some(x=>x.id===item.id)||physical.some(x=>x.id===id||x.consumableId===item.id))continue;
   physical.push({id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,preparedDoseQuantity:item.quantity});
  }

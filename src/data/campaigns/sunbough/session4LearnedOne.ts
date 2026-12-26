@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK2_ENCOUNTER_MAP } from './encountersBook2';
 import { SUNBOUGH_BOOK2_MAPS, SUNBOUGH_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 /**
  * Book 2, Chapter 1: The Learned One Returns (Levels 4 -> 5).
@@ -915,11 +916,12 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.terracottaSentinels),
       victoryFlag: 's4_terracotta_cleared',
       victoryNarration:
-        'With a resonant chime of cracking red clay, both animated terracotta sentinels slump motionless beside the twin braziers. Vela, Koro, and Sani rush over to applaud your teamwork—and point urgently toward the shadowed open doorway of the Old Storeroom Wing where hurried footsteps just echoed inside!',
+        'With a resonant chime of cracking red clay, the old clay guardian comes apart into a heap of broken pottery beside the twin braziers. Vela, Koro, and Sani rush over to applaud your teamwork—and point urgently toward the shadowed open doorway of the Old Storeroom Wing where hurried footsteps just echoed inside!',
       allowPostCombatRecovery: true,
-      nextNodeId: 's4-coil-spy-parley',
+      nextNodeId: 's4-serpent-ward',
     },
 
+    's4-serpent-ward': SUNBOUGH_TRAP_SCENES.storeroomSerpentWard,
     's4-coil-spy-parley': {
       id: 's4-coil-spy-parley',
       type: 'conversation',
@@ -946,7 +948,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               label: '[Discrepancy 1] "Professor Tunde? Every real student knows he’s Lore-Keeper Tunde Osei—and he never holds Tuesday pottery labs!"',
               tone: 'Sharp',
               skill: 'society',
-              dc: 18,
+              dc: 19,
               stayOnTurn: true,
               setsFlag: 's4_spy_discrepancy_1',
               outcomes: {
@@ -999,7 +1001,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               label: '[Discrepancy 3 · Arcana] Study the faint magical shimmer rippling around their throats and wrists—their robes don’t crease when they breathe.',
               tone: 'Analytical',
               skill: 'arcana',
-              dc: 18,
+              dc: 19,
               stayOnTurn: true,
               setsFlag: 's4_spy_illusion_spotted',
               outcomes: {
@@ -1412,7 +1414,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               id: 'opt-mada-sense-motive',
               label: '[Sense Motive] Study Mada’s frantic hammering and red-rimmed eyes—is she hiding negligence, or genuinely terrified for her creatures?',
               topicTag: 'Sense Motive',
-              dc: 18,
+              dc: 21,
               isSecret: true,
               checkAction: 'sense-motive',
               stayOnTurn: true,
@@ -1639,7 +1641,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           description:
             'Speak softly, scatter grain from the keeper’s wheelbarrow, and shield their delicate golden plumes.',
           skill: 'nature',
-          dc: 18,
+          dc: 19,
           timeMinutes: 10,
           setFlagOnSuccess: 's4_elephant_birds_calmed',
           outcomes: {
@@ -1940,7 +1942,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       reputationAward: 8,
       factionAffected: 'Grand Archive',
       nextArcTeaser:
-        'Next in Session 5 (Book 2, Chapter 2A · Service to Kafira, Levels 5–6): Cross the canal bridges into Kafira’s concentric wards for six civic commissions—including the 5-stage Bazaar-to-Gardens Chase, Community Repair, Rethor’s Gang Shack, the 5-round Tall Tails Storytelling Contest, Ghost Stories, and the Carnivorous Gardens!',
+        'Next in Session 5 (Book 2, Chapter 2A · Service to Kafira, Levels 5–6): Cross the canal bridges into Kafira’s concentric wards for six civic commissions—including the 6-stage Bazaar-to-Gardens Chase, Community Repair, Rethor’s Gang Shack, the 5-round Tall Tails Storytelling Contest, Ghost Stories, and the Carnivorous Gardens!',
     },
   },
 };

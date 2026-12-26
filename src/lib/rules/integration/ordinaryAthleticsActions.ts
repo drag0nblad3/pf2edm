@@ -1,3 +1,4 @@
+import {flyingTackleTripDegree,ownsNonCoreMartialFeat,NONCORE_MARTIAL_FEAT_SPECS} from './classFeatsL4NonCoreMartial';
 import {ampedGuidanceCasters} from './ampedGuidance';
 import {criticalShoveFt} from '../../earlyClassFeatures';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
@@ -99,10 +100,11 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  'feats:qpoE2KhsPbF1ZDsx':{actions:['basic:grapple'],part:true},
  'feats:wz2edbLFnDKDNWWZ':{actions:['basic:grapple','basic:shove','basic:trip'],part:true},
  'feats:A981119DMdqE9Pg1':{actions:['basic:grapple','basic:shove'],part:true},
+ [NONCORE_MARTIAL_FEAT_SPECS.flyingTackle.id]:{actions:['basic:trip'],part:'tackle'},
  [SLAM_DOWN]:{actions:['basic:trip'],part:'slam'},
 };
-type PartOf=boolean|'slam';
-const partOf=(v:unknown):PartOf=>v==='slam'?v:v===true;
+type PartOf=boolean|'slam'|'tackle';
+const partOf=(v:unknown):PartOf=>v==='slam'||v==='tackle'?v:v===true;
 function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false,partOfDash:PartOf=false){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
@@ -117,6 +119,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.companionKind&&!construct||target.companionKind||
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
  combatActionRestrictions(actor,tacticalSkillAction(kind)).length)return;
+ if(partOfDash==='tackle'&&(kind!=='trip'||!ownsNonCoreMartialFeat(actor,'flyingTackle')||(actor.skillRanks?.athletics??0)<1||creatureDistanceFt(actor,target)>5))return;
  if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return;
  if(kind==='disarm'?!strengthReaches(actor,target):!athleticsTargetSizeAllowed(actor,target,kind))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
@@ -198,7 +201,8 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(devised!==undefined&&data.degree!=='flatFailure'&&natural!==devised)throw Error('Athletic Strategist roll mismatch');
  const flatFailure=data.degree==='flatFailure';
  if(flatFailure?natural!==null:fixed?natural!==null:typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20)throw Error('Invalid Athletics die');
- const degree=flatFailure?'flatFailure':fixed?.degree??(spell===ANEMOS?evaluateCheckDegree(natural as number,(natural as number)+modifier,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural as number,(natural as number)+modifier,dc),undefined,target));
+ const rolledDegree=flatFailure?'flatFailure':fixed?.degree??(spell===ANEMOS?evaluateCheckDegree(natural as number,(natural as number)+modifier,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural as number,(natural as number)+modifier,dc),undefined,target));
+ const degree=partOf(data.partOfDash)==='tackle'&&validDegree(rolledDegree)?flyingTackleTripDegree(actor,rolledDegree):rolledDegree;
  if(data.degree!==degree||data.dc!==dc||data.total!==(flatFailure?null:fixed?.total??(natural as number)+modifier))throw Error('Invalid Athletics check');
  const outcome=kind==='trip'&&validDegree(degree)?tripOutcome(degree):undefined;
  const amount=data.amount,precision=data.precision??0;
@@ -267,7 +271,8 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
   const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??roll(20);
   const total=blocked?null:fixed?.total??natural!+modifier;
-  const degree=blocked?'flatFailure':fixed?.degree??(plan.spell===ANEMOS?evaluateCheckDegree(natural!,total!,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural!,total!,dc),undefined,target));
+  const rolledDegree=blocked?'flatFailure':fixed?.degree??(plan.spell===ANEMOS?evaluateCheckDegree(natural!,total!,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural!,total!,dc),undefined,target));
+  const degree=partOfDash==='tackle'&&validDegree(rolledDegree)?flyingTackleTripDegree(actor,rolledDegree):rolledDegree;
   const profile=ordinaryTripDamageProfile(actor,degree,ranged,kind==='trip'&&harderFall);
   const base=kind==='trip'&&profile.baseDie?roll(profile.baseDie):0;
   const precision=base?Array.from({length:profile.precisionDice},()=>roll(profile.precisionSides)).reduce((sum,n)=>sum+n,0):0;

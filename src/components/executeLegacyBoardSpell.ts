@@ -1,3 +1,4 @@
+import {spellTraditionModifiers} from '../lib/rules/spellcasting/spellWeakness';
 import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
 import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
 import {canReceiveItem,sendableItems,sendsItem} from '../lib/rules/integration/thoughtfulGift';
@@ -736,7 +737,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       const firstNat = sure===jinxed?rollD20():(sure?Math.max:Math.min)(rollD20(),rollD20());
       const spellCaster = activeCombatant;
       const spellTarget = primaryTarget;
-      const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true, spell:true });
+      const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true, spell:true, extraModifiers:spellTraditionModifiers(spellTarget,spellCaster,spell,'ac') });
       setCombatants(prev=>prev.map(c=>c.id===spellTarget.id?consumeOverextendingFeint(c,spellCaster.id):c));
       let lift:NumericModifier|undefined;
       const attackOf = (n: number) => resolveSpellAttackRoll(spellCaster,spellTarget,spell,spellAtk,n,ac,{onOwnTurn:true,rangeMode:'ranged',attribute:spellAbility,ignoreCircumstancePenalties:sure,guidance:true,...(lift?{extra:[lift]}:{})});
@@ -769,7 +770,7 @@ export function executeLegacyBoardSpell(ports:Ports,
           },
           deg === 'criticalSuccess' ? 860 : 760
         );
-        if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{spell:true,packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false}});
+        if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{spell:true,...(spell.publishedSpellSourceId?{spellSourceId:spell.publishedSpellSourceId}:{}),packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false}});
         if(lowerSpellName==='hydraulic push'){
           forcedMoveAway(primaryTarget.id,activeCombatant.id,deg==='criticalSuccess'?10:5,spell.name);
         }
@@ -896,7 +897,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(preDamage.length)setCombatants(prev=>settleSpellOutcomeConditions(prev,foe.id,preDamage,castOrigin));
       const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
       totalDamageDealt+=dmg;
-      if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{spell:true,packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
+      if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{spell:true,...(spell.publishedSpellSourceId?{spellSourceId:spell.publishedSpellSourceId}:{}),packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
       if(outcome.conditions.length||spell.saveImmunity){
         const blockedConditionImmunity=outcome.conditions.some(condition=>Boolean(explicitConditionImmunity(foe,condition)));
         const appliedConditions=outcome.conditions.filter(condition=>!explicitConditionImmunity(foe,condition));

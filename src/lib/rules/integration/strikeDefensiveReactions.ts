@@ -1,3 +1,5 @@
+import {projectAdjacentSwap} from './delegatedTacticMovement';
+import {ownsNonCoreMartialFeat,NONCORE_MARTIAL_FEAT_SPECS} from './classFeatsL4NonCoreMartial';
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,resilientChassisEligible,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,speakerPrivilegeCandidates,speakerPrivilegeChange} from './speakerPrivilege';
 import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornUses';
@@ -65,6 +67,22 @@ const shieldReady=(t:Combatant)=>hasCondition(t,'Shield Raised')&&!!t.shield&&t.
 const physicalAmount=(trigger:RuleEvent)=>Array.isArray(trigger.data.packets)?(trigger.data.packets as unknown as PendingStrikeDamage['packets']).reduce((n,p)=>n+(physicalDamage(p.type)?p.amount:0),0):0;
 const physicalHit=(trigger:RuleEvent)=>physicalAmount(trigger)>0;
 /** Scope defensive responses to one exact targeting or damage event. */
+export const DEFENSIVE_SWAP=NONCORE_MARTIAL_FEAT_SPECS.defensiveSwap.id;
+export const TARGET_SWAP_WINDOW='target-swap';
+export const TARGET_SWAP_CHANGE='strike.target-swap';
+function targetSwapChoices(state:readonly Combatant[],trigger:RuleEvent,g:StrikeGeometry):ReactionChoice[]{
+ const attacker=target(state,trigger.actorId),original=target(state,trigger.targetIds[0]);
+ if(!attacker||!original||attacker.side!=='enemy'||original.side!=='pc'||typeof trigger.data.weaponId!=='string'||!trigger.instance)return [];
+ return state.flatMap(commander=>{
+  if(!ownsNonCoreMartialFeat(commander,'defensiveSwap')||!combatReactionEligible(commander,{id:DEFENSIVE_SWAP,traits:[]}))return [];
+  return state.flatMap(ally=>{
+   if(ally.id===commander.id||ally.side!==commander.side||original.id!==commander.id&&original.id!==ally.id)return [];
+   const projected=projectAdjacentSwap(state,commander.id,ally.id,g),recipient=original.id===commander.id?ally:commander;
+   if(!projected||strikePilotIssues(projected,attacker.id,recipient.id,String(trigger.data.weaponId),g,trigger.instance!.mode,0,true,STRIKE,true).length)return [];
+   return [{id:JSON.stringify([trigger.id,commander.id,DEFENSIVE_SWAP,ally.id]),eventId:trigger.id,reactorId:commander.id,actionId:DEFENSIVE_SWAP}];
+  });
+ });
+}
 export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geometry:StrikeGeometry):ReactionChoice[]{
  if(!geometry.defensiveWindows)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
@@ -72,6 +90,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  const retaliation=retaliationAction(trigger);
  if(retaliation)return state.flatMap(p=>p.weapons.filter(w=>retaliationEligible(state,p,a,t,w,trigger)&&!strikePilotIssues(state,p.id,a.id,w.id,geometry,'reaction',0,false,retaliationStrikeAction(retaliation)).length).map(w=>({id:JSON.stringify([trigger.id,p.id,retaliation,w.id]),eventId:trigger.id,reactorId:p.id,actionId:retaliation})));
  if(trigger.actionId!==STRIKE)return [];
+ if(trigger.data.window===TARGET_SWAP_WINDOW)return targetSwapChoices(state,trigger,geometry);
  if(trigger.data.window===AFFIXED_WEAPON_WINDOW||trigger.data.window===AFFIXED_HIT_WINDOW)return affixedWeaponChoices(state,trigger,geometry);
  if(trigger.data.window==='inevitable-return')return deathPlacementCandidates(state,trigger,geometry);
  if(trigger.data.window===YOURE_NEXT_WINDOW)return youreNextCandidates(state,trigger,geometry.tileMap);
@@ -217,6 +236,10 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id&&c.actionId===choice.actionId&&c.reactorId===choice.reactorId))throw Error('Defensive reaction no longer eligible');
  if(trigger.data.window===AFFIXED_WEAPON_WINDOW||trigger.data.window===AFFIXED_HIT_WINDOW)return {status:'finished',changes:[affixedWeaponActivationChange(state,choice,trigger,geometry)],events:[],trace:[]};
  const t=target(state,choice.reactorId)!;
+ if(choice.actionId===DEFENSIVE_SWAP){
+  const allyId=JSON.parse(choice.id)[3] as string;
+  return {status:'finished',changes:[{...change(choice.id+':swap',TARGET_SWAP_CHANGE,t.id,{allyId,eventId:trigger.id,originalId:trigger.targetIds[0]}),source:{id:DEFENSIVE_SWAP,kind:'feat',name:'Defensive Swap'}}],events:[],trace:[]};
+ }
  if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id,geometry.nowSeconds)],events:[],trace:[]};
  if(choice.actionId===retaliationAction(trigger))return {status:'finished',changes:[change(choice.id+':spend','strike.reaction',t.id,{})],events:[],trace:[]};
  if(choice.actionId===INEVITABLE_RETURN)return {status:'finished',changes:[deathPlacementChange(choice,trigger)],events:[],trace:[]};

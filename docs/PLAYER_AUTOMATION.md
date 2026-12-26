@@ -67,3 +67,21 @@ functional. Character creation shows the one legend; pickers elsewhere show only
   `scripts/option-support/live-code.ts`.
 - **New picker.** Put `supportMark(kind, name)` before the text of an `<option>` that has an explicit `value`, or a
   `<SupportDot>` on a card or button.
+
+## Holding something for details
+
+A hold (or right-click) works on whatever is pressed, everywhere in the app. `InspectProvider` listens once for the whole
+page and `components/inspectPress.ts` decides what was meant, in this order:
+
+1. The exact words under the finger, when they are the name of a condition, action, feat, spell, item, trait, class,
+   ancestry, heritage, background, deity or statistic (`inspectLookup.ts`). A drop-down counts as its chosen option.
+2. The row around it: a `data-inspect="feat:Name"` tag (every `SupportDot` carries one), a name the row starts with, or a tooltip.
+3. An element with details of its own, through `longPressProps`. It wins over 1 and 2 when both are about the same thing,
+   because it carries live numbers.
+
+A new screen needs nothing for named options. Use `longPressProps` only for live or story details, and `data-inspect` where
+the name is not on screen, such as an icon. Interface words that are also rules names ("Hide", "Move") go in `PLAIN_WORDS`.
+The rules text is built from the pinned Foundry source by `scripts/rules-glossary.mjs`; nothing is committed.
+
+A map asks for a longer and stiller hold than the rest of the app, because it is tapped and dragged constantly. Mark a new
+map's viewport with `data-map-surface`; the numbers are at the top of `InspectOverlay.tsx`.

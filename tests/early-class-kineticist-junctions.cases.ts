@@ -1218,3 +1218,30 @@ import {HARDWOOD_ARMOR,freeForImpulses,reconcileCreatedShield} from '../src/lib/
   console.log('Kinetic Activation plays.');
  }
 }
+
+// Impulses with one target are picked on the map as spells are: every legal creature is offered, and
+// nothing can be confirmed until one is chosen.
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Wood Gate'});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,freeHands:1,x:1,y:1};
+ const ally={...actor,id:'ally',x:2,y:1},near={...actor,id:'near',side:'enemy' as const,x:2,y:2,masterCombatantId:undefined},mid={...near,id:'mid',x:5,y:1},far={...near,id:'far',x:7,y:7};
+ const state=[actor,ally,near,mid,far],g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const blast={element:'wood' as const,damageType:'vitality',mode:'melee' as const,cost:2 as const,channel:false},aim={x:2,y:2};
+ const melee=aimAreaAbility(state,actor,{kind:'elemental-blast',blast},{},g)!;
+ assert.deepEqual([melee.pickable,melee.issue,melee.blast,melee.actions],[['near'],'Choose a target',undefined,2]);
+ assert.deepEqual(aimAreaAbility(state,actor,{kind:'elemental-blast',blast},{aim},g)!.blast,{choice:blast,targetId:'near'});
+ assert.equal(aimAreaAbility(state,actor,{kind:'elemental-blast',blast},{aim:{x:7,y:7}},g)!.issue,'Choose an available target');
+ assert.deepEqual(aimAreaAbility(state,actor,{kind:'elemental-blast',blast:{...blast,mode:'ranged'}},{},g)!.pickable,['near','mid']);
+ const idle={...actor,kineticAuraActive:false};
+ assert.equal(aimAreaAbility([idle,near],idle,{kind:'elemental-blast',blast},{aim},g)!.issue,'Channel Elements first');
+ assert.ok(aimAreaAbility([idle,near],idle,{kind:'elemental-blast',blast:{...blast,cost:1,channel:true}},{aim},g)!.blast);
+ // A dedication's Channel Elements includes no blast.
+ const dabbler={...idle,className:'Fighter'};
+ assert.equal(aimAreaAbility([dabbler,near],dabbler,{kind:'elemental-blast',blast:{...blast,cost:1,channel:true}},{aim},g)!.issue,'Channel Elements first');
+ const food=aimAreaAbility(state,actor,{kind:'fresh-produce'},{aim:{x:2,y:1},targetId:'ally'},g)!;
+ assert.deepEqual([food.pickable,food.choice],[[actor.id,'ally'],{kind:'fresh-produce',targetId:'ally'}]);
+ // Two creatures in one square: the one that was tapped.
+ const pet={...ally,id:'pet'};
+ assert.deepEqual(aimAreaAbility([...state,pet],actor,{kind:'fresh-produce'},{aim:{x:2,y:1},targetId:'pet'},g)!.targetIds,['pet']);
+ console.log('Impulses with one target are aimed like spells.');
+}

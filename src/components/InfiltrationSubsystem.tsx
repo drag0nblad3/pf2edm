@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {infiltrationMinutes} from '../lib/campaigns/challengeRewards';
 import {infiltrationCheckDelta,offerInfiltrationReroll,settleInfiltrationCheck} from '../lib/campaigns/infiltrationProgress';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
@@ -19,10 +20,10 @@ import { CharacterSheet, InfiltrationScene, SkillKey, DegreeOfSuccess } from '..
 import {
   degreeColorClass,
   degreeLabel,
-  formatMod,
   rollD20,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import { CheckLine } from './CheckLine';
 
 export interface InfiltrationCompletePayload {
   clean: boolean;
@@ -260,7 +261,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
             </div>
           </div>
         </div>
-        <p className="text-xs text-[#D1D5DB] leading-relaxed mt-3 whitespace-pre-line">{scene.narration}</p>
+        <p className="text-xs text-[#D1D5DB] leading-relaxed mt-3 whitespace-pre-line"><StoryText text={scene.narration}/></p>
 
         {/* Awareness Threshold Chips */}
         <div className="flex flex-wrap gap-1.5 mt-3">
@@ -304,7 +305,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
                       +{vec.startingAwareness} AP
                     </span>
                   </div>
-                  <p className="text-xs text-[#9CA3AF] leading-relaxed">{vec.description}</p>
+                  <p className="text-xs text-[#9CA3AF] leading-relaxed"><StoryText text={vec.description}/></p>
                 </button>
               ))}
             </div>
@@ -413,7 +414,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <div className="text-sm font-semibold text-[#F3F4F6]">{activeObstacle.title}</div>
-                    <p className="text-xs text-[#9CA3AF] mt-0.5">{activeObstacle.description}</p>
+                    <p className="text-xs text-[#9CA3AF] mt-0.5"><StoryText text={activeObstacle.description}/></p>
                   </div>
                   {clearedObstacleIds.includes(activeObstacle.id) && (
                     <span className="inline-flex items-center gap-1 text-xs text-[#62C38E] font-semibold shrink-0">
@@ -436,9 +437,9 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
                           className="rounded-lg bg-[#1A1F2B] hover:bg-[#232A3A] border border-white/10 hover:border-[#D4A24C]/60 p-2.5 text-left space-y-1 transition-colors cursor-pointer disabled:opacity-40"
                         >
                           <div className="text-xs font-semibold text-[#F3F4F6]">{app.label}</div>
-                          <div className="text-[11px] text-[#9CA3AF]">{app.flavor}</div>
-                          <div className="text-[11px] font-mono text-[#E5B85C] pt-0.5">
-                            {check&&chosenPc?chosenPc.name.split(' ')[0]+' · '+check.label+' '+formatMod(check.modifier)+' vs DC '+app.dc:'No eligible unacted character'}
+                          <div className="text-[11px] text-[#9CA3AF]"><StoryText text={app.flavor}/></div>
+                          <div className="text-[11px] text-[#E5B85C] pt-0.5">
+                            {check&&chosenPc?<CheckLine actor={chosenPc.name.split(' ')[0]} label={check.label} modifier={check.modifier} dc={app.dc}/>:'No eligible unacted character'}
                           </div>
                         </button>
                       );
@@ -497,7 +498,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
               </h3>
             </div>
             <p className="text-xs text-[#D1D5DB] leading-relaxed">
-              {outcome === 'clean' ? scene.cleanSummary : scene.blownCoverSummary}
+              <StoryText text={outcome === 'clean' ? scene.cleanSummary : scene.blownCoverSummary}/>
             </p>
             {lootEarned.length > 0 && (
               <div className="text-xs text-[#E5B85C]">
@@ -527,7 +528,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
               <div key={entry.id} className="text-xs text-[#D1D5DB]">
                 <span className="font-mono text-[#6B7280] mr-1.5">[Beat {entry.beat}]</span>
                 <span className="font-semibold text-[#F3F4F6]">{entry.actor}:</span>{' '}
-                <span className={entry.degree ? degreeColorClass(entry.degree) : ''}>{entry.text}</span>
+                <span className={entry.degree ? degreeColorClass(entry.degree) : ''}><StoryText text={entry.text}/></span>
               </div>
             ))}
           </div>

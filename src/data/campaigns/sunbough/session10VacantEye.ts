@@ -236,6 +236,32 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       location: 'Vacant Eye Upper Level (C1–C2, 30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.vacantEyeLedgeBrutes),
       allowPostCombatRecovery: true,
+      nextNodeId: 's10-mess-hall-combat',
+    },
+    's10-mess-hall-combat': {
+      id: 's10-mess-hall-combat',
+      type: 'combat',
+      title: 'The Mess Hall',
+      location: 'Vacant Eye Upper Level (C1–C2, 30×20)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.vacantEyeMessHall),
+      victoryFlag: 's10_mess_hall_won',
+      victoryNarration:
+        'Neither jailer runs. Judging by the notices on the wall, you can see why nobody wants to disappoint Warden Yonsa.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's10-kitchen-combat',
+    },
+    's10-kitchen-combat': {
+      id: 's10-kitchen-combat',
+      type: 'combat',
+      title: 'The Kitchen',
+      location: 'Vacant Eye Upper Level (C1–C2, 30×20)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.vacantEyeKitchen),
+      victoryFlag: 's10_kitchen_won',
+      victoryNarration:
+        'The kitchen is yours, along with a great many unwashed pots.',
+      allowPostCombatRecovery: true,
       nextNodeId: 's10-upper-hub',
     },
 
@@ -280,7 +306,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
           location: 'Upper Level Circular Shrine (C7)',
           category: 'Optional Combat',
           description: 'Approach carefully—the Four-Faced Shadow’s unhinged priest waits with a treacherous ruse!',
-          targetNodeId: 's10-shrine-parley',
+          targetNodeId: 's10-bunkroom-combat',
           timeCostSegments: 1,
         },
       ],
@@ -308,7 +334,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               id: 'opt-s10-c5-sunbough-proof',
               label: '[Diplomacy / Continuity] Hold up your Sunbough spirit masks, mention Kolnaka’s red-silt stilt-repairs, and share fresh water!',
               skill: 'diplomacy',
-              dc: 24,
+              dc: 25,
               setsFlag: 's10_c5_captives_freed',
               concludesConversation: true,
               outcomes: {
@@ -480,7 +506,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               id: 'opt-s10-rost-interrogate',
               label: '[Intimidation / Diplomacy] Question Yonsa on how to reach Julara fastest through the monsoon storm.',
               skill: 'intimidation',
-              dc: 25,
+              dc: 24,
               setsFlag: 's10_julara_roster_found',
               concludesConversation: true,
               outcomes: {
@@ -521,6 +547,20 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     },
 
     // Circular Shrine C7: Unhinged Cult Priest Ruse
+    's10-bunkroom-combat': {
+      id: 's10-bunkroom-combat',
+      type: 'combat',
+      title: 'The East Bunk Room',
+      location: 'Vacant Eye Upper Level · East Bunk Room (C10)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.vacantEyeBunkroom),
+      victoryFlag: 's10_bunkroom_won',
+      victoryNarration:
+        'The last Knight throws down a trident and runs for the stairs. From the shrine across the hall comes the sound of somebody weeping, rather loudly.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's10-shrine-parley',
+    },
+
     's10-shrine-parley': {
       id: 's10-shrine-parley',
       type: 'conversation',
@@ -651,7 +691,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
           location: 'Lower Level Excavation Hall (C15)',
           category: 'Optional Combat',
           description: 'Shatter the giant slave-overseers while Iboka calls out tactical angles from the chains!',
-          targetNodeId: 's10-excavation-combat',
+          targetNodeId: 's10-slabs-combat',
           timeCostSegments: 1,
         },
         {
@@ -862,6 +902,20 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     },
 
     // Area C15: Great Cyclops Excavation Hall (Rescue Iboka)
+    's10-slabs-combat': {
+      id: 's10-slabs-combat',
+      type: 'combat',
+      title: 'Three Stone Beds',
+      location: 'Vacant Eye Lower Level · Sleeping Slabs (C14)',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.cyclopsSleepingSlabs),
+      victoryFlag: 's10_slabs_won',
+      victoryNarration:
+        'The third cyclops is still laughing when it falls over. From the hall beyond comes the ring of picks on stone, and a deeper voice asking who is making that noise.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's10-excavation-combat',
+    },
+
     's10-excavation-combat': {
       id: 's10-excavation-combat',
       type: 'combat',

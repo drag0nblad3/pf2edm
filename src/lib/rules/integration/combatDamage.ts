@@ -42,6 +42,8 @@ import {temporaryPsychicDefenses} from './psychicDefenses';
 import {expireRestoreMind} from './psychicActions';
 import {reconcilePsychicUnconscious} from './psychicPsyche';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
+import {nemesisBlocks} from './oldNemesis';
+import {settleBoundCreatures} from './calledCreatures';
 import {boneArmorPlanCurrent} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
@@ -104,7 +106,9 @@ function lingeringResistance(given:readonly ReactionResistance[]|undefined,type:
 }
 /** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
- return settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer);
+ const settled=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
+ if(!blocked){const state=settleBoundCreatures(prev,settled.state,input.targetId);return state===settled.state?settled:{...settled,state};}
+ return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
 }
 /** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */
 function wearAway(c:Combatant,{rawDamage,damageType,extra}:CombatDamageInput,{damage,mitigation}:DamageTransition):Combatant{
@@ -239,7 +243,10 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear'],'limited').length)grant(fear);
     }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.recoveryInteract===true&&origin?{persistentRecoveryInteract:'pending' as const,interactRecovery:'self' as const}:{}),...(p.ignoresResistance?{ignoresResistance:true as const}:{}),...lingeringResistance(extra?.reactionResistances,p.type),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
+      // A condition that lasts as long as this damage needs to know which damage that is.
+      const owned=origin??(p.whilePersistent&&source?{sourceId:source.id,applicationId:source.id+':persistent-'+p.type}:undefined);
+      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.recoveryInteract===true&&origin?{persistentRecoveryInteract:'pending' as const,interactRecovery:'self' as const}:{}),...(p.ignoresResistance?{ignoresResistance:true as const}:{}),...lingeringResistance(extra?.reactionResistances,p.type),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...owned});
+      if(p.whilePersistent&&owned)grant({name:p.whilePersistent.name,value:p.whilePersistent.value,...owned,expiresWithCondition:{name:'Persistent Damage',damageType:p.type,...owned}});
     }
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg))grant({name:'Prone'});
     if(c.id===targetId&&dmg>0&&constructArmorBreaks(target,newHp,extra?.criticalAttack===true||extra?.criticalAttack===undefined&&isCrit&&(extra?.strike===true||extra?.physicalAttack===true)))nextConditions=[...nextConditions,{name:'Broken Construct Armor'}];

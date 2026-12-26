@@ -85,10 +85,10 @@ function commitRestrictedCreation<T extends RestrictedSpellCampaignState>(state:
  * must validate and record generalApprovals using the initiative journal
  * before publishing the returned state; no shared application wiring here. */
 export function stageCombinedRestrictedRosterMember<T extends RestrictedSpellCampaignState>(state:T,
- draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[]):
+ draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[],identity?:{id:string;createdAt:string}):
  Failure|{ok:true;state:T;character:CharacterSheet;generalApprovals:readonly ReviewedFeatAcquisition[];landSpeedObservation?:NativeBuilderLandSpeedObservation}{
  const current=validateRestrictedSpellCampaign(state);if(!current.ok)return current;
- const created=buildCombinedReviewedSpellCharacter(draft,pick,review,reviewedGeneral);if(!created.ok)return created;
+ const created=buildCombinedReviewedSpellCharacter(draft,pick,review,reviewedGeneral,identity);if(!created.ok)return created;
  const staged=commitRestrictedCreation(state,current.journal,created.sheet,created.approval);
  return staged.ok?{...staged,generalApprovals:created.generalApprovals,landSpeedObservation:created.landSpeedObservation}:staged;
 }

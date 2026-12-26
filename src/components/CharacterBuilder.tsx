@@ -11,7 +11,8 @@ import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
 import {resolveVersatileChoices} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson} from '../lib/rules/integration/witchPatrons';
 import { SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../lib/characterBuilderChoices';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { builderSteps, suggestedAncestryBoosts, suggestedBackgroundBoosts, type BuilderIssue, type BuilderStep, type FeatTab } from '../lib/characterBuilderSteps';
 import {
   ChevronLeft,
   ChevronRight,
@@ -40,20 +41,22 @@ import {
 } from '../lib/pf2eBuilderData';
 import {validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
 import { sorcererBloodline } from '../lib/rules/spellcasting/sorcererAcquisition';
+import { builderSkillIncreases, skillIncreaseRanks } from '../lib/builderSkillIncreases';
 import type { DedicationResult } from '../lib/archetypeDedications';
 import { elementalEvolutionOptions } from '../lib/playerRules';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
+import { openGateThresholds } from '../lib/campaigns/kineticistThresholdAdvancement';
+import { draftGateImpulses } from '../lib/kineticGate';
 import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
 import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, generalTrainingOptions, versatileFeatLanguages } from '../lib/ancestryFeatEffects';
 import { fixedHeritageSkills, replaceableHeritageSkills, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
 import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan, multilingualAllowance } from '../lib/ancestryFeatSlots';
-import { auditGeneralFeatSlots, generalSkillFeatIdentity } from '../lib/generalFeatSlots';
+import { auditGeneralFeatSlots, isSkillSlotFeat, generalSkillFeatIdentity } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
 import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,specialtyCraftingChoice,terrainStalkerChoice} from '../lib/rules/exploration/skillTrainingFeats';
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
-const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
 
 import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
@@ -61,7 +64,11 @@ import {championStartingWeaponAllowed} from '../lib/rules/progression/championDe
 import {ownsSplinterFaith,splinterChoice,withSplinterFaith} from '../lib/rules/spellcasting/splinterFaith';
 import {createdDomainFeats,domainFeatOptions} from '../lib/rules/spellcasting/domainFeats';
 import {bindNativeClericDomain,clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
-import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import {restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import { isDedicationFeat } from '../lib/compendium/featFiltering';
+import { openFormulaChoices } from '../lib/campaigns/formulas';
+import { alchemistBookRoom } from '../lib/characterBuilderChoices';
+import type { CharacterEdit } from '../lib/editCharacter';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
 interface CharacterBuilderProps {
@@ -69,6 +76,9 @@ interface CharacterBuilderProps {
   onCreate: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
   onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>string|undefined;
   restrictedCreationPending?:boolean;
+  /** Reopen a level 1 character instead of making a new one. */
+  editing?: CharacterEdit;
+  onSaveEdit?: (draft: CharacterBuilderDraft, pick: RestrictedSpellSelection | undefined, keepArt: boolean) => string | undefined;
   onCancel: () => void;
   /** Campaign uses the Free Archetype variant rule. */
   freeArchetype?: FreeArchetypeRule;
@@ -92,29 +102,18 @@ const ATTRS: Array<{ key: AttributeKey; label: string }> = [
   { key: 'cha', label: 'CHA' },
 ];
 
-export type BuilderStep = 1 | 2 | 3 | 4 | 5;
-
-const STEPS: Array<{ id: BuilderStep; label: string }> = [
-  { id: 1, label: '1. Identity' },
-  { id: 2, label: '2. Class & Stats' },
-  { id: 3, label: '3. Skills & Feats' },
-  { id: 4, label: '4. Gear & Spells' },
-  { id: 5, label: '5. Review' },
-];
-
-function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }: CharacterBuilderProps) {
-  const [step, setStep] = useState<BuilderStep>(1);
-  const [choices, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', startingLevel));
+function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRestricted, restrictedCreationPending=false, editing, onSaveEdit, onCancel, freeArchetype = false }: CharacterBuilderProps) {
+  const [step, setStep] = useState<BuilderStep>('ancestry');
+  const [featTab, setFeatTab] = useState<FeatTab>('ancestry');
+  const [featPrompt, setFeatPrompt] = useState<string>();
+  const [choices, setDraft] = useState<CharacterBuilderDraft>(() => editing?.draft ?? { ...createRecommendedDraft('Fighter', startingLevel), skillIncreases: {} });
   // The campaign's rule travels with the draft, so every audit and build sees it.
   const draft = useMemo<CharacterBuilderDraft>(() => ({ ...choices, freeArchetypeRule: freeArchetype }), [choices, freeArchetype]);
-  const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken>();
+  const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken | undefined>(editing?.restricted);
   const restrictedScope=restrictedSpellSelectionScope(draft);
-  useEffect(()=>{setRestrictedSelection(undefined);setDraft(d=>d.clericDomain||d.clericSanctification?{...d,clericDomain:undefined,clericSanctification:undefined}:d);},[restrictedScope]);
-  const [customFeatInput, setCustomFeatInput] = useState('');
-  const [faInput, setFaInput] = useState('');
+  const confirmedScope=useRef(restrictedScope);
+  useEffect(()=>{if(confirmedScope.current===restrictedScope)return;confirmedScope.current=restrictedScope;setRestrictedSelection(undefined);setDraft(d=>d.clericDomain||d.clericSanctification?{...d,clericDomain:undefined,clericSanctification:undefined}:d);},[restrictedScope]);
   const [faError, setFaError] = useState<string | null>(null);
-  const [showFeatBrowser, setShowFeatBrowser] = useState(false);
-  const [showFaBrowser, setShowFaBrowser] = useState(false);
   const [spellBrowserRank, setSpellBrowserRank] = useState<number | null>(null);
 
   const selectedAncestry = useMemo(
@@ -133,14 +132,17 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     () => resolveClassTradition(selectedClass, draft.subclassName,draft.dragonBreathChoice),
     [selectedClass, draft.subclassName,draft.dragonBreathChoice]
   );
+  const STEPS = useMemo(() => builderSteps(!!tradition && !!selectedClass.castingType), [tradition, selectedClass]);
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
   const [livePreview, dedicationPreview] = useMemo(() => {
     let dedications: DedicationResult | undefined;
     const sheet = buildCharacterSheetFromDraft(draft, undefined, (r) => { dedications = r; });
     return [sheet, dedications] as const;
   }, [draft]);
-  const pcSpriteState = useBuilderPcSprite(livePreview);
+  const pcSpriteState = useBuilderPcSprite(livePreview, !!editing?.draft.pcSprite);
+  const openedSprite = useRef(pcSpriteState.selection);
   const [skipSpriteArt,setSkipSpriteArt]=useState(false);
+  const [proficientOnly,setProficientOnly]=useState(true);
   const restrictedPick=resolveRestrictedSpellSelection(draft,restrictedSelection);
   const chosenDeity=restrictedPick?.kind==='font'?restrictedPick.deityId:undefined;
   const deityBenefits=chosenDeity?clericDeityBenefits(chosenDeity):undefined;
@@ -174,8 +176,10 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       .map((f) => f.n)
       .sort();
   }, [dedicationPreview, builderCtx, draft.level]);
-  const generalAudit = useMemo(() => auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[selectedBackground.loreName],intelligence:liveMods.int},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&(!f.slot||f.slot==='Background grant')).map(f=>f.name)),[draft,livePreview,selectedBackground,liveMods]);
-  const ancestryAudit = useMemo(() => auditAncestryFeatSlots(draft,[...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon')),[draft,generalAudit]);
+  const auditGeneral = (selectedFeats:string[]) => auditGeneralFeatSlots({...draft,selectedFeats,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[selectedBackground.loreName],intelligence:liveMods.int},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&(!f.slot||f.slot==='Background grant')).map(f=>f.name));
+  const generalAudit = useMemo(() => auditGeneral(draft.selectedFeats),[draft,livePreview,selectedBackground,liveMods]);
+  const hasParagon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
+  const ancestryAudit = useMemo(() => auditAncestryFeatSlots(draft,hasParagon),[draft,hasParagon]);
   const slotAudit = useMemo(() => auditClassFeatSlots({...draft,selectedFeats:draft.selectedFeats.map((name,i)=>lookupCompendiumFeat(name)?.c==='ancestry'&&!ancestryAudit.assigned.has(i)?'':name)}), [draft,ancestryAudit]);
   const languagePlan=ancestryLanguagePlan(draft.ancestryName,draft.heritageName,liveMods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(livePreview.feats,livePreview.skills.society.profRank,draft.level),granted:[...versatileFeatLanguages(livePreview.feats,draft.heritageName),...(druidOrder(draft.className,draft.subclassName)?['Wildsong']:[]),...(dedicationPreview?.languages??[])]});
   const heritageMagic=heritageMagicSpec(draft.ancestryName,draft.heritageName);
@@ -197,6 +201,12 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   const ancestrySkills=resolveAncestrySkillChoices(draft.ancestryName,draft.heritageName,training.locked,livePreview.feats,draft);
   const maxExtraTrainedSkills = builderFreeSkillBudget(draft,liveMods.int)+training.replacements;
   const lockedSkills=ancestrySkills.locked;
+  const startingSkills=new Set<SkillKey>([...lockedSkills,...draft.trainedSkills,...draft.selectedFeats.flatMap(n=>skillTrainingChoice(n)??[])]);
+  const heritageExpertSkill=ancestrySkills.skilled?draft.heritageSkillChoice:undefined;
+  const skillIncreaseSlots=draft.className==='Rogue'?[]:builderSkillIncreases(draft.className,draft.subclassName,draft.level);
+  const skillIncreasesUsed=draft.className==='Rogue'?Math.min(draft.level-1,(draft.rogueSkillIncreases??[]).filter(Boolean).length)
+    :skillIncreaseRanks(draft,startingSkills,heritageExpertSkill).used.size;
+  const skillIncreaseTotal=draft.className==='Rogue'?Math.min(20,draft.level)-1:skillIncreaseSlots.length;
   const patron=selectedClass.name==='Witch'?witchPatron(draft.subclassName):undefined;
   const basicLesson=witchBasicLesson(draft.witchLesson,draft.witchLessonSpell);
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
@@ -204,8 +214,19 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
 
   const handleClassChange = (newClassName: string) => {
     const rec = createRecommendedDraft(newClassName, draft.level);
+    const recSkill = BUILDER_BACKGROUNDS.find((b) => b.name === rec.backgroundName)?.trainedSkill;
+    const background = suggestedBackgroundBoosts(selectedBackground.boostOptions, rec.keyAbility);
+    // Ancestry and background were chosen a step earlier, so they stay; only the suggestions built on the class change.
     setDraft((prev) => ({
       ...rec,
+      skillIncreases: {},
+      backgroundName: prev.backgroundName,
+      backgroundLore: prev.backgroundLore,
+      backgroundAdditionalLore: prev.backgroundAdditionalLore,
+      backgroundTraining: prev.backgroundTraining,
+      backgroundFixedBoost: background.fixed,
+      backgroundFreeBoost: background.free,
+      trainedSkills: Array.from(new Set([...rec.trainedSkills.filter((k) => k !== recSkill), selectedBackground.trainedSkill])),
       name: prev.name,
       level: prev.level,
       faction: prev.faction,
@@ -223,7 +244,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       additionalLanguages: prev.additionalLanguages,
       languageAccess:prev.languageAccess,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
-      ancestryFreeBoosts: prev.ancestryFreeBoosts,
+      ancestryFreeBoosts: suggestedAncestryBoosts(prev.useAlternateAncestryBoosts ? [] : selectedAncestry.fixedBoosts, requiredAncestryFree, rec.keyAbility),
       physicalDescription: prev.physicalDescription,
       backgroundSummary: prev.backgroundSummary,
       personalHooks: prev.personalHooks,
@@ -233,10 +254,6 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
 
   const handleAncestryChange = (ancName: string) => {
     const anc = BUILDER_ANCESTRIES.find((a) => a.name === ancName) ?? BUILDER_ANCESTRIES[0];
-    const validFree = ATTRS.map((a) => a.key).filter(
-      (k) => draft.useAlternateAncestryBoosts || !anc.fixedBoosts.includes(k)
-    );
-    const needed = draft.useAlternateAncestryBoosts ? 2 : anc.freeBoosts;
     setDraft((prev) => ({
       ...prev,
       ancestryName: anc.name,
@@ -251,22 +268,20 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       naturalSkillChoices: undefined,
       ancestrySkillChoices: undefined,
       additionalLanguages: undefined,
-      ancestryFreeBoosts: validFree.slice(0, needed),
+      ancestryFreeBoosts: suggestedAncestryBoosts(prev.useAlternateAncestryBoosts ? [] : anc.fixedBoosts, prev.useAlternateAncestryBoosts ? 2 : anc.freeBoosts, prev.keyAbility),
     }));
   };
 
   const handleBackgroundChange = (bgName: string) => {
     const bg = BUILDER_BACKGROUNDS.find((b) => b.name === bgName) ?? BUILDER_BACKGROUNDS[0];
-    const fixed = bg.boostOptions.includes(draft.keyAbility) ? draft.keyAbility : bg.boostOptions[0];
-    const free = ATTRS.map((a) => a.key).find((k) => k !== fixed && k === draft.keyAbility) ??
-      ATTRS.map((a) => a.key).find((k) => k !== fixed) ??
-      'con';
+    const {fixed, free} = suggestedBackgroundBoosts(bg.boostOptions, draft.keyAbility);
     setDraft((prev) => ({
       ...prev,
       backgroundName: bg.name,
       backgroundFixedBoost: fixed,
       backgroundFreeBoost: free,
-      trainedSkills: Array.from(new Set([...prev.trainedSkills, bg.trainedSkill])),
+      // The old background's skill was a grant, not one of the free picks.
+      trainedSkills: Array.from(new Set([...prev.trainedSkills.filter((k) => k !== selectedBackground.trainedSkill), bg.trainedSkill])),
     }));
   };
 
@@ -333,54 +348,101 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     const eligibility = checkFeatEligibility(hit, builderCtx);
     return eligibility.status === 'blocked' ? eligibility.reasons.join('; ') : null;
   };
-  const toggleFeat = (featName: string) => {
-    const issue = !draft.selectedFeats.includes(featName) && selectionIssue(featName);
-    if (issue) { setFeatError(issue); return; }
-    setFeatError(null);
-    setDraft((prev) => {
-      const exists = prev.selectedFeats.includes(featName);
-      const nextFeats = exists
-        ? prev.selectedFeats.filter((f) => f !== featName)
-        : [...prev.selectedFeats, featName];
-      const shouldEnableComp =
-        !exists &&
-        (featName.toLowerCase().includes('animal companion') ||
-          featName.toLowerCase().includes('cavalier') ||
-          featName.toLowerCase().includes('familiar'));
-      return {
-        ...prev,
-        selectedFeats: nextFeats,
-        attachCompanion: shouldEnableComp ? true : prev.attachCompanion,
-        companionKind:
-          shouldEnableComp && featName.toLowerCase().includes('familiar')
-            ? 'familiar'
-            : shouldEnableComp
-            ? 'animal_companion'
-            : prev.companionKind,
-        companionMature: featName.toLowerCase().includes('mature') ? true : prev.companionMature,
-        companionMount: featName.toLowerCase().includes('cavalier') ? true : prev.companionMount,
-      };
+  /** Each feat type's slots, what fills them, and picks that no slot fits. */
+  const featSlots = useMemo(() => {
+    const feats = draft.selectedFeats.map((name, index) => {
+      const feat = lookupCompendiumFeat(name);
+      return { name, index, feat, kind: feat ? featKind(feat) : ('class' as const) };
     });
+    const build = (slots: readonly { label: string; level: number }[], assigned: ReadonlyMap<number, { label: string }>, unmatched: typeof feats) => {
+      const rows = slots.map(({ label, level }) => {
+        const index = [...assigned].find(([, slot]) => slot.label === label)?.[0];
+        return { label, level, index, name: index === undefined ? undefined : draft.selectedFeats[index] };
+      });
+      return { slots, rows, unmatched, used: rows.filter((r) => r.name !== undefined).length };
+    };
+    const general = build(generalAudit.slots, generalAudit.assigned, feats.filter((f) => f.kind === 'general' && !generalAudit.assigned.has(f.index)));
+    const rows = general.rows.map((row) => ({ ...row, name: row.name ?? generalAudit.exact.find((e) => e.slot.label === row.label)?.source.name }));
+    const skill = generalAudit.skillAssigned;
+    // A skill feat taken in a general slot is listed with the skill feats too, under that slot's name.
+    const skillInGeneral = generalAudit.slots.filter((slot) => [...skill.values()].includes(slot));
+    return {
+      ancestry: build(ancestryAudit.slots, ancestryAudit.assigned, feats.filter((f) => f.kind === 'ancestry' && !ancestryAudit.assigned.has(f.index))),
+      class: build(slotAudit.slots, slotAudit.assigned, feats.filter((f) => (f.kind === 'class' || f.kind === 'bonus') && !slotAudit.assigned.has(f.index))),
+      skill: build([...generalAudit.skillSlots, ...skillInGeneral], skill, feats.filter((f) => (f.kind === 'skill' || (f.feat && isSkillSlotFeat(f.feat))) && !skill.has(f.index))),
+      general: { ...general, rows, used: rows.filter((r) => r.name !== undefined).length },
+    };
+  }, [draft, generalAudit, ancestryAudit, slotAudit]);
+  const classArchetypeFeats = draft.selectedFeats.flatMap((name, index) => {
+    const feat = lookupCompendiumFeat(name);
+    return feat && isArchetypeFeat(feat) ? [{ name, index, label: slotAudit.assigned.get(index)?.label ?? generalAudit.skillAssigned.get(index)?.label }] : [];
+  });
+  const recommendedFeats = useMemo(() => {
+    const byTab: Record<Exclude<FeatTab, 'archetype'>, string[]> = { ancestry: [], class: [], skill: [], general: [] };
+    for (const name of new Set([...selectedClass.recommendedFeats, ...QUICK_GENERAL_FEATS])) {
+      const feat = lookupCompendiumFeat(name), kind = feat && featKind(feat);
+      if (feat && kind && kind !== 'archetype' && kind !== 'bonus' && feat.l <= draft.level && !draft.selectedFeats.includes(name) && !builderCtx.owned.has(name) && !selectionIssue(name)) byTab[kind].push(name);
+    }
+    return byTab;
+  }, [draft, selectedClass, builderCtx]);
+  /** The type whose slots a feat uses; archetype feats use class or skill slots. */
+  const slotKind = (name: string): Exclude<FeatTab, 'archetype'> => {
+    const feat = lookupCompendiumFeat(name);
+    const kind = feat ? featKind(feat) : 'class';
+    if (feat && isSkillSlotFeat(feat)) return 'skill';
+    return kind === 'ancestry' || kind === 'general' ? kind : 'class';
   };
-
-  const handleAddCustomFeat = (picked?: string) => {
-    const clean = (picked ?? customFeatInput).trim();
-    if (!clean) return;
-    const issue = selectionIssue(clean);
-    if (issue) { setFeatError(issue); return; }
+  const unmatchedCount = (kind: Exclude<FeatTab, 'archetype'>, selectedFeats: string[]) => {
+    if (kind === 'ancestry') return auditAncestryFeatSlots({ ...draft, selectedFeats }, hasParagon).unmatched.length;
+    if (kind === 'class') return auditClassFeatSlots({ ...draft, selectedFeats }).unmatched.length;
+    const audit = auditGeneral(selectedFeats);
+    return audit.unmatched.length + audit.skillUnmatched.length;
+  };
+  /** Take a feat, or replace the only pick when its type has a single, filled slot. Returns whether it was taken. */
+  const pickFeat = (picked: string): boolean => {
+    const name = picked.trim();
+    if (!name || draft.selectedFeats.includes(name)) return false;
+    const option = optionFeat(name);
+    if (option) { setFeatError(null); setFeatPrompt(option); return false; }
+    const issue = selectionIssue(name);
+    if (issue) { setFeatError(issue); return false; }
+    const kind = slotKind(name), slots = featSlots[kind];
+    let feats = [...draft.selectedFeats, name];
+    if (unmatchedCount(kind, feats) > unmatchedCount(kind, draft.selectedFeats)) {
+      const only = slots.slots.length === 1 ? slots.rows[0].index : undefined;
+      const swapped = only === undefined ? undefined : draft.selectedFeats.map((f, i) => (i === only ? name : f));
+      if (swapped && unmatchedCount(kind, swapped) <= unmatchedCount(kind, draft.selectedFeats)) feats = swapped;
+      else {
+        setFeatError(slots.slots.length === 0 ? `You have no ${kind} feat slot yet.`
+          : slots.used >= slots.slots.length ? `All ${slots.slots.length} ${kind} feat slots are used. Remove a feat first.`
+          : `${name} does not fit an open ${kind} feat slot.`);
+        return false;
+      }
+    }
     setFeatError(null);
+    const lower = name.toLowerCase();
+    const familiar = lower.includes('familiar'), cavalier = lower.includes('cavalier');
+    const partner = familiar || cavalier || lower.includes('animal companion');
     setDraft((prev) => ({
       ...prev,
-      selectedFeats: Array.from(new Set([...prev.selectedFeats, clean])),
+      selectedFeats: feats,
+      attachCompanion: partner || prev.attachCompanion,
+      companionKind: partner ? (familiar ? 'familiar' : 'animal_companion') : prev.companionKind,
+      companionMature: lower.includes('mature') || prev.companionMature,
+      companionMount: cavalier || prev.companionMount,
     }));
-    setCustomFeatInput('');
+    return true;
+  };
+  const removeFeat = (index: number) => {
+    setFeatError(null);
+    setDraft((prev) => ({ ...prev, selectedFeats: prev.selectedFeats.filter((_, i) => i !== index) }));
   };
 
   const faSlots = freeArchetype ? Math.floor(Math.min(20, Math.max(1, draft.level)) / 2) : 0;
   const faFeats = (draft.freeArchetypeFeats ?? []).slice(0, faSlots);
   const archetypeAudit = useMemo(() => auditDraftArchetypes(draft), [draft]);
-  const handleAddFreeArchetypeFeat = (picked?: string) => {
-    const clean = (picked ?? faInput).trim();
+  const handleAddFreeArchetypeFeat = (picked: string) => {
+    const clean = picked.trim();
     if (!clean) return;
     const hit = lookupCompendiumFeat(clean);
     const name = hit?.n ?? clean;
@@ -401,8 +463,6 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     }
     setFaError(null);
     setDraft((prev) => ({ ...prev, freeArchetypeFeats: [...faFeats, name] }));
-    setFaInput('');
-    setShowFaBrowser(false);
   };
 
   const handleRemoveFreeArchetypeFeat = (idx: number) => {
@@ -412,60 +472,99 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     }));
   };
 
-  const handleFinish = () => {
-    if(draft.className==='Champion'&&(!selectedChampionDeity(draft.className,draft.subclassName,draft.championDeity)||!championDevotionSpell(draft,draft.level))){setFeatError('Choose a legal Champion deity, sanctification, skill and devotion spell.');setStep(2);return;}
-    if(draft.className==='Champion'&&draft.selectedFeats.some(f=>/^deity['’]s domain$/i.test(f.trim()))&&!championDomainOptions(draft).some(o=>o.domain===draft.championDomain)){setFeatError("Choose a domain for Deity's Domain.");setStep(2);return;}
-    if(!validTaggedConstructionChoices(draft.className,draft.level,draft.taggedClassChoices??[])){setFeatError('Complete the mandatory class choices.');setStep(2);return;}
-    if(!validDirgeDraft(draft,livePreview.feats)){setFeatError('Choose all distinct eligible spells for your dirge. Harm is granted separately.');setStep(4);return;}
-    if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}
-    const identityIssue = validateBuilderIdentityAndBoosts(draft);
-    if (identityIssue) { setFeatError(identityIssue.message); setStep(identityIssue.step); return; }
-    const innovationIssue=innovationConstructionIssue(livePreview);
-    if(innovationIssue){setFeatError(innovationIssue);setStep(5);return;}
-    const versatile=resolveVersatileChoices(draft.heritageName,livePreview.feats,draft.versatileChoices);
-    if(versatile.issues.length){setFeatError(versatile.issues.join(' '));setStep(3);return;}
-    if(draft.className==='Commander'&&livePreview.feats.some(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION)&&expandedCommanderTacticNames(livePreview).length!==2){setFeatError('Choose two distinct eligible tactics for Tactical Expansion.');setStep(3);return;}
-    if(draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&!elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')){setFeatError('Select the additional damage type for Elemental Evolution.');setStep(3);return;}
-    const pirate=pirateTrainingGrant(livePreview);
-    if(pirate&&!projectPirateTrainingChoice(livePreview,pirate.feat.extra)){setFeatError('Choose a Pirate Combat Training feat.');setStep(3);return;}
-    if(!languagePlan.complete){setFeatError('Choose additional starting languages.');setStep(1);return;}
-    if(!ancestrySkills.complete){setFeatError('Choose all distinct ancestry-granted skills.');setStep(3);return;}
-    if(obsessionActive&&!livePreview.feats.some(f=>f.slot==='Gnome Obsession grant')){setFeatError('Choose a new Lore subcategory for Gnome Obsession.');setStep(3);return;}
-    if(generalTrainingActive&&!livePreview.feats.some(f=>f.slot==='General Training grant')){setFeatError('Choose an eligible General Training bonus feat.');setStep(3);return;}
-    if(activeAncestryMagic.some(n=>!livePreview.spellcasters.some(sc=>sc.name===n+' (Innate)'))){setFeatError('Choose an eligible ancestry feat cantrip.');setStep(3);return;}
-    const skillIssue = validateBuilderSkillChoices(draft,lockedSkills,maxExtraTrainedSkills);
-    if(skillIssue){setFeatError(skillIssue);setStep(3);return;}
-    if(!resolveHeritageMagic(draft.ancestryName,draft.heritageName,draft.heritageMagic).complete){setFeatError('Choose an eligible heritage innate cantrip.');setStep(1);return;}
-    const validBoosts=validAncestryBoosts(draft.ancestryFreeBoosts,draft.useAlternateAncestryBoosts?[]:selectedAncestry.fixedBoosts,requiredAncestryFree);
-    if(validBoosts.length!==requiredAncestryFree||validBoosts.length!==draft.ancestryFreeBoosts.length){setFeatError('Choose distinct eligible ancestry boosts.');setStep(2);return;}
-    if(ancestryAudit.unmatched.length){setFeatError('No eligible ancestry feat slot for: '+ancestryAudit.unmatched.join(', '));setStep(3);return;}
-    if(draft.className==='Wizard'&&(!draft.wizardThesis||draft.wizardThesis==='Experimental Spellshaping'&&!wizardThesisFeatGrant('Wizard',draft.wizardThesis,draft.wizardExperimentalFeat))){setFeatError('Choose an arcane thesis and its required feat.');setStep(2);return;}
-    if(draft.className==='Wizard'&&slotAudit.unmatched.length){setFeatError('No eligible wizard class feat slot for: '+slotAudit.unmatched.join(', '));setStep(3);return;}
-    if(rangerFavoredTerrainGranted(draft)&&!validRangerTerrain(draft.rangerFavoredTerrain)){setFeatError('Choose a favored terrain.');setStep(4);return;}
-    if(selectedRangerWardenSpells(draft).length!==rangerWardenChoiceCount(draft)){setFeatError('Choose one distinct initial warden spell for each Initiate Warden feat.');setStep(4);return;}
-    if(selectedRangerAdvancedWardenSpells(draft).length!==rangerAdvancedWardenChoiceCount(draft)){setFeatError('Choose one distinct advanced warden spell for each Advanced Warden feat.');setStep(4);return;}
-    if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
-    if(generalAudit.skillUnmatched.length){setFeatError('No eligible skill or general feat slot for: '+generalAudit.skillUnmatched.join(', '));setStep(3);return;}
+  const issues = ((): BuilderIssue[] => {
+    const found: BuilderIssue[] = [];
+    const need = (missing: unknown, step: BuilderStep, message: string, tab?: FeatTab) => { if (missing && !found.some((i) => i.message === message)) found.push({ step, message, tab }); };
+    const champion = draft.className === 'Champion';
+    const identity = validateBuilderIdentityAndBoosts(draft);
+    if (identity) found.push(identity);
+    need(!resolveHeritageMagic(draft.ancestryName, draft.heritageName, draft.heritageMagic).complete, 'ancestry', 'Choose an eligible heritage innate cantrip.');
+    need(champion && (!selectedChampionDeity(draft.className, draft.subclassName, draft.championDeity) || !championDevotionSpell(draft, draft.level)), 'class', 'Choose a legal Champion deity, sanctification, skill and devotion spell.');
+    need(!validTaggedConstructionChoices(draft.className, draft.level, draft.taggedClassChoices ?? []) && identity?.step !== 'class', 'class', 'Complete the mandatory class choices.');
+    need(draft.className === 'Wizard' && (!draft.wizardThesis || draft.wizardThesis === 'Experimental Spellshaping' && !wizardThesisFeatGrant('Wizard', draft.wizardThesis, draft.wizardExperimentalFeat)), 'class', 'Choose an arcane thesis and its required feat.');
+    // New clerics only: saved and imported characters never pass through here.
+    need(draft.className === 'Cleric' && onCreateRestricted && !restrictedPick && restrictedSpellSelectionOptions(draft).length, 'class', 'Choose a deity and Divine Font. Every cleric needs one.');
+    const innovation = innovationConstructionIssue(livePreview);
+    if (innovation) need(true, /primary weapon/.test(innovation) ? 'gear' : 'class', innovation);
+    const boosts = validAncestryBoosts(draft.ancestryFreeBoosts, draft.useAlternateAncestryBoosts ? [] : selectedAncestry.fixedBoosts, requiredAncestryFree);
+    need(boosts.length !== requiredAncestryFree || boosts.length !== draft.ancestryFreeBoosts.length, 'attributes', 'Choose distinct eligible ancestry boosts.');
+    const skills = validateBuilderSkillChoices(draft, lockedSkills, maxExtraTrainedSkills);
+    if (skills) need(true, 'skills', skills);
+    const heritageSkill = ancestrySkills.skilled && !draft.heritageSkillChoice && ancestrySkills.heritageOptions.length > 0;
+    need(heritageSkill, 'skills', `Choose the trained skill from ${draft.heritageName}.`);
+    need(!languagePlan.complete, 'skills', 'Choose additional starting languages.');
+    need(!heritageSkill && !ancestrySkills.complete, 'feats', 'Choose all distinct ancestry-granted skills.', 'ancestry');
+    for (const message of resolveVersatileChoices(draft.heritageName, livePreview.feats, draft.versatileChoices).issues)
+      need(true, /exemplar|inherent animal/.test(message) ? 'ancestry' : 'feats', message, 'ancestry');
+    need(obsessionActive && !livePreview.feats.some((f) => f.slot === 'Gnome Obsession grant'), 'feats', 'Choose a new Lore subcategory for Gnome Obsession.', 'ancestry');
+    need(generalTrainingActive && !livePreview.feats.some((f) => f.slot === 'General Training grant'), 'feats', 'Choose an eligible General Training bonus feat.', 'ancestry');
+    need(activeAncestryMagic.some((n) => !livePreview.spellcasters.some((sc) => sc.name === n + ' (Innate)')), 'feats', 'Choose an eligible ancestry feat cantrip.', 'ancestry');
+    need(ancestryAudit.unmatched.length, 'feats', 'No eligible ancestry feat slot for: ' + ancestryAudit.unmatched.join(', '), 'ancestry');
+    need(champion && draft.selectedFeats.some((f) => /^deity['’]s domain$/i.test(f.trim())) && !championDomainOptions(draft).some((o) => o.domain === draft.championDomain), 'feats', "Choose a domain for Deity's Domain.", 'class');
+    need(draft.className === 'Commander' && livePreview.feats.some((f) => f.publishedFeatSourceId === TACTICAL_EXPANSION) && expandedCommanderTacticNames(livePreview).length !== 2, 'feats', 'Choose two distinct eligible tactics for Tactical Expansion.', 'class');
+    need(draft.className === 'Barbarian' && draft.selectedFeats.some((f) => canonicalFeatName(f) === 'elemental evolution') && !elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage ?? ''), 'feats', 'Select the additional damage type for Elemental Evolution.', 'class');
+    need(draft.className === 'Wizard' && slotAudit.unmatched.length, 'feats', 'No eligible wizard class feat slot for: ' + slotAudit.unmatched.join(', '), 'class');
+    need(draftGateImpulses(draft).some((g) => !g.impulse), 'class', 'Choose both impulses your kinetic gate gives you.');
+    const openGates = draft.className === 'Kineticist' ? openGateThresholds(livePreview) : [];
+    need(openGates.length, 'class', `Choose your Gate's Threshold for level ${openGates.join(', ')}.`);
+    need(draft.className === 'Kineticist' && slotAudit.unmatched.length, 'feats', 'No kineticist feat slot, or no gate to the right element, for: ' + slotAudit.unmatched.join(', '), 'class');
+    need(rangerFavoredTerrainGranted(draft) && !validRangerTerrain(draft.rangerFavoredTerrain), 'feats', 'Choose a favored terrain.', 'class');
+    need(selectedRangerWardenSpells(draft).length !== rangerWardenChoiceCount(draft), 'feats', 'Choose one distinct initial warden spell for each Initiate Warden feat.', 'class');
+    need(selectedRangerAdvancedWardenSpells(draft).length !== rangerAdvancedWardenChoiceCount(draft), 'feats', 'Choose one distinct advanced warden spell for each Advanced Warden feat.', 'class');
+    const pirate = pirateTrainingGrant(livePreview);
+    need(pirate && !projectPirateTrainingChoice(livePreview, pirate.feat.extra), 'feats', 'Choose a Pirate Combat Training feat.', 'archetype');
+    need(generalAudit.unmatched.length, 'feats', 'No eligible general feat slot for: ' + generalAudit.unmatched.join(', '), 'general');
+    need(generalAudit.skillUnmatched.length, 'feats', 'No eligible skill or general feat slot for: ' + generalAudit.skillUnmatched.join(', '), 'skill');
     for (const name of draft.selectedFeats) {
       const hit = lookupCompendiumFeat(name);
       if (!hit) continue;
-      const owned = new Set(builderCtx.owned);
-      for (const entry of owned) {
-        if (canonicalFeatName(entry) === canonicalFeatName(name)) owned.delete(entry);
-      }
+      const owned = new Set([...builderCtx.owned].filter((entry) => canonicalFeatName(entry) !== canonicalFeatName(name)));
       const eligibility = checkFeatEligibility(hit, { ...builderCtx, owned });
-      if (eligibility.status === 'blocked') {
-        setFeatError(`${name}: ${eligibility.reasons.join('; ')}`);
-        return;
-      }
+      const kind = featKind(hit);
+      need(eligibility.status === 'blocked', 'feats', `${name}: ${eligibility.reasons.join('; ')}`, kind === 'bonus' ? 'class' : kind);
     }
+    if (draft.startingGearFunding === 'personal-15-gp' && draft.level === 1) {
+      const funding = startingGearFundingIssue(livePreview);
+      if (funding) need(true, 'gear', funding);
+    }
+    need(!validDirgeDraft(draft, livePreview.feats), 'spells', 'Choose all distinct eligible spells for your dirge. Harm is granted separately.');
+    const order = STEPS.map((s) => s.id);
+    return found.sort((a, b) => order.indexOf(a.step) - order.indexOf(b.step));
+  })();
+  /** Slots left empty. Creation allows it, so these are reminders. */
+  const openPicks: BuilderIssue[] = [
+    ...(['ancestry', 'class', 'skill', 'general'] as const).map((tab) => ({ tab, left: featSlots[tab].slots.length - featSlots[tab].used, name: `${tab} feat` })),
+    { tab: 'archetype' as const, left: faSlots - faFeats.length, name: 'Free Archetype feat' },
+  ].filter((o) => o.left > 0).map((o) => ({ step: 'feats', tab: o.tab, message: `${o.left} ${o.name}${o.left === 1 ? '' : 's'} to choose` }));
+  const increasesLeft = skillIncreaseTotal - skillIncreasesUsed;
+  const formulasLeft = openFormulaChoices(livePreview) + alchemistBookRoom(draft, livePreview);
+  if (formulasLeft > 0) openPicks.push({ step: 'gear', message: `${formulasLeft} formula${formulasLeft === 1 ? '' : 's'} to choose` });
+  if (increasesLeft > 0) openPicks.unshift({ step: 'skills', message: `${increasesLeft} skill increase${increasesLeft === 1 ? '' : 's'} to choose` });
+
+  const goTo = (next: BuilderStep, tab?: FeatTab) => {
+    setFeatError(null);
+    setFeatPrompt(undefined);
+    if (tab) setFeatTab(tab);
+    setStep(next);
+  };
+  // A class without spells has no Spells step to stay on.
+  useEffect(() => { if (!STEPS.some((s) => s.id === step)) setStep('review'); }, [STEPS, step]);
+
+  const handleFinish = () => {
+    if (issues.length) { goTo(issues[0].step, issues[0].tab); return; }
     setFeatError(null);
     if(restrictedCreationPending)return;
-    if(!skipSpriteArt&&!pcSpriteState.bakedUrl){setFeatError('Character sprite is still loading or unavailable. Choose another sprite or use the default token before creating.');return;}
+    const keepArt=!!editing&&!skipSpriteArt&&JSON.stringify(openedSprite.current)===JSON.stringify(pcSpriteState.selection);
+    if(!keepArt&&!skipSpriteArt&&!pcSpriteState.bakedUrl){setFeatError('Character sprite is still loading or unavailable. Choose another sprite or use the default token before creating.');return;}
     const creationDraft={...draft,pcSprite:skipSpriteArt?undefined:pcSpriteState.selection,portraitUrl:skipSpriteArt?undefined:pcSpriteState.bakedUrl};
+    if(editing&&onSaveEdit){
+      const issue=onSaveEdit(creationDraft,resolveRestrictedSpellSelection(draft,restrictedSelection),keepArt);
+      if(issue)setFeatError(issue);
+      return;
+    }
     if(restrictedSelection){
       const pick=resolveRestrictedSpellSelection(draft,restrictedSelection);
-      if(!pick||!onCreateRestricted){setFeatError('Restricted selection is stale or unavailable. Confirm it again.');setStep(4);return;}
+      if(!pick||!onCreateRestricted){setStep('class');setFeatError((draft.className==='Wizard'?'Your arcane school choice':'Your deity and Divine Font choice')+' was cleared by a class, subclass or level change. Choose it again.');return;}
       const issue=onCreateRestricted(creationDraft,pick);
       if(issue)setFeatError(issue);
       return;
@@ -480,76 +579,85 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     onCreate(baseSheet);
   };
 
-  return { pcSpriteState, skipSpriteArt, setSkipSpriteArt, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, splinter, domainFeatPicks, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
+  return { editing, pcSpriteState, skipSpriteArt, setSkipSpriteArt, proficientOnly, setProficientOnly, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, featTab, featPrompt, setFeatPrompt, featSlots, classArchetypeFeats, recommendedFeats, issues, openPicks, goTo, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, splinter, domainFeatPicks, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, startingSkills, heritageExpertSkill, skillIncreaseSlots, featError, pickFeat, removeFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
 }
 
 export type CharacterBuilderViewContext = ReturnType<typeof useCharacterBuilderController>;
+import { CharacterBuilderStepper } from './CharacterBuilderStepper';
 import { CharacterBuilderIdentityStep } from './CharacterBuilderIdentityStep';
 import { CharacterBuilderClassStep } from './CharacterBuilderClassStep';
+import { CharacterBuilderAttributesStep } from './CharacterBuilderAttributesStep';
 import { CharacterBuilderSkillsStep } from './CharacterBuilderSkillsStep';
+import { CharacterBuilderFeatsStep } from './CharacterBuilderFeatsStep';
 import { CharacterBuilderGearStep } from './CharacterBuilderGearStep';
+import { CharacterBuilderSpellsStep } from './CharacterBuilderSpellsStep';
+import { CharacterBuilderDetailsStep } from './CharacterBuilderDetailsStep';
 import { CharacterBuilderReviewStep } from './CharacterBuilderReviewStep';
 import { CharacterBuilderPreview } from './CharacterBuilderPreview';
+import { optionFeat } from './FeatOptionField';
 import { useBuilderPcSprite } from './PcSpriteStudioPicker';
+
+const STEP_VIEWS: Record<BuilderStep, React.FC<{ context: CharacterBuilderViewContext }>> = {
+  ancestry: CharacterBuilderIdentityStep,
+  class: CharacterBuilderClassStep,
+  attributes: CharacterBuilderAttributesStep,
+  skills: CharacterBuilderSkillsStep,
+  feats: CharacterBuilderFeatsStep,
+  gear: CharacterBuilderGearStep,
+  spells: CharacterBuilderSpellsStep,
+  details: CharacterBuilderDetailsStep,
+  review: CharacterBuilderReviewStep,
+};
 
 export const CharacterBuilder: React.FC<CharacterBuilderProps> = (props) => {
   const context = useCharacterBuilderController(props);
-  const { restrictedCreationPending, onCancel, STEPS, step, setStep, featError, handleFinish } = context;
+  const { restrictedCreationPending, STEPS, step, goTo, issues, featError, handleFinish, editing } = context;
+  const position = STEPS.findIndex((s) => s.id === step);
+  const next = STEPS[position + 1], StepView = STEP_VIEWS[step];
+  const here = step === 'review' ? [] : issues.filter((i) => i.step === step);
+  const top = useRef<HTMLDivElement>(null), shown = useRef(step);
+  // A new step starts at its top, not wherever the last one was scrolled to.
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    top.current?.scrollIntoView({ block: 'start' });
+  }, [step]);
   return (
     <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/40 p-4 md:p-5 space-y-4">
       <CharacterBuilderClassDefaults context={context}/>
-      {/* Stepper Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-        {STEPS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setStep(s.id)}
-            className={`px-3 py-2 min-h-[40px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-              step === s.id
-                ? 'bg-[#D4A24C] text-[#11141B]'
-                : 'bg-[#11141B] text-[#B4BAC6] hover:text-[#F3F4F6] border border-white/10'
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <div ref={top} className="scroll-mt-16 space-y-2">
+        <CharacterBuilderStepper context={context}/>
+        <SupportLegend/>
       </div>
-      <SupportLegend/>
 
-      {/* Main Responsive Split: Step Form (8 cols) + Live Stat Preview (4 cols) */}
+      {/* Step form (8 cols) + live stat preview (4 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 space-y-4">
-          <CharacterBuilderIdentityStep context={context}/>
+          <h3 className="font-display text-lg font-bold text-[#F3F4F6]">{STEPS[position]?.label}</h3>
+          <StepView context={context}/>
 
-          <CharacterBuilderClassStep context={context}/>
-
-          <CharacterBuilderSkillsStep context={context}/>
-
-          <CharacterBuilderGearStep context={context}/>
-
-          <CharacterBuilderReviewStep context={context}/>
-
-          {/* Step Navigation Footer */}
-          {step!==3&&featError&&<p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
+          {here.length > 0 && <ul aria-label="Still needed on this step" className="space-y-1 rounded-md border border-[#F0A46C]/50 bg-[#F0A46C]/10 p-3 text-sm text-[#F3F4F6]">
+            {here.map((i) => <li key={i.message}>{i.message}</li>)}
+          </ul>}
+          {step !== 'feats' && featError && <p role="alert" className="text-sm text-[#E26A66]">{featError}</p>}
           <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
             <button
               type="button"
-              disabled={step === 1}
-              onClick={() => setStep((s) => Math.max(1, s - 1) as BuilderStep)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-md bg-white/5 hover:bg-white/10 disabled:opacity-35 text-xs font-medium text-[#F3F4F6]"
+              disabled={position <= 0}
+              onClick={() => goTo(STEPS[position - 1].id)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-md bg-white/5 hover:bg-white/10 disabled:opacity-35 text-sm font-medium text-[#F3F4F6]"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Back</span>
             </button>
 
-            {step < 5 ? (
+            {next ? (
               <button
                 type="button"
-                onClick={() => setStep((s) => Math.min(5, s + 1) as BuilderStep)}
+                onClick={() => goTo(next.id)}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold"
               >
-                <span>Next Step</span>
+                <span>Next: {next.label}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
@@ -557,16 +665,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = (props) => {
                 type="button"
                 onClick={handleFinish}
                 disabled={restrictedCreationPending}
-                className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#62C38E] hover:bg-[#74D49F] text-[#11141B] text-sm font-semibold"
+                className="inline-flex items-center gap-2 px-3 sm:px-5 py-2.5 min-h-[44px] whitespace-nowrap rounded-md bg-[#62C38E] hover:bg-[#74D49F] text-[#11141B] text-sm font-semibold"
               >
                 <UserCheck className="w-4 h-4" />
-                <span>Create Agent &amp; Add to Lodge</span>
+                <span>{editing ? 'Save Changes' : <>Create Agent &amp; Add to Lodge</>}</span>
               </button>
             )}
           </div>
         </div>
 
-          <CharacterBuilderPreview context={context}/>
+        <CharacterBuilderPreview context={context}/>
       </div>
     </section>
   );

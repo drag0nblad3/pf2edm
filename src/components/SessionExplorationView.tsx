@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {detectMagicExplorationRank} from '../lib/rules/exploration/utilitySpellAccess';
 import {rewardCashGp} from '../lib/campaigns/sessionInventory';
 import {ExplorationSceneIntro} from './ExplorationSceneIntro';
@@ -7,16 +8,17 @@ import { ArrowRight, ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
 import { ExplorationActivity } from '../types/pf2e';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import { squeezeEligibility } from '../lib/rules/exploration/squeeze';
-import { hotspotAttempted, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
+import { hotspotAttempted, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, requiredRankLabel } from '../lib/campaignExploration';
 import { formatMod } from '../lib/pf2eRules';
 import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
 import { ExplorationMapBoard } from './ExplorationMapBoard';
+import { CheckLine } from './CheckLine';
 import { buildCharacterInspect } from './InspectOverlay';
 import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
+  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, trapRetryNotes, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter , openOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: EXPLORATION ==================== */}
       {currentNode.type === 'exploration' && (
@@ -58,14 +60,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 discoveredMarkerIds={discoveredMarkerIds}
                 onDiscoverMarker={handleDiscoverMarker}
                 partyGoldGp={goldPurseGp}
-                onOpenOutfitter={
-                  canAccessOutfitter
-                    ? () => {
-                        setShowOutfitter(true);
-                        setShowRecoveryBar(false);
-                      }
-                    : undefined
-                }
+                onOpenOutfitter={canAccessOutfitter ? openOutfitter : undefined}
               />
             );
           })()}
@@ -155,7 +150,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
               {currentNode.hotspots.filter(h => h.utilitySpell).map(h => (
                 <div key={h.id} className="rounded bg-[#11141B] p-2 space-y-1.5 text-xs">
                   <p className="text-[#F3F4F6] font-semibold">{h.label}</p><p className="text-[#9CA3AF]">{h.description}</p>
-                  {hotspotResults[h.id] ? <p className="text-[#E5B85C]">{hotspotResults[h.id]}</p> : utilityChoices(h).length ? (
+                  {hotspotResults[h.id] ? <p className="text-[#E5B85C]"><StoryText text={hotspotResults[h.id]}/></p> : utilityChoices(h).length ? (
                     <div className="flex flex-wrap gap-1">{utilityChoices(h).map(({pc,option,rank}) => (
                       <button key={pc.id+option.key+rank} type="button" onClick={() => handleUtilitySpell(currentNode,h.id,pc.id,option.key,rank)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] font-semibold">{pc.name} · {option.spell.name}{option.kind === 'cantrip' ? ' (cantrip)' : ` (rank ${rank})`}</button>
                     ))}</div>
@@ -175,7 +170,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   {!resolved&&!blocked&&<div className="flex flex-wrap gap-1">{party.filter(pc=>!attempt?.stuck||pc.id===attempt.actorId).map(pc=>{
                     const e=squeezeEligibility(pc,h.squeeze!);
                     const fixed=e.ok&&(e.requiresCheck||attempt?.stuck)?assuranceResult(pc,'acrobatics',pc.level,pc.skills?.acrobatics?.profRank??0):undefined;
-                    return <div key={pc.id} className="flex flex-wrap gap-1"><button type="button" disabled={!e.ok||(partyHp[pc.id]??pc.currentHp)<=0} title={e.ok?undefined:e.reason} onClick={()=>handleSqueeze(currentNode,h.id,pc.id)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] disabled:bg-white/10 disabled:text-[#9CA3AF] font-semibold">{pc.name} · {attempt?.stuck?'Get free (1 min)':e.ok?(e.requiresCheck?`Acrobatics ${formatMod(e.modifier)} vs DC ${h.squeeze!.dc}`:'Fits without check'):e.reason}</button>{fixed!==undefined&&<button type="button" disabled={(partyHp[pc.id]??pc.currentHp)<=0} onClick={()=>handleSqueeze(currentNode,h.id,pc.id,true)} className="px-2 py-2 rounded bg-[#D4A24C]/20 text-[#E5B85C] disabled:opacity-45">{pc.name} · Assurance {fixed}</button>}</div>;
+                    return <div key={pc.id} className="flex flex-wrap gap-1"><button type="button" disabled={!e.ok||(partyHp[pc.id]??pc.currentHp)<=0} title={e.ok?undefined:e.reason} onClick={()=>handleSqueeze(currentNode,h.id,pc.id)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] disabled:bg-white/10 disabled:text-[#9CA3AF] font-semibold">{!attempt?.stuck&&e.ok&&e.requiresCheck?<CheckLine actor={pc.name} label="Acrobatics" modifier={e.modifier} dc={h.squeeze!.dc}/>:<>{pc.name} · {attempt?.stuck?'Get free (1 min)':e.ok?'Fits without check':e.reason}</>}</button>{fixed!==undefined&&<button type="button" disabled={(partyHp[pc.id]??pc.currentHp)<=0} onClick={()=>handleSqueeze(currentNode,h.id,pc.id,true)} className="px-2 py-2 rounded bg-[#D4A24C]/20 text-[#E5B85C] disabled:opacity-45">{pc.name} · Assurance {fixed}</button>}</div>;
                   })}</div>}
                 </div>;
               })}
@@ -240,23 +235,24 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label} <span className="text-[10px] font-normal text-[#E5B85C]">· {freeInspection?'Expeditious Inspection · Free':formatDuration(minutes)}</span></div>
+                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label} <span className="text-[10px] font-normal whitespace-nowrap text-[#E5B85C]">· {freeInspection?'Expeditious Inspection · Free':formatDuration(minutes)}</span></div>
                           <p className="text-xs text-[#9CA3AF] mt-0.5">{hs.description}</p>
                         </div>
                         {!res && (
-                          <div className="flex flex-wrap gap-1"><button
+                          <div className="flex flex-wrap gap-1 min-w-0 sm:max-w-[60%] sm:shrink-0 sm:justify-end"><button
                             type="button"
                             disabled={requiresExplorationCheck(hs)&&!check}
                             onClick={() => handleInspectHotspot(currentNode, hs.id)}
-                            className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
+                            className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] min-w-0 max-w-full cursor-pointer"
                           >
-                            {hs.animalEmpathy&&!check?'Requires Ranger Animal Empathy':hs.skill
-                              ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${check?.label ?? hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${(check?.dc ?? hs.dc)}`})`
+                            {hs.animalEmpathy&&!check?'Requires Ranger Animal Empathy':hs.requiredRank&&!check?requiredRankLabel(hs):hs.springsTrap?'Go ahead':hs.skill
+                              ? <CheckLine actor={isAutoBest ? actor?.name : undefined} label={check?.label ?? hs.skill} modifier={mod} dc={hs.isSecret ? undefined : check?.dc ?? hs.dc}/>
                               : 'Inspect'}
                             {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {(check?.dc ?? hs.dc)}]</span>}
-                          </button>{assurance&&<button type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,true)} className="px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · {assurance.label} Assurance {assurance.fixedTotal}{hs.isSecret?' (Secret)':''}</button>}{lockShotChoices(hs).map(shot=><button key={shot.actor.id+shot.weaponId} type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,false,{pcId:shot.actor.id,weaponId:shot.weaponId})} className="px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{shot.actor.name} · {shot.label} ({formatMod(shot.modifier)} vs DC {shot.dc})</button>)}</div>
+                          </button>{assurance&&<button type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,true)} className="min-w-0 max-w-full px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]"><CheckLine actor={assurance.actor.name} label={assurance.label}>Assurance {assurance.fixedTotal}{hs.isSecret?' (Secret)':''}</CheckLine></button>}{lockShotChoices(hs).map(shot=><button key={shot.actor.id+shot.weaponId} type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,false,{pcId:shot.actor.id,weaponId:shot.weaponId})} className="min-w-0 max-w-full px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]"><CheckLine actor={shot.actor.name} label={shot.label} modifier={shot.modifier} dc={shot.dc}/></button>)}</div>
                         )}
                       </div>
+                      {!res&&trapRetryNotes[hs.id]&&<p role="status" className="text-xs text-[#E5B85C] leading-relaxed">{trapRetryNotes[hs.id]}</p>}
                       {res && (
                         <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded p-2 leading-relaxed">
                           {res}
@@ -317,7 +313,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   type="button"
                   disabled={locked}
                   onClick={() => navigateToNode(currentNode.nextNodeId)}
-                  className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold max-w-full text-left cursor-pointer"
                 >
                   <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}{(()=>{const t=previewTravel(currentNode.nextNodeId);return t&&t.minutes>0?' · '+formatDuration(t.minutes):'';})()}</span>
                   <ArrowRight className="w-4 h-4" />

@@ -319,9 +319,9 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       maxShortRests: 3,
       restReason: 'The timber cellar at the top of the stairs allows 10-minute Treat Wounds & Refocus stops, but prolonged camp risks cave-ins.',
       narration:
-        'A labyrinth of damp red-clay passages branches outward from the timber basement beneath the Tree-Stump Library. Investigate at least two key subterranean wings—clearing the glowing underground spring, studying the timber war room, or rescuing Bracken the courier leshy from the southwest alcove—before stepping up to the carved stone doorway of Maren Stonevein’s southeastern sanctum.',
-      maxTimeSegments: 4,
-      minTimeSegmentsRequired: 2,
+        'A labyrinth of damp red-clay passages branches outward from the timber basement beneath the Tree-Stump Library. Clear at least four of its wings before stepping up to the carved stone doorway of Maren Stonevein’s southeastern sanctum.',
+      maxTimeSegments: 7,
+      minTimeSegmentsRequired: 4,
       segmentMinutes: 30,
       climaxNodeId: 's3-sanctum-parley',
       climaxLabel: 'Approach the Carved Stone Sanctum of the Basalt Shade',
@@ -332,7 +332,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
           location: 'Northwest Caverns (Below Cellar Stairs)',
           category: 'Optional Combat',
           description:
-            'Investigate the luminous blue water table feeding the island wells, seal the bathhouse drain pipes, and clear out the giant ants hoarding stolen archive satchels.',
+            'Investigate the luminous blue water table feeding the island wells, seal the bathhouse drain pipes, and get past the giant mining bees drowning out every other sound down here.',
           targetNodeId: 's3-spring-explore',
           timeCostSegments: 1,
         },
@@ -342,8 +342,38 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
           location: 'Central Caverns',
           category: 'Investigation',
           description:
-            'Inspect the saboteur’s tactical survey table, disarm subterranean snare-chimes, and clear the buzzing wasp and scorpion guarding the crossroads.',
+            'Inspect the saboteur’s tactical survey table, disarm subterranean snare-chimes, and break up the gremlins’ council of war.',
           targetNodeId: 's3-warroom-explore',
+          timeCostSegments: 1,
+        },
+        {
+          id: 'lead-s3-mine',
+          title: 'The Gnawed Tunnels',
+          location: 'Northern Diggings',
+          category: 'Optional Combat',
+          description:
+            'Follow the sound of teeth on stone to the passage the gremlins are digging toward the other campus cellars. The first survey team marked something odd on the floor along the way.',
+          targetNodeId: 's3-carcass-trap',
+          timeCostSegments: 1,
+        },
+        {
+          id: 'lead-s3-ooze',
+          title: 'The Flooded Hollow',
+          location: 'Western Pools',
+          category: 'Optional Combat',
+          description:
+            'Cross the cold, wet cavern where the gremlins themselves never stop to drink.',
+          targetNodeId: 's3-ooze-combat',
+          timeCostSegments: 1,
+        },
+        {
+          id: 'lead-s3-hive',
+          title: 'The Honeyed Hollow',
+          location: 'Northeast Galleries',
+          category: 'Optional Combat',
+          description:
+            'Silence the drone for good. Until the hive is dealt with, nobody can hear anything coming down here.',
+          targetNodeId: 's3-hive-combat',
           timeCostSegments: 1,
         },
         {
@@ -368,7 +398,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
           {
             id: 'mk-s3-spring',
             label: 'Glowing Underground Spring',
-            subtitle: 'Stolen Archive Satchels & Giant Ants',
+            subtitle: 'Bathhouse Drains & Mining Bees',
             kind: 'hub_lead',
             xPct: 30,
             yPct: 26,
@@ -384,6 +414,36 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
             yPct: 46,
             hubLeadId: 'lead-s3-warroom',
             targetNodeId: 's3-warroom-explore',
+          },
+          {
+            id: 'mk-s3-mine',
+            label: 'The Gnawed Tunnels',
+            subtitle: 'Trapped Passage & Gnagrif Diggers',
+            kind: 'hub_lead',
+            xPct: 58,
+            yPct: 12,
+            hubLeadId: 'lead-s3-mine',
+            targetNodeId: 's3-carcass-trap',
+          },
+          {
+            id: 'mk-s3-ooze',
+            label: 'The Flooded Hollow',
+            subtitle: 'Brown Mold & Still Water',
+            kind: 'hub_lead',
+            xPct: 30,
+            yPct: 48,
+            hubLeadId: 'lead-s3-ooze',
+            targetNodeId: 's3-ooze-combat',
+          },
+          {
+            id: 'mk-s3-hive',
+            label: 'The Honeyed Hollow',
+            subtitle: 'Mining Bee Hive',
+            kind: 'hub_lead',
+            xPct: 84,
+            yPct: 16,
+            hubLeadId: 'lead-s3-hive',
+            targetNodeId: 's3-hive-combat',
           },
           {
             id: 'mk-s3-rescue',
@@ -416,10 +476,10 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       backdropUrl: SUNBOUGH_MAPS.infestedCaverns.url,
       restAvailability: 'short_only',
       narration:
-        'Crystal-clear groundwater wells up into a glowing cyan basin directly below the Collegium’s bathhouse drains. Cracked wooden crates bearing Sunbough inventory stamps sit piled along the wet ledge while heavy mandibles click rhythmically in the shadows ahead.',
+        'Crystal-clear groundwater wells up into a glowing cyan basin directly below the Collegium’s bathhouse drains. Cracked wooden crates bearing Sunbough inventory stamps sit piled along the wet ledge while a drone like a hundred spinning wheels builds in the tunnel behind you.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
-      minHotspotsHint: 'Inspect the glowing spring or trace the overhead drain pipes before engaging the ants.',
+      minHotspotsHint: 'Inspect the glowing spring or trace the overhead drain pipes before the drone reaches you.',
       hotspots: [
         {
           id: 'hs-s3-spring-water',
@@ -458,19 +518,154 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       ],
       returnNodeId: 's3-caverns-hub',
       nextNodeId: 's3-spring-combat',
-      nextLabel: 'Clear the Giant Ants Guarding the Spring',
+      nextLabel: 'Face Whatever Is Making That Noise',
     },
 
     's3-spring-combat': {
       id: 's3-spring-combat',
       type: 'combat',
-      title: 'Glowing Underground Spring',
+      title: 'The Droning Stairhead',
       location: 'Under-Library Caverns · Spring Basin',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.cavernSpring),
       victoryFlag: 's3_spring_cleared',
       victoryNarration:
-        'With both giant ants driven off from the glowing basin, you recover the stolen Sunbough archive satchel—finding Kess’s missing notebook tucked dry inside—and seal the loose bathhouse culvert for good.',
+        'One bee veers off up the library stairs, the other drops, and in the sudden quiet you can hear gremlins arguing somewhere below. Kess’s missing notebook turns up dry behind the barrels, and in a puddle just past the stairs lies a drowned gremlin with a silver ring on one wrist.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's3-caverns-hub',
+    },
+
+    's3-carcass-trap': {
+      id: 's3-carcass-trap',
+      type: 'exploration',
+      title: 'Three Curled Centipedes',
+      location: 'Under-Library Caverns · Northern Passage',
+      backdropUrl: SUNBOUGH_MAPS.infestedCaverns.url,
+      restAvailability: 'short_only',
+      narration:
+        'Three hollow centipede carcasses lie on the passage floor, each curled around a ball of springy wire. Their legs have been filed to points. One careless step would send them whirling around the whole passage.',
+      minHotspotsRequired: 1,
+      minHotspotsHint: 'Make the wire-sprung carcasses safe before anyone walks past them.',
+      requiredAttemptGroups: ['s3-carcasses'],
+      trap: {
+        name: 'Centipede Carcasses',
+        level: 5,
+        complex: true,
+        traits: ['mechanical', 'trap'],
+        group: 's3-carcasses',
+        catches: 'party',
+        save: 'reflex',
+        dc: 22,
+        basicSave: true,
+        damage: [{ formula: '4d4', type: 'piercing' }],
+      },
+      hotspots: [
+        {
+          id: 'hs-s3-carcass-nature',
+          label: 'Fold the Carapaces Shut',
+          description: 'Bend each shell closed around its wire so the legs cannot pull free.',
+          skill: 'nature',
+          dc: 23,
+          requiredRank: 1,
+          targetTraits: ['mechanical', 'trap'],
+          timeMinutes: 10,
+          exclusiveGroup: 's3-carcasses',
+          setFlagOnSuccess: 's3_carcass_trap_disarmed',
+          outcomes: {
+            criticalSuccess: 'You fold all three shells shut in a row, neat as envelopes.',
+            success: 'The shells creak and lock, and the wire inside goes slack.',
+            failure: 'The shell is stiffer than it looks and springs open again under your hands.',
+            criticalFailure: 'A shell slips and a dozen sharpened legs whip past your ears. You have to wait out the rest from around the corner until the wire is spent.',
+          },
+        },
+        {
+          id: 'hs-s3-carcass-thievery',
+          label: 'Cut the Springs',
+          description: 'Snip each spring where it bears no load.',
+          skill: 'thievery',
+          checkAction: 'disable-a-device',
+          dc: 21,
+          requiredRank: 2,
+          targetTraits: ['mechanical', 'trap'],
+          timeMinutes: 10,
+          exclusiveGroup: 's3-carcasses',
+          setFlagOnSuccess: 's3_carcass_trap_disarmed',
+          outcomes: {
+            criticalSuccess: 'Three cuts, three soft clicks, and you pocket the wire.',
+            success: 'The last spring parts with a dull twang and nothing flies.',
+            failure: 'The spring turns away from the blade. You ease back and look for a better angle.',
+            criticalFailure: 'The wire jumps out of your grip and sharpened legs scythe down the passage. You have to wait out the rest from around the corner until the wire is spent.',
+          },
+        },
+        {
+          id: 'hs-s3-carcass-go',
+          label: 'Hurry Past',
+          description: 'Heads down, hands up, and run.',
+          springsTrap: true,
+          timeMinutes: 1,
+          exclusiveGroup: 's3-carcasses',
+          outcomes: {
+            success: 'Somebody’s heel catches a wire. All three carcasses whirl at once, and sharpened legs scythe down the passage.',
+          },
+        },
+      ],
+      returnNodeId: 's3-caverns-hub',
+      nextNodeId: 's3-mine-combat',
+      nextLabel: 'Follow the Sound of Gnawing',
+    },
+
+    's3-mine-combat': {
+      id: 's3-mine-combat',
+      type: 'combat',
+      title: 'The Gnawed Tunnels',
+      location: 'Under-Library Caverns · Northern Diggings',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.cavernMine),
+      victoryFlag: 's3_mine_cleared',
+      victoryNarration:
+        'The gnawing stops. By lantern light you can see how close the new passage had come to the cellars of the next hall: a hand’s width of clay, no more.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's3-caverns-hub',
+    },
+
+    's3-ooze-combat': {
+      id: 's3-ooze-combat',
+      type: 'combat',
+      title: 'The Wrong Puddle',
+      location: 'Under-Library Caverns · Flooded Hollow',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.cavernOoze),
+      victoryFlag: 's3_ooze_cleared',
+      victoryNarration:
+        'The grey thing spreads out flat and stops moving. You give the brown mold on the pillar a wide berth, and keep the torches well away from it.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's3-caverns-hub',
+    },
+
+    's3-hive-combat': {
+      id: 's3-hive-combat',
+      type: 'combat',
+      title: 'The Honeyed Hollow',
+      location: 'Under-Library Caverns · Northeast Galleries',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.cavernHive),
+      victoryFlag: 's3_hive_cleared',
+      victoryNarration:
+        'The drone winds down to nothing. For the first time since you came down the stairs you can hear water dripping, gremlins snoring, and somebody pacing on a stone floor a long way off.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's3-caverns-hub',
+    },
+
+    's3-beastmaster-combat': {
+      id: 's3-beastmaster-combat',
+      type: 'combat',
+      title: 'The Beast-Driver’s Den',
+      location: 'Under-Library Caverns · Southwest Storage Alcove',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.cavernBeastmaster),
+      victoryFlag: 's3_beastmaster_cleared',
+      victoryNarration:
+        'Urbel’s whip hits the floor a moment after he does. With nobody left to drive them, the last of the giant insects wander off into the deep tunnels. Bracken peers out from behind the hampers. "Is he gone? He never once fed that fly."',
       allowPostCombatRecovery: true,
       nextNodeId: 's3-caverns-hub',
     },
@@ -532,13 +727,13 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
     's3-warroom-combat': {
       id: 's3-warroom-combat',
       type: 'combat',
-      title: 'Central Clay Crossroads',
+      title: 'The Gremlin War Council',
       location: 'Under-Library Caverns · Central Galleries',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.cavernWarRoom),
       victoryFlag: 's3_warroom_cleared',
       victoryNarration:
-        'The giant wasp and armored scorpion collapse across the limestone rubble, opening a clear corridor southeast toward the carved stone doorway of Maren Stonevein’s sanctum—where faint lantern warmth flickers beneath the lintel.',
+        'The council breaks up in screeching and overturned chairs. A tiny gremlin clerk named Binji crawls out from under the table with their paws up. "I only draw the maps! The boss sleeps past the big bend, behind the good door. Can I go now? Can I go somewhere with fewer bees?" You send Binji up the stairs with a note for Tunde.',
       allowPostCombatRecovery: true,
       nextNodeId: 's3-caverns-hub',
     },
@@ -551,11 +746,31 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       backdropUrl: SUNBOUGH_MAPS.infestedCaverns.url,
       restAvailability: 'short_only',
       narration:
-        'Behind a stacked timber barricade in the southwest clay alcove, a leafy, bright-eyed courier leshy named Bracken and two ruffled Sunbough messenger owls huddle inside latched reed hampers—with fresh water bowls and dried berries thoughtfully placed inside each basket! As your lantern beam crosses the bars, Bracken perks up and whispers frantically: "Psst! Masked initiates! Over here—before the clay hound walks back past!"',
+        'Behind a stacked timber barricade in the southwest clay alcove, a leafy, bright-eyed courier leshy named Bracken and two ruffled Sunbough messenger owls huddle inside latched reed hampers—with fresh water bowls and dried berries thoughtfully placed inside each basket! As your lantern beam crosses the bars, Bracken perks up and whispers frantically: "Psst! Masked initiates! Over here—before the beast-driver walks back past!"',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Talk with Bracken, unlock the reed hamper latch, or calm the startled messenger owls.',
       hotspots: [
+        {
+          id: 'hs-s3-tend-bracken',
+          label: 'Splint Bracken’s Broken Stem',
+          description: 'Bracken fell a long way before the earth-mage found them. The splint somebody tied on is kind but clumsy.',
+          skill: 'medicine',
+          dc: 20,
+          timeMinutes: 10,
+          setFlagOnSuccess: 's3_bracken_healed',
+          lootFound: {
+            name: 'Healing Potion (Lesser)',
+            gpValue: 12,
+            description: 'Bracken had been saving it for somebody who needed it more.',
+            equipmentSourceId: 'equipment:e0vSAQfxhHauiAoD',
+          },
+          outcomes: {
+            criticalSuccess: 'You set the stem so cleanly that Bracken tries a little dance.',
+            success: 'You set the stem straight, and Bracken lets out a long, leafy sigh.',
+            failure: 'You do what you can. It will need a proper healer upstairs.',
+          },
+        },
         {
           id: 'hs-s3-unlock-leshy',
           label: 'Pick or Pry Open the Brass Hamper Latch',
@@ -660,8 +875,8 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
         ],
       },
       returnNodeId: 's3-caverns-hub',
-      nextNodeId: 's3-caverns-hub',
-      nextLabel: 'Return to the Main Cavern Junction',
+      nextNodeId: 's3-beastmaster-combat',
+      nextLabel: 'Turn to Face the Beast-Driver',
     },
 
     's3-sanctum-parley': {
@@ -674,7 +889,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       maxShortRests: 2,
       restReason: 'Catch your breath and mend wounds just outside the limestone doorway before confronting Maren Stonevein.',
       introNarration:
-        'Beyond a smooth archway carved as seamlessly as poured wax opens a surprisingly poignant underground sanctuary: tidy limestone shelves stacked with twenty years of salvaged lecture notes, a desk strewn with survey maps, and a row of half-finished stone spirit masks watching silently from wall niches. Beside a roaring clay brazier stands a weathered dwarven earth-mage in dust-pale robes, one gnarled hand resting atop an amber-runed staff while a massive, freshly sculpted clay sod hound rises slowly at their heel.\n\nThey look up as your lantern light spills across the floor—and freeze for a heartbeat at the sight of the fresh spirit masks tied at your belts. "So," the Basalt Shade says in a dry, gravelly voice like grinding millstones. "The Council finally stopped pretending nothing is wrong beneath its precious mosaic halls—and sent first-years in shiny new masks to sweep away an old mistake."',
+        'Beyond a smooth archway carved as seamlessly as poured wax opens a surprisingly poignant underground sanctuary: tidy limestone shelves stacked with twenty years of salvaged lecture notes, a desk strewn with survey maps, and a row of half-finished stone spirit masks watching silently from wall niches. Beside a roaring clay brazier stands a weathered dwarven earth-mage in dust-pale robes, one gnarled hand resting atop an amber-runed staff while two jinkin lookouts peer out from behind the shelves.\n\nThey look up as your lantern light spills across the floor—and freeze for a heartbeat at the sight of the fresh spirit masks tied at your belts. "So," the Basalt Shade says in a dry, gravelly voice like grinding millstones. "The Council finally stopped pretending nothing is wrong beneath its precious mosaic halls—and sent first-years in shiny new masks to sweep away an old mistake."',
       startTurnId: 'turn-maren-debate',
       returnNodeId: 's3-caverns-hub',
       nextNodeId: 's3-boss-sanctum-combat',
@@ -698,7 +913,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
               setsFlag: 's3_maren_shaken',
               outcomes: {
                 criticalSuccess:
-                  'Maren flinches as if struck by lightning, their staff dropping an inch toward the flagstones. "Nobody has spoken that name aloud in twenty years..." Their eyes dart briefly to the cracked cedar-and-clay masks lining the niche, and the sod hound whines softly. "They told me solitude was a flaw! That a mage who stands alone can never wear a Sunbough mask... I only wanted to prove they needed *my* strength."',
+                  'Maren flinches as if struck by lightning, their staff dropping an inch toward the flagstones. "Nobody has spoken that name aloud in twenty years..." Their eyes dart briefly to the cracked cedar-and-clay masks lining the niche, and the jinkins in the corners glance at each other. "They told me solitude was a flaw! That a mage who stands alone can never wear a Sunbough mask... I only wanted to prove they needed *my* strength."',
                 success:
                   'Maren’s jaw tightens, a sudden crack showing in their stony composure. "So Tunde Osei still remembers my name after all. Twenty years in the dark, and they only speak it when their floor starts cracking."',
                 failure:
@@ -776,7 +991,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
                 success:
                   'Beneath the theatrical wrath, Maren has been careful to avoid killing anyone—they want to be heard, and they’re visibly uneasy about how far things have escalated.',
                 failure:
-                  'The amber glow of their staff and the snarling clay sod hound make them look completely ready to bring the ceiling down on your heads.',
+                  'The amber glow of their staff and the two hissing jinkin lookouts make them look completely ready to bring the ceiling down on your heads.',
                 criticalFailure:
                   'You’re certain Maren is stalling to drop a ceiling boulder directly onto your cohort.',
               },
@@ -792,7 +1007,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
               setsFlag: 's3_maren_cornered',
               outcomes: {
                 success:
-                  'Maren exhales sharply as the sod hound shifts restlessly. "Quick work for first-years... No wonder Tunde Osei sent you down here."',
+                  'Maren exhales sharply as a jinkin titters in the corner. "Quick work for first-years... No wonder Tunde Osei sent you down here."',
                 failure:
                   'Maren raises their chin stubbornly. "Then let them wait—this stone still answers to me!"',
               },
@@ -835,11 +1050,11 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
               },
               outcomes: {
                 criticalSuccess:
-                  'Silence stretches for three heartbeats—then Maren Stonevein slowly lets the amber glow die from their staff and bows their head. With a gesture, the clay sod hound dissolves into harmless red earth. "Twenty years..." Maren whispers, handing you the half-burned letter bearing an emerald serpent-knot wax seal. "Take this to Tunde Osei. I’ll walk up to the Council myself—WAIT!" A piercing brass warning horn blasts down the stairwell! "The aftershock! The northern bluffs—RUN TO WELCOME WALK!"',
+                  'Silence stretches for three heartbeats—then Maren Stonevein slowly lets the amber glow die from their staff and bows their head. With a gesture, the two jinkin lookouts slink off into the dark. "Twenty years..." Maren whispers, handing you the half-burned letter bearing an emerald serpent-knot wax seal. "Take this to Tunde Osei. I’ll walk up to the Council myself—WAIT!" A piercing brass warning horn blasts down the stairwell! "The aftershock! The northern bluffs—RUN TO WELCOME WALK!"',
                 success:
-                  'Maren’s shoulders slump in sudden, exhausted surrender. They lower the runed staff, dismiss the clay sod hound into harmless red soil, and press the half-burned emerald serpent-knot letter into your hands. "You’re right... I let bitterness make me a pawn. I’ll answer to the Council—but RUN! Hear that brass horn?! Something just hit Welcome Walk!"',
+                  'Maren’s shoulders slump in sudden, exhausted surrender. They lower the runed staff, wave the two jinkin lookouts away, and press the half-burned emerald serpent-knot letter into your hands. "You’re right... I let bitterness make me a pawn. I’ll answer to the Council—but RUN! Hear that brass horn?! Something just hit Welcome Walk!"',
                 failure:
-                  'Maren’s grief twists one last time into stubborn pride—"Too late for gentle sermons, initiates! Let the stone judge us!"—and the sod hound lunges forward!',
+                  'Maren’s grief twists one last time into stubborn pride—"Too late for gentle sermons, initiates! Let the stone judge us!"—and the jinkins dart out of the corners!',
               },
             },
             {
@@ -855,7 +1070,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
               },
               outcomes: {
                 success:
-                  'Maren raises their runed staff with a bitter laugh as amber sparks flare across the stone floor: "Then show me whether this generation’s masks are carved from oak or paper!" The clay sod hound charges!',
+                  'Maren raises their runed staff with a bitter laugh as amber sparks flare across the stone floor: "Then show me whether this generation’s masks are carved from oak or paper!" The jinkins dart out of the corners!',
               },
             },
             {
@@ -891,7 +1106,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       victoryFlag: 's3_basalt_shade_defeated',
       noticesSeedOnVictoryId: 'seed-serpent-seal',
       victoryNarration:
-        'As the clay sod hound crumbles into harmless red earth and Maren Stonevein drops their runed staff in exhausted defeat, you secure their desk correspondence—including a half-burned letter bearing an emerald serpent-knot wax seal from Kafira’s canal wards. "They lied to me..." Maren mutters grimly as you bind their wrists. Suddenly, a deep brass warning horn echoes down from the island above! One final earth-tremor triggered during the clash has startled a flight of starving griffons off the northern river bluffs—and they are diving straight toward visiting diplomats on Welcome Walk!',
+        'As the last jinkin bolts into the tunnels and Maren Stonevein drops their runed staff in exhausted defeat, you secure their desk correspondence—including a half-burned letter bearing an emerald serpent-knot wax seal from Kafira’s canal wards. "They lied to me..." Maren mutters grimly as you bind their wrists. Suddenly, a deep brass warning horn echoes down from the island above! One final earth-tremor triggered during the clash has startled a flight of starving griffons off the northern river bluffs—and they are diving straight toward visiting diplomats on Welcome Walk!',
       allowPostCombatRecovery: true,
       nextNodeId: 's3-surface-alarm',
     },
@@ -967,7 +1182,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
             npcRole: 'Faculty & Classmates on Welcome Walk',
             inlineDialogue: {
               greeting:
-                'Amara Kofi vaults onto a low wall with lightning crackling around her knuckles, Kess clutches her staff while Pebble squawks furiously at the sky, and Lore-Keeper Tunde raises his carved staff beside you: "We’ll keep the diplomats clear of the bridge—your cohort takes the center mosaic! Show Kafira what masked scholars of the Sunbough Collegium are made of!"',
+                'Amara Kofi vaults onto a low wall with lightning crackling around her knuckles, Kess clutches her staff while Pebble squawks furiously at the sky, and Lore-Keeper Tunde raises his carved staff beside you: "Nobody holds this alone. Amara, Torin, Kess, with me, and all of us with *them*! Show Kafira what masked scholars of the Sunbough Collegium are made of!"',
               options: [
                 {
                   id: 'inl-walk-rally-cry',

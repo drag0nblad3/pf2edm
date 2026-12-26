@@ -299,6 +299,8 @@ export type ConditionName =
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** A weakness its holder has while this lasts. */
+  grantsWeakness?: { type: string; value: number };
   /** The spell its caster Sustains to keep it, by name. */
   sustainedSpell?: string;
   /** Legacy ancestry effect choice payload (preserved for existing conditions). */
@@ -566,6 +568,8 @@ export interface EnemyAbility {
   frequency?: import('../../lib/rules/integration/abilityResources').AbilityFrequency;
   /** The same user cannot target this creature with this ability again this encounter. */
   oncePerTargetPerEncounter?: boolean;
+  /** The same user cannot target this creature with this ability again this round. */
+  oncePerTargetPerRound?: true;
   name: string;
   /** Published or explicitly authored ability rule identity, independent of display name. */
   ruleSlug?: string;
@@ -596,6 +600,11 @@ export interface EnemyAbility {
   /** A swarm's attack: only enemies sharing its space, whatever the area says. */
   sharesSpace?: true;
 }
+
+export interface TurnEndVolley { label: string; packets: { formula: string; type: string }[] }
+/** Someone who can block what would drop a hero, on a flat check. Failing it keeps
+ * them away for 1d4 rounds. Being seen forces a Will save on the creature. */
+export interface OldNemesis { name: string; flatDc: number; willDc: number; /** Rounds before they can try again. */ awayRounds?: number; /** What happened each time they tried, for the log. */ reports?: string[] }
 
 export interface EnemyStatblock {
   /** The organization this creature fights for here; its members share the word. */
@@ -628,6 +637,14 @@ export interface EnemyStatblock {
   perception: number;
   saves: Record<SaveKey, number>;
   skills: Partial<Record<SkillKey, number>>;
+  /** Fights on its side's team but not with the others marked so: no flanking together, and as one falls each survivor regains this many Hit Points. */
+  rivalry?: { healing: number };
+  /** Damage allies out of reach deal this creature at the end of each of its turns. */
+  turnEndVolley?: TurnEndVolley;
+  /** An old enemy who steps between this creature and the party. */
+  oldNemesis?: OldNemesis;
+  /** Placement of the object this creature was drawn from: breaking that slows it, destroying that ends it. */
+  boundTo?: string;
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;
   immunities?: string[];
@@ -747,6 +764,16 @@ export interface MonsterSaveRoot {
   placementId: string;
   actorId: string;
 }
+/** The first creature is called at once; each later one when the last has fallen or the caller is badly hurt. */
+export interface CreatureCall {
+  id: string;
+  callerId: string;
+  /** The caller stops waiting for the last one to fall below this many Hit Points. */
+  callerHpBelow: number;
+  /** What the log says it does. */
+  label: string;
+  creatures: EnemyStatblock[];
+}
 export interface CombatObjective {
   id: string;
   title: string;
@@ -762,6 +789,10 @@ export interface CombatObjective {
   dc?: number;
   /** DCs of single skills that differ from `dc`. */
   skillDcs?: Partial<Record<SkillKey, number>>;
+  /** Placement of the enemy this attempt studies. The first success tells the party its weaknesses. */
+  targetEnemyId?: string;
+  /** A hero may attempt only one objective of the same group each round. */
+  oncePerRoundGroup?: string;
   /** Traits of the attempt itself, such as concentrate. */
   traits?: string[];
   /** For sustain_rounds: who joins the enemies after each failed round, in order. The last one repeats. */
@@ -782,7 +813,9 @@ export interface CombatObjective {
     | 'enemies_frightened_1'
     | 'pc_blessed'
     | 'disable_hazards'
-    | 'enemy_boss_off_guard';
+    | 'enemy_boss_off_guard'
+    /** The studied enemy takes −2 to AC and saves against the spells it is weak to. */
+    | 'expose_spell_weakness';
   /** Optional session flag recorded on victory when completed. */
   setsFlagOnComplete?: string;
   /** Optional bonus loot added to encounter drops when completed. */
@@ -821,7 +854,17 @@ export interface CombatEncounterData {
   /** Individually placed ordinary objects, scoped to this encounter. */
   unattendedItems?: import('../../lib/rules/integration/unattendedItems').UnattendedItemPlacement[];
   pcSpawns: Array<{ x: number; y: number }>;
+  /** At most this many heroes may take part; the player picks who before the fight. */
+  maxHeroes?: number;
   enemies: EnemyStatblock[];
+  /** Friends who fight beside the party this once. The game runs them; nothing they spend or suffer outlasts the fight. */
+  guests?: import('../pf2e').CharacterSheet[];
+  /** Creatures one of the enemies brings in by spending three actions. */
+  calls?: CreatureCall[];
+  /** The fight is won once this enemy falls, whoever else still stands. */
+  decidedByEnemyId?: string;
+  /** Levels of foes an ally drove off before the fight. They still earn their XP. */
+  drivenOffLevels?: number[];
   lootDrops?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   /** Optional secondary or alternative combat objectives active during this encounter. */
   objectives?: CombatObjective[];

@@ -280,3 +280,28 @@ import {redirectDamageRecipient,rawGuardianRedirectPackets} from '../src/lib/rul
  assert.equal(done.snapshot.state.find(c=>c.id===protector.id)?.reactionAvailable,false);
  assert.equal(done.snapshot.receipts[0]?.changes.find(c=>c.type==='strike.damage')?.entityId,protector.id);
 }
+
+{
+ const commander={...hero,id:'swap-commander',name:'Commander',x:0,y:1,level:2,className:'Commander',
+  feats:[{name:'Defensive Swap',category:'Class',level:2,publishedFeatSourceId:'feats:l3YdGb3S9f4dVdUz'}] as Combatant['feats'],currentHp:100,maxHp:100};
+ const ally={...hero,currentHp:100,maxHp:100};
+ for(const original of [ally,commander]){
+  const other=original.id===ally.id?commander:ally;
+  const snap=initialCombatantSnapshot([enemy,ally,commander]);
+  const pending=dispatchCombatAction(snap,strikeRequest('swap-'+original.id,enemy.id,original.id,sword.id),0,defensiveGeometry,rng);
+  const prompt=pendingCombatPrompt(pending.snapshot)!;
+  assert.equal(prompt?.choices[0]?.actionId,'feats:l3YdGb3S9f4dVdUz',JSON.stringify(pending.route));
+  const decision=combatPromptDecision(prompt,prompt.choices[0].id);
+  const done=resumeCombatAction(pending.snapshot,decision,pending.snapshot.revision,defensiveGeometry,rng);
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+  const a=done.snapshot.state.find(c=>c.id===original.id)!,b=done.snapshot.state.find(c=>c.id===other.id)!;
+  assert.equal(a.currentHp,100);assert.ok(b.currentHp<100);
+  assert.equal(a.y,other.y);assert.equal(b.y,original.y);
+  assert.equal(done.snapshot.state.find(c=>c.id===commander.id)?.reactionAvailable,false);
+  assert.equal(done.snapshot.receipts[0].changes.filter(c=>c.type==='strike.target-swap').length,1);
+  assert.deepEqual(resumeCombatAction(done.snapshot,decision,pending.snapshot.revision,defensiveGeometry,rng).snapshot,done.snapshot);
+ }
+ const blocked=initialCombatantSnapshot([enemy,ally,{...commander,conditions:[{name:'Immobilized'}]}]);
+ const result=dispatchCombatAction(blocked,strikeRequest('immobile-swap',enemy.id,ally.id,sword.id),0,defensiveGeometry,rng);
+ assert.ok(!pendingCombatPrompt(result.snapshot));
+}

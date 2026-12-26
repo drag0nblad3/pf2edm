@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {hazardSearchPlans} from '../lib/campaigns/hazardSearch';
 import {formatDuration} from '../lib/restTracking';
 import {ChevronDown,ChevronRight,Moon} from 'lucide-react';
@@ -34,11 +35,11 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
                   <span className="text-[11px] text-[#9CA3AF]">{showSceneProse ? 'Collapse' : 'Expand'}</span>
                 </button>
                 {showSceneProse && (
-                  <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
+                  <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line"><StoryText text={currentNode.narration}/></p>
                 )}
               </div>
             ) : (
-              <p className="p-3.5 text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
+              <p className="p-3.5 text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line"><StoryText text={currentNode.narration}/></p>
             )}
           </div>
 

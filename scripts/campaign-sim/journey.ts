@@ -13,6 +13,8 @@ import {milestoneLevel} from '../../src/lib/campaigns/milestoneAdvancement';
 import {migrateCampaignState} from '../../src/lib/campaigns/stateMigration';
 import {simulateChallenge,type ChallengeRun} from './challenges';
 import {hotspotMinutes,sceneTravel} from '../../src/lib/campaigns/explorationTime';
+import {adjustApEncounter} from '../../src/lib/campaigns/apFramework/compiler';
+import {getAdventurePathModule} from '../../src/lib/campaigns/apFramework/registry';
 import {simulateEncounter,type EncounterRun} from './encounter';
 import {settleEmergencyRecovery,wakeStableHeroes,downtimeRecovery} from './recovery';
 import {playConversation,playDowntime,type NarrativePlay} from './narrative';
@@ -91,7 +93,9 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
  const active={...state,activeSessionId:session.id};
  try{
   for(let step=0;step<Math.max(100,Object.keys(session.nodes).length*5);step++){
-   const node:SessionNode=session.nodes[id];
+   const authored:SessionNode=session.nodes[id];
+  // The fight as the app stages it, with what the campaign's flags change.
+  const node:SessionNode=authored.type==='combat'?{...authored,encounter:adjustApEncounter(getAdventurePathModule(active.campaignDefinitionId),active,authored.encounter,flags)}:authored;
    if(!node)return blocked('Unknown scene '+id);
    scenes.push(id);
    if(node.type==='debrief'){
