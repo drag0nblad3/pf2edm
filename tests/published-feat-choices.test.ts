@@ -93,6 +93,8 @@ const next=(pc:CharacterSheet,name:string,...answers:string[])=>advancementParam
  assert.equal(done.saves.reflex,pc.saves.reflex);
  assert.equal(done.sheetDetails!.proficiencies!.saves!.will,6);
  assert.equal(cannyRankFloor(done.feats,12,'will'),6);
+ assert.equal(cannyRankFloor(done.feats,12,'reflex'),0);
+ assert.equal(cannyRankFloor(done.feats,12,'perception'),0);
  assert.equal(cannyRankDelta(done.feats,12,13,'will',4,6,2),0,'the class increase to master is already there');
 }
 // Orders and muses come with their feat; the character's own is not offered.
