@@ -1,5 +1,6 @@
 import {catalogWeaponTrait,isCombinationWeapon} from '../../lib/rules/traits/combinationWeapons';
 import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentSourceMechanics,orcFirst,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
+import {playsWholeWeapon} from '../../lib/rules/effects/weaponDamage';
 import {weaponAncestryTags} from '../../lib/rules/traits/traitRegistry';
 import type {WeaponGroup} from '../../types/pf2e';
 import type {WeaponCatalogItem} from './types';
@@ -13,6 +14,8 @@ import type {WeaponCatalogItem} from './types';
 // profile while preserving the published trait.
 const ordinaryTraits=/^(magical|agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|thrown-(?:10|20|30)|volley-30|concussive|kickback|twin|razing|jousting-d(?:4|6|8|10|12)|attached-to-shield|free-hand|ranged-trip|tethered|concealable|hampering|modular)$/;
 const groups:readonly WeaponGroup[]=['axe','bow','brawling','club','crossbow','dart','firearm','flail','hammer','knife','pick','polearm','sling','spear','sword','shield'];
+/** A specific magic weapon has the trait of the energy its own damage deals. */
+const energyTraits=new Set(['acid','cold','electricity','fire','sonic']);
 /** Traits with no Strike math: keeping the hand "occupied" or omitting the
  * concealment bonus only ever gives the wielder less. Favored weapons only. */
 const inertFavoredTraits=new Set(['free-hand','concealable']);
@@ -28,12 +31,12 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  };
  const specific=allowAcquired&&record.l===3&&record.ra==='common'&&(
   record.id==='equipment:Kx6FQS5GyVB6jlrW'&&record.d.includes("extend or shorten the trident's haft")||
-  record.id==='equipment:q6ZvspNDkzJSP6dg'&&record.d.includes("creature that damaged you most recently"));
+  record.id==='equipment:q6ZvspNDkzJSP6dg'&&record.d.includes("creature that damaged you most recently")||playsWholeWeapon(record.id));
  const combination=allowAcquired&&isCombinationWeapon(record.id);
  const levelOne=allowAcquired&&record.l===1&&(combination||record.group==='bow'&&record.t.includes('propulsive')||record.t.includes('tethered')&&record.t.includes('ranged-trip'));
  if(record.type!=='weapon'||(record.l!==0&&!levelOne&&!specific)||(record.ra!=='common'&&!(allowAcquired&&record.ra==='uncommon'))||
     !record.baseItem||!['simple','martial','advanced'].includes(record.category??'')||
-    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||combination&&t==='combination'||weaponAncestryTags.has(t)||favored&&inertFavoredTraits.has(t))||
+    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||specific&&energyTraits.has(t)||combination&&t==='combination'||weaponAncestryTags.has(t)||favored&&inertFavoredTraits.has(t))||
     damage?.dice!==1||!(/^d(?:4|6|8|10|12)$/.test(damage.die??'')||damage.die===''&&record.group==='dart'&&record.t.includes('nonlethal'))||
     !['bludgeoning','piercing','slashing'].includes(damage.damageType??'')||
     runes?.potency!==(specific?1:0)||runes.striking!==0||!Array.isArray(runes.property)||runes.property.length!==0||

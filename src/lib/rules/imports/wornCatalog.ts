@@ -3,7 +3,7 @@ import type {CompiledEntry,Predicate,RuleContext} from '../core/contracts';
 import {matchesPredicate} from '../core/predicates';
 import {itemEntries} from './compiledEntries';
 import {spellheartUsage} from './spellheartRules';
-import {givesWornBonus,ignoresSneakCover,isLoreSelector,resonantFact,wornBombAim,wornArmorSelectors,wornCheckSelectors,wornDexterityCap,wornResistances,wornRules,wornSaveSelectors,wornSpeeds,wornSpeedSelectors,type WornResistance,type WornBombAim,type WornRule,type WornSpeed} from './wornRules';
+import {givesWornBonus,ignoresSneakCover,isLoreSelector,resonantFact,wornBombAim,wornArmorSelectors,wornCheckSelectors,wornDexterityCap,wornResistances,wornRules,wornSaveSelectors,wornSpeeds,wornSpeedSelectors,wornStrikes,type WornStrike,type WornResistance,type WornBombAim,type WornRule,type WornSpeed} from './wornRules';
 
 /** Archive revision the compiled items come from; stamped on saved projections. */
 export const wornRevision=dni.archiveRevision;
@@ -51,6 +51,12 @@ const defenses=new Map<string,WornDefense>(itemEntries.flatMap(e=>{
 }));
 /** The constant resistances a worn item grants, from its compiled entry. */
 export const wornDefense=(id:string):WornDefense|undefined=>defenses.get(id);
+const attacks=new Map<string,{readonly name:string;readonly invested:boolean;readonly strikes:readonly WornStrike[]}>(itemEntries.flatMap(e=>{
+ const strikes=wornStrikes(e);
+ return strikes.length?[[e.sourceId,{name:e.rules[0].source.name,invested:e.worn!.invested,strikes}] as const]:[];
+}));
+/** The unarmed attacks an item gives its wearer, from its compiled entry. */
+export const wornAttacks=(id:string)=>attacks.get(id);
 
 const source={id:'worn',kind:'item',name:'Worn item'} as const;
 /** Missing facts are absent options: compiled worn rules never negate one. */

@@ -113,9 +113,9 @@ export function checkPassiveRules(entry:CompiledEntry,doc:SourceDoc,random:Rando
  for(const [index,rules] of byIndex){
   const raw=doc.system.rules?.[index] as Record<string,unknown>|undefined,label=entry.sourceId+' rule '+index;
   if(!raw){failures.push(label+': no source rule');continue;}
-  // No roll collects a mark, a land-derived Speed, a Dexterity cap, what goggles
+  // No roll collects a mark, a land-derived Speed, an attack, a Dexterity cap, what goggles
   // do for bombs or a resonance; fuzz-worn-entries.ts checks what they do.
-  if(['RollOption','BaseSpeed','DexterityModifierCap','EphemeralEffect'].includes(String(raw.key))||String(raw.selector).startsWith('alchemical-bomb-')||rules.some(r=>optionsOf(r.predicate).has(resonantFact)))continue;
+  if(['RollOption','BaseSpeed','DexterityModifierCap','EphemeralEffect','Strike'].includes(String(raw.key))||String(raw.selector).startsWith('alchemical-bomb-')||rules.some(r=>optionsOf(r.predicate).has(resonantFact)))continue;
   // Nor does a roll know what an item was made against.
   if(raw.key==='Resistance'&&String(raw.type).startsWith('{item|'))continue;
   // A range limit is one more yes-or-no fact: at the limit, or just past it.

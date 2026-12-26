@@ -95,6 +95,14 @@ export function statesSpeed(text,{selector,landFraction}){
   return !!m&&!conditional.test(m.groups.before.replace(worn,''))&&m.groups.mode===selector&&landFraction===(m.groups.half?.5:1);
  });
 }
+/** "You gain a claw unarmed attack that deals 1d4 slashing damage. These claws
+ * are in the brawling group and have the agile and finesse traits."
+ * @param {string} text @param {any} rule */
+export function statesUnarmedAttack(text,{slug,damage:{base},traits}){
+ const lines=passiveSentences(text),at=lines.indexOf(`you gain a ${slug} unarmed attack that deals ${base.dice}${base.die} ${base.damageType} damage.`);
+ const group=/^th(?:is|ese) [a-z]+ (?:is|are) in the brawling group(?: and ha(?:s|ve) the ([a-z]+(?: and [a-z]+)*) traits?)?\.$/.exec(lines[at+1]??'');
+ return at>=0&&!!group&&same(new Set([...(group[1]?.split(' and ')??[]),'unarmed']),new Set(traits));
+}
 /** "When making Strikes with alchemical bombs, you ignore lesser cover." */
 export const statesBombCover=text=>passiveSentences(text).includes('when making strikes with alchemical bombs, you ignore lesser cover.');
 export const statesBombSplash=(text,value)=>passiveSentences(text).includes("if your strike with an alchemical bomb fails (but doesn't critically fail), you gain a +"+value+' item bonus to the splash damage the target of the strike takes.');

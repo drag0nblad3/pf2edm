@@ -293,6 +293,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'item.treatment':d=>[whom[d.target],d.condition&&(d.reduce?'Lowers '+d.condition+' by '+d.reduce:'Eases '+d.condition)+(d.needsCondition?' (needs a creature that has it)':''),d.immediateSave&&'A new '+upper(d.immediateSave)+' save at once',
   d.itemBonus&&'+'+d.itemBonus+' item bonus to later saves for '+spanText(d.seconds),d.immunitySeconds&&'Then no more help from it for '+spanText(d.immunitySeconds)],
  'item.check-bonus':d=>[whom[d.target],amount(d.type,d.value)+' to '+list(d.checks.map((c:string)=>({attack:'attack rolls',perception:'Perception',save:'saves',skill:'skill checks'} as Record<string,string>)[c]??c))+(d.againstFear?' ('+signed(d.againstFear)+' against fear)':''),'Lasts '+spanText(d.seconds)],
+ 'weapon.damage-surge':d=>['The weapon deals '+d.formula+' extra '+d.type+' damage instead of its usual extra damage','Lasts until the end of your turn'],
  'item.feint':d=>['A successful Feint also leaves the target '+d.condition+' for '+plural(d.rounds,'round')],
  'item.light':d=>[(d.bright?d.bright+' ft of bright light and ':'')+d.dim+' ft of dim light for '+spanText(d.seconds),'Lit by '+({warmth:'body warmth',fire:'a flame',activate:'activating it',strike:'striking it'} as Record<string,string>)[d.ignition],
   d.fadeStep&&'Shrinks by '+d.fadeStep+' ft every '+spanText(d.fadeInterval)],

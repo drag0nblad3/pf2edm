@@ -82,4 +82,7 @@ export const wornResistances=(entry:CompiledEntry):WornResistance[]=>!entry.worn
  const {type,value}=rule.data,form=madeFor(rule.predicate);
  return rule.type==='Resistance'&&typeof type==='string'&&Number.isSafeInteger(value)?[{type,value:value as number,...(form?{madeFor:form}:rule.predicate?{predicate:rule.predicate}:{})}]:[];
 });
-export const playsWhileWorn=(entry:CompiledEntry):boolean=>givesWornBonus(entry)||wornResistances(entry).length>0;
+/** An unarmed attack the wearer has for as long as they wear the item. */
+export interface WornStrike {readonly slug:string;readonly damage:{readonly base:{readonly dice:number;readonly die:string;readonly damageType:string}};readonly traits:readonly string[]}
+export const wornStrikes=(entry:CompiledEntry):WornStrike[]=>!entry.worn?[]:entry.rules.flatMap(r=>r.type==='Strike'?[r.data as unknown as WornStrike]:[]);
+export const playsWhileWorn=(entry:CompiledEntry):boolean=>givesWornBonus(entry)||wornResistances(entry).length>0||wornStrikes(entry).length>0;
