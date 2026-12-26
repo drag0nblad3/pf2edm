@@ -37,6 +37,7 @@ import { buildCharacterInspect, useInspect } from './InspectOverlay';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
 import type {CharacterBuilderDraft} from '../lib/pf2eBuilderData';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {RosterGateImpulsePanel} from './KineticGateFields';
 import {RosterDniRechoicePanel} from './RosterDniRechoicePanel';
 
 interface RosterManagerProps {
@@ -576,6 +577,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
               </div>
             )}
 
+            {selected && <RosterGateImpulsePanel key={'gate-'+selected.id} selected={selected} onUpdateCharacter={onUpdateCharacter}/>}
             {selected && <RosterDniRechoicePanel key={'dni-'+selected.id} selected={selected} onUpdateCharacter={onUpdateCharacter}/>}
 
             {/* Tab 1: Overview */}

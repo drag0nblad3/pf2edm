@@ -1,5 +1,7 @@
 import {ChampionChoiceFields} from './ChampionChoiceFields';
 import {supportMark} from '../lib/optionSupport';
+import {KineticGateFields} from './KineticGateFields';
+import {keepGateImpulses} from '../lib/kineticGate';
 import {EidolonBuildFields} from './EidolonBuildFields';
 import {DragonBreathChoiceFields} from './DragonBreathChoiceFields';
 import {TaggedClassChoiceFields} from './TaggedClassChoiceFields';
@@ -64,6 +66,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                         ...prev,
                         subclassName: sub,
                         eidolonBuild: undefined,
+                        ...(selectedClass.name==='Kineticist'?{selectedFeats:keepGateImpulses(prev.selectedFeats,sub)}:{}),
                         druidExploredOrder: sub===prev.druidExploredOrder?undefined:prev.druidExploredOrder,
                         keyAbility:selectedClass.name==='Rogue'&&!rogueKeyAbilities(sub).includes(prev.keyAbility)?'dex':prev.keyAbility,
                         companionSubtype: selectedClass.name === 'Summoner' ? sub : prev.companionSubtype,
@@ -90,6 +93,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                   </select>
                 </div>
                 <ChampionChoiceFields draft={draft} setDraft={setDraft}/>
+                <KineticGateFields draft={draft} setDraft={setDraft}/>
                 <TaggedClassChoiceFields draft={draft} setDraft={setDraft}/>
                 <EidolonBuildFields draft={draft} setDraft={setDraft}/>
                 <DragonBreathChoiceFields draft={draft} setDraft={setDraft}/>
