@@ -9,6 +9,50 @@ const browser=await chromium.launch({headless:true});
 const key='wayfinder_chronicle_slots_v1';
 const name='Reviewed Initiative Browser Pilot';
 const documentId='feats:2kwXTUjYYhoAGySr';
+// A kineticist's turn on a phone: the tabs stay in view and the Spells list, impulses included,
+// can be scrolled to its end. Elemental Blast is set there, then its target is picked on the map.
+async function checkPhoneDeckScroll(){
+ const context=await browser.newContext({viewport:{width:360,height:640}});
+ const page=await context.newPage();
+ page.setDefaultTimeout(20000);
+ await page.goto('http://localhost:8765/pf2edm/',{waitUntil:'networkidle',timeout:60000});
+ await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
+ await page.evaluate(key=>new Promise((resolve,reject)=>{
+  const open=indexedDB.open('wayfinder-saves-v2');
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{
+   const tx=open.result.transaction('records','readwrite'),store=tx.objectStore('records'),read=store.get(key);
+   read.onsuccess=()=>{
+    const saves=JSON.parse(read.result);
+    // High enough Perception to act first whatever is rolled.
+    for(const campaign of saves.campaigns)for(const hero of campaign.roster)if(hero.name==='Valeros')
+     Object.assign(hero,{className:'Kineticist',subclass:'Single Gate: Wood',specials:['Wood Gate'],perception:60});
+    store.put(JSON.stringify(saves),key);
+   };
+   tx.oncomplete=()=>{open.result.close();resolve();};
+   tx.onerror=()=>reject(tx.error);
+  };
+ }),key);
+ await page.reload({waitUntil:'networkidle',timeout:60000});
+ await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('button',{name:'Arena'}).click();
+ const deck=page.locator('.combat-dock-pane');
+ await deck.getByRole('button',{name:'Spells',exact:true}).click();
+ await deck.getByRole('button',{name:'Channel 1◆',exact:true}).click();
+ const last=deck.getByRole('button',{name:'2◆',exact:true});
+ const onScreen=locator=>locator.evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===e||e.contains(hit);});
+ await last.waitFor();
+ // Scroll by wheel, as a thumb would; scrollIntoView also moves clipped boxes nobody can scroll.
+ const box=await deck.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height*.8);
+ for(let i=0;i<20&&!await onScreen(last);i++){await page.mouse.wheel(0,40);await page.waitForTimeout(100);}
+ assert.ok(await onScreen(last),'the Elemental Blast buttons can be scrolled to');
+ assert.ok(await onScreen(deck.getByRole('button',{name:'Strike',exact:true})),'the tabs stay in view');
+ await last.click();
+ await page.getByText('Elemental Blast · Choose target').waitFor();
+ await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.ok(await last.isEnabled(),'cancelling the aim spends nothing');
+ await context.close();
+}
 try{
  const context=await browser.newContext({viewport:{width:1280,height:900}});
  const page=await context.newPage();
@@ -76,5 +120,6 @@ try{
  assert.deepEqual(reloaded.reviewedGeneralAcquisitions.filter(r=>r.characterId===sheet.id),journal);
  assert.equal(reloaded.roster.find(c=>c.id===sheet.id).feats.find(f=>f.name==='Incredible Initiative').sourceLink.documentId,documentId);
  if(errors.length)throw Error(errors.join('\n'));
- console.log('Browser: actual explicit general-slot creation, roster callback, campaign journal and reload passed.');
+ await checkPhoneDeckScroll();
+ console.log('Browser: actual explicit general-slot creation, roster callback, campaign journal and reload passed; phone combat deck scrolls.');
 }finally{await browser.close();}
