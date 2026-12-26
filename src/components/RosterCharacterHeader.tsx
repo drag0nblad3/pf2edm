@@ -18,7 +18,7 @@ const FullBodyStandeePreview: React.FC<{ src?: string; name: string; color: stri
   if (!transparentSrc) {
     return (
       <div
-        className="w-16 h-20 rounded-lg border border-white/10 flex items-center justify-center font-display font-bold text-base text-[#F3F4F6] shrink-0"
+        className="w-14 h-[72px] md:w-16 md:h-20 rounded-lg border border-white/10 flex items-center justify-center font-display font-bold text-base text-[#F3F4F6] shrink-0"
         style={{ backgroundColor: color || '#1F2636' }}
       >
         {getCharacterInitials(name)}
@@ -26,7 +26,7 @@ const FullBodyStandeePreview: React.FC<{ src?: string; name: string; color: stri
     );
   }
   return (
-    <div className="w-16 h-20 rounded-lg border border-[#D4A24C]/40 bg-[#11141B] flex items-end justify-center p-1 overflow-hidden shrink-0">
+    <div className="w-14 h-[72px] md:w-16 md:h-20 rounded-lg border border-[#D4A24C]/40 bg-[#11141B] flex items-end justify-center p-1 overflow-hidden shrink-0">
       <img
         src={transparentSrc}
         alt={`${name} combat token`}
@@ -45,7 +45,7 @@ export function useRosterPortraitStudio(selected: CharacterSheet | undefined, on
   const [showSpriteStudio, setShowSpriteStudio] = useState(false);
   const [portraitUrlDraft, setPortraitUrlDraft] = useState('');
 
-  const [showPortraitStudio, setShowPortraitStudio] = useState(true);
+  const [showPortraitStudio, setShowPortraitStudio] = useState(false);
   const handleRequestTokenArt = () => {
     if (!selected) return;
     const pending = selected.tokenArtRequest && !resolveRequestedTokenAsset(selected.tokenArtRequest.id);
@@ -111,21 +111,27 @@ interface RosterCharacterHeaderProps {
   away: boolean;
   pathbuilder: ReturnType<typeof useRosterPathbuilder>;
   portrait: ReturnType<typeof useRosterPortraitStudio>;
+  deployed: boolean;
+  /** Absent when the party is already full. */
+  onToggleDeployed?: () => void;
   showIconicPlanFor: string | null;
   setShowIconicPlanFor: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
 export function RosterCharacterHeader({
-  selected, targetPartyLevel, onUpdateCharacter, onDeleteCharacter, onEdit, away,
+  selected, targetPartyLevel, onUpdateCharacter, onDeleteCharacter, onEdit, away, deployed, onToggleDeployed,
   pathbuilder, portrait, showIconicPlanFor, setShowIconicPlanFor,
 }: RosterCharacterHeaderProps) {
   const { setUpdateFighterGroup, setShowUpdateMerge, setUpdatePbId, setUpdateDoctrine, setPendingMerge, setUpdateError } = pathbuilder;
   const { portraitNote, setPortraitNote, showPortraitUrlBox, setShowPortraitUrlBox, showSpriteStudio, setShowSpriteStudio, portraitUrlDraft, setPortraitUrlDraft,
     showPortraitStudio, setShowPortraitStudio, handleRequestTokenArt, handleUploadPortraitFile, handleApplyPortraitUrl } = portrait;
   const [deletingId, setDeletingId] = useState<string>();
+  /** Phones keep editing, updating and art behind one button. */
+  const [managing, setManaging] = useState(false);
+  const managed = managing ? '' : ' max-md:hidden';
   const action = 'inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-medium whitespace-nowrap disabled:opacity-40';
   return (
-    <div className="flex flex-col gap-2.5 pb-3 border-b border-white/10">
+    <div className="flex flex-col gap-2 md:pb-3 md:border-b border-white/10">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
         <div className="flex items-center gap-3 min-w-0">
           <FullBodyStandeePreview
@@ -137,7 +143,7 @@ export function RosterCharacterHeader({
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6]">{selected.name}</h2>
               <span className="text-xs text-[#E5B85C] font-medium tabular-nums">
-                Level {selected.level} · {selected.xp} XP
+                Level {selected.level}{selected.xp > 0 ? ` · ${selected.xp} XP` : ''}
               </span>
               {getIconicPlan(selected) && (
                 <button type="button" className="text-[11px] font-medium text-[#62C38E] bg-[#62C38E]/10 border border-[#62C38E]/30 rounded px-1.5 py-0.5"
@@ -158,7 +164,17 @@ export function RosterCharacterHeader({
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="grid grid-cols-2 gap-1.5 md:hidden">
+          <button type="button" disabled={!onToggleDeployed || away} onClick={onToggleDeployed}
+            className={`min-h-[40px] rounded-md border text-xs font-semibold cursor-pointer disabled:opacity-60 ${deployed ? 'border-[#62C38E]/40 bg-[#62C38E]/15 text-[#62C38E]' : 'border-[#D4A24C]/50 bg-[#D4A24C]/15 text-[#E5B85C]'}`}>
+            {deployed ? 'In the party ✓' : onToggleDeployed ? 'Add to the party' : 'Party is full'}
+          </button>
+          <button type="button" aria-expanded={managing} onClick={() => setManaging((v) => !v)}
+            className="min-h-[40px] rounded-md border border-white/15 bg-white/5 text-xs font-semibold text-[#D1D5DB] cursor-pointer">
+            {managing ? 'Close' : 'Edit, update or art'}
+          </button>
+        </div>
+        <div className={`flex flex-wrap items-center gap-1.5 shrink-0${managed}`}>
           {selected.pathbuilderBlueprint && selected.pathbuilderBlueprint.sourceLevel > 1 && (
             <>
               <select
@@ -221,7 +237,7 @@ export function RosterCharacterHeader({
         </div>
       </div>
 
-      {away && <p className="text-xs text-[#B4BAC6]">{selected.name} is on an expedition. Finish it to edit or delete this character.</p>}
+      {away && <p className={`text-xs text-[#B4BAC6]${managed}`}>{selected.name} is on an expedition. Finish it to edit or delete this character.</p>}
       {deletingId === selected.id && !away && (
         <div role="alertdialog" aria-label={`Delete ${selected.name}`} className="flex flex-wrap items-center gap-2 rounded-md border border-[#E26A66]/50 p-3 text-sm text-[#F3F4F6]">
           <p className="w-full">Delete {selected.name}, with all their gear and progress? This can't be undone.</p>
@@ -259,14 +275,14 @@ export function RosterCharacterHeader({
       )}
 
       {/* Collapsible Portrait & Full-Body Token Studio */}
-      <div className="space-y-1.5">
+      <div className={`space-y-1.5${managed}`}>
         <button
           type="button"
           onClick={() => setShowPortraitStudio((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-semibold text-[#9CA3AF] hover:text-[#E5B85C]"
+          className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-semibold text-[#9CA3AF] hover:text-[#E5B85C]"
         >
           {showPortraitStudio ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C]" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C]" />}
-          <span>Full-Body Token &amp; Portrait Studio</span>
+          <span>Token and portrait art</span>
         </button>
 
         {showPortraitStudio && (
