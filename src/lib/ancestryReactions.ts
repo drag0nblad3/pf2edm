@@ -15,7 +15,7 @@ export type AncestryLuckName='Halfling Luck'|"Cat's Luck"|'Spiritual Guides';
 const ancestryDailyUseKeys=["Halfling Luck", "Cat's Luck", "Spiritual Guides", "Orc Ferocity", "Resilient Chassis", "Plane-Stepping Dash", "Elemental Assault", "Know Oneself", "Let's Try That Again", "Chance Death", "Deliberate Death", "Willing Death", "Empty Vessel", "Theoretical Acumen", "Emit Defensive Odor", "Decompose", "Ask the Bones", "Aeonbound", "Internal Cohesion", "Fisheye", "Saoc Astrology:1", "Saoc Astrology:2", "Saoc Astrology:3", "Ancestral Recollection"] as const;
 export type AncestryDailyUse=typeof ancestryDailyUseKeys[number];
 export function isAncestryDailyUse(key:unknown):key is AncestryDailyUse{return typeof key==='string'&&ancestryDailyUseKeys.some(k=>k===key);}
-export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition'|'Find Fault'|'Unwavering Resilience';
+export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition'|'Find Fault'|'Unwavering Resilience'|'Empty Vessel';
 export type LuckContext={kind:'skill';skill:SkillKey}|{kind:'save';save:SaveKey};
 const failed=(d:DegreeOfSuccess)=>d==='failure'||d==='criticalFailure';
 const order:Record<DegreeOfSuccess,number>={criticalFailure:0,failure:1,success:2,criticalSuccess:3};
@@ -92,15 +92,18 @@ export function selectAncestryLuckRoll(name:AncestryLuckName,first:number,second
  *   worshipper is not played: nobody records which deity a creature follows.
  * - Unwavering Resilience (Unbowed, Unbroken, feats:TZQUhuEjSPSVe0oS): against poison, disease or
  *   mental effects, magical or not; a critical success also grants temporary Hit Points.
- * All trigger before rolling the save, for +1 circumstance. */
+ * - Empty Vessel (Clone-Risen, feats:StsFnks3lQU9YYpB, concentrate), once a day against a mental effect:
+ *   +2 to a Will save, and mental resistance (rules/integration/emptyVessel.ts).
+ * All trigger before rolling the save, for +1 circumstance unless noted. */
 const magicalTraits=new Set(['magical','arcane','divine','occult','primal']);
 export function isMagicalSaveEffect(traits?:readonly string[],isSpell=false):boolean{
  return isSpell||Boolean(traits?.some(t=>magicalTraits.has(t.trim().toLowerCase())));
 }
-export function ancestryMagicSaveReactions(actor:Combatant,traits?:readonly string[],isSpell=false):AncestryMagicSaveReaction[]{
+export function ancestryMagicSaveReactions(actor:Combatant,traits?:readonly string[],isSpell=false,save?:SaveKey):AncestryMagicSaveReaction[]{
  if(actor.side!=='pc'||actor.masterCombatantId||!canSpendAncestryReaction(actor))return [];
  const out:AncestryMagicSaveReaction[]=[];
  if(['poison','disease','mental'].some(t=>hasTrait(traits,t))&&ownsReactionFeat(actor,'ardande','Unbowed, Unbroken','feats:TZQUhuEjSPSVe0oS'))out.push('Unwavering Resilience');
+ if(save&&emptyVesselReady(actor,traits))out.push('Empty Vessel');
  if(!isMagicalSaveEffect(traits,isSpell))return out;
  if(hasActorHeritage(actor,'Dwarf','Ancient-Blooded Dwarf'))out.push('Call on Ancient Blood');
  const ragingBlocked=actor.conditions.some(c=>c.name==='Raging')&&!actor.conditions.some(c=>c.name==='Moment of Clarity');
@@ -109,10 +112,13 @@ export function ancestryMagicSaveReactions(actor:Combatant,traits?:readonly stri
  if(!ragingBlocked&&ownsReactionFeat(actor,'nephilim','Faultspawn','feats:D5beAl2SwNcT3brp'))out.push('Find Fault');
  return out;
 }
-export function applyAncestryMagicSaveReaction(actor:Combatant,reaction:AncestryMagicSaveReaction,traits?:readonly string[],isSpell=false):{actor:Combatant;modifier:NumericModifier}{
- if(!ancestryMagicSaveReactions(actor,traits,isSpell).includes(reaction))throw Error(`${reaction} reaction is not eligible`);
+export function applyAncestryMagicSaveReaction(actor:Combatant,reaction:AncestryMagicSaveReaction,traits?:readonly string[],isSpell=false,save?:SaveKey):{actor:Combatant;modifier:NumericModifier}{
+ if(!ancestryMagicSaveReactions(actor,traits,isSpell,save).includes(reaction))throw Error(`${reaction} reaction is not eligible`);
+ if(reaction==='Empty Vessel')return {actor:{...spendCombatReaction(actor),daily:spendAncestryDailyUse(actor.daily,'Empty Vessel')},modifier:{source:'reaction:Empty Vessel',type:'circumstance',value:save==='will'?2:0}};
  return {actor:spendCombatReaction(actor),modifier:{source:`reaction:${reaction}`,type:'circumstance',value:1}};
 }
+const emptyVesselReady=(actor:Combatant,traits?:readonly string[])=>hasTrait(traits,'mental')&&!ragingConcentrateBlocked(actor)&&
+ !(actor.daily?.ancestryUses??[]).includes('Empty Vessel')&&ownsAncestryAbility(actor,'Empty Vessel');
 /** Unwavering Resilience's critical success: temporary Hit Points equal to level for 1 minute. */
 export function bolsterUnwaveringResilience(actor:Combatant):Combatant{
  return grantCombatTemporaryHp(actor,Math.max(1,actor.level),'feats:TZQUhuEjSPSVe0oS',undefined,undefined,undefined,{kind:'turns',actorId:actor.id,boundary:'start',remaining:10});

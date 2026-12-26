@@ -1,5 +1,7 @@
 import {AMPED_GUIDANCE,ampedGuidanceBonus,ampedGuidanceCasters,payAmpedGuidance} from './ampedGuidance';
 import {spendNextSave} from './monsterHunter';
+import {openVessel} from './emptyVessel';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {canRecognizeSpell,resolveSpellRecognition,RECOGNIZE_SPELL,type SpellRecognitionContext} from './spellRecognition';
 import {rootMagicSaveBonus,spendRootMagicWard} from '../exploration/rootMagic';
 import {BIT_OF_LUCK_SOURCE,compiledBitOfLuckAvailable,removeCompiledEffect} from '../effects/compiledEffects';
@@ -24,7 +26,7 @@ import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffect
 /** turnOwnerId: whose turn it is, for effects lasting "until the end of your next turn". */
 /** spellTradition/targeted/originId/encounterId: facts about a triggering spell (Blood Rising). */
 /** sourceKind: a haunt (Root Magic); spells use spell:true. recognition: Recognize Spell facts. */
-export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;sourceKind?:'haunt';fromUndead?:boolean;recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string}
+export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;sourceKind?:'haunt';fromUndead?:boolean;/** Every condition some result of the save would give. */inflicts?:readonly string[];recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string}
 /** Root Magic wards against spells and haunts only. */
 const rootMagicKind=(c:SaveResponseContext)=>c.spell===true?'spell' as const:c.sourceKind;
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
@@ -49,21 +51,26 @@ export interface SaveResponseReceipt {
 /** Reactions that reroll a failed save with +1 circumstance, or the bonus the row names. `ally`: used by
  * someone within 30 feet of the creature that failed, which is then immune to
  * that feat for 10 minutes. */
-interface SaveReroll {id:string;name:string;ally?:true;will?:true;against?:string;keepsHigher?:true;daily?:true;bonus?:'status';traits:readonly string[]}
+/** `settles`: changes that result without another roll, and leaves the effect's source off-guard to the owner if `exposes`.
+ * `inflicts`: only against an effect that would give one of these conditions. */
+interface SaveReroll {settles?:{from:DegreeOfSuccess;to:DegreeOfSuccess;exposes?:true};inflicts?:readonly string[];id:string;name:string;ally?:true;will?:true;against?:string;keepsHigher?:true;daily?:true;bonus?:'status';traits:readonly string[]}
 export const SAVE_REROLLS:readonly SaveReroll[]=[
  {id:'feats:ACVze8hUm9L5Slrg',name:'Such a Disgrace!',ally:true,will:true,against:'mental',keepsHigher:true,traits:['archetype','fortune']},
  {id:'feats:13bMIkqXpKt9pxAm',name:"You're an Embarrassment!",ally:true,will:true,against:'incapacitation',traits:['archetype','fortune']},
  {id:'feats:3aG0gkHulBIHqqGE',name:'Turn Back the Clock',daily:true,traits:['archetype','concentrate','fortune']},
  {id:'feats:Un8aEKnVULYAzP5L',name:'All This Will Happen Again',will:true,against:'emotion',daily:true,bonus:'status',traits:['fortune','mental','samsaran']},
+ {id:'feats:shp63QZvw9xvkVvC',name:'Know Oneself',against:'emotion',daily:true,settles:{from:'criticalFailure',to:'failure'},traits:['fortune','human']},
+ {id:'feats:qT68NpouO667sUMA',name:'Sudden Mindfulness',inflicts:['Fascinated','Dazzled'],settles:{from:'success',to:'criticalSuccess',exposes:true},traits:['vanara']},
 ];
 const rerollId=(r:SaveReroll)=>'fortune:save-reroll:'+r.id;
 const IMMUNE_ROUNDS=100;
 export function saveRerolls(state:readonly Combatant[],targetId:string,c:SaveResponseContext,degree:DegreeOfSuccess):{reactor:Combatant;feat:SaveReroll}[]{
  const target=state.find(a=>a.id===targetId);
- if(!target||target.side!=='pc'||target.defeated||degree!=='failure'&&degree!=='criticalFailure')return [];
+ if(!target||target.side!=='pc'||target.defeated)return [];
  const traits=new Set(c.traits.map(t=>t.trim().toLowerCase()));
  return state.flatMap(reactor=>reactor.side!==target.side||reactor.masterCombatantId||reactor.defeated?[]:SAVE_REROLLS.filter(feat=>
   (feat.ally?reactor.id!==target.id&&creatureDistanceFt(reactor,target)<=30:reactor.id===target.id)&&
+  (feat.settles?feat.settles.from===degree:degree==='failure'||degree==='criticalFailure')&&(!feat.inflicts||feat.inflicts.some(n=>c.inflicts?.includes(n)))&&
   (!feat.will||c.save==='will')&&(!feat.against||traits.has(feat.against))&&ownsPublishedFeat(reactor,feat.id,['Class','Archetype','Ancestry'])&&
   combatReactionEligible(reactor,{id:feat.id,traits:[...feat.traits],reaction:true})&&
   !(feat.daily&&reactor.daily?.classFeatureDailyUses?.includes(feat.id))&&
@@ -81,7 +88,7 @@ const reactionId=(n:AncestryMagicSaveReaction)=>'reaction:ancestry-save:'+n;
 const luckId=(n:AncestryLuckName)=>'fortune:ancestry-save:'+n;
 const heroId='fortune:hero-point';
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
-const reactionOptions=(a:Combatant,c:SaveResponseContext)=>ancestryMagicSaveReactions(a,c.traits,c.magical);
+const reactionOptions=(a:Combatant,c:SaveResponseContext)=>ancestryMagicSaveReactions(a,c.traits,c.magical,c.save);
 const luckOptions=(a:Combatant,c:SaveResponseContext,d:DegreeOfSuccess)=>ancestryLuckOptions(a,{kind:'save',save:c.save},d);
 const canHero=(a:Combatant)=>a.side==='pc'&&!a.defeated&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
 const SONG='reaction:stalwart-song',RECOGNITION='reaction:recognize-spell';
@@ -180,7 +187,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
   }
   const reaction=options.find(n=>reactionId(n)===selected);
   if(reaction){
-   const paid=applyAncestryMagicSaveReaction(actor,reaction,context.traits,context.magical);
+   const paid=applyAncestryMagicSaveReaction(actor,reaction,context.traits,context.magical,context.save);
    actor=paid.actor;extra.push(paid.modifier);receipt.ancestrySaveReaction=reaction;
   }
  }
@@ -209,9 +216,11 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
   // One fortune effect at most: the first reroll taken closes the rest.
   for(const {reactor,feat} of saveRerolls(around.map(a=>a.id===actor.id?actor:a),actor.id,context,first.degree)){
    if(!windows.chooseSaveReroll(reactor,actor,first,rerollId(feat)))continue;
+   const receiptOf={saveReroll:{reactorId:reactor.id,feat:feat.id,first:first.degree}};
+   if(feat.settles)return {...settled({...first,degree:feat.settles.to}),...receipt,...receiptOf};
    const used:NumericModifier[]=[...extra,{source:feat.id,type:feat.bonus??'circumstance',value:1}],again=resolve(actor,roll(20),used);
    const kept=feat.keepsHigher&&degrees.indexOf(again.degree)>degrees.indexOf(first.degree)?first:feat.keepsHigher&&again.degree===first.degree&&again.rollTotal<first.rollTotal?first:again;
-   return {...settled(kept,kept===first?extra:used),...receipt,saveReroll:{reactorId:reactor.id,feat:feat.id,first:first.degree}};
+   return {...settled(kept,kept===first?extra:used),...receipt,...receiptOf};
   }
   return {...settled(first),...receipt};
  }
@@ -244,6 +253,8 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
   const chosen=degree&&saveRerolls(state,targetId,context,degree).find(r=>r.reactor.id===again.reactorId&&r.feat.id===again.feat);
   if(!enabled||!chosen||spentBefore||bit!==undefined||hero!==undefined||luck!==undefined)throw Error('Invalid save reroll receipt');
   state=paySaveReroll(state,targetId,chosen.reactor.id,chosen.feat);
+  if(chosen.feat.settles?.exposes&&context.originId&&state.some(a=>a.id===context.originId&&a.id!==targetId))
+   state=settleCombatConditionGrants(state,context.originId,[{name:'Off-Guard',vsId:targetId,sourceId:targetId,applicationId:chosen.feat.id+':'+targetId,durationRounds:context.turnOwnerId===targetId?2:1,expiresOnId:targetId,expiresAt:'end'}]);
  }
  if(data.ampedGuidance!==undefined){
   if(!enabled)throw Error('Invalid amped Guidance receipt');
@@ -293,7 +304,8 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
  if(reaction!==undefined){
   const selected=reactionOptions(actor,context).find(n=>n===reaction);
   if(!selected)throw Error('Ancestry save reaction no longer available');
-  actor=applyAncestryMagicSaveReaction(actor,selected,context.traits,context.magical).actor;
+  actor=applyAncestryMagicSaveReaction(actor,selected,context.traits,context.magical,context.save).actor;
+  if(selected==='Empty Vessel')actor=openVessel(actor,context.turnOwnerId);
   if(data.ancestrySaveTempHp===true)actor=bolsterUnwaveringResilience(actor);
  }
  if(luck!==undefined){
