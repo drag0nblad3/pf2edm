@@ -16,6 +16,16 @@ export interface L4ActionSpec {
   readonly cost?: 0 | 1 | 2 | 3;
   /** Dispatched by its own trigger (end of turn), not by the feat's button. */
   readonly triggered?: true;
+  /** It lasts 10 minutes or more and costs only actions, so its user can keep it up between fights. */
+  readonly keepUp?: {
+    /** An impulse: only with the kinetic aura running. */
+    readonly aura?: true;
+    /** Choices to make beforehand. Without any, who receives it (`party`) or simply on. */
+    readonly modes?: readonly { readonly key: string; readonly label: string }[];
+    readonly party?: true;
+    /** The user's eidolon does it, choosing a smaller size. */
+    readonly eidolon?: true;
+  };
 }
 
 /**
@@ -80,7 +90,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'actions:n5vwBnLSlIXL9ptp:dismiss', feat: 'actions:n5vwBnLSlIXL9ptp', name: 'Manifest Eidolon (unmanifest)', target: 'self', traits: ['concentrate', 'manipulate', 'summoner', 'teleportation'], cost: 3, triggered: true },
   { id: 'feats:xlparPCGhkgjdhx2', name: 'Defend Summoner', target: 'self', traits: ['eidolon', 'evolution', 'summoner'], triggered: true },
   { id: 'feats:qmx8QwVepqI9FqiD', name: 'Tandem Movement', target: 'self', traits: ['summoner', 'tandem'], triggered: true },
-  { id: 'feats:RonS3ZJs4poFTckH', name: 'Shrink Down', target: 'self', traits: ['concentrate', 'eidolon', 'evolution', 'summoner'], triggered: true },
+  { id: 'feats:RonS3ZJs4poFTckH', name: 'Shrink Down', target: 'self', traits: ['concentrate', 'eidolon', 'evolution', 'summoner'], triggered: true, keepUp: { eidolon: true } },
   { id: 'feats:RonS3ZJs4poFTckH:dismiss', feat: 'feats:RonS3ZJs4poFTckH', name: 'Return to normal size', target: 'self', traits: ['concentrate'], triggered: true },
   // Core L1-L4
   { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'self', traits: ['arcane', 'manipulate', 'wizard'] },
@@ -110,9 +120,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", target: 'self', traits: ['auditory', 'commander', 'concentrate', 'emotion', 'mental'] },
   // Kineticist (#1140)
   { id: 'feats:XJCsa3UbQtsKcqve', name: 'Thermal Nimbus', target: 'self', traits: ['fire', 'impulse', 'kineticist', 'primal', 'stance'] },
-  { id: 'feats:6dpBiQ9lhgrAQzCd', name: 'Born to the Trees', target: 'creature', ally: true, self: true, cost: 2, traits: ['impulse', 'kineticist', 'morph', 'primal', 'wood'] },
+  { id: 'feats:6dpBiQ9lhgrAQzCd', name: 'Born to the Trees', target: 'creature', ally: true, self: true, cost: 2, traits: ['impulse', 'kineticist', 'morph', 'primal', 'wood'], keepUp: { aura: true, party: true } },
   { id: 'feats:mHvkBdBN4gs6CH1g', name: 'Ravel of Thorns', target: 'self', traits: ['impulse', 'kineticist', 'plant', 'primal', 'stance', 'wood'] },
-  { id: 'feats:cZa6br5C3Iyzqqi9', name: 'Hardwood Armor', target: 'self', traits: ['impulse', 'kineticist', 'primal', 'wood'] },
+  { id: 'feats:cZa6br5C3Iyzqqi9', name: 'Hardwood Armor', target: 'self', traits: ['impulse', 'kineticist', 'primal', 'wood'], keepUp: { aura: true, modes: [{ key: 'armor', label: 'Armor only' }, { key: 'shield', label: 'Armor and a wooden shield' }] } },
   { id: 'feats:cZa6br5C3Iyzqqi9:dismiss', feat: 'feats:cZa6br5C3Iyzqqi9', name: 'Dismiss Hardwood Armor', target: 'self', traits: ['concentrate'] },
   // Other books: alchemist, animist, commander, exemplar, gunslinger, inventor, rogue
   { id: 'feats:vEpM7qYZmBiwBiNT', name: 'Fermenting Liquors', target: 'creature', ally: true, traits: ['alchemist', 'healing', 'manipulate'] },

@@ -11,7 +11,8 @@ export const skillJunctions:Readonly<Record<BlastElement,{skill:SkillKey;feat:st
  wood:{skill:'survival',feat:'Terrain Expertise',extra:'forest'},
 };
 
-export function kineticistSkillJunctionModifiers(actor:Combatant,skill:SkillKey):NumericModifier[]{
+type JunctionOwner=Pick<Combatant,'id'|'side'|'className'|'level'|'feats'|'playerSubclass'|'playerSpecials'|'sourceScopedEffects'|'kineticAuraActive'|'defeated'|'currentHp'|'conditions'>;
+export function kineticistSkillJunctionModifiers(actor:JunctionOwner,skill:SkillKey):NumericModifier[]{
  if(!actor.kineticAuraActive||actor.defeated||actor.currentHp<=0||actor.conditions.some(c=>c.name==='Unconscious'))return [];
  const elements=(Object.keys(skillJunctions) as BlastElement[]).filter(e=>skillJunctions[e].skill===skill&&ownsFirstThresholdJunction(actor,e,'skill')&&!junctionSuppressed(actor,e,'skill'));
  const value=actor.level>=17?3:actor.level>=10?2:1;

@@ -264,6 +264,8 @@ import {championDamageChoices} from '../src/lib/rules/integration/championDamage
 }
 
 import {championArmamentDailyOptions,settleChampionArmamentDaily} from '../src/lib/campaigns/championBlessingAdvancement';
+import {SHIFT_WEAPON,shiftingForms} from '../src/lib/shiftingWeapon';
+import {executeBasicAction,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {propertyRuneCriticalConditions,propertyRunePersistent} from '../src/lib/rules/integration/propertyRuneRiders';
 {
  const blade=armament.weapons[0],old=armament.weapons[1];
@@ -282,6 +284,22 @@ import {propertyRuneCriticalConditions,propertyRunePersistent} from '../src/lib/
  assert.equal(propertyRunePersistent(vital.weapons[0],undead,false)[0]?.formula,'1d6');
  assert.equal(propertyRuneCriticalConditions(armActor,vital.weapons[0],undead,true,armActor.id)[0]?.durationRounds,2);
  assert.deepEqual(propertyRunePersistent(vital.weapons[0],{...undead,traits:['beast']},true),[]);
+ // Shifting: any other melee weapon with the same Hands entry, runes kept.
+ const shifting=settleChampionArmamentDaily(moved,JSON.stringify([blade.id,'Shifting']))!.weapons[0];
+ assert(shiftingForms(shifting).every(f=>f.hands===1&&!f.isRanged&&f.name!=='Longsword'));
+ const holder:Combatant={...armActor,championBlessing:{kind:'armament',weaponId:shifting.id,rune:'Shifting'},weapons:[shifting],heldWeaponHands:{[shifting.id]:1},actionsRemaining:3,reactionAvailable:false,conditions:[],x:1,y:1};
+ const flail=shiftingForms(shifting).find(f=>f.id==='flail')!;
+ const ask=(formId:string)=>equipmentRequest('shift',holder.id,SHIFT_WEAPON,{kind:'weapon',weaponId:shifting.id,form:formId});
+ const g={encounter,tileMap:new Map()};
+ const shift=executeBasicAction(initialCombatantSnapshot([holder]),ask(flail.id),0,g);
+ const shifted=shift.state[0];
+ assert.equal(shifted.actionsRemaining,2);
+ assert.deepEqual([shifted.weapons[0].name,shifted.weapons[0].group,shifted.weapons[0].damageDie,shifted.weapons[0].id],[flail.name,flail.group,flail.die,shifting.id]);
+ assert.deepEqual(shifted.weapons[0].propertyRunes,shifting.propertyRunes);
+ assert.equal(shifted.weapons[0].attackBonus,shifting.attackBonus);
+ assert(blessedArmamentCritical(shifted,shifting.id));
+ assert.equal(executeBasicAction(initialCombatantSnapshot([holder]),ask('greataxe'),0,g).receipts.length,0,'another number of hands');
+ assert(!championArmamentDailyOptions(moved).some(o=>o.value===JSON.stringify([blade.id,'Returning'])),'Returning needs a thrown weapon');
 }
 
 import {projectBlessedShield,advanceBlessedShield} from '../src/lib/rules/progression/champion';
@@ -402,3 +420,5 @@ import {buildCastOptions} from '../src/lib/spellcasting';
  assert.equal(ended.daily?.restrictedFocus,undefined);
  console.log('Desperate Prayer passed');
 }
+import './champion-oaths.cases';
+import './domain-spells.cases';

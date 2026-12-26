@@ -1,3 +1,4 @@
+import {spendCheckMisfortune} from '../combat/attackMisfortune';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
 import type {Combatant,GridTile} from '../../../types/pf2e';
@@ -46,7 +47,7 @@ export function settleDemoralize(state:readonly Combatant[],actorId:string,targe
  if(!actor||!target||!ordinaryDemoralizeEligible(actor,target))throw Error('Invalid Demoralize receipt');
  const check=resolveDemoralizeCheck(state,actor,target,()=>checkedDie(()=>natural,20),circumstanceBonus);
  const value=check.degree==='criticalSuccess'?2:check.degree==='success'?1:0;
- const next=state.map(c=>c.id===actor.id?{...c,demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:c);
+ const next=state.map(c=>c.id===actor.id?spendCheckMisfortune({...c,demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}):c);
  const condition={name:'Frightened' as const,value};
  return {check,state:value&&!explicitConditionImmunity(target,condition)?applyAntagonize(settleCombatConditionGrants(next,target.id,[condition],{sourceId:actor.id,applicationId}),actor.id,target.id):next};
 }

@@ -1,4 +1,5 @@
 import { commanderExpansionOptions, TACTICAL_EXPANSION } from '../lib/commanderTactics';
+import { esotericSpellOptions } from '../lib/archetypeDomainInnateFollowups';
 import { createdDevotionOptions } from '../lib/archetypeLevelFourExistingGrants';
 import { supportMark } from '../lib/optionSupport';
 import { pirateTrainingGrant, pirateTrainingChildOptions, projectPirateTrainingChoice } from '../lib/pirateTraining';
@@ -145,6 +146,17 @@ function ArchetypeFeatChoices({context}:{context:CharacterBuilderViewContext}){
                     value={livePreview.feats.find(f=>f.name==='Devout Magic')?.extra ?? ''}
                     onChange={e=>{const option=e.target.value;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,'Devout Magic':{option}}}));}}>
                     {createdDevotionOptions(livePreview).map(name=><option key={name} value={name}>{supportMark('spell',name)}{name}</option>)}
+                  </select>
+                </label>
+              )}
+              {esotericSpellOptions(livePreview).length > 0 && (
+                <label className="block text-xs text-[#E5B85C]">
+                  Esoteric Spellcasting — a spell to cast once per day
+                  <select className="w-full px-3 py-2 mt-1 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                    value={livePreview.feats.find(f=>f.name==='Esoteric Spellcasting')?.extra ?? ''}
+                    onChange={e=>{const option=e.target.value||undefined;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,'Esoteric Spellcasting':{option}}}));}}>
+                    <option value="">Choose a spell</option>
+                    {esotericSpellOptions(livePreview).map(option=><option key={option} value={option}>{supportMark('spell',option.replace(/^\w+: /,''))}{option}</option>)}
                   </select>
                 </label>
               )}
