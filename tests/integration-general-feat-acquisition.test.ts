@@ -188,9 +188,24 @@ assert.equal(reviewedClassArmorRanks('Wizard',undefined,3,[repeated.feats.find(f
 
 import {canAcquireGeneralMartialTraining,applyArchetypeWeaponAcquisition} from '../src/lib/archetypeAdvancement';
 import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
+import {generalMartialRankFloor} from '../src/lib/generalProficiencyFeats';
+import {rankUpgradeOperand} from '../src/lib/rules/imports/ownedRankUpgrades';
 import {classifyImportedFeat as generalRankFeat} from '../src/lib/pf2eCompendium';
 const weaponFeat=lookupCompendiumFeat('Weapon Proficiency')!;
 const weaponGrant={...generalRankFeat('Weapon Proficiency','General',3),slot:'General Feat 3'};
 assert.equal(canAcquireGeneralMartialTraining(baseRankSheet),true);
 assert.equal(canAcquireGeneralMartialTraining({...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]}),false);
 assert.ok(applyArchetypeWeaponAcquisition(baseRankSheet,{...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]},weaponFeat));
+const martialPath='system.proficiencies.attacks.martial.rank';
+assert.equal(publishedRankFloor(generalRankSources.weapon,martialPath,10),0);
+assert.equal(publishedRankFloor(generalRankSources.weapon,martialPath,11),4);
+assert.equal(generalMartialRankFloor([weaponGrant],10),2);
+assert.equal(generalMartialRankFloor([weaponGrant],11),4);
+assert.equal(generalMartialRankFloor([{...weaponGrant,slot:undefined}],11),0);
+assert.equal(nativeAncestryWeaponRank('Wizard',11,{name:'Longsword',category:'martial',group:'sword',traits:[]},[weaponGrant]),4);
+const skillPath='system.skills.arcana.rank',rankRule={key:'ActiveEffectLike',mode:'upgrade',path:skillPath,value:2};
+assert.equal(rankUpgradeOperand(rankRule,skillPath,{},true),4);
+assert.equal(rankUpgradeOperand(rankRule,skillPath,{},undefined),undefined);
+assert.equal(rankUpgradeOperand({...rankRule,value:5},skillPath,{},true),undefined);
+assert.equal(rankUpgradeOperand(rankRule,'system.attributes.hp.max',{},true),undefined);
+assert.equal(rankUpgradeOperand(rankRule,'system.skills.athletics.rank',{},true),undefined);

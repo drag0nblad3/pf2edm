@@ -5219,7 +5219,8 @@
     },
     "testCandidate": "tests/integration-general-feat-acquisition.test.ts",
     "integrationEvidence": [
-      "reviewedClassArmorRanks, sentinelArmorRanks, cannyRankFloor, classSkillRankFloors and classFeatSkillRankFloors consume manifest-pinned rank rules; existing general, archetype and class construction/acquisition regressions exercise builds and advancement."
+      "reviewedClassArmorRanks, sentinelArmorRanks, cannyRankFloor, classSkillRankFloors and classFeatSkillRankFloors consume manifest-pinned rank rules; existing general, archetype and class construction/acquisition regressions exercise builds and advancement.",
+      "generalMartialRankFloor and acquiredClassChoiceRanks read the pinned level-dependent upgrades; the published ChoiceSet walker uses rankUpgradeOperand for skill/save ranks, and saved Perfection's Path replays only the chosen save. Existing general, additional-class and published-choice suites cover boundaries, acquisition and rank preservation."
     ]
   }
 ]

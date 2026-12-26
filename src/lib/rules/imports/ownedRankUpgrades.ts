@@ -52,21 +52,43 @@ function publishedChoices(r:SourceRecord){
  const choices=active(r).filter(rule=>rule.key==='ChoiceSet'&&upgrades.some(upgrade=>
   String(upgrade.path).includes('{item|flags.system.rulesSelections.'+choiceFlag(r,rule)+'}')||
   typeof rule.rollOption==='string'&&Array.isArray(upgrade.predicate)&&upgrade.predicate.some(p=>typeof p==='string'&&p.startsWith(rule.rollOption+':'))));
- if(choices.length!==1||!Array.isArray(choices[0].choices)||Object.keys(choices[0]).some(k=>!['key','choices','flag','ignored','adjustName','prompt','rollOption'].includes(k)))return;
- const rule=choices[0],rows=rule.choices as unknown[];
+ if(choices.length!==1||Object.keys(choices[0]).some(k=>!['key','choices','flag','ignored','adjustName','prompt','rollOption'].includes(k)))return;
+ const rule=choices[0],configured=!Array.isArray(rule.choices);let rows:unknown[];
+ if(Array.isArray(rule.choices))rows=rule.choices;
+ else {
+  // Configured save choices are validated on acquisition by the published
+  // choice walker. On an existing sheet, only reapply its explicit selection;
+  // never reconstruct the pre-acquisition rank from its now-upgraded value.
+  const config=rule.choices as {config?:unknown;predicate?:unknown}|undefined;
+  if(config?.config!=='saves'||Object.keys(config).some(k=>k!=='config'&&k!=='predicate')||!Array.isArray(config.predicate))return;
+  rows=['fortitude','reflex','will'].map(value=>({value,predicate:JSON.parse(JSON.stringify(config.predicate).replaceAll('{choice|value}',value))}));
+ }
  if(!rows.length||!rows.every(row=>row&&typeof row==='object'&&!Array.isArray(row)&&Object.keys(row).every(k=>['value','label','predicate'].includes(k))&&typeof (row as {value?:unknown}).value==='string'))return;
- return {flag:choiceFlag(r,rule),rollOption:typeof rule.rollOption==='string'?rule.rollOption:undefined,rows:rows as {value:string;predicate?:unknown}[]};
+ return {flag:choiceFlag(r,rule),configured,rollOption:typeof rule.rollOption==='string'?rule.rollOption:undefined,rows:rows as {value:string;predicate?:unknown}[]};
 }
 /** Forced rank choices only: select exactly one candidate based on fresh
  * acquisition-time rank facts. Never select a genuinely optional choice. */
 export function forcedPublishedRankChoice(id:string,level:number,defenses:Ranks):string|undefined{
  const r=source(id);if(!r)return;
  const prepared=rankContext(r,level,defenses),choices=publishedChoices(r);
- if(!prepared||!choices)return;
+ if(!prepared||!choices||choices.configured)return;
  const qualified=choices.rows.map(row=>({value:row.value,holds:holds(row.predicate,prepared)}));
  if(qualified.some(row=>row.holds===undefined))return;
  const eligible=qualified.filter(row=>row.holds);
  return eligible.length===1?eligible[0].value:undefined;
+}
+/** Shared projection of one already-resolved rank rule. The caller supplies
+ * predicate truth from its acquisition/preparation context, not an assumed
+ * truth value. Unrecognized properties and unknown facts fail closed. */
+export function rankUpgradeOperand(rule:Readonly<Record<string,unknown>>,path:string,facts:RuleContext['facts'],holding:boolean|undefined):ProficiencyRank|undefined{
+ if(!rankPath(path)||rule.key!=='ActiveEffectLike'||rule.mode!=='upgrade'||typeof rule.path!=='string'||rule.ignored===true||
+  Object.keys(rule).some(k=>!['key','mode','path','predicate','priority','value','ignored'].includes(k))||
+  rule.priority!==undefined&&!Number.isSafeInteger(rule.priority)||holding===undefined)return;
+ const parts=rule.path.split(/\{item\|flags\.system\.rulesSelections\.[A-Za-z0-9]+\}/);
+ if(rule.path!==path&&(parts.length!==2||!path.startsWith(parts[0])||!path.endsWith(parts[1])||path.length<=parts[0].length+parts[1].length))return;
+ if(!holding)return 0;
+ const result=resolveFoundryFormula(rule.value,facts);
+ return result.ok&&validRank(result.value*2)?result.value*2 as ProficiencyRank:undefined;
 }
 /** One allowlisted rank floor, read from the owned pinned document. Caller
  * owns acquisition and determines the target and saved/forced selection.
@@ -85,14 +107,9 @@ export function publishedRankFloor(id:string,path:string,level:number,selection?
  if(!upgrades.length)return;
  let floor:ProficiencyRank=0;
  for(const rule of upgrades){
-  if(Object.keys(rule).some(k=>!['key','mode','path','predicate','priority','value','ignored'].includes(k))||
-   rule.priority!==undefined&&!Number.isSafeInteger(rule.priority))return;
-  const holding=holds(rule.predicate,prepared);
-  if(holding===undefined)return;
-  if(!holding)continue;
-  const result=resolveFoundryFormula(rule.value,prepared.context.facts);
-  if(!result.ok||!validRank(result.value*2))return;
-  floor=Math.max(floor,result.value*2) as ProficiencyRank;
+  const rank=rankUpgradeOperand(rule,path,prepared.context.facts,holds(rule.predicate,prepared));
+  if(rank===undefined)return;
+  floor=Math.max(floor,rank) as ProficiencyRank;
  }
  return floor;
 }
