@@ -67,6 +67,11 @@
   }
 }
 
+/* A sheet group whose every value is unrecorded shows no heading either. */
+.sheet-facts h4:has(+ div:empty) {
+  display: none;
+}
+
 /* During play phones show only the play bar: the app's top bar gives its space to the scene.
    --play-chrome is what sits above the scene, plus the phone's own insets. */
 :root {
