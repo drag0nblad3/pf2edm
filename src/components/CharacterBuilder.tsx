@@ -44,6 +44,7 @@ import type { DedicationResult } from '../lib/archetypeDedications';
 import { elementalEvolutionOptions } from '../lib/playerRules';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
+import { openGateThresholds } from '../lib/campaigns/kineticistThresholdAdvancement';
 import { draftGateImpulses } from '../lib/kineticGate';
 import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
 import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, generalTrainingOptions, versatileFeatLanguages } from '../lib/ancestryFeatEffects';
@@ -445,6 +446,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     if(draft.className==='Wizard'&&(!draft.wizardThesis||draft.wizardThesis==='Experimental Spellshaping'&&!wizardThesisFeatGrant('Wizard',draft.wizardThesis,draft.wizardExperimentalFeat))){setFeatError('Choose an arcane thesis and its required feat.');setStep(2);return;}
     if(draft.className==='Wizard'&&slotAudit.unmatched.length){setFeatError('No eligible wizard class feat slot for: '+slotAudit.unmatched.join(', '));setStep(3);return;}
     if(draftGateImpulses(draft).some(g=>!g.impulse)){setFeatError('Choose both impulses your kinetic gate gives you.');setStep(2);return;}
+    if(draft.className==='Kineticist'){const open=openGateThresholds(livePreview);if(open.length){setFeatError("Choose your Gate's Threshold for level "+open.join(', ')+'.');setStep(2);return;}}
     if(draft.className==='Kineticist'&&slotAudit.unmatched.length){setFeatError('No kineticist feat slot, or no gate to the right element, for: '+slotAudit.unmatched.join(', '));setStep(3);return;}
     if(rangerFavoredTerrainGranted(draft)&&!validRangerTerrain(draft.rangerFavoredTerrain)){setFeatError('Choose a favored terrain.');setStep(4);return;}
     if(selectedRangerWardenSpells(draft).length!==rangerWardenChoiceCount(draft)){setFeatError('Choose one distinct initial warden spell for each Initiate Warden feat.');setStep(4);return;}
