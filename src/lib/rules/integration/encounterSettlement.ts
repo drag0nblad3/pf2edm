@@ -1,6 +1,6 @@
 import {ownCasting} from '../spellcasting/itemActivators';
 import {beforeBattleForm} from './battleFormState';
-import {completedVictoryObjective} from '../combat/encounterOutcome';
+import {decidedVictory} from '../combat/encounterOutcome';
 import {withoutUnattendedItemLinks} from './unattendedItems';
 import {collectPortableCompiledEffects,type PartyCompiledEffects} from './portableCompiledEffects';
 import {encounterRoundSeconds} from './encounterTime';
@@ -93,7 +93,7 @@ export function settleEncounter({ party, combatants:fought, initialRestrictedAut
     // A kill-all victory must not discard a living dynamically created enemy.
     // Objective-driven escapes are a separate lifecycle (not persistent enemy
     // world state); the original objective semantics remain unchanged.
-    if(battleOutcome==='victory'&&!completedVictoryObjective(encounter,completedObjectiveIds)&&combatants.some(c=>c.side==='enemy'&&!c.defeated&&c.linkedCombatant))return {ok:false,reason:'Living linked enemy prevents elimination victory'};
+    if(battleOutcome==='victory'&&!decidedVictory(combatants,encounter,completedObjectiveIds)&&combatants.some(c=>c.side==='enemy'&&!c.defeated&&c.linkedCombatant))return {ok:false,reason:'Living linked enemy prevents elimination victory'};
     let compiledEffectsByPc:PartyCompiledEffects;
     try{compiledEffectsByPc=collectPortableCompiledEffects(party,combatants,encounter.id,encounterRoundSeconds(encounterStartSeconds,round+1));}catch(e){return {ok:false,reason:String(e)};}
     const companion=collectCompanionVitality(party,combatants,encounterRoundSeconds(encounterStartSeconds,round+1));if(!companion.ok)return companion;

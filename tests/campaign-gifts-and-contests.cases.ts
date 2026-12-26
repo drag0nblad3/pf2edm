@@ -12,6 +12,8 @@ import {autonomousRequest} from '../src/lib/rules/integration/autonomousTurn';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {callCreature,dueCall} from '../src/lib/rules/integration/calledCreatures';
 import {linkedCombatantCheckpoint} from '../src/lib/rules/integration/linkedCombatants';
+import {restrictedSpellSessionAuthority} from '../src/lib/rules/integration/restrictedSpellSession';
+import {settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
 import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {nemesisBlocks,nemesisRoundPasses} from '../src/lib/rules/integration/oldNemesis';
@@ -152,4 +154,7 @@ const due=(gifts:readonly SessionGift[],flags:string[],extra:Partial<Parameters<
  // The ship falls with its master, whoever still stands.
  assert.equal(encounterOutcome(second.state,bridge,[]),'active');
  assert.equal(encounterOutcome(ready(second.state,{currentHp:0,defeated:true}),bridge,[]),'victory');
+ const authority=restrictedSpellSessionAuthority({...state,roster:[speaker]},[speaker]);assert.ok(authority.ok);
+ const settled=settleEncounter({party:[speaker],combatants:ready(second.state,{currentHp:0,defeated:true}),initialRestrictedAuthority:authority.authority,encounter:bridge,completedObjectiveIds:[],battleOutcome:'victory',round:4,encounterStartSeconds:undefined,consumablesUsedByPc:{},adjudicationNotes:[]});
+ assert.ok(settled.ok,settled.ok?'':settled.reason);
 }
