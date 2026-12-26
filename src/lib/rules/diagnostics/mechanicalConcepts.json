@@ -5112,5 +5112,17 @@
     "integrationEvidence": [
       "Breaking the object a creature was drawn from slows it, destroying it ends the creature"
     ]
+  },
+  {
+    "id": "proficiency.published-rank-upgrade",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedRankUpgrades.ts",
+      "symbol": "publishedRankFloor"
+    },
+    "testCandidate": "tests/integration-general-feat-acquisition.test.ts",
+    "integrationEvidence": [
+      "reviewedClassArmorRanks, sentinelArmorRanks and cannyRankFloor consume manifest-pinned rank rules; general and archetype acquisition suites exercise character builds and advancement."
+    ]
   }
 ]

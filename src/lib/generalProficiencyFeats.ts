@@ -1,5 +1,6 @@
 import type {CharacterSheet,ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import {isDniFeat} from './compendium/contentDni';
+import {publishedRankFloor} from './rules/imports/ownedRankUpgrades';
 import links from '../data/compendium/feats-source-links.json';
 
 export const generalRankSources={canny:'feats:i4yRvVwvXbGZDsD1',armor:'feats:BStw1cANwx5baL6d',weapon:'feats:x9wxQ61HNkAVbDHr'} as const;
@@ -24,7 +25,9 @@ function ownsPerfectionsPath(f:ImportedFeat,level:number){
 }
 export function cannyRankFloor(feats:readonly ImportedFeat[],level:number,key:CannyStatistic):ProficiencyRank{
  if(feats.some(f=>ownsPerfectionsPath(f,level)&&f.extra===key))return 6;
- return feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.canny)&&cannyAcumenChoice(f.name,f.extra)===key)?(level>=17?6:4):0;
+ if(!feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.canny)&&cannyAcumenChoice(f.name,f.extra)===key))return 0;
+ const path=key==='perception'?'system.perception.rank':'system.saves.'+key+'.rank';
+ return publishedRankFloor(generalRankSources.canny,path,level,path)??0;
 }
 export function cannyRecordedRank(pc:CharacterSheet,key:CannyStatistic):ProficiencyRank|undefined{
  const p=pc.sheetDetails?.proficiencies;
