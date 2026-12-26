@@ -79,7 +79,7 @@ const profiles: Record<string,Profile> = {
   seelah: {
     attr:[3,1,2,0,0,3],defenses:[20,17,3,7,4,5],heritage:'Skilled Human',background:'Street Urchin',sanctification:'Holy',
     trained:'athletics crafting diplomacy intimidation religion society stealth thievery',lores:['Absalom Lore'],
-    feats:[['Ancestry','Natural Skill'],['Class','Nimble Reprisal'],['Feature','Shield Block'],['Skill','Pickpocket'],['Feature','Retributive Strike'],['Feature','Lay on Hands']],
+    feats:[['Ancestry','Natural Skill'],['Class','Nimble Reprisal'],['Feature','Shield Block'],['Feature','Retributive Strike'],['Feature','Lay on Hands']],
     strikes:[['Longsword','sword',6,8,3,'slashing',['Holy','Versatile P']],['Shortbow','bow',4,6,0,'piercing',['Deadly d10','Holy'],60]],
     shield:shield('Steel Shield',2,5,20),gear:['Scale Mail','Longsword','Shortbow','Arrows (×20)','Steel Shield','Repair Toolkit','Thieves’ Toolkit'],
     supplies:[['Minor Elixir of Life',1]],languages:['Common','Osiriani'],specials:['Champion’s Reaction (Retributive Strike)','Holy Sanctification'],focus:[['Lay on Hands'],1],
