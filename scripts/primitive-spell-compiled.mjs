@@ -29,7 +29,7 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'];
 /** Conditions that nothing takes away on its own: without a duration they are permanent. */
 const endless=new Set(['Blinded','Deafened','Dazzled']);
 /** What a spell does to a creature that is no printed condition. */
-const nativeConditions={'No Reactions':'native:no-reactions','No Divine Spells':'native:no-divine-spells'};
+const nativeConditions={'No Reactions':'native:no-reactions','No Divine Spells':'native:no-divine-spells','Ill Omen':'native:ill-omen'};
 /** How long a condition from a save lasts. One counted from the caster's turn is a number of rounds. */
 function lifetime({durationRounds,expiresOn,expiresAt,sustainRounds},permanent=false){
  if(sustainRounds)return {duration:{kind:'maximum',value:sustainRounds,unit:'round'}};

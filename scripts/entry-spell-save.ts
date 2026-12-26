@@ -28,7 +28,7 @@ export interface SpellSave {
  readonly hostileOnly?:true;readonly livingOnly?:true;readonly groundedOnly?:true;readonly immunity?:Json;readonly ranks:readonly SpellSaveRank[];
 }
 /** Traits that need nothing beyond what the shared spell save already does. */
-const plainTraits=new Set(['curse','cursebound','illusion','cantrip','focus','cleric','druid','sorcerer','bard','witch','wizard','oracle','psychic','champion','monk','ranger','magus','animist','necromancer','dream','plant','fungus','sanctified','prediction','scrying','subtle','spellshape','detection','teleportation','morph','death','disease','fire','rage','linguistic','contingency','structure','extradimensional','shadow','olfactory','amp','healing','aura','revelation','move','chronomancy','domain']);
+const plainTraits=new Set(['curse','misfortune','cursebound','illusion','cantrip','focus','cleric','druid','sorcerer','bard','witch','wizard','oracle','psychic','champion','monk','ranger','magus','animist','necromancer','dream','plant','fungus','sanctified','prediction','scrying','subtle','spellshape','detection','teleportation','morph','death','disease','fire','rage','linguistic','contingency','structure','extradimensional','shadow','olfactory','amp','healing','aura','revelation','move','chronomancy','domain']);
 const refusedTraits=new Set(['attack','hex','composition','polymorph','summon','ritual','extradimensional','contingency','healing','teleportation','aura','spellshape','move','scrying','amp','structure','disease','prediction','cursebound']);
 const dice=/^(\d+)d(\d+)(?:\+(\d+))?$/;
 /** A formula raised by its Heightened amount as many times as the rank gives. */
@@ -384,6 +384,8 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
     if(forever){lasting.push([DEGREE_KEYS[label],{name:forever[1]}]);s=s.replace(forever[0],'');}
     const silenced=/ and can['’]t cast divine spells for 1 round(?=\.)/.exec(s);
     if(silenced){lasting.push([DEGREE_KEYS[label],{name:'No Divine Spells',durationRounds:1,expiresOn:'caster',expiresAt:'start'}]);s=s.replace(silenced[0],'');}
+    const cursed=/ (The first|Every) time during the duration that the (?:target|creature) attempts an attack roll or skill check, it must roll twice and use the worse result\.$/.exec(s);
+    if(cursed&&lasts==='1 round'){lasting.push([DEGREE_KEYS[label],{name:'Ill Omen',value:cursed[1]==='Every'?2:1,durationRounds:1,expiresOn:'caster',expiresAt:'start'}]);s=s.replace(cursed[0],' The target is unaffected.');}
     // Damage that a critical failure alone deals: "As failure, plus the creature takes 1d6 bludgeoning damage."
     const alone=now.length===1&&!spoken.damage&&label==='Critical Failure'?/^As failure, plus the (?:target|creature) takes @Damage\[((?:[^[\]]|\[[^\]]*\])*)\](?: damage)?\.$/.exec(s.slice(label.length+1)):null,failed=alone&&/^The (?:target|creature) (.+)$/.exec(saidAt.get('failure')??'')?.[1];
     if(alone&&failed){only=alone[1];return [label+' The creature takes full damage and '+failed];}
@@ -442,7 +444,7 @@ export function readSpellSave(printed:LinkedSource,flavor:readonly string[]=[],l
   text.unshift(...(target.kind==='area'?[each[0].toUpperCase()+each.slice(1)+(spoken.damage?' takes @Damage['+spoken.damage+'] damage ('+check+' save).':' must attempt a '+check+' save.')]
    :['The magic reaches '+each+'. The target '+(spoken.damage?'takes @Damage['+spoken.damage+'] damage ('+check+' save).':'must attempt a '+check+' save.')]));
   const item={type:'action',name:spell.name,system:{actionType:{value:'action'},actions:{value:1},traits:{value:traits.filter(t=>SAVE_TRAITS.has(t))},description:{value:text.map(l=>'<p>'+l.replace(degree,m=>'<strong>'+m.trim()+'</strong> ')+'</p>').join('')}}};
-  const read=readSaveActivity(item,undefined,[],!!kept?.conditions.size||every.length>0||met==='held') as {mechanics?:any;reason?:string;said?:string};
+  const read=readSaveActivity(item,undefined,[],!!kept?.conditions.size||every.length>0||lasting.length>0||met==='held') as {mechanics?:any;reason?:string;said?:string};
   if(!read.mechanics)return {refused:read.reason+(read.said?': '+read.said:'')};
   const {save:kind,target:at,damage,outcomes,immunity,hostileOnly,livingOnly,groundedOnly,magical:_m,dc:_d,actions:_a,traits:_t,frequency:_f,requiresVisualOrigin:_v,...rest}=read.mechanics;
   if(Object.keys(rest).length)return {refused:'recipients '+Object.keys(rest)};

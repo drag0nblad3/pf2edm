@@ -1,3 +1,4 @@
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import type {NumericModifier} from '../resolution/modifiers';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
@@ -76,7 +77,7 @@ export function createHideHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  return {type:HIDE,validate(state,i){return hideActor(state,i.action.context.actorId,g)?[]:[{code:'hide-unavailable',ruleId:HIDE,message:'Hide requires cover, concealment or an owned special shelter',source:hideSource}];},
  begin(state,i,random){
   const p=hideActor(state,i.action.context.actorId,g);if(!p)throw Error('Hide unavailable');
-  const natural=dieRollerFromRandom(random)(20),r=resolveCombatHide(state,p.a,p.shelter,natural,undefined,combatEffectClock(state,g));
+  const natural=rollSkillDie(p.a,dieRollerFromRandom(random)),r=resolveCombatHide(state,p.a,p.shelter,natural,undefined,combatEffectClock(state,g));
   return {status:'continue',changes:[{id:i.occurrenceId,entityId:p.a.id,type:'stealth.hide',source:hideSource,data:{natural}}],events:r.checks.map(c=>({id:i.occurrenceId+':'+c.observer.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:p.a.id,actionId:HIDE,targetIds:[c.observer.id],data:{degree:c.degree,secret:true}})),trace:[]};
  }};
 }
@@ -84,5 +85,5 @@ export function applyNativeHideChange(state:readonly Combatant[],change:StateCha
  const natural=change.data.natural,p=g&&hideActor(state,change.entityId,g);
  if(change.type!=='stealth.hide'||change.source.id!==HIDE||change.source.kind!=='basic'||!p||!g||typeof natural!=='number'||!Number.isSafeInteger(natural)||natural<1||natural>20)throw Error('Invalid Hide receipt');
  const r=resolveCombatHide(state,p.a,p.shelter,natural,undefined,combatEffectClock(state,g));
- return state.map(a=>a.id===p.a.id?{...a,conditions:r.conditions}:a);
+ return state.map(a=>a.id===p.a.id?spendCheckMisfortune({...a,conditions:r.conditions}):a);
 }

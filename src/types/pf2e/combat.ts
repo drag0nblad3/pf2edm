@@ -27,6 +27,8 @@ export type ConditionName =
   | 'Speed Penalty'
   | 'No Reactions'
   | 'No Divine Spells'
+  /** Attack rolls and skill checks are rolled twice for the worse result: the next one at 1, every one at 2. */
+  | 'Ill Omen'
   | 'Recovery Penalty'
   | 'Disease Inoculation'
   | 'Distracting Feint'
