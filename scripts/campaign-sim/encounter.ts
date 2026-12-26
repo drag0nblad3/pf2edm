@@ -1,4 +1,5 @@
 import {autonomousRequest} from '../../src/lib/rules/integration/autonomousTurn';
+import {callCreature} from '../../src/lib/rules/integration/calledCreatures';
 import {withoutGuests} from '../../src/lib/campaigns/encounterGuests';
 import {deathBlastRequest,pendingDeathBlast} from '../../src/lib/rules/integration/deathBlast';
 import {planExpelWater,waterInLungs} from '../../src/lib/rules/integration/waterInLungs';
@@ -78,6 +79,8 @@ export function simulateEncounter(campaign:CampaignState,heroes:CharacterSheet[]
    const tileMap=projectBattlefieldTiles(encounter,snapshot.receipts,snapshot.state,baseTiles);
    const board=projectLinkedCombatantEncounter(encounter,snapshot.state);
    let geometry:GroundGeometry={encounter:board,tileMap,movementConsequences:{encounterLevel,hazardsDisabled:(encounter.objectives??[]).some(o=>o.tacticalReward==='disable_hazards'&&completedObjectiveIds.includes(o.id)),turnOwnerId:ownerId},strike:{encounter:board,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
+   const called=fallen?undefined:callCreature(snapshot.state,encounter,round,tileMap,actor.id);
+   if(called){snapshot=updateLegacyCombatants(snapshot,()=>called.state);actions++;continue;}
    if(actor.side==='enemy')geometry=enemyPickupGeometry(snapshot,actor,geometry);
    let request:ActionRequest|undefined;
    if(fallen)request=deathBlastRequest(id(),fallen.id);
