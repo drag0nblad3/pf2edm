@@ -5122,7 +5122,7 @@
     },
     "testCandidate": "tests/integration-general-feat-acquisition.test.ts",
     "integrationEvidence": [
-      "reviewedClassArmorRanks, sentinelArmorRanks and cannyRankFloor consume manifest-pinned rank rules; general and archetype acquisition suites exercise character builds and advancement."
+      "reviewedClassArmorRanks, sentinelArmorRanks, cannyRankFloor, classSkillRankFloors and classFeatSkillRankFloors consume manifest-pinned rank rules; existing general, archetype and class construction/acquisition regressions exercise builds and advancement."
     ]
   }
 ]
