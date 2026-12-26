@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   isFlankedBy,
 } from '../lib/combatEngine';
@@ -15,9 +16,16 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 export function CombatBoardInitiative({context}: {context:TacticalBoardViewContext}) {
   const { inspect, longPressProps, dmMode, combatants, turnIndex, round, selectedTargetId, setSelectedTargetId, centerCameraOn, setInspectedTile, activeCombatant } = context;
   const names = shortNames(combatants);
+  const ribbon = useRef<HTMLDivElement>(null);
+  // Whoever acts now stays in view, with the creature before them peeking in on the left.
+  const acting = combatants[turnIndex]?.masterCombatantId ?? combatants[turnIndex]?.id;
+  useEffect(() => {
+    const row = ribbon.current, chip = row?.querySelector<HTMLElement>('[data-acting]');
+    if (row && chip) row.scrollTo({ left: chip.offsetLeft - row.offsetLeft - 56, behavior: 'smooth' });
+  }, [acting]);
   return (<>
       {/* Slim 1-Row Initiative Ribbon (Zero wrapping on phones; hold any chip to inspect!) */}
-      <div className="shrink-0 rounded-lg bg-[#1A1F2B] border border-white/10 px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <div ref={ribbon} className="shrink-0 rounded-lg bg-[#1A1F2B] border border-white/10 px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
         <span className="text-[11px] font-mono font-bold text-[#E5B85C] shrink-0 mr-1 tabular-nums">
           R{round}
         </span>
@@ -37,6 +45,7 @@ export function CombatBoardInitiative({context}: {context:TacticalBoardViewConte
             <button
               key={c.id}
               type="button"
+              data-acting={c.id === acting || undefined}
               {...chipLp}
               onClick={() => {
                 setSelectedTargetId(c.id);
