@@ -1,3 +1,4 @@
+import {noteCast} from './recentCasts';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice,StateChange} from '../core/contracts';
 import {isDniSpell} from '../../compendium/contentDni';
@@ -45,5 +46,5 @@ export function applySacrificePayment(state:readonly Combatant[],change:StateCha
     change.source.id!==source.id||change.source.kind!==source.kind||change.id!==JSON.stringify([eventId,change.entityId,source.id])+':pay'||
     amount!==(rollSpellDisruption(c.caster,c.spell,()=>natural,true).success?c.amount:0))throw Error('Invalid Protector sacrifice receipt');
  const paid=spendCombatReaction(c.caster,{id:source.id,traits:c.spell.traits??['manipulate']});
- return state.map(a=>a.id===paid.id?{...paid,focusPointsCurrent:(paid.focusPointsCurrent??0)-1}:a);
+ return noteCast(state.map(a=>a.id===paid.id?{...paid,focusPointsCurrent:(paid.focusPointsCurrent??0)-1}:a),paid.id);
 }

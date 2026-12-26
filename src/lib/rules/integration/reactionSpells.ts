@@ -1,3 +1,4 @@
+import {noteCast} from './recentCasts';
 import type {CombatEncounterData,Combatant,DamagePacket,GridTile} from '../../../types/pf2e';
 import type {ReactionChoice,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
@@ -138,7 +139,7 @@ export function castReactionSpell(state:readonly Combatant[],casterId:string,cas
  const {offer:{sourceId,name,book,optionKey,rank,data,value},resists,to}=found,plan=planCastResources(caster,{actorId:casterId,optionKey,rank});
  if(!plan.ok)throw Error('Reaction spell cannot be paid for');
  const success=rollSpellDisruption(caster,plan.spell,()=>cast.natural).success,paid:Combatant={...spendCombatReaction(caster,{id:sourceId,traits:spellActionTraits(plan.spell)}),...plan.resources};
- let next=state.map(c=>c.id===casterId?paid:c);
+ let next=noteCast(state.map(c=>c.id===casterId?paid:c),casterId);
  const source:RuleSource={id:sourceId,kind:'spell',name};
  if(!success)return {source,state:next,resists,value,success};
  if(to)next=applyNonTraversalPlacement(next,target.id,{...to,zFt:target.zFt});
