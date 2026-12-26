@@ -2,8 +2,8 @@ import {mergeResistanceIgnores} from './damageResistance';
 export {maximumResistanceAssignment} from './damageResistance';
 export { rollWeaponDamage, resolveWeaponDice, type WeaponDamageInput, type WeaponDiceOverride } from './weaponDamage';
 
-export function scaleDamage(amount: number, multiplier: 0 | 0.5 | 1 | 2): number {
-  if (!Number.isSafeInteger(amount) || amount < 0 || ![0, 0.5, 1, 2].includes(multiplier)) throw new RangeError('Invalid damage scaling');
+export function scaleDamage(amount: number, multiplier: 0 | 0.5 | 1 | 1.5 | 2): number {
+  if (!Number.isSafeInteger(amount) || amount < 0 || ![0, 0.5, 1, 1.5, 2].includes(multiplier)) throw new RangeError('Invalid damage scaling');
   if (amount === 0 || multiplier === 0) return 0;
   // Player Core: halving one point of damage still deals one point.
   return Math.max(1, Math.floor(amount * multiplier));
@@ -113,10 +113,10 @@ export function absorbTemporaryHP(damage: number, hp: number, temporaryHP: numbe
  * Neither policy is silently selected for mixed damage. Separate rolls and
  * independently scaled damage riders must be separate calls.
  */
-export function scaleDamageRoll(components: readonly DamageComponent[], multiplier: 0 | 0.5 | 1 | 2,
+export function scaleDamageRoll(components: readonly DamageComponent[], multiplier: 0 | 0.5 | 1 | 1.5 | 2,
   policy: 'whole-roll' | 'per-type', remainderPriority: readonly number[] = []) {
   if (!['whole-roll', 'per-type'].includes(policy)) throw new Error('Explicit rounding policy required');
-  if (![0, 0.5, 1, 2].includes(multiplier)) throw new RangeError('Invalid multiplier');
+  if (![0, 0.5, 1, 1.5, 2].includes(multiplier)) throw new RangeError('Invalid multiplier');
   if (!components.every(p => Number.isSafeInteger(p.amount) && p.amount >= 0)) throw new RangeError('Invalid damage amount');
   if (new Set(remainderPriority).size !== remainderPriority.length ||
     !remainderPriority.every(i => Number.isSafeInteger(i) && i >= 0 && i < components.length)) throw new RangeError('Invalid rounding priority');

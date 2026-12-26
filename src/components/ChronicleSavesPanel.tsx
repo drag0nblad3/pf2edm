@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import React, { useState } from 'react';
 import { BookOpen, Check, ChevronDown, ChevronRight, Copy, Download, FileJson, Flag, HardDriveDownload, HardDriveUpload, ScrollText, Sparkles } from 'lucide-react';
 import { isChoiceFlag } from '../lib/storyChoices';
@@ -311,7 +312,7 @@ export const ChronicleSavesPanel: React.FC<ChronicleSavesPanelProps> = ({
 
                   {isOpen && (
                     <div className="px-3.5 pb-3.5 pt-1 border-t border-white/10 space-y-3 text-xs">
-                      <p className="text-[#D1D5DB] leading-relaxed">{rec.chronicleSummary}</p>
+                      <p className="text-[#D1D5DB] leading-relaxed"><StoryText text={rec.chronicleSummary}/></p>
                       {rec.trialMetrics && (
                         <div className="rounded-md bg-[#1A1F2B] border border-white/10 p-2.5 text-[#D1D5DB]">
                           <div className="font-semibold text-[#E5B85C]">Session-length trial · revision {rec.trialMetrics.schemaVersion}</div>

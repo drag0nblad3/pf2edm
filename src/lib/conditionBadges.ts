@@ -329,14 +329,14 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
       ];
     case 'Item Effect':
       return [
-        ...(c.checkModifiers ?? []).filter((m, i, all) => all.findIndex(o => o.value === m.value) === i).map((m): StatBadgeItem => ({
+        ...(c.checkModifiers ?? []).filter((m, i, all) => all.findIndex(o => o.value === m.value && (o.selector === 'ac') === (m.selector === 'ac')) === i).map((m): StatBadgeItem => ({
           id: `item-effect-${m.selector}-${m.value}`,
-          stat: m.selector === 'attack' ? 'ATK' : m.selector === 'skill' ? 'SKILL' : 'SAVE',
+          stat: m.selector === 'attack' ? 'ATK' : m.selector === 'skill' ? 'SKILL' : m.selector === 'ac' ? 'AC' : 'SAVE',
           deltaLabel: String(m.value),
           polarity: m.value < 0 ? 'debuff' : 'buff',
           modType: m.type,
           sourceName: 'Item effect',
-          tooltip: `${m.value} ${m.type} penalty to ${m.selector === 'attack' ? 'attack rolls' : m.selector === 'skill' ? 'skill checks' : 'saves'}${m.anyEffectTraits ? ` against ${m.anyEffectTraits.join(', ')}` : ''}${c.escapeBound ? ` until it Escapes (DC ${c.spellDC})` : ''}.`,
+          tooltip: `${m.value} ${m.type} penalty to ${m.selector === 'attack' ? 'attack rolls' : m.selector === 'skill' ? 'skill checks' : m.selector === 'ac' ? 'AC' : 'saves'}${m.anyEffectTraits ? ` against ${m.anyEffectTraits.join(', ')}` : ''}${c.escapeBound ? ` until it Escapes (DC ${c.spellDC})` : ''}.`,
         })),
         ...(c.conditionSpeedPenaltyFt ? [{
           id: 'item-effect-speed',

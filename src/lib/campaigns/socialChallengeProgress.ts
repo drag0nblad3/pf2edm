@@ -36,12 +36,16 @@ export function influenceAwards(scene:InfluenceScene,pointsByNpc:Readonly<Record
  return {flagsEarned,noticedSeeds,parts};
 }
 export interface ChaseProgress {round:number;obstacleIndex:number;chasePoints:number;actedIds:string[];outcome:'active'|'won'|'lost'}
+/** Where a quarry that keeps its own pace stands this round. It moves first. */
+export const quarryObstacle=(scene:ChaseScene,round:number)=>scene.quarryPace?scene.quarryLeadStart+round:undefined;
 export function settleChaseCheck(scene:ChaseScene,state:ChaseProgress,actorId:string,eligibleIds:readonly string[],earnedPoints:number):ChaseProgress|undefined{
  if(state.outcome!=='active'||!eligibleIds.includes(actorId)||state.actedIds.includes(actorId)||!scene.obstacles[state.obstacleIndex])return;
  const newPts=Math.max(0,state.chasePoints+earnedPoints),req=scene.obstacles[state.obstacleIndex]?.chasePointsRequired??4;
  const obstacleIndex=state.obstacleIndex+(newPts>=req?1:0),chasePoints=newPts>=req?0:newPts;
  if(obstacleIndex>=scene.obstacles.length)return {...state,obstacleIndex,chasePoints:0,outcome:'won'};
+ const quarry=quarryObstacle(scene,state.round);
+ if(quarry!==undefined&&obstacleIndex>=quarry)return {...state,obstacleIndex,chasePoints,outcome:'won'};
  const actedIds=[...state.actedIds,actorId],roundComplete=eligibleIds.every(id=>actedIds.includes(id));
- if(roundComplete&&state.round>=scene.maxRounds)return {...state,obstacleIndex,chasePoints,outcome:'lost'};
+ if(roundComplete&&(quarry===undefined?state.round>=scene.maxRounds:quarry+1>=scene.obstacles.length))return {...state,obstacleIndex,chasePoints,outcome:'lost'};
  return {...state,obstacleIndex,chasePoints,round:state.round+(roundComplete?1:0),actedIds:roundComplete?[]:actedIds};
 }

@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {mapExitVisible} from '../lib/campaigns/sceneRoutes';
 import {hubLeadVisible} from '../lib/campaigns/hubProgress';
 import {inlineDialogueActor,inlineDialogueKey,inlineDialogueSpeakers,resolveInlineDialogue,type InlineDialogueResults} from '../lib/campaigns/inlineDialogue';
@@ -35,7 +36,7 @@ import {
   StoryChoiceSpec,
 } from '../types/pf2e';
 import type {LockShot} from '../lib/campaigns/lockShots';
-import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, resolveDialogueCheck } from '../lib/campaignExploration';
+import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, requiredRankLabel, resolveDialogueCheck } from '../lib/campaignExploration';
 import { meetsFlagGate } from '../lib/storyChoices';
 import {
   formatMod,
@@ -755,7 +756,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                   </p>
                   {hotspotResults[activeHotspot.id] ? (
                     <div className="text-xs md:text-sm text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded-md p-2.5 leading-relaxed">
-                      {hotspotResults[activeHotspot.id]}
+                      <StoryText text={hotspotResults[activeHotspot.id]}/>
                       {dmMode && hotspotGmDetails[activeHotspot.id] && (
                         <div className={`mt-1 text-[11px] ${DM_DIM_TEXT_CLASS}`}>
                           <DmTag /> {hotspotGmDetails[activeHotspot.id]}
@@ -812,7 +813,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                     >
                       <Search className="w-3.5 h-3.5 shrink-0" />
                       <span>
-                        {activeHotspot.animalEmpathy&&!hsCheck?'Requires Ranger Animal Empathy':activeHotspot.skill
+                        {activeHotspot.animalEmpathy&&!hsCheck?'Requires Ranger Animal Empathy':activeHotspot.requiredRank&&!hsCheck?requiredRankLabel(activeHotspot):activeHotspot.springsTrap?'Go ahead':activeHotspot.skill
                           ? `${hsActor.name}: ${hsCheck?.label ?? activeHotspot.skill} (${formatMod(
                               hsCheck?.modifier ?? 0
                             )}${activeHotspot.isSecret ? '' : ` vs DC ${(hsCheck?.dc ?? activeHotspot.dc)}`})`
@@ -838,7 +839,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                       <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] font-semibold mb-0.5">
                         {activeMarker.npcName || activeMarker.label}
                       </div>
-                      {activeMarker.inlineDialogue.greeting}
+                      <StoryText text={activeMarker.inlineDialogue.greeting}/>
                     </div>
                     {askedIds.map((optId) => {
                       const entry = inlineOptionResults[optId];
@@ -857,7 +858,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                             <span className="text-[10px] uppercase tracking-wider text-[#9CA3AF] font-semibold mr-1.5">
                               {entry.speaker}:
                             </span>
-                            {entry.text}
+                            <StoryText text={entry.text}/>
                           </div>
                           {dmMode && entry.gmDetail && (
                             <div className={`text-[11px] ${DM_DIM_TEXT_CLASS}`}>

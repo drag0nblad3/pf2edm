@@ -20,7 +20,7 @@ const damageId=(s:Stage)=>s.damage!.replace(/^1d/,'d')+(s.damageType?'-'+s.damag
 
 /** What only a disease can have, so far. */
 interface Disease {onsetSeconds?:number;/** While its bleeding lasts, sickened stays at 1 or more. */bleedHoldsSickened?:boolean}
-export function stagedPoison(slug:string,maximumSeconds:number|undefined,stages:readonly Stage[],repeatExposure?:'ignored',disease?:Disease):ReviewedAfflictionOperations{
+export function stagedPoison(slug:string,maximumSeconds:number|undefined,stages:readonly Stage[],repeatExposure?:'ignored',disease?:Disease,virulent=false):ReviewedAfflictionOperations{
  const operations=new Map<string,ReviewedAfflictionOperations['operations'][number]>();
  for(const stage of stages){
   if(stage.damage)operations.set(damageId(stage),{effectId:damageId(stage),kind:'damage',formula:stage.damage,damageType:stage.damageType??'poison'});
@@ -39,14 +39,14 @@ export function stagedPoison(slug:string,maximumSeconds:number|undefined,stages:
   if(stage.bleedRecovery)operations.set('bleed-recovery-'+stage.bleedRecovery,{effectId:'bleed-recovery-'+stage.bleedRecovery,kind:'condition',conditionId:'recovery-penalty',name:'Recovery Penalty',bleedDC:stage.bleedRecovery});
  }
  const list=[...operations.values()];
- return {definition:{id:(disease?'disease:':'poison:')+slug,kind:disease?'disease':'poison',...(maximumSeconds===undefined?{}:{maximumSeconds}),...(disease?.onsetSeconds?{onsetSeconds:disease.onsetSeconds}:{}),...(repeatExposure?{repeatExposure}:{}),stages:stages.map(s=>({intervalSeconds:s.seconds,...(s.intervalDie?{intervalDie:s.intervalDie}:{}),effectIds:effectIds(s)}))},
+ return {definition:{id:(disease?'disease:':'poison:')+slug,kind:disease?'disease':'poison',...(maximumSeconds===undefined?{}:{maximumSeconds}),...(disease?.onsetSeconds?{onsetSeconds:disease.onsetSeconds}:{}),...(repeatExposure?{repeatExposure}:{}),...(virulent?{virulent}:{}),stages:stages.map(s=>({intervalSeconds:s.seconds,...(s.intervalDie?{intervalDie:s.intervalDie}:{}),effectIds:effectIds(s)}))},
   effects:list.map(o=>({effectId:o.effectId,lifetime:o.kind==='damage'?'instant' as const:o.kind==='condition'&&o.lasting?'independent' as const:'stage-bound' as const})),operations:list};
 }
 function exposure(entry:CompiledEntry|undefined):Readonly<Record<string,Json>>|undefined{
  const effects:readonly EffectDefinition[]=entry?.actions.find(a=>a.automation==='automated')?.effects??[];
  return effects.length===1&&effects[0].type===EXPOSE&&['poison','disease'].includes(String(effects[0].data.kind))&&['fortitude','will'].includes(String(effects[0].data.save))?effects[0].data:undefined;
 }
-const bound=(slug:string,data:Readonly<Record<string,Json>>,traits:readonly string[]=['poison'])=>({save:data.save as 'fortitude'|'will',dc:Number(data.dc),review:stagedPoison(slug,data.maximumSeconds===undefined?undefined:Number(data.maximumSeconds),data.stages as unknown as readonly Stage[],data.repeatExposure==='ignored'?'ignored':undefined,data.kind==='disease'?{...(data.onsetSeconds===undefined?{}:{onsetSeconds:Number(data.onsetSeconds)})}:undefined),traits});
+const bound=(slug:string,data:Readonly<Record<string,Json>>,traits:readonly string[]=['poison'])=>({save:data.save as 'fortitude'|'will',dc:Number(data.dc),review:stagedPoison(slug,data.maximumSeconds===undefined?undefined:Number(data.maximumSeconds),data.stages as unknown as readonly Stage[],data.repeatExposure==='ignored'?'ignored':undefined,data.kind==='disease'?{...(data.onsetSeconds===undefined?{}:{onsetSeconds:Number(data.onsetSeconds)})}:undefined,data.virulent===true),traits});
 
 /** An owned injury poison, by equipment ID. */
 export function compiledInjuryPoison(equipmentId:string){

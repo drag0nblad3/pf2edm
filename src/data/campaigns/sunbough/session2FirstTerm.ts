@@ -286,7 +286,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           location: 'Collegium Dining Hall Kitchen',
           category: 'Optional Combat',
           description:
-            'Answer Head Cook Binta’s urgent summons as giant centipedes swarm out from beneath the brick baking ovens and produce crates.',
+            'Answer Head Cook Binta’s urgent summons as a carpet of centipedes swarms out from beneath the brick baking ovens and produce crates.',
           targetNodeId: 's2-kitchen-combat',
           timeCostSegments: 1,
         },
@@ -306,7 +306,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           location: 'Sparring Field (East Campus)',
           category: 'Conversation',
           description:
-            'Trade banter with Coach Mafika, Amara Kofi, and Torin Skyflame before stepping into the sparring rings against a cedarwood construct and leshy-piloted poppet.',
+            'Trade banter with Coach Mafika, Amara Kofi, and Torin Skyflame before stepping into the sparring rings for three bouts against constructs of woven branches piloted by leshys, two heroes at a time.',
           targetNodeId: 's2-starday-prebout',
           timeCostSegments: 1,
         },
@@ -411,7 +411,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.kitchenPests),
       victoryFlag: 's2_kitchen_saved',
       victoryNarration:
-        'You sweep the last giant centipede clear of the simmering plantain stew as Head Cook Binta cheers with a raised copper ladle and presses warm spice-buns into your hands! Kneeling beside the brick baking oven, however, your smiles fade: fresh mortar cracks split the flagstones behind the hearth, leaking damp red clay from deep beneath the kitchen foundation.',
+        'You sweep the last of the centipedes clear of the simmering plantain stew as Head Cook Binta cheers with a raised copper ladle and presses warm spice-buns into your hands! Kneeling beside the brick baking oven, however, your smiles fade: fresh mortar cracks split the flagstones behind the hearth, leaking damp red clay from deep beneath the kitchen foundation.',
       allowPostCombatRecovery: true,
       nextNodeId: 's2-term-hub',
     },
@@ -460,7 +460,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           setFlagOnSuccess: 's2_library_tracks_found',
           outcomes: {
             criticalSuccess:
-              'Three pairs of gremlin tracks—two jinkins and a pugwampi—climb straight out of a pried-up cedar floorboard disguised behind hanging cobwebs! You catch sight of their darting silhouettes crouching behind the northern book stacks.',
+              'Four sets of inky gremlin tracks climb straight out of a pried-up cedar floorboard disguised behind hanging cobwebs! You catch sight of their darting silhouettes crouching behind the northern book stacks.',
             success:
               'Small gremlin prints dusted in subterranean red clay lead around the north side of the central book stacks.',
             failure:
@@ -513,7 +513,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
                   setsFlag: 's2_ndali_folios_saved',
                   outcomes: {
                     success:
-                      'Ndali smiles gratefully, scooping up three leather-bound chronicles while Miri trots at her heels. "Be careful around the north shelves—one of those jinkins was waving a nasty little shortblade!"',
+                      'Ndali smiles gratefully, scooping up three leather-bound chronicles while Miri trots at her heels. "Be careful around the north shelves—the ink on those scrits’ fingers will make you sick if it gets on you!"',
                   },
                 },
               ],
@@ -562,6 +562,34 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       victoryNarration:
         'The book-raiding gremlins scatter or surrender, dropping a charcoal survey sketch of a sealed basement stairway hidden directly beneath the library’s northwest roots. Ndali Whisperbone rushes over with Miri to help rescue the scattered manuscripts, and when you deliver the sketch to Lore-Keeper Tunde Osei, his expression turns grave: "Wait until after the First Masking Ceremony—then we assemble a proper delving expedition."',
       allowPostCombatRecovery: true,
+      nextNodeId: 's2-library-silverfish',
+    },
+
+    's2-library-silverfish': {
+      id: 's2-library-silverfish',
+      type: 'combat',
+      title: 'The Scroll Room Swarm',
+      location: 'Tree-Stump Library · Northeast Reading Room',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.librarySilverfish),
+      victoryFlag: 's2_library_scrolls_saved',
+      victoryNarration:
+        'The last silverfish drop from the racks like spilled coins. Ndali gathers up the pages they had not reached and counts them twice.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's2-library-study',
+    },
+
+    's2-library-study': {
+      id: 's2-library-study',
+      type: 'combat',
+      title: 'Hunger in the Sleeping Nook',
+      location: 'Tree-Stump Library · Southeast Sleeping Nook',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.libraryStudy),
+      victoryFlag: 's2_library_nook_cleared',
+      victoryNarration:
+        'With the nook quiet, Ndali leads you to the last closed door. Three more skeins of old spell-light circle the ceiling inside. She opens a window, hums to them, and they pour out into the evening without a fight. On the shelf below lies the staff they were guarding: a carved animal staff, which the librarians insist you keep.',
+      allowPostCombatRecovery: true,
       nextNodeId: 's2-term-hub',
     },
 
@@ -574,7 +602,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       restAvailability: 'full',
       restReason: 'Coach Mafika’s stewards provide cool water, chalk, and quick prep before the brass gong sounds.',
       introNarration:
-        'Sunlight floods the emerald grass of the Sparring Field as students from all five Houses pack the wooden benches and drum rhythms on their knees. Beside a rack of practice staves stands Coach Mafika—broad-shouldered, grinning beneath a Sunstorm Warden sash—while a towering carved-cedarwood construct hums patiently in the center ring alongside a giggling leshy perched atop a nimble arcane poppet.\n\nFrom the front bench, Amara Kofi waves both arms overhead while Torin Skyflame—naturally wearing full scale mail in the afternoon heat—whoops loud enough to startle the palms.',
+        'Sunlight floods the emerald grass of the Sparring Field as students from all five Houses pack the wooden benches and drum rhythms on their knees. Beside a rack of practice staves stands Coach Mafika—broad-shouldered, grinning beneath a Sunstorm Warden sash—while a shieldbearer construct of woven branches waits in the center ring, a giggling leaf leshy grinning out through its ribs.\n\nFrom the front bench, Amara Kofi waves both arms overhead while Torin Skyflame—naturally wearing full scale mail in the afternoon heat—whoops loud enough to startle the palms.',
       startTurnId: 'turn-mafika-rules',
       returnNodeId: 's2-term-hub',
       nextNodeId: 's2-starday-arena',
@@ -583,23 +611,23 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           id: 'turn-mafika-rules',
           speakerName: 'Coach Mafika',
           speakerRole: 'Sparring Master · Sunstorm Wardens',
-          text: '"WELCOME, INITIATES! Today isn’t about grudges or bruised noses—it’s about proving how four scholars move as one heart when the wind shifts! My cedarwood guardian and Little Sprout’s arcane poppet won’t pull their punches, and neither should you—though keep it sporting! Want to study your opponents or fire up the bleachers before I strike the gong?"',
+          text: '"WELCOME, INITIATES! Today isn’t about grudges or bruised noses—it’s about proving how four scholars move as one heart when the wind shifts! Three bouts, two of you in the ring at a time, and five minutes to catch your breath in between! Little Sprout and the other pilots won’t pull their punches, so neither should you. Hit the constructs, never the pilots! Want to study your opponents or fire up the bleachers before I strike the gong?"',
           isTopicHub: true,
           hubPrompt: 'Inspect the sparring constructs, rally your classmates in the stands, or step onto the chalk ring.',
           options: [
             {
               id: 'opt-starday-study-construct',
-              label: 'Examine the cedarwood construct’s joints and the leshy pilot’s arcane tether.',
+              label: 'Watch the warm-up bouts for the constructs’ weak points.',
               topicTag: 'Scout Constructs',
               skill: 'crafting',
-              dc: 15,
+              dc: 16,
               stayOnTurn: true,
               setsFlag: 's2_construct_studied',
               outcomes: {
                 criticalSuccess:
-                  'You spot the bronze counterweight hinge at the construct’s ankle and notice the poppet’s nimble flanking arc—focus down the nimble little poppet first or flank the heavy cedarwood frame so they can’t pin your spellcasters!',
+                  'Dry branches burn, and a really solid hit jams the controls and leaves a construct clumsy until it is rebuilt. First bout is one shieldbearer, then a shieldbearer with a bladed partner, and the last is the bramble champion with three of them!',
                 success:
-                  'The cedarwood construct hits like a falling palm trunk but turns slowly; keeping mobile around the chalk rings will blunt its reach.',
+                  'The constructs are only dry branches: fire hurts them, and a solid enough hit jams their controls.',
                 failure:
                   'Fresh lacquer and bright ward-paint hide the construct’s internal joints, though Mafika gives you an approving nod for checking.',
               },
@@ -639,7 +667,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
               label: 'Unleash a dazzling flourish of sparks, stances, and witty banter to thrill the entire bleachers!',
               tone: 'Flamboyant',
               skill: 'performance',
-              dc: 15,
+              dc: 16,
               checkAction: 'perform',
               concludesConversation: true,
               setsFlag: 's2_crowd_rallied',
@@ -664,7 +692,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
               label: 'Fall into a razor-sharp, silent four-point defensive formation and salute Coach Mafika crisply.',
               tone: 'Disciplined',
               skill: 'athletics',
-              dc: 15,
+              dc: 16,
               concludesConversation: true,
               setsFlag: 's2_crowd_rallied',
               choice: {
@@ -685,10 +713,10 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
             },
             {
               id: 'opt-starday-sportsmanship',
-              label: 'Bow respectfully to the leshy pilot, the cedarwood construct, and every classmate watching.',
+              label: 'Bow respectfully to the leshy pilot, the shieldbearer construct, and every classmate watching.',
               tone: 'Gracious',
               skill: 'diplomacy',
-              dc: 15,
+              dc: 16,
               concludesConversation: true,
               setsFlag: 's2_crowd_rallied',
               choice: {
@@ -704,7 +732,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
                 success:
                   'Your gracious bow wins warm applause from every corner of the yard before the brass gong sounds!',
                 failure:
-                  'The cedarwood construct creaks stiffly in return as Coach Mafika laughs—"Save the bows for after you dodge its left hook!"—and strikes the gong!',
+                  'The shieldbearer construct creaks stiffly in return as Coach Mafika laughs—"Save the bows for after you dodge its left hook!"—and strikes the gong!',
               },
             },
           ],
@@ -715,14 +743,43 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
     's2-starday-arena': {
       id: 's2-starday-arena',
       type: 'combat',
-      title: 'Starday Sparring Exhibition',
+      title: 'Starday Tournament: First Bout',
+      location: 'Sunbough Sparring Field',
+      restAvailability: 'none',
+      restReason: 'Coach Mafika allows five minutes between bouts: time for a healing spell, not for Treat Wounds.',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.stardayArena),
+      victoryFlag: 's2_starday_bout1',
+      victoryNarration:
+        'The leshy in the shieldbearer’s ribs throws up both leaves in surrender and the hedge erupts in good-natured booing. Coach Mafika holds up one finger, then two. "Five minutes! Then the next pair!"',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's2-starday-arena-2',
+    },
+
+    's2-starday-arena-2': {
+      id: 's2-starday-arena-2',
+      type: 'combat',
+      title: 'Starday Tournament: Second Bout',
+      location: 'Sunbough Sparring Field',
+      restAvailability: 'none',
+      restReason: 'Coach Mafika allows five minutes between bouts: time for a healing spell, not for Treat Wounds.',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.stardayArena2),
+      victoryFlag: 's2_starday_bout2',
+      victoryNarration:
+        'The sicklehand folds up like a dropped deckchair and its pilot tumbles out laughing. Behind the hedge, something much larger is being dragged into place. "Five minutes!" calls Coach Mafika, enjoying this far too much.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's2-starday-arena-3',
+    },
+
+    's2-starday-arena-3': {
+      id: 's2-starday-arena-3',
+      type: 'combat',
+      title: 'Starday Tournament: Final Bout',
       location: 'Sunbough Sparring Field',
       restAvailability: 'full',
-      restReason: 'Coach Mafika’s stewards provide cool water and healers’ poultices right beside the sparring rings.',
-      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.stardayArena),
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.stardayArena3),
       victoryFlag: 's2_starday_won',
       victoryNarration:
-        'Coach Mafika strikes the brass gong twice as the cedarwood construct bows in courteous shutdown and the giggling leshy pilot hops from the poppet’s shoulders to wave at the roaring bleachers! Torin Skyflame vaults over the railing to clap your shoulders while Coach Mafika drapes the emerald-and-gold Starday Laurel Ribbon across your cohort’s banner.',
+        'The bramble champion goes down on one knee, and its pilot climbs out to shake every hand on your team. Torin Skyflame vaults the railing to clap your shoulders while Coach Mafika hangs the Starday laurel on your cohort’s banner and presses a small black stone hound into your palm.',
       allowPostCombatRecovery: true,
       nextNodeId: 's2-term-hub',
     },
@@ -746,8 +803,14 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           description:
             'Stir the glowing herbal resin at exact tempo so the arcane binding does not curdle.',
           skill: 'crafting',
-          dc: 15,
+          dc: 22,
           timeMinutes: 20,
+          lootFound: {
+            name: 'Potion of Leaping',
+            gpValue: 21,
+            description: 'A cloudy side-batch of the pigment. It tastes dreadful and works perfectly.',
+            equipmentSourceId: 'equipment:rzEQvcWfhR3T4FNd',
+          },
           setFlagOnSuccess: 's2_ritual_pigment_pure',
           outcomes: {
             criticalSuccess:
@@ -764,7 +827,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           description:
             'Maintain an unbroken magical resonance while Koride traces the warding spiral across the envoy’s cloak.',
           skill: 'arcana',
-          dc: 16,
+          dc: 22,
           timeMinutes: 20,
           setFlagOnSuccess: 's2_ritual_harmony_held',
           lootFound: {
@@ -787,7 +850,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           description:
             'Channel surplus primal sparks safely into the terraced soil beneath the study pavilion.',
           skill: 'nature',
-          dc: 15,
+          dc: 22,
           timeMinutes: 15,
           setFlagOnSuccess: 's2_ritual_grounded',
           outcomes: {

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { StoryText } from '../src/components/StoryText';
 import { auditAdventurePathModule } from '../src/lib/campaigns/apFramework/audit';
 import {
   adjustApEncounter,
@@ -23,7 +26,7 @@ import { buildCompletedSessionRecord, type SessionDebriefContext } from '../src/
 import { requiresExplorationCheck, resolveDialogueCheck, resolveExplorationCheck } from '../src/lib/campaignExploration';
 import { resolveBattlemapAsset } from '../src/data/battlemapAssets';
 import { ALL_SUNBOUGH_MAPS, SUNBOUGH_MAPS } from '../src/data/campaigns/sunbough/maps';
-import { SUNBOUGH_BOOK1_ENCOUNTERS } from '../src/data/campaigns/sunbough/encounters';
+import { SUNBOUGH_BOOK1_ENCOUNTER_MAP, SUNBOUGH_BOOK1_ENCOUNTERS } from '../src/data/campaigns/sunbough/encounters';
 import { SUNBOUGH_AP_MODULE } from '../src/data/campaigns/sunbough/module';
 import { campusLifeSubsystem, PEER_STUDENTS } from '../src/data/campaigns/sunbough/academia';
 import { SUNBOUGH_SESSION_1_ORIENTATION } from '../src/data/campaigns/sunbough/session1Orientation';
@@ -60,8 +63,13 @@ function runBook1Tests() {
   }
   assert.equal(diskMapsPresent, 11, 'All 11 Book 1 remade map PNGs must be present on disk');
 
-  // 2. All 12 Book 1 encounter specs compile cleanly with exact XP tiers & bundled map URLs
-  assert.equal(SUNBOUGH_BOOK1_ENCOUNTERS.length, 12);
+  // Tournament bouts let only two heroes step into the ring
+  for (const id of ['stardayArena', 'stardayArena2', 'stardayArena3'] as const)
+    assert.equal(compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP[id]).maxHeroes, 2);
+  assert.equal(compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.kitchenPests).maxHeroes, undefined);
+
+  // 2. All 20 Book 1 encounter specs compile cleanly with exact XP tiers & bundled map URLs
+  assert.equal(SUNBOUGH_BOOK1_ENCOUNTERS.length, 20);
   const usedMapUrls = new Set<string>([SUNBOUGH_MAPS.campusOverview.url]);
   for (const spec of SUNBOUGH_BOOK1_ENCOUNTERS) {
     const xp = computeEncounterSpecXp(spec);
@@ -220,7 +228,9 @@ function runPlayabilityTests() {
       }
       if (node.type === 'exploration') {
         for (const hotspot of node.hotspots) {
-          if (requiresExplorationCheck(hotspot) && !hotspot.squeeze)
+          // A trap may ask for more skill than the party has, as long as they can still walk into it.
+          const springable = node.trap && node.hotspots.some((h) => h.springsTrap && h.exclusiveGroup === hotspot.exclusiveGroup);
+          if (requiresExplorationCheck(hotspot) && !hotspot.squeeze && !springable)
             assert.ok(resolveExplorationCheck(hotspot, party, 'auto'), `${at}: nobody can attempt "${hotspot.id}"`);
         }
       }
@@ -269,6 +279,10 @@ function runPlayabilityTests() {
 
 /** What the party does on campus reaches its characters, its vault and its fights. */
 function runConsequenceTests() {
+  // Scene prose marks bold and italic words with asterisks; everything else stays as written.
+  const prose = (text: string) => renderToStaticMarkup(createElement(StoryText, { text })).replace(/ class="[^"]*"/g, '');
+  assert.equal(prose('**Tunde** waits. *Quietly.* 2 * 3 * 4 **x'), '<strong>Tunde</strong> waits. <em>Quietly.</em> 2 * 3 * 4 **x');
+
   const start = compileAdventurePathCampaignState(SUNBOUGH_AP_MODULE);
   const sessions = SUNBOUGH_AP_MODULE.sessions!;
 
@@ -323,11 +337,11 @@ function runConsequenceTests() {
   const alehouse = 'sunbough-b3-julara-alehouse';
   const played = ['s11_ally_iron_tail_smiths', 's11_ally_third_current_guild', 's11_ally_captain_briar_rains'];
   const threat = (e: CombatEncounterData) => [e.enemies.length, e.xpReward, e.severity];
-  assert.deepEqual(threat(adjusted(alehouse, start)), [10, 120, 'Severe']);
-  assert.deepEqual(threat(adjusted(alehouse, start, played.slice(0, 2))), [6, 80, 'Moderate']);
-  assert.deepEqual(threat(adjusted(alehouse, start, played)), [5, 70, 'Moderate'], 'allies won in play count');
+  assert.deepEqual(threat(adjusted(alehouse, start)), [6, 90, 'Moderate']);
+  assert.deepEqual(threat(adjusted(alehouse, start, played.slice(0, 2))), [4, 60, 'Low']);
+  assert.deepEqual(threat(adjusted(alehouse, start, played)), [4, 60, 'Low'], 'allies won in play count');
   const planned = act(start, 'book3-expedition', { type: 'RECRUIT_JULARA_FACTION', factionId: 'imara-hearthstone' });
-  assert.deepEqual(threat(adjusted(alehouse, planned, played)), [4, 60, 'Low'], 'campus and in-play allies add up');
+  assert.deepEqual(threat(adjusted(alehouse, planned, played)), [2, 30, 'Low'], 'campus and in-play allies add up');
 
   const spawn = (encounter: CombatEncounterData) => initializeCombatants(start.roster.slice(0, 4), encounter, [], 'none');
   const late = act(start, 'book3-expedition', { type: 'ADVANCE_SACRIFICE_CLOCK', hoursDelta: 72 });

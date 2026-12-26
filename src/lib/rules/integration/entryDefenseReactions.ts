@@ -28,13 +28,13 @@ const payer=(actor:Combatant,d:Defense)=>({actor,entry:d.entry,actionId:d.bindin
 export const entryDefenseValues=(actor:Combatant):number[]=>owned(actor).map(d=>d.value);
 /** A game-run creature spends this reaction only when it changes the attack's
  * degree (user, 2026-12-21). So it is offered once the final roll is known,
- * although the published trigger is being targeted. `turning` lists the values
+ * whether the published trigger is being targeted or being hit. `turning` lists the values
  * that change the degree; `sawAttacker` is as of the attack, because attacking
  * reveals a hidden attacker. */
 export function entryDefenseChoices(actor:Combatant,trigger:RuleEvent,turning:readonly number[],sawAttacker:boolean):ReactionChoice[]{
- const ready=owned(actor).filter(d=>d.binding.trigger.event==='check.before'&&turning.includes(d.value)&&!entryPaymentIssue(payer(actor,d)));
+ const ready=owned(actor).filter(d=>['check.before','check.degree'].includes(d.binding.trigger.event)&&turning.includes(d.value)&&!entryPaymentIssue(payer(actor,d)));
  if(!ready.length)return [];
- const options=[o.attack,o.targetsSelf,...(sawAttacker?[o.seen]:[]),...(actor.conditions.some(c=>c.name==='Encumbered')?[]:[o.unencumbered])];
+ const options=[o.attack,o.targetsSelf,...(sawAttacker?[o.seen]:[]),...(actor.conditions.some(c=>c.name==='Encumbered')?[]:[o.unencumbered]),o.hit];
  return ready.filter(d=>matchesPredicate(d.binding.trigger.predicate,{source:d.binding.action.source,actionId:d.binding.action.id,actorId:trigger.actorId,targetIds:[actor.id],traits:{},options,facts:{}}))
   .map(d=>({id:JSON.stringify([trigger.id,actor.id,d.binding.action.id]),eventId:trigger.id,reactorId:actor.id,actionId:d.binding.action.id}));
 }

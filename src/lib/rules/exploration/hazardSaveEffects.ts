@@ -29,7 +29,9 @@ export function bindPublishedHazard(p:SceneHazardPlacement,record:unknown,b:Publ
 export type BoundPublishedHazard=NonNullable<ReturnType<typeof bindPublishedHazard>>;
 export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;type:string};increase?:{name:'Wounded'|'Drained';amount:number|string};prone?:true;conditions?:readonly EnvironmentalConditionGrant[]}
 export interface HazardSaveEffect{
- sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;extraPackets?:readonly {formula:string;type:string}[];rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
+ sourceId:string;spellSourceId?:string;
+ /** Traits of an authored hazard that isn't in the published archive. */
+ originTraits?:readonly string[];save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;extraPackets?:readonly {formula:string;type:string}[];rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
 }
 export type HazardSaveReaction='premonition-of-avoidance';
 export interface HazardArea{
@@ -65,7 +67,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
  const movement=movementSaveContext(Object.fromEntries(Object.entries(d.rows).map(([degree,row])=>[degree,{conditions:[
   ...(row.prone?[{name:'Prone'}]:[]),...(row.conditions??[]),...(row.increase?[{name:row.increase.name}]:[]),...(row.persistent?[{name:'Persistent Damage'}]:[])
  ]}])));
- const originTraits=archive.records[d.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined;
+ const originTraits=archive.records[d.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined??review.originTraits;
  const rolled=[{formula:d.formula,type:d.damageType},...(d.extraPackets??[])].map(p=>({type:p.type,amount:area.recipients.length?rollReviewedFormula(p.formula,roll):0}));
  const base=rolled.reduce((sum,p)=>sum+p.amount,0);
  let actors=structuredClone([...state]);

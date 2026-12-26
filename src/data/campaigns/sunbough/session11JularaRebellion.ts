@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK3_ENCOUNTER_MAP } from './encountersBook3';
 import { SUNBOUGH_BOOK3_MAPS, SUNBOUGH_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 /**
  * Book 3, Chapter 4: Julara's Plight & The Smuggler Caves Finale (Levels 11 -> 12).
@@ -91,7 +92,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
     {
       fromNodeId: 's11-jorogumo-parley',
       defaultTargetId: 's11-jorogumo-combat',
-      targetNodeId: 's11-smuggler-caves-entry',
+      targetNodeId: 's11-stinger-ward',
       requiresFlag: 's11_jorogumo_bypassed',
       label: 'Expose the Disguised Jorogumo & Strike a Pragmatic Ceasefire to Pass Straight to the Cellar Trapdoor (Full 80 XP Bypass)',
       xpReward: 80,
@@ -270,7 +271,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-it-wagon',
               label: '[Deception / Crafting · Disguised Wagon] Build a false herring-barrel deck atop the forge cart and bluff straight past the causeway Knights!',
               skill: 'deception',
-              dc: 27,
+              dc: 28,
               setsFlag: 's11_ally_iron_tail_smiths',
               concludesConversation: true,
               outcomes: {
@@ -286,7 +287,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-it-rope-bridge',
               label: '[Athletics / Acrobatics · Storm Rope-Bridge Haul] Lash waterproof tarps around the weapon bundles and haul them hand-over-hand across the howling gorge bridge!',
               skill: 'athletics',
-              dc: 27,
+              dc: 25,
               setsFlag: 's11_ally_iron_tail_smiths',
               concludesConversation: true,
               outcomes: {
@@ -449,7 +450,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-cap-remove-curse',
               label: '[Religion / Arcana · Lift Curse] Channel Sunbough counter-magic directly into the crescent scar to shatter Ajban’s sky-fear hex!',
               skill: 'religion',
-              dc: 27,
+              dc: 25,
               setsFlag: 's11_ally_captain_briar_rains',
               concludesConversation: true,
               outcomes: {
@@ -528,7 +529,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-imara-diplomacy',
               label: '[Diplomacy] Show her Father Heverin’s coalition plan and swear your cohort will evacuate every cook safely before taking the taproom!',
               skill: 'diplomacy',
-              dc: 27,
+              dc: 28,
               setsFlag: 's11_ally_imara_hearthstone',
               concludesConversation: true,
               outcomes: {
@@ -595,7 +596,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-heverin-pep-talk',
               label: '[Diplomacy / Religion · Dawn Pep Talk] Remind Father Heverin that keeping Julara’s quiet hope alive through two dark years WAS his truest oath—and hand him his unstrung bow!',
               skill: 'diplomacy',
-              dc: 26,
+              dc: 25,
               setsFlag: 's11_heverin_redeemed',
               stayOnTurn: true,
               choice: {
@@ -684,14 +685,14 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
           options: [
             {
               id: 'opt-s11-joro-bargain',
-              label: '[Diplomacy / Deception · Pragmatic Ceasefire] Point out Julara has already fallen, offer her safe unseen exit out the coastal cliff-path, and demand she disarm the Stinger Ward trapdoor!',
+              label: '[Diplomacy / Deception · Pragmatic Ceasefire] Point out Julara has already fallen, offer her safe unseen exit out the coastal cliff-path and leave the trapdoor to you!',
               skill: 'diplomacy',
               dc: 27,
               setsFlag: 's11_jorogumo_bypassed',
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Mirei smiles smoothly, taps three runes around the cellar ring to disable the **Stinger Ward** completely, and slips through the back window into the rain: "Give Ajban my regards—tell him his ritual bell sounds tedious anyway!" (Full 80 XP Peaceful Bypass + Stinger Ward Disarmed!)',
+                  'Mirei smiles smoothly, nods at the violet runes around the cellar ring, "Mind the sting," and slips through the back window into the rain: "Give Ajban my regards—tell him his ritual bell sounds tedious anyway!" (Full 80 XP Peaceful Bypass!)',
                 success:
                   'Weighing the rebellion’s roar outside against your Level 11 readiness, Mirei bows elegantly, steps clear of the trapdoor, and vanishes over the coastal cliffs! (Full 80 XP Peaceful Bypass!)',
                 failure:
@@ -721,7 +722,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               stayOnTurn: true,
               outcomes: {
                 success:
-                  'She has zero devotion to the Four-Faced Shadow—she is a pure pragmatist who values survival over Ajban’s pearls, and knows the exact disarm code for the trapdoor’s Stinger Ward!',
+                  'She has zero devotion to the Four-Faced Shadow—she is a pure pragmatist who values survival over Ajban’s pearls and has kept well clear of the trapdoor’s violet runes all evening!',
                 failure:
                   'Expect potent spider venom, shapeshifting speed, and tricky web-entanglements if diplomacy fails.',
               },
@@ -749,10 +750,11 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       location: 'Julara Alehouse Storeroom (30×20)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.alehouseJorogumo),
       allowPostCombatRecovery: true,
-      nextNodeId: 's11-smuggler-caves-entry',
+      nextNodeId: 's11-stinger-ward',
     },
 
     // ── 6. SMUGGLER CAVES (E1-E8, 36×24) & 12-HOUR SACRIFICE CLOCK ─────────
+    's11-stinger-ward': SUNBOUGH_TRAP_SCENES.alehouseStingerWard,
     's11-smuggler-caves-entry': {
       id: 's11-smuggler-caves-entry',
       type: 'conversation',
@@ -760,10 +762,10 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       location: 'Smuggler Caves Beneath Julara Alehouse (36×24)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.smugglerCaves.url,
       introNarration:
-        'Disarming the **Stinger Ward** on the cellar trapdoor, you descend wet sandstone steps into the echoing **Smuggler Caves (E1–E8)**! Far deeper inside the red-rock passages, a bone-deep bronze bell tolls once—marking the live **12-Hour Sacrifice Clock**! Every twelve hours wasted costs another Kituva captive’s life and empowers **Ajban Kimora** and **Keshra the Veiled** (+1/+2 saves, AC, and attacks/DCs). Ahead lie the **Cult Barracks (E4)**, the **Warped Door Swarm (E5)**, **Planning Cave E6**, and the roaring **Sacrifice Cave (E7)**!',
+        'With the trapdoor open at last, you descend wet sandstone steps into the echoing **Smuggler Caves (E1–E8)**! Far deeper inside the red-rock passages, a bone-deep bronze bell tolls once—marking the live **12-Hour Sacrifice Clock**! Every twelve hours wasted costs another Kituva captive’s life and empowers **Ajban Kimora** and **Keshra the Veiled** (+1/+2 saves, AC, and attacks/DCs). Ahead lie the **Cult Barracks (E4)**, the **Warped Door Swarm (E5)**, **Planning Cave E6**, and the roaring **Sacrifice Cave (E7)**!',
       startTurnId: 'turn-s11-cave-1',
       returnNodeId: 's11-barracks-combat',
-      nextNodeId: 's11-barracks-combat',
+      nextNodeId: 's11-prison-wall-combat',
       turns: {
         'turn-s11-cave-1': {
           id: 'turn-s11-cave-1',
@@ -827,6 +829,20 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       },
     },
 
+    's11-prison-wall-combat': {
+      id: 's11-prison-wall-combat',
+      type: 'combat',
+      title: 'The Man Cleaning the Manacles',
+      location: 'Smuggler Caves (E3): Prison Wall',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.smugglerPrisonWall),
+      victoryFlag: 's11_prison_wall_won',
+      victoryNarration:
+        'Vannic straightens his collar with one of too many legs and goes still. The passage below smells of sea water and cheap stew.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 's11-barracks-combat',
+    },
+
     's11-barracks-combat': {
       id: 's11-barracks-combat',
       type: 'combat',
@@ -845,6 +861,19 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
       title: 'Smuggler Caves (E5): Warped Door & Veil-Weaver Spider-Servitors',
       location: 'Smuggler Caves · Area E5 (36×24)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.warpedDoorSpiderSwarm),
+      allowPostCombatRecovery: true,
+      nextNodeId: 's11-planning-cave-combat',
+    },
+    's11-planning-cave-combat': {
+      id: 's11-planning-cave-combat',
+      type: 'combat',
+      title: 'The Spider Rune',
+      location: 'Smuggler Caves (E6): Planning Cave',
+      restAvailability: 'short_only',
+      encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.planningCavePriest),
+      victoryFlag: 's11_planning_cave_won',
+      victoryNarration:
+        'The spider blinks out of the world mid-leap. The priest is face down on his maps. Under his elbow is a bundle of letters in a hand you know.',
       allowPostCombatRecovery: true,
       nextNodeId: 's11-planning-cave-koride',
     },

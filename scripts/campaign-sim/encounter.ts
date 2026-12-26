@@ -175,7 +175,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
      if(obj){
       const attempt=rollObjective(obj,actor,objectiveProgress[obj.id]??0,dieRollerFromRandom(rng)(20),round);
       objectiveProgress[obj.id]=attempt.progress;
-      snapshot=updateLegacyCombatants(snapshot,state=>applyObjectiveAttempt(state,obj,actor.id,attempt.complete));actions++;
+      snapshot=updateLegacyCombatants(snapshot,state=>applyObjectiveAttempt(state,obj,actor.id,attempt.complete,round,attempt.gain));actions++;
       if(attempt.complete){completedObjectiveIds.push(obj.id);if(encounterOutcome(snapshot.state,encounter,completedObjectiveIds)==='victory')return settle('victory');}
       continue;
      }

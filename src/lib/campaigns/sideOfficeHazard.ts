@@ -58,6 +58,13 @@ export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSh
  const compiledEffects=projectHazardDefenses(pc,nowSeconds,scope);
  return compiledEffects?{...projection,actor:{...projection.actor,compiledEffects}}:projection;
 }
+/** The character as a sprung trap finds them, whatever state they are in. */
+export function trapVictim(progress:SavedSessionProgress,pc:CharacterSheet,nowSeconds:number|undefined){
+ const hp=Math.min(pc.maxHp,progress.partyHp[pc.id]??pc.currentHp),conditions=progress.partyConditions?.[pc.id]??[];
+ if(!Number.isSafeInteger(hp)||hp<=0||conditions.some(c=>c.name==='Dead'))return;
+ const {actor}=projectHazardActor(progress,pc,hp,conditions),compiledEffects=projectHazardDefenses(pc,nowSeconds);
+ return compiledEffects?{...actor,compiledEffects}:actor;
+}
 /** Ongoing suffocation needs the real statistic even after the scout becomes
  * unconscious or reaches zero HP. This is a save projection only; it never
  * grants entry, movement, an action budget, or a new hazard response. */

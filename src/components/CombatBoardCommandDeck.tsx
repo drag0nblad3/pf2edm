@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {NativeAuraSustainBar} from './NativeAuraSustainBar';
 import {EntreatSpiritControl} from './EntreatSpiritControl';
 import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
@@ -18,7 +19,7 @@ import { CombatPartyStatus } from './CombatPartyStatus';
 import { CombatBoardLogTab } from './CombatBoardLogTab';
 
 export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewContext}) {
-  const { onDefeat,round, setMoveMode, actionTab, setActionTab, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
+  const { onDefeat,victoryNarration,round, setMoveMode, actionTab, setActionTab, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
   const autonomous=!!activeCombatant&&autonomousConstructAction(activeCombatant);
   return (<>
         <div className="combat-dock-pane">
@@ -37,6 +38,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                   ? `All hostile forces neutralized in ${round} rounds.`
                   : onDefeat?'The party has been overwhelmed. Restore the last long-rest autosave (or expedition entry if no long rest was taken).':'The party has been overwhelmed.'}
               </p>
+              {battleOutcome==='victory'&&victoryNarration&&<p className="text-xs text-[#D1D5DB] leading-relaxed whitespace-pre-line max-h-40 overflow-y-auto"><StoryText text={victoryNarration}/></p>}
               <button
                 type="button"
                 onClick={handleFinishEncounter}

@@ -22,7 +22,8 @@
     "src/data/campaigns/starstone/hazardPlacements.ts",
     "src/data/campaigns/starstone/roadmap.ts",
     "src/data/campaigns/starstone/worldFlags*.ts",
-    "src/components/DowntimeSceneView.tsx"
+    "src/components/DowntimeSceneView.tsx",
+    "src/components/StoryText.tsx"
   ],
   "exclude": [
     "src/data/initialCampaign.ts",

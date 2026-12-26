@@ -53,7 +53,11 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
  * Actual thrown weapons and special loading modes still require their own
  * mechanical ownership and effects. */
 export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
- if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.propertyRunes.length||w.attackEffects?.length)return false;
+ return w.isRanged&&!w.attackEffects?.length&&exactPublishedPlacement(a,w,encounter);
+}
+/** This Strike is the pinned creature's own, unchanged but for its template. */
+export function exactPublishedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
+ if(a.side!=='enemy'||!a.sourceEnemyId||w.propertyRunes.length||!Array.isArray(encounter.enemies))return false;
  const placement=ownedEnemyPlacement(a,encounter);
  if(!placement?.compendiumId||!Array.isArray(placement.weapons))return false;
  const root=lookupCreature(placement.compendiumId);
@@ -72,7 +76,20 @@ export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encount
  * properties. Reload-free published attacks carry their own source context. */
 export function publishedRangedDamageContext(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
  if(ownedFormStrike(a,w))return w.isRanged&&plainStrikeDamageContextSupported(w);
- return w.isRanged&&w.reload===0&&plainStrikeDamageContextSupported(w)&&w.traits.some(t=>['holy','unholy'].includes(t.trim().toLowerCase()))&&exactPublishedRangedPlacement(a,w,encounter);
+ return w.isRanged&&[0,1,2].includes(w.reload)&&plainStrikeDamageContextSupported(w)&&w.traits.some(t=>['magical','holy','unholy'].includes(t.trim().toLowerCase()))&&exactPublishedRangedPlacement(a,w,encounter)&&ownsPublishedAbilities(a,encounter);
+}
+/** What makes a Strike magical may be one of the creature's own abilities. */
+function ownsPublishedAbilities(a:Combatant,encounter:CombatEncounterData):boolean{
+ const root=lookupCreature(ownedEnemyPlacement(a,encounter)?.compendiumId??'');
+ return !!root&&a.monsterSaveRoot?.parentId===root.id&&(root.abilities??[]).every(b=>a.abilities?.some(o=>o.name===b.name));
+}
+const publishedDescriptors=new Set([...strikeDamageTypeTraits,'mental','death','reach']);
+/** A pinned creature's own Strike says what it is made of. Each packet already
+ * carries its type and "reach" repeats the printed distance, so on that exact
+ * Strike these words add no rule of their own. */
+export function publishedDescriptorTraits(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData,admitted:readonly string[]):readonly string[]{
+ const root=ownedEnemyPlacement(a,encounter)?.compendiumId;
+ return !!root&&a.monsterSaveRoot?.parentId===root&&exactPublishedPlacement(a,w,encounter)?admitted.filter(t=>!publishedDescriptors.has(t.trim().toLowerCase())):admitted;
 }
 type PublishedStrike=NonNullable<ReturnType<typeof lookupCreature>>['strikes'][number];
 export function samePublishedRangedWeapon(source:PublishedStrike,other:PublishedStrike|WeaponAttack):boolean{

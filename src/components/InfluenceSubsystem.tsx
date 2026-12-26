@@ -1,3 +1,4 @@
+import {StoryText} from './StoryText';
 import {influenceDcFor,challengePointDelta,influenceAwards} from '../lib/campaigns/socialChallengeProgress';
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
@@ -335,7 +336,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         )}
         <div className="px-3 py-2 space-y-1.5">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-xs sm:text-sm text-[#D1D5DB] leading-snug">{scene.narration}</p>
+            <p className="text-xs sm:text-sm text-[#D1D5DB] leading-snug"><StoryText text={scene.narration}/></p>
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="font-mono tabular-nums text-[11px] text-[#62C38E] bg-[#11141B] border border-white/10 px-2 py-0.5 rounded">
                 {unlockedMilestones}/{totalMilestones} Boons
@@ -554,7 +555,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
             <span className="font-mono text-[11px] text-[#9CA3AF] mr-1.5">Latest · R{latestLog.round}</span>
             <strong className="text-[#F3F4F6]">{latestLog.actor}:</strong>{' '}
             <span className={latestLog.isSecret ? 'italic text-[#E5B85C]' : latestLog.degree ? degreeColorClass(latestLog.degree) : ''}>
-              {latestLog.text}
+              <StoryText text={latestLog.text}/>
             </span>
             {dmMode && latestLog.gmDetail && (
               <span className={`block mt-0.5 ${DM_DIM_TEXT_CLASS}`}>
@@ -844,7 +845,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
               <span className="text-[#9CA3AF] font-mono">R{l.round} ·</span>{' '}
               <strong className="text-[#F3F4F6]">{l.actor}</strong>{' '}
               <span className={l.isSecret ? 'text-[#E5B85C] italic' : l.degree ? degreeColorClass(l.degree) : 'text-[#B4BAC6]'}>
-                {l.text}
+                <StoryText text={l.text}/>
               </span>
               {dmMode && l.gmDetail && (
                 <span className={`block ${DM_DIM_TEXT_CLASS}`}>

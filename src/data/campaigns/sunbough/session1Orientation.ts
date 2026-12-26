@@ -104,7 +104,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
         'Warm river mist lifts off the turquoise ring-canal surrounding the Sunbough Collegium as bells chime from the central white dome. Beneath a cool arcade of braided banyan roots, Lore-Keeper Tunde Osei waits with a cedar writing board, four cups of sweet hibiscus tea, and an easy, observant smile. His indigo robe is stitched at the cuffs with marigold embroidery representing all five scholarly Houses.\n\n"Take a breath and let the river breeze cool your shoulders," Tunde says warmly, gesturing toward a semicircular stone bench. "Eight millennia of scholars crossed that same bridge before you—some terrified, some boastful, all changed by the work ahead. Before I hand over your keys to Spire Dormitory, I’d like to hear your voices."',
       startTurnId: 'turn-greeting',
       returnNodeId: 's1-campus-hub',
-      nextNodeId: 's1-campus-hub',
+      nextNodeId: 's1-aptitude-trials',
       turns: {
         'turn-greeting': {
           id: 'turn-greeting',
@@ -394,6 +394,119 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       },
     },
 
+    's1-aptitude-trials': {
+      id: 's1-aptitude-trials',
+      type: 'exploration',
+      title: 'Five Things on the Teacher’s Table',
+      location: 'Sunbough Collegium · Welcome Arch',
+      backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
+      restAvailability: 'none',
+      narration:
+        'Tunde pulls a cloth from the low table beside his chair. Under it lie a damp candle stub, a caged songbird’s feather, a lidded basket that hisses, a carved bone and a smooth river stone. "No one fails this part," he says. "I only want to see how each of you thinks. Take up whichever ones speak to you."',
+      minHotspotsRequired: 2,
+      minHotspotsHint: 'Take up at least two of the objects before you leave for the campus.',
+      hotspots: [
+        {
+          id: 'hs-s1-candle',
+          label: 'The Damp Candle',
+          description: 'Get the wet stub to burn without a spell. Finding something dry first would help.',
+          skill: 'survival',
+          dc: 18,
+          timeMinutes: 10,
+          outcomes: {
+            criticalSuccess: 'You shave the wick back to its dry heart and coax up a tall, steady flame. Tunde warms his hands at it, plainly delighted.',
+            success: 'The wick spits, smokes and finally catches.',
+            failure: 'It smoulders and goes out. "Everyone brings dry tinder the second time," Tunde says kindly.',
+          },
+        },
+        {
+          id: 'hs-s1-feather-kind',
+          label: 'The Feather: Earn the Songbird’s Trust',
+          description: 'Coax the bird the feather came from down to your hand with patience.',
+          skill: 'nature',
+          dc: 13,
+          timeMinutes: 10,
+          exclusiveGroup: 's1-feather',
+          outcomes: {
+            criticalSuccess: 'The bird lands, sings four clear notes and settles in your hair.',
+            success: 'The bird hops down onto your wrist and tilts its head at you.',
+            failure: 'The bird stays on its branch and scolds you.',
+          },
+        },
+        {
+          id: 'hs-s1-feather-stern',
+          label: 'The Feather: Command the Songbird',
+          description: 'Order the bird down from its branch by force of will.',
+          skill: 'intimidation',
+          dc: 16,
+          timeMinutes: 10,
+          exclusiveGroup: 's1-feather',
+          outcomes: {
+            criticalSuccess: 'The bird drops to the table at once and stands like a soldier.',
+            success: 'The bird flutters down, not at all happy about it.',
+            failure: 'The bird leaves. Tunde makes a small note.',
+          },
+        },
+        {
+          id: 'hs-s1-snake-lore',
+          label: 'The Basket: Hear the Snake’s Secret',
+          description: 'Listen for the old spell laid on the snake, which whispers a word to those who understand it.',
+          skill: 'occultism',
+          dc: 17,
+          timeMinutes: 10,
+          exclusiveGroup: 's1-snake',
+          outcomes: {
+            criticalSuccess: 'The snake whispers a word you will never quite forget, and then a second one it has not told anybody.',
+            success: 'Between the hisses you make out a single quiet word.',
+            failure: 'You hear only an annoyed snake.',
+          },
+        },
+        {
+          id: 'hs-s1-snake-eyes',
+          label: 'The Basket: Watch the Snake',
+          description: 'Study how it moves and what it keeps looking at.',
+          skill: 'nature',
+          dc: 15,
+          timeMinutes: 10,
+          exclusiveGroup: 's1-snake',
+          outcomes: {
+            criticalSuccess: 'It is guarding an egg, and now it knows that you know. It lets you look.',
+            success: 'It is guarding something small under the straw.',
+            failure: 'It stares back until you look away first.',
+          },
+        },
+        {
+          id: 'hs-s1-bone',
+          label: 'The Carved Bone',
+          description: 'Say whose bone this was and what its carvings ask of the living.',
+          skill: 'religion',
+          dc: 15,
+          timeMinutes: 10,
+          outcomes: {
+            criticalSuccess: 'You read the whole prayer aloud. For a moment the arcade is very quiet.',
+            success: 'A blessing for travellers, carved by somebody’s grandchild.',
+            failure: 'You can tell it is old, and that somebody loved it.',
+          },
+        },
+        {
+          id: 'hs-s1-stone',
+          label: 'The River Stone',
+          description: 'Carry the stone across the arcade’s wet rail and back without dropping it.',
+          skill: 'acrobatics',
+          dc: 17,
+          timeMinutes: 10,
+          outcomes: {
+            criticalSuccess: 'You go over and back at a run and set the stone down without a click.',
+            success: 'A wobble in the middle, but the stone and you both make it.',
+            failure: 'The stone goes into the canal. Tunde takes an identical one out of his sleeve.',
+          },
+        },
+      ],
+      returnNodeId: 's1-interview',
+      nextNodeId: 's1-campus-hub',
+      nextLabel: 'Take the Dormitory Keys and Cross onto Campus',
+    },
+
     's1-campus-hub': {
       id: 's1-campus-hub',
       type: 'hub',
@@ -436,7 +549,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           location: 'Botanical Groves (East Campus)',
           category: 'Optional Combat',
           description:
-            'Cascade Weavers Perquisite: Gather luminous ritual oil from beneath the great banyan while fending off its territorial fungal guardian.',
+            'Cascade Weavers Perquisite: Gather luminous ritual oil from beneath the great banyan while dealing with Umbo, the toadstool-keeper who guards it.',
           targetNodeId: 's1-scarlet-clearing-combat',
           timeCostSegments: 1,
         },
@@ -580,9 +693,9 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           noticesSeedId: 'seed-bathhouse-drains',
           outcomes: {
             criticalSuccess:
-              'Red-clay mud streaks the bronze drain grate—something pried the bars loose from below! Through the rising steam you spot both a hunting spider clinging to the curved stone lip and a giant centipede coiled beside the basin.',
+              'Red-clay mud streaks the bronze drain grate—something pried the bars loose from below! Through the rising steam you spot two skeins of living spell-light, tumbling over each other like kittens made of thread and sparks.',
             success:
-              'Wet tracks and smears of subterranean red clay lead straight from the bathhouse drain toward the warm pool where a hunting spider and centipede lurk.',
+              'Wet tracks and smears of subterranean red clay lead straight from the bathhouse drain toward the warm pool, where two tangles of loose magic drift and crackle.',
             failure:
               'Thick bath steam clouds your view, though you hear unmistakable chittering and splashing behind the mosaic alcove.',
           },
@@ -684,7 +797,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.dormBath),
       victoryFlag: 's1_dorm_bath_cleared',
       victoryNarration:
-        'With the hunting spider and giant centipede defeated, Kess Bonewhisper pokes her head around the archway with Pebble clucking triumphantly, followed by Amara Kofi and Zahir Slypaw applauding from the tiled corridor. Together you wedge the loose bronze drain grate shut with iron pins—and notice fresh scrape marks along its underside.',
+        'With the last threads of loose magic unravelled, Kess Bonewhisper pokes her head around the archway with Pebble clucking triumphantly, followed by Amara Kofi and Zahir Slypaw applauding from the tiled corridor. Together you wedge the loose bronze drain grate shut with iron pins—and notice fresh scrape marks along its underside.',
       allowPostCombatRecovery: true,
       nextNodeId: 's1-campus-hub',
     },
@@ -951,9 +1064,9 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               noticesSeedId: 'seed-subterranean-chime',
               outcomes: {
                 criticalSuccess:
-                  'Skrik-Tooth shivers and drops his voice to a terrified hiss. "The quiet stone-walker! Down in the red-clay roots under the big tree-library! They wear dust like a cloak, melt solid rock like warm butter, and whistle up giant beetles and wasps to chase anyone who won’t obey! They gave the sneaky jinkins shiny brass chimes to ruin your big school party—we just ran up the nearest drain pipe to hide!"',
+                  'Skrik-Tooth shivers and drops his voice to a terrified hiss. "The quiet stone-walker! Down in the red-clay roots under the big tree-library! They wear dust like a cloak, melt solid rock like warm butter, and whistle up giant beetles and wasps to chase anyone who won’t obey! They gave that show-off Kurshkin shiny brass chimes to ruin your big school party—we just ran up the nearest drain pipe to hide!"',
                 success:
-                  'Skrik-Tooth fidgets nervously. "A scary earth-mage down in the red-clay tunnels beneath your island! Calls giant bugs like hounds and handed brass noisemakers to the meaner jinkins. We wanted no part of it!"',
+                  'Skrik-Tooth fidgets nervously. "A scary earth-mage down in the red-clay tunnels beneath your island! Calls giant bugs like hounds and handed brass noisemakers to Kurshkin and her tinkerer. We wanted no part of it!"',
                 failure:
                   'Skrik-Tooth mutters darkly about "big mean bugs and loud brass whistles down below," refusing to say more while looking terrified of the floorboards.',
               },
@@ -1014,11 +1127,11 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               noticesSeedId: 'seed-subterranean-chime',
               outcomes: {
                 criticalSuccess:
-                  'Skrik-Tooth snatches a fig, chews happily, and leans in conspiratorially. "Fair trade! Watch your backs at that fancy outdoor mosaic ceremony—a nasty crew of jinkins took shiny brass chimes from a quiet stone-walker who lives under the Tree-Stump Library. That earth-mage commands giant bugs and melts stone walls! Smart gremlins like us? We’re taking our figs far away from that mess!"',
+                  'Skrik-Tooth snatches a fig, chews happily, and leans in conspiratorially. "Fair trade! Watch your backs at that fancy outdoor mosaic ceremony—Kurshkin and her snap-happy tinkerer Havvix took shiny brass chimes from a quiet stone-walker who lives under the Tree-Stump Library. That earth-mage commands giant bugs and melts stone walls! Smart gremlins like us? We’re taking our figs far away from that mess!"',
                 success:
-                  'Between loud bites of dried fig, Skrik-Tooth warns you that meaner jinkin gremlins were paid in brass trinkets by a mysterious underground stone-shaper to disrupt your upcoming Introduction Ceremony.',
+                  'Between loud bites of dried fig, Skrik-Tooth warns you that a gremlin named Kurshkin was paid in brass trinkets by a mysterious underground stone-shaper to disrupt your upcoming Introduction Ceremony.',
                 failure:
-                  'Skrik-Tooth shrugs with his mouth full. "Dunno names—just nasty jinkins with shiny brass bells hanging around the south stairs. Now hand over the rest of the snack!"',
+                  'Skrik-Tooth shrugs with his mouth full. "Dunno names—just nasty Kurshkin with her shiny brass bells hanging around the south stairs. Now hand over the rest of the snack!"',
               },
             },
             {
@@ -1085,7 +1198,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.scarletClearing),
       victoryFlag: 's1_scarlet_oil_harvested',
       victoryNarration:
-        'With the territorial fungal guardian subdued beneath the sprawling banyan canopy, you carefully siphon luminous scarlet-cap oil into glass phials for Instructor Koride’s reagent pantry. Even here on the eastern edge of the island, you notice fresh beetle burrows churned up through the mossy roots.',
+        'With Umbo the toadstool-keeper driven off beneath the sprawling banyan canopy, you carefully siphon luminous scarlet-cap oil into glass phials for Instructor Koride’s reagent pantry. Even here on the eastern edge of the island, you notice fresh beetle burrows churned up through the mossy roots.',
       allowPostCombatRecovery: true,
       nextNodeId: 's1-campus-hub',
     },
@@ -1590,7 +1703,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       victoryFlag: 's1_ceremony_saved',
       noticesSeedOnVictoryId: 'seed-subterranean-chime',
       victoryNarration:
-        'As the jinkin saboteur drops its etched brass snare-chime and bolts with its mitflit lackeys into the river reeds, the assembled faculty and Spire Dormitory initiates erupt into cheers! Kess, Amara, Zahir, Dario, and Silken-Dawn Nyala surge forward to clap your shoulders. Lore-Keeper Tunde Osei steps onto the sunburst mosaic, raises his carved staff, and formally welcomes your cohort as full initiates of the Sunbough Collegium—though his brow furrows deeply as he turns the dwarven-etched brass chime over in his palm. "These hash-marks match our oldest foundation tunnels," he murmurs. "Keep your eyes sharp next term, scholars."',
+        'As Kurshkin’s prank falls apart and her last brass snare-chime goes spinning across the mosaic, the assembled faculty and Spire Dormitory initiates erupt into cheers! Kess, Amara, Zahir, Dario, and Silken-Dawn Nyala surge forward to clap your shoulders. Lore-Keeper Tunde Osei steps onto the sunburst mosaic, raises his carved staff, and formally welcomes your cohort as full initiates of the Sunbough Collegium—though his brow furrows deeply as he turns the dwarven-etched brass chime over in his palm. "These hash-marks match our oldest foundation tunnels," he murmurs. "Keep your eyes sharp next term, scholars."',
       allowPostCombatRecovery: true,
       nextNodeId: 's1-debrief',
     },

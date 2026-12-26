@@ -1,6 +1,7 @@
 import type {CharacterSheet,ConversationScene,DialogueOption,DialogueTurn,DowntimeScene,SessionModule,StoryChoiceRecord,StoryChoiceSpec} from '../../src/types/pf2e';
 import {resolveDialogueCheck,resolveDialogueNarration} from '../../src/lib/campaignExploration';
 import {availableDialogueSpeakers,buildChoiceRecord,choiceFlag,dialogueAttemptKey,isChoiceDecided,meetsFlagGate} from '../../src/lib/storyChoices';
+import {contestPointsFor,contestScore,settleContest} from '../../src/lib/campaigns/conversationContest';
 import {dialogueMinutes,EXPLORATION_TIME} from '../../src/lib/campaigns/explorationTime';
 import type {DieRoller} from '../../src/lib/rules/resolution/checks';
 
@@ -19,6 +20,7 @@ export function playConversation(session:SessionModule,scene:ConversationScene,p
   out.choices.push(buildChoiceRecord(spec,{session,nodeId:scene.id,sceneTitle:scene.title,actor}));
   out.flags.push(choiceFlag(spec.id,spec.value));
  };
+ const tally:{contestPoints:number}[]=[];
  let turnId:string|undefined=scene.startTurnId;
  for(let step=0;turnId&&step<200;step++){
   const turn:DialogueTurn|undefined=scene.turns[turnId];
@@ -40,7 +42,9 @@ export function playConversation(session:SessionModule,scene:ConversationScene,p
   if(outcome.succeeded){if(opt.setsFlag)out.flags.push(opt.setsFlag);if(opt.noticesSeedId)out.seeds.push(opt.noticesSeedId);}
   out.minutes+=dialogueMinutes(opt,actor,outcome.actionSkill);
   asked.push(dialogueAttemptKey(opt,actor.id));
+  if(scene.contest)tally.push({contestPoints:contestPointsFor(outcome.degree)});
   turnId=opt.stayOnTurn?turnId:opt.nextTurnId&&scene.turns[opt.nextTurnId]?opt.nextTurnId:undefined;
+  if(!turnId&&scene.contest)out.flags.push(...settleContest(scene.contest,contestScore(tally),actor,roll).flags);
  }
  return out;
 }

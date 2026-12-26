@@ -29,6 +29,7 @@
     }
   ],
   "exclude": [
-    "src/components/DowntimeSceneView.tsx"
+    "src/components/DowntimeSceneView.tsx",
+    "src/components/StoryText.tsx"
   ]
 }
