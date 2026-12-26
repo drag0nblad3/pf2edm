@@ -31,7 +31,6 @@ import {isMassiveDamage} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';

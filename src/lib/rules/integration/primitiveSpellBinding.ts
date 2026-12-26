@@ -264,7 +264,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const stabilize=nativePrimitiveStabilize(lookup,eligible);
  const illumination=nativePrimitiveIllumination(lookup,eligible);
  const armedBonus=nativePrimitiveArmedCheckBonus(lookup,eligible);
- const linked=nativePrimitiveLinkedCondition(lookup,eligible,g.turnOwnerId,profile.chosenFoeId);
+ const linked=nativePrimitiveLinkedCondition(lookup,eligible,g.turnOwnerId,profile.chosenFoeId,castDC);
  const splash=nativePrimitiveSplash(lookup,g);
  const ward=nativePrimitiveAttackWard(lookup,eligible,()=>castDC);
  const weaponDamage=nativePrimitiveWeaponStrikeDamage(lookup,eligible,g,caster=>ownedSpellStatistic(caster,plan)?.ability);

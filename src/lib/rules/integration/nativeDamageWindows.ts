@@ -83,8 +83,8 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
     const cast=offerReactionSpells(working,targetId,spells,(reactorId,actionIds,left)=>{
      const eventId=prefix+':damage-window:'+(offset+index),actionId=offerMany('damage',reactorId,actionIds,targetId,'damage.before',{window:REACTION_SPELL_WINDOW,amount:left,label});
      return actionId?{actionId,eventId}:undefined;
-    },roll,(casterId,eventId,{source,resists,value,success,natural})=>noteCast(decisions,{id:eventId+':cast',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'check.after',
-     data:{kind:REACTION_SPELL_WINDOW,casterId,sourceId:source.id,name:source.name,resists,value,success,natural}}));
+    },roll,(casterId,eventId,{source,resists,value,success,natural,to})=>noteCast(decisions,{id:eventId+':cast',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type:'check.after',
+     data:{kind:REACTION_SPELL_WINDOW,casterId,sourceId:source.id,name:source.name,resists,value,success,natural,...(to?{toX:to.x,toY:to.y}:{})}}));
     working=cast.state;
     if(cast.given.length)resisted={reactionResistances:cast.given};
     if(mitigatedAmount!==undefined)amount=cast.amount;

@@ -149,3 +149,92 @@ export function deliveryRows(sources,excluded,fingerprint,checkProgram){
  return [...rows('mentally impart to that target',mind,()=>({primitive:'effect.communicate',input:{recipient:'recipient'}})),
   ...rows('You teleport one object of light',gift,rank=>({primitive:'effect.send-held-item',input:{recipient:'recipient',maxBulk:rank>=5?1:.1}}),{farther:{rank:3,rangeFt:500}})];
 }
+
+const degreeSave=(statistic,basic=false)=>({primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic,actor:'recipient',basic}});
+const onDegree=(degree,then)=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree},then}});
+const allRanks=(s,checkProgram,stepsAt)=>Object.fromEntries(Array.from({length:11-s.system.level.value},(_,i)=>s.system.level.value+i).map(rank=>{const steps=stepsAt(rank);checkProgram(steps,s.id,rank);return [String(rank),steps];}));
+
+/** What a save leaves counts only between its target and the caster: a penalty
+ * against them alone, a creature that can't be hostile to them (Charming Push),
+ * or weaker saves against their emotion effects (Appeal to Authority). */
+export function casterOnlyRows(sources,excluded,fingerprint,checkProgram){
+ const link='<p>@UUID\\[[^\\]]+\\]<\\/p>\\s*';
+ const push=new RegExp('^<p>[^.]+\\. The target must attempt a Will save\\.<\\/p><hr \\/><p><strong>Critical Success<\\/strong> The target is unaffected\\.<\\/p>\\s*<p><strong>Success<\\/strong> The target takes a [–-](\\d) circumstance penalty to attack (?:rolls )?and damage rolls against you\\.<\\/p>\\s*'+link+"<p><strong>Failure<\\/strong> The target can't use hostile actions against you\\.<\\/p>\\s*<p><strong>Critical Failure<\\/strong> The target is @UUID\\[[^\\]]+\\.Stunned\\]\\{Stunned (\\d)\\} and can't use hostile actions against you\\.<\\/p>$");
+ const appeal=new RegExp("^<p>[^.]+\\. The target attempts a Will save\\.<\\/p><hr \\/><p><strong>Critical Success<\\/strong> The target is unaffected\\.<\\/p>\\s*<p><strong>Success<\\/strong> [^.]+\\. The target takes a [–-](\\d) status penalty to saves against your (emotion) effects, but can attempt another Will save at the end of each of its turns, ending the spell's effect on a success\\.<\\/p>\\s*<p><strong>Failure<\\/strong> [^.]+, taking a [–-](\\d) status penalty to saves against your emotion effects\\.<\\/p>\\s*<p><strong>Critical Failure<\\/strong> As failure, except the status penalty is [–-](\\d)\\.<\\/p>\\s*"+link+'<hr \\/><p><strong>Heightened \\((\\d)th\\)<\\/strong> You can target up to (\\d) creatures\\.<\\/p>$');
+ const plain=sys=>sys.defense?.save?.statistic==='will'&&!sys.defense.save.basic&&sys.target.value==='1 creature'&&!sys.area&&!Object.keys(sys.damage??{}).length&&!sys.requirements&&!sys.duration.sustained;
+ const against=(to,type,value,rounds,more={})=>({primitive:'effect.linked-condition',input:{recipient:'recipient',kind:'against-origin',to,type,value:-Number(value),rounds,...more}});
+ const pushes=own(sources,excluded,"The target can't use hostile actions against you.").map(s=>{
+  const sys=s.system,m=push.exec(sys.description.value);
+  if(!m||!plain(sys)||sys.heightening||sys.duration.value!=='until the start of your next turn')throw Error('Unread caster-only spell '+s.id);
+  const harmless={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'native:charmed',name:'Charmed',value:null,duration:{value:1,unit:'round'}}};
+  const profiles=allRanks(s,checkProgram,()=>[degreeSave('will'),
+   onDegree('criticalFailure',[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:dfCMdR4wnpbYNTix',name:'Stunned',value:Number(m[2])}},harmless]),onDegree('failure',[harmless]),
+   onDegree('success',[against('attacks-and-damage','circumstance',m[1],1)])]);
+  return row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles});
+ });
+ const appeals=own(sources,excluded,'status penalty to saves against your').map(s=>{
+  const sys=s.system,m=appeal.exec(sys.description.value),levels=Object.entries(sys.heightening?.levels??{});
+  if(!m||!plain(sys)||sys.duration.value!=='1 minute'||levels.length!==1||levels[0][0]!==m[5]||levels[0][1].target?.value!=='up to '+m[6]+' creatures')throw Error('Unread caster-only spell '+s.id);
+  const [,success,effectTrait,failure,critical,rank,max]=m,weaker=(value,more)=>[against('saves','status',value,10,{effectTrait,...more})];
+  const profiles=allRanks(s,checkProgram,()=>[degreeSave('will'),onDegree('criticalFailure',weaker(critical)),onDegree('failure',weaker(failure)),onDegree('success',weaker(success,{saveEachTurn:'will'}))]);
+  return row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles,targetHeightening:{rank:Number(rank),max:Number(max)}});
+ });
+ return [...pushes,...appeals];
+}
+
+/** Damage and a save whose worst result also stuns, with what the caster learns left to the story (Unsettling Perspective). */
+export function learningDamageRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+\. The target takes (\d+)d(\d+) (\w+) damage and must attempt a Will save\.<\/p><hr \/><p><strong>Critical Success<\/strong> The creature takes no damage\.<\/p>\s*<p><strong>Success<\/strong> The creature takes half damage, and you gain [^.]+\.<\/p>\s*<p><strong>Failure<\/strong> The creature takes full damage, and you learn [^.]+\.<\/p>\s*<p><strong>Critical Failure<\/strong> As failure, except the creature takes double damage and is @UUID\[[^\]]+\.Stunned\]\{Stunned (\d)\}\. You can attempt a skill check to @UUID\[[^\]]+\.Recall Knowledge\] about the creature the next time you Refocus [^.]+\.<\/p><hr \/><p><strong>Heightened \(\+2\)<\/strong> The damage increases by (\d+)d(\d+)\.<\/p>$/;
+ return own(sources,excluded,'the next time you Refocus to remember').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value),base=sys.level.value;
+  if(!m||m[2]!==m[6]||sys.target.value!=='1 creature'||sys.area||sys.defense?.save?.statistic!=='will'||sys.defense.save.basic||sys.duration.value||sys.heightening)throw Error('Unread learning damage '+s.id);
+  const profiles=allRanks(s,checkProgram,rank=>{
+   const hit=multiplier=>({primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:Number(m[1])+Math.floor((rank-base)/2)*Number(m[5])+'d'+m[2],type:m[3]}],multiplier,rounding:'whole-roll'}});
+   return [degreeSave('will'),{primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:[hit(2),{primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:dfCMdR4wnpbYNTix',name:'Stunned',value:Number(m[4])}}],failure:[hit(1)],success:[hit(.5)],criticalSuccess:[]}}}];
+  });
+  return row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles,manualFollowups:['What you learn about the creature, and the check after you Refocus, are told by the Game Master.']});
+ });
+}
+
+/** Barriers raised from the ground, wider for each action spent: difficult
+ * terrain until someone Interacts to clear a square (Earthworks). */
+export function barrierRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+\. The ground in the area becomes difficult terrain\. The spell's area is a @Template\[burst\|distance:(\d+)\] if you spent 1 action to cast it, a @Template\[burst\|distance:(\d+)\] if you spent 2 actions, or a @Template\[burst\|distance:(\d+)\] if you spent 3 actions\. A creature can Interact to clear the barriers from one 5-foot square adjacent to it\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \((\d)th\)<\/strong> You pull the barriers to float in the air, causing the spell to function as difficult terrain for flying creatures\.?<\/p>$/;
+ return own(sources,excluded,'can Interact to clear the barriers').map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value);
+  if(!m||sys.time.value!=='1 to 3'||sys.area||sys.defense||sys.target.value||sys.duration.value!=='1 minute'||sys.duration.sustained||sys.heightening||Object.keys(sys.damage??{}).length)throw Error('Unread barriers '+s.id);
+  const profiles=allRanks(s,checkProgram,rank=>[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,barriers:{clearedBy:'interact',fliers:rank>=Number(m[4])},duration:{value:10,unit:'round'}}}]);
+  const [first,...others]=[1,2,3].map(cost=>({cost,rangeFt:Number.parseInt(sys.range.value),target:'area',targetText:'',traits:sys.traits.value,profiles,area:{type:'burst',value:Number(m[cost])},areaTerrain:true}));
+  return row(s,fingerprint,{...first,actionCasts:[first,...others]});
+ });
+}
+
+/** A condition its caster takes on alone: Invisible (Invisibility Cloak) or Quickened (Hasted Assault). */
+export function selfConditionRows(sources,excluded,fingerprint,checkProgram){
+ const alone=(s,at)=>{
+  const sys=s.system;
+  if(sys.range.value||sys.target.value||sys.area||sys.defense||sys.requirements||sys.heightening||Object.keys(sys.damage??{}).length||sys.duration.value!=='1 minute'||sys.duration.sustained)throw Error('Unread self condition '+s.id);
+  return row(s,fingerprint,{rangeFt:0,rangeText:'',target:'self',targetText:'',profiles:allRanks(s,checkProgram,rank=>[{primitive:'condition.apply',input:{recipient:'recipient',...at(rank)}}]),directCondition:true});
+ };
+ const unseen=/^<p>You (?:become|wrap yourself in a [a-z ]+ that renders you) @UUID\[[^\]]+\.Invisible\], with the same restrictions as (?:the|a) 2nd-rank @UUID\[[^\]]+\.Invisibility\] spell\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \((\d)th\)<\/strong> The duration increases to 10 minutes\.<\/p>\s*<p><strong>Heightened \((\d)th\)<\/strong> The duration increases to 1 hour\.<\/p>$/;
+ const quick=/^<p>[^.]+\. You gain the @UUID\[[^\]]+\.Quickened\] condition and can use the extra action each round for only (Step|Stride|Strike) and (Step|Stride|Strike) actions\. As normal, you don't gain an action on the turn you cast this spell, but you do when you regain actions at the start of your next turn\.<\/p>$/;
+ return [...own(sources,excluded,'with the same restrictions as').filter(s=>s.system.traits.value.includes('focus')).map(s=>{
+  const m=unseen.exec(s.system.description.value);if(!m)throw Error('Unread self condition '+s.id);
+  // Value 1 is the 2nd-rank spell's restriction: a hostile action ends it.
+  return alone(s,rank=>({conditionId:'conditions:zJxUflt9np0q4yML',name:'Invisible',value:1,duration:{value:rank>=Number(m[2])?600:rank>=Number(m[1])?100:10,unit:'round'}}));
+ }),...own(sources,excluded,'can use the extra action each round for only').map(s=>{
+  const m=quick.exec(s.system.description.value);if(!m)throw Error('Unread self condition '+s.id);
+  return alone(s,()=>({conditionId:'conditions:nlCjDvLMf2EkV2dl',name:'Quickened',value:null,extraActions:m.slice(1).map(a=>a.toLowerCase()),duration:{value:10,unit:'round'}}));
+ })];
+}
+
+/** Resistance to damage from spells that adds to a stance's own, and lasts while the stance does (Conjurer's Countermeasure). */
+export function spellShieldRows(sources,excluded,fingerprint,checkProgram){
+ const said=/^<p>[^.]+\. You gain resistance (\d+) against damage from spells\.<\/p>\s*<p>The resistance from this spell is cumulative with that of @UUID\[[^\]]+\.(Arcane Cascade)\]\. If you're in Arcane Cascade stance when the duration of <em>[^<]+<\/em> expires, the spell's duration extends until Arcane Cascade ends\.<\/p><hr \/><p><strong>Heightened \(\+(\d)\)<\/strong> The resistance increases by (\d+)\.<\/p>\s*<p>@UUID\[[^\]]+\]<\/p>$/;
+ return own(sources,excluded,'against damage from spells. ').concat(own(sources,excluded,'against damage from spells.</p>')).map(s=>{
+  const sys=s.system,m=said.exec(sys.description.value);
+  if(!m||sys.range.value||sys.target.value||sys.area||sys.defense||sys.duration.value!=='until the end of your next turn'||sys.duration.sustained)throw Error('Unread spell shield '+s.id);
+  const profiles=allRanks(s,checkProgram,rank=>[{primitive:'effect.linked-condition',input:{recipient:'recipient',kind:'spell-shield',value:Number(m[1])+Math.floor((rank-sys.level.value)/Number(m[3]))*Number(m[4]),whileStance:m[2]}}]);
+  return row(s,fingerprint,{rangeFt:0,rangeText:'',target:'self',targetText:'',profiles,linkedCondition:true});
+ });
+}

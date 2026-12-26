@@ -311,6 +311,9 @@ export interface ConditionInstance {
   suppressed?: ConditionInstance[];
   /** Its caster's Hit Points pass to the holder at the start of the caster's turns. */
   painLink?: true;
+  /** Resistance to damage from spells that adds to the stance's own. Once its time is up it lasts as long as
+   * that one entry of the stance (`sinceTurn`), and no longer. */
+  spellShield?: { value: number; whileStance: string; sinceTurn?: number };
   /** The spell attack its holder repeats by Sustaining this effect. */
   repeatCast?: {/** The one creature a Sustain may affect again, once a round, with any choice. */targetId?:string;sourceId:string;/** Only the first Sustain of a turn repeats it. */onceATurn?:true;/** Repeated by an action of its own, once a turn: how many are left, the remaining rounds from which the next may come, and its traits. */casts?:{left:number;readyBelow:number;traits:readonly string[]};rank:number;casterIndex:number;choice?:string;tradition:import('./spells').SpellEntry['tradition']};
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;

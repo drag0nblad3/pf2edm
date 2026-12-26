@@ -227111,6 +227111,4531 @@
    }
   },
   {
+   "sourceId": "spells:AzTFMy9E9HQcLNRg",
+   "sourceFingerprint": "5dc3f4c450ab5da7086ce28c821937f2e8f0d0378c363c3880c959215d324ed6",
+   "name": "Debilitating Terror",
+   "publication": "Pathfinder Adventure: Prey for Death",
+   "baseRank": 1,
+   "cost": 1,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "fear",
+    "focus",
+    "incapacitation",
+    "mental",
+    "wizard"
+   ],
+   "traditions": [],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sourceId": "spells:KMFRKzNCq7hVNH7H",
+   "sourceFingerprint": "f27ecb11a7a35e7f80a78eed64bec221bb822b580ef2b65ddba15fd9df197457",
+   "name": "Charming Push",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 1,
+   "cost": 1,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "focus",
+    "incapacitation",
+    "mental",
+    "wizard"
+   ],
+   "traditions": [],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:dfCMdR4wnpbYNTix",
+          "name": "Stunned",
+          "value": 1
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "native:charmed",
+          "name": "Charmed",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "attacks-and-damage",
+          "type": "circumstance",
+          "value": -1,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sourceId": "spells:YSLaCdfIQ2xXzvHd",
+   "sourceFingerprint": "4d57e964bf4a7c6628f61c406b38fae36a692575ea29a4e228e0498997b8d874",
+   "name": "Appeal to Authority",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 1,
+   "cost": 1,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "emotion",
+    "focus",
+    "mental",
+    "subtle",
+    "wizard"
+   ],
+   "traditions": [],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -2,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.linked-condition",
+         "input": {
+          "recipient": "recipient",
+          "kind": "against-origin",
+          "to": "saves",
+          "type": "status",
+          "value": -1,
+          "rounds": 10,
+          "effectTrait": "emotion",
+          "saveEachTurn": "will"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "targetHeightening": {
+    "rank": 5,
+    "max": 4
+   }
+  },
+  {
+   "sourceId": "spells:5H4jsbHODdkGhJI7",
+   "sourceFingerprint": "aa7da30eab39aceb70afa697284c75b4421de77ceac0868a0201c19a14eab0a9",
+   "name": "Unsettling Perspective",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 4,
+   "cost": 1,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "emotion",
+    "focus",
+    "mental",
+    "wizard"
+   ],
+   "traditions": [],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:dfCMdR4wnpbYNTix",
+           "name": "Stunned",
+           "value": 1
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d10",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "manualFollowups": [
+    "What you learn about the creature, and the check after you Refocus, are told by the Game Master."
+   ]
+  },
+  {
+   "sourceId": "spells:ffz6wlSMzhaDpjg6",
+   "sourceFingerprint": "eaf4e319defb5dee0cd07b5b0ac2a61bba051c64fd4d9386b089d27d6958ef76",
+   "name": "Earthworks",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 1,
+   "cost": 1,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "earth",
+    "focus",
+    "manipulate",
+    "wizard"
+   ],
+   "traditions": [],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": false
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": false
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": false
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "barriers": {
+        "clearedBy": "interact",
+        "fliers": true
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 5
+   },
+   "areaTerrain": true,
+   "actionCasts": [
+    {
+     "cost": 1,
+     "rangeFt": 60,
+     "target": "area",
+     "targetText": "",
+     "traits": [
+      "concentrate",
+      "earth",
+      "focus",
+      "manipulate",
+      "wizard"
+     ],
+     "profiles": {
+      "1": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": false
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "2": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": false
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "3": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": false
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ]
+     },
+     "area": {
+      "type": "burst",
+      "value": 5
+     },
+     "areaTerrain": true
+    },
+    {
+     "cost": 2,
+     "rangeFt": 60,
+     "target": "area",
+     "targetText": "",
+     "traits": [
+      "concentrate",
+      "earth",
+      "focus",
+      "manipulate",
+      "wizard"
+     ],
+     "profiles": {
+      "1": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": false
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "2": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": false
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "3": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": false
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ]
+     },
+     "area": {
+      "type": "burst",
+      "value": 10
+     },
+     "areaTerrain": true
+    },
+    {
+     "cost": 3,
+     "rangeFt": 60,
+     "target": "area",
+     "targetText": "",
+     "traits": [
+      "concentrate",
+      "earth",
+      "focus",
+      "manipulate",
+      "wizard"
+     ],
+     "profiles": {
+      "1": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": false
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "2": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": false
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "3": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": false
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "effect.terrain-zone",
+        "input": {
+         "anchor": "cast-area",
+         "difficult": true,
+         "barriers": {
+          "clearedBy": "interact",
+          "fliers": true
+         },
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         }
+        }
+       }
+      ]
+     },
+     "area": {
+      "type": "burst",
+      "value": 15
+     },
+     "areaTerrain": true
+    }
+   ]
+  },
+  {
+   "sourceId": "spells:Nun72GTmb31YqSKh",
+   "sourceFingerprint": "39f7ec2bc44f3755f5f529bd474adfde4b3c230c62da11d744c233e9484606a6",
+   "name": "Invisibility Cloak",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "focus",
+    "illusion",
+    "manipulate",
+    "wizard"
+   ],
+   "traditions": [],
+   "rangeText": "",
+   "target": "self",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 600,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 600,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 600,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "directCondition": true
+  },
+  {
+   "sourceId": "spells:VVigI4uNdWr1XZgG",
+   "sourceFingerprint": "8ccc77f3480194f792d68cadbb574f26094404e3832c7aab53141c8c7b624f43",
+   "name": "Shroud of the Mantis",
+   "publication": "Pathfinder Adventure: Prey for Death",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "focus",
+    "illusion",
+    "manipulate",
+    "wizard"
+   ],
+   "traditions": [],
+   "rangeText": "",
+   "target": "self",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 600,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 600,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 600,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "directCondition": true
+  },
+  {
+   "sourceId": "spells:3MzuRDc7ccylpW2e",
+   "sourceFingerprint": "d64a4b453de9cb818971b0e151416fde821fcf5f4605cc40d5cd9df30f9cb4b6",
+   "name": "Hasted Assault",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 7,
+   "cost": 1,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "focus",
+    "magus",
+    "manipulate"
+   ],
+   "traditions": [],
+   "rangeText": "",
+   "target": "self",
+   "targetText": "",
+   "profiles": {
+    "7": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:nlCjDvLMf2EkV2dl",
+       "name": "Quickened",
+       "value": null,
+       "extraActions": [
+        "stride",
+        "strike"
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:nlCjDvLMf2EkV2dl",
+       "name": "Quickened",
+       "value": null,
+       "extraActions": [
+        "stride",
+        "strike"
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:nlCjDvLMf2EkV2dl",
+       "name": "Quickened",
+       "value": null,
+       "extraActions": [
+        "stride",
+        "strike"
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:nlCjDvLMf2EkV2dl",
+       "name": "Quickened",
+       "value": null,
+       "extraActions": [
+        "stride",
+        "strike"
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "directCondition": true
+  },
+  {
+   "sourceId": "spells:rtisvvvhkpZPdgXc",
+   "sourceFingerprint": "9a2b9ee290e84fb7dc07d8ff27ec8be2cffc133ac079480a1443aac39d7de6cb",
+   "name": "Conjurer's Countermeasure",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 3,
+   "cost": 1,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "focus",
+    "magus",
+    "manipulate"
+   ],
+   "traditions": [],
+   "rangeText": "",
+   "target": "self",
+   "targetText": "",
+   "profiles": {
+    "3": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "spell-shield",
+       "value": 5,
+       "whileStance": "Arcane Cascade"
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "spell-shield",
+       "value": 5,
+       "whileStance": "Arcane Cascade"
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "spell-shield",
+       "value": 5,
+       "whileStance": "Arcane Cascade"
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "spell-shield",
+       "value": 10,
+       "whileStance": "Arcane Cascade"
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "spell-shield",
+       "value": 10,
+       "whileStance": "Arcane Cascade"
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "spell-shield",
+       "value": 10,
+       "whileStance": "Arcane Cascade"
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "spell-shield",
+       "value": 15,
+       "whileStance": "Arcane Cascade"
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "spell-shield",
+       "value": 15,
+       "whileStance": "Arcane Cascade"
+      }
+     }
+    ]
+   },
+   "linkedCondition": true
+  },
+  {
    "sourceId": "spells:WPu3UE3kTXSLqO40",
    "sourceFingerprint": "7a4ca9171ac9d3466579878b99aa09ad9065381717a10dd622507b8bf0b02eb6",
    "name": "Spiritual Armament",
