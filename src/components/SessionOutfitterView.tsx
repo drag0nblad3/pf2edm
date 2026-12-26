@@ -1,48 +1,34 @@
-import { useEffect, useRef } from 'react';
+import { useState } from 'react';
 import {refundEligible} from '../lib/campaigns/sessionInventory';
 import {
   Coins,
-  ShoppingBag,
-  X,
 } from 'lucide-react';
 import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import { MerchantShop } from './MerchantShop';
 import { buildCharacterInspect, buildConsumableInspect } from './InspectOverlay';
+import { Sheet, TapNotice } from './Sheet';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionOutfitterView({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, longPressProps, consumablesUsedByPc, lootFound, partyCasters, partyDaily, dailyPrep, setDailyPrep, goldPurseGp, purchasedConsumablesByPc, showOutfitter, outfitterOpenings, closeOutfitter, outfitterPcId, setOutfitterPcId, handleBuySupply, handleRefundSupply, handleSaveDailyPrep, highestPartyLevel } = context;
-  const shop = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (outfitterOpenings) shop.current?.scrollIntoView({ block: 'start' });
-  }, [outfitterOpenings]);
+  const { campaign, session, party, longPressProps, consumablesUsedByPc, lootFound, partyCasters, partyDaily, dailyPrep, setDailyPrep, goldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, outfitterPcId, setOutfitterPcId, handleBuySupply, handleRefundSupply, handleSaveDailyPrep, highestPartyLevel } = context;
+  const [bought, setBought] = useState<{ key: number; text: string } | null>(null);
   return (<>
       {/* Quartermaster Bramble & Grand Bazaar Outfitter Shop */}
       {showOutfitter && (
-        <section ref={shop} aria-label="Outfitter shop" className="scroll-mt-14 md:scroll-mt-16 rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/50 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-base font-bold text-[#E5B85C] flex items-center gap-1.5">
-                <ShoppingBag className="w-4 h-4 shrink-0" />
-                <span>Quartermaster Bramble &amp; Grand Bazaar Outfitter</span>
-              </h3>
-              <p className="text-xs text-[#B4BAC6]">
-                Buy rotating supplies and equipment. Combat-ready supplies enter the agent’s pack; other gear is held for the vault after the expedition.
-              </p>
-            </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#11141B] border border-[#D4A24C]/45 text-xs font-mono tabular-nums text-[#E5B85C]">
+        <Sheet
+          wide
+          title="Outfitter shop"
+          onClose={() => setShowOutfitter(false)}
+          aside={
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#11141B] border border-[#D4A24C]/45 text-xs font-mono tabular-nums text-[#E5B85C]">
               <Coins className="w-3.5 h-3.5 shrink-0" />
               <span>Party Purse: {goldPurseGp} gp</span>
             </div>
-            <button
-              type="button"
-              onClick={closeOutfitter}
-              className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg border border-white/15 text-xs font-semibold text-[#F3F4F6] hover:bg-white/5 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5 shrink-0" />
-              <span>Close shop</span>
-            </button>
-          </div>
+          }
+        >
+          <p className="text-xs text-[#B4BAC6]">
+            Quartermaster Bramble &amp; the Grand Bazaar. Combat-ready supplies enter the agent’s pack; other gear is held for the vault after the expedition.
+          </p>
 
           {/* Recipient Agent Selector */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -73,7 +59,10 @@ export function SessionOutfitterView({context}: {context:SessionRunnerViewContex
           </div>
 
           <MerchantShop campaignId={campaign.id} sessionNumber={session.sessionNumber} partyLevel={highestPartyLevel}
-            gold={goldPurseGp} recipient={party.find(p=>p.id===outfitterPcId)?.id??party[0]?.id??''} onBuy={handleBuySupply}/>
+            gold={goldPurseGp} recipient={party.find(p=>p.id===outfitterPcId)?.id??party[0]?.id??''} onBuy={(offer, recipient) => {
+              if (handleBuySupply(offer, recipient)) setBought((prior) => ({ key: (prior?.key ?? 0) + 1, text: `Bought ${offer.name} for ${party.find((p) => p.id === recipient)?.name ?? 'the party'}.` }));
+            }}/>
+          <TapNotice noticeKey={bought?.key}>{bought?.text}</TapNotice>
           {lootFound.some(l=>l.equipmentSourceId)&&<div className="text-xs text-[#9CA3AF]">Purchased gear for the vault: {lootFound.filter(l=>l.equipmentSourceId).map(l=>l.name).join(', ')}</div>}
 
           {/* Squad Purchased Pack Summary with Refund Option */}
@@ -107,7 +96,7 @@ export function SessionOutfitterView({context}: {context:SessionRunnerViewContex
               </div>
             </div>
           )}
-        </section>
+        </Sheet>
       )}
 
       {dailyPrep && (

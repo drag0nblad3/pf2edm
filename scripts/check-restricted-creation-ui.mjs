@@ -9,8 +9,8 @@ const browser=await chromium.launch({headless:true});
 const key='wayfinder_chronicle_slots_v1';
 const url='http://localhost:8765/pf2edm/';
 
-// Session 1 on a phone: the provisioner's button on the map brings the shop, which
-// renders above the scene, into view; a purchase debits the purse; closing returns.
+// Session 1 on a phone: tapping a landmark and then its provisioner button opens each
+// over the map, a purchase debits the purse, and closing leaves the page where it was.
 async function checkSessionShop(){
  const context=await browser.newContext({viewport:{width:390,height:844}});
  const page=await context.newPage();
@@ -39,23 +39,27 @@ async function checkSessionShop(){
  await page.reload({waitUntil:'networkidle',timeout:60000});
  await page.locator('button:enabled',{hasText:'Resume Session 1'}).last().click();
  await page.locator('button:visible',{hasText:'Quartermaster Bra'}).first().click();
- const browse=page.getByRole('button',{name:/Browse Provisioner/});
- await browse.evaluate(e=>e.scrollIntoView({block:'center'}));
- const before=await browse.boundingBox();
- await browse.click();
- const shop=page.getByRole('region',{name:'Outfitter shop'});
+ const inView=async(sheet,name)=>{
+  await sheet.waitFor();
+  const box=await sheet.boundingBox();
+  assert.ok(box.y>=0&&box.y+box.height<=845,`${name} opens on screen (${box.y} to ${box.y+box.height})`);
+ };
+ const scroll=await page.evaluate(()=>window.scrollY);
+ const landmark=page.getByRole('dialog',{name:/Quartermaster Bramble/});
+ await inView(landmark,'the landmark');
+ await landmark.getByRole('button',{name:/Browse Provisioner/}).click();
+ const shop=page.getByRole('dialog',{name:'Outfitter shop'});
+ await inView(shop,'the shop');
  const purse=shop.getByText(/^Party Purse:/);
- await purse.waitFor();
- const top=(await shop.boundingBox()).y;
- assert.ok(top>=0&&top<200,`the shop opens in view (top ${top})`);
  const gold=await purse.textContent();
  await shop.getByRole('button',{name:/^Buy (supply|to vault)$/}).first().click();
- await page.waitForFunction(old=>![...document.querySelectorAll('span')].some(e=>e.textContent===old),gold);
- await shop.getByRole('button',{name:'Close shop'}).click();
+ await page.getByRole('status').filter({hasText:/^Bought /}).waitFor();
+ assert.notEqual(await purse.textContent(),gold);
+ await shop.getByRole('button',{name:'Close'}).click();
  await shop.waitFor({state:'detached'});
- await page.waitForTimeout(200);
- const after=await browse.boundingBox();
- assert.ok(Math.abs(after.y-before.y)<4,`closing returns to the map (${before.y} to ${after.y})`);
+ await landmark.getByRole('button',{name:'Close'}).click();
+ await landmark.waitFor({state:'detached'});
+ assert.equal(await page.evaluate(()=>window.scrollY),scroll,'the page did not move');
  await context.close();
 }
 try{

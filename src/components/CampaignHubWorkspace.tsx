@@ -181,7 +181,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                       <select
                         value={activeSession.id}
                         onChange={(e) => setSelectedSessionId(e.target.value)}
-                        className="px-2.5 py-1.5 min-h-[36px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                        className="max-w-full px-2.5 py-1.5 min-h-[36px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                       >
                         {campaign.sessions.map((s) => (
                           <option key={s.id} value={s.id}>

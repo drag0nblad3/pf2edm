@@ -1,3 +1,4 @@
+import { Sheet } from './Sheet';
 import { listAuthoredCampaignDefinitions } from '../data/campaigns/definitions';
 import {
   ArrowRight,
@@ -38,20 +39,7 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
 
         {/* Inline New Campaign Slot Creator */}
         {showNewSlotCreator && (
-          <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/45 p-3.5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="font-display text-sm md:text-base font-bold text-[#E5B85C]">
-                Create New Playthrough
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNewSlotCreator(false)}
-                className="text-xs text-[#9CA3AF] hover:text-[#F3F4F6] cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-
+          <Sheet wide title="Create New Playthrough" onClose={() => setShowNewSlotCreator(false)}>
             <label className="block space-y-1 text-xs">
               <span className="text-[#B4BAC6] font-medium">Campaign</span>
               <select value={newDefinitionId} onChange={e => setNewDefinitionId(e.target.value)} className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-sm text-[#F3F4F6]">
@@ -254,7 +242,7 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
                 </span>
               </button>
             </div>
-          </div>
+          </Sheet>
         )}
 
         {/* Story library: independent saves nested under their authored story. */}

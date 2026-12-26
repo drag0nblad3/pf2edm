@@ -15,6 +15,7 @@ import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gri
 import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
 import { containerLoad,containerRule,ownedDrinkStack,inventoryStorageOptions } from '../lib/inventoryContainers';
 import React, { useMemo, useState } from 'react';
+import { TapNotice } from './Sheet';
 import { AlertTriangle, Backpack, Hand, Plus, Sparkles, Trash2, Weight } from 'lucide-react';
 import type { CharacterSheet, InventoryItemEntry, ItemCarryState } from '../types/pf2e';
 import {
@@ -189,6 +190,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
         </div>
       </div>
 
+      <TapNotice noticeKey={notice} tone="warn">{notice}</TapNotice>
       {notice && (
         <div className="flex items-center justify-between gap-2 rounded-lg bg-amber-500/10 border border-amber-500/40 px-3 py-2 text-xs text-amber-200">
           <span className="inline-flex items-center gap-1.5">
