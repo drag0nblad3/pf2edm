@@ -1,6 +1,6 @@
 # Installing Wayfinder Chronicle
 
-Wayfinder Chronicle is a Progressive Web App (PWA). No APK is required. The static PWA runs on GitHub Pages without an application server or AI credentials. Optionally deploy Express to enable the Pathbuilder ID proxy.
+Wayfinder Chronicle is a Progressive Web App (PWA). The static PWA runs on GitHub Pages without an application server or AI credentials. Optionally deploy Express to enable the Pathbuilder ID proxy.
 
 ## Production build
 
