@@ -265,9 +265,9 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
           options: [
             {
               id: 'opt-s18-selda-research',
-              label: '[Diplomacy / Society / Crafting DC 34] Canvas all three Selda districts (Industrial, Residential, Trade) for 15-RP Airship Intel!',
+              label: '[Diplomacy / Society / Crafting DC 35] Canvas all three Selda districts (Industrial, Residential, Trade) for 15-RP Airship Intel!',
               skill: 'diplomacy',
-              dc: 34,
+              dc: 35,
               stayOnTurn: true,
               setsFlag: 's18_selda_prisoner_revealed',
               outcomes: {
@@ -281,9 +281,9 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
             },
             {
               id: 'opt-s18-route-truce',
-              label: '[Diplomacy DC 36 — Route C] Broker a Diplomatic Truce between Boss Skartik & Tan-Takna (2-day loan / split deal -> 4 Sand-Skimmers + 120 XP Stealth Bonus!)',
+              label: '[Diplomacy DC 38 — Route C] Broker a Diplomatic Truce between Boss Skartik & Tan-Takna (2-day loan / split deal -> 4 Sand-Skimmers + 120 XP Stealth Bonus!)',
               skill: 'diplomacy',
-              dc: 36,
+              dc: 38,
               setsFlag: 's18_selda_route_truce',
               concludesConversation: true,
               outcomes: {

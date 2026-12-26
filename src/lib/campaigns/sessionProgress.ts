@@ -26,6 +26,8 @@ export interface ConvLogEntry {
   isNarrator?: boolean;
   isPc?: boolean;
   hubPrompt?: string;
+  /** What this check was worth in a judged contest. */
+  contestPoints?: number;
 }
 
 export const buildInitialConvLog = (node: ConversationScene): ConvLogEntry[] => {

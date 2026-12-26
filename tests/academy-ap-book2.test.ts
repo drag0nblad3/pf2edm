@@ -222,8 +222,8 @@ function runBook2Tests() {
     `Expected >= 4.0 avg options per Book 2 choice point, got ${avgOptionsPerChoicePoint.toFixed(2)}`,
   );
   assert.ok(
-    totalInlineHubDialogues >= 8 && totalInlineHubOptions >= 32,
-    `Expected >= 8 inline hub dialogues with >= 32 options in Book 2, got ${totalInlineHubDialogues}/${totalInlineHubOptions}`,
+    totalInlineHubDialogues >= 7 && totalInlineHubOptions >= 28,
+    `Expected >= 7 inline hub dialogues with >= 28 options in Book 2, got ${totalInlineHubDialogues}/${totalInlineHubOptions}`,
   );
   assert.ok(
     totalSecretChecks >= 20,

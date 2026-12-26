@@ -132,7 +132,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               id: 'opt-s9-kituva-heal',
               label: '[Medicine / Healing] Treat the burned fishers swiftly and leave Onyija, Dario, and your student cohort behind to guard and mend Kituva.',
               skill: 'medicine',
-              dc: 25,
+              dc: 24,
               stayOnTurn: true,
               setsFlag: 's9_kituva_tended',
               outcomes: {
@@ -221,7 +221,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               id: 'opt-s9-kong-calm',
               label: '[Nature / Handle Animal] Lower your weapons, toss salted expedition meat clear of the trail, and mimic a calm non-predatory sky-call!',
               skill: 'nature',
-              dc: 25,
+              dc: 29,
               setsFlag: 's9_kongamato_calmed',
               concludesConversation: true,
               outcomes: {
@@ -351,7 +351,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               id: 'opt-s9-bharla-terrain-read',
               label: '[Survival / Perception] Study the giant tortoise shells and rain-gullies around Bharla to pick high-ground cover against her storm-blasts.',
               skill: 'survival',
-              dc: 24,
+              dc: 20,
               isSecret: true,
               stayOnTurn: true,
               setsFlag: 's9_bharla_terrain_scouted',

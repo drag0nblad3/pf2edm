@@ -334,7 +334,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               id: 'opt-s10-c5-sunbough-proof',
               label: '[Diplomacy / Continuity] Hold up your Sunbough spirit masks, mention Kolnaka’s red-silt stilt-repairs, and share fresh water!',
               skill: 'diplomacy',
-              dc: 24,
+              dc: 25,
               setsFlag: 's10_c5_captives_freed',
               concludesConversation: true,
               outcomes: {
@@ -506,7 +506,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               id: 'opt-s10-rost-interrogate',
               label: '[Intimidation / Diplomacy] Question Yonsa on how to reach Julara fastest through the monsoon storm.',
               skill: 'intimidation',
-              dc: 25,
+              dc: 24,
               setsFlag: 's10_julara_roster_found',
               concludesConversation: true,
               outcomes: {

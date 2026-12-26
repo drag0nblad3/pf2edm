@@ -44,9 +44,9 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
           options: [
             {
               id: 'opt-s20-ceremony-showcase',
-              label: '[Diplomacy / Performance DC 28] Complete the House Showcase, seal your Renaming Ritual, and sprint for The Barb!',
+              label: '[Diplomacy / Performance DC 34] Complete the House Showcase, seal your Renaming Ritual, and sprint for The Barb!',
               skill: 'diplomacy',
-              dc: 28,
+              dc: 34,
               setsFlag: 's20_ceremony_complete',
               concludesConversation: true,
               outcomes: {

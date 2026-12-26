@@ -27,6 +27,8 @@ import { useSessionTrialClock } from './useSessionTrialClock';
 import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/campaigns/sessionPresentation';
 import { createSessionRecoveryActions } from '../lib/campaigns/sessionRecovery';
 import { buildCompletedSessionRecord, buildSessionReflectionNotes } from '../lib/campaigns/sessionDebrief';
+import { contestNote, contestPointsFor, contestScore, settleContest } from '../lib/campaigns/conversationContest';
+import { dueGifts } from '../lib/campaigns/sessionGifts';
 import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -412,7 +414,7 @@ function useSessionRunnerController({
     setNoticedSeeds([]);
     setAdjudicationNotes([]);
     setConsumablesUsedByPc({});
-    setLootFound([]);
+    setLootFound([]);giftsHanded.current.clear();setGiftNotices([]);
     const baseline=sessionEntryResources(party);
     setPartyHp(baseline.hp);
     setPartyCompanionHp(companionVitality(party));
@@ -469,6 +471,20 @@ function useSessionRunnerController({
       convLogEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }, [convTranscript.length, currentNode?.type]);
+
+  // Gifts follow from flags and places, so they arrive however the party earned them.
+  const giftsHanded=useRef(new Set<string>());
+  const [giftNotices,setGiftNotices]=useState<{id:string;thanks:string;items:string}[]>([]);
+  useEffect(()=>{
+    if(settling)return;
+    const due=dueGifts(session.gifts,{sessionId:session.id,nodeId:currentNodeId,sessionFlags,earlierFlags:campaign.worldFlags,lootFound,partyIds:party.map(p=>p.id)}).filter(({gift})=>!giftsHanded.current.has(gift.id));
+    if(!due.length)return;
+    for(const {gift} of due)giftsHanded.current.add(gift.id);
+    const coinGp=due.reduce((sum,d)=>sum+d.coinGp,0);
+    if(coinGp>0)setGoldPurseGp(gp=>gp+coinGp);
+    setLootFound(prev=>[...prev,...due.flatMap(d=>d.loot)]);
+    setGiftNotices(prev=>[...prev,...due.map(({gift})=>({id:gift.id,thanks:gift.thanks,items:gift.items.map(i=>i.name+(i.perHero?` (${i.perHero} for each hero)`:'')).join(', ')}))]);
+  },[session,currentNodeId,sessionFlags,settling]);
 
   const renderAvatar = (
     src: string | null | undefined,
@@ -832,9 +848,10 @@ function useSessionRunnerController({
         speaker: secret ? 'Impression' : turn.speakerName,
         speakerRole: secret ? undefined : turn.speakerRole,
         npcId: secret ? undefined : scene.npcId,
-        text,
+        text: scene.contest ? text + contestNote(scene.contest, contestPointsFor(outcome.degree)) : text,
         isSecret: secret,
         gmDetail,
+        ...(scene.contest ? { contestPoints: contestPointsFor(outcome.degree) } : {}),
       },
     ];
 
@@ -852,6 +869,11 @@ function useSessionRunnerController({
       });
     } else {
       setConvCompleted(true);
+      if (scene.contest) {
+        const result = settleContest(scene.contest, contestScore([...convTranscript, ...nextEntries]), actor, rollD20);
+        addFlagsAndSeeds(result.flags, []);
+        nextEntries.push({ speaker: scene.title, text: result.text, isNarrator: true });
+      }
     }
 
     setConvTranscript((prev) => [...prev, ...nextEntries]);
@@ -882,13 +904,14 @@ function useSessionRunnerController({
   const highestPartyLevel = Math.max(...party.map((p) => p.level), 1);
   const canAccessOutfitter = canAccessSessionOutfitter(campaign, session.sessionNumber, currentNode);
 
-  return {ok:true as const,context:{ campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, fightersByNode, setFightersByNode, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, ...hazard, trapRetryNotes, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, showSceneProse, setShowSceneProse, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,...recovery, freeExplorationInspection, advanceExplorationTime, handleSpiritBond, handleSpiritSeverance, previewTravel, waitInScene, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
+  return {ok:true as const,context:{ campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, fightersByNode, setFightersByNode, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, ...hazard, trapRetryNotes, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, showSceneProse, setShowSceneProse, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,...recovery, freeExplorationInspection, advanceExplorationTime, handleSpiritBond, handleSpiritSeverance, previewTravel, waitInScene, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, giftNotices, setGiftNotices, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
 }
 
 export type SessionRunnerViewContext = Extract<ReturnType<typeof useSessionRunnerController>,{ok:true}>['context'];
 import {SessionVitalityGate,needsSessionVitalityGate} from './SessionVitalityGate';
 import { SessionContextBar } from './SessionContextBar';
 import { SessionTimePanel } from './SessionTimePanel';
+import { SessionGiftNotice } from './SessionGiftNotice';
 import { SessionXpLedger } from './SessionXpLedger';
 import { SessionOutfitterView } from './SessionOutfitterView';
 import { SessionRecoveryView } from './SessionRecoveryView';
@@ -922,6 +945,8 @@ const SessionRunnerReady: React.FC<SessionRunnerReadyProps> = (props) => {
       {context.restAutosaveWarning&&<p role="alert" className="text-red-400 text-xs">{context.restAutosaveWarning}</p>}
       <SessionContextBar context={context}/>
       <SessionTimePanel context={context}/>
+
+      <SessionGiftNotice context={context}/>
 
       <SessionXpLedger context={context}/>
 

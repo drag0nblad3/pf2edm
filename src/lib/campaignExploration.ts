@@ -385,11 +385,13 @@ export function resolveDialogueNarration(opt:DialogueOption,actor:CharacterSheet
     let gmDetail: string | undefined;
     let actionSkill:SkillKey|undefined;
     let attemptMinutes:number|undefined;
+    let degree:import('../types/pf2e').DegreeOfSuccess|undefined;
 
     if (opt.skill || opt.isSecret || opt.dc!==undefined) {
       const attempt=resolveDialogueAttempt(opt,party,selectedPcId,roll);
       if(!attempt||attempt.actor.id!==actor.id)return;
       const check=attempt.check;
+      degree=check.degree;
       actionSkill=attempt.actionSkill;
       attemptMinutes=attempt.attemptMinutes;
       succeeded=attempt.succeeded;
@@ -398,5 +400,5 @@ export function resolveDialogueNarration(opt:DialogueOption,actor:CharacterSheet
       else text=`[${actor.name}: ${attempt.skillLabel} ${check.total} vs DC ${check.dc} → ${degreeLabel(check.degree)}] ${text}`;
     }
 
- return {text,succeeded,secret,gmDetail,actionSkill,attemptMinutes};
+ return {text,succeeded,secret,gmDetail,actionSkill,attemptMinutes,degree};
 }

@@ -1,4 +1,5 @@
 import {StoryText} from './StoryText';
+import {contestScore} from '../lib/campaigns/conversationContest';
 import {formatDuration} from '../lib/restTracking';
 import {dialogueMinutes} from '../lib/campaigns/explorationTime';
 import { ArrowRight, Feather, MessageSquare, Sparkles } from 'lucide-react';
@@ -123,9 +124,17 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                   )
                 : [];
 
+              const contest = currentNode.contest;
+              const scoreboard = contest && activeTurn && (
+                <p className="text-xs text-[#E5B85C]">
+                  {contest.pointName}s: your party {contestScore(convTranscript)} · {contest.rivals.map(rival => `${rival.name} ${rival.points}`).join(' · ')}
+                </p>
+              );
+
               if (activeTurn && (remainingOptions.length>0||unaskedOptions.some(opt=>opt.choice?.scope==='character'&&dialogueSpeakers(opt).some(p=>optionAvailability(opt,p)==='open')))) {
                 return (
                   <>
+                    {scoreboard}
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                       <span className="text-[11px] text-[#9CA3AF] shrink-0">Speaker:</span>
                       <button

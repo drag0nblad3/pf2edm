@@ -25,6 +25,7 @@ import { SUNBOUGH_BOOK3_ENCOUNTERS } from './encountersBook3';
 import { SUNBOUGH_BOOK4_ENCOUNTERS } from './encountersBook4';
 import { SUNBOUGH_BOOK5_ENCOUNTERS } from './encountersBook5';
 import { SUNBOUGH_BOOK6_ENCOUNTERS } from './encountersBook6';
+import { SUNBOUGH_GIFTS } from './gifts';
 import { SUNBOUGH_SESSION_1_ORIENTATION } from './session1Orientation';
 import { SUNBOUGH_SESSION_2_FIRST_TERM } from './session2FirstTerm';
 import { SUNBOUGH_SESSION_3_CAVERNS } from './session3Caverns';
@@ -1303,7 +1304,7 @@ export const SUNBOUGH_AP_MODULE: AdventurePathModule<SunboughApState> = {
     SUNBOUGH_SESSION_21_ENDLESS_TABLE,
     SUNBOUGH_SESSION_22_GOURD_AND_LARVA,
     SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN,
-  ],
+  ].map((session) => ({ ...session, gifts: SUNBOUGH_GIFTS[session.sessionNumber] })),
   adjustEncounter: adjustSunboughEncounter,
   stateLifecycle: {
     schemaVersion: 1,

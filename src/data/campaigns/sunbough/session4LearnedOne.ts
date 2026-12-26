@@ -948,7 +948,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               label: '[Discrepancy 1] "Professor Tunde? Every real student knows he’s Lore-Keeper Tunde Osei—and he never holds Tuesday pottery labs!"',
               tone: 'Sharp',
               skill: 'society',
-              dc: 18,
+              dc: 19,
               stayOnTurn: true,
               setsFlag: 's4_spy_discrepancy_1',
               outcomes: {
@@ -1001,7 +1001,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               label: '[Discrepancy 3 · Arcana] Study the faint magical shimmer rippling around their throats and wrists—their robes don’t crease when they breathe.',
               tone: 'Analytical',
               skill: 'arcana',
-              dc: 18,
+              dc: 19,
               stayOnTurn: true,
               setsFlag: 's4_spy_illusion_spotted',
               outcomes: {
@@ -1414,7 +1414,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               id: 'opt-mada-sense-motive',
               label: '[Sense Motive] Study Mada’s frantic hammering and red-rimmed eyes—is she hiding negligence, or genuinely terrified for her creatures?',
               topicTag: 'Sense Motive',
-              dc: 18,
+              dc: 21,
               isSecret: true,
               checkAction: 'sense-motive',
               stayOnTurn: true,
@@ -1641,7 +1641,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           description:
             'Speak softly, scatter grain from the keeper’s wheelbarrow, and shield their delicate golden plumes.',
           skill: 'nature',
-          dc: 18,
+          dc: 19,
           timeMinutes: 10,
           setFlagOnSuccess: 's4_elephant_birds_calmed',
           outcomes: {

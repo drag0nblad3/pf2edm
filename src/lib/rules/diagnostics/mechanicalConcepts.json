@@ -5004,5 +5004,53 @@
     "integrationEvidence": [
       "Enemies who do not flank together and regain Hit Points when a rival falls"
     ]
+  },
+  {
+    "id": "exploration.scene-trap",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/sceneTraps.ts",
+      "symbol": "springSceneTrap"
+    },
+    "testCandidate": "tests/campaign-scene-traps.cases.ts",
+    "integrationEvidence": [
+      "Authored traps in exploration scenes roll their save, damage and lasting effects against the party or whoever sprang them"
+    ]
+  },
+  {
+    "id": "challenge.quarry-pace",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/socialChallengeProgress.ts",
+      "symbol": "quarryObstacle"
+    },
+    "testCandidate": "tests/campaign-scene-traps.cases.ts",
+    "integrationEvidence": [
+      "A chased quarry clears one obstacle a round and is caught when the party reaches its obstacle"
+    ]
+  },
+  {
+    "id": "conversation.judged-contest",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/conversationContest.ts",
+      "symbol": "settleContest"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "Checks in a judged conversation score 2, 1, 0 or -1 points against rivals with fixed totals"
+    ]
+  },
+  {
+    "id": "reward.flag-gift",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/campaigns/sessionGifts.ts",
+      "symbol": "dueGifts"
+    },
+    "testCandidate": "tests/campaign-gifts-and-contests.cases.ts",
+    "integrationEvidence": [
+      "Items people hand over arrive once when their flag gate is met or a scene is reached, including after a peaceful ending"
+    ]
   }
 ]

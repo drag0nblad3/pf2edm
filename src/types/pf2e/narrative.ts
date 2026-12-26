@@ -336,7 +336,25 @@ export interface DialogueTurn {
   options: DialogueOption[];
 }
 
+/**
+ * A conversation judged by points: every check in it is worth 2 on a critical
+ * success, 1 on a success and -1 on a critical failure, never below 0. The
+ * highest total wins when the conversation ends.
+ */
+export interface ConversationContest {
+  /** What one point is called, such as "Story Point". */
+  pointName: string;
+  rivals: Array<{ name: string; points: number; /** DC of the check that breaks a tie with this rival. */ tieDc: number }>;
+  tieSkill: SkillKey;
+  /** Set when the contest ends, won or lost. */
+  finishedFlag: string;
+  winFlag: string;
+  winText: string;
+  loseText: string;
+}
+
 export interface ConversationScene extends NodeRestRules {
+  contest?: ConversationContest;
   /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
   travelFromMinutes?:Record<string,number>;
   id: string;
@@ -767,7 +785,18 @@ export interface SessionAlternateRoute {
   label: string;
 }
 
+/** Something people hand the party for what it did, once its gate is met this session. */
+export interface SessionGift extends FlagGate {
+  id: string;
+  /** Who gives it, and why, in one sentence. */
+  thanks: string;
+  /** Given as soon as the party reaches this scene. */
+  atNodeId?: string;
+  items: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string; /** This many for every hero instead of one for the party. */ perHero?: number }>;
+}
+
 export interface SessionModule {
+  gifts?: readonly SessionGift[];
   advancementXp?: number;
   downtimeDays?: number;
   alternateRoutes?: SessionAlternateRoute[];

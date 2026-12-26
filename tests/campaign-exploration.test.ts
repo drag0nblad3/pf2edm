@@ -1,6 +1,7 @@
 import './campaign-armored-stealth.cases';
 import './campaign-combat-objectives.cases';
 import './campaign-scene-traps.cases';
+import './campaign-gifts-and-contests.cases';
 import './campaign-sustained-objective.cases';
 import './campaign-crafting.cases';
 import {explorationPartyTravelSpeed,mapTravelMinutes as scoutMapTravelMinutes} from '../src/lib/campaigns/explorationTime';

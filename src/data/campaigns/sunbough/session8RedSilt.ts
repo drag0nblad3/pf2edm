@@ -375,7 +375,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-const-goss',
               label: '[Diplomacy / Nature] Invite Goss and the shy Weavekin initiates to anchor the silk nodes together so the students own the triumph.',
               skill: 'diplomacy',
-              dc: 23,
+              dc: 24,
               setsFlag: 's8_arc_first_lectures',
               concludesConversation: true,
               outcomes: {
@@ -698,7 +698,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-onyija-ask-her-goals',
               label: '[Empathy] Hand her a water gourd and ask who she is training so relentlessly to protect.',
               skill: 'diplomacy',
-              dc: 23,
+              dc: 22,
               setsFlag: 's8_arc_sparring_and_study',
               concludesConversation: true,
               outcomes: {
@@ -836,7 +836,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-jumino-mediate',
               label: '[Diplomacy] Walk across the bridge beside Jumino, introduce his fifty years of botanical cures to Daren, and bridge their first honest conversation.',
               skill: 'diplomacy',
-              dc: 24,
+              dc: 25,
               setsFlag: 's8_arc_lifelong_student',
               concludesConversation: true,
               outcomes: {
@@ -1185,7 +1185,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             {
               id: 'opt-s8-thiavo-sense-1',
               label: '[Sense Motive] Pierce Thiavo’s first lie—check his boots, crates, and crossbowmen’s nervous glances.',
-              dc: 25,
+              dc: 30,
               isSecret: true,
               checkAction: 'sense-motive',
               stayOnTurn: true,
@@ -1319,7 +1319,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-ssira-diplomacy',
               label: '[Diplomacy] Offer to protect her gallery from Thiavo’s looters and sulfur eruptions if she lends you the dragon-painted vase to calm Ixama.',
               skill: 'diplomacy',
-              dc: 24,
+              dc: 28,
               setsFlag: 's8_ssira_leased',
               concludesConversation: true,
               outcomes: {
@@ -1406,7 +1406,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               id: 'opt-s8-mural-rubbing',
               label: '[Society / Arcana] Take full charcoal rubbings of the Draconic treaty verse alongside the Rune Bracelet and Mosaic Name Tile.',
               skill: 'arcana',
-              dc: 23,
+              dc: 20,
               setsFlag: 's8_relic_dragon_rune_bracelet',
               concludesConversation: true,
               outcomes: {

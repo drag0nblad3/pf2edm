@@ -113,9 +113,9 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
           options: [
             {
               id: 'opt-s16-prep-gate',
-              label: '[Religion / Arcana DC 34] Research the Crimson Gate monoliths and their planetary conjunction cadence.',
+              label: '[Religion / Arcana DC 36] Research the Crimson Gate monoliths and their planetary conjunction cadence.',
               skill: 'religion',
-              dc: 34,
+              dc: 36,
               stayOnTurn: true,
               setsFlag: 's16_prep_crimson-gate_mastered',
               outcomes: {
@@ -129,9 +129,9 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
             },
             {
               id: 'opt-s16-prep-iobani',
-              label: '[Arcana / Society DC 25] Study the Iobani Wardens and what relics earn Warder-Chief Mponda’s trust.',
+              label: '[Arcana / Society DC 27] Study the Iobani Wardens and what relics earn Warder-Chief Mponda’s trust.',
               skill: 'arcana',
-              dc: 25,
+              dc: 27,
               stayOnTurn: true,
               setsFlag: 's16_prep_iobani-wardens_mastered',
               outcomes: {
@@ -145,9 +145,9 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
             },
             {
               id: 'opt-s16-prep-swarms',
-              label: '[Occultism DC 32] Uncover suppressed treatises on the Sovereign of Biting Swarms.',
+              label: '[Occultism DC 34] Uncover suppressed treatises on the Sovereign of Biting Swarms.',
               skill: 'occultism',
-              dc: 32,
+              dc: 34,
               setsFlag: 's16_prep_biting-swarms_mastered',
               concludesConversation: true,
               outcomes: {
@@ -195,9 +195,9 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
           options: [
             {
               id: 'opt-s16-dragon-diplomacy',
-              label: '[Diplomacy DC 35 with Asunna’s +1 Aid] Offer shared stewardship and invoke the First Sun-Mage’s ancient accords.',
+              label: '[Diplomacy DC 36 with Asunna’s +1 Aid] Offer shared stewardship and invoke the First Sun-Mage’s ancient accords.',
               skill: 'diplomacy',
-              dc: 35,
+              dc: 36,
               setsFlag: 's16_raido_kaan_pacified',
               concludesConversation: true,
               outcomes: {
@@ -271,9 +271,9 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
           options: [
             {
               id: 'opt-s16-mid-pixies-concert',
-              label: '[Diplomacy / Performance DC 32] Charm Izenna’s six pixie fans AND summon/perform for Leseda’s gala concert (Events 2 & 4).',
+              label: '[Diplomacy / Performance DC 34] Charm Izenna’s six pixie fans AND summon/perform for Leseda’s gala concert (Events 2 & 4).',
               skill: 'performance',
-              dc: 32,
+              dc: 34,
               stayOnTurn: true,
               setsFlag: 's16_event_assistant-summoner',
               outcomes: {
@@ -287,9 +287,9 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
             },
             {
               id: 'opt-s16-mid-airship',
-              label: '[Acrobatics / Crafting / Driving DC 34] Pilot Master Tahenka & Torin’s prototype airship across Takeoff, Flight & Landing (Event 7).',
+              label: '[Acrobatics / Crafting / Driving DC 32] Pilot Master Tahenka & Torin’s prototype airship across Takeoff, Flight & Landing (Event 7).',
               skill: 'crafting',
-              dc: 34,
+              dc: 32,
               stayOnTurn: true,
               setsFlag: 's16_airship_named_ace',
               outcomes: {

@@ -605,7 +605,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               topicTag: 'Forged Contract',
               requiresFlag: 's6_uba_contract_evidence',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 24,
               setsFlag: 's6_uba_calmed',
               nextTurnId: 'turn-uba-resolution',
               outcomes: {
@@ -622,7 +622,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Sense Motive/Crafting] Look past his bluster and praise the ingenious dual-draft heat-baffle ventilation built into his cliffside kiln.',
               topicTag: 'Sense Motive',
               skill: 'crafting',
-              dc: 21,
+              dc: 24,
               isSecret: true,
               setsFlag: 's6_uba_calmed',
               nextTurnId: 'turn-uba-resolution',
@@ -641,7 +641,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               topicTag: 'Nonviolent Protest',
               requiresFlag: 's6_phosphorus_analyzed',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 24,
               setsFlag: 's6_uba_calmed',
               nextTurnId: 'turn-uba-resolution',
               outcomes: {
@@ -658,7 +658,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Society] Acknowledge Kafira’s brutal debtors’ courts and offer Sunbough legal witness to audit whoever swindled his kiln contract.',
               topicTag: 'Civic Law',
               skill: 'society',
-              dc: 21,
+              dc: 28,
               setsFlag: 's6_uba_calmed',
               nextTurnId: 'turn-uba-resolution',
               outcomes: {
@@ -712,7 +712,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Fair Restitution] Pledge full civic restitution for his cheated kiln order and swear to expose whoever forged the emerald seal!',
               tone: 'Principled',
               skill: 'diplomacy',
-              dc: 21,
+              dc: 28,
               concludesConversation: true,
               setsFlag: 's6_uba_resolved_peacefully',
               choice: {
@@ -733,7 +733,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Crafting] Offer to co-author a kiln-baffle treatise with Uba for Sunbough’s Flame-Vigil scholars—clearing his name and commissioning his crucibles directly!',
               tone: 'Scholarly',
               skill: 'crafting',
-              dc: 21,
+              dc: 24,
               concludesConversation: true,
               setsFlag: 's6_uba_resolved_peacefully',
               choice: {
@@ -756,7 +756,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Intimidation] Remind Uba his minotaur guards are down and Ayo’s watch boats are circling—drop the fire-pot now and fight his contract in daylight court!',
               tone: 'Firm',
               skill: 'intimidation',
-              dc: 22,
+              dc: 28,
               concludesConversation: true,
               setsFlag: 's6_uba_resolved_peacefully',
               choice: {
@@ -793,10 +793,10 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           options: [
             {
               id: 'opt-uba-last-chance',
-              label: '[Diplomacy DC 23] Shout one final offer—that Sunbough wants the forger who robbed him, not Uba’s blood!',
+              label: '[Diplomacy DC 28] Shout one final offer—that Sunbough wants the forger who robbed him, not Uba’s blood!',
               tone: 'Urgent',
               skill: 'diplomacy',
-              dc: 23,
+              dc: 28,
               concludesConversation: true,
               setsFlag: 's6_uba_resolved_peacefully',
               outcomes: {
@@ -1578,7 +1578,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               tone: 'Compassionate',
               requiresFlag: 's6_kriki_dossier_read',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 24,
               setsFlag: 's6_kriki_redeemed',
               nextTurnId: 'turn-kriki-bombshell',
               choice: {
@@ -1619,7 +1619,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Society/Law] Cite Kafira’s Chime-Ringer Witness Charter—testifying against foreign infiltrators commutes prison time into supervised civic work!',
               tone: 'Lawful',
               skill: 'society',
-              dc: 20,
+              dc: 24,
               setsFlag: 's6_kriki_redeemed',
               nextTurnId: 'turn-kriki-bombshell',
               choice: {
@@ -1642,7 +1642,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Diplomacy] Lay out every clue linking her syndicate to the emerald serpent seal—testify against the real mastermind or take the entire fall alone!',
               tone: 'Principled',
               skill: 'diplomacy',
-              dc: 21,
+              dc: 24,
               nextTurnId: 'turn-kriki-bombshell',
               choice: {
                 id: 's6_kriki_outcome',
@@ -1662,7 +1662,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               label: '[Intimidation] Hold up the stolen bismuth leopard and emerald wax seals—her patron already left her to rot, so start naming names!',
               tone: 'Stern',
               skill: 'intimidation',
-              dc: 22,
+              dc: 24,
               nextTurnId: 'turn-kriki-bombshell',
               choice: {
                 id: 's6_kriki_outcome',
@@ -1915,10 +1915,10 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           options: [
             {
               id: 'opt-gona-intimidate-killer',
-              label: '[Intimidation DC 22] Warn the assassin that Kriki already flipped and Bell-Captain Ayo’s watch is closing in—surrender now!',
+              label: '[Intimidation DC 24] Warn the assassin that Kriki already flipped and Bell-Captain Ayo’s watch is closing in—surrender now!',
               tone: 'Stern',
               skill: 'intimidation',
-              dc: 22,
+              dc: 24,
               concludesConversation: true,
               setsFlag: 's6_assassin_rattled',
               outcomes: {

@@ -115,9 +115,9 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
           options: [
             {
               id: 'opt-s17-a2-cipher',
-              label: '[Perception DC 34] Spot the hidden velvet alcoves behind the demiliches before answering.',
+              label: '[Perception DC 36] Spot the hidden velvet alcoves behind the demiliches before answering.',
               checkAction: 'seek',
-              dc: 34,
+              dc: 36,
               isSecret: true,
               stayOnTurn: true,
               setsFlag: 's17_stair_cipher_found',
@@ -132,9 +132,9 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
             },
             {
               id: 'opt-s17-a2-pass-test',
-              label: '[Religion / Deception DC 35] Recite the five nihilist tenets flawlessly and sacrifice a disposable magic trinket to pass peacefully!',
+              label: '[Religion / Deception DC 36] Recite the five nihilist tenets flawlessly and sacrifice a disposable magic trinket to pass peacefully!',
               skill: 'deception',
-              dc: 35,
+              dc: 36,
               setsFlag: 's17_demilich_test_passed',
               concludesConversation: true,
               outcomes: {

@@ -15,7 +15,7 @@ import type {CharacterSheet,ChaseScene,ExplorationScene} from '../src/types/pf2e
 const template=createCampaignState().roster[0];
 const party=['a','b'].map(id=>({...template,id,name:id.toUpperCase(),level:7,ancestry:'Human',heritage:'Versatile Human',className:'Fighter',currentHp:200,maxHp:200,tempHp:0,
  saves:{fortitude:10,reflex:10,will:10},feats:[],specials:[],companions:[],persistentConditions:[],shield:undefined}) as unknown as CharacterSheet);
-const progress={currentNodeId:'x',partyIds:['a','b'],partyHp:{a:200,b:200},partyConditions:{a:[],b:[]},partyFocus:{},sessionFlags:[],restClock:newRestClock(party)} as unknown as SavedSessionProgress;
+const progress={currentNodeId:'x',partyIds:['a','b'],partyHp:{a:200,b:200},partyConditions:{a:[],b:[]},partyFocus:{},sessionFlags:[],restClock:newRestClock()} as unknown as SavedSessionProgress;
 const dice=(...values:number[])=>{const rolls=[...values];return (sides:number)=>{const n=rolls.shift()??1;assert.ok(n<=sides,`d${sides} cannot roll ${n}`);return n;};};
 const {forgeBoulderDeadfall:deadfall,alehouseStingerWard:stinger,storeroomSerpentWard:ward,cathedralFlensingChute:chute,cathedralDeathlyDream:dream,noodleCart}=SUNBOUGH_TRAP_SCENES;
 

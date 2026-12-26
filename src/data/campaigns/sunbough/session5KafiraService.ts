@@ -818,7 +818,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               label: '[Mercy Route] Arrange a quiet midnight river-barge passage through Halima and Bell-Captain Ayo to smuggle Tiko safely out of Kafira.',
               tone: 'Compassionate',
               skill: 'stealth',
-              dc: 19,
+              dc: 25,
               concludesConversation: true,
               setsFlag: 's5_alchemy_complete',
               choice: {
@@ -856,7 +856,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               label: '[Collegium Sanctuary · Diplomacy] Shelter Tiko quietly in Sunbough’s guest kitchen under Lore-Keeper Tunde’s eye—letting him repay Quartermaster Skrit through honest work.',
               tone: 'Restorative',
               skill: 'diplomacy',
-              dc: 18,
+              dc: 25,
               concludesConversation: true,
               setsFlag: 's5_alchemy_complete',
               choice: {
@@ -877,7 +877,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               label: '[Deception Route] Help Tiko plant a false runaway note so Frog-Foot’s lookouts think he bolted south while Ayo hides him safely.',
               tone: 'Clever',
               skill: 'deception',
-              dc: 19,
+              dc: 25,
               concludesConversation: true,
               setsFlag: 's5_alchemy_complete',
               choice: {
@@ -1056,6 +1056,23 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       restAvailability: 'short_only',
       introNarration:
         'Paper lanterns glow amber over the crowded mahogany balconies of **Tall Tails Riverside House**, Kafira’s celebrated dining hall and storytelling arena! Tonight’s Golden Crane Cup pits your cohort against four legendary local storytellers: silver-haired **Grandmother Oka** (ancient river myths), booming **Captain Bramble** (outlandish sea yarns), razor-sharp **Silvertongue Nemi** (witty canal satire), and pompous **Chronicler-Rival Daro** (classical verse).\n\nHigh Chronicler Sefu grins from the judges’ rail and taps his jade gavel: "Five rounds! Win the crowd’s heart—not with stiff lectures, but with rhythm, truth, and wonder!"',
+      contest: {
+        pointName: 'Story Point',
+        // One shared tale of five checks instead of ten, so the rivals' totals are halved.
+        rivals: [
+          { name: 'Grandmother Oka', points: 4, tieDc: 22 },
+          { name: 'Captain Bramble', points: 3, tieDc: 20 },
+          { name: 'Silvertongue Nemi', points: 2, tieDc: 18 },
+          { name: 'Chronicler Daro', points: 1, tieDc: 14 },
+        ],
+        tieSkill: 'performance',
+        finishedFlag: 's5_tall_tails_complete',
+        winFlag: 's5_tall_tails_won',
+        winText:
+          'High Chronicler Sefu counts the tokens twice and lifts the **Golden Crane Story-Cup** in your direction. Grandmother Oka is the first on her feet, and by morning half the canal will be telling your story as its own. (Commission 4 Complete!)',
+        loseText:
+          'The Golden Crane Cup goes to **Grandmother Oka**, who has earned it before and will again. She presses the **Honored Voice Ribbon** into your hands and makes the whole house drink to your tale. (Commission 4 Complete!)',
+      },
       startTurnId: 'tale-round-1',
       returnNodeId: 's5-kafira-hub',
       nextNodeId: 's5-kafira-hub',
@@ -1070,14 +1087,14 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r1-perf',
               label: 'Step onto the lantern-lit dais with a rhythmic clapping cadence—opening with the true story of your first night at Spire Dormitory.',
               skill: 'performance',
-              dc: 19,
+              dc: 20,
               setsFlag: 's5_tale_r1_win',
               nextTurnId: 'tale-round-2',
               outcomes: {
                 criticalSuccess:
-                  'Within three beats, fifty diners are clapping your rhythm in unison! Even Captain Bramble raises his mug in stunned respect! (+2 Story Points)',
+                  'Within three beats, fifty diners are clapping your rhythm in unison! Even Captain Bramble raises his mug in stunned respect!',
                 success:
-                  'A warm hush settles across the rafters as the crowd leans eagerly forward! (+1 Story Point)',
+                  'A warm hush settles across the rafters as the crowd leans eagerly forward!',
                 failure:
                   'A few diners whisper over their spice-rice, though your steady opening keeps you firmly in the running.',
               },
@@ -1086,12 +1103,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r1-folktale',
               label: 'Invoke the classic riverlands folktale of the Four Hunters who traded bragging for teamwork.',
               skill: 'society',
-              dc: 19,
+              dc: 20,
               setsFlag: 's5_tale_r1_win',
               nextTurnId: 'tale-round-2',
               outcomes: {
                 success:
-                  'Grandmother Oka smiles approvingly at the traditional opening refrain as murmurs of recognition ripple across the room! (+1 Story Point)',
+                  'Grandmother Oka smiles approvingly at the traditional opening refrain as murmurs of recognition ripple across the room!',
                 failure:
                   'A scholarly start—polite applause greets you as the second round begins.',
               },
@@ -1100,14 +1117,14 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r1-arcana',
               label: 'Weave tiny lantern-smoke illusions of monsoon lightning and spirit masks floating above your palm as you open!',
               skill: 'arcana',
-              dc: 19,
+              dc: 20,
               setsFlag: 's5_tale_r1_win',
               nextTurnId: 'tale-round-2',
               outcomes: {
                 criticalSuccess:
-                  'Gasps of wonder ripple across the balcony as miniature glowing sunbirds circle the rafters in time with your cadence! (+2 Story Points)',
+                  'Gasps of wonder ripple across the balcony as miniature glowing sunbirds circle the rafters in time with your cadence!',
                 success:
-                  'Shimmering sparks frame your opening stanza cleanly, winning bright applause! (+1 Story Point)',
+                  'Shimmering sparks frame your opening stanza cleanly, winning bright applause!',
                 failure:
                   'A stray puff of smoke curls early, earning a warm chuckle from Captain Bramble.',
               },
@@ -1116,12 +1133,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r1-tall',
               label: 'Match Captain Bramble’s bravado beat-for-beat—spinning an uproarious yarn of a canal-crab stealing Head Cook Binta’s soup ladle!',
               skill: 'deception',
-              dc: 19,
+              dc: 20,
               setsFlag: 's5_tale_r1_win',
               nextTurnId: 'tale-round-2',
               outcomes: {
                 success:
-                  'Bramble pounds his table roaring with laughter—"Now THAT’S a proper tall tale!"—as the whole taproom cheers! (+1 Story Point)',
+                  'Bramble pounds his table roaring with laughter—"Now THAT’S a proper tall tale!"—as the whole taproom cheers!',
                 failure:
                   'Bramble grins and shouts a rival punchline, though you’ve won the room’s grin.',
               },
@@ -1139,14 +1156,14 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r2-selfdep',
               label: 'Laugh at yourself first—recount Zahir Slypaw’s mango-tart heckle and chasing Kess’s escaped dorm hen before pivoting to the cavern peril!',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 20,
               setsFlag: 's5_tale_r2_win',
               nextTurnId: 'tale-round-3',
               outcomes: {
                 criticalSuccess:
-                  'Tall Tails ROARS with affectionate laughter—Silvertongue Nemi bows deeply from her seat, completely charmed by your humility! (+2 Story Points)',
+                  'Tall Tails ROARS with affectionate laughter—Silvertongue Nemi bows deeply from her seat, completely charmed by your humility!',
                 success:
-                  'Winning self-deprecating humor turns Nemi’s own audience straight onto your side! (+1 Story Point)',
+                  'Winning self-deprecating humor turns Nemi’s own audience straight onto your side!',
                 failure:
                   'Chuckles mingle with Nemi’s sharp rejoinder, keeping the contest neck-and-neck.',
               },
@@ -1160,7 +1177,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               nextTurnId: 'tale-round-3',
               outcomes: {
                 success:
-                  'The comedic pause lands like lightning—laughter echoes off the waterfront docks! (+1 Story Point)',
+                  'The comedic pause lands like lightning—laughter echoes off the waterfront docks!',
                 failure:
                   'Nemi catches your punchline early, earning a cheeky grin from the gallery.',
               },
@@ -1169,12 +1186,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r2-couplet',
               label: 'Answer Nemi in crisp improvised rhyming couplets—playfully roasting her own spotless velvet canal-boots!',
               skill: 'performance',
-              dc: 19,
+              dc: 20,
               setsFlag: 's5_tale_r2_win',
               nextTurnId: 'tale-round-3',
               outcomes: {
                 success:
-                  'Nemi actually blushes and applauds—"Touché, Sunbough!"—as diners drum their palms on every table! (+1 Story Point)',
+                  'Nemi actually blushes and applauds—"Touché, Sunbough!"—as diners drum their palms on every table!',
                 failure:
                   'One rhyme stumbles slightly, yet Nemi tips her hat to your nerve.',
               },
@@ -1183,12 +1200,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r2-artisans',
               label: 'Turn her satire into a heartfelt tribute to the potters, weavers, and buskers who teach scholars twice as much as dusty books!',
               skill: 'society',
-              dc: 18,
+              dc: 20,
               setsFlag: 's5_tale_r2_win',
               nextTurnId: 'tale-round-3',
               outcomes: {
                 success:
-                  'Half the working craftspeople in the hall raise their cider cups shouting your praises! (+1 Story Point)',
+                  'Half the working craftspeople in the hall raise their cider cups shouting your praises!',
                 failure:
                   'Warm nods ripple through the craft tables as Round 3 approaches.',
               },
@@ -1207,14 +1224,14 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               label: '[Book 1 Callback] Tell how mercy and truth disarmed the lonely "Basalt Shade" beneath the roots—proving understanding outlasts raw force.',
               requiresFlag: 's3_maren_surrendered',
               skill: 'diplomacy',
-              dc: 17,
+              dc: 18,
               setsFlag: 's5_tale_r3_win',
               nextTurnId: 'tale-round-4',
               outcomes: {
                 criticalSuccess:
-                  'Pin-drop silence fills the entire dining hall—then a wave of slow, deeply moved applause swells from every table! Daro looks genuinely humbled! (+2 Story Points)',
+                  'Pin-drop silence fills the entire dining hall—then a wave of slow, deeply moved applause swells from every table! Daro looks genuinely humbled!',
                 success:
-                  'Your poignant twist hits the heart of Kafira’s values, earning heartfelt nods from High Chronicler Sefu! (+1 Story Point)',
+                  'Your poignant twist hits the heart of Kafira’s values, earning heartfelt nods from High Chronicler Sefu!',
                 failure:
                   'The sincerity shines through, though Daro’s polished meter keeps his fans cheering.',
               },
@@ -1223,12 +1240,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r3-nature',
               label: 'Weave the folktale of the Whispering Parrot—showing how a single overlooked voice can save an entire village.',
               skill: 'nature',
-              dc: 19,
+              dc: 20,
               setsFlag: 's5_tale_r3_win',
               nextTurnId: 'tale-round-4',
               outcomes: {
                 success:
-                  'Vibrant bird-calls and clever pacing make the moral twist unforgettable! (+1 Story Point)',
+                  'Vibrant bird-calls and clever pacing make the moral twist unforgettable!',
                 failure:
                   'Respectful nods greet your parable as the hall prepares for Round 4.',
               },
@@ -1237,14 +1254,14 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r3-occult',
               label: 'Recite the eerie twilight fable of the Mirror-Eater who stole so many faces he forgot his own true name!',
               skill: 'occultism',
-              dc: 19,
+              dc: 20,
               setsFlag: 's5_tale_r3_win',
               nextTurnId: 'tale-round-4',
               outcomes: {
                 criticalSuccess:
-                  'A collective shiver sweeps the lantern-lit room—High Chronicler Sefu leans forward, struck by the uncanny resonance of your allegory! (+2 Story Points)',
+                  'A collective shiver sweeps the lantern-lit room—High Chronicler Sefu leans forward, struck by the uncanny resonance of your allegory!',
                 success:
-                  'Haunting and razor-sharp—Daro’s booming conqueror feels hollow beside your quiet parable! (+1 Story Point)',
+                  'Haunting and razor-sharp—Daro’s booming conqueror feels hollow beside your quiet parable!',
                 failure:
                   'The eerie mood intrigues the judges, though a few diners look relieved when the lanterns brighten.',
               },
@@ -1253,12 +1270,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r3-craft',
               label: 'Compare Daro’s brittle thunder-king to kiln-fired clay: true strength comes from patient tempering, not shattering rivals.',
               skill: 'crafting',
-              dc: 19,
+              dc: 20,
               setsFlag: 's5_tale_r3_win',
               nextTurnId: 'tale-round-4',
               outcomes: {
                 success:
-                  'Potters and masons along the back rail cheer loudly at the clean metaphor, leaving Daro speechless! (+1 Story Point)',
+                  'Potters and masons along the back rail cheer loudly at the clean metaphor, leaving Daro speechless!',
                 failure:
                   'Thoughtful applause greets your comparison as Round 4 is called.',
               },
@@ -1277,14 +1294,14 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               label: '[Halima’s Tip] Lead a lively rhythmic canal-chorus where diners answer each verse like boatmen calling across the locks!',
               requiresFlag: 's5_halima_story_tip',
               skill: 'performance',
-              dc: 17,
+              dc: 18,
               setsFlag: 's5_tale_r4_win',
               nextTurnId: 'tale-round-5',
               outcomes: {
                 criticalSuccess:
-                  'Even the kitchen cooks rush out banging wooden spoons in time! Grandmother Oka laughs with pure joy and joins your chorus herself! (+2 Story Points)',
+                  'Even the kitchen cooks rush out banging wooden spoons in time! Grandmother Oka laughs with pure joy and joins your chorus herself!',
                 success:
-                  'The entire riverside terrace sings the lock-keeper’s refrain back to you! (+1 Story Point)',
+                  'The entire riverside terrace sings the lock-keeper’s refrain back to you!',
                 failure:
                   'Half the hall catches the refrain warmly, lifting the whole room’s spirit.',
               },
@@ -1298,7 +1315,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               nextTurnId: 'tale-round-5',
               outcomes: {
                 success:
-                  'Imagination! Camaraderie! Adaptability! Valor! Knowledge! Five booming cheers rattle the hanging lanterns! (+1 Story Point)',
+                  'Imagination! Camaraderie! Adaptability! Valor! Knowledge! Five booming cheers rattle the hanging lanterns!',
                 failure:
                   'A lively handful of tables shout along enthusiastically, setting up a thrilling finale.',
               },
@@ -1307,14 +1324,14 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r4-duet',
               label: 'Bow respectfully and invite Grandmother Oka herself to sing the river-line while your cohort weaves a joyful counter-harmony!',
               skill: 'diplomacy',
-              dc: 18,
+              dc: 20,
               setsFlag: 's5_tale_r4_win',
               nextTurnId: 'tale-round-5',
               outcomes: {
                 criticalSuccess:
-                  'Tears shine in Grandmother Oka’s eyes as your voices entwine—half the balcony rises to hum the harmony together! (+2 Story Points)',
+                  'Tears shine in Grandmother Oka’s eyes as your voices entwine—half the balcony rises to hum the harmony together!',
                 success:
-                  'Turning rivalry into collaboration wins the warmest cheer of the entire evening! (+1 Story Point)',
+                  'Turning rivalry into collaboration wins the warmest cheer of the entire evening!',
                 failure:
                   'Grandmother Oka smiles gratefully at the generous gesture as the hall readies for the finale.',
               },
@@ -1323,12 +1340,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r4-wildlife',
               label: 'Lead the children on the balcony in playful rain-frog croaks and crown-crane calls between every stanza!',
               skill: 'nature',
-              dc: 18,
+              dc: 20,
               setsFlag: 's5_tale_r4_win',
               nextTurnId: 'tale-round-5',
               outcomes: {
                 success:
-                  'Giggling children turn the whole riverside terrace into a living monsoon chorus! (+1 Story Point)',
+                  'Giggling children turn the whole riverside terrace into a living monsoon chorus!',
                 failure:
                   'A burst of joyful chaos fills the balconies before you guide the rhythm cleanly back on beat.',
               },
@@ -1346,84 +1363,80 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               id: 'opt-tale-r5-finale',
               label: '[Heroic Verse · Performance] Weave your peers, the welcome-walk defense, and Kafira’s living canals into one soaring final verse of shared courage!',
               skill: 'performance',
-              dc: 19,
+              dc: 20,
               concludesConversation: true,
-              setsFlag: 's5_tall_tails_complete',
               choice: {
                 id: 's5_tall_tails_standing',
-                value: 'folklorist_champion',
-                summary: 'Dazzled Tall Tails Riverside House across all five rounds of Kafira’s beloved storytelling tournament.',
+                value: 'heroic_verse',
+                summary: 'Closed the Tall Tails tournament with a verse about your peers and the canals.',
                 traits: ['eloquent', 'inspiring'],
               },
               outcomes: {
                 criticalSuccess:
-                  'Standing ovation! Diners toss marigold petals onto the stage as Grandmother Oka herself crowns your cohort with the **Golden Crane Story-Cup**, earning Kafira’s Folklorist acclaim and a purse of 60 gp! (Commission 4 Complete!)',
+                  'The last line lands and nobody breathes. Then the house comes up roaring, and marigold petals start to fall on the stage.',
                 success:
-                  'Thunderous applause crowns your performance as the Golden Crane Cup is placed in your cohort’s hands alongside warm congratulations from all four rival storytellers! (Commission 4 Complete!)',
+                  'Your verse ends where it began, on Welcome Walk, and the applause rolls out over the water.',
                 failure:
-                  'Grandmother Oka takes first by a whisker, yet gifts your cohort the **Honored Voice Ribbon** and insists the whole house toast your heartfelt tale! (Commission 4 Complete!)',
+                  'You reach for one image too many and the ending slips past before the room can catch it.',
               },
             },
             {
               id: 'opt-tale-r5-neighbors',
               label: '[Civic Heart · Diplomacy] Dedicate your final stanza to Kafira’s everyday neighbors—potters, buskers, ferrymen, and watchers keeping the rings whole.',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 20,
               concludesConversation: true,
-              setsFlag: 's5_tall_tails_complete',
               choice: {
                 id: 's5_tall_tails_standing',
                 value: 'peoples_voice',
-                summary: 'Dedicated the Tall Tails grand finale to Kafira’s working neighbors, winning roaring civic affection.',
+                summary: 'Dedicated the Tall Tails grand finale to Kafira’s working neighbors, naming them one by one.',
                 traits: ['civic', 'humble'],
               },
               outcomes: {
                 criticalSuccess:
-                  'The entire riverside dining room rises cheering as Sefu crowns your cohort with the **Golden Crane Story-Cup** and a 60 gp prize purse! (Commission 4 Complete!)',
+                  'You name them one by one, and one by one they stand up at their tables.',
                 success:
-                  'Heartfelt applause sweeps the balconies as the Golden Crane Cup is awarded to your cohort! (Commission 4 Complete!)',
+                  'A ferryman at the back wipes his eyes and pretends it was the pepper.',
                 failure:
-                  'Even taking a close second behind Grandmother Oka, neighbors buy your cohort’s supper and toast your name across the harbor! (Commission 4 Complete!)',
+                  'The list runs a little long, though every neighbor you named buys you a drink for it.',
               },
             },
             {
               id: 'opt-tale-r5-monsoon',
               label: '[Living River · Nature] Close with a hush as quiet as rain falling on lotus leaves—reminding Kafira that river, canopy, and city share one breath.',
               skill: 'nature',
-              dc: 19,
+              dc: 20,
               concludesConversation: true,
-              setsFlag: 's5_tall_tails_complete',
               choice: {
                 id: 's5_tall_tails_standing',
                 value: 'monsoon_poet',
-                summary: 'Closed the Tall Tails tournament with a serene river-and-canopy verse praised by Grandmother Oka.',
+                summary: 'Closed the Tall Tails tournament with a serene river-and-canopy verse.',
                 traits: ['poetic', 'serene'],
               },
               outcomes: {
                 success:
-                  'A breathless hush breaks into roaring cheers as Grandmother Oka presents the **Golden Crane Story-Cup** to your cohort! (Commission 4 Complete!)',
+                  'For three breaths the only sound is the canal under the floorboards. Then the cheering starts.',
                 failure:
-                  'Grandmother Oka presses her Honored Voice Ribbon into your palm with deep warmth! (Commission 4 Complete!)',
+                  'The hush comes, and so does the clatter of somebody’s dropped spoon.',
               },
             },
             {
               id: 'opt-tale-r5-wonder',
               label: '[Starlit Finale · Arcana] Conjure a shimmering miniature lantern-canopy of Kafira’s rings floating over the stage on your last line!',
               skill: 'arcana',
-              dc: 19,
+              dc: 20,
               concludesConversation: true,
-              setsFlag: 's5_tall_tails_complete',
               choice: {
                 id: 's5_tall_tails_standing',
                 value: 'starlit_chronicler',
-                summary: 'Crowned the Tall Tails finale with shimmering arcane imagery of Kafira’s glowing canal rings.',
+                summary: 'Closed the Tall Tails finale with shimmering arcane imagery of Kafira’s glowing canal rings.',
                 traits: ['wondrous', 'arcane'],
               },
               outcomes: {
                 success:
-                  'Delighted gasps turn to thunderous applause as High Chronicler Sefu places the **Golden Crane Story-Cup** in your hands! (Commission 4 Complete!)',
+                  'Tiny lanterns drift out over the tables, and children lean from the balconies to catch them.',
                 failure:
-                  'The glowing canopy fades softly to warm cheers as the house awards you the Honored Voice Ribbon! (Commission 4 Complete!)',
+                  'The little canopy gutters out half a line early, to kind but scattered applause.',
               },
             },
           ],
@@ -1968,7 +1981,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       title: 'Book 2, Chapter 2A Complete · Champions of Kafira’s Canals',
       location: 'Kafira Chime-Ringer Watch Post',
       baseSummary:
-        'You have completed Session 5 (Book 2, Chapter 2A: Service to Kafira)! Across all six civic commissions—the six-stage Bazaar-to-Gardens Chase, Master Potter Amadi’s Community Repair ritual, the timely raid on Rethor’s Gang Shack, the five-round Tall Tails storytelling triumph, Cinder-Whisker’s poignant ghost mystery, and the Carnivorous Gardens ooze purge—your cohort earned the lasting trust of Kafira’s citizens and Chime-Ringers, reaching Level 6. Yet every trail points toward a darker escalation: arson marks blazing across campus walls, drakes raiding the falls, and Lady Frog-Foot’s fortress in Thieves’ Swamp.',
+        'You have completed Session 5 (Book 2, Chapter 2A: Service to Kafira)! Across all six civic commissions—the six-stage Bazaar-to-Gardens Chase, Master Potter Amadi’s Community Repair ritual, the timely raid on Rethor’s Gang Shack, the five-round Tall Tails storytelling contest, Cinder-Whisker’s poignant ghost mystery, and the Carnivorous Gardens ooze purge—your cohort earned the lasting trust of Kafira’s citizens and Chime-Ringers, reaching Level 6. Yet every trail points toward a darker escalation: arson marks blazing across campus walls, drakes raiding the falls, and Lady Frog-Foot’s fortress in Thieves’ Swamp.',
       xpAward: 820,
       setsFlag: 's5_all_commissions_done',
       goldAwardPerPc: 95,

@@ -7,7 +7,8 @@ import {sparkingConstructs} from '../lib/campaigns/constructEmergencyRecovery';
 import {selectPrimaryApparition} from '../lib/animistApparitions';
 import {projectCompanionVitality} from '../lib/campaigns/companionVitality';
 import {combatVictoryRecorded} from '../lib/campaigns/sceneRoutes';
-import {sessionInventory,rewardCashGp} from '../lib/campaigns/sessionInventory';
+import {sessionInventory} from '../lib/campaigns/sessionInventory';
+import {shareOutDrops} from '../lib/campaigns/sessionGifts';
 import { applyCombatCarrySettlement } from '../lib/combatCarriedItems';
 import {advanceElapsedConditions} from '../lib/rules/integration/elapsedConditions';
 import { combatProgressKey } from '../lib/campaigns/storageKeys';
@@ -201,20 +202,9 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
                   ...(payload.bonusObjectiveLoot ?? []),
                 ];
                 if (combinedDrops.length > 0) {
-                  let coinGain = 0;
-                  const newDrops = combinedDrops.map((d, idx) => {
-                    const creditedGoldGp=rewardCashGp(d);
-                    coinGain+=creditedGoldGp;
-                    return {
-                      id:`drop-${session.id}-${currentNode.id}-${idx}`,
-                      ...d,creditedGoldGp,
-                      assignedToPcId: party[idx % Math.max(1, party.length)]?.id ?? party[0]?.id ?? '',
-                    };
-                  });
-                  if (coinGain > 0) {
-                    setGoldPurseGp((g) => g + coinGain);
-                  }
-                  setLootFound((prev) => [...prev, ...newDrops]);
+                  const {loot,coinGp}=shareOutDrops(combinedDrops,`drop-${session.id}-${currentNode.id}`,party.map(p=>p.id));
+                  if (coinGp > 0) setGoldPurseGp((g) => g + coinGp);
+                  setLootFound((prev) => [...prev, ...loot]);
                 }
               }
               advanceClockWithFatigue(encounterMinutes(payload.rounds), `Combat: ${currentNode.encounter.title}.`);

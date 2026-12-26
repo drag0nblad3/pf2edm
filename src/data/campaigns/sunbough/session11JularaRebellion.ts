@@ -271,7 +271,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-it-wagon',
               label: '[Deception / Crafting · Disguised Wagon] Build a false herring-barrel deck atop the forge cart and bluff straight past the causeway Knights!',
               skill: 'deception',
-              dc: 27,
+              dc: 28,
               setsFlag: 's11_ally_iron_tail_smiths',
               concludesConversation: true,
               outcomes: {
@@ -287,7 +287,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-it-rope-bridge',
               label: '[Athletics / Acrobatics · Storm Rope-Bridge Haul] Lash waterproof tarps around the weapon bundles and haul them hand-over-hand across the howling gorge bridge!',
               skill: 'athletics',
-              dc: 27,
+              dc: 25,
               setsFlag: 's11_ally_iron_tail_smiths',
               concludesConversation: true,
               outcomes: {
@@ -450,7 +450,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-cap-remove-curse',
               label: '[Religion / Arcana · Lift Curse] Channel Sunbough counter-magic directly into the crescent scar to shatter Ajban’s sky-fear hex!',
               skill: 'religion',
-              dc: 27,
+              dc: 25,
               setsFlag: 's11_ally_captain_briar_rains',
               concludesConversation: true,
               outcomes: {
@@ -529,7 +529,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-imara-diplomacy',
               label: '[Diplomacy] Show her Father Heverin’s coalition plan and swear your cohort will evacuate every cook safely before taking the taproom!',
               skill: 'diplomacy',
-              dc: 27,
+              dc: 28,
               setsFlag: 's11_ally_imara_hearthstone',
               concludesConversation: true,
               outcomes: {
@@ -596,7 +596,7 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
               id: 'opt-s11-heverin-pep-talk',
               label: '[Diplomacy / Religion · Dawn Pep Talk] Remind Father Heverin that keeping Julara’s quiet hope alive through two dark years WAS his truest oath—and hand him his unstrung bow!',
               skill: 'diplomacy',
-              dc: 26,
+              dc: 25,
               setsFlag: 's11_heverin_redeemed',
               stayOnTurn: true,
               choice: {

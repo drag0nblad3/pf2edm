@@ -119,9 +119,9 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
           options: [
             {
               id: 'opt-s19-race-ace',
-              label: '[Driving Lore / Crafting DC 33 with Speed Boost] Redline all four Sand-Skimmers across Legs 1–3 to bank 20+ Racing Points and bypass desert ambushes!',
+              label: '[Driving Lore / Crafting DC 35 with Speed Boost] Redline all four Sand-Skimmers across Legs 1–3 to bank 20+ Racing Points and bypass desert ambushes!',
               skill: 'crafting',
-              dc: 33,
+              dc: 35,
               setsFlag: 's19_race_clean_bypass',
               concludesConversation: true,
               outcomes: {
@@ -135,9 +135,9 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
             },
             {
               id: 'opt-s19-race-steady',
-              label: '[Survival / Nature DC 35] Conserve fuel across the Red Waste and fight through any apex predators barring the canyon track.',
+              label: '[Survival / Nature DC 36] Conserve fuel across the Red Waste and fight through any apex predators barring the canyon track.',
               skill: 'survival',
-              dc: 35,
+              dc: 36,
               concludesConversation: true,
               outcomes: {
                 success:
@@ -275,9 +275,9 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
             },
             {
               id: 'opt-s19-brig-pods',
-              label: '[Thievery / Arcana DC 36] Unlock the D5 Rejuvenation Pods for a full 10-minute restoration before sealing the First Sun-Mage’s pact!',
+              label: '[Thievery DC 38] Unlock the D5 Rejuvenation Pods for a full 10-minute restoration before sealing the First Sun-Mage’s pact!',
               skill: 'thievery',
-              dc: 36,
+              dc: 38,
               setsFlag: 's19_first_sun_mage_pact',
               concludesConversation: true,
               outcomes: {

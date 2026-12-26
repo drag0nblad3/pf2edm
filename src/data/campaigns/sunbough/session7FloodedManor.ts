@@ -465,7 +465,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
         },
         {
           id: 'lead-g8-upper',
-          title: 'Room G8 · Raised Dry Meeting Hall (Dweomercat & Venom-Caller)',
+          title: 'Room G8 · Raised Dry Meeting Hall (Syrith & Longshimmer)',
           location: 'Flooded Manor · Raised North Hall (G8)',
           category: 'Optional Combat',
           description:
@@ -524,7 +524,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           {
             id: 'mk-g8-upper',
             label: 'G8 · Dry Northern Meeting Hall',
-            subtitle: 'Dweomercat & Serpent Cabal (Severe 7)',
+            subtitle: 'Syrith & Longshimmer',
             kind: 'hub_lead',
             xPct: 50,
             yPct: 24,
@@ -595,7 +595,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               id: 'opt-grodair-tall-tails',
               label: '[Tall Tails Champion!] Bow deeply at the pause, applaud the Clever Heron stanza, and offer your winning Golden Crane tale in exchange!',
               tone: 'Storyteller',
-              requiresFlag: 's5_tall_tails_complete',
+              requiresFlag: 's5_tall_tails_won',
               skill: 'performance',
               dc: 19,
               setsFlag: 's7_grodairs_befriended',
@@ -649,7 +649,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Nature/Fey Lore] Address them in rhythmic First-River courtesy and vow to let their stanza finish untouched before you speak a word!',
               tone: 'Gentle',
               skill: 'nature',
-              dc: 21,
+              dc: 22,
               setsFlag: 's7_grodairs_befriended',
               nextTurnId: 'turn-grodair-lore',
               outcomes: {
@@ -666,7 +666,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Society] Recognize the classic Kafira Clever Heron folktale and chime in on the traditional chorus refrain right on beat!',
               tone: 'Clever',
               skill: 'society',
-              dc: 21,
+              dc: 22,
               setsFlag: 's7_grodairs_befriended',
               nextTurnId: 'turn-grodair-lore',
               outcomes: {
@@ -839,7 +839,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           description:
             'Inspect the panelled northeastern wall behind the floating instrument crates.',
           checkAction: 'seek',
-          dc: 21,
+          dc: 20,
           timeMinutes: 5,
           setFlagOnSuccess: 's7_secret_stair_found',
           outcomes: {
@@ -985,7 +985,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
     's7-upper-meeting-combat': {
       id: 's7-upper-meeting-combat',
       type: 'combat',
-      title: 'Dweomercat & Serpent Cabal of the Dry Hall',
+      title: 'Syrith’s Council in the Dry Hall',
       location: 'Flooded Manor · Raised Meeting Hall (G8)',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorUpperMeeting),
@@ -1049,7 +1049,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Diplomacy] Ring your bronze Chime-Ringer token, show your spirit masks, and recount how your cohort repaired Amadi’s levee and saved Kafira’s buskers!',
               tone: 'Sincere',
               skill: 'diplomacy',
-              dc: 19,
+              dc: 23,
               setsFlag: 's7_asani_convinced',
               nextTurnId: 'turn-asani-secret',
               outcomes: {
@@ -1095,7 +1095,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Medicine] Set down a fresh Sunbough honey-water canteen and clean herbal lint—real warmth and real water no serpent illusion can fake!',
               tone: 'Compassionate',
               skill: 'medicine',
-              dc: 19,
+              dc: 23,
               setsFlag: 's7_asani_convinced',
               nextTurnId: 'turn-asani-secret',
               outcomes: {
@@ -1112,7 +1112,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Society] Recite Kafira’s municipal canal-charter oath and name his favorite quiet terrace overlooking the Golden Crane!',
               tone: 'Scholarly',
               skill: 'society',
-              dc: 20,
+              dc: 23,
               setsFlag: 's7_asani_convinced',
               nextTurnId: 'turn-asani-secret',
               outcomes: {
@@ -1219,7 +1219,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               topicTag: 'Confuse Identity',
               requiresFlag: 's7_asani_rescued',
               skill: 'diplomacy',
-              dc: 22,
+              dc: 25,
               setsFlag: 's7_salathar_shaken',
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {
@@ -1237,7 +1237,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               topicTag: 'Personal Fracture',
               requiresFlag: 's7_asani_memories_armed',
               skill: 'diplomacy',
-              dc: 20,
+              dc: 23,
               setsFlag: 's7_salathar_shaken',
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {
@@ -1270,7 +1270,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Performance] Step smoothly into his phantom gala raising an imaginary toast to "the Greatest Mayor Kafira Never Elected"—turning his own theater into a psychic snare!',
               tone: 'Storyteller',
               skill: 'performance',
-              dc: 22,
+              dc: 25,
               setsFlag: 's7_salathar_shaken',
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {
@@ -1287,7 +1287,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               label: '[Society] Fire rapid municipal questions—Potter Amadi’s levee permits, Uba’s guild audit, Chime-Ringer charters—trapping him between civic duty and Coil sabotage!',
               tone: 'Scholarly',
               skill: 'society',
-              dc: 22,
+              dc: 25,
               setsFlag: 's7_salathar_shaken',
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {

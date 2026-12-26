@@ -365,12 +365,6 @@ export const SUNBOUGH_BOOK4_ENCOUNTER_MAP = {
         description: 'Gambula’s own. He would rather you had it than fought him for it.',
         equipmentSourceId: 'equipment:zXUmfJEBQ7Pfovve',
       },
-      {
-        id: 'loot-b4-deflecting-branch',
-        name: 'Gambula’s Deflecting Branch',
-        gpValue: 1400,
-        description: 'Woven living-reed wand gifted in friendship (or claimed if parley collapses).',
-      },
     ],
   },
 
