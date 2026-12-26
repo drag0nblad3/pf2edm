@@ -3,6 +3,9 @@ import { scoundrelStepOptions, settleScoundrelStep } from '../lib/rules/integrat
 import {BoardChoiceSquares} from './BoardChoiceSquares';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
+/** Ready for the keyboard without scrolling the text above it out of view, as autoFocus would. */
+const focusInPlace=(button:HTMLButtonElement|null)=>button?.focus({preventScroll:true});
+
 export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}) {
   const { encounter, checkpointKey, setRestoration, restored, checkpointWarning, setCheckpointWarning, storedCombatants, setCombatants, pilotError, resolverPending, round, scoundrelStepDraft, setScoundrelStepDraft, battleOutcome, turnOwner, checkpointBlocked, pushLog, boardStrikeGeometry, respondToPilot, triggerUnitSlide } = context;
   const { boardChoice, setBoardChoice } = context;
@@ -39,7 +42,7 @@ export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}
               }}>{i===4?'Current':choice?['↖','↑','↗','←','','→','↙','↓','↘'][i]+' ('+(x+1)+','+(y+1)+')':'—'}</button>;
             })}
           </div>
-          <button autoFocus type="button" className="w-full rounded px-3 py-2 bg-white/10 text-sm text-white" onClick={()=>setScoundrelStepDraft(null)}>Stay in place</button>
+          <button ref={focusInPlace} type="button" className="w-full rounded px-3 py-2 bg-white/10 text-sm text-white" onClick={()=>setScoundrelStepDraft(null)}>Stay in place</button>
         </div>
       </div>;
     })()}
@@ -54,7 +57,7 @@ export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}
           {pilotError&&<div role="alert" className="text-xs text-red-300">{pilotError}</div>}
           {resolverPending.reactorSide==='enemy'&&!pilotError?<div className="text-xs text-[#B4BAC6]">Resolving enemy decision…</div>:(
             <div className="flex flex-wrap gap-1">
-              {resolverPending.choices.map((choice,i)=><button autoFocus={i===0} key={choice.id} type="button" className="min-h-10 px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] text-xs font-bold" onClick={()=>respondToPilot(choice.id)}>{choice.label}</button>)}
+              {resolverPending.choices.map((choice,i)=><button ref={i===0?focusInPlace:undefined} key={choice.id} type="button" className="min-h-10 px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] text-xs font-bold" onClick={()=>respondToPilot(choice.id)}>{choice.label}</button>)}
               {!resolverPending.requiredChoice&&<button type="button" className="min-h-10 px-2 py-1 rounded bg-white/10 text-xs text-white" onClick={()=>respondToPilot(null)}>{resolverPending.roll?'Keep roll':'Decline'}</button>}
             </div>
           )}

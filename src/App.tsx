@@ -14,7 +14,7 @@ import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
 import {DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
 import {planDowntimeProject} from './lib/campaigns/downtimeProjects';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
@@ -77,6 +77,8 @@ import { OfflineIndicator } from './components/PWAInstallButton';
 
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('lodge');
+  // A page opens at its top, not wherever the last one was scrolled to.
+  useEffect(() => { window.scrollTo(0, 0); }, [activeView]);
   const settlementBusy=useRef(false);
   const [settling,setSettling]=useState(false);
   const [expeditionRevision,setExpeditionRevision]=useState(0);

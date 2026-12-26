@@ -3,7 +3,7 @@ import {NativeAuraSustainBar} from './NativeAuraSustainBar';
 import {EntreatSpiritControl} from './EntreatSpiritControl';
 import {isEncounterGuest} from '../lib/campaigns/encounterGuests';
 import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Eye, Flame, Footprints, ScrollText, Sparkles, Swords, Zap, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { ConditionName } from '../types/pf2e';
 import { getConditionValue, hasCondition } from '../lib/combatEngine';
@@ -21,6 +21,9 @@ import { CombatBoardLogTab } from './CombatBoardLogTab';
 
 export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewContext}) {
   const { onDefeat,victoryNarration,round, setMoveMode, actionTab, setActionTab, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
+  const actions = useRef<HTMLDivElement>(null);
+  // Another tab or creature starts at the top of its list.
+  useLayoutEffect(() => { if (actions.current) actions.current.scrollTop = 0; }, [actionTab, activeCombatant?.id, showAdjudicate]);
   const guestTurn=isEncounterGuest(context.encounter,activeCombatant);
   const autonomous=!!activeCombatant&&autonomousConstructAction(activeCombatant);
   return (<>
@@ -117,7 +120,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                   </div>
 
                   {/* Scrollable Action Area (Inner scroll only — outer page NEVER scrolls!) */}
-                  <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1.5">
+                  <div ref={actions} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1.5">
                     {showAdjudicate&&!autonomous ? (
                       <div className="space-y-2 text-xs">
                         <div className="flex items-center justify-between">

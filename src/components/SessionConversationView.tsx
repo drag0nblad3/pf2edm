@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import {StoryText} from './StoryText';
 import {taleBoard} from '../lib/campaigns/conversationContest';
 import {StoryContestPanel} from './StoryContestPanel';
@@ -11,7 +12,23 @@ import { describeFlagGate } from '../lib/storyChoices';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionConversationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, freeExplorationInspection, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
+  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, freeExplorationInspection, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
+  const log = useRef<HTMLDivElement>(null);
+  const read = useRef<{ nodeId: string; count: number } | null>(null);
+  // Show new lines from the first of them, so a long reply is read from its start.
+  useLayoutEffect(() => {
+    if (currentNode.type !== 'conversation' || !log.current) return;
+    const before = read.current, count = convTranscript.length;
+    read.current = { nodeId: currentNode.id, count };
+    if (before?.nodeId === currentNode.id && before.count === count) return;
+    const resumed = !before && askedOptionIds.length > 0;
+    const first = before?.nodeId === currentNode.id && count > before.count ? before.count
+      : resumed ? Math.max(0, convTranscript.findLastIndex((entry) => entry.isPc)) : 0;
+    const line = log.current.children[first];
+    if (!line) return;
+    const top = first === 0 ? 0 : log.current.scrollTop + line.getBoundingClientRect().top - log.current.getBoundingClientRect().top - 8;
+    log.current.scrollTo({ top, behavior: before && first > 0 ? 'smooth' : 'auto' });
+  }, [currentNode, convTranscript, askedOptionIds.length]);
   return (<>
       {/* ==================== NODE TYPE: MULTI-TURN CONVERSATION (VIEWPORT-FITTED CHAT) ==================== */}
       {currentNode.type === 'conversation' && (
@@ -28,7 +45,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
           )}
 
           {/* Unified Conversation Chat Log (Scrolls independently inside the viewport card) */}
-          <div className="flex-1 min-h-0 p-2.5 sm:p-3.5 space-y-2 overflow-y-auto border-b border-white/10">
+          <div ref={log} className="flex-1 min-h-0 p-2.5 sm:p-3.5 space-y-2 overflow-y-auto border-b border-white/10">
             {convTranscript.map((entry, idx) => {
               if (entry.isNarrator) {
                 return (
@@ -106,11 +123,10 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                 </div>
               );
             })}
-            <div ref={convLogEndRef} />
           </div>
 
           {/* Pinned Bottom Decisions & PC Speaker Picker */}
-          <div className="shrink-0 max-h-[48%] overflow-y-auto p-2.5 sm:p-3.5 space-y-2 bg-[#151923]">
+          <div key={convTurnId ?? 'end'} className="shrink-0 max-h-[48%] overflow-y-auto p-2.5 sm:p-3.5 space-y-2 bg-[#151923]">
             {(() => {
               const activeTurn = !convCompleted && convTurnId ? currentNode.turns[convTurnId] : null;
               const unaskedOptions = activeTurn

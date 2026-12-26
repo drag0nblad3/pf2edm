@@ -25,6 +25,17 @@ export default defineConfig(() => {
           return `export default JSON.parse(${JSON.stringify(stdout)})`;
         },
       },
+      // Rules text for names the app shows, opened by holding them. Fetched on first use, in a chunk of its own.
+      {
+        name: 'rules-glossary',
+        resolveId: (id: string) => (id === 'virtual:rules-glossary' ? '\0' + id : undefined),
+        async load(id: string) {
+          if (id !== '\0virtual:rules-glossary') return;
+          const script = path.resolve(__dirname, 'scripts/rules-glossary.mjs');
+          const {stdout} = await promisify(execFile)(process.execPath, [script], {maxBuffer: 16 * 1024 * 1024});
+          return `export default JSON.parse(${JSON.stringify(stdout)})`;
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],

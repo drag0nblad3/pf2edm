@@ -15,6 +15,8 @@ import {
 } from '../lib/enemyIntel';
 import { describeCreatureAbility } from '../lib/rules/effects/describeCompiled';
 import { publishedRoot } from '../lib/rules/imports/creatureRevision';
+import { loadRulesGlossary } from './inspectLookup';
+import { resolvePress, type PressHandler } from './inspectPress';
 import { DM_DIM_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 
 export interface InspectDetail {
@@ -29,18 +31,15 @@ export interface InspectDetail {
   footer?: string;
 }
 
+export interface LongPressProps {
+  onPointerDown: (e: React.PointerEvent) => void;
+  onContextMenu: (e: React.MouseEvent) => void;
+}
 interface InspectContextValue {
   inspect: (detail: InspectDetail) => void;
   closeInspect: () => void;
-  longPressProps: (getDetail: () => InspectDetail | null) => {
-    onPointerDown: (e: React.PointerEvent) => void;
-    onPointerMove: (e: React.PointerEvent) => void;
-    onPointerUp: () => void;
-    onPointerCancel: () => void;
-    onPointerLeave: () => void;
-    onContextMenu: (e: React.MouseEvent) => void;
-    onClickCapture: (e: React.MouseEvent) => void;
-  };
+  /** Gives an element details of its own. Names, traits and tooltips need none: holding those works everywhere. */
+  longPressProps: (getDetail: () => InspectDetail | null) => LongPressProps;
 }
 
 const InspectContext = createContext<InspectContextValue | null>(null);
@@ -48,94 +47,129 @@ const InspectContext = createContext<InspectContextValue | null>(null);
 const LONG_PRESS_MS = 420;
 const MOVE_CANCEL_PX = 9;
 
+interface Press {
+  target: Element;
+  x: number;
+  y: number;
+  handlers: PressHandler[];
+}
+
 export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [detail, setDetail] = useState<InspectDetail | null>(null);
+  // Details opened from inside other details stack, so Back returns to the first.
+  const [trail, setTrail] = useState<InspectDetail[]>([]);
+  const detail = trail.at(-1) ?? null;
   const { dmMode } = useDmMode();
-  const suppressClickUntilRef = useRef<number>(0);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  /** The press or right-click under way. Elements with details of their own add themselves as the event passes. */
+  const press = useRef<Press | null>(null);
 
-  const inspect = useCallback((next: InspectDetail) => {
-    setDetail(next);
-  }, []);
-
-  const closeInspect = useCallback(() => {
-    setDetail(null);
-  }, []);
+  const inspect = useCallback((next: InspectDetail) => setTrail([next]), []);
+  const closeInspect = useCallback(() => setTrail([]), []);
 
   useEffect(() => {
     if (!detail) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDetail(null);
+      if (e.key === 'Escape') setTrail([]);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [detail]);
 
-  const longPressProps = useCallback(
-    (getDetail: () => InspectDetail | null) => {
-      let timer: number | null = null;
-      let startX = 0;
-      let startY = 0;
+  // One listener for the whole app, so a hold works on whatever is pressed, not only on elements wired for it.
+  useEffect(() => {
+    let timer = 0;
+    /** The hold opened details, so the click or menu that ends it must not act on what is underneath. */
+    let opened = false;
+    const held = document.documentElement.classList;
+    const begin = (e: MouseEvent) => {
+      press.current = e.target instanceof Element ? { target: e.target, x: e.clientX, y: e.clientY, handlers: [] } : null;
+    };
+    const end = () => {
+      window.clearTimeout(timer);
+      press.current = null;
+      held.remove('inspect-held');
+    };
+    const open = (p: Press) => {
+      const next = resolvePress(p.target, p.x, p.y, p.handlers);
+      if (!next) return false;
+      const inside = overlayRef.current?.contains(p.target);
+      setTrail((prior) => (inside ? (prior.at(-1)?.title === next.title ? prior : [...prior, next]) : [next]));
+      return true;
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      end();
+      opened = false;
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      begin(e);
+      timer = window.setTimeout(() => {
+        const p = press.current;
+        void loadRulesGlossary().then(() => {
+          if (!p || press.current !== p || !open(p)) return;
+          opened = true;
+          held.add('inspect-held');
+          window.getSelection()?.removeAllRanges();
+          navigator.vibrate?.(14);
+        });
+      }, LONG_PRESS_MS);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      const p = press.current;
+      if (p && !opened && Math.hypot(e.clientX - p.x, e.clientY - p.y) > MOVE_CANCEL_PX) end();
+    };
+    const onPointerUp = () => {
+      end();
+      // The click, if there is one, comes right after.
+      window.setTimeout(() => { opened = false; }, 350);
+    };
+    const onMenuStart = (e: MouseEvent) => {
+      if (opened) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      end();
+      begin(e);
+    };
+    const onMenu = (e: MouseEvent) => {
+      const p = press.current;
+      end();
+      if (p && !e.defaultPrevented && open(p)) e.preventDefault();
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!opened) return;
+      opened = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    // Capture runs before any element, and the bubbling menu listener after all of them.
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('pointermove', onPointerMove, true);
+    window.addEventListener('pointerup', onPointerUp, true);
+    window.addEventListener('pointercancel', onPointerUp, true);
+    window.addEventListener('contextmenu', onMenuStart, true);
+    window.addEventListener('contextmenu', onMenu);
+    window.addEventListener('click', onClick, true);
+    // Right-clicks cannot wait for the text, so have it ready.
+    const warm = window.setTimeout(() => void loadRulesGlossary(), 3000);
+    return () => {
+      end();
+      window.clearTimeout(warm);
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', onPointerUp, true);
+      window.removeEventListener('pointercancel', onPointerUp, true);
+      window.removeEventListener('contextmenu', onMenuStart, true);
+      window.removeEventListener('contextmenu', onMenu);
+      window.removeEventListener('click', onClick, true);
+    };
+  }, []);
 
-      const clear = () => {
-        if (timer !== null) {
-          window.clearTimeout(timer);
-          timer = null;
-        }
-      };
-
-      const fireInspect = () => {
-        const d = getDetail();
-        if (!d) return;
-        suppressClickUntilRef.current = Date.now() + 450;
-        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-          try {
-            navigator.vibrate(14);
-          } catch {
-            // ignore unsupported vibration
-          }
-        }
-        setDetail(d);
-      };
-
-      return {
-        onPointerDown: (e: React.PointerEvent) => {
-          // Only primary touch/mouse button initiates long press
-          if (e.button !== 0 && e.pointerType === 'mouse') return;
-          clear();
-          startX = e.clientX;
-          startY = e.clientY;
-          timer = window.setTimeout(() => {
-            timer = null;
-            fireInspect();
-          }, LONG_PRESS_MS);
-        },
-        onPointerMove: (e: React.PointerEvent) => {
-          if (timer === null) return;
-          if (Math.hypot(e.clientX - startX, e.clientY - startY) > MOVE_CANCEL_PX) {
-            clear();
-          }
-        },
-        onPointerUp: clear,
-        onPointerCancel: clear,
-        onPointerLeave: clear,
-        onContextMenu: (e: React.MouseEvent) => {
-          const d = getDetail();
-          if (!d) return;
-          e.preventDefault();
-          e.stopPropagation();
-          clear();
-          setDetail(d);
-        },
-        onClickCapture: (e: React.MouseEvent) => {
-          if (Date.now() < suppressClickUntilRef.current) {
-            e.preventDefault();
-            e.stopPropagation();
-          }
-        },
-      };
-    },
-    []
-  );
+  const longPressProps = useCallback((getDetail: () => InspectDetail | null): LongPressProps => {
+    const add = (e: React.MouseEvent) => {
+      press.current?.handlers.push({ el: e.currentTarget, getDetail });
+    };
+    return { onPointerDown: add, onContextMenu: add };
+  }, []);
 
   const accentColor =
     detail?.accent === 'green'
@@ -153,11 +187,12 @@ export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       {children}
       {detail && (
         <div
+          ref={overlayRef}
           role="dialog"
           aria-modal="true"
           aria-label={`Inspect ${detail.title}`}
           onClick={closeInspect}
-          className="fixed inset-0 z-[90] bg-black/65 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[220] bg-black/65 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -187,6 +222,15 @@ export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                {trail.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setTrail((prior) => prior.slice(0, -1))}
+                    className="h-9 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-[#E5B85C] cursor-pointer"
+                  >
+                    Back
+                  </button>
+                )}
                 {detail.badge && (
                   <span className="font-mono text-xs font-bold text-[#E5B85C] tabular-nums">
                     {detail.badge}
@@ -204,7 +248,7 @@ export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ child
             </div>
 
             {/* Scrollable Body */}
-            <div className="px-4 py-3 overflow-y-auto space-y-3 text-xs sm:text-sm">
+            <div key={trail.length + detail.title} className="px-4 py-3 overflow-y-auto space-y-3 text-xs sm:text-sm">
               {detail.stats && detail.stats.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {detail.stats.filter((st) => dmMode || !st.dmOnly).map((st, idx) => (
@@ -266,15 +310,7 @@ export const useInspect = (): InspectContextValue => {
     return {
       inspect: () => {},
       closeInspect: () => {},
-      longPressProps: () => ({
-        onPointerDown: () => {},
-        onPointerMove: () => {},
-        onPointerUp: () => {},
-        onPointerCancel: () => {},
-        onPointerLeave: () => {},
-        onContextMenu: () => {},
-        onClickCapture: () => {},
-      }),
+      longPressProps: () => ({ onPointerDown: () => {}, onContextMenu: () => {} }),
     };
   }
   return ctx;

@@ -848,3 +848,10 @@
 .tabletop-vfx .vfx-icon-shake { animation-duration: 0.57s; }
 .tabletop-vfx .vfx-icon-shake-heavy { animation-duration: 0.76s; }
 .tabletop-vfx .vfx-overlay-pop { animation-duration: 1.62s; }
+
+/* While a finger holds something open, the phone must not start selecting text under it. */
+.inspect-held,
+.inspect-held * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
