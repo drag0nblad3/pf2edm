@@ -17,6 +17,7 @@ import {verticalDistanceFt, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, wit
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
+import {ignoresSmoke} from '../integration/smokeVision';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from '../integration/publishedSenseSource';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
@@ -267,7 +268,7 @@ function sensedVisibilityState(
   // Concealing clouds (Smoke Bomb): a creature inside is concealed, and
   // everything is concealed to a creature inside.
   if(!nonvisualPrecise){
-    const inCloud=(c:Footprint)=>darknessZones.some(z=>z.concealCells&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y))));
+    const smokeSight=ignoresSmoke(attacker),inCloud=(c:Footprint)=>darknessZones.some(z=>z.concealCells&&!(z.smoke&&smokeSight)&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y))));
     if(!spellRevealed&&inCloud(target))return {state:'concealed',flatCheckDC:concealedDC,reason:`Target is in smoke (DC ${concealedDC} flat check)`};
     if(!spellRevealed&&inCloud(attacker))return {state:'concealed',flatCheckDC:concealedDC,reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};
   }

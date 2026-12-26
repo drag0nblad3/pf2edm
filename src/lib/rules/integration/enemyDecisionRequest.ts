@@ -6,6 +6,8 @@ import {objectStrikeActivityRequest} from './battlefieldObjectStrike';
 import {trailStrideRequest} from './trailStride';
 import {authoredChargeRequest} from './suddenCharge';
 import {engulfRequest} from './engulf';
+import {rushRequest} from './rush';
+import {creatureCloudRequest} from './creatureCloud';
 import {innateSelfSizeRequest} from './reviewedInnateSizeSpell';
 import {hideRequest} from './combatHide';
 import {poisonToothRequest} from './poisonTooth';
@@ -163,6 +165,8 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'wriggling-rush':return d.rush?wrigglingRushRequest(id,actor.id,d.rush):undefined;
   case 'jet':return d.destX!==undefined&&d.destY!==undefined?jetRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'engulf':return d.engulf?engulfRequest(id,actor.id,d.engulf):undefined;
+  case 'rush':return d.destX!==undefined&&d.destY!==undefined?rushRequest(id,actor.id,d.destX,d.destY):undefined;
+  case 'creature-cloud':return d.destX!==undefined&&d.destY!==undefined?creatureCloudRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'trail-stride':return d.destX!==undefined&&d.destY!==undefined?trailStrideRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'authored-charge':return d.charge?authoredChargeRequest(id,d.charge):undefined;
   case 'terrain-consumable':return d.terrainItemId?terrainConsumableRequest(id,actor.id,d.terrainItemId,actor.x,actor.y):undefined;

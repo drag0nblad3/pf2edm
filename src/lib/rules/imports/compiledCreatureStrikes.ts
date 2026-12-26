@@ -1,4 +1,6 @@
 import {templateDamagePackets,type CreatureTemplate} from '../core/creatureTemplate';
+import type {SaveKey,SpellSaveOutcomes} from '../../../types/pf2e';
+import type {SpellArea} from './compiledSpellAreas';
 import {embeddedEntries} from './compiledEntries';
 
 /** Several of a creature's own Strikes in one two-action activity, named as in
@@ -72,6 +74,13 @@ export interface SpellSlots {entryId:string;rank:number;count:number;dc:number;a
 export interface AttachedYoung {sourceId:string;name:string;weapon:{id:string;name:string;attackBonus:number;rangeIncrementFt:number};bleed:string;drained:number;escapeDC:number}
 /** What a Stride leaves in every square the creature exits, for so many rounds. */
 export interface Trail {sourceId:string;name:string;formula:string;damageType:string;rounds:number;traits:readonly string[]}
+/** Up to double its Speed in a straight line without reactions, and what the save
+ * does to every creature beside the way. `recharge`: the die that says for how many rounds it is gone. */
+export interface Rush {sourceId:string;name:string;save:SaveKey;dc:number;outcomes:SpellSaveOutcomes;recharge:number;traits:readonly string[]}
+/** An area it leaves beside itself, met like the area of a spell. */
+export type Cloud=SpellArea&{readonly sourceId:string;readonly name:string;readonly dc:number;readonly cooldownRounds:number;readonly traits:readonly string[]};
+/** Damage it takes on top whenever a water effect damages it. */
+export interface WaterAversion {sourceId:string;name:string;formula:string;type:string}
 /** What it deals from a weak, an ordinary or an elite creature. */
 export const trailFormulas=(t:Pick<Trail,'formula'>):Record<CreatureTemplate,string>=>{
  const as=(template:CreatureTemplate)=>templateDamagePackets(template,[{formula:t.formula}],false,true)[0].formula;
@@ -101,6 +110,10 @@ export const compiledAttachedYoung=read<AttachedYoung>('strike.attached-young');
 export const compiledCriticalWards=read<CriticalWard>('strike.critical-ward');
 export const compiledEngulfs=read<Engulf>('creature.engulf');
 export const compiledExtraReactions=read<ExtraReactions>('creature.extra-reactions');
+export const compiledRushes=read<Rush>('creature.rush');
+export const compiledClouds=read<Cloud>('creature.cloud');
+export const compiledSmokeVision=read<{sourceId:string;name:string}>('creature.smoke-vision');
+export const compiledWaterAversions=read<WaterAversion>('creature.water-aversion');
 export const compiledTrails=read<Trail>('creature.trail');
 export const compiledGuards=read<Guard>('creature.guard');
 export const compiledAfterHolyCast=read<AfterHolyCast>('strike.after-holy-cast');
