@@ -465,7 +465,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     const creationDraft={...draft,pcSprite:skipSpriteArt?undefined:pcSpriteState.selection,portraitUrl:skipSpriteArt?undefined:pcSpriteState.bakedUrl};
     if(restrictedSelection){
       const pick=resolveRestrictedSpellSelection(draft,restrictedSelection);
-      if(!pick||!onCreateRestricted){setFeatError('Restricted selection is stale or unavailable. Confirm it again.');setStep(4);return;}
+      if(!pick||!onCreateRestricted){setFeatError((draft.className==='Wizard'?'Your arcane school choice':'Your deity and Divine Font choice')+' was cleared by a class, subclass or level change. Choose it again.');setStep(4);return;}
       const issue=onCreateRestricted(creationDraft,pick);
       if(issue)setFeatError(issue);
       return;

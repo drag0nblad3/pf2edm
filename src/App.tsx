@@ -27,10 +27,10 @@ import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rule
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
 import type {CharacterBuilderDraft} from './lib/pf2eBuilderData';
 import type {RestrictedSpellSelection} from './lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {restrictedSpellFailureMessage} from './lib/rules/integration/restrictedSpellSelection';
 import {createCombinedCampaignCharacter} from './lib/rules/integration/combinedCampaignAcquisitions';
 import {replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,validateRestrictedSpellCampaign} from './lib/rules/integration/restrictedSpellJournal';
 import {hasRestrictedSpellCandidate} from './lib/rules/integration/restrictedSpellAuthority';
-import {useDmMode} from './lib/dmMode';
 import {
   AttributeKey,
   CampaignState,
@@ -75,7 +75,6 @@ import { InspectProvider } from './components/InspectOverlay';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
 export default function App() {
-  const {dmMode}=useDmMode();
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const settlementBusy=useRef(false);
   const [settling,setSettling]=useState(false);
@@ -268,22 +267,17 @@ export default function App() {
   };
 
 
-  // Stage outside the React state updater: a human approval prompt must not
-  // replay if React retries an updater. Commit both journals and roster together.
+  // Stage outside the React state updater so a retried updater cannot create a
+  // second owner. Commit both journals and roster together.
   const handleCreateRestricted = (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection):
     {ok:true;id:string}|{ok:false;reason:string} => {
     if(campaign.activeSessionId)return {ok:false,reason:'Finish the active expedition before creating characters.'};
     if(campaign.sessions.some(s=>s.sessionNumber===0)&&!campaign.completedSessions.length&&draft.level!==1)return {ok:false,reason:'New Starstone recruits must begin at level 1.'};
-    if(!dmMode)return {ok:false,reason:'Enable DM Mode and ask the GM to review access and the selected source before creating this character.'};
-    const staged=createCombinedCampaignCharacter(campaign,draft,pick,request=>{
-      const source=request.kind==='curriculum'?request.schoolId:request.deityId+' / '+request.choice;
-      const accepted=window.confirm('GM review required (not automatic rules verification).\nCharacter: '+draft.name+
-        '\nOwner: '+request.ownerId+'\nClass: '+draft.className+' / '+draft.subclassName+' / level '+draft.level+
-        '\nSelected source: '+source+'\nFeature: '+request.featureId+'\nSource revision: '+request.revision+
-        '\nConfirm that you independently checked acquisition, choice and access for this character. Cancel if not reviewed.');
-      return accepted?request:undefined;
-    });
-    if(!staged.ok)return {ok:false,reason:'Restricted creation rejected: '+staged.reason};
+    // A deity with its Divine Font, or an arcane school, is an ordinary class choice.
+    // Every offered option is checked against the pinned catalog, so the player's
+    // own pick is the acquisition and needs no GM approval.
+    const staged=createCombinedCampaignCharacter(campaign,draft,pick,request=>request);
+    if(!staged.ok)return {ok:false,reason:restrictedSpellFailureMessage(draft,pick,staged.reason)};
     const id=staged.character.id;
     setStore(prev=>{
       if(prev.activeCampaignId!==campaign.id||prev.campaigns.find(c=>c.id===campaign.id)!==campaign)return prev;
