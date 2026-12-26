@@ -2212,5 +2212,104 @@
     "note": "Exact acquired class feat raises Advanced Alchemy daily capacity to 6 + Intelligence and doubles ordinary alchemical consumable batches without additional setup or downtime per batch. Each dose has ordinary ingredient cost and subsequent crafting progress is unchanged; magical potions and other gear are unaffected.",
     "test": "tests/campaign-crafting.cases.ts",
     "testMarker": "Owned Efficient Alchemy doubles legal alchemical batches"
+  },
+  {
+    "kind": "feat",
+    "name": "Set-Up Strike",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/publishedStrikeVariants.ts",
+    "marker": "name:'Set-Up Strike'",
+    "note": "Native paid one-action Flourish Strike against an enemy; on hit grants scoped off-guard to the next allied attack, spent even on a miss and expires at the start of the source owner’s next turn. Other sides and the source attacker do not qualify. Shared Strike and spell attack consumers.",
+    "test": "tests/rules-atomic-strike.class-feats-l4-books.cases.ts",
+    "testMarker": "even a miss spends it"
+  },
+  {
+    "kind": "feat",
+    "name": "Guiding Shot",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/publishedStrikeVariants.ts",
+    "marker": "name:'Guiding Shot'",
+    "note": "Native ranged weapon Flourish Strike, +1 circumstance on hit or +2 on critical hit to the very next other creature’s attack against the target. The source shooter cannot consume it; it expires at the source’s next turn. Shared attack modifier/consumption and typed stacking.",
+    "test": "tests/rules-atomic-strike.class-feats-l4-books.cases.ts",
+    "testMarker": "any creature other than the shooter qualifies"
+  },
+  {
+    "kind": "feat",
+    "name": "Unsteadying Strike",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/publishedStrikeVariants.ts",
+    "marker": "name:'Unsteadying Strike'",
+    "note": "A paid melee Flourish Strike against an enemy on hit lowers the Fortitude DC for Grapple, Reposition, Shove and Reflex DC for Disarm by 2 circumstance until the source’s next turn. No Trip penalty, no rider on a miss, and ordinary typed stacking.",
+    "test": "tests/rules-atomic-strike.class-feats-l4-books.cases.ts",
+    "testMarker": "Unsteadying Strike lowers four DCs"
+  },
+  {
+    "kind": "feat",
+    "name": "Punishing Shove",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/ordinaryAthleticsActions.ts",
+    "marker": "classFeatPunishingShoveDamage(actor,degree)",
+    "note": "Source-owned Shove damage now settles in the shared native paid Athletics transaction as well as the existing board route. Strength plus permanent rank-based bonus, doubled on critical success, no damage on failures, and independent of whether the movement is blocked. Shared damage/IWR and recorded dice.",
+    "test": "tests/rules-athletics-maneuvers.cases.ts",
+    "testMarker": "native-punishing:"
+  },
+  {
+    "kind": "feat",
+    "name": "Larger Than Life (Guardian)",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/combat/athleticsManeuvers.ts",
+    "marker": "function maneuverSizeRank",
+    "note": "Heavy armor projects one-size-larger for source-owned ordinary Athletics maneuver comparisons on either side, native Disarm, maneuver Strike follow-ups, monster Grab, Knockdown and Swallow Whole admission. Actual footprint, reach, creature size and unrelated checks unchanged.",
+    "test": "tests/rules-athletics-maneuvers.cases.ts",
+    "testMarker": "large-disarm-denied"
+  },
+  {
+    "kind": "feat",
+    "name": "Raise Haft",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/combat/classFeatPassives.ts",
+    "marker": "classFeatWeaponParryBonus",
+    "note": "Source-owned two-handed weapon held in its required grip grants ordinary paid Parry, +1 circumstance if the trait is newly granted or +2 if intrinsic. Unheld, one-handed and unowned weapons do not gain the feat bonus; the active effect ends on grip or duration loss.",
+    "test": "tests/early-class-feat-grants.cases.ts",
+    "testMarker": "Guardian and Gunslinger can take the ordinary paid Parry action"
+  },
+  {
+    "kind": "feat",
+    "name": "Shoulder Check",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/publishedStrikeVariants.ts",
+    "marker": "name:'Shoulder Check'",
+    "note": "Native medium/heavy-armor one-action fist Strike even with occupied hands, or an actually worn eligible Gauntlet/Spiked Gauntlet. Scoped next melee off-guard on success, lasting until end of next source turn on critical success, and reciprocal scoped melee off-guard on critical failure.",
+    "test": "tests/rules-atomic-strike.class-feats-l4-books.cases.ts",
+    "testMarker": "source-owned worn gauntlet with a free hand"
+  },
+  {
+    "kind": "feat",
+    "name": "Not So Fast!",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/legacyReactiveStrike.ts",
+    "marker": "function movementStrikeOutcome",
+    "note": "Active Hampering Stance, exact feat, reach, departure of a provoking move and unused reaction authorize the ordinary melee reaction Strike. Critical hit interrupts; success/failure reduce only the triggering move’s allowable distance by 10/5 ft; critical failure no penalty. Native continuation and replay verified.",
+    "test": "tests/rules-atomic-strike.class-feats-l4.cases.ts",
+    "testMarker": "Not So Fast!: scoped movement speed penalty"
+  },
+  {
+    "kind": "feat",
+    "name": "Revivifying Mutagen",
+    "source": "Pathfinder Player Core 2",
+    "status": "engine",
+    "path": "src/lib/rules/integration/revivifyingMutagen.ts",
+    "marker": "function ownsRevivifyingMutagen",
+    "note": "Source-owned Alchemist or exact granted Concoction child pays one Concentrate action to heal floor(level/2)d6 and immediately ends the live mutagen via shared healing and expiry. Wrong class/source/no active mutagen reject. Grabbed does not create an erroneous manipulate flat check.",
+    "test": "tests/rules-native-mutagen-bestial.cases.ts",
+    "testMarker": "concentrate is not manipulate"
   }
 ]

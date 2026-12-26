@@ -102,7 +102,8 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedThrowStockIssue,car
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
 import {bindStrikePhysicalDefense,concussiveContextIssue} from './strikePhysicalDefense';
 import {combatLightsForState} from './wispAbilities';
-import {creatureSizeRank,creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {maneuverSizeRank} from '../combat/athleticsManeuvers';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {weaponTurnId,countsAsWeaponStrike,strikeDamageType} from './weaponHistory';
 import {hasActionGrant} from '../imports/actionGrants';
@@ -674,7 +675,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  // Failure effects are not contingent on target size; successful effects
   // require a target no larger than the attacker. Never apply on crit failure.
   if((instance.actionId===BRUTISH_SHOVE||instance.actionId===DRAGGING_STRIKE||instance.actionId===SLEEK_REPOSITION)&&
-     (check.degree==='failure'||(hit&&creatureSizeRank(target.size)<=creatureSizeRank(attacker.size)+(instance.actionId===BRUTISH_SHOVE?shoveSizeAllowance(attacker):0)))){
+     (check.degree==='failure'||(hit&&maneuverSizeRank(target,instance.actionId===BRUTISH_SHOVE?'shove':'reposition')<=maneuverSizeRank(attacker,instance.actionId===BRUTISH_SHOVE?'shove':'reposition')+(instance.actionId===BRUTISH_SHOVE?shoveSizeAllowance(attacker):0)))){
     const condition:ConditionInstance={name:'Off-Guard',sourceId:attacker.id,fighterPressOffGuard:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'end'};
     if(!explicitConditionImmunity(target,condition)){
       const rider:StateChange={id:instance.id+':press-off-guard',type:'strike.condition',entityId:targetId,source:{id:instance.actionId,kind:'feat',name:instance.actionId===BRUTISH_SHOVE?'Brutish Shove':instance.actionId===SLEEK_REPOSITION?'Sleek Reposition':'Dragging Strike'},data:{condition:json(condition)}};

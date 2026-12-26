@@ -1,5 +1,6 @@
 import type {Combatant,ConditionInstance,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
 import {containedById,containmentGrant,interiorLine,type InternalContainment} from '../effects/internalContainment';
+import {maneuverSizeRank} from '../combat/athleticsManeuvers';
 import {creatureSizeRank,normalizeCreatureSize,nearestLegalAnchor,getTileElevationFt,withinCreatureReach} from '../combat/gridGeometry';
 import {reconcileConditionDependencies} from './conditionDependencies';
 import type {DamageTransition} from './combatDamage';
@@ -17,7 +18,7 @@ export function canContain(state:readonly Combatant[],holder:Combatant,victim:Co
  return state.some(c=>c.id===holder.id)&&state.some(c=>c.id===victim.id)&&holder.id!==victim.id&&!holder.defeated&&holder.currentHp>0&&!victim.defeated&&victim.currentHp>0&&
   !holder.mountedOnId&&!holder.mountedRiderId&&!victim.mountedOnId&&!victim.mountedRiderId&&!victim.mergedFamiliar&&!victim.companionKind&&!victim.masterCombatantId&&
   !containedById(holder)&&!containedById(victim)&&!state.some(c=>containedById(c)===holder.id)&&!state.some(c=>containedById(c)===victim.id)&&
-  !!normalizeCreatureSize(victim.size)&&creatureSizeRank(victim.size)<=creatureSizeRank(policy.maxSize)&&
+  !!normalizeCreatureSize(victim.size)&&maneuverSizeRank(victim,'swallow-whole')<=creatureSizeRank(policy.maxSize)&&
   (hold.name==='Grabbed'||hold.name==='Restrained')&&hold.sourceId===holder.id&&victim.conditions.includes(hold)&&
   victim.conditions.filter(c=>c.name==='Grabbed'||c.name==='Restrained').length===1;
 }

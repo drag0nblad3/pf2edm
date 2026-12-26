@@ -65,10 +65,10 @@ import {activeReviewedMutagens} from '../src/lib/rules/integration/reviewedMutag
 {
  const source=lookupEquipment('equipment:IQK9N2mEOyAj3iWU')!;
  const item:ConsumableItem={id:'bestial-dose',name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
- const rank=getClassWeaponRank('Fighter',5,'unarmed','brawling',undefined),str=3;
- const fist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:str+5+rank+2,potency:2,striking:3,damageDice:4,damageDie:4,damageBonus:str+getWeaponSpecializationBonus('Fighter',5,rank),damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']};
+ const rank=getClassWeaponRank('Alchemist',5,'unarmed','brawling',undefined),str=3;
+ const fist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:str+5+rank+2,potency:2,striking:3,damageDice:4,damageDie:4,damageBonus:str+getWeaponSpecializationBonus('Alchemist',5,rank),damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']};
  const feat={id:'feats:2rJP5TqvfazNeNmY',name:'Revivifying Mutagen',level:2,category:'Class'} as unknown as NonNullable<Combatant['feats']>[number];
- const owner:Combatant={...hero,level:5,className:'Fighter',size:'Medium',playerAttributes:{str,dex:2,con:1,int:0,wis:0,cha:0},skills:{athletics:6,acrobatics:6,stealth:6},saves:{fortitude:5,reflex:5,will:5},currentHp:10,maxHp:60,feats:[feat],conditions:[],weapons:[fist],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const owner:Combatant={...hero,level:5,className:'Alchemist',size:'Medium',playerAttributes:{str,dex:2,con:1,int:0,wis:0,cha:0},skills:{athletics:6,acrobatics:6,stealth:6},saves:{fortitude:5,reflex:5,will:5},currentHp:10,maxHp:60,feats:[feat],conditions:[],weapons:[fist],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
  const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
  const applied=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'bestial:revivify',owner.id,item.id,g,{next:()=>{throw Error('Uncontested mutagen rolled');}});
  if(applied.kind!=='native'||applied.result.status!=='completed')throw Error('Mutagen activation failed '+JSON.stringify(applied).slice(0,600));
@@ -86,6 +86,15 @@ import {activeReviewedMutagens} from '../src/lib/rules/integration/reviewedMutag
  assert.equal(again.snapshot.revision,0,'no active mutagen: refused');
  const noFeat=dispatchCombatAction(initialCombatantSnapshot([{...mutated,feats:[]}]),revivifyingMutagenRequest('revivify-3',owner.id),0,fixture,{next:()=>0.5});
  assert.equal(noFeat.snapshot.revision,0,'without the feat: refused');
+ const forged=dispatchCombatAction(initialCombatantSnapshot([{...mutated,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]}]),revivifyingMutagenRequest('revivify-forged',owner.id),0,fixture,{next:()=>.5});
+ assert.equal(forged.snapshot.revision,0,'wrong source: refused');
+ const other=dispatchCombatAction(initialCombatantSnapshot([{...mutated,className:'Fighter'}]),revivifyingMutagenRequest('revivify-wrong-class',owner.id),0,fixture,{next:()=>.5});
+ assert.equal(other.snapshot.revision,0,'ungranted other-class feat: refused');
+ const grabbed=dispatchCombatAction(initialCombatantSnapshot([{...mutated,conditions:[...mutated.conditions,{name:'Grabbed'}]}]),revivifyingMutagenRequest('revivify-grabbed',owner.id),0,fixture,{next:()=>0});
+ assert.equal(grabbed.snapshot.state[0].currentHp,12,'two d6 of 1; concentrate is not manipulate');
+ assert.equal(activeReviewedMutagens(grabbed.snapshot.state[0].conditions).length,0);
+
+
 }
 console.log('Revivifying Mutagen: heals 1d6 per 2 levels, ends the mutagen, refused without a mutagen or the feat');
 // Regurgitate Mutagen: 1d6 acid per 2 levels, basic Reflex vs class DC, Sickened on failure, the mutagen ends.

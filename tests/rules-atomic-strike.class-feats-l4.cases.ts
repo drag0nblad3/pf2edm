@@ -265,6 +265,7 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
   assert.equal(settled.receipts.at(-1)?.events.find(e=>e.data.movementSpeedPenaltyFt)?.data.movementSpeedPenaltyFt??0,penalty);
  }
  assert.equal(resolve({...guardian,stanceState:undefined},.55).state.find(c=>c.id==='foe')!.x,6);
+ assert.equal(resolve({...guardian,reactionAvailable:false},.55).state.find(c=>c.id==='foe')!.x,6);
  assert.equal(resolve({...guardian,feats:[feat('Hampering Stance')]},.55).state.find(c=>c.id==='foe')!.x,6);
  console.log('Not So Fast!: scoped movement speed penalty by degree, stance gate, replay and reaction cost.');
 

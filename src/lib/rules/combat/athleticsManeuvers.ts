@@ -23,7 +23,7 @@ export function athleticsTargetSizeLimit(actor:Pick<Combatant,'level'|'feats'|'s
 /** Only the maneuver's size comparison changes, never actual footprint/reach. */
 export function maneuverSizeRank(actor:Partial<Combatant>,action?:string):number{
  const rank=creatureSizeRank(actor.size);
- const larger=(action===undefined||['disarm','grapple','reposition','shove','trip'].includes(action))&&actor.wornArmorCategory==='heavy'&&
+ const larger=(action===undefined||['disarm','grapple','reposition','shove','trip','swallow-whole'].includes(action))&&actor.wornArmorCategory==='heavy'&&
   ownsReviewedClassFeat(actor,{source:'feats:BrBDJxzIUFpmCG1V',name:'Larger Than Life (Guardian)',className:'guardian',level:1},true);
  return larger?Math.min(5,rank+1):rank;
 }

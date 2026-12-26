@@ -85,11 +85,11 @@ const rows:readonly PublishedStrike[]=[
  // The finisher rules (panache, a Precise Strike weapon, the dice, the lost panache) are the shared ones.
  {id:PERFECT_FINISHER,name:'Perfect Finisher',boardKey:'perfect_finisher',cost:1,traits:['finisher','fortune','swashbuckler'],rest:{rollTwice:true},needs:()=>undefined},
  // A commander's Strikes that open the target to allies.
- {id:'feats:f0fpsr8ZSNrWlfAt',name:'Set-Up Strike',cost:1,traits:['commander','flourish'],needs:()=>undefined,
+ {id:'feats:f0fpsr8ZSNrWlfAt',name:'Set-Up Strike',cost:1,traits:['commander','flourish'],needs:(a,t)=>(a.side==='enemy')===(t.side==='enemy')?'Set-Up Strike requires an enemy':undefined,
   rest:{onHit:a=>[{name:'Set-Up Strike',sourceId:a.id,nextAttack:{offGuard:true,alliesOf:a.side},...untilYourNextTurn(a)}]}},
  {id:'feats:3OHdjgDGn4yzMD9b',name:'Guiding Shot',cost:1,traits:['commander','flourish'],needs:(_a,_t,w)=>rangedWeapon(w)?undefined:'Guiding Shot uses a ranged weapon',
   rest:{onHit:(a,critical)=>[{name:'Guiding Shot',sourceId:a.id,nextAttack:{bonus:critical?2:1},...untilYourNextTurn(a)}]}},
- {id:'feats:1rbB6bYDqjR4gVTH',name:'Unsteadying Strike',cost:1,traits:['commander','flourish'],needs:(_a,_t,w)=>w.isRanged?'Unsteadying Strike is a melee Strike':undefined,
+ {id:'feats:1rbB6bYDqjR4gVTH',name:'Unsteadying Strike',cost:1,traits:['commander','flourish'],needs:(a,t,w)=>w.isRanged?'Unsteadying Strike is a melee Strike':(a.side==='enemy')===(t.side==='enemy')?'Unsteadying Strike requires an enemy':undefined,
   rest:{onHit:a=>[{name:'Unsteadying Strike',sourceId:a.id,maneuverPenalties:{grapple:-2,reposition:-2,shove:-2,disarm:-2},...untilYourNextTurn(a)}]}},
  // Inventor: the Strike comes from the innovation itself.
  ...([undefined,'unstable'] as const).map((version):PublishedStrike=>({id:MEGATON_STRIKE+(version?':'+version:''),feat:MEGATON_STRIKE,name:'Megaton Strike',cost:2,traits:version?['inventor','unstable']:['inventor'],needs:megatonWeapon,

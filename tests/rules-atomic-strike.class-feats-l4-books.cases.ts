@@ -1,4 +1,4 @@
-import {nextAttackHelp,spendNextAttackHelp} from '../src/lib/rules/combat/nextAttack';
+import {nextAttackHelp,nextAttackModifiers,spendNextAttackHelp} from '../src/lib/rules/combat/nextAttack';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import {classStanceRequest} from '../src/lib/rules/integration/classStanceActions';
 import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentByName} from '../src/lib/equipmentCompendium';
@@ -48,6 +48,13 @@ const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[
  assert.ok(!allowed([g,t],id,blade.id));
  assert.ok(!allowed([{...g,wornArmorCategory:'light'},t],id,fist.id));
  assert.ok(!allowed([{...g,feats:[]},t],id,fist.id));
+ for(const [name,source] of [['Gauntlet','equipment:Ix2vicchE79d6Cl3'],['Spiked Gauntlet','equipment:YFfG2fMyaIAXkmtr']] as const){
+  const glove:WeaponAttack={...blade,id:source,name,equipmentSourceId:source,weaponCategory:'simple',traits:['agile','free-hand'],isRanged:false,handsRequired:0};
+  const wielded={...g,weapons:[glove,blade],shieldHeld:false,carriedItems:[{id:'glove',name,hands:1 as const,drawAllowed:false,wornFreeHandWeaponId:glove.id}]};
+  assert.ok(allowed([wielded,t],id,glove.id),'source-owned worn gauntlet with a free hand');
+  assert.ok(!allowed([{...wielded,carriedItems:[]},t],id,glove.id),'unworn gauntlet');
+ }
+
  const hit=play([g,t,ally],id,fist.id,.35);
  assert.equal(hit.me.actionsRemaining,2);
  assert.equal(hit.me.attacksThisTurn,1);
@@ -72,11 +79,15 @@ const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[
 {
  const ally={...hero,id:'ally',name:'Ally',x:1,y:1,feats:[],actionsRemaining:3,attacksThisTurn:0} as Combatant;
  const commander=base('Commander',['Set-Up Strike','Unsteadying Strike']);
+ assert.ok(!allowed([commander,{...foe,side:'pc'}],idOf('Set-Up Strike'),blade.id));
+ assert.ok(!allowed([commander,{...foe,side:'pc'}],idOf('Unsteadying Strike'),blade.id));
  const {me,foe:hit}=play([commander,ally,foe],idOf('Set-Up Strike'),blade.id);
  assert.ok(me.flourishUsed);
  const ac=(a:Combatant)=>getEffectiveAC(hit,a,[me,ally,hit],new Map(),{ranged:true});
  assert.equal(ac(ally).isOffGuard,true,'an ally finds the foe off-guard');
  assert.equal(ac(me).isOffGuard,false,'the commander does not');
+ assert.equal(nextAttackHelp(hit,{...ally,side:'enemy'},[me,ally,hit]).length,0);
+ assert.equal(tickConditionDurations([me,ally,hit],['hero'],'start').combatants.find(c=>c.id==='e1')!.conditions.some(c=>c.nextAttack),false);
  const allyTurn={...geometry,strike:{...geometry.strike!,turnOwnerId:'ally'}};
  const followed=dispatchCombatAction(initialCombatantSnapshot([me,ally,hit]),strikeRequest('f','ally','e1',blade.id),0,allyTurn,{next:()=>.01});
  assert.ok(followed.route.route==='resolver'&&followed.route.result.status==='completed',JSON.stringify(followed.route).slice(0,400));
@@ -86,6 +97,8 @@ const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[
  for(const [action,save] of [['shove','fortitude'],['reposition','fortitude'],['disarm','reflex']] as const)assert.equal(maneuverDefenseDC(steady,save,action),maneuverDefenseDC(foe,save,action)-2,action);
  assert.equal(resolveAthleticsDefenseDC(steady,'fortitude','grapple'),resolveAthleticsDefenseDC(foe,'fortitude','grapple')-2);
  assert.equal(maneuverDefenseDC(steady,'reflex','trip'),maneuverDefenseDC(foe,'reflex','trip'));
+ assert.equal(tickConditionDurations([commander,steady],['hero'],'start').combatants[1].conditions.some(c=>c.maneuverPenalties),false);
+ assert.equal(play([commander,{...foe,ac:100}],idOf('Unsteadying Strike'),blade.id,0).foe.conditions.some(c=>c.maneuverPenalties),false);
  console.log('Set-Up Strike and Unsteadying Strike');
 }
 // Megaton Strike: more dice, and the unstable version rolls the flat check.
@@ -226,9 +239,20 @@ const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[
 // Guiding Shot: +1 (critical: +2) to the next attack by someone else.
 {
  const bow={...blade,id:'bow',name:'Shortbow',group:'bow',isRanged:true,rangeIncrementFt:60,reload:0,traits:[]} as WeaponAttack;
- const {me,foe:hit}=play([base('Commander',['Guiding Shot'],{weapons:[bow]}),{...foe,x:4}],idOf('Guiding Shot'),'bow');
- assert.ok(me.flourishUsed!==undefined);
- assert.ok(hit.conditions.some(c=>c.nextAttack),JSON.stringify(hit.conditions));
+ const commander=base('Commander',['Guiding Shot'],{weapons:[bow]});
+ const ally={...hero,id:'guided-ally',x:3,y:2,feats:[],attacksThisTurn:0,actionsRemaining:3} as Combatant;
+ for(const [roll,bonus] of [[.5,1],[.99,2]] as const){
+  const {me,foe:hit}=play([commander,ally,{...foe,x:4,ac:bow.attackBonus+10}],idOf('Guiding Shot'),'bow',roll);
+  assert.equal(me.flourishUsed,true);
+  assert.equal(me.actionsRemaining,2);
+  assert.equal(nextAttackModifiers(hit,me,[me,ally,hit]).length,0);
+  assert.equal(nextAttackModifiers(hit,ally,[me,ally,hit])[0]?.value,bonus);
+  assert.equal(nextAttackModifiers(hit,{...ally,side:'enemy'})[0]?.value,bonus,'any creature other than the shooter qualifies');
+  const used=spendNextAttackHelp(hit,ally,[me,ally,hit]);
+  assert.equal(nextAttackModifiers(used,ally).length,0);
+  assert.equal(tickConditionDurations([me,ally,hit],['hero'],'start').combatants.find(c=>c.id==='e1')!.conditions.some(c=>c.nextAttack),false);
+ }
+ assert.equal(play([commander,{...foe,x:4,ac:100}],idOf('Guiding Shot'),'bow',0).foe.conditions.some(c=>c.nextAttack),false);
  console.log('Guiding Shot');
 }
 // Paired Shots: both at the same penalty, one lot of damage, two attacks spent.
