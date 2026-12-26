@@ -36,7 +36,8 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  const availability=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
  let rolls=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{rolls++;return .01;}});
  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
- assert.equal(rolls,dice+request.targetIds.length,name);
+ // A failed save against Firework Blast calls for a second one.
+ assert.equal(rolls,dice+request.targetIds.length*(name==='Firework Blast'?2:1),name);
  for(const before of initial.state)assert.equal(result.snapshot.state.find(c=>c.id===before.id)?.currentHp,before.currentHp-(request.targetIds.includes(before.id)?recipientStart?Math.floor(dice/2):2*dice:0),name);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);

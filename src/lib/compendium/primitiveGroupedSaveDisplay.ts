@@ -34,7 +34,7 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
     if(components&&JSON.stringify(components)!==JSON.stringify(projected))return spell;
     components=projected;
    }else if(components)return spell;
-   table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5||p.persistentMultiplier===2?{persistentMultiplier:p.persistentMultiplier}:{})}))}:{})};
+   table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)&&persistent.some(p=>!p.when)?{persistent:persistent.filter(p=>!p.when).map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5||p.persistentMultiplier===2?{persistentMultiplier:p.persistentMultiplier}:{})}))}:{})};
    const rider=branch[before?0:1],grant=branch.at(-1);
    const carriesLoss=branch.length===3;
    // A branch with only its damage leaf (e.g. mixed-packet basic saves) is

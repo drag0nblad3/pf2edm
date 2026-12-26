@@ -55,16 +55,18 @@ const type='primitive.native-save';
 export const NATIVE_SAVE_RESPONSE='primitive.native-save-response';
 const RESPONSE=NATIVE_SAVE_RESPONSE,PHASE='primitive-save-v1';
 const validDC=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0;
+/** "A -2 circumstance penalty to this save", for a save the same action already made worse. */
+const validPenalty=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=1&&x<=4;
 function policy(v:unknown,environment=false){
  if(!isRecord(v)||!stats.includes(String(v.statistic))||!Array.isArray(v.traits)||!v.traits.every(isNonemptyString))return;
  const traits=[...v.traits] as string[],statistic=v.statistic as SaveKey;
  if(environment)return exact(v,['statistic','dc','traits','damaging'])&&validDC(v.dc)&&typeof v.damaging==='boolean'?{kind:'environment' as const,statistic,traits,dc:v.dc,damaging:v.damaging}:undefined;
  if(exact(v,['statistic','dc','traits','damaging'])&&v.dc==='class-dc'&&typeof v.damaging==='boolean')
   return {kind:'class' as const,statistic,traits,damaging:v.damaging};
- const alt=isRecord(v)&&Object.hasOwn(v,'alternativeSkill');
- if(!exact(v,['statistic','dc','rank','traits',...(alt?['alternativeSkill']:[])])||!(v.dc===null||validDC(v.dc))||
+ const alt=isRecord(v)&&Object.hasOwn(v,'alternativeSkill'),worse=isRecord(v)&&Object.hasOwn(v,'circumstancePenalty');
+ if(!exact(v,['statistic','dc','rank','traits',...(alt?['alternativeSkill']:[]),...(worse?['circumstancePenalty']:[])])||worse&&!validPenalty(v.circumstancePenalty)||!(v.dc===null||validDC(v.dc))||
   typeof v.rank!=='number'||!Number.isSafeInteger(v.rank)||v.rank<1||v.rank>10||alt&&(v.alternativeSkill!=='acrobatics'||statistic!=='reflex'))return;
- return {kind:'spell' as const,statistic,traits,dc:v.dc,spell:{rank:v.rank,traits},...(alt?{alternativeSkill:'acrobatics' as const}:{})};
+ return {kind:'spell' as const,statistic,traits,dc:v.dc,spell:{rank:v.rank,traits},...(alt?{alternativeSkill:'acrobatics' as const}:{}),...(worse?{circumstancePenalty:v.circumstancePenalty as number}:{})};
 }
 /** Produces native defender-oriented outcome events. The existing registry
  * owns dependent effect selection, target occurrence identity and replay.
@@ -103,7 +105,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
  function run(state:readonly Combatant[],v:EffectInvocation,rng:RandomSource,decisions:readonly DamageDecision[]):{resolution:{status:'continue';outcome:typeof degrees[number];changes:StateChange[];trace:[];events:RuleEvent[]}}{
    const {data,origin,recipient,instance,authority,originId}=invoke(state,v);
    if(explicitEffectTraitImmunities(recipient,data.traits,actionEffectTargeting(v.action.definition),origin).length)throw Error('Immune recipient reached native save');
-   const baseExtra=[...(authority.extra??[]),...relinquishedSaveModifiers(recipient,v.action.definition.effects),...(sourceAuthority.kind==='actor'?auraSaveModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
+   const baseExtra=[...(authority.extra??[]),...('circumstancePenalty' in data&&data.circumstancePenalty?[{source:v.action.definition.source.id,value:-data.circumstancePenalty,type:'circumstance' as const}]:[]),...relinquishedSaveModifiers(recipient,v.action.definition.effects),...(sourceAuthority.kind==='actor'?auraSaveModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
    const roll=dieRollerFromRandom(rng),enabled=authority.responseWindows===true;
    const windows=enabled?createDamageWindows({id:instance.rootId,actorId:originId,actionId:instance.actionId,targetIds:[recipient.id]},decisions,0,undefined,v.occurrenceId):undefined;
    const responseContext:SaveResponseContext={save:data.statistic,traits:data.traits,magical:data.kind==='spell'||data.traits.includes('magical'),...(data.kind==='spell'?{spell:true}:data.kind==='environment'&&data.traits.includes('haunt')?{sourceKind:'haunt' as const}:{})};
@@ -151,8 +153,8 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
   }
  },bind(op,review,authority){
   const d=op.data;
-  const altSkill=isRecord(d)&&Object.hasOwn(d,'alternativeSkill');
-  if(!authority||!exact(d,['actor','statistic','basic','dc',...(altSkill?['alternativeSkill']:[])])||altSkill&&(d.alternativeSkill!=='acrobatics'||environmental||'normalClassSave' in authority&&authority.normalClassSave===true)||d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc))
+  const altSkill=isRecord(d)&&Object.hasOwn(d,'alternativeSkill'),worse=isRecord(d)&&Object.hasOwn(d,'circumstancePenalty');
+  if(!authority||!exact(d,['actor','statistic','basic','dc',...(altSkill?['alternativeSkill']:[]),...(worse?['circumstancePenalty']:[])])||worse&&(!validPenalty(d.circumstancePenalty)||!('normalSpellSave' in authority))||altSkill&&(d.alternativeSkill!=='acrobatics'||environmental||'normalClassSave' in authority&&authority.normalClassSave===true)||d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc))
    return {ok:false,reason:'Only independently reviewed ordinary saves supported'};
   if(environmental){
    const traits=[...(review.action.traits.action??[]),...(review.action.traits.effect??[])];
@@ -175,7 +177,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    return {ok:false,reason:'Spell save requires spell rank and reviewed spell DC'};
   const traits=review.action.traits.spell??[];
   if(traits.some(t=>t.parameter!==undefined))return {ok:false,reason:'Parameterized spell traits require native binding'};
-  const data={statistic:d.statistic,dc:d.dc.kind==='literal'?d.dc.value as number:null,rank:authority.castRank,traits:traits.map(t=>t.id),...(altSkill?{alternativeSkill:d.alternativeSkill}:{})};
+  const data={statistic:d.statistic,dc:d.dc.kind==='literal'?d.dc.value as number:null,rank:authority.castRank,traits:traits.map(t=>t.id),...(altSkill?{alternativeSkill:d.alternativeSkill}:{}),...(worse?{circumstancePenalty:d.circumstancePenalty}:{})};
   if(!policy(data))return {ok:false,reason:'Invalid spell save profile'};
   return {ok:true,data};
  }};

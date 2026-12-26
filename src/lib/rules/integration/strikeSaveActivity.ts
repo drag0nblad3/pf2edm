@@ -153,7 +153,7 @@ export function chooseStrikeSave(snapshot:RuleSnapshot<Combatant[]>,actorId:stri
  for(const a of actor.abilities??[]){
   const action=actionId(placed.compendiumId,a.ruleSlug??key(a));
   if(!bindStrikeSave(actor,action,g))continue;
-  for(const t of snapshot.state.filter(ordinaryEnemyHostileTarget).sort((x,y)=>creatureDistanceFt(actor,x)-creatureDistanceFt(actor,y))){
+  for(const t of snapshot.state.filter(t=>ordinaryEnemyHostileTarget(t,actor)).sort((x,y)=>creatureDistanceFt(actor,x)-creatureDistanceFt(actor,y))){
    const request={id,actorId,actionId:action,targetIds:[t.id]};
    if(resolverFor(actor,request,g)?.availability(snapshot,request).allowed)return request;
   }
