@@ -100,9 +100,9 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  * approvals refer to the exact same generated owner. The host must persist
  * both journals atomically, or discard this result. */
 export function buildCombinedReviewedSpellCharacter(draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
- review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[]){
+ review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[],identity?:{id:string;createdAt:string}){
  let landSpeedObservation:NativeBuilderLandSpeedObservation|undefined;
- const general=buildReviewedGeneralCharacter(draft,reviewedGeneral,o=>{landSpeedObservation=o;});
+ const general=buildReviewedGeneralCharacter(draft,reviewedGeneral,o=>{landSpeedObservation=o;},identity);
  if(!general.ok)return {ok:false as const,reason:'general:'+general.reason};
  const restricted=bindNewRestrictedSpellCharacter(general.sheet,draft,pick,review);
  if(!restricted.ok)return restricted;

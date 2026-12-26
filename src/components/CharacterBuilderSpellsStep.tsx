@@ -1,0 +1,163 @@
+import { supportMark } from '../lib/optionSupport';
+import { SupportDot } from './SupportMark';
+import { dragonArcanaChoices } from '../lib/rules/spellcasting/dragonArcana';
+import { dirgePresetChoiceCount } from '../lib/reducedPreparedCasting';
+import { Sparkles } from 'lucide-react';
+import { psychicMind } from '../data/characterBuilder/classes';
+import { cantripExpansionBonus } from '../lib/spellcasting';
+import { WIZARD_INITIAL_CANTRIPS, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
+import { bardMuseSpell, bardRepertoireChoices, bardRankChoiceLimit } from '../lib/rules/spellcasting/bardAcquisition';
+import { formatMod } from '../lib/pf2eRules';
+import { SPELL_POOL_BY_TRADITION } from '../lib/pf2eBuilderData';
+import { sorcererFreeChoices, sorcererGiftChoiceLimit, sorcererGiftName } from '../lib/rules/spellcasting/sorcererAcquisition';
+import { oracleFreeChoiceLimit, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
+import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { SpellBrowser } from './RulesBrowser';
+import type { CharacterBuilderViewContext } from './CharacterBuilder';
+export function CharacterBuilderSpellsStep({context}: {context:CharacterBuilderViewContext}) {
+  const { SPELL_PICK_ROWS, draft, setDraft, spellBrowserRank, setSpellBrowserRank, selectedClass, tradition, livePreview, bloodline, patron, maxSpellRank, toggleInList } = context;
+  return (<>
+              {/* Tradition Spell Picker (if spellcaster) */}
+              {tradition && selectedClass.castingType && (
+                <div className="pt-3 border-t border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#E5B85C] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span className="capitalize">{tradition} {selectedClass.name==='Wizard'?'Spellbook':`Spells (${selectedClass.castingType})`}</span>
+                    </span>
+                    <span className="text-[11px] text-[#9CA3AF] tabular-nums">
+                      Spell DC {livePreview.spellcasters[0]?.spellDC} · Atk {formatMod(livePreview.spellcasters[0]?.attackBonus ?? 0)}
+                    </span>
+                  </div>
+
+                  {patron && <div className="space-y-2 rounded border border-white/15 p-2 text-xs">
+                    <p>Patron grants {patron.hex}, {patron.spell}, and {patron.familiarAbility}. Choose the familiar's known spells below; the first prepared cantrips are selected from that library.</p>
+                    <label className="block">Initial focus hex
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchInitialHex??'Patron’s Puppet'} onChange={e=>setDraft(prev=>({...prev,witchInitialHex:e.target.value as 'Phase Familiar'|'Patron’s Puppet'}))}>
+                        {['Patron’s Puppet','Phase Familiar'].map(n=><option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
+                      </select>
+                    </label>
+                    {patron.name==='Wilding Steward'&&<label className="block">Patron's granted spell
+                      <select className="w-full bg-[#11141B] border border-white/15 rounded p-2 mt-1" value={draft.witchWildingSpell??'Summon Animal'} onChange={e=>setDraft(prev=>({...prev,witchWildingSpell:e.target.value as 'Summon Animal'|'Summon Plant or Fungus'}))}>
+                        {['Summon Animal','Summon Plant or Fungus'].map(n=><option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
+                      </select>
+                    </label>}
+                  </div>}
+                  {selectedClass.name==='Necromancer'&&<p className="text-[11px] text-[#9CA3AF]">Choose eight occult cantrips and four rank-one spells for your dirge. Harm is granted separately. Grave spells require the unfinished thrall mechanics.</p>}
+                  {selectedClass.name==='Wizard'&&<p className="text-[11px] text-[#9CA3AF]">Select spells known in your spellbook. Daily preparations choose which {5+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)})} ordinary cantrips are available to cast. Approved curriculum resources are separate.</p>}
+                  {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
+                    const bonus = cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)});
+                    const gift = bloodline ? sorcererGiftName(bloodline,row.rank) : undefined;
+                    const psychic=selectedClass.name==='Psychic';
+                    const mind=psychic?psychicMind(draft.subclassName):undefined;
+                    const mystery=selectedClass.name==='Oracle'?oracleMysteryName(draft.subclassName):undefined;
+                    const grants:string[]=mystery?oracleGrantedSpells(mystery,draft.level).filter(g=>g.rank===row.rank).map(g=>g.name):row.rank===0?[...(mind?.psi??[])]:mind?.ranked[row.rank-1]?[mind.ranked[row.rank-1]]:[];
+                    const granted=(name:string)=>grants.some(g=>normalizeRulesName(g)===normalizeRulesName(name));
+                    const bard=draft.className==='Bard';
+                    const museSpell=bard&&row.rank===1?bardMuseSpell(draft.subclassName):undefined;
+                    const bardLimited=bard&&row.rank>0&&row.rank<=2;
+                    const selected = mystery ? oracleRepertoireChoices(mystery, row.rank, draft.level, draft[row.field] ?? [], bonus)
+                      : bloodline ? sorcererFreeChoices(bloodline, row.rank, draft.level, draft[row.field] ?? [], bonus)
+                      : bardLimited ? bardRepertoireChoices(draft[row.field]??[],draft.level,row.rank,museSpell) : (draft[row.field] ?? []).filter(n=>!granted(n));
+                    const wizard = selectedClass.name==='Wizard';
+                    const lowWizard = wizard&&draft.level<=3;
+                    const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
+                    const pickMax = draft.className==='Animist'?(row.rank===0?2:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):draft.className==='Necromancer'?dirgePresetChoiceCount(draft.level,row.rank):mystery?oracleFreeChoiceLimit(draft.level,row.rank,bonus):psychic?(row.rank===0?3+bonus:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:bloodline ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
+                      selectedClass.name==='Necromancer'&&row.rank===0?8:selectedClass.name==='Necromancer'&&row.rank===1?4:
+                      wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
+                      lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
+                      lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):
+                      row.rank===0?row.max+bonus:bardLimited?bardRankChoiceLimit(draft.level,row.rank):row.max;
+                    const caster=livePreview.spellcasters.find(sc=>sc.castingSource==='class'&&sc.tradition===tradition&&sc.castingType===selectedClass.castingType);
+                    const extra=caster?dragonArcanaChoices(livePreview,caster,row.rank,true):[];
+                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...extra.map(s=>s.n), ...selected])).filter(sp => (draft.className!=='Necromancer'||normalizeRulesName(sp)!=='harm')&& (!gift || normalizeRulesName(sp) !== normalizeRulesName(gift))&&(!museSpell||normalizeRulesName(sp)!==normalizeRulesName(museSpell))&&!granted(sp));
+                    const pick=(name:string)=>setDraft(prev=>({...prev,[row.field]:toggleInList(bardLimited?bardRepertoireChoices(prev[row.field]??[],prev.level,row.rank,museSpell):selected,name,pickMax)}));
+                    const signatureChoices=psychic&&draft.level>=3&&row.rank>0?(livePreview.spellcasters[0]?.spells??[]).filter(s=>s.rank===row.rank):[];
+                    const currentSignature=signatureChoices.find(s=>livePreview.spellcasters[0]?.signatureSpells?.includes(s.name))?.name??'';
+                    return (
+                      <div key={row.rank} className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-[#9CA3AF]">
+                            {row.rank === 0 ? 'Cantrips' : `Rank ${row.rank} Spells`} ({selected.length}/{pickMax} picked)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSpellBrowserRank(spellBrowserRank === row.rank ? null : row.rank)}
+                            className="text-[11px] text-[#E5B85C] hover:underline"
+                          >
+                            {spellBrowserRank === row.rank ? 'Close browser' : `Browse all ${tradition} ${row.rank === 0 ? 'cantrips' : `rank ${row.rank}`}`}
+                          </button>
+                        </div>
+                        {gift && <p className="text-xs text-[#E5B85C]">Bloodline gift (always known): {gift}</p>}
+                        {museSpell&&<div className="text-xs text-[#E5B85C]">Muse grant: {museSpell} (additional known spell, no extra slot)</div>}
+                        {(bloodline||bard&&row.rank<=2) && draft.level >= 3 && row.rank > 0 && (
+                          <label className="block text-xs text-[#9CA3AF]">Signature spell
+                            <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={(()=>{const v=(bloodline?draft.sorcererSignatureChoices:draft.bardSignatureChoices)?.[row.rank]??'';return [...selected,...(gift?[gift]:[]),...(museSpell?[museSpell]:[])].includes(v)?v:'';})()}
+                              onChange={e => setDraft(prev => bloodline ? { ...prev, sorcererSignatureChoices: { ...prev.sorcererSignatureChoices, [row.rank]: e.target.value } } : { ...prev, bardSignatureChoices: { ...prev.bardSignatureChoices, [row.rank]: e.target.value } })}>
+                              <option value="">Choose one</option>
+                              {[...selected, ...(gift ? [gift] : []), ...(museSpell ? [museSpell] : [])].map(n => <option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
+                            </select>
+                          </label>
+                        )}
+                        {grants.length>0&&<div className="text-xs text-[#86EFAC]">{mystery?'Mystery grants':'Mind grants'}: {grants.join(' · ')}</div>}
+                        {mystery && draft.level >= 3 && row.rank > 0 && (
+                          <label className="block text-xs text-[#9CA3AF]">Signature spell
+                            <select className="ml-2 bg-[#11141B] text-[#F3F4F6]" value={[...selected,...grants].includes(draft.oracleSignatureChoices?.[row.rank]??'')?draft.oracleSignatureChoices?.[row.rank]:''}
+                              onChange={e => setDraft(prev => ({ ...prev, oracleSignatureChoices: { ...prev.oracleSignatureChoices, [row.rank]: e.target.value } }))}>
+                              <option value="">Automatic</option>
+                              {[...selected, ...grants].map(n => <option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
+                            </select>
+                          </label>
+                        )}
+                        {signatureChoices.length>0&&<label className="block text-xs text-[#B4BAC6]">Signature spell <select value={currentSignature} onChange={e=>setDraft(prev=>({...prev,psychicSignatures:{...prev.psychicSignatures,[row.rank]:e.target.value}}))} className="ml-2 bg-[#11141B] border border-white/15 rounded p-1">{signatureChoices.map(s=><option key={s.id} value={s.name}>{supportMark('spell',s.name)}{s.name}</option>)}</select></label>}
+                        <div className="flex flex-wrap gap-1.5">
+                          {pool.map((sp) => {
+                            const on = selected.includes(sp);
+                            return (
+                              <button
+                                key={sp}
+                                type="button"
+                                onClick={() =>
+                                  pick(sp)
+                                }
+                                className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
+                                  on
+                                    ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold'
+                                    : 'bg-[#11141B] border-white/10 text-[#B4BAC6]'
+                                }`}
+                              >
+                                <SupportDot kind="spell" name={sp}/> {sp}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {spellBrowserRank === row.rank && (
+                          <SpellBrowser
+                            key={`${tradition}-${row.rank}`}
+                            title={`${tradition} ${row.rank === 0 ? 'cantrips' : `rank ${row.rank} spells`}`}
+                            preset={{
+                              traditions: [tradition],
+                              ranks: [row.rank],
+                              kinds: [row.rank === 0 ? 'cantrip' : 'spell'],
+                              hideOwned: false,
+                            }}
+                            lockTraditions
+                            maxRank={maxSpellRank}
+                            ownedNames={gift ? [...selected, gift] : selected}
+                            pickLabel={selected.length >= pickMax ? 'Swap in' : 'Add'}
+                            onPick={(sp) => {
+                              if (gift && normalizeRulesName(sp.n) === normalizeRulesName(gift)) return;
+                              if (museSpell && normalizeRulesName(sp.n) === normalizeRulesName(museSpell)) return;
+                              if (granted(sp.n)) return;
+                              pick(sp.n);
+                            }}
+                            onClose={() => setSpellBrowserRank(null)}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+  </>);
+}

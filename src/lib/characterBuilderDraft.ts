@@ -85,6 +85,9 @@ export interface CharacterBuilderDraft {
   rogueMastermindSkill?: 'arcana'|'nature'|'occultism'|'religion';
   /** Index zero is the level 2 skill increase; blank means not selected. */
   rogueSkillIncreases?: (SkillKey|'')[];
+  /** Skill increases by slot (see builderSkillIncreases). Rogues keep rogueSkillIncreases. Absent on older drafts,
+   * which keep their automatic increase; an empty record means none chosen yet. */
+  skillIncreases?: Record<string,SkillKey>;
   witchInitialHex?: 'Phase Familiar' | 'Patron’s Puppet';
   witchLesson?: string;
   witchArmament?: WitchArmament;

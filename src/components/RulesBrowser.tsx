@@ -227,6 +227,8 @@ export interface FeatBrowserProps {
   preset?: Partial<FeatQuery>;
   /** Filters the user can't change (shown as fixed). */
   lockedKinds?: boolean;
+  /** Part of a page rather than opened on demand: takes no focus and scrolls with the page. */
+  embedded?: boolean;
   /** Highest feat level for the slot being filled; defaults to the character level. */
   slotLevel?: number;
   /** Skip the dedication lock (free archetype's first slot already handles this). */
@@ -246,6 +248,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
   context,
   preset,
   lockedKinds,
+  embedded,
   slotLevel,
   ignoreDedicationLock,
   freeArchetype,
@@ -269,11 +272,12 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
   );
   const [q, setQ] = useState<FeatQuery>(initial);
   const [showFilters, setShowFilters] = useState(false);
-  const [limit, setLimit] = useState(PAGE);
+  const page = embedded ? 15 : PAGE;
+  const [limit, setLimit] = useState(page);
   const [expanded, setExpanded] = useState<string | null>(null);
   const set = (patch: Partial<FeatQuery>) => {
     setQ((prev) => ({ ...prev, ...patch }));
-    setLimit(PAGE);
+    setLimit(page);
   };
 
   if (!FEAT_TRAITS) {
@@ -287,8 +291,18 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
   // Defer filtering so typing stays responsive with thousands of feats.
   const deferredQ = useDeferredValue(q);
   const results: FeatResult[] = useMemo(
-    () => filterFeats(deferredQ, context, { pool, slotLevel: maxLevel, ignoreDedicationLock, freeArchetype }),
-    [deferredQ, context, pool, maxLevel, ignoreDedicationLock, freeArchetype]
+    () => {
+      const found = filterFeats(deferredQ, context, { pool, slotLevel: maxLevel, ignoreDedicationLock, freeArchetype });
+      // Several fixed kinds read as groups, in the order the caller gave them.
+      return lockedKinds && deferredQ.kinds.length > 1 ? found.sort((a, b) => deferredQ.kinds.indexOf(a.kind) - deferredQ.kinds.indexOf(b.kind)) : found;
+    },
+    [deferredQ, context, pool, maxLevel, ignoreDedicationLock, freeArchetype, lockedKinds]
+  );
+  /** Feats of this level the character does not qualify for yet, so a short list explains itself. */
+  const unqualified = useMemo(
+    () => embedded && context && deferredQ.eligibility === 'eligible'
+      ? filterFeats({ ...deferredQ, eligibility: 'all' }, context, { pool, slotLevel: maxLevel, ignoreDedicationLock, freeArchetype }).length - results.length : 0,
+    [embedded, deferredQ, context, pool, maxLevel, ignoreDedicationLock, freeArchetype, results]
   );
   const traitSuggestions = useMemo(() => topTraits(results.map((r) => r.feat), q.traits), [results, q.traits]);
   const pickedSet = useMemo(() => new Set(pickedNames.map(normalizeRulesName)), [pickedNames]);
@@ -329,7 +343,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
           value={q.text}
           onChange={(text) => set({ text })}
           placeholder='Search names & traits (use "quotes" for phrases)'
-          autoFocus
+          autoFocus={!embedded}
         />
         <button
           type="button"
@@ -345,11 +359,10 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
 
       {/* Always-visible quick filters: feat type and eligibility */}
       <div className="flex flex-wrap items-center gap-1">
-        {(Object.keys(KIND_LABELS) as FeatKind[]).filter((k) => k !== 'bonus' || kindCounts.get(k)).map((k) => (
+        {!lockedKinds && (Object.keys(KIND_LABELS) as FeatKind[]).filter((k) => k !== 'bonus' || kindCounts.get(k)).map((k) => (
           <FilterChip
             key={k}
             active={q.kinds.includes(k)}
-            disabled={lockedKinds}
             onClick={() => set({ kinds: toggle(q.kinds, k) })}
           >
             {KIND_LABELS[k]}
@@ -486,7 +499,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
               type="button"
               onClick={() => {
                 setQ(initial);
-                setLimit(PAGE);
+                setLimit(page);
               }}
               className="inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded text-[11px] text-[#9CA3AF] hover:text-white"
             >
@@ -496,7 +509,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
         </div>
       )}
 
-      <div className="space-y-1 max-h-[26rem] overflow-y-auto overscroll-contain pr-0.5">
+      <div className={embedded ? 'space-y-1' : 'space-y-1 max-h-[26rem] overflow-y-auto overscroll-contain pr-0.5'}>
         {results.length === 0 && (
           <p className="text-[11px] text-[#9CA3AF] p-2">
             No feats match.{' '}
@@ -578,10 +591,15 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
         {results.length > limit && (
           <button
             type="button"
-            onClick={() => setLimit((l) => l + PAGE)}
+            onClick={() => setLimit((l) => l + page)}
             className="w-full py-2 min-h-[38px] rounded-md bg-white/5 hover:bg-white/10 text-[11px] text-[#B4BAC6]"
           >
-            Show {Math.min(PAGE, results.length - limit)} more of {results.length - limit}
+            Show {Math.min(page, results.length - limit)} more of {results.length - limit}
+          </button>
+        )}
+        {unqualified > 0 && (
+          <button type="button" onClick={() => set({ eligibility: 'all' })} className="w-full py-2 min-h-[44px] rounded-md border border-white/15 text-xs text-[#E5B85C]">
+            {unqualified} more need something this character lacks. Show them
           </button>
         )}
       </div>

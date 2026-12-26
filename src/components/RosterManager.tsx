@@ -9,9 +9,10 @@ import { RosterCompanionsPanel, useRosterCompanions } from './RosterCompanionsPa
 import { useRosterPathbuilder } from './useRosterPathbuilder';
 import { PathbuilderImportPanel, PathbuilderUpdatePanel } from './RosterPathbuilderPanels';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Check, Copy, Download, Edit3, FileJson, FileText, Hammer, Sparkles, UserPlus } from 'lucide-react';
 import { CharacterBuilder } from './CharacterBuilder';
+import { characterEdit, type CharacterEdit } from '../lib/editCharacter';
 import { CharacterJournal } from './CharacterJournal';
 import {
   CharacterSheet,
@@ -53,6 +54,9 @@ interface RosterManagerProps {
   onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>{ok:true;id:string}|{ok:false;reason:string};
   onUpdateCharacter: (char: CharacterSheet) => void;
   onDeleteCharacter: (id: string) => void;
+  /** Save a level 1 character reopened in the builder; returns why it could not be saved. */
+  onEditCharacter: (id: string, draft: CharacterBuilderDraft, pick: RestrictedSpellSelection | undefined, keepArt: boolean) => string | undefined;
+  expeditionActive: boolean;
   onTogglePartyMember: (id: string) => void;
   /** Reflection answers, downtime moments and choice notes from play */
   characterNotes?: CharacterNote[];
@@ -71,6 +75,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   onCreateRestricted,
   onUpdateCharacter,
   onDeleteCharacter,
+  onEditCharacter,
+  expeditionActive,
   onTogglePartyMember,
   characterNotes = [],
   choiceLog = [],
@@ -93,6 +99,10 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [showIconicPicker, setShowIconicPicker] = useState<boolean>(false);
   const [showIconicPlanFor, setShowIconicPlanFor] = useState<string | null>(null);
   const selected = roster.find((c) => c.id === selectedId) ?? roster[0];
+  const [editing, setEditing] = useState<CharacterEdit>();
+  const editable = useMemo(() => selected && characterEdit(selected), [selected]);
+  const editorTop = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (editing) editorTop.current?.scrollIntoView({ block: 'start' }); }, [editing]);
   const rulesInspector = useRosterRulesInspector(selected);
   const { allSpells, setSheetSearch } = rulesInspector;
   const pathbuilder = useRosterPathbuilder({ selected, targetPartyLevel, freeArchetype, defaultShowImport,
@@ -194,6 +204,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
+            disabled={!!editing}
             onClick={() => {
               setShowBuilder((v) => !v);
               setShowImport(false);
@@ -372,7 +383,23 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
       {/* Built-in PF2e Remastered Character Builder */}
       {showBuilder&&restrictedCreateError&&<p role="alert" className="text-sm text-red-300">{restrictedCreateError}</p>}
-      {showBuilder && (
+      {editing && <div ref={editorTop} className="scroll-mt-16">
+        <CharacterBuilder
+          key={editing.id}
+          editing={editing}
+          startingLevel={1}
+          onCreate={() => undefined}
+          onCreateRestricted={() => undefined}
+          onSaveEdit={(draft, pick, keepArt) => {
+            const issue = onEditCharacter(editing.id, draft, pick, keepArt);
+            if (!issue) setEditing(undefined);
+            return issue;
+          }}
+          onCancel={() => setEditing(undefined)}
+          freeArchetype={freeArchetype}
+        />
+      </div>}
+      {showBuilder && !editing && (
         <CharacterBuilder
           startingLevel={targetPartyLevel}
           onCreate={(builtChar,approvals) => {
@@ -524,8 +551,9 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
         {/* Selected Character Inspector */}
         {selected && (
           <div className="lg:col-span-8 rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 md:p-4 space-y-3">
-            <RosterCharacterHeader selected={selected} rosterSize={roster.length} targetPartyLevel={targetPartyLevel}
-              onUpdateCharacter={onUpdateCharacter} onDeleteCharacter={onDeleteCharacter} pathbuilder={pathbuilder}
+            <RosterCharacterHeader selected={selected} targetPartyLevel={targetPartyLevel}
+              onUpdateCharacter={onUpdateCharacter} onDeleteCharacter={onDeleteCharacter}
+              away={expeditionActive && activePartyIds.includes(selected.id)} onEdit={editable && !editing ? () => { setShowBuilder(false); setEditing(editable); } : undefined} pathbuilder={pathbuilder}
               portrait={portrait} showIconicPlanFor={showIconicPlanFor} setShowIconicPlanFor={setShowIconicPlanFor} />
 
             {/* Update-Merge from Pathbuilder Panel */}
