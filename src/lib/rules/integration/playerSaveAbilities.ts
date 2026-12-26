@@ -1,7 +1,7 @@
 import {BILE_BURST} from './sustainedGifts';
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
 import {MANIFEST_EIDOLON,TANDEM_MOVEMENT,eidolonMoveIssue,eidolonOf} from './eidolonActions';
-import {BURNING_JET,LAVA_LEAP,LIGHTNING_DASH,TORRENT_IN_THE_BLOOD,impulsePreview} from './impulseActions';
+import {BURNING_JET,LAVA_LEAP,LIGHTNING_DASH,TORRENT_IN_THE_BLOOD,impulsePreview,surroundsUser} from './impulseActions';
 import {AIR_JUNCTION_MOVE,WATER_JUNCTION_MOVE} from './kineticistJunctions';
 import {l4ActionIssue,L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActions';
 import {areaCatches} from '../combat/areaGeometry';
@@ -101,6 +101,7 @@ const placedAction=(actionId:string)=>(({
  [MIRRORS_REFLECTION]:{label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',ask:'Tap an empty space within 15 ft'},
  [MANIFEST_EIDOLON]:{label:'Manifest Eidolon',actions:3,summary:'Your eidolon appears, then can take a single action',ask:'Tap an open space next to you'},
 }) as Readonly<Record<string,{label:string;actions:number;summary:string;ask:string;usesUp?:string}>>)[actionId];
+const SURROUND_SUMMARIES:Readonly<Record<string,string>>={'feats:YUHSK1ivdT1nLJk3':'Bludgeoning damage within 20 ft (30 ft in water), basic Reflex; failure pushes 10 ft, critical failure 20 ft'};
 /** What an area ability would reach from here, read from the same definition and target planner its use runs. */
 export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,ability:AreaAbility,aimed:AreaAim,g:SaveAbilityGeometry):AreaAbilityAim|undefined{
  const flight=ability.kind==='flying-flame',split=ability.kind==='tidal-hands-split',path=flight?aimed.path??[]:undefined;
@@ -112,6 +113,11 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   if(!at)return {...base,issue:'Tap a square to aim'};
   const open=validateSpellPoint(actor,{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},30,g.encounter,g.tileMap).ok;
   return open?{...base,cells:new Set([at.x+','+at.y]),choice:{kind:'timber-sentinel',aim:at}}:{...base,issue:'That square is out of range or blocked'};
+ }
+ if(ability.kind==='class-feat-burst'&&surroundsUser(ability.actionId)){
+  const {id,name:label,cost}=L4_CLASS_FEAT_ACTION_SPECS.find(s=>s.id===ability.actionId)!,issue=l4ActionIssue(state,actor.id,id,undefined,undefined,g);
+  const base={label,actions:cost??1,summary:SURROUND_SUMMARIES[id],around:true,targetIds:[],usesUp:'Ends your kinetic aura'};
+  return issue?{...base,issue}:{...base,...impulsePreview(id,actor,actor,state,g),feat:{actionId:id}};
  }
  const placed=ability.kind==='class-feat-burst'?placedAction(ability.actionId):undefined;
  if(ability.kind==='class-feat-burst'&&placed){
