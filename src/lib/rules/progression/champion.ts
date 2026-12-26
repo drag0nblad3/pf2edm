@@ -245,10 +245,14 @@ export function advanceBlessedShield(pc:CharacterSheet,nextLevel:number):ShieldP
  return projectBlessedShield({...s,blessedShieldBase:{hardness:base.hardness,maxHp:base.maxHp,brokenThreshold:base.brokenThreshold,level:pc.level}},nextLevel);
 }
 /** class-features:EtltLdiy9kNfHU0c. The selected owned weapon receives
- * critical specialization and the reviewed Ghost Touch property rune. */
-export const championArmamentRunes:readonly ChampionArmamentRune[]=['Ghost Touch','Fearsome','Vitalizing'];
+ * critical specialization and one of the five listed property runes. */
+export const championArmamentRunes:readonly ChampionArmamentRune[]=['Ghost Touch','Fearsome','Returning','Shifting','Vitalizing'];
+/** The rune must be one this weapon can hold: Returning goes on thrown
+ * weapons, Shifting on melee ones. */
+export const championArmamentRunesFor=(weapon:Pick<WeaponAttack,'isRanged'|'traits'>):readonly ChampionArmamentRune[]=>championArmamentRunes.filter(rune=>
+ rune==='Returning'?weapon.traits.some(t=>/^thrown\b/i.test(t)):rune!=='Shifting'||!weapon.isRanged);
 export function blessedArmamentFromNativeBase(weapon:WeaponAttack,rune:ChampionArmamentRune='Ghost Touch'):WeaponAttack {
- if(!championArmamentRunes.includes(rune)||weapon.propertyRunes.some(r=>normalize(r.name)===normalize(rune)))return weapon;
+ if(!championArmamentRunesFor(weapon).includes(rune)||weapon.propertyRunes.some(r=>normalize(r.name)===normalize(rune)))return weapon;
  return {...weapon,propertyRunes:[...weapon.propertyRunes,{name:rune,grantedBy:'champion-blessing'}]};
 }
 function ownsChampionBlessingFeature(actor:Combatant,kind:'armament'|'swiftness'):boolean{

@@ -31,6 +31,7 @@ import {powderPunchDamage,arcaneCascadeStrikeDamage,floodedRiverAttack} from '..
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {pointBlankDamage} from './fighterStances';
 import {championStrikeSpiritDamage} from '../progression/champion';
+import {oathOfTheSlayerDamage} from '../combat/championOaths';
 import {implementsEmpowerment} from './thaumaturge';
 import {constantStrikeDice} from '../imports/creatureConstants';
 import {sizeMeleeDamageBonus} from '../combat/sizeEffects';
@@ -340,6 +341,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);
     if(championSpirit){extraPackets.push({amount:championSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
+    const oathSpirit=oathOfTheSlayerDamage(attacker,target);
+    if(oathSpirit){extraPackets.push({amount:oathSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Oath of the Slayer');}
     for(const d of supportedAdditionalDamage([...weapon.damageDice===0?[{formula:'0',type:weapon.damageType}]:[],...weapon.damageComponents??[]])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;

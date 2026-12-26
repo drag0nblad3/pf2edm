@@ -1,4 +1,5 @@
 import {noteDealtDamage} from '../combat/dealtDamage';
+import {invokeVengeanceOaths} from '../combat/championOaths';
 import {isDismissing} from '../combat/eidolonTether';
 import {markSplit} from './creatureSplit';
 import {answerWeakness} from './weaknessAnswer';
@@ -334,6 +335,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
     const before=prev.find(b=>b.id===after.id);
     return !!before&&before.currentHp>0&&after.currentHp===0;
   });
+  if(remDmg>0)updatedList=invokeVengeanceOaths(updatedList,target,source);
   if(fellToZero.length){
     const SURGING_FOCUS_ID='feats:MRxQDZFNPpUKC0CL';
     updatedList=updatedList.map(c=>{

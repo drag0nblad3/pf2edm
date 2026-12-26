@@ -7,6 +7,7 @@ import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
 import {implementHeld,isThaumaturge} from '../lib/rules/integration/thaumaturge';
 import {availableHands,effectiveShieldHardness,raiseShieldActionCost} from '../lib/playerRules';
 import {publishedJoustingDie} from '../lib/weaponEquipmentFacts';
+import {SHIFT_WEAPON,hasShiftingRune,shiftingForms} from '../lib/shiftingWeapon';
 import {weaponParryAC} from '../lib/rules/traits/weaponParry';
 
 export function StrikeEquipmentControls({context}:{context:TacticalBoardViewContext}){
@@ -31,6 +32,14 @@ export function StrikeEquipmentControls({context}:{context:TacticalBoardViewCont
                                 disabled={(!release&&!canPay(activeCombatant,1))||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,boardStrikeGeometry()).route!=='resolver'}
                                 onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{release?'Release to one hand (free)':'Grip with two hands (1◆)'} · {w.name}</button>;
                             })}
+                            {activeCombatant.weapons.filter(w=>hasShiftingRune(w)&&!!activeCombatant.heldWeaponHands?.[w.id]).map(w=>
+                              <label key={'shift:'+w.id} className="flex items-center gap-2 text-xs text-[#9CA3AF]">Shift {w.name} (1◆)
+                                <select className="flex-1 min-w-0 min-h-[44px] rounded border border-white/15 bg-[#11141B] px-2 disabled:opacity-40" value="" disabled={!canPay(activeCombatant,1)}
+                                  onChange={e=>e.target.value&&dispatchEquipment(activeCombatant,SHIFT_WEAPON,{kind:'weapon',weaponId:w.id,form:e.target.value})}>
+                                  <option value="">Choose its new shape</option>
+                                  {shiftingForms(w).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+                                </select>
+                              </label>)}
                             {!!looseChoices.length&&<details open className="rounded border border-white/15 p-2 text-xs"><summary>Battlefield items</summary><div className="flex flex-wrap gap-1 pt-2">{looseChoices.map(l=>{const id=l.holderId?RELEASE_ITEM:PICKUP_ITEM,selection={kind:'ground-item' as const,groundItemId:l.item.id};return <button key={l.item.id} type="button" className="rounded border border-white/15 p-2 disabled:opacity-40" disabled={id===PICKUP_ITEM&&!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,loose).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{l.holderId?'Release '+l.item.name+' (free)':'Pick up '+l.item.name+' (1◆)'}</button>;})}</div></details>}
                             {!!activeCombatant.carriedItems?.some(i=>!i.id.startsWith('battlefield-item:'))&&<details className="rounded border border-white/15 p-2 text-xs"><summary>Ordinary equipment</summary><div className="flex flex-wrap gap-1 pt-2">{activeCombatant.carriedItems.filter(i=>!i.id.startsWith('battlefield-item:')).map(item=>{const held=!!activeCombatant.heldItemHands?.[item.id],id=held?'basic:stow':'basic:draw',selection={kind:'item' as const,itemId:item.id};return <button key={item.id} type="button" className="rounded border border-white/15 p-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{held?'Stow':'Draw'} {item.name} (1◆)</button>;})}</div></details>}
                             <label className="flex items-center gap-2 text-xs text-[#9CA3AF]"><input type="checkbox" checked={nonlethalStrikes} onChange={e=>setNonlethalStrikes(e.target.checked)}/>Nonlethal attacks (−2 with a weapon that lacks the nonlethal trait)</label>
