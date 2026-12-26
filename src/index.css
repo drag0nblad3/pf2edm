@@ -82,6 +82,9 @@
   top: 0;
   padding-top: env(safe-area-inset-top);
 }
+.next-step {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+}
 .play-height {
   height: calc(100dvh - var(--play-chrome) - 25px);
 }

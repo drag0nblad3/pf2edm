@@ -144,7 +144,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const sideBySide = useMediaQuery('(min-width: 1024px), (orientation: landscape) and (max-height: 580px)');
   const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
   const [visitedMarkerIds, setVisitedMarkerIds] = useState<string[]>([]);
-  const [showDirectory, setShowDirectory] = useState(false);
+  // Pin labels are small, so the places start listed. A hub already lists its leads below.
+  const [showDirectory, setShowDirectory] = useState(!hubTravel);
   const [localDiscoveredIds, setLocalDiscoveredIds] = useState<string[]>([]);
   const [discoveryToast, setDiscoveryToast] = useState<{
     marker: ExplorationMapMarker;
@@ -396,7 +397,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
   const agentPicker = (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-[#9CA3AF] shrink-0">
+          <span className="max-md:hidden text-[10px] uppercase tracking-wider font-semibold text-[#9CA3AF] shrink-0">
             Agent:
           </span>
           <button
@@ -663,14 +664,13 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                             onClick={() => handleInlineDialogueOption(activeMarker, opt)}
                             className="w-full text-left px-3 py-2 min-h-[38px] rounded-md border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-[#1A1F2B] hover:bg-white/5 border-white/15 text-[#F3F4F6] cursor-pointer"
                           >
-                            <span className="text-xs font-semibold flex items-center gap-1.5 flex-wrap">
-                              <MessageSquare className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />
-                              {opt.topicTag && (
-                                <span className="text-[11px] font-medium text-[#E5B85C]">
-                                  {opt.topicTag} ·
-                                </span>
-                              )}
-                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                            <span className="text-[13px] leading-snug font-semibold flex items-start gap-2">
+                              <MessageSquare className="w-3.5 h-3.5 mt-0.5 text-[#D4A24C] shrink-0" />
+                              <span className="min-w-0">
+                                {opt.topicTag && <span className="text-[11px] font-medium text-[#E5B85C]">{opt.topicTag} · </span>}
+                                {opt.label}
+                                <span className="text-[11px] font-normal whitespace-nowrap text-[#E5B85C]"> · {formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                              </span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
@@ -705,7 +705,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                   {activeHubLead.category} · {activeHubLead.location} ·{' '}
                   {visitedLeadIds.includes(activeHubLead.id)
                     ? 'Completed'
-                    : `${activeHubLead.timeCostSegments} Time Segment`}
+                    : `${activeHubLead.timeCostSegments} time ${activeHubLead.timeCostSegments === 1 ? 'segment' : 'segments'}`}
                 </div>
                 <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed">
                   {activeHubLead.description}
@@ -770,11 +770,11 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
           {/* Slim Map Header & Zoom Controls */}
           <div className="px-2.5 sm:px-3 py-1.5 border-b border-white/10 flex items-center justify-between gap-2">
             <div className="min-w-0 flex items-baseline gap-1.5 truncate">
-              <h2 className="font-display text-sm sm:text-base font-bold text-[#F3F4F6] truncate">
+              <h2 className="max-md:hidden font-display text-base font-bold text-[#F3F4F6] truncate">
                 {sceneTitle}
               </h2>
               <span className="text-[11px] text-[#E5B85C] font-medium shrink-0 tabular-nums">
-                {discoveredCount}/{visibleMarkers.length}
+                {discoveredCount}/{visibleMarkers.length}<span className="md:hidden"> explored</span>
               </span>
             </div>
 
@@ -1051,15 +1051,15 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
               ) : (
                 <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C]" />
               )}
-              <span>Points of Interest ({visibleMarkers.length})</span>
+              <span>Places ({visibleMarkers.length})</span>
             </span>
             <span className="text-[11px] font-normal">
-              {showDirectory ? 'Collapse' : 'Show All'}
+              {showDirectory ? 'Hide' : 'Show'}
             </span>
           </button>
 
           {showDirectory && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 pt-1.5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-1.5 pt-1.5">
               {visibleMarkers.map((m) => {
                 const resolved = isMarkerResolved(m);
                 const isActive = activeMarkerId === m.id;
