@@ -9,33 +9,60 @@ const browser=await chromium.launch({headless:true});
 const key='wayfinder_chronicle_slots_v1';
 const name='Reviewed Initiative Browser Pilot';
 const documentId='feats:2kwXTUjYYhoAGySr';
-// A kineticist's turn on a phone: the tabs stay in view and the Spells list, impulses included,
-// can be scrolled to its end. Elemental Blast is set there, then its target is picked on the map.
-async function checkPhoneDeckScroll(){
+// Opens the Arena on a phone after changing roster heroes by name, such as a Perception high enough to act first.
+async function phoneArena(heroes){
  const context=await browser.newContext({viewport:{width:360,height:640}});
  const page=await context.newPage();
  page.setDefaultTimeout(20000);
  await page.goto('http://localhost:8765/pf2edm/',{waitUntil:'networkidle',timeout:60000});
- await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
- await page.evaluate(key=>new Promise((resolve,reject)=>{
+ await waitForCommittedCharacter(page,key,Object.keys(heroes)[0]);
+ await page.evaluate(({key,heroes})=>new Promise((resolve,reject)=>{
   const open=indexedDB.open('wayfinder-saves-v2');
   open.onerror=()=>reject(open.error);
   open.onsuccess=()=>{
    const tx=open.result.transaction('records','readwrite'),store=tx.objectStore('records'),read=store.get(key);
    read.onsuccess=()=>{
     const saves=JSON.parse(read.result);
-    // High enough Perception to act first whatever is rolled.
-    for(const campaign of saves.campaigns)for(const hero of campaign.roster)if(hero.name==='Valeros')
-     Object.assign(hero,{className:'Kineticist',subclass:'Single Gate: Wood',specials:['Wood Gate'],perception:60});
+    for(const campaign of saves.campaigns)for(const hero of campaign.roster)Object.assign(hero,heroes[hero.name]);
     store.put(JSON.stringify(saves),key);
    };
    tx.oncomplete=()=>{open.result.close();resolve();};
-   tx.onerror=()=>reject(tx.error);
+   tx.onabort=tx.onerror=()=>reject(tx.error);
   };
- }),key);
+ }),{key,heroes});
  await page.reload({waitUntil:'networkidle',timeout:60000});
  await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('button',{name:'Arena'}).click();
- const deck=page.locator('.combat-dock-pane');
+ return {context,page,deck:page.locator('.combat-dock-pane')};
+}
+// A spell search one caster typed once hid the next caster's spells, and both casters' feats.
+async function checkFiltersStayWithTheirCharacter(){
+ const {context,page,deck}=await phoneArena({Kyra:{perception:90},Ezren:{perception:60}});
+ const search=deck.getByPlaceholder('Search spells');
+ await deck.getByText('Kyra').first().waitFor();
+ await deck.getByRole('button',{name:'Spells',exact:true}).click();
+ await search.fill('no such spell');
+ await deck.getByText('No spells match these filters.').waitFor();
+ await deck.getByRole('button',{name:/End Turn/i}).click();
+ await deck.getByText('Ezren').first().waitFor();
+ await deck.getByRole('button',{name:'Spells',exact:true}).click();
+ assert.equal(await search.inputValue(),'','the next caster starts with their own empty search');
+ assert.equal(await deck.getByText('No spells match these filters.').count(),0,"the next caster's spells are listed");
+ await page.reload({waitUntil:'networkidle',timeout:60000});
+ await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('button',{name:'Roster'}).click();
+ const hero=name=>page.getByText(name,{exact:true}).first(),sheetSearch=page.getByPlaceholder('Search spells');
+ await hero('Kyra').click();
+ await page.getByRole('button',{name:/^Spellcasting/}).click();
+ await sheetSearch.fill('heal');
+ await hero('Ezren').click();
+ assert.equal(await sheetSearch.inputValue(),'','another sheet does not take over the search');
+ await hero('Kyra').click();
+ assert.equal(await sheetSearch.inputValue(),'heal','the first sheet keeps its own search');
+ await context.close();
+}
+// A kineticist's turn on a phone: the tabs stay in view and the Spells list, impulses included,
+// can be scrolled to its end. Elemental Blast is set there, then its target is picked on the map.
+async function checkPhoneDeckScroll(){
+ const {context,page,deck}=await phoneArena({Valeros:{className:'Kineticist',subclass:'Single Gate: Wood',specials:['Wood Gate'],perception:60}});
  await deck.getByRole('button',{name:'Spells',exact:true}).click();
  await deck.getByRole('button',{name:'Channel 1◆',exact:true}).click();
  const last=deck.getByRole('button',{name:'2◆',exact:true});
@@ -121,5 +148,6 @@ try{
  assert.equal(reloaded.roster.find(c=>c.id===sheet.id).feats.find(f=>f.name==='Incredible Initiative').sourceLink.documentId,documentId);
  if(errors.length)throw Error(errors.join('\n'));
  await checkPhoneDeckScroll();
- console.log('Browser: actual explicit general-slot creation, roster callback, campaign journal and reload passed; phone combat deck scrolls.');
+ await checkFiltersStayWithTheirCharacter();
+ console.log('Browser: actual explicit general-slot creation, roster callback, campaign journal and reload passed; phone combat deck scrolls; filters stay with their character.');
 }finally{await browser.close();}

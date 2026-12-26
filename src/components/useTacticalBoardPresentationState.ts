@@ -12,7 +12,6 @@ import { terrainConcealmentZones } from '../lib/rules/integration/temporaryBattl
 import type { BoardMoveMode, ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
 import type { PsiBurstMode } from '../lib/rules/integration/psychicFeats';
 import type { CastSelection } from '../lib/rules/integration/spellCastResources';
-import { type ActionListQuery, DEFAULT_ACTION_LIST_QUERY } from '../lib/rulesFilter';
 import { loadPinnedActions } from './CombatActionFilter';
 import type { CombatResultBanner, CombatVfxEvent } from './CombatVfxLayer';
 import { useTacticalCamera } from './useTacticalCamera';
@@ -102,9 +101,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [pendingSpellCast, setPendingSpellCast] = useState<{ deliveryId?:string; spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
   const [bloodMagicSelection,setBloodMagicSelection]=useState('');
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
-  const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
   const castChoiceRef = useRef<CastSelection | null>(null);
-  const [actionQuery, setActionQuery] = useState<ActionListQuery>(DEFAULT_ACTION_LIST_QUERY);
   const [pinnedActions, setPinnedActions] = useState<Record<string, string[]>>(() => loadPinnedActions());
   const [abilityAimDraft,setAbilityAimDraft]=useState<{kind:'breath'|'psi'|'area';mode?:PsiBurstMode;ability?:AreaAbility;aim:{x:number;y:number}|null;targetId?:string;first?:{x:number;y:number};path?:readonly {x:number;y:number}[]}|null>(null);
   const [boardAim,setBoardAim]=useState<{x:number;y:number}|null>(null);
@@ -182,7 +179,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
     setMapLayerMode, inspectedTile, setInspectedTile, logs, setLogs, floatingTexts,
     setFloatingTexts, movingUnits, setMovingUnits, vfxEvents, setVfxEvents, resultBanner,
     setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection,
-    setBloodMagicSelection, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery,
+    setBloodMagicSelection, castChoiceRef,
     pinnedActions, setPinnedActions, abilityAimDraft, setAbilityAimDraft, boardAim, setBoardAim,
     spellAimTargetId, setSpellAimTargetId, spellHoverTile, setSpellHoverTile, bannerTimerRef, enemyStepDelayRef,
     pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, consumablesUsedByPc, setConsumablesUsedByPc,

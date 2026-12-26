@@ -139,7 +139,7 @@ export interface BoardClassContext {
   /** Campaign elapsed time, when available. */
   nowSeconds?:number;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
-  setActionQuery: (query: ActionListQuery) => void;
+  setSpellQuery: (query: ActionListQuery) => void;
   setActionTab: (tab: 'spells'|'strikes') => void;
   openHuntRecall: (actorId:string,targetId:string)=>void;
   spawnVfx: (fx: Omit<CombatVfxEvent, 'id'>, durationMs?: number) => void;
@@ -150,7 +150,7 @@ export interface BoardClassContext {
 
 /** Existing active class features; prefer resolver transactions when supported. */
 const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',grasping_spirits_spell:'grasping-spirits',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',cast_down:'cast-down',heroic_recovery:'heroic-recovery',defensive_recovery:'defensive-recovery',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations'};
-export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setSpellQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round,boardStrikeGeometry});
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number,useMedicineAssurance=false) => {
     if(pendingHeroReroll)return;
@@ -673,7 +673,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       const weapon=activeCombatant.weapons.find(w=>rangedSpellstrikeEligible(activeCombatant,target,w,tileMap)&&eligible(w))??activeCombatant.weapons.find(w=>!w.isRanged&&eligible(w));
       if(!weapon)return;
       setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:weapon.id});
-      setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
+      setSpellQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
     } else if (key === 'devise_stratagem') {
       const cost=investigationCheckModifier(activeCombatant,target.id)>0||personOfInterestMarked(activeCombatant,target)?0:1;
       if(boardStrikeGeometry().strike?.turnOwnerId!==activeCombatant.id||activeCombatant.devisedRound===round||activeActionsRemaining<cost||!canPay(activeCombatant,cost)||combatActionRestrictions(activeCombatant,{id:'devise-stratagem',traits:['concentrate']}).length)return;

@@ -28,7 +28,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}) {
-  const { boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence, inspect, longPressProps, setCombatants, actionTab, actionQuery, setActionQuery, activeCombatant, activeActionsRemaining, selectedTarget, pushLog, spendActions, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, handleClassFeat, activeFeats, pinnedSet, togglePin, visibleFeats } = context;
+  const { boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence, inspect, longPressProps, setCombatants, actionTab, featQuery, setFeatQuery, activeCombatant, activeActionsRemaining, selectedTarget, pushLog, spendActions, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, handleClassFeat, activeFeats, pinnedSet, togglePin, visibleFeats } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Class Feats */}
@@ -114,8 +114,8 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             })}
                             {activeFeats.length > 5 && (
                               <CombatActionFilter
-                                query={actionQuery}
-                                onChange={setActionQuery}
+                                query={featQuery}
+                                onChange={setFeatQuery}
                                 actionKeys={['1', '2', '3', 'f']}
                                 shown={visibleFeats.length}
                                 total={activeFeats.length}
