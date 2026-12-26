@@ -7,7 +7,8 @@ import {classifyImportedFeat} from './pf2eCompendium';
 import {canonicalFeatName,checkFeatEligibility,contextFromCharacter} from './rulesFilter';
 import {isDniCompendiumFeat} from './compendium/contentDni';
 import {childNeedsSubChoice} from './archetypeBasicClassFeats';
-import {applyCannyAcumen,cannyRecordedRank,generalRankSources} from './generalProficiencyFeats';
+import {applyRecordedRankFloor,cannyRecordedRank,generalRankSources} from './generalProficiencyFeats';
+import {rankUpgradeOperand} from './rules/imports/ownedRankUpgrades';
 import {ancestralParagonSource} from './generalAncestryAccess';
 import {projectClassSkillFloors} from './classSkillFloors';
 import {reconcileClassFeatSkillGrants} from './classFeatSkillGrants';
@@ -277,14 +278,18 @@ export function walkPublishedChoice(pc:CharacterSheet,feat:CompendiumFeat,record
    }
    continue;
   }
-  if(rule.key!=='ActiveEffectLike'||rule.mode!=='upgrade'||typeof rule.path!=='string'||typeof rule.value!=='number')continue;
-  const [,kind,key]=/^system\.(skills|saves)\.([a-z]+)(?:\.rank)?$/.exec(written(rule.path))??[];
-  if(kind==='skills'&&skillKeys.includes(key as SkillKey))state=withSkillRank(state,key as SkillKey,rule.value*2 as ProficiencyRank);
-  if(kind==='saves'&&saveKeys.includes(key as SaveKey)){
-   const raised=applyCannyAcumen({...state,feats:state.feats.map(f=>f.id===record.id?{...f,extra:key}:f)},key as SaveKey);
+  if(rule.key!=='ActiveEffectLike'||rule.mode!=='upgrade'||typeof rule.path!=='string'||!/^system\.(skills|saves)\./.test(rule.path))continue;
+  const path=written(rule.path),[,kind,key]=/^system\.(skills|saves)\.([a-z]+)\.rank$/.exec(path)??[];
+  const taken=new Map<string,ReadonlySet<string>>();
+  for(const set of sets){const flag=typeof set.flag==='string'?set.flag:camel(source.name),pick=picks.get(flag);if(typeof set.rollOption==='string'&&pick!==undefined)taken.set(set.rollOption,new Set([pick]));}
+  const rank=rankUpgradeOperand(rule,path,{'self:level':state.level},rule.predicate===undefined?true:sheetJudge(state,rule.predicate,taken));
+  if(rank===undefined)return undefined;
+  if(kind==='skills'&&skillKeys.includes(key as SkillKey))state=withSkillRank(state,key as SkillKey,rank);
+  else if(kind==='saves'&&saveKeys.includes(key as SaveKey)){
+   const raised=applyRecordedRankFloor(state,key as SaveKey,rank);
    if(!raised)return undefined;
-   state={...raised,feats:state.feats};
-  }
+   state=raised;
+  }else return undefined;
  }
  return {done:state,used};
 }
