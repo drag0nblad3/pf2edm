@@ -195,6 +195,8 @@ const spot=(c:Combatant)=>c.x+','+c.y;
  const again=play(wave.state.map(c=>c.id===pc.id?{...c,sourceScopedEffects:c.sourceScopedEffects?.filter(e=>e.sourceId!==OVERFLOW_USE),classActionUses:undefined,kineticAuraActive:true,actionsRemaining:3}:c),pc,TORRENT_IN_THE_BLOOD,{mode:'6,5',round:2});
  assert.ok(again.ok,again.why);assert.equal(again.of('ally').currentHp,wave.of('ally').currentHp);
  // Call the Hurricane: everyone within 20 feet, pushed 20 feet on a critical failure; then the gate moves one of them.
+ const swirl=aimAreaAbility([pc,foe,{...stone,x:9}],pc,{kind:'class-feat-burst',actionId:CALL_THE_HURRICANE},{},at(pc.id).strike!)!;
+ assert.deepEqual([swirl.around,swirl.targetIds,swirl.issue],[true,['foe'],undefined]);assert.ok(swirl.cells!.has('7,5')&&!swirl.cells!.has('8,5'));
  const storm=play([pc,foe,stone],pc,CALL_THE_HURRICANE,{face:.05});assert.ok(storm.ok,storm.why);
  assert.ok(storm.of('foe').currentHp<100&&storm.of('foe').x>=8,spot(storm.of('foe')));
  assert.deepEqual([...movementJunctionTargets(storm.of(pc.id),'water',clock)].sort(),['foe','stone']);

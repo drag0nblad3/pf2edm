@@ -8,7 +8,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {exclusiveScopedEffect,refreshScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {ARMOR_IN_EARTH,METAL_CARAPACE,canCreateShield,createdArmor,endCreatedArmor,freeForImpulses,growArmor} from '../effects/createdArmor';
-import {getConeCells,getLineCells} from '../combat/areaGeometry';
+import {getConeCells,getEmanationCells,getLineCells} from '../combat/areaGeometry';
 import {getEffectiveAC} from '../combat/armorClass';
 import {hasCondition} from '../combat/conditionState';
 import {contactsGroundDuringMove} from '../combat/groundContact';
@@ -241,8 +241,9 @@ function boomerangReturn(r:Run):Outcome|string{
  const hit=impulseBlast(r,withoutBoomerang(r.state,r.actor.id),caughtIn(r.state,r.actor,path.cells,path.from.zFt),{save:'reflex',traits:['air','impulse','kineticist','primal'],area:path.from,packets:[{type:'slashing',amount:dice(r,grown(r,2,1,2),4)}]});
  return {state:hit.state};
 }
+const hurricaneReaches=(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry)=>state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(actor,c)<=hurricaneFeet(actor,g)&&inLine(actor,c,g));
 function callTheHurricane(r:Run):Outcome{
- const reach=hurricaneFeet(r.actor,r.g),caught=r.state.filter(c=>c.id!==r.actor.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(r.actor,c)<=reach&&inLine(r.actor,c,r.g));
+ const caught=hurricaneReaches(r.actor,r.state,r.g);
  const hit=impulseBlast(r,[...r.state],caught,{save:'reflex',packets:[{type:'bludgeoning',amount:dice(r,grown(r,6,8,2),8)}]});
  let state=hit.state;
  // The farthest go first, so nobody is pushed into someone who is about to move.
@@ -254,7 +255,7 @@ function callTheHurricane(r:Run):Outcome{
  }
  return {state,affected:affectedBy(hit.degrees)};
 }
-export const hurricaneFeet=(actor:Combatant,g:Pick<StrikeGeometry,'tileMap'>)=>waterFootprint(actor,g.tileMap)?30:20;
+const hurricaneFeet=(actor:Combatant,g:Pick<StrikeGeometry,'tileMap'>)=>waterFootprint(actor,g.tileMap)?30:20;
 const soaked=(r:Run,c:Combatant)=>r.actor.sourceScopedEffects?.some(e=>e.sourceId===TORRENT_IN_THE_BLOOD&&e.targetId===c.id&&e.option==='immune');
 export const torrentCells=(actor:Combatant,at:Square,g:Pick<StrikeGeometry,'encounter'|'tileMap'>)=>getConeCells(actor.x,actor.y,at.x,at.y,30,g.encounter,g.tileMap,actor.size,actor.spaceSquares);
 export const torrentReaches=(actor:Combatant,at:Square,state:readonly Combatant[],g:StrikeGeometry)=>caughtIn(state,actor,torrentCells(actor,at,g),actor.zFt??0).filter(isLiving);
@@ -343,9 +344,12 @@ export function runImpulse(action:ImpulseAction,r:Run):Combatant[]|string{
  const done=action.run(r);
  return typeof done==='string'?done:action.follows?done.state:finishImpulse(r,done);
 }
+/** An area around its user: shown on the map and confirmed there, with nothing to aim. */
+export const surroundsUser=(actionId:string)=>actionId===CALL_THE_HURRICANE;
 /** What an aimed impulse covers, for the map before it is confirmed. */
 export function impulsePreview(actionId:string,actor:Combatant,at:Square,state:readonly Combatant[],g:StrikeGeometry):{cells?:ReadonlySet<string>;targetIds:readonly string[]}|undefined{
  if(actionId===LIGHTNING_DASH){const cells=new Set(dashLine(actor,at,state,g).cells);return {cells,targetIds:caughtIn(state,actor,cells,actor.zFt??0).map(c=>c.id)};}
  if(actionId===LAVA_LEAP)return {targetIds:lavaReaches(actor,at,state,g).map(c=>c.id)};
+ if(actionId===CALL_THE_HURRICANE)return {cells:getEmanationCells(actor.x,actor.y,hurricaneFeet(actor,g),g.encounter,g.tileMap,false,actor.size,actor.spaceSquares),targetIds:hurricaneReaches(actor,state,g).map(c=>c.id)};
  if(actionId===TORRENT_IN_THE_BLOOD)return {cells:torrentCells(actor,at,g),targetIds:torrentReaches(actor,at,state,g).map(c=>c.id)};
 }

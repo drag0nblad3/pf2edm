@@ -1,3 +1,4 @@
+import {surroundsUser} from './impulseActions';
 import {GORILLA_POUND,WOLF_DRAG,TIGER_SLASH,TIGER_SLASH_PUSH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeIds,monkStrikeRequest,monkStrikeAvailable} from './monkStrikeActions';
 import {weaponReady} from '../../playerEquipmentRules';
 import {MOUNTAIN_STRONGHOLD} from '../combat/monkFeatRules';
@@ -48,7 +49,7 @@ export function handleSharedFeatAction(feat:Pick<ImportedFeat,'name'|'publishedF
       if(spec.target!=='self'&&spec.traits.includes('impulse')&&!l4ActionNeedsSquare(spec.id)){startAreaAim({kind:'feat-target',actionId:spec.id});return;}
       const targets=targetsFor(spec);
       const send=(target?:Combatant)=>{
-        if(l4ActionNeedsSquare(spec.id)){startAreaAim(target?{kind:'granted-move',actionId:spec.id,targetId:target.id}:{kind:'class-feat-burst',actionId:spec.id});return;}
+        if(l4ActionNeedsSquare(spec.id)||surroundsUser(spec.id)){startAreaAim(target?{kind:'granted-move',actionId:spec.id,targetId:target.id}:{kind:'class-feat-burst',actionId:spec.id});return;}
         const modes=l4ActionModes(state,actor.id,spec.id,target?.id,g);
         const dispatch=(mode?:string)=>{
           const issue=l4ActionIssue(state,actor.id,spec.id,target?.id,mode,g);
