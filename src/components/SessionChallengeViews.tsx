@@ -2,7 +2,7 @@ import {challengeReward,challengeMinutes} from '../lib/campaigns/challengeReward
 import {shareOutDrops} from '../lib/campaigns/sessionGifts';
 import {sessionProgressKey} from '../lib/campaigns/sessionProgress';
 import {SceneErrorBoundary} from './SceneErrorBoundary';
-import {formatDuration} from '../lib/restTracking';
+import {roughDuration} from '../lib/campaigns/shownTime';
 import { InfluenceSubsystem } from './InfluenceSubsystem';
 import { ChaseSubsystem } from './ChaseSubsystem';
 import { InfiltrationSubsystem } from './InfiltrationSubsystem';
@@ -38,7 +38,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
               addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
               awardXp(challengeReward(campaign,currentNode));
               const minutes=challengeMinutes(currentNode);
-              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${formatDuration(minutes)}).`);
+              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${roughDuration(minutes)}).`);
               navigateToNode(currentNode.nextNodeId);
             }}
           />
@@ -67,7 +67,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
               awardXp(challengeReward(campaign,currentNode,res.clean));
               advanceClockWithFatigue(
                 res.minutesElapsed,
-                `Completed ${currentNode.title} (${formatDuration(res.minutesElapsed)}).`
+                `Completed ${currentNode.title} (${roughDuration(res.minutesElapsed)}).`
               );
               navigateToNode(res.clean ? currentNode.cleanNextNodeId : currentNode.blownNextNodeId);
             }}
@@ -91,7 +91,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
               addFlagsAndSeeds([res.flagEarned], []);
               if(res.won||!currentNode.quarryPace)awardXp(challengeReward(campaign,currentNode));
               const minutes=challengeMinutes(currentNode);
-              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${formatDuration(minutes)}).`);
+              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${roughDuration(minutes)}).`);
               navigateToNode(currentNode.nextNodeId);
             }}
           />

@@ -1,3 +1,4 @@
+import {roughDuration} from '../lib/campaigns/shownTime';
 import {ownsImprovisedRepair} from '../lib/rules/integration/combatRepair';
 import {SessionRecoveryClock} from './SessionRecoveryClock';
 import {SessionRecoveredLoot} from './SessionRecoveredLoot';
@@ -14,7 +15,7 @@ import {toolkitCheckModifier} from '../lib/equipmentToolkits';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
-import { FATIGUE_WARNING_MINUTES, formatClock, formatDuration, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes,unusualTreatmentAvailable } from '../lib/restTracking';
+import { FATIGUE_WARNING_MINUTES, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes,unusualTreatmentAvailable } from '../lib/restTracking';
 import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
 import { assuranceResult,canUseVasodilation,unusualTreatmentChoices } from '../lib/rules/exploration/medicineFeats';
 import { slotSummary } from '../lib/spellcasting';
@@ -273,7 +274,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       {cooldown > 0
-                        ? `Treated · again in ${formatDuration(cooldown)}`
+                        ? `Treated · again in ${roughDuration(Math.max(1, Math.ceil(cooldown)))}`
                         : !shortRestCheck.allowed
                         ? 'No recovery window left'
                         : `Treat (${bestMedic.name} ${formatMod(toolkitCheckModifier(bestMedic,'medicine',healingKit))}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
@@ -342,7 +343,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               <ul className="mt-1 space-y-0.5">
                 {restClock.log.map((e, i) => (
                   <li key={i}>
-                    <span className="tabular-nums text-[#6B7280]">Day {e.day}, +{formatDuration(e.at)}:</span> {e.text}
+                    <span className="tabular-nums text-[#6B7280]">Day {e.day}, +{roughDuration(e.at)}:</span> {e.text}
                   </li>
                 ))}
               </ul>

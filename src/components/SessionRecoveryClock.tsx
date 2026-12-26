@@ -1,12 +1,13 @@
 import {Clock} from 'lucide-react';
-import {FATIGUE_WARNING_MINUTES,formatClock,isFatiguedFromAwakeTime} from '../lib/restTracking';
+import {FATIGUE_WARNING_MINUTES,isFatiguedFromAwakeTime} from '../lib/restTracking';
+import {roughDuration} from '../lib/campaigns/shownTime';
 import type {SessionRunnerViewContext} from './SessionRunner';
 
 export function SessionRecoveryClock({context}:{context:SessionRunnerViewContext}){
  const {restClock,currentRestRules,shortRestCheck}=context;
  return (<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#9DB4FF]">
                 <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> {formatClock(restClock)}
+                  <Clock className="w-3 h-3" /> Day {restClock.day} · {roughDuration(restClock.minutesSinceDailyPrep)} since daily preparations
                   {restClock.shortRestsToday > 0 && ` · ${restClock.shortRestsToday} short rest${restClock.shortRestsToday === 1 ? '' : 's'} today`}
                 </span>
                 {currentRestRules.maxShortRests !== null && currentRestRules.availability !== 'none' && (

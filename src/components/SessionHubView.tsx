@@ -8,7 +8,7 @@ import { ExplorationMapBoard } from './ExplorationMapBoard';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, comebackPlace, recordComeback, inlineDialogueResults,setInlineDialogueResults,longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime , openOutfitter, canAccessOutfitter } = context;
+  const { party, liveParty, comebackPlace, recordComeback, inlineDialogueResults,setInlineDialogueResults,longPressProps, visitedLeadIds, timeSegmentsUsed, sessionFlags, selectedPcId, setSelectedPcId, discoveredMarkerIds, goldPurseGp, handleDiscoverMarker, storyChoices, showHubLeadCards, setShowHubLeadCards, currentNode, activePc, resolveNpcPortrait, navigateToNode, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, handleSelectLead, advanceExplorationTime, shownCost, openOutfitter, canAccessOutfitter } = context;
   const segmentTime = (segments: number) => formatDuration(segments * ((currentNode.type === 'hub' ? currentNode.segmentMinutes : undefined) ?? 60));
   return (<>
       {/* ==================== NODE TYPE: NON-LINEAR HUB ==================== */}
@@ -47,7 +47,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
                 hubTravel
-                onAdvanceTime={advanceExplorationTime}
+                onAdvanceTime={advanceExplorationTime} shownCost={shownCost} segmentTime={segmentTime}
                 comebackPlace={comebackPlace}
                 onComeback={recordComeback}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
