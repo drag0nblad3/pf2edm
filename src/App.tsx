@@ -23,6 +23,7 @@ import {clearSessionProgress} from './lib/campaigns/sessionProgress';
 import {persistCampaignLevelDraft,commitCampaignLevelUp} from './lib/campaigns/campaignLevelUp';
 import type {LevelAdvancementDraft} from './lib/campaigns/levelAdvancementDraft';
 import { applyClassSpellRules } from './lib/spellcasting';
+import { applyCharacterEdit } from './lib/editCharacter';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
 import type {CharacterBuilderDraft} from './lib/pf2eBuilderData';
@@ -354,6 +355,16 @@ export default function App() {
     if(!checked.ok){window.alert('Character update rejected: '+checked.reason);return;}
     updateActiveCampaign(prev=>{
       const result=replaceRestrictedSpellRosterMember(prev,normalized);
+      return result.ok?result.state:prev;
+    });
+  };
+
+  const handleEditCharacter = (id: string, draft: CharacterBuilderDraft, pick: RestrictedSpellSelection | undefined, keepArt: boolean): string | undefined => {
+    if(campaign.activeSessionId&&campaign.activePartyIds.includes(id))return 'Finish the active expedition before editing its characters.';
+    const checked=applyCharacterEdit(campaign,id,draft,pick,keepArt);
+    if(!checked.ok)return checked.reason;
+    updateActiveCampaign(prev=>{
+      const result=applyCharacterEdit(prev,id,draft,pick,keepArt);
       return result.ok?result.state:prev;
     });
   };
@@ -754,6 +765,8 @@ export default function App() {
               onCreateRestricted={handleCreateRestricted}
               onUpdateCharacter={handleUpdateCharacter}
               onDeleteCharacter={handleDeleteCharacter}
+              onEditCharacter={handleEditCharacter}
+              expeditionActive={!!campaign.activeSessionId}
               onTogglePartyMember={handleTogglePartyMember}
               characterNotes={campaign.characterNotes ?? []}
               choiceLog={campaign.choiceLog ?? []}

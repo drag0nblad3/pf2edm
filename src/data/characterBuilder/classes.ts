@@ -66,7 +66,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     castingType: 'prepared',
     autoFeats: ['Shield Block'],
     recommendedFeats: ['Healing Hands', 'Battle Medicine', 'Reach Spell', 'Toughness', 'Familiar'],
-    defaultWeaponId: 'scimitar',
+    defaultWeaponId: 'mace',
     defaultArmorId: 'breastplate',
     defaultShieldId: 'steel_shield',
     portraitColor: '#D8AD5C',

@@ -1,3 +1,4 @@
+import {builderSkillIncreases,skillIncreaseCap} from './builderSkillIncreases';
 import {selectedChampionDeity,selectedChampionDevotion} from './rules/progression/championDeity';
 import {innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
 import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
@@ -17,6 +18,7 @@ import type {
   CharacterLevelChoiceRecord,
   CharacterSheet,
   ImportedFeat,
+  ProficiencyRank,
   RecordedFeatChoice,
   RecordedSkillIncrease,
   RecordedSpellChoice,
@@ -159,6 +161,11 @@ export function buildInitialLevelHistoryFromDraft(draft: CharacterBuilderDraft, 
     if (sheet.className === 'Rogue' && lvl >= 2 && draft.rogueSkillIncreases?.[lvl - 2]) {
       const pick = draft.rogueSkillIncreases[lvl - 2] as SkillKey;
       skillIncreases.push({ skill: pick, toRank: sheet.skills[pick]?.profRank ?? 4, source: 'Rogue Skill Increase' });
+    } else if (sheet.className !== 'Rogue' && draft.skillIncreases) {
+      for (const slot of builderSkillIncreases(sheet.className, sheet.subclass ?? '', lvl).filter((s) => s.level === lvl)) {
+        const pick = draft.skillIncreases[slot.id];
+        if (pick) skillIncreases.push({ skill: pick, toRank: Math.min(sheet.skills[pick]?.profRank ?? 4, skillIncreaseCap(lvl)) as ProficiencyRank, source: `${slot.label} Skill Increase` });
+      }
     } else if (sheet.className === 'Ranger' && lvl === 3) {
       const pick = draft.rangerLevelThreeSkill ?? 'survival';
       skillIncreases.push({ skill: pick, toRank: sheet.skills[pick]?.profRank ?? 4, source: 'Level 3 Skill Increase' });

@@ -40,6 +40,7 @@ try{
  await page.getByRole('button',{name:'Build Character',exact:true}).click();
  await page.getByPlaceholder(/e\.g\. Kaelen of Absalom/).fill(name);
  await page.getByText('Starting Level (1–20)',{exact:true}).locator('..').locator('select').selectOption('3');
+ await page.getByRole('button',{name:/^Skills & Languages/}).click();
  // Ancestry extra languages are a required builder choice; pick distinct ones in order.
  for(let i=0;i<8;i++){
   const label=page.getByText(/^Languages — \d+\/\d+ extra choices$/);
@@ -48,10 +49,12 @@ try{
   if(!m||m[1]===m[2])break;
   await page.locator('[data-builder-language][aria-pressed="false"]:enabled').first().click();
  }
- await page.getByRole('button',{name:'3. Skills & Feats',exact:true}).click();
  await completeFreeSkillChoices(page);
+ await page.getByRole('button',{name:/^Feats/}).click();
+ await page.getByRole('tab',{name:/^General/}).click();
+ await page.getByText('Exact reviewed sources',{exact:true}).click();
  await page.getByLabel(/General Feat 3 — exact reviewed source/).selectOption(documentId);
- await page.getByRole('button',{name:'5. Review',exact:true}).click();
+ await page.getByRole('button',{name:'Review',exact:true}).click();
  await page.getByRole('button',{name:'Create Agent & Add to Lodge',exact:true}).click();
  const readCampaign=()=>page.evaluate(readCommittedCampaign,{key});
  const saved=await waitForCommittedCharacter(page,key,name,errors);

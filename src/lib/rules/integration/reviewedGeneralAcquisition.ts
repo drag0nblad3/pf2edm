@@ -8,8 +8,8 @@ import { applyReviewedFeatAcquisitions, featSelectionKey, type ReviewedFeatAcqui
  * explicit input, not a saved character property or raw compiler report.
  * Native builder performs the actual slot assignment and materialization.
  * No new rule execution or provider selection occurs here. */
-export function buildReviewedGeneralCharacter(draft:CharacterBuilderDraft, reviewed:readonly ReviewedFeatSource[], onLandSpeed?:(observation:NativeBuilderLandSpeedObservation)=>void){
- const sheet=buildCharacterSheetFromDraft(draft,onLandSpeed);
+export function buildReviewedGeneralCharacter(draft:CharacterBuilderDraft, reviewed:readonly ReviewedFeatSource[], onLandSpeed?:(observation:NativeBuilderLandSpeedObservation)=>void,identity?:{id:string;createdAt:string}){
+ const sheet=buildCharacterSheetFromDraft(draft,onLandSpeed,undefined,identity);
  const picks=draft.reviewedGeneralChoices??[], accepted=sheet.generalFeatSourceChoices??[];
  const fail=(reason:string)=>({ok:false as const,reason});
  if(picks.length!==accepted.length)return fail('invalid-or-conflicting-general-slot');

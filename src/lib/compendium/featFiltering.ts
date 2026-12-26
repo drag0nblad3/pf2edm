@@ -568,7 +568,7 @@ export function filterFeats(
     if (score < 0) continue;
     const eligibility = ctx ? checkFeatEligibility(f, ctx, opts) : null;
     if (eligibility) {
-      if (query.hideOwned && eligibility.owned) continue;
+      if (query.hideOwned && eligibility.owned && !isRepeatableFeat(f)) continue;
       if (query.eligibility === 'eligible' && eligibility.status === 'blocked') continue;
     }
     out.push({ feat: f, kind, eligibility, score });
