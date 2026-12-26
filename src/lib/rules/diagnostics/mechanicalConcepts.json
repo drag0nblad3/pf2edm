@@ -5112,5 +5112,45 @@
     "integrationEvidence": [
       "Breaking the object a creature was drawn from slows it, destroying it ends the creature"
     ]
+  },
+  {
+    "id": "escape.granted-reaction",
+    "name": "Granted reaction Escape",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveTacticalLeaves.ts",
+      "symbol": "nativeGrantedEscape"
+    },
+    "test": "tests/rules-atomic-strike.occult-spells.cases.ts"
+  },
+  {
+    "id": "effect.misfortune",
+    "name": "Timed misfortune on attacks and skills",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveTacticalLeaves.ts",
+      "symbol": "nativeMisfortune"
+    },
+    "test": "tests/rules-atomic-strike.occult-spells.cases.ts"
+  },
+  {
+    "id": "condition.by-highest-attribute",
+    "name": "Highest-attribute condition curse",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveTacticalLeaves.ts",
+      "symbol": "nativeHighestAttributeCurse"
+    },
+    "test": "tests/rules-atomic-strike.occult-spells.cases.ts"
+  },
+  {
+    "id": "knowledge.recall-burst",
+    "name": "Subordinate Recall Knowledge burst",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveTacticalLeaves.ts",
+      "symbol": "nativeRecallBurst"
+    },
+    "test": "tests/rules-atomic-strike.occult-spells.cases.ts"
   }
 ]

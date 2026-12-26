@@ -146,6 +146,7 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  if(!stands)html=html.replace(whole,(capital?'Each ':'each ')+each+(/ (?:it|they) $/i.test(whole)?' ':''))
   // "Creatures that start their turn within the cloud take 2d4 fire damage as their lungs fill, with a Fortitude save."
   .replace('Each '+each+' take ','Each '+each+' takes ').replace(new RegExp('(Each '+each+' takes [^.]*? damage) as [^.]*?, (with an? \\w+ save\\.)'),'$1 $2')
+  .replace(new RegExp('(Each '+each+' takes [^.]*? damage) as ([^.<>@\\d]+)\\.'),(_,dealt,tale)=>story(tale)?dealt+'.':dealt+' as '+tale+'.')
   // "It takes 2d10 slashing damage", said of the creature the sentence before met.
   .replace(new RegExp('Each '+each+' is (?:[a-z-]+ )+by [^.@\\d]*\\. It takes '),'Each '+each+' takes ')
   // "The cloud deals 5d10 slashing damage to each creature in the area, with a basic Fortitude save."
@@ -165,7 +166,7 @@ export function readSpellArea(printed:LinkedSource,flavor:readonly string[]=[],l
  const heavy=take(/ ?(?:The|This) (?:spell['’]s )?area(?: they fill)? is difficult terrain\./i)??take(/ ?All squares in the \w+ are difficult terrain\./)??take(/ ?[^.<>@\d]*(?:, making| make) the area difficult terrain(?: and (extinguish non-magical fires))?\./),difficult=!!heavy,concealment=!!mist||!!take(concealing);
  if(heavy?.[1])unplayed.push('It can '+heavy[1]+'.');
  for(const said of [take(/ ?You can Dismiss (?:the|this) \w+\./)])if(said)unplayed.push(said[0].trim());
- const read=readSpellSave({...spell,system:{...system,...(grip||jinx?{damage:{},heightening:undefined}:{}),...(rider||critical?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura'&&!(jinx&&t==='misfortune'))},duration:{value:'',sustained:false},area:{type:area.type,value:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})},description:{...system.description,value:html}}},flavor,left,effects,grip||jinx?'held':true);
+ const read=readSpellSave({...spell,system:{...system,...(grip||jinx?{damage:{},heightening:undefined}:{}),...(rider||critical?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura'&&t!=='composition'&&!(jinx&&t==='misfortune'))},duration:{value:'',sustained:false},area:{type:area.type,value:area.value,...(area.heightFt?{heightFt:area.heightFt}:{})},description:{...system.description,value:html}}},flavor,left,effects,grip||jinx?'held':true);
  if('refused' in read)return read;
  if(!again&&read.data.ranks.some(r=>r.escapes||on.length&&r.damage.length>1||r.penalties&&initial))return {refused:'a result the area cannot give yet'};
  if(grip&&read.data.ranks.some(r=>r.damage.length||Object.values(r.outcomes as unknown as Record<string,{conditions:{name:string}[]}>).some(o=>o.conditions.length)))return {refused:'a hold beside other results'};
