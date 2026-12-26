@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK5_ENCOUNTER_MAP } from './encountersBook5';
 import { SUNBOUGH_BOOK5_MAPS, SUNBOUGH_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 /**
  * Book 5, Chapter 1A: Pranksters, Preparations & the Crimson Plaza (Level 15).
@@ -346,10 +347,11 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       title: 'Event 3 · Instructor Koride’s Riverbank Field Trip',
       location: 'Riverbank Carcass Flats',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.riverbankBehemoth),
-      nextNodeId: 's16-mafika-noodle-bombs',
+      nextNodeId: 's16-rigged-noodle-cart',
     },
 
     // ── 5. EVENT 5: MAFIKA’S KAFIRA NOODLE BOMBS ────────────────────────────
+    's16-rigged-noodle-cart': SUNBOUGH_TRAP_SCENES.noodleCart,
     's16-mafika-noodle-bombs': {
       id: 's16-mafika-noodle-bombs',
       type: 'combat',

@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK2_ENCOUNTER_MAP } from './encountersBook2';
 import { SUNBOUGH_BOOK2_MAPS, SUNBOUGH_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 /**
  * Book 2, Chapter 3: The Flooded Manor, Ordeal of the Caustic Egg & Graduation (Levels 7 -> 8).
@@ -409,11 +410,12 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       victoryNarration:
         'Atath throws down her staff once her guards are beaten. "Take him," she says. "He thinks he is one of you now. He will not even answer to his own name."',
       allowPostCombatRecovery: true,
-      nextNodeId: 's7-flooded-hall-hub',
+      nextNodeId: 's7-electrified-hall',
     },
 
     // ── INTERACTIVE 11-ROOM FLOODED MANOR HUB (G3-G11) ───────────────────────
 
+    's7-electrified-hall': SUNBOUGH_TRAP_SCENES.manorElectrifiedHall,
     's7-flooded-hall-hub': {
       id: 's7-flooded-hall-hub',
       type: 'hub',
@@ -487,84 +489,8 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
         aspectRatio: '24 / 32',
         startXPct: 50,
         startYPct: 62,
-        ambientHint: 'Disable the electrified hall ward, explore the flooded wings (G4–G7), breach the dry northern council (G8), rescue Asani (G10), and face Salathar (G11)!',
+        ambientHint: 'Explore the flooded wings (G4–G7), breach the dry northern council (G8), rescue Asani (G10), and face Salathar (G11)!',
         markers: [
-          {
-            id: 'mk-g3-ward',
-            label: 'Inspect Sparking Pillars (G3 Ward)',
-            subtitle: 'Electrified Water Trap · Arcana/Thievery',
-            kind: 'conversation',
-            xPct: 50,
-            yPct: 52,
-            npcName: 'Electrified Water Ward (G3)',
-            npcRole: 'Magical Manor Hazard',
-            inlineDialogue: {
-              greeting:
-                'Faint turquoise lightning crackles between two bronze serpent sconces bolted just above the waterline of the Grand Hall (G3)—primed to discharge an electric surge through anyone wading straight toward the northern steps!',
-              options: [
-                {
-                  id: 'inl-g3-disable',
-                  label: '[Arcana DC 22] Ground both bronze serpent sconces with dry silk and counter-runes to disarm the Electrified Water Ward!',
-                  skill: 'arcana',
-                  dc: 22,
-                  stayOnTurn: true,
-                  setsFlag: 's7_electric_ward_disabled',
-                  outcomes: {
-                    criticalSuccess:
-                      'Clean neutralization! Both bronze sconces pop with harmless sparks and go completely dark—turning the whole central grand hall into safe wading water for your cohort!',
-                    success:
-                      'You sever the rune-bridge cleanly, draining the deadly charge harmlessly into the floor tiles.',
-                    failure:
-                      'A sharp jolt stings your knuckles before the ward flickers out—still clearing the way north, albeit noisily!',
-                  },
-                },
-                {
-                  id: 'inl-g3-thievery',
-                  label: '[Thievery DC 22] Hook the submerged copper grounding chain above the waterline and unclip its discharge pin dry-handed.',
-                  skill: 'thievery',
-                  dc: 22,
-                  stayOnTurn: true,
-                  setsFlag: 's7_electric_ward_disabled',
-                  outcomes: {
-                    criticalSuccess:
-                      'Deft fingers! You lift the copper link free without a single spark—leaving both sconces completely inert and salvaging a charged bronze rune-coil!',
-                    success:
-                      'Click—the discharge pin pops clear, silencing the crackling blue arcs across the central hall.',
-                    failure:
-                      'Your pick slips with a bright blue pop, stinging your fingertips before the circuit shorts out harmlessly.',
-                  },
-                },
-                {
-                  id: 'inl-g3-crafting',
-                  label: '[Crafting DC 21] Wedge dry cedar bench-slats behind the brass wall brackets to break the circuit against the damp marble.',
-                  skill: 'crafting',
-                  dc: 21,
-                  stayOnTurn: true,
-                  setsFlag: 's7_electric_ward_disabled',
-                  outcomes: {
-                    success:
-                      'Smart dry-insulation engineering! Both sconces flicker twice and go stone cold as the water stops tingling.',
-                    failure:
-                      'The wet cedar chars sharply before snapping the bracket free—clearing the trap with a loud hiss of steam.',
-                  },
-                },
-                {
-                  id: 'inl-g3-causeway',
-                  label: '[Survival/Athletics DC 21] Lash floating dining benches into a dry elevated boardwalk hugging the west colonnade.',
-                  skill: 'survival',
-                  dc: 21,
-                  stayOnTurn: true,
-                  setsFlag: 's7_electric_ward_disabled',
-                  outcomes: {
-                    success:
-                      'Without even touching the arcane sconces, your cohort glides dry-shod along the steady timber bridge straight toward the northern stairs!',
-                    failure:
-                      'One plank dips into the turquoise ripples with a mild tingle before you scramble safely onto the dry upper step.',
-                  },
-                },
-              ],
-            },
-          },
           {
             id: 'mk-g4-dining',
             label: 'G4 · Flooded Dining Hall',

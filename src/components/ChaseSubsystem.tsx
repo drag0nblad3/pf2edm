@@ -1,5 +1,5 @@
 import {StoryText} from './StoryText';
-import {challengePointDelta,settleChaseCheck} from '../lib/campaigns/socialChallengeProgress';
+import {challengePointDelta,quarryObstacle,settleChaseCheck} from '../lib/campaigns/socialChallengeProgress';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {ChaseApproachCards} from './ChaseApproachCards';
 import {infiltrationApproachCheck,rollChaseApproach,type ChaseApproach} from '../lib/campaigns/infiltrationSkillChecks';
@@ -41,7 +41,7 @@ interface ChaseLogEntry {
   earnedPts?: number;
 }
 
-interface PendingChaseReroll {pcId:string;label:string;skill:SkillKey;dc:number;points?:number;approachId?:string;securedAnchor?:boolean}
+interface PendingChaseReroll {pcId:string;label:string;skill?:SkillKey;dc:number;points?:number;approachId?:string;securedAnchor?:boolean}
 interface SavedChaseState {
   pendingReroll?:PendingChaseReroll|null;
   round: number;
@@ -83,6 +83,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
 
   useEffect(()=>{if(outcome==='active'&&!party.some(canParticipate)){setPendingReroll(null);setOutcome('lost');}},[outcome,party]);
   const currentObstacle = scene.obstacles[obstacleIndex];
+  const quarryAt = quarryObstacle(scene, round);
   const isAutoBest = selectedPcId === 'auto';
   const unactedParty = party.filter((p) => canParticipate(p)&&!actedIds.includes(p.id));
   const selectedPc = isAutoBest
@@ -222,6 +223,11 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
             </div>
           </div>
 
+          {outcome === 'active' && quarryAt !== undefined && (
+            <p className="text-xs text-[#E5B85C]" role="status">
+              {scene.quarryName} is {quarryAt - obstacleIndex} {quarryAt - obstacleIndex === 1 ? 'obstacle' : 'obstacles'} ahead, at {scene.obstacles[quarryAt]?.title}.
+            </p>
+          )}
           {showHelp && (
             <div className="rounded-lg bg-[#11141B] border border-white/10 px-2.5 py-1.5 text-[11px] text-[#B4BAC6] flex flex-wrap gap-x-3 gap-y-1">
               <span>Each agent attempts 1 obstacle approach per round</span>
@@ -229,7 +235,9 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
                 <strong className="text-[#62C38E]">Success = +1 CP</strong> · <strong className="text-[#E5B85C]">Crit = +2 CP</strong>
               </span>
               <span>
-                Clear all {scene.obstacles.length} obstacles before Round {scene.maxRounds} ends
+                {scene.quarryPace
+                  ? `${scene.quarryName} clears one obstacle at the start of each round. Reach the same obstacle to win`
+                  : `Clear all ${scene.obstacles.length} obstacles before Round ${scene.maxRounds} ends`}
               </span>
             </div>
           )}

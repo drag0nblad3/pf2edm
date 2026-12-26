@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK2_ENCOUNTER_MAP } from './encountersBook2';
 import { SUNBOUGH_BOOK2_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 /**
  * Book 2, Chapter 2B: Trials of Kafira — Commissions 7–10 (Levels 6 -> 7).
@@ -501,24 +502,19 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
         'A turquoise subterranean stream glides beneath a mossy sandstone overhang into **Furnace-Pot Uba’s Cliffside Forge**. Red-hot embers glow through an iron portcullis up the eastern tunnel, while a precarious counterweight boulder hangs silently above the northern passage and charred contract scraps blow across the sandy landing.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
-      minHotspotsHint: 'Scout the boulder deadfall trap or read the charred kiln contract before facing the outer forge guards!',
+      minHotspotsHint: 'Look over the boulders or read the charred kiln contract before facing the outer forge guards!',
       hotspots: [
         {
           id: 'hs-s6-deadfall',
-          label: 'Spot & Jam the Poised Boulder Deadfall',
-          description:
-            'Inspect the taut hemp tripwire threaded across the north rocky corridor.',
-          skill: 'thievery',
-          dc: 21,
+          label: 'Study the Boulders Over the Cave Mouth',
+          description: 'They are not holding themselves up. Find out what is.',
+          checkAction: 'seek',
+          dc: 25,
           timeMinutes: 10,
-          setFlagOnSuccess: 's6_deadfall_disarmed',
+          setFlagOnSuccess: 's6_deadfall_spotted',
           outcomes: {
-            criticalSuccess:
-              'You wedge an iron spike into the pulley block cleanly—disarming the crashing rockslide completely and preventing Uba’s guards from springing an ambush!',
-            success:
-              'You unhook the taut bronze tripwire quietly, securing safe passage along the north wall.',
-            failure:
-              'Pebbles clatter down the tunnel, putting the Fireskin Minotaurs ahead on full alert!',
+            success: 'A timber cradle, a rod running down behind the rock, and one flagstone inside the entrance that sits higher than the rest. You know exactly where not to step.',
+            failure: 'The boulders look back at you. Whatever holds them up is out of sight from here.',
           },
         },
         {
@@ -554,8 +550,9 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       victoryNarration:
         '"Tell the alchemist I quit!" shouts the last minotaur, already running. The forge camp is yours. Mind the balanced boulders over the cave mouth on your way in: one flagstone just past the entrance sits a finger’s width too high.',
       allowPostCombatRecovery: true,
-      nextNodeId: 's6-forge-fires-combat',
+      nextNodeId: 's6-boulder-deadfall',
     },
+    's6-boulder-deadfall': SUNBOUGH_TRAP_SCENES.forgeBoulderDeadfall,
     's6-forge-fires-combat': {
       id: 's6-forge-fires-combat',
       type: 'combat',

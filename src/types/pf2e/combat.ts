@@ -298,6 +298,8 @@ export type ConditionName =
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** A weakness its holder has while this lasts. */
+  grantsWeakness?: { type: string; value: number };
   /** The spell its caster Sustains to keep it, by name. */
   sustainedSpell?: string;
   /** Legacy ancestry effect choice payload (preserved for existing conditions). */

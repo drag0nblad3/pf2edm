@@ -89,14 +89,14 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
         >
           <ChaseSubsystem
             key={currentNode.id}
-            scene={currentNode}
+            scene={{...currentNode,obstacles:currentNode.obstacles.map(o=>({...o,approaches:o.approaches.filter(a=>!a.requiresFlag||sessionFlags.includes(a.requiresFlag))}))}}
             party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:chase:${currentNode.id}`}
             onComplete={(res) => {
               if(!claimChallengeCompletion(res.heroPointsByPc))return;
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds([res.flagEarned], []);
-              awardXp(challengeReward(campaign,currentNode));
+              if(res.won||!currentNode.quarryPace)awardXp(challengeReward(campaign,currentNode));
               const minutes=challengeMinutes(currentNode);
               advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${formatDuration(minutes)}).`);
               navigateToNode(currentNode.nextNodeId);

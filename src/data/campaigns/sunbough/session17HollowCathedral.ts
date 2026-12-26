@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK5_ENCOUNTER_MAP } from './encountersBook5';
 import { SUNBOUGH_BOOK5_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 /**
  * Book 5, Chapter 1B: Cathedral of the Hollow & Opening the Gate (Level 15 -> 16).
@@ -85,7 +86,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
     {
       fromNodeId: 's17-a7-taonor-parley',
       defaultTargetId: 's17-a7-combat',
-      targetNodeId: 's17-a8-dwandor-combat',
+      targetNodeId: 's17-deathly-dream',
       requiresFlag: 's17_taonor_bargained',
       label: 'Strike a Bargain with Marshal Taonor (Claim Spell-Cleaver & Soul-Cage Page Secret without fighting A7!)',
       xpReward: 80,
@@ -179,16 +180,17 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
       title: 'Cathedral Choir (A3): Cantor Tollven & The Entropy Choir',
       location: 'Cathedral of the Hollow · Nave & Choir (A3)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.cathedralEntropyChoir),
-      nextNodeId: 's17-a4-crypt-combat',
+      nextNodeId: 's17-flensing-chute',
     },
 
     // ── 3. A4 CRYPT: SPAWN OF TAONOR & FLENSING CHUTE ───────────────────────
+    's17-flensing-chute': SUNBOUGH_TRAP_SCENES.cathedralFlensingChute,
     's17-a4-crypt-combat': {
       id: 's17-a4-crypt-combat',
       type: 'combat',
       victoryFlag: 's17_a4_crypt_combat_won',
       allowPostCombatRecovery: true,
-      title: 'Cathedral Crypt (A4): Spawn of Taonor & Flensing Chute',
+      title: 'Cathedral Crypt (A4): Spawn of Taonor',
       location: 'Cathedral of the Hollow · Crypt & Spiral Stair (A4)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.cathedralCryptSpawn),
       nextNodeId: 's17-a6-quelaunt-combat',
@@ -263,10 +265,11 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
       title: 'Inner Sanctum Clash (A7): Marshal Taonor & Cinder-Eater',
       location: 'Cathedral of the Hollow · Upper Sanctum (A7)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.cathedralTaonorSanctum),
-      nextNodeId: 's17-a8-dwandor-combat',
+      nextNodeId: 's17-deathly-dream',
     },
 
     // ── 6. A8 ARCANUM: ARCH-LICH DWANDOR & DARKSIDE MIRROR ──────────────────
+    's17-deathly-dream': SUNBOUGH_TRAP_SCENES.cathedralDeathlyDream,
     's17-a8-dwandor-combat': {
       id: 's17-a8-dwandor-combat',
       type: 'combat',

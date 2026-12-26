@@ -115,7 +115,7 @@ const SUNBOUGH_ROADMAP: readonly CampaignActPlan[] = [
         levelRange: { min: 5, max: 6 },
         region: 'Kafira Bazaar, Canal Docks & Carnivorous Gardens',
         ventureCaptain: 'Captain Ayo & Council of Five Houses',
-        premise: 'Run a five-stage bazaar chase, repair a potter’s workshop, save street musicians, compete in the five-round Tall Tails storytelling contest, calm a haunted shed, and prune the Carnivorous Gardens.',
+        premise: 'Run a six-stage bazaar chase, repair a potter’s workshop, save street musicians, compete in the five-round Tall Tails storytelling contest, calm a haunted shed, and prune the Carnivorous Gardens.',
         continuityHooks: ['s5_all_commissions_done'],
       },
       {
@@ -1146,7 +1146,7 @@ const SUNBOUGH_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
     id: 'eq-book2-civic-subsystems',
     kind: 'subsystem',
     referenceSlot: 'book2-kafira-civic-service',
-    mechanicalContract: '5-stage Bazaar-to-Gardens chase, 5-round Tall Tails storytelling contest, Chime-Ringer coordination, nonlethal recapture/relocation/mercy tracks, and Attendant -> Conversant -> Lore-Speaker graduation arc.',
+    mechanicalContract: '6-stage Bazaar-to-Gardens chase, 5-round Tall Tails storytelling contest, Chime-Ringer coordination, nonlethal recapture/relocation/mercy tracks, and Attendant -> Conversant -> Lore-Speaker graduation arc.',
     replacementStrategy: 'original-custom-subsystem',
     bundledAssetsOnly: true,
   },

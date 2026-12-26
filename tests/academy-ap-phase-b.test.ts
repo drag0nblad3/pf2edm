@@ -228,7 +228,9 @@ function runPlayabilityTests() {
       }
       if (node.type === 'exploration') {
         for (const hotspot of node.hotspots) {
-          if (requiresExplorationCheck(hotspot) && !hotspot.squeeze)
+          // A trap may ask for more skill than the party has, as long as they can still walk into it.
+          const springable = node.trap && node.hotspots.some((h) => h.springsTrap && h.exclusiveGroup === hotspot.exclusiveGroup);
+          if (requiresExplorationCheck(hotspot) && !hotspot.squeeze && !springable)
             assert.ok(resolveExplorationCheck(hotspot, party, 'auto'), `${at}: nobody can attempt "${hotspot.id}"`);
         }
       }

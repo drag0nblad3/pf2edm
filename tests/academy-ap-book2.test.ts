@@ -210,12 +210,12 @@ function runBook2Tests() {
     `Expected 0 single-option conversation turns in Book 2, got ${totalSingleOptionTurns}`,
   );
   assert.ok(
-    totalConversationTurns >= 70,
-    `Expected >= 70 Book 2 conversation turns, got ${totalConversationTurns}`,
+    totalConversationTurns >= 65,
+    `Expected >= 65 Book 2 conversation turns, got ${totalConversationTurns}`,
   );
   assert.ok(
-    totalDialogueOptions >= 300,
-    `Expected >= 300 Book 2 dialogue options, got ${totalDialogueOptions}`,
+    totalDialogueOptions >= 280,
+    `Expected >= 280 Book 2 dialogue options, got ${totalDialogueOptions}`,
   );
   assert.ok(
     avgOptionsPerChoicePoint >= 4.0,

@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK6_ENCOUNTER_MAP } from './encountersBook6';
 import { SUNBOUGH_BOOK6_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
   id: 'sunbough-s20-unshadowed-pavilion',
@@ -32,8 +33,8 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
       introNarration:
         'Golden banners ripple above the canals of Sunbough as **The First Sun-Mage** returns home after centuries beyond the Crimson Gate. **Coach Mafika** clasps Sun Beads onto your wrists while **Magistrate-Mayor Asani**, **Father Heverin Dagamba**, **Warder-Chief Mponda**, and **Oracle Umanja** gather for the Building Bridges Luncheon—just before emerald fumes erupt above **The Barb**!',
       startTurnId: 'turn-s20-ceremony-1',
-      returnNodeId: 's20-combat-barb-slurries',
-      nextNodeId: 's20-combat-barb-slurries',
+      returnNodeId: 's20-venom-pool',
+      nextNodeId: 's20-venom-pool',
       turns: {
         'turn-s20-ceremony-1': {
           id: 'turn-s20-ceremony-1',
@@ -61,6 +62,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
         },
       },
     },
+    's20-venom-pool': SUNBOUGH_TRAP_SCENES.barbVenomPool,
     's20-combat-barb-slurries': {
       id: 's20-combat-barb-slurries',
       type: 'combat',

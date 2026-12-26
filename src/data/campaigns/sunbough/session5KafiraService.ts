@@ -9,7 +9,7 @@ import { SUNBOUGH_BOOK2_MAPS } from './maps';
  *
  * Covers all six straightforward Chapter 2 civic tasks across Kafira's
  * concentric ring-canals:
- *  1. Suspicious Alchemy (5-stage Bazaar-to-Gardens Chase + Witness Smuggle)
+ *  1. Suspicious Alchemy (6-stage Bazaar-to-Gardens Chase + Witness Smuggle)
  *  2. Flooded Workshop (Shore Up Structure + Community Repair Ritual)
  *  3. Busker Woes (Day-3 Timer & Rethor's Lizardfolk Gang Shack)
  *  4. Tell a Tale (Full 5-Round Tall Tails Folklorist Contest vs 4 Rivals)
@@ -28,7 +28,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
   downtimeDays: 14,
   ventureCaptain: 'Bell-Captain Ayo & High Chronicler Sefu',
   summary:
-    'Step out across Kafira’s ring-canals as newly minted Conversants working alongside the Kafira Chime-Ringers: pursue an alchemical fence in a five-stage market chase, lead a neighborhood Community Repair ritual, raid Rethor’s busker-robbing gang shack before the Marsh Queen silences him, compete in the five-round Tall Tails storytelling contest, quiet a haunted jeweler’s catfolk poltergeist peacefully, and purge mutated oozes from the Carnivorous Gardens.',
+    'Step out across Kafira’s ring-canals as newly minted Conversants working alongside the Kafira Chime-Ringers: pursue an alchemical fence in a six-stage market chase, lead a neighborhood Community Repair ritual, raid Rethor’s busker-robbing gang shack before the Marsh Queen silences him, compete in the five-round Tall Tails storytelling contest, quiet a haunted jeweler’s catfolk poltergeist peacefully, and purge mutated oozes from the Carnivorous Gardens.',
   continuityNotes:
     'Builds directly on Session 4’s Conversant promotion and the Marsh Queen / caustic-acid clues. Establishes Chime-Ringer civic reputation, plants the stolen bismuth leopard hook for Thieves’ Swamp, and traces dumped formic-acid runoff across Kafira’s canals into Session 6.',
   foreshadowingSeeds: [
@@ -250,7 +250,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       leads: [
         {
           id: 'lead-s5-alchemy',
-          title: 'Commission 1 · Suspicious Alchemy (5-Stage Bazaar-to-Gardens Chase)',
+          title: 'Commission 1 · Suspicious Alchemy (6-Stage Bazaar-to-Gardens Chase)',
           location: 'Kafira Trading Bazaar → Carnivorous Gardens',
           category: 'Investigation',
           description:
@@ -438,7 +438,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
           {
             id: 'mk-s5-alchemy',
             label: '1. Suspicious Alchemy (Bazaar Chase)',
-            subtitle: 'Quartermaster Skrit & 5-Stage Chase',
+            subtitle: 'Quartermaster Skrit & 6-Stage Chase',
             kind: 'hub_lead',
             xPct: 52,
             yPct: 68,
@@ -508,7 +508,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       },
     },
 
-    // ── COMMISSION 1: SUSPICIOUS ALCHEMY & 5-STAGE BAZAAR CHASE ──────────────
+    // ── COMMISSION 1: SUSPICIOUS ALCHEMY & THE BAZAAR CHASE ──────────────
 
     's5-alchemy-lead': {
       id: 's5-alchemy-lead',
@@ -583,7 +583,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         'turn-chase-launch': {
           id: 'turn-chase-launch',
           speakerName: 'Tiko (Fleeing Fence)',
-          speakerRole: 'Five-Stage Chase Across Kafira',
+          speakerRole: 'Six-Stage Chase Across Kafira',
           text: 'Tiko glances over his shoulder in sheer terror—"No! If the Marsh Queen finds out I talked, I’m crocodile bait!"—and dives headfirst into the crowded bazaar lanes!',
           options: [
             {
@@ -603,7 +603,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Answering chimes echo across the ring-canals as the Five-Stage Bazaar-to-Gardens Chase begins!',
+                  'Answering chimes echo across the ring-canals as the Six-Stage Bazaar-to-Gardens Chase begins!',
               },
             },
             {
@@ -622,349 +622,98 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
 
     's5-bazaar-chase': {
       id: 's5-bazaar-chase',
-      type: 'conversation',
-      title: 'Five-Stage Chase: From Spice Market to the Gardens',
+      type: 'chase',
+      title: 'After Tiko: From the Spice Market to the Gardens',
       location: 'Kafira · Bazaar, Alleys, Canal & Gate',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.carnivorousGardens.url,
       restAvailability: 'none',
-      introNarration:
-        'Tiko knows every shortcut in the lower market—overtake him across five fast-moving Kafira obstacles before he slips into the outer marshes!',
-      startTurnId: 'chase-stage-1',
-      returnNodeId: 's5-kafira-hub',
+      narration:
+        'Tiko flings a fistful of orange powder over his shoulder and is into the crowd before it settles. He knows every shortcut in the lower market, and he already has a head start.',
+      quarryName: 'Tiko',
+      maxRounds: 4,
+      quarryLeadStart: 1,
+      quarryPace: 'one-obstacle-a-round',
+      xpReward: 80,
+      durationMinutes: 10,
+      obstacles: [
+        {
+          id: 's5-chase-powder',
+          stageNumber: 1,
+          title: 'The Orange Cloud',
+          description: 'Stinging powder hangs over the stalls and coats the cobbles.',
+          chasePointsRequired: 4,
+          approaches: [
+            { id: 's5-chase-powder-acrobatics', label: 'Tumble under the cloud', skill: 'acrobatics', dc: 20, flavor: 'Stay low, where the air is still clear.' },
+            { id: 's5-chase-powder-athletics', label: 'Burst straight through', skill: 'athletics', dc: 20, flavor: 'Hold your breath and trust your legs.' },
+            { id: 's5-chase-powder-crafting', label: 'Know the powder', skill: 'crafting', dc: 18, flavor: 'You see the pouch come out, and your sleeve is over your eyes before it bursts.' },
+          ],
+        },
+        {
+          id: 's5-chase-market',
+          stageNumber: 2,
+          title: 'The Crowded Market',
+          description: 'Handcarts, haggling, and a goat. Nobody here is in a hurry but you.',
+          chasePointsRequired: 4,
+          approaches: [
+            { id: 's5-chase-market-acrobatics', label: 'Weave between shoppers', skill: 'acrobatics', dc: 20, flavor: 'There is always a gap if you are quick enough to take it.' },
+            { id: 's5-chase-market-athletics', label: 'Shoulder through', skill: 'athletics', dc: 20, flavor: 'Apologize loudly and do not slow down.' },
+            { id: 's5-chase-market-society', label: 'Go with the flow', skill: 'society', dc: 18, flavor: 'A market moves like a river. Find the current that runs your way.' },
+          ],
+        },
+        {
+          id: 's5-chase-alleys',
+          stageNumber: 3,
+          title: 'Laundry Alleys',
+          description: 'Dye-vats, stacked crates and dripping silk fill every turning.',
+          chasePointsRequired: 4,
+          approaches: [
+            { id: 's5-chase-alleys-perception', label: 'Pick out the way', checkAction: 'seek', dc: 22, flavor: 'Follow the lines that are still swinging.' },
+            { id: 's5-chase-alleys-society', label: 'Know the neighborhood', skill: 'society', dc: 18, flavor: 'Two of these alleys are dead ends. You remember which two.' },
+            { id: 's5-chase-alleys-halima', label: 'Take Halima’s shortcut', skill: 'society', dc: 16, requiresFlag: 's5_halima_shortcut', flavor: 'Behind the indigo vats, just where Halima said it would be.' },
+          ],
+        },
+        {
+          id: 's5-chase-canal',
+          stageNumber: 4,
+          title: 'The Busy Canal',
+          description: 'Boats sit nose to tail under a web of clotheslines, stacked with birdcages and pots.',
+          chasePointsRequired: 4,
+          approaches: [
+            { id: 's5-chase-canal-acrobatics', label: 'Swing across', skill: 'acrobatics', dc: 20, flavor: 'A mooring pole or a taut line will do.' },
+            { id: 's5-chase-canal-athletics', label: 'Leap boat to boat', skill: 'athletics', dc: 18, flavor: 'Mind the birdcages.' },
+          ],
+        },
+        {
+          id: 's5-chase-gate',
+          stageNumber: 5,
+          title: 'The Guarded Gate',
+          description: 'A metal gate and a few bored guards keep the wrong sort out of a rich street.',
+          chasePointsRequired: 4,
+          approaches: [
+            { id: 's5-chase-gate-athletics', label: 'Outrun the guards and climb', skill: 'athletics', dc: 25, flavor: 'Up and over before anyone finds their whistle.' },
+            { id: 's5-chase-gate-deception', label: 'Talk your way in', skill: 'deception', dc: 18, flavor: '"Dinner party. We’re late. So are you, if you hold us up."' },
+            { id: 's5-chase-gate-diplomacy', label: 'Ask for the gate', skill: 'diplomacy', dc: 18, flavor: 'Show your chime, tell the truth, and keep it short.' },
+            { id: 's5-chase-gate-stealth', label: 'Slip past', skill: 'stealth', dc: 20, flavor: 'A delivery cart is going in. So are you.' },
+          ],
+        },
+        {
+          id: 's5-chase-gardens',
+          stageNumber: 6,
+          title: 'The Carnivorous Gardens',
+          description: 'Everything green along this path has teeth, and all of it has noticed you.',
+          chasePointsRequired: 4,
+          approaches: [
+            { id: 's5-chase-gardens-acrobatics', label: 'Dodge the plants', skill: 'acrobatics', dc: 20, flavor: 'Never step where the last snap came from.' },
+            { id: 's5-chase-gardens-nature', label: 'Trick the plants', skill: 'nature', dc: 18, flavor: 'They follow movement. Give them some, over there.' },
+            { id: 's5-chase-gardens-survival', label: 'Plot a clear path', skill: 'survival', dc: 22, flavor: 'The gardeners get through here somehow.' },
+          ],
+        },
+      ],
+      winFlag: 's5_chase_caught_clean',
+      loseFlag: 's5_chase_tiko_escaped',
+      winSummary: 'Tiko looks back, finds you right behind him, and simply stops. He sits down hard with his hands up, too winded to say anything at all.',
+      loseSummary: 'Tiko is over the far wall and gone. It takes the rest of the day and a good many doorsteps to learn that he lives beside the gardens. You find him slumped on a mossy bench there, much too tired to run twice.',
       nextNodeId: 's5-tiko-interrogation',
-      turns: {
-        'chase-stage-1': {
-          id: 'chase-stage-1',
-          speakerName: 'Chase Stage 1 of 5 · Crowded Spice Market',
-          speakerRole: 'Chase Obstacle · DC 19–20',
-          text: 'Tiko kicks over a pyramid of brass spice bowls, throwing up a blinding orange cloud of turmeric and pepper while shoppers scramble across the cobbles!',
-          options: [
-            {
-              id: 'opt-c1-acrobatics',
-              label: 'Vault cleanly atop the wooden stall awnings above the pepper cloud.',
-              skill: 'acrobatics',
-              dc: 19,
-              setsFlag: 's5_chase_pt_1',
-              nextTurnId: 'chase-stage-2',
-              outcomes: {
-                criticalSuccess:
-                  'You bound effortlessly from awning to awning, closing half the gap before Tiko even reaches the alley mouth! (+2 Chase Points)',
-                success:
-                  'You leap neatly over the spilled bowls without losing a single stride! (+1 Chase Point)',
-                failure:
-                  'A sneeze slows you for half a beat, though you keep Tiko’s green cap in sight as he darts into Laundry Alley.',
-              },
-            },
-            {
-              id: 'opt-c1-diplomacy',
-              label: 'Sound your bronze Chime-Ringer cadence so spice vendors part an instant lane!',
-              skill: 'diplomacy',
-              dc: 18,
-              setsFlag: 's5_chase_pt_1',
-              nextTurnId: 'chase-stage-2',
-              outcomes: {
-                success:
-                  'Vendors cheer and pull their handcarts aside—handing you a wide open sprint straight into Laundry Alley! (+1 Chase Point)',
-                failure:
-                  'The crowd takes a moment to clear, letting Tiko turn the corner just ahead.',
-              },
-            },
-            {
-              id: 'opt-c1-perception',
-              label: 'Spot the narrow spice-porter service lane skirting clean around the pepper cloud!',
-              checkAction: 'seek',
-              dc: 19,
-              setsFlag: 's5_chase_pt_1',
-              nextTurnId: 'chase-stage-2',
-              outcomes: {
-                success:
-                  'You slip cleanly down the uncluttered porters’ passage and pop out right on Tiko’s heel! (+1 Chase Point)',
-                failure:
-                  'A stacked clove basket narrows the exit, costing half a beat.',
-              },
-            },
-            {
-              id: 'opt-c1-nature',
-              label: 'Sweep a crisp Monsoon-Scribe breeze across the stalls to part the choking turmeric haze!',
-              skill: 'nature',
-              dc: 19,
-              setsFlag: 's5_chase_pt_1',
-              nextTurnId: 'chase-stage-2',
-              outcomes: {
-                success:
-                  'Merchants cheer as the orange cloud clears cleanly upward, leaving an unobstructed sprint! (+1 Chase Point)',
-                failure:
-                  'The breeze swirls sideways before clearing, though you keep Tiko’s green cap in view.',
-              },
-            },
-          ],
-        },
-
-        'chase-stage-2': {
-          id: 'chase-stage-2',
-          speakerName: 'Chase Stage 2 of 5 · Narrow Laundry Alley',
-          speakerRole: 'Chase Obstacle · DC 19–20',
-          text: 'Sheets dyed indigo and marigold whip across a narrow canyon of balconies! Tiko yanks a clothesline loose, dropping wet silk curtains directly across your path!',
-          options: [
-            {
-              id: 'opt-c2-halima',
-              label: '[Halima’s Shortcut] Cut behind the indigo dye-vats as Scribe-Merchant Halima tipped you off!',
-              requiresFlag: 's5_halima_shortcut',
-              skill: 'society',
-              dc: 16,
-              setsFlag: 's5_chase_pt_2',
-              nextTurnId: 'chase-stage-3',
-              outcomes: {
-                success:
-                  'Halima’s side passage drops you out ahead of the falling laundry—you burst onto the canal quay right behind Tiko’s heels! (+2 Chase Points)',
-                failure:
-                  'A wet dyeworker’s cart clips your shoulder, though you still emerge onto the canal quay in pursuit.',
-              },
-            },
-            {
-              id: 'opt-c2-athletics',
-              label: 'Slide smoothly underneath the tangled silk lines and kick off the alleyway stone.',
-              skill: 'athletics',
-              dc: 20,
-              setsFlag: 's5_chase_pt_2',
-              nextTurnId: 'chase-stage-3',
-              outcomes: {
-                success:
-                  'Clean slide! You pop straight back to your feet as Tiko sprints toward the Ring-Two canal ferry! (+1 Chase Point)',
-                failure:
-                  'Tangled indigo linen wraps your boots for two precious seconds before you yank free.',
-              },
-            },
-            {
-              id: 'opt-c2-acrobatics',
-              label: 'Kick off a dye-cask onto the second-story balcony rail and sprint above the falling curtains!',
-              skill: 'acrobatics',
-              dc: 19,
-              setsFlag: 's5_chase_pt_2',
-              nextTurnId: 'chase-stage-3',
-              outcomes: {
-                success:
-                  'Laughing laundresses clap as you bound cleanly across the sunlit timber rails onto the canal quay! (+1 Chase Point)',
-                failure:
-                  'A slick wet rail forces an unplanned hop back down to the cobbles.',
-              },
-            },
-            {
-              id: 'opt-c2-crafting',
-              label: 'Yank the brass counter-weight pulley bolted beside the alley wall to whip the lines right back up!',
-              skill: 'crafting',
-              dc: 19,
-              setsFlag: 's5_chase_pt_2',
-              nextTurnId: 'chase-stage-3',
-              outcomes: {
-                success:
-                  'Snap! The weighted pulley lifts the whole silk canopy clear above your heads without smudging a single yard of cloth! (+1 Chase Point)',
-                failure:
-                  'The rusted ratchet groans halfway up, leaving just enough gap to duck through.',
-              },
-            },
-          ],
-        },
-
-        'chase-stage-3': {
-          id: 'chase-stage-3',
-          speakerName: 'Chase Stage 3 of 5 · Ring-Canal Ferry Crossing',
-          speakerRole: 'Chase Obstacle · DC 20',
-          text: 'Tiko leaps onto a departing melon barge mid-channel and shoves the mooring pole free—leaving fifteen feet of churning turquoise canal water between you and the far bank!',
-          options: [
-            {
-              id: 'opt-c3-leap',
-              label: 'Bound across the floating supply skiffs in a rhythmic running jump!',
-              skill: 'athletics',
-              dc: 20,
-              setsFlag: 's5_chase_pt_3',
-              nextTurnId: 'chase-stage-4',
-              outcomes: {
-                success:
-                  'Every skiff dips barely an inch as you clear the canal dry-shod, startling Tiko mid-stride! (+1 Chase Point)',
-                failure:
-                  'Splash! You haul yourself dripping up the far stone embankment—wet, determined, and still closing in.',
-              },
-            },
-            {
-              id: 'opt-c3-arcana',
-              label: 'Channel a brief gust or water-stepping flourish to skim straight across the wake.',
-              skill: 'arcana',
-              dc: 20,
-              setsFlag: 's5_chase_pt_3',
-              nextTurnId: 'chase-stage-4',
-              outcomes: {
-                success:
-                  'Barge passengers gasp in delight as Sunbough magic carries your cohort effortlessly over the canal! (+1 Chase Point)',
-                failure:
-                  'The surge catches your hem halfway across, forcing a hurried scramble up the far ladder.',
-              },
-            },
-            {
-              id: 'opt-c3-ferryman',
-              label: 'Flash your bronze watch-chime at ferryman Kofi to swing his swift river-punt straight beneath your boots!',
-              skill: 'diplomacy',
-              dc: 18,
-              setsFlag: 's5_chase_pt_3',
-              nextTurnId: 'chase-stage-4',
-              outcomes: {
-                success:
-                  'Kofi grins widely and poles his punt sideways like a living bridge—vaulting you onto the far steps without a wet ankle! (+1 Chase Point)',
-                failure:
-                  'Kofi’s punt bumps the stone quay a half-pace late, though he still ferries you safely over.',
-              },
-            },
-            {
-              id: 'opt-c3-crane',
-              label: 'Catch the swinging wooden melon-crane rope and arc gracefully over the turquoise channel!',
-              skill: 'acrobatics',
-              dc: 19,
-              setsFlag: 's5_chase_pt_3',
-              nextTurnId: 'chase-stage-4',
-              outcomes: {
-                success:
-                  'Like river-acrobats at the Monsoon Festival, you land squarely on the far landing right behind Tiko! (+1 Chase Point)',
-                failure:
-                  'The crane dips low enough to soak your boots before you tumble onto the far stones.',
-              },
-            },
-          ],
-        },
-
-        'chase-stage-4': {
-          id: 'chase-stage-4',
-          speakerName: 'Chase Stage 4 of 5 · Chime-Ringer Watch-Gate',
-          speakerRole: 'Chase Obstacle · DC 19–20',
-          text: 'An ox-drawn lumber wagon jams the stone archway of the Outer Ring Watch-Gate! Tiko ducks cleanly beneath the wagon’s axles while flustered porters wave their arms.',
-          options: [
-            {
-              id: 'opt-c4-nature',
-              label: 'Calm the startled oxen with a soothing whistle so they step neatly aside.',
-              skill: 'nature',
-              dc: 19,
-              setsFlag: 's5_chase_pt_4',
-              nextTurnId: 'chase-stage-5',
-              outcomes: {
-                success:
-                  'Both oxen gently pivot three paces right, opening a crystal-clear sprint lane straight toward the Carnivorous Gardens! (+1 Chase Point)',
-                failure:
-                  'The oxen snort stubbornly, forcing you to clamber over the stacked logs instead.',
-              },
-            },
-            {
-              id: 'opt-c4-thievery',
-              label: 'Slip through the narrow watch-post side turnstile by flipping its brass catch in stride.',
-              skill: 'thievery',
-              dc: 19,
-              setsFlag: 's5_chase_pt_4',
-              nextTurnId: 'chase-stage-5',
-              outcomes: {
-                success:
-                  'Click! You glide through the side arch without breaking pace! (+1 Chase Point)',
-                failure:
-                  'The brass latch sticks momentarily before popping open with a metallic clang.',
-              },
-            },
-            {
-              id: 'opt-c4-athletics',
-              label: 'Vault straight over the stacked cedar timber in two clean bounding strides!',
-              skill: 'athletics',
-              dc: 19,
-              setsFlag: 's5_chase_pt_4',
-              nextTurnId: 'chase-stage-5',
-              outcomes: {
-                success:
-                  'You clear the whole lumber load without displacing a single plank, dropping right behind Tiko’s heels! (+1 Chase Point)',
-                failure:
-                  'A rolling cedar log wobbles beneath your heel before you leap clear.',
-              },
-            },
-            {
-              id: 'opt-c4-command',
-              label: 'Command the gate-porters sharply in Bell-Captain Ayo’s name to heave the wagon tongue clear!',
-              skill: 'intimidation',
-              dc: 19,
-              setsFlag: 's5_chase_pt_4',
-              nextTurnId: 'chase-stage-5',
-              outcomes: {
-                success:
-                  'Four porters snap into motion instantly, swinging the heavy yoke aside to open the whole stone archway! (+1 Chase Point)',
-                failure:
-                  'The startled porters bump elbows before clearing just enough space to squeeze through.',
-              },
-            },
-          ],
-        },
-
-        'chase-stage-5': {
-          id: 'chase-stage-5',
-          speakerName: 'Chase Stage 5 of 5 · Carnivorous Gardens Perimeter',
-          speakerRole: 'Final Chase Cornering · DC 19',
-          text: 'Out of breath and terrified, Tiko scrambles over the mossy low stone wall of the Carnivorous Gardens—right into a dead-end vine bower where flowering tendrils sway overhead!',
-          options: [
-            {
-              id: 'opt-c5-corner',
-              label: '[Survival] Cut off both vine arches simultaneously and gently pull Tiko clear of a snapping pitcher-vine!',
-              skill: 'survival',
-              dc: 19,
-              setsFlag: 's5_chase_caught_clean',
-              concludesConversation: true,
-              outcomes: {
-                criticalSuccess:
-                  'You catch Tiko by the collar a heartbeat before a giant pitcher-vine snaps shut around his boot! Shaking from head to toe, he slumps onto the mossy bench and raises both hands in surrender.',
-                success:
-                  'Cornered neatly between the mossy plinths, Tiko drops his satchel and slumps to the cobblestones, gasping for air.',
-                failure:
-                  'Tiko trips over a creeping vine root himself and skids neatly to your boots—panting, rattled, and ready to talk!',
-              },
-            },
-            {
-              id: 'opt-c5-diplomacy',
-              label: '[Diplomacy] Lower your hands calmly and promise Tiko safety from the Marsh Queen if he steps away from the vines.',
-              skill: 'diplomacy',
-              dc: 18,
-              setsFlag: 's5_chase_caught_clean',
-              concludesConversation: true,
-              outcomes: {
-                criticalSuccess:
-                  'Tiko bursts into shaky tears of relief, dropping his satchel and stepping straight out of the snapping vine’s reach into your cohort’s protection!',
-                success:
-                  'Hearing genuine mercy in your voice, Tiko freezes, drops his cap, and surrenders willingly.',
-                failure:
-                  'He nearly bolts again before realizing the garden wall behind him is sheer—and slumps down panting.',
-              },
-            },
-            {
-              id: 'opt-c5-nature',
-              label: '[Nature] Toss a scrap of dried jerky into the nearest pitcher-vine to lull its snap while closing the arch!',
-              skill: 'nature',
-              dc: 18,
-              setsFlag: 's5_chase_caught_clean',
-              concludesConversation: true,
-              outcomes: {
-                success:
-                  'The hungry vine curls contentedly around the jerky instead of Tiko’s ankle, leaving the shaken fence awestruck and ready to surrender!',
-                failure:
-                  'The vine snaps harmlessly past Tiko’s sleeve, scaring him straight into your waiting arms.',
-              },
-            },
-            {
-              id: 'opt-c5-athletics',
-              label: '[Athletics] Vault the mossy balustrade from above to block the last garden gate in one clean bound!',
-              skill: 'athletics',
-              dc: 19,
-              setsFlag: 's5_chase_caught_clean',
-              concludesConversation: true,
-              outcomes: {
-                success:
-                  'Dropping lightly onto the garden gate stones, you cut off every escape route—Tiko throws up his hands immediately!',
-                failure:
-                  'Your landing sends wet moss flying, startling Tiko into stumbling cleanly onto the gazebo bench.',
-              },
-            },
-          ],
-        },
-      },
     },
 
     's5-tiko-interrogation': {
@@ -2219,7 +1968,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       title: 'Book 2, Chapter 2A Complete · Champions of Kafira’s Canals',
       location: 'Kafira Chime-Ringer Watch Post',
       baseSummary:
-        'You have completed Session 5 (Book 2, Chapter 2A: Service to Kafira)! Across all six civic commissions—the five-stage Bazaar-to-Gardens Chase, Master Potter Amadi’s Community Repair ritual, the timely raid on Rethor’s Gang Shack, the five-round Tall Tails storytelling triumph, Cinder-Whisker’s poignant ghost mystery, and the Carnivorous Gardens ooze purge—your cohort earned the lasting trust of Kafira’s citizens and Chime-Ringers, reaching Level 6. Yet every trail points toward a darker escalation: arson marks blazing across campus walls, drakes raiding the falls, and Lady Frog-Foot’s fortress in Thieves’ Swamp.',
+        'You have completed Session 5 (Book 2, Chapter 2A: Service to Kafira)! Across all six civic commissions—the six-stage Bazaar-to-Gardens Chase, Master Potter Amadi’s Community Repair ritual, the timely raid on Rethor’s Gang Shack, the five-round Tall Tails storytelling triumph, Cinder-Whisker’s poignant ghost mystery, and the Carnivorous Gardens ooze purge—your cohort earned the lasting trust of Kafira’s citizens and Chime-Ringers, reaching Level 6. Yet every trail points toward a darker escalation: arson marks blazing across campus walls, drakes raiding the falls, and Lady Frog-Foot’s fortress in Thieves’ Swamp.',
       xpAward: 820,
       setsFlag: 's5_all_commissions_done',
       goldAwardPerPc: 95,

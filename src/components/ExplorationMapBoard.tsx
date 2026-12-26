@@ -36,7 +36,7 @@ import {
   StoryChoiceSpec,
 } from '../types/pf2e';
 import type {LockShot} from '../lib/campaigns/lockShots';
-import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, resolveDialogueCheck } from '../lib/campaignExploration';
+import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, requiredRankLabel, resolveDialogueCheck } from '../lib/campaignExploration';
 import { meetsFlagGate } from '../lib/storyChoices';
 import {
   formatMod,
@@ -813,7 +813,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                     >
                       <Search className="w-3.5 h-3.5 shrink-0" />
                       <span>
-                        {activeHotspot.animalEmpathy&&!hsCheck?'Requires Ranger Animal Empathy':activeHotspot.skill
+                        {activeHotspot.animalEmpathy&&!hsCheck?'Requires Ranger Animal Empathy':activeHotspot.requiredRank&&!hsCheck?requiredRankLabel(activeHotspot):activeHotspot.springsTrap?'Go ahead':activeHotspot.skill
                           ? `${hsActor.name}: ${hsCheck?.label ?? activeHotspot.skill} (${formatMod(
                               hsCheck?.modifier ?? 0
                             )}${activeHotspot.isSecret ? '' : ` vs DC ${(hsCheck?.dc ?? activeHotspot.dc)}`})`

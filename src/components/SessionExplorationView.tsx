@@ -8,7 +8,7 @@ import { ArrowRight, ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
 import { ExplorationActivity } from '../types/pf2e';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import { squeezeEligibility } from '../lib/rules/exploration/squeeze';
-import { hotspotAttempted, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
+import { hotspotAttempted, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, requiredRankLabel } from '../lib/campaignExploration';
 import { formatMod } from '../lib/pf2eRules';
 import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
 import { ExplorationMapBoard } from './ExplorationMapBoard';
@@ -17,7 +17,7 @@ import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
+  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, trapRetryNotes, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: EXPLORATION ==================== */}
       {currentNode.type === 'exploration' && (
@@ -251,13 +251,14 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                             onClick={() => handleInspectHotspot(currentNode, hs.id)}
                             className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
                           >
-                            {hs.animalEmpathy&&!check?'Requires Ranger Animal Empathy':hs.skill
+                            {hs.animalEmpathy&&!check?'Requires Ranger Animal Empathy':hs.requiredRank&&!check?requiredRankLabel(hs):hs.springsTrap?'Go ahead':hs.skill
                               ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${check?.label ?? hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${(check?.dc ?? hs.dc)}`})`
                               : 'Inspect'}
                             {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {(check?.dc ?? hs.dc)}]</span>}
                           </button>{assurance&&<button type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,true)} className="px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · {assurance.label} Assurance {assurance.fixedTotal}{hs.isSecret?' (Secret)':''}</button>}{lockShotChoices(hs).map(shot=><button key={shot.actor.id+shot.weaponId} type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,false,{pcId:shot.actor.id,weaponId:shot.weaponId})} className="px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{shot.actor.name} · {shot.label} ({formatMod(shot.modifier)} vs DC {shot.dc})</button>)}</div>
                         )}
                       </div>
+                      {!res&&trapRetryNotes[hs.id]&&<p role="status" className="text-xs text-[#E5B85C] leading-relaxed">{trapRetryNotes[hs.id]}</p>}
                       {res && (
                         <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded p-2 leading-relaxed">
                           {res}
