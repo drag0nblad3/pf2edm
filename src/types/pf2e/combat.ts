@@ -9,6 +9,10 @@ export type { Combatant } from './combatant';
 export type ConditionName =
   | 'Broken Construct Armor'
   | 'Lodged Projectile'
+  /** A weapon that an ooze holds fast (stuckWeapon.ts). */
+  | 'Stuck Weapon'
+  /** A cloud of dust that flies and cannot Strike (dustForm.ts). */
+  | 'Dust Form'
   | 'Impaled'
   | 'Escape-bound Speed Penalty'
   /** Water in the lungs of a creature that breathes air. */
@@ -425,6 +429,8 @@ export interface ConditionInstance {
   attachment?: 'clinging-suckers';
   /** Exact source-owned physical attack occurrence for a separately allocated hold. */
   holdingWeaponId?: string;
+  /** The weapon of its bearer that a creature holds fast. */
+  stuckWeaponId?: string;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */
   combatGrabHold?: boolean;
   /** Reviewed delayed burst attached to a recipient; paid Interacts remove it. */

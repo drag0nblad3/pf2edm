@@ -84,6 +84,8 @@ import {createUnderhandedAssaultHandler} from './underhandedAssault';
 import {createTrailStrideHandler} from './trailStride';
 import {createEngulfHandler} from './engulf';
 import {createRushHandler} from './rush';
+import {createDustFormHandler} from './dustForm';
+import {LANDING_STRIKE,createLandingStrikeHandler,landingCast} from './landingStrike';
 import {createCreatureCloudHandler} from './creatureCloud';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
@@ -180,7 +182,7 @@ import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as 
 export function createResolver(geometry?:GroundGeometry){
  const registry=getBasicCombatRegistry();
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
- const innateStock=(actor:Combatant,id:string)=>id===INNATE_TRANSLOCATE?innateTeleportStock(actor):id===INNATE_SELF_SIZE&&geometry?.strike?innateSizeStock(actor,geometry.strike):undefined;
+ const innateStock=(actor:Combatant,id:string)=>id===INNATE_TRANSLOCATE||id===LANDING_STRIKE?innateTeleportStock(actor):id===INNATE_SELF_SIZE&&geometry?.strike?innateSizeStock(actor,geometry.strike):undefined;
  const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===DISRUPTED_INNATE_USE?applyDisruptedInnateUse(s,c,geometry,innateStock):c.type===RUSH_USE?applyWrigglingRushUse(
    s,
    c,
@@ -462,6 +464,8 @@ localEffects.register(createTrailStrideHandler(geometry,mutate,movementHandler,r
  localEffects.register(createEngulfHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
  localEffects.register(createRushHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
  localEffects.register(createCreatureCloudHandler(geometry));
+ localEffects.register(createDustFormHandler(geometry));
+ localEffects.register(createLandingStrikeHandler(geometry,mutate));
 localEffects.register(createScoutsChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createUnderhandedAssaultHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
 localEffects.register(createDiversionThenSneakHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
@@ -479,7 +483,7 @@ localEffects.register(createSustainTerrainHandler(geometry));
  localEffects.register(createDeathBlastHandler(geometry));
 localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>doctorsVisitIds.includes(definition.id)&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
 const effectPorts=localEffects.ports(mutate);
-const start=withInnateCastStart(geometry,mutate,(state,action)=>geometry?.strike?(innateTeleportCast(state,action,geometry.strike)??innateSizeCast(state,action,geometry.strike)):undefined,rangedStart);
+const start=withInnateCastStart(geometry,mutate,(state,action)=>geometry?.strike?(innateTeleportCast(state,action,geometry.strike)??landingCast(state,action,geometry)??innateSizeCast(state,action,geometry.strike)):undefined,rangedStart);
 const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r,_instance,phase)=>basicCombatContext(state,d,r,geometry,phase),
