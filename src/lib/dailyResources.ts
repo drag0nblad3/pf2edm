@@ -1,4 +1,4 @@
-import { MONTHLY_USE } from './rules/exploration/courteousComeback';
+import { OUTLASTS_REST } from './rules/integration/timedActionCooldown';
 import {leshyFruitLimit} from './ancestryDailyFruit';
 import {ownsVersatileFont} from './rules/integration/fontChoice';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
@@ -341,8 +341,8 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   // Advanced Alchemy: yesterday's infused items are gone; make today's batch.
   if (isAlchemist(pc) || hasArchetypeAdvancedAlchemy(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
-  // Only a monthly limit outlasts the night.
-  const monthly=Object.entries(d.actionReadyAt??{}).filter(([id])=>id.startsWith(MONTHLY_USE));
+  // Only limits longer than a day outlast the night.
+  const monthly=Object.entries(d.actionReadyAt??{}).filter(([id])=>id.startsWith(OUTLASTS_REST));
   if(monthly.length)d.actionReadyAt=Object.fromEntries(monthly);else delete d.actionReadyAt;
   if(d.investigationCases){
     if(Array.isArray(d.investigationCases.active)&&d.investigationCases.active.length<=2&&d.investigationCases.active.every(id=>typeof id==='string'&&id.trim()===id&&id.length>0&&id.length<=160)&&new Set(d.investigationCases.active).size===d.investigationCases.active.length)d.investigationCases={active:[...d.investigationCases.active],dismissedToday:[],...(typeof d.investigationCases.solidLead==='string'?{solidLead:d.investigationCases.solidLead}:{})};

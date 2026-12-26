@@ -1,3 +1,4 @@
+import {markLanding} from '../lib/rules/integration/conditionResponses';
 import type {Combatant,DegreeOfSuccess} from '../types/pf2e';
 import {classFeatPunishingShoveDamage} from '../lib/rules/combat/classFeatPassives';
 import {settleRadialForcedMovement} from '../lib/rules/combat/legacyBoardMovement';
@@ -40,6 +41,7 @@ export function executeBoardShove(ports:ShovePorts,activeCombatant:Combatant,tar
    const dropFt=target.zFt-dest.zFt;
    if(dropFt>=5){
      const amount=ancestryFallingDamage(target,dropFt);
+     if(!amount)setCombatants(prev=>markLanding(prev,target.id,dropFt));
      if(amount>0){applyDamageToCombatant(target.id,amount,'bludgeoning',false,'Shove Fall',{falling:true});extraNote+=' Dropped '+dropFt+' ft ('+amount+' raw falling damage).';}
    }
    for(const {tile,profile} of entries){

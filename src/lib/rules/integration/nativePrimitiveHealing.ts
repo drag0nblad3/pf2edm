@@ -1,3 +1,4 @@
+import {castDivine} from './divineHealing';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource,StateChange} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
@@ -98,7 +99,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
    if(data.formula===null&&(typeof prior!=='number'||!Number.isSafeInteger(prior)||prior<0))throw Error('Missing native healing input');
    const rolled=data.formula===null?{total:prior!,dice:[]}:amount(formulaTransform?.(state,v.action.context.actorId,recipientId,v.action.definition.source,data.formula)??data.formula,dieRollerFromRandom(random));
    if(data.formula!==null||data.shared)rolled.total+=bonus(state,v.action.context.actorId,recipientId,v.action.definition.source);
-   const result=applyCombatHealing([...state],recipientId,rolled.total,{nowSeconds,magical:data.magical,preserveWoundedOnRecovery:data.preserveWoundedOnRecovery,healingPolarity:data.healingPolarity??(v.action.definition.traits.spell?.some(t=>t.id==='vitality')?'vitality':undefined)});
+   const result=applyCombatHealing([...state],recipientId,rolled.total,{nowSeconds,divine:castDivine(state.find(a=>a.id===v.action.context.actorId)),magical:data.magical,preserveWoundedOnRecovery:data.preserveWoundedOnRecovery,healingPolarity:data.healingPolarity??(v.action.definition.traits.spell?.some(t=>t.id==='vitality')?'vitality':undefined)});
    return {status:'continue',events:[],trace:[],changes:[{id:v.occurrenceId+':heal',type,entityId:recipientId,source:v.action.definition.source,
     data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,originId:v.action.context.actorId,amount:rolled.total,...(data.shared?{sharedBase:prior!}:{}),dice:json(rolled.dice),restored:result.restored,recoveredFromDying:result.recoveredFromDying}}]};
   }
@@ -145,7 +146,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   });
   if(data.formula!==null||data.shared)rolled.total+=bonus(state,d.originId as string,change.entityId,change.source);
   if(index!==dice.length||rolled.total!==d.amount)throw Error('Healing roll evidence mismatch');
-  const result=applyCombatHealing([...state],change.entityId,rolled.total,{nowSeconds,magical:data.magical,preserveWoundedOnRecovery:data.preserveWoundedOnRecovery,healingPolarity:data.healingPolarity??(action.traits.spell?.some(t=>t.id==='vitality')?'vitality':undefined)});
+  const result=applyCombatHealing([...state],change.entityId,rolled.total,{nowSeconds,divine:castDivine(state.find(a=>a.id===d.originId)),magical:data.magical,preserveWoundedOnRecovery:data.preserveWoundedOnRecovery,healingPolarity:data.healingPolarity??(action.traits.spell?.some(t=>t.id==='vitality')?'vitality':undefined)});
   if(result.restored!==d.restored||result.recoveredFromDying!==d.recoveredFromDying)throw Error('Healing settlement evidence mismatch');
   const origin=state.find(a=>a.id===d.originId);
   if(change.source.id==='spells:zNN9212H2FGfM7VS'&&result.restored>0&&origin&&acquiredClassFeat(origin,'champion','accelerating touch',4)){

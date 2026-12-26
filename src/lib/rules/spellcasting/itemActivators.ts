@@ -22,6 +22,17 @@ export function itemActivators(a:Owner):SpellcasterProfile[]{
  }
  return out;
 }
+/** Trick Magic Item (skill 1): one tricked item, until the end of the turn. A caster uses their own
+ * statistics; anyone else their level, raised by mastery of the skill, and their best mental attribute. */
+const TRICKED='Trick Magic Item';
+export function trickedItem(a:Combatant,kind:'scroll'|'wand',itemId:string,rank:number):SpellcasterProfile{
+ const own=(a.spellcasters??[]).filter(c=>c.castingSource!=='items'&&c.spellDC>10).sort((x,y)=>y.spellDC-x.spellDC)[0];
+ const [ability,mod]=(['int','wis','cha'] as const).map(k=>[k,a.playerAttributes?.[k]??0] as const).sort((x,y)=>y[1]-x[1])[0];
+ const bonus=a.level+(rank>=8?4:rank>=6?2:0)+mod;
+ return {name:TRICKED,castingSource:'items',tradition:'innate',castingType:'innate',ability:own?.ability??ability,attackBonus:own?.attackBonus??bonus,spellDC:own?.spellDC??10+bonus,slotsMax:{},slotsUsed:{},spells:[],activates:{items:[kind],itemId}};
+}
+export const forgetTrickedItems=<T extends Pick<Combatant,'spellcasters'>>(a:T):T=>
+ a.spellcasters?.some(c=>c.name===TRICKED&&c.castingSource==='items')?{...a,spellcasters:a.spellcasters.filter(c=>c.name!==TRICKED||c.castingSource!=='items')}:a;
 /** The same profiles read from a character sheet. */
 export const sheetItemActivators=(pc:CharacterSheet)=>itemActivators({side:'pc',level:pc.level,className:pc.className,classDC:pc.classDC,feats:pc.feats,conMod:pc.attributes?.con??0,playerSubclass:pc.subclass,playerSpecials:pc.specials});
 /** What a fight hands back to the character sheet: its own casting only. */
