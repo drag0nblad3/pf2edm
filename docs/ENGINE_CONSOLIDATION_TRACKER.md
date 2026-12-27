@@ -122,6 +122,12 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - Focus Points (`fix/focus-point-maximum`): `focusPool.ts` is the one rule, a point for each focus spell from any source up to 3 (Player Core 298), used by the builder, advancement and the shared calculation. It replaces older feat texts that give a point only to a hero without a pool (Rivethun Emissary, Cultivator, Dance of the Guiding Lights, archetype domains, grave spells). Exceptions: a psychic's class pool adds to it, and Circle of Spirits may count apparitions.
 - **Next:** nothing left in this slice; every total on the sheet is calculated.
 
+**4.3 session 1–6 enemy abilities without evidence** · `rules/session-enemy-abilities`, base `a908c31`.
+- At the user's request, the twelve abilities the census listed with no evidence were played on their placed enemies' own turns (`playedAbilityIssues` in `earlyEnemyAbilityGreenlight.ts`: the AI has to choose the action and the registry has to settle it). Blood Drain, Pharyngeal Jaws, Poison Tooth, Push or Pull 5 feet, Animal Shield and Swim Together play in full. Census 733/242/564 to 740/242/557.
+- Fixed: Hidden Pockets cost an action; it is a free action once a round. It uses the retrieval belt's free draw.
+- Left: Drench does not counteract magical fire; Speaker's Privilege answers physical Strikes only; Hidden Pockets does not stock Arsenic or the tools. Dispel Magic and Counter Escape play (`monster-rules.innate-save-spells.cases.ts`) but have no census probe. Speak with Animals is conversation only.
+- For the user: the Reef-Speaker's encounter has no animal, so Animal Shield, Speaker's Privilege and Swim Together can never come up there.
+
 **4.1 campaign items function, checkpoint 1** · `fix/campaign-items-function`, base `14a99ee`.
 - At the user's request, every reward of the main campaign (279 drops, sessions 1–26) was run through the vault. Claims keep the runes, material and form an item has (`vaultCarriers.ts`); before, any weapon or suit with runes, and any reward whose label differed from the record by an apostrophe or a suffix, was refused.
 - `rewardIdentity.ts` reads a label only when it states the whole identity ("+1 Striking Returning Javelin", "Wand of Heal (Rank 1)"), and gives saved rewards their current names. Fourteen authored labels that promised working gear now name it. Published bombs match by name; "1,400 gp" pays 1,400.
