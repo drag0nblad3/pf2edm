@@ -25,7 +25,7 @@ const S26_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWENTY_SIX: SessionModule = {
   id: 'session-26-crown-of-the-first-age',
-  schemaVersion: 1,
+  schemaVersion: 2,
   sessionNumber: 26,
   title: 'Crown of the First Age',
   subtitle: 'Act VII Grand Campaign Finale · First Age Harmonic Nexus & Level 23 Awakened Echo (Level 20 Capstone)',
@@ -38,9 +38,17 @@ export const INITIAL_SESSION_TWENTY_SIX: SessionModule = {
   summary:
     'Enter the radiant heart of the First Age Harmonic Nexus at full Level 20 power! Conquer the Radiant Choir Threshold for the rare Greater Chromatic Robe, silence or brave the five-foe Singing Starlight Gallery, align the Crown of Seven Stars for the apex Beguiling Crown, shatter the Veiled Mastermind’s Inner Sanctum for the unique mythic blade Temperbrand, defeat the Level 23 Awakened First Age Echo (Danava Titan) and its four temporal and aberration attendants in an Extreme 160 XP 36×48 Colossal Grand Finale, and choose the permanent fate of Azlant’s Starstone network across Golarion!',
   continuityNotes:
-    'Act VII Grand Campaign Finale (Session 26 of 26 · Level 20 Capstone). Pays off Session 18 (s18_failsafe_codex_recovered Choir skip), all three Session 22 Legendary Boon paths (Swords +2 Initiative, Scrolls Off-Guard Round 1 & construct-strip, Spells Blessed), Session 23 (s23_planar_anchors_secured), and Session 25 (s25_reality_anchors_dismantled, s25_subcathedral_secured); culminates in one of three permanent epilogue flags (s26_crown_shattered, s26_crown_bound_society, or s26_crown_starlight_released).',
+    'Act VII Grand Campaign Finale (Session 26 of 26 · Level 20 Capstone). Pays off Session 18 (s18_failsafe_codex_recovered Choir skip), all three Session 22 Legendary Boon paths (Swords +2 Initiative, Scrolls Off-Guard Round 1 & construct-strip, Spells Blessed), Session 23 (s23_planar_anchors_secured), Session 25 (s25_reality_anchors_dismantled, s25_subcathedral_secured), and the Five Harmonic Echoes / Starstone Chord; culminates in one of four permanent epilogue flags (s26_crown_shattered, s26_crown_bound_society, s26_crown_starlight_released, or the secret s26_open_road_accord_ending).',
   foreshadowingSeeds: S26_SEEDS,
   alternateRoutes: [
+    {
+      fromNodeId: 'node-s26-crown-antechamber-explore',
+      defaultTargetId: 'node-s26-starlight-gallery-fight',
+      targetNodeId: 'node-s26-harmonic-concordance',
+      requiresFlag: 's26_starstone_chord_mastered',
+      label: 'Sound the Five-Echo Starstone Chord to Shatter Both the Choir and Mastermind’s Barrier (160 XP)',
+      xpReward: 160,
+    },
     {
       fromNodeId: 'node-s26-crown-antechamber-explore',
       defaultTargetId: 'node-s26-starlight-gallery-fight',
@@ -50,6 +58,14 @@ export const INITIAL_SESSION_TWENTY_SIX: SessionModule = {
     },
   ],
   reflectionQuestions: [
+    {
+      id: 'rq-s26-open-road-accord',
+      priority: 120,
+      requiresFlag: 's26_open_road_accord_ending',
+      question:
+        'By uniting the Five Harmonic Echoes from across Absalom, Aroden’s Arch, Osirion, Azlant, and Axis, you unlocked the Open Road Accord—restoring the spires to their true pre-Earthfall purpose as Golarion’s shared planetary watchtower. What did carrying those clues across twenty-six sessions mean to your character?',
+      dmNote: 'Secret Fourth Ending reflection for the Open Road Accord.',
+    },
     {
       id: 'rq-s26-shattered',
       priority: 100,

@@ -94,6 +94,24 @@ export const nodes: Record<string, SessionNode> = {
                 'A breathtaking tide of warm gold rises through the Starstone Cathedral and sweeps outward across Golarion! Sunken Azlanti reefs bloom with living coral, Osirion’s glass storms clear, and every planar fracture above Absalom seals shut in dawn-light!',
             },
           },
+          {
+            id: 'opt-s26-open-road-accord',
+            label: '[Secret Fourth Ending · Starstone Chord] Forge the Open Road Accord — restore the Five-Echo Planetary Warning Choir across Golarion as free equals',
+            tone: 'Secret Mythic Synthesis',
+            requiresFlag: 's26_starstone_chord_mastered',
+            setsFlag: 's26_open_road_accord_ending',
+            choice: {
+              id: 's26_final_crown_fate',
+              value: 'open_road_accord',
+              summary: 'Synthesized the Five Harmonic Echoes (Stone, Tide, Sun, Glass, Law) into the Open Road Accord—restoring the First Age relays to Akhet-Ra’s true planetary warning choir shared freely by all nations of the Inner Sea.',
+              scope: 'party',
+              traits: ['mythic', 'visionary', 'unifying'],
+            },
+            outcomes: {
+              success:
+                'All five keynotes—Stone, Tide, Sun, Glass, and Law—resonate as one golden chord from Absalom to Aroden’s Arch, Alkenstar, Wati, Talmandor’s Wake, and Axis! The Awakened First Age Echo bows deeply and dissolves into a serene constellation above the Starstone Cathedral: never again a weapon for tyrants or hidden syndicates, the ancient spires sing softly across the heavens as Golarion’s shared watchtower against whatever may ever fall from the Dark Tapestry!',
+            },
+          },
         ],
       },
     },
@@ -109,6 +127,49 @@ export const nodes: Record<string, SessionNode> = {
     narration:
       'Sunlight pours over an unbroken Absalom! Across Skyreach’s white marble courtyard, every ally from all twenty-six sessions—**Ambrus Valsin**, **Marcos Farabellus**, **Kreighton Shaine**, **Sorrina Westyr**, **Tessa Vane**, **Dalen Korr**, **Calisro Benarry**, and representatives from across the Inner Sea—raises a glass to the greatest Pathfinder squad of the Age of Lost Omens!',
     vignettes: [
+      {
+        id: 'vig-s26-open-road-accord',
+        title: 'Secret Epilogue · The Five-Echo Dawn Chorus',
+        requiresFlag: 's26_open_road_accord_ending',
+        npcId: 'npc-kreighton',
+        npcName: 'Master Kreighton Shaine & Allies of the Five Realms',
+        npcRole: 'Grand Lodge of Absalom · Starstone Observatory Balcony',
+        location: 'Skyreach Highest Terrace · First Sunrise of the Accord',
+        setup:
+          'Standing beside Kreighton Shaine, Tessa Vane, Stella Fane, Master Bruga Flintgear, and Hydrographer Corin Vance, you hear a faint, breathtaking five-note chord ripple across the dawn sky—answering back from Absalom’s Cairnlands, Aroden’s Arch, Wati’s Sphinx River, Talmandor’s Wake, and Axis’s golden horizon!',
+        prompt:
+          '“Sage-Pharaoh Akhet-Ra waited ten thousand years for mortals wise enough to remember why the spires were built—and your squad answered with every mile you walked. When future chroniclers sing the Open Road Accord, what vow should crown the first page?”',
+        responses: [
+          {
+            id: 'resp-s26-accord-watch',
+            label: '“That no nation holds the sky alone—every lantern along the Open Road watches out for the next.”',
+            tone: 'Unifying',
+            reply:
+              'Tessa Vane inks your words in gold leaf beneath all five harmonic crests as Stella Fane, Corin Vance, and Dalen Korr raise their wayfinders together into the clear morning air.',
+            choice: {
+              id: 's26_accord_creed',
+              value: 'shared_sky_watch',
+              scope: 'character',
+              summary: '{pc} inscribed the creed of the Open Road Accord—binding Absalom, Alkenstar, Osirion, Azlant, and Axis as free equals beneath a shared sky.',
+              traits: ['visionary', 'unifying'],
+            },
+          },
+          {
+            id: 'resp-s26-accord-curiosity',
+            label: '“That we keep listening to the stars with wonder instead of fear—Explore, Report, Cooperate.”',
+            tone: 'Scholarly',
+            reply:
+              'Master Kreighton Shaine blinks away a rare tear and smiles like sunrise itself. “Ten thousand years of First Age grief, answered in three Pathfinder words.”',
+            choice: {
+              id: 's26_accord_creed',
+              value: 'wonder_over_fear',
+              scope: 'character',
+              summary: '{pc} dedicated the restored Five-Echo Choir to wonder over fear, uniting First Age legacy with the Pathfinder motto.',
+              traits: ['scholarly', 'mythic'],
+            },
+          },
+        ],
+      },
       {
         id: 'vig-s26-chronicle-epilogue',
         title: 'Sealing Your Final Entry in the Pathfinder Chronicles',
@@ -156,6 +217,20 @@ export const nodes: Record<string, SessionNode> = {
               summary: 'Found a hard-won peace beneath Absalom’s quiet skies among the friends and allies saved across Acts I–VII.',
               scope: 'character',
               traits: ['peaceful', 'warm'],
+            },
+          },
+          {
+            id: 'resp-s26-epilogue-clean-house',
+            label: '“Toast a clean Skyreach—with Veren Maelis’s blue-iron treachery purged and Dalen & Lira Korr standing free in the sun!”',
+            tone: 'Triumphant Continuity',
+            requiresAnyFlag: ['s21_mole_purged_skyreach', 's3_lira_freed_ally'],
+            reply: 'Ambrus Valsin lifts his goblet solemnly while Lira Korr grins from across the lantern-lit terrace beside Dalen. “Not a single loose thread left from your first week in Absalom. Well played, legends.”',
+            choice: {
+              id: 's26_character_epilogue',
+              value: 'clean_absalom_legacy',
+              summary: 'Celebrated closing every personal and political thread stretching back to Session 1—from purging Skyreach’s mole to freeing Lira Korr.',
+              scope: 'character',
+              traits: ['perceptive', 'just', 'warm'],
             },
           },
         ],

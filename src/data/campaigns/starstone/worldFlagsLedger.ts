@@ -130,6 +130,34 @@ export const LEDGER_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
     summary: 'Linked Transfer House Four’s bullion bars to an anonymous split-astrolabe financier inside Alkenstar.',
     rippleEffect: 'Seeds the Mana Wastes financial trail that drives Act III of the campaign.',
   },
+  s3_canal_barge_manifest: {
+    flag: 's3_canal_barge_manifest',
+    title: 'Secured Lira Korr’s Midnight Sluice Schedule',
+    category: 'intel',
+    summary: 'Obtained the Puddles canal-sluice timetable and barge manifest from Lira Korr’s dockside crew.',
+    rippleEffect: 'Unlocks the Midnight Canal-Sluice Trap alternate route bypassing the Smuggler Pier and Warehouse in Session 3.',
+  },
+  s3_mole_cipher_ledger: {
+    flag: 's3_mole_cipher_ledger',
+    title: 'Matched the Second Ink Cipher in Vexen’s Ledger',
+    category: 'intel',
+    summary: 'Matched the marginal hand in Overseer Vexen’s Transfer House ledger to a high-clearance Grand Lodge clerk.',
+    rippleEffect: 'Completes the pre-Escadar evidence chain needed to prove the Grand Lodge Mole case in Session 8.',
+  },
+  s3_lira_freed_ally: {
+    flag: 's3_lira_freed_ally',
+    title: 'Lira Korr’s Puddles Canal-Crew Alliance',
+    category: 'alliance',
+    summary: 'Sprang the midnight canal-sluice ambush alongside Lira Korr, trapping Overseer Vexen’s smuggling barges in dry dock.',
+    rippleEffect: 'Wins lasting waterfront loyalty across Absalom and echoes into the Act I finale and Session 26 epilogue.',
+  },
+  s3_venn_network_broken: {
+    flag: 's3_venn_network_broken',
+    title: 'Shattered Oszkar Venn’s Puddles Smuggling Network',
+    category: 'faction',
+    summary: 'Stranded Oszkar Venn’s pyrite barges inside the drained sluice-basin and seized his offshore credit notes.',
+    rippleEffect: 'Strips Vexen of harbor reinforcements and weakens Quantium Envoy Vaelor’s Absalom supply line in Session 12.',
+  },
 
   // ---- Session 4: Wolves of the Cairnlands ----
   s4_hound_weakness_known: {

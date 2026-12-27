@@ -343,6 +343,8 @@ const RAW_S21_VAULT_OF_KEYS_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnY: 13,
       portraitUrl: FULLBODY_TOKEN_ASSETS.graveknightChampion,
       falseRecallFact: 'Graveknight Champions are fragile against acid and shatter permanently the moment their HP hits zero.',
+      conditionalFlag: 's21_mole_purged_skyreach',
+      spawnOnlyIfFlag: false,
     }),
   ],
   flagEffects: [

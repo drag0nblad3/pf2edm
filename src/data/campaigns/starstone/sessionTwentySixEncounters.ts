@@ -318,6 +318,8 @@ const RAW_S26_CROWN_FINALE_ENCOUNTER: CombatEncounterData = {
       portraitUrl: FULLBODY_TOKEN_ASSETS.echoSwarm,
       spawnX: 23,
       spawnY: 16, // Aberration Swarm Attendant · Right Dais (10 XP)
+      conditionalFlag: 's26_starstone_chord_mastered',
+      spawnOnlyIfFlag: false,
     }),
   ],
   flagEffects: [

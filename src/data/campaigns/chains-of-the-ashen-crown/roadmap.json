@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "chains-of-the-ashen-crown",
+  "sessionZero": {
+    "sessionNumber": 0,
+    "id": "chains-s00-sunken-proscenium",
+    "title": "Curfew at the Sunken Proscenium",
+    "levelRange": { "min": 1, "max": 1 },
+    "region": "Westcrown · Abandoned Opera-Crypt Safehouse",
+    "mentorNpcId": "chains-npc-lady-seraphina-voss",
+    "skipToLevel2Flag": "chains_s0_orientation_skipped",
+    "contentAdvisorySummary": "Addresses campaign themes transparently: authoritarian police states, debt-bondage and soul contracts, espionage betrayal, diabolic imagery, imprisonment, and revolutionary violence. Includes a clean skip straight to Level 2.",
+    "flow": [
+      {
+        "step": "orientation-choice",
+        "type": "conversation",
+        "summary": "Lady Seraphina Voss greets the newly recruited rebel cell beneath the flooded opera stage, shares campaign tone and content advisories, and lets veteran players skip straight to Level 2."
+      },
+      {
+        "step": "safehouse-sweep",
+        "type": "exploration",
+        "summary": "Select an exploration activity and attempt one low-stakes Stealth, Deception, Society, or Thievery check (DC 13) to inspect the canal trapdoor and forged curfew passes; failure still advances cleanly."
+      },
+      {
+        "step": "oath-relic-seizure",
+        "type": "conversation",
+        "summary": "Seraphina distributes four cracked brass Thrune inquisitor seals stolen from a burned courthouse—each hero breaks their seal's chain and claims it as a dormant Unbound Oath-Relic."
+      },
+      {
+        "step": "practice-bout",
+        "type": "combat",
+        "encounterId": "chains-enc-s0-listening-drone",
+        "summary": "Dismantle a single Thrune Brass-Eye Listening Drone (Clockwork Spy, L-1) hovering in the opera rafters before it signals the street watch—teaching actions, flanking, attacks/spells, and post-combat recovery."
+      },
+      {
+        "step": "debrief-level-2",
+        "type": "debrief",
+        "summary": "The Sunken Proscenium is declared quiet and operational. Advance to Level 2 and awaken each Unbound Oath-Relic's first Minor Gift (choosing Purify or Subvert lean)."
+      }
+    ]
+  },
+  "acts": [
+    {
+      "actNumber": 1,
+      "title": "Act I · The Red-Wax Ledger",
+      "levelBand": "1-4",
+      "region": "Westcrown Canal Quarter & The Sunken Proscenium",
+      "homeBaseState": "Damp, candlelit opera-crypt with one canal smuggler hatch, forged curfew passes, and a tight watch perimeter.",
+      "chapters": [
+        { "sessionNumber": 0, "kind": "main", "level": 1, "title": "Curfew at the Sunken Proscenium", "premise": "Establish the opera-crypt safehouse, claim cracked Thrune seals as dormant Oath-Relics, and silence a brass listening drone.", "flags": ["chains_s0_complete"] },
+        { "sessionNumber": 1, "kind": "main", "level": 2, "title": "The Night-Watch Customs Barge", "premise": "Raid a Dottari customs barge under fog to liberate three political prisoners and seize a locked red-wax tax ledger.", "flags": ["chains_prisoners_freed", "chains_red_wax_ledger_taken"] },
+        { "sessionNumber": 2, "kind": "side", "level": 2, "title": "The Nidal Letter-Drop", "premise": "Intercept a Fetchling courier and Imp messenger exchanging blackmail lists in Westcrown's shadow alleys to protect a sympathetic judge.", "flags": ["chains_judge_protected", "chains_loophole_1_found"] },
+        { "sessionNumber": 3, "kind": "main", "level": 3, "title": "Kennels of the Cinder-Chain", "premise": "Break a Dottari kennel raid closing in on the safehouse district before Hell Hounds sniff out the opera-crypt entrance.", "flags": ["chains_safehouse_hidden"] },
+        { "sessionNumber": 4, "kind": "main", "level": 4, "title": "Cross-Examination of Magistrate Vex", "premise": "Crash a midnight probate vault to defeat Hellbound Attorney Cassian Vex and discover the Ashen Crown Charter binding Westcrown's ley-lines to Dis.", "flags": ["chains_vex_defeated", "chains_ashen_charter_revealed"] }
+      ]
+    },
+    {
+      "actNumber": 2,
+      "title": "Act II · Masks of Velvet & Ash",
+      "levelBand": "5-7",
+      "region": "Westcrown Noble Galas & Nidal Shadow Border",
+      "homeBaseState": "Expanded underground cell with disguised street storefront, printing press for broadsheets, and a second sewer escape lock.",
+      "chapters": [
+        { "sessionNumber": 5, "kind": "main", "level": 5, "title": "Masquerade of the Crimson Lease", "premise": "Infiltrate a Thrune noble masquerade under forged cover identities, out-maneuver Velvet-Mask counter-agents, and copy the provincial signature seal.", "flags": ["chains_gala_seal_copied", "chains_relic_tier_l5"] },
+        { "sessionNumber": 6, "kind": "side", "level": 5, "title": "Printing Press Under Curfew", "premise": "Smuggle a Milani broadsheet press past a Dottari Lockdown Phalanx to rally Westcrown's guild quarters and drop Safehouse Heat.", "flags": ["chains_guild_quarters_rallied"] },
+        { "sessionNumber": 7, "kind": "main", "level": 6, "title": "The Brass Opera-Vault", "premise": "Pull a clockwork heist inside the old imperial bank guarded by Clockwork Soldiers and a Vordine bailiff to secure the original notary deeds.", "flags": ["chains_loophole_2_found"] },
+        { "sessionNumber": 8, "kind": "main", "level": 7, "title": "Red-Wax Tribunal", "premise": "Unmask Lictor-Adjutant Corvinus and his Coarti inquisitor-devil inside an illicit interrogation cellar, turning the city's underground into an open network.", "flags": ["chains_corvinus_broken"] }
+      ]
+    },
+    {
+      "actNumber": 3,
+      "title": "Act III · Breaking the Rack",
+      "levelBand": "8-10",
+      "region": "Ravounel Coast & Hellknight Citadels",
+      "homeBaseState": "Linked coastal cell network spanning Westcrown and Ravounel sympathizer docks.",
+      "chapters": [
+        { "sessionNumber": 9, "kind": "main", "level": 8, "title": "Outriders on the Coast Road", "premise": "Ambush an Order of the Rack Cavalry Brigade escorting infernal tithe-coffers while evading Egorian Red-Seal assassins.", "flags": ["chains_rack_convoy_broken"] },
+        { "sessionNumber": 10, "kind": "side", "level": 9, "title": "Chains in the Harbor", "premise": "Purge a Sarglagon drowning-devil enforcing a naval blockade so Ravounel smugglers can supply silvered arms to the resistance.", "flags": ["chains_ravounel_silver_route", "chains_relic_tier_l9"] },
+        { "sessionNumber": 11, "kind": "main", "level": 9, "title": "The Brimstone Kennel-Keep", "premise": "Storm a fortified Hellknight relay post guarded by Greater Hell Hounds to sever the regional scrying network.", "flags": ["chains_loophole_3_found"] },
+        { "sessionNumber": 12, "kind": "main", "level": 10, "title": "Arch-Scrivener Malphas", "premise": "Confront a Phistophilus Contract Devil presiding over a provincial soul-audit—use collected Infernal Loopholes to nullify his protective clauses before striking him down.", "flags": ["chains_malphas_voided"] }
+      ]
+    },
+    {
+      "actNumber": 4,
+      "title": "Act IV · Obelisks of the Province",
+      "levelBand": "11-13",
+      "region": "Chelish Heartland Ley-Line Spires",
+      "homeBaseState": "Mobile rebel war-council operating out of liberated coastal safehouses.",
+      "chapters": [
+        { "sessionNumber": 13, "kind": "main", "level": 11, "title": "The Spiral Spire", "premise": "Shatter the first ley-line binding obelisk guarded by Spiral Centurions before its infernal resonance locks the province's border wards.", "flags": ["chains_obelisk_1_shattered"] },
+        { "sessionNumber": 14, "kind": "side", "level": 12, "title": "The Rust-Chain Foundry", "premise": "Sabotage a Ferrugon siege-devil's munition yard supplying iron bindings to Chelish inquisitors.", "flags": ["chains_loophole_4_found"] },
+        { "sessionNumber": 15, "kind": "main", "level": 13, "title": "The Nidal Border Pact", "premise": "Break an Ayngavhaul heresy devil and Shadow Giant enforcer sealing the western ley-obelisk, exposing the direct gate-key to Egorian's inner vaults.", "flags": ["chains_obelisk_2_shattered", "chains_relic_tier_l13"] }
+      ]
+    },
+    {
+      "actNumber": 5,
+      "title": "Act V · Vaults of Egorian",
+      "levelBand": "14-16",
+      "region": "Egorian Imperial Quarter & Inquisitor Sanctums",
+      "homeBaseState": "Deep-cover noble townhouse in Egorian's diplomatic ring.",
+      "chapters": [
+        { "sessionNumber": 16, "kind": "main", "level": 14, "title": "Handmaiden of the Ashen Seal", "premise": "Outwit a Gylou devil manipulating Egorian's chancery judges to steal the planar transit key.", "flags": ["chains_transit_key_stolen"] },
+        { "sessionNumber": 17, "kind": "side", "level": 15, "title": "The Brass Treasury Wyrm", "premise": "Heist the Imperial Treasury's counter-signet guarded by an Animated Colossus and Clockwork Dragon.", "flags": ["chains_loophole_5_found"] },
+        { "sessionNumber": 18, "kind": "main", "level": 16, "title": "Fall of the Grand Inquisitor", "premise": "Defeat High Inquisitor Valerius inside the Egorian Sanctum and step through the active planar transit seal into Hell's outer marches.", "flags": ["chains_inquisitor_fallen", "chains_entered_hell"] }
+      ]
+    },
+    {
+      "actNumber": 6,
+      "title": "Act VI · Iron Gates of Avernus",
+      "levelBand": "17-19",
+      "region": "Planar Crossing · Avernus & Outer Dis",
+      "homeBaseState": "Cloaked planar way-camp wedged inside a forgotten iron viaduct outside Dis.",
+      "chapters": [
+        { "sessionNumber": 19, "kind": "main", "level": 17, "title": "The Apostate Toll-Bridge", "premise": "Break past a Deimavigga collector and a Thruneosaurus Rex beast-warden guarding the iron causeway to Dis and awaken Grand Oath-Relic Gifts.", "flags": ["chains_dis_causeway_taken", "chains_relic_tier_l17"] },
+        { "sessionNumber": 20, "kind": "side", "level": 18, "title": "The Iron-Gate Registry", "premise": "Slip past Adamant Sentinels to recover the original counter-signed charter addendum proving House Thrune violated its own clause.", "flags": ["chains_loophole_6_found"] },
+        { "sessionNumber": 21, "kind": "main", "level": 19, "title": "The Vault-Archivist Leviathan", "premise": "Overcome a Guthallath archive-construct guarding the inner staircase into the Contract Chancellery of Dis.", "flags": ["chains_chancellery_breached"] }
+      ]
+    },
+    {
+      "actNumber": 7,
+      "title": "Act VII · Voiding the Ashen Crown",
+      "levelBand": "20",
+      "region": "The Iron City of Dis · Contract Chancellery",
+      "homeBaseState": "Final breach position inside the blazing bronze dome of the Contract Chancellery.",
+      "chapters": [
+        { "sessionNumber": 22, "kind": "main", "level": 20, "title": "Witnesses of Brimstone and Shadow", "premise": "At full Level 20 power, overcome the Nidal-Pact Eremite witness and Aureliax the Ancient Diabolic Dragon guarding the Ashen Crown Charter podium.", "flags": ["chains_witnesses_broken", "chains_relic_capstone_l20"] },
+        { "sessionNumber": 23, "kind": "main", "level": 20, "title": "Shredding the Ashen Crown", "premise": "Invoke your collected Infernal Loopholes against Arch-Factor Baalzerek (Nessari), shatter the province-binding charter forever, and return to reshape Cheliax and Ravounel.", "flags": ["chains_charter_voided", "chains_campaign_complete"] }
+      ]
+    }
+  ]
+}

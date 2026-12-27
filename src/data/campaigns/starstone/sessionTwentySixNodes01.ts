@@ -172,13 +172,29 @@ export const nodes: Record<string, SessionNode> = {
         },
       },
     ],
+    derivedFlags: [
+      { requiresAll: ['s26_first_age_crown_attuned', 's4_triangulation_cache_opened'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s26_first_age_crown_attuned', 's7_ballast_equalized'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s26_first_age_crown_attuned', 's11_tuning_fork_claimed'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s26_first_age_crown_attuned', 's14_scarab_hymn_sung'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s26_first_age_crown_attuned', 's18_escapement_synced'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s26_first_age_crown_attuned', 's23_stabilizer_pylons_tuned'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s4_triangulation_cache_opened', 's7_ballast_equalized', 's14_scarab_hymn_sung'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s14_scarab_hymn_sung', 's18_escapement_synced', 's23_stabilizer_pylons_tuned'], setsFlag: 's26_starstone_chord_mastered' },
+    ],
     optionalPuzzle: {
       id: 'puzzle-s26-crown-seven-stars',
       title: 'The Crown of Seven Stars',
-      subtitle: 'Final Campaign Deduction · Unlocks Level 20 Apex Beguiling Crown & Blessed in BOTH Fight 3 and the Level 23 Grand Finale',
+      subtitle: 'Final Campaign Deduction · Unlocks Level 20 Apex Beguiling Crown & Synthesizes the Five-Echo Starstone Chord',
       prompt:
-        'Four luminous star-rings crown the Nexus pedestal, mirroring the four culminating realms that led your Pathfinder Chronicles to this final threshold. Align them in exact campaign order:',
+        'Four luminous star-rings crown the Nexus pedestal, mirroring the four culminating realms that led your Pathfinder Chronicles to this final threshold. Align them in exact campaign order—if you carry any of the Five Harmonic Echoes (Stone, Tide, Sun, Glass, Law) or the Horologist’s Azlanti Tuning Fork, attuning the Crown unlocks the Starstone Chord Concordance and the Secret Fourth Ending!',
       clueFlags: [
+        { flag: 's4_triangulation_cache_opened', hint: 'Harmonic Echo I — STONE (Session 4): Cairnlands bedrock hums in resonance with the First Star-Ring (Absalom’s Vaults).' },
+        { flag: 's7_ballast_equalized', hint: 'Harmonic Echo II — TIDE (Session 7): Aroden’s Arch answers the deep waters of the Second Star-Ring (Azlant’s Reefs).' },
+        { flag: 's11_tuning_fork_claimed', hint: 'Azlanti Harmonic Tuning Fork (Session 11): Bridges every continental relay straight into the Starstone Chord.' },
+        { flag: 's14_scarab_hymn_sung', hint: 'Harmonic Echo III — SUN (Session 14): Akhet-Ra’s Singing Scarab remembers the planetary warning choir.' },
+        { flag: 's18_escapement_synced', hint: 'Harmonic Echo IV — GLASS (Session 18): Talmandor’s stilled clockwork aligns the Second Star-Ring (Azlant’s Reefs).' },
+        { flag: 's23_stabilizer_pylons_tuned', hint: 'Harmonic Echo V — LAW (Session 23): Axis’s platinum equation ring locks the Third Star-Ring (Axis’s Law).' },
         { flag: 's22_boon_scrolls_foresight', hint: 'Your Scrolls Resonance Key and Reflecting Shield mirror the final alignment: Absalom’s Vaults → Azlant’s Reefs → Axis’s Law → Starstone Nexus!' },
         { flag: 's25_reality_anchors_dismantled', hint: 'Your dismantled Reality Anchors confirm Absalom’s Vaults opens the ring and Starstone Nexus crowns the fourth!' },
       ],
@@ -254,5 +270,68 @@ export const nodes: Record<string, SessionNode> = {
     nextNodeId: 'node-s26-crown-finale-fight',
     victoryNarration:
       'The Split-Astrolabe shatters in a rain of molten bronze as the **Avatar of the Veiled Mastermind** collapses! Yet in their dying breath, the Mastermind slams the broken astrolabe core straight into the floating **Crown of the First Age**—and the entire Nexus erupts in blinding white-gold thunder as the **Level 23 Awakened First Age Echo (Danava Titan)** and its four Nexus attendants rise for the final battle of the campaign!',
+  },
+
+  // 5B. MAJOR ALTERNATE ROUTE: THE FIVE-ECHO HARMONIC CONCORDANCE (Bypasses Choir & Mastermind Sanctum · 160 XP!)
+  'node-s26-harmonic-concordance': {
+    id: 'node-s26-harmonic-concordance',
+    type: 'exploration',
+    title: 'Alternate Climax Approach: The Starstone Chord Concordance',
+    location: 'First Age Harmonic Nexus · Resonance Bridge of the Five Echoes',
+    backdropUrl: FUTURE_SESSION_BATTLEMAPS.veiledMastermindSanctumMap,
+    narration:
+      'STONE from the Cairnlands, TIDE from Aroden’s Arch, SUN from Wati’s Singing Scarab, GLASS from Talmandor’s Wake, and LAW from Axis—every keynote you gathered across twenty-five sessions erupts from your wayfinders in a single blazing **Starstone Chord**! The five-foe Singing Starlight Gallery falls mute on the spot, the colossal Split-Astrolabe cracks cleanly in two, and the Veiled Mastermind’s Avatar is banished back into the Outer Sphere screaming as the true Nexus core opens directly before you! Claim the Mastermind’s dropped mythic blade *Temperbrand* and quiet the First Age Echo’s memory-swarms before stepping onto the final dais!',
+    allowExplorationActivityPick: true,
+    restAvailability: 'short_only',
+    maxShortRests: 2,
+    restReason: 'Take up to twenty minutes inside the golden harmonic bridge to Treat Wounds, Refocus, and prepare for the Level 23 Danava Titan Grand Finale!',
+    minHotspotsRequired: 1,
+    minHotspotsHint: 'Claim Temperbrand or stabilize the Starstone Chord resonance before entering the Level 23 Grand Finale.',
+    derivedFlags: [
+      { requiresAll: ['s26_starstone_chord_mastered'], setsFlag: 's26_starlight_gallery_cleared' },
+      { requiresAll: ['s26_starstone_chord_mastered'], setsFlag: 's26_mastermind_sanctum_cleared' },
+    ],
+    hotspots: [
+      {
+        id: 'hs-s26-concordance-temperbrand',
+        label: 'Claim the Mythic Blade Temperbrand From the Shattered Split-Astrolabe (Arcana)',
+        description: 'Draw the blazing Level 20 sword Temperbrand free from the cracked astrolabe pedestal as the Veiled Mastermind’s wards unravel in golden chords.',
+        skill: 'arcana',
+        dc: 38,
+        alternateLore: { names: ['Azlanti', 'Pathfinder Society'], dc: 36 },
+        setFlagOnSuccess: 's26_first_age_crown_attuned',
+        lootFound: {
+          name: 'Temperbrand',
+          gpValue: 70000,
+          description: 'Unique Level 20 +3 major striking greater flaming grievous mythic weapon claimed cleanly when the Starstone Chord shattered the Veiled Mastermind’s sanctum.',
+          equipmentSourceId: 'equipment:596xrLHt1Sx0p7Pm',
+        },
+        outcomes: {
+          criticalSuccess:
+            'The blazing mythic blade *Temperbrand* leaps smoothly into your hand as golden fire seals your squad’s resolve (+1 Blessed for the Grand Finale)!',
+          success:
+            'You draw *Temperbrand* free from the shattered astrolabe throne while the Starstone Chord rings steady across the dome!',
+          failure:
+            'Sparks sting your gauntlets, yet the shattered pedestal still yields *Temperbrand* as the Mastermind’s wards collapse!',
+        },
+      },
+      {
+        id: 'hs-s26-concordance-calm-swarms',
+        label: 'Sustain the Five-Echo Chord to Dissolve the Starstone Memory-Swarm (Performance)',
+        description: 'Hold the pre-Earthfall warning harmony clear across the threshold so the restless Starstone Memory-Swarm dissolves into peaceful starlight before the Danava Titan rises.',
+        skill: 'performance',
+        dc: 38,
+        alternateLore: { names: ['Music', 'Azlanti'], dc: 36 },
+        setFlagOnSuccess: 's26_nexus_choir_silenced',
+        outcomes: {
+          success:
+            'Pure, luminous harmony sweeps the final dais—dissolving the right-flank Starstone Memory-Swarm into drifting gold motes and preparing the Crown for the **Open Road Accord**!',
+          failure:
+            'The echoes tremble briefly, yet your mastered Starstone Chord still dissolves one Memory-Swarm before the Danava Titan rises!',
+        },
+      },
+    ],
+    nextNodeId: 'node-s26-crown-finale-fight',
+    nextLabel: 'Step Onto the Grand Finale Dais Carrying the Starstone Chord!',
   },
 };
