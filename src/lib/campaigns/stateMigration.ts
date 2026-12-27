@@ -7,6 +7,7 @@ import {
 } from '../../types/pf2e';
 import { campaignDefinition, synchronizeCampaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../../data/campaigns/definitions';
 import {deliverVaultItems,poolPartyGold} from './itemDelivery';
+import {armedFromInventory} from '../inventoryTransfer';
 import {vaultRewards} from './rewardIdentity';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../data/tokenAssets';
 import { resolveCompanionSpriteUri } from '../../data/companionSpriteMetadata';
@@ -79,7 +80,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
   return poolPartyGold(deliverVaultItems({
     ...raw,
     campaignDefinitionId: campaignDefinition(raw.campaignDefinitionId).id,
-    roster: migratedRoster,
+    roster: migratedRoster.map(armedFromInventory),
     knownNpcs: migratedKnownNpcs,
     treasuryGp: typeof raw.treasuryGp === 'number' ? raw.treasuryGp : DEFAULT_STARTING_TREASURY_GP,
     vaultItems: Array.isArray(raw.vaultItems) ? raw.vaultItems.flatMap(vaultRewards) : [],

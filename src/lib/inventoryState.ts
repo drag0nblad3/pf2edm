@@ -16,7 +16,7 @@ import { characterBulkProjection } from './inventoryEncumbrance';
 import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack, ownsPackRat } from './inventoryContainers';
 import { equipmentUnitPrice, isPublishedSplashVial, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
 import { publishedBombItem } from './alchemistClass';
-import { acquiredMundaneWeapon, acquiredShield, unplayedItemNote } from './inventoryWeapon';
+import { acquiredMundaneWeapon, acquiredShield, unplayedItemNote, weaponTrainingNote } from './inventoryWeapon';
 import { HANDWRAPS_SOURCE_ID } from './rules/integration/handwrapsRunes';
 import { reconcileWornArmor } from './inventoryArmor';
 import {reconcileWornVitality} from './inventoryVitality';
@@ -372,7 +372,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     const used=items.filter(item=>item.carryState==='held').reduce((n,item)=>n+(item.hands??1),0);
     if(used+(newEntry.hands??1)>MAX_HELD_HANDS)return {ok:false,reason:'Not enough hands for the selected weapon or shield.'};
   }
-  const unplayed=weapon||foundShield?unplayedItemNote(exact):undefined;
+  const unplayed=[weapon||foundShield?unplayedItemNote(exact):undefined,weapon&&weaponTrainingNote(sheet,weapon)].filter(Boolean).join(' ');
   if(unplayed)newEntry.notes=[newEntry.notes,unplayed].filter(Boolean).join(' ');
   if((category==='weapon'||category==='shield')&&!weapon&&!foundShield)newEntry.notes=[newEntry.notes,'Combat profile not verified; manual equipment only.'].filter(Boolean).join(' ');
   const added = reconcileWornEquipment(sheet,{

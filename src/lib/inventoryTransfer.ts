@@ -65,6 +65,17 @@ function withShield(pc:CharacterSheet,entry:InventoryItemEntry,shield:ShieldProf
  return {...pc,shield:inUse?ownsBlessedShield(pc)?projectBlessedShield(shield,pc.level):shield:pc.shield,equipment:[...pc.equipment,entry.name],inventory:[...ensureCharacterInventory(pc),moved]};
 }
 
+/** Weapons from before every hero could Strike with every weapon get theirs. */
+export function armedFromInventory(pc:CharacterSheet):CharacterSheet{
+ let next=pc;
+ for(const old of pc.inventory??[]){
+  if(old.category!=='weapon'||old.quantity!==1||old.linkedWeaponId||!old.equipmentSourceId||!old.notes?.includes('Combat profile not verified'))continue;
+  const row:CampaignVaultItem={id:old.id,name:old.name,gpValue:0,description:'',originSession:0,quantity:1,equipmentSourceId:old.equipmentSourceId};
+  const again=receiveItem(withoutEntry(next,old.id),row,old.id);
+  if(again.ok&&again.sheet.inventory?.some(i=>i.id===old.id&&i.linkedWeaponId))next={...again.sheet,inventory:again.sheet.inventory.map(i=>i.id===old.id?{...i,containerId:old.containerId}:i)};
+ }
+ return next;
+}
 /** How many of an item its owner can part with. */
 export function transferable(pc:CharacterSheet,entry:InventoryItemEntry,used:(consumableId:string)=>number=()=>0):number{
  const dose=entry.linkedConsumableId?pc.consumables.find(c=>c.id===entry.linkedConsumableId):undefined;
