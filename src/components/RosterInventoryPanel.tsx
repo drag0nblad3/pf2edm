@@ -36,7 +36,7 @@ import { recordWandSpell,recordWornForm } from '../lib/inventoryPhysicalMutation
 import { ownedWornItemSources } from '../lib/rules/imports/wornItemModifiers';
 import {GiveItem} from './GiveItem';
 import {transferable,transferIssue} from '../lib/inventoryTransfer';
-import { AddInventoryGearForm, InventoryRulesFooter, PartyGoldEditor, type PartyStores } from './RosterInventoryExtras';
+import { AddInventoryGearForm, InventoryRulesFooter, PartyGoldEditor, type PartyStores, type StoresAnswer } from './RosterInventoryExtras';
 import { RosterInventoryFacts } from './RosterCharacterFacts';
 
 interface RosterInventoryPanelProps {
@@ -62,6 +62,8 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
   const [filter, setFilter] = useState<InventoryFilter>('all');
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [moved, setMoved] = useState<{ text: string; n: number } | null>(null);
+  const say = (answer: StoresAnswer) => { setNotice(answer.ok ? null : answer.text); setMoved(prev => answer.ok ? { text: answer.text, n: (prev?.n ?? 0) + 1 } : null); };
   const [showAddForm, setShowAddForm] = useState(false);
   const [bulkEdit,setBulkEdit]=useState<{owner:string;id:string;value:string}|null>(null);
   const size=normalizeCreatureSize(selected.size)??defaultAncestrySize(selected.ancestry);
@@ -195,6 +197,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
       </div>
 
       <TapNotice noticeKey={notice} tone="warn">{notice}</TapNotice>
+      <TapNotice noticeKey={moved?.n ?? null}>{moved?.text}</TapNotice>
       {notice && (
         <div className="flex items-center justify-between gap-2 rounded-lg bg-amber-500/10 border border-amber-500/40 px-3 py-2 text-xs text-amber-200">
           <span className="inline-flex items-center gap-1.5">
@@ -410,7 +413,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                   )}
                   {(stores.others.length>0||stores.store)&&transferable(selected,item)>0&&!transferIssue(selected,item)&&<GiveItem name={item.name} max={transferable(selected,item)} heroes={stores.others}
                     className="px-2 py-1 rounded bg-white/5 hover:bg-[#D4A24C]/20 border border-white/15 text-[11px] text-[#E5B85C] cursor-pointer"
-                    onGive={(to,n)=>setNotice(stores.give(item.id,to,n))} onStore={stores.store&&(()=>setNotice(stores.store!(item.id)))}/>}
+                    onGive={(to,n)=>say(stores.give(item.id,to,n))} onStore={stores.store&&(()=>say(stores.store!(item.id)))}/>}
                   {!linked && (
                     <button
                       type="button"
