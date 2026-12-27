@@ -1,0 +1,229 @@
+/** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
+import assert from 'node:assert/strict';
+import type {CombatEncounterData,Combatant,GridTile} from '../src/types/pf2e';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {getEffectiveAC,initializeCombatants} from '../src/lib/combatEngine';
+import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/combat/movementTraversal';
+import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {createdArmor,freeForImpulses} from '../src/lib/rules/effects/createdArmor';
+import {dispatchCombatAction,moveRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
+import {decodeEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import type {GroundGeometry} from '../src/lib/rules/integration/groundMovement';
+import {BURNING_JET,CALL_THE_HURRICANE,FOUR_WINDS,LAVA_LEAP,LIGHTNING_DASH,MAGNETIC_PINIONS,TORRENT_IN_THE_BLOOD} from '../src/lib/rules/integration/impulseActions';
+import {GEOLOGIC_ATTUNEMENT,MAGNETIC_FIELD,polarityOf} from '../src/lib/rules/integration/kineticistAuraJunctions';
+import {AIR_JUNCTION_MOVE,IMPULSE_JUNCTION,OVERFLOW_USE,WATER_JUNCTION_MOVE,earthJunctionAC,metalJunctionDamage,movementJunctionTargets} from '../src/lib/rules/integration/kineticistJunctions';
+import {flyingBoomerang} from '../src/lib/rules/integration/kineticistSaveImpulses';
+import {roundUseIssue} from '../src/lib/rules/integration/abilityResources';
+import {WINTER_SLEET} from '../src/lib/rules/integration/auraStanceTerrain';
+import {l4ActionIssue,l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {aimAreaAbility,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {BOOMERANG_RETURN,advanceCombatTerrain,combatTerrainRoster,terrainName} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+
+const field:CombatEncounterData={id:'impulses',title:'Impulses',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:16,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:3,y:5}],enemies:[]};
+type Tiles=Map<string,GridTile>;
+const at=(turnOwnerId:string,tileMap:Tiles=new Map(),round=1):GroundGeometry=>({encounter:field,tileMap,movementConsequences:{encounterLevel:4,hazardsDisabled:false,turnOwnerId},strike:{encounter:field,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId,nowSeconds:1000}} as GroundGeometry);
+function kineticist(element:string,level:number,...names:string[]):Combatant{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',level),subclassName:element+' Gate'});
+ const feats=names.map(n=>{const f=classifyImportedFeat(n,'Class',level);assert.ok(f.publishedFeatSourceId,n);return f;});
+ return {...initializeCombatants([{...base,feats:[...base.feats.filter(f=>!feats.some(n=>n.publishedFeatSourceId===f.publishedFeatSourceId)),...feats]}],field,[]).find(c=>c.side==='pc')!,
+  kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:3,y:5,zFt:0,conditions:[],speedFt:25};
+}
+const other=(a:Combatant,id:string,x:number,y:number,over:Partial<Combatant>={}):Combatant=>({...a,id,name:id,side:'enemy',className:'Fighter',feats:[],playerSubclass:undefined,sourceScopedEffects:undefined,kineticAuraActive:false,x,y,ac:15,currentHp:100,maxHp:100,tempHp:0,
+ saves:{fortitude:-20,reflex:-20,will:-20},conditions:[],resistances:[],weaknesses:[],immunities:[],traits:['human'],reactionAvailable:false,...over});
+let n=0;
+/** The fight as it is after a save and a reload. */
+function reload(s:ReturnType<typeof initialCombatantSnapshot>,ownerId:string){
+ const saved={version:1,identity:'impulses',snapshot:s,ownerId,round:2,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+ const loaded=decodeEncounterCheckpoint(JSON.stringify(saved),'impulses',undefined,undefined,undefined,undefined,undefined,undefined,field).snapshot;
+ assert.deepEqual(loaded.state,JSON.parse(JSON.stringify(s.state)));
+}
+/** Uses an action of the shared table and answers its questions in order. */
+function play(state:readonly Combatant[],actor:Combatant,actionId:string,o:{mode?:string;target?:string;picks?:readonly string[];face?:number;tiles?:Tiles;round?:number}={}){
+ const g=at(actor.id,o.tiles,o.round),random={next:()=>o.face??.5},id='impulse:'+(++n),asked:string[]=[],picks=[...(o.picks??[])];
+ const sent=dispatchCombatAction(initialCombatantSnapshot([...state]),l4ClassFeatRequest(id,actor.id,actionId,o.target?[o.target]:[],o.mode===undefined?undefined:{mode:o.mode}),0,g,random);
+ let run=sent.snapshot;
+ while(run.pending){
+  const prompt=pendingCombatPrompt(run)!,want=picks.shift();
+  asked.push(...prompt.choices.map(c=>c.label));
+  const pick=prompt.choices.find(c=>want!==undefined&&c.label.startsWith(want));assert.ok(pick,want+' in '+prompt.choices.map(c=>c.label).join());
+  run=resumeCombatAction(run,combatPromptDecision(prompt,pick.id),run.revision,g,random).snapshot;
+ }
+ assert.equal(picks.length,0,'unused picks '+picks.join());
+ const done=run.receipts.at(-1);
+ if(done?.status==='completed'&&!state.some(c=>c.temporaryTerrain))reload(run,actor.id);
+ return {ok:done?.status==='completed',state:run.state as Combatant[],receipts:run.receipts,asked,of:(who:string)=>run.state.find(c=>c.id===who)!,
+  why:done?.status==='completed'?undefined:l4ActionIssue(state,actor.id,actionId,o.target,o.mode,g.strike)??JSON.stringify((sent.route as {result?:{issues?:unknown}}).result?.issues??sent.route).slice(0,500)};
+}
+function cast(state:readonly Combatant[],actor:Combatant,choice:Parameters<typeof routePlayerSaveAbility>[3],face=0,tiles?:Tiles){
+ const r=routePlayerSaveAbility(initialCombatantSnapshot([...state]),'cast:'+(++n),actor.id,choice,at(actor.id,tiles).strike!,{next:()=>face});
+ if(r.kind!=='native')throw Error(r.reason);
+ assert.equal(r.result.status,'completed',JSON.stringify(r.result).slice(0,400));
+ const s=r.result.snapshot;reload(s,actor.id);
+ return {state:s.state as Combatant[],receipts:s.receipts,of:(id:string):Combatant=>s.state.find(c=>c.id===id)!};
+}
+const clock={encounterId:field.id,round:1};
+const spot=(c:Combatant)=>c.x+','+c.y;
+
+// ---- Air
+{
+ const pc=kineticist('Air',4,'Four Winds','Aerial Boomerang','Lightning Dash'),ally=other(pc,'ally',4,6,{side:'pc'}),foe=other(pc,'foe',7,5);
+ // Four Winds: willing creatures Stride half their Speed; the gate then moves the kineticist.
+ const winds=play([pc,ally,foe],pc,FOUR_WINDS,{picks:['ally','Stride to 5, 9','Nobody else']});
+ assert.ok(winds.ok,winds.why);assert.equal(spot(winds.of('ally')),'4,8');assert.ok(!winds.asked.includes('foe'));
+ assert.equal(winds.of(pc.id).actionsRemaining,1);assert.equal(winds.of(pc.id).kineticAuraActive,true);
+ assert.deepEqual(movementJunctionTargets(winds.of(pc.id),'air',clock),[pc.id]);
+ const aim=aimAreaAbility(winds.state,winds.of(pc.id),{kind:'class-feat-burst',actionId:AIR_JUNCTION_MOVE},{aim:{x:3,y:3}},at(pc.id).strike!)!;
+ assert.deepEqual([aim.issue,aim.actions,aim.feat?.mode],[undefined,0,'3,3']);
+ const step=play(winds.state,winds.of(pc.id),AIR_JUNCTION_MOVE,{mode:'3,3'});
+ assert.ok(step.ok,step.why);assert.equal(spot(step.of(pc.id)),'3,3');assert.equal(step.of(pc.id).actionsRemaining,1);
+ assert.ok(roundUseIssue(step.of(pc.id),IMPULSE_JUNCTION,clock));
+ assert.equal(play(step.state,step.of(pc.id),AIR_JUNCTION_MOVE,{mode:'3,4'}).ok,false,'once');
+ assert.equal(play(winds.state,winds.of(pc.id),AIR_JUNCTION_MOVE,{mode:'3,1'}).ok,false,'half the Speed');
+ // Without the gate's junction (two elements) the winds blow and nothing is offered.
+ const dual={...pc,playerSubclass:'Dual Gate (Air, Fire)'};
+ assert.deepEqual(movementJunctionTargets(play([dual,ally],dual,FOUR_WINDS,{picks:['ally','Stride to 5, 9','Nobody else']}).of(pc.id),'air',clock),[]);
+ // The next paid action closes the offer.
+ const walked=dispatchCombatAction(initialCombatantSnapshot(winds.state),moveRequest('close',pc.id,'stride',3,6,['3,5','3,6']),0,at(pc.id),{next:()=>.5}).snapshot;
+ assert.deepEqual(movementJunctionTargets(walked.state.find(c=>c.id===pc.id)!,'air',clock),[]);
+
+ // Aerial Boomerang: a line, then it whirls where it ended until it returns or falls.
+ const thrown=cast([pc,foe],pc,{kind:'aerial-boomerang',aim:{x:9,y:5}});
+ assert.ok(thrown.of('foe').currentHp<100);
+ const flying=flyingBoomerang(thrown.of(pc.id))!;assert.equal(flying.returns,false);
+ assert.deepEqual(movementJunctionTargets(thrown.of(pc.id),'air',clock),[pc.id]);
+ assert.equal(terrainName(thrown.of(pc.id),combatTerrainRoster(thrown.state,field)[0]),'Aerial Boomerang');
+ assert.equal(spot(play(thrown.state,thrown.of(pc.id),AIR_JUNCTION_MOVE,{mode:'3,3'}).of(pc.id)),'3,3','the whirling boomerang elsewhere does not stop the gate');
+ const later=advanceCombatTerrain(thrown.state,field,[{kind:'turn',actorId:pc.id,boundary:'end'}]),owner={...later.find(c=>c.id===pc.id)!,actionsRemaining:3};
+ assert.equal(play(thrown.state,thrown.of(pc.id),BOOMERANG_RETURN).ok,false,'not on the turn it was thrown');
+ const g=at(pc.id,new Map(),2).strike!;
+ assert.equal(l4ActionIssue([owner,foe],pc.id,BOOMERANG_RETURN,undefined,undefined,g),undefined);
+ const back=dispatchCombatAction(initialCombatantSnapshot([owner,foe]),l4ClassFeatRequest('back',pc.id,BOOMERANG_RETURN,[],undefined),0,at(pc.id,new Map(),2),{next:()=>.5}).snapshot;
+ assert.equal(back.receipts.at(-1)?.status,'completed');
+ assert.ok(back.state.find(c=>c.id==='foe')!.currentHp<100,'it cuts whoever stands between');
+ assert.equal(flyingBoomerang(back.state.find(c=>c.id===pc.id)!),undefined);
+ assert.equal(flyingBoomerang(advanceCombatTerrain([owner,foe],field,[{kind:'turn',actorId:pc.id,boundary:'end'}])[0]),undefined,'it falls after a turn');
+
+ // Lightning Dash: 2d12 in a 30-foot line, and you appear at its end; the aura ends.
+ const dash=play([pc,foe],pc,LIGHTNING_DASH,{mode:'9,5'});
+ assert.ok(dash.ok,dash.why);assert.equal(spot(dash.of(pc.id)),'9,5');assert.ok(dash.of('foe').currentHp<100);
+ assert.equal(dash.of(pc.id).kineticAuraActive,false);assert.ok(roundUseIssue(dash.of(pc.id),OVERFLOW_USE,clock));
+ assert.deepEqual(movementJunctionTargets(dash.of(pc.id),'air',clock),[pc.id]);
+ const seen=aimAreaAbility([pc,foe],pc,{kind:'class-feat-burst',actionId:LIGHTNING_DASH},{aim:{x:9,y:5}},at(pc.id).strike!)!;
+ assert.deepEqual(seen.targetIds,['foe']);assert.ok(seen.cells!.has('9,5')&&seen.usesUp);
+ assert.equal(play(dash.state.map(c=>c.id===pc.id?{...c,kineticAuraActive:true,actionsRemaining:3}:c),pc,LIGHTNING_DASH,{mode:'3,5'}).ok,false,'one overflow a round');
+}
+// ---- Fire
+{
+ const pc=kineticist('Fire',4,'Burning Jet'),foe=other(pc,'foe',7,5),wall=other(pc,'wall',9,5);
+ const jet=play([pc,foe],pc,BURNING_JET,{mode:'3,1'});
+ assert.ok(jet.ok,jet.why);assert.equal(spot(jet.of(pc.id)),'3,1');
+ assert.equal(play([pc,foe],pc,BURNING_JET,{mode:'5,2'}).ok,false,'a straight line');
+ assert.equal(play([pc,foe],pc,BURNING_JET,{mode:'8,5'}).ok,false,'not through an enemy');
+ assert.equal(play([pc,wall],pc,BURNING_JET,{mode:'12,5'}).ok,false,'40 feet at 4th level');
+ const mud:Tiles=new Map([...Array(8)].map((_,i)=>[(4+i)+',5',{x:4+i,y:5,terrain:'difficult'} as GridTile]));
+ assert.equal(spot(play([pc],pc,BURNING_JET,{mode:'11,5',tiles:mud}).of(pc.id)),'11,5','over difficult ground');
+ assert.match(String(l4ActionIssue([{...pc,kineticAuraActive:false}],pc.id,BURNING_JET,undefined,'3,1',at(pc.id).strike)),/aura/);
+}
+// ---- Metal
+{
+ const pc=kineticist('Metal',5,'Magnetic Pinions','Metal Carapace','Magnetic Field'),foes=[1,2,3,4].map(i=>other(pc,'foe'+i,7,i*2,{ac:5}));
+ const pins=play([pc,...foes],pc,MAGNETIC_PINIONS,{picks:['foe1','foe2','No more','Retaliate with acid']});
+ assert.ok(pins.ok,pins.why);
+ assert.deepEqual([pins.of('foe1').currentHp<100,pins.of('foe2').currentHp<100,pins.of('foe3').currentHp],[true,true,100]);
+ assert.deepEqual([pins.of(pc.id).actionsRemaining,pins.of(pc.id).attacksThisTurn,pins.of(pc.id).kineticAuraActive],[0,2,false]);
+ assert.equal(metalJunctionDamage(pins.of(pc.id))?.type,'acid');
+ // Metal Carapace shatters when a critical hit does damage.
+ const empty={...pc,shield:undefined,shieldHeld:false,heldWeaponHands:{},heldItemHands:{},freeHands:2,hasShieldBlock:false},CARAPACE='feats:HbdOZ8YTtu8ykASc';
+ const worn=play([empty,foes[0]],empty,CARAPACE,{mode:'shield'});assert.ok(worn.ok,worn.why);
+ const clad=worn.of(pc.id);assert.ok(createdArmor(clad)&&clad.shield&&freeForImpulses(clad));
+ const hit=(critical:boolean)=>applyCombatDamage(worn.state,{targetId:pc.id,rawDamage:9,damageType:'slashing',isCrit:critical,extra:{attackerId:'foe1',strike:true,criticalAttack:critical}} as Parameters<typeof applyCombatDamage>[1],'foe1',()=>1).state.find(c=>c.id===pc.id)!;
+ assert.ok(createdArmor(hit(false)));assert.equal(createdArmor(hit(true)),undefined);
+ const off=play(worn.state,clad,CARAPACE+':dismiss');assert.ok(off.ok,off.why);assert.equal(createdArmor(off.of(pc.id)),undefined);
+ // Magnetic Field: metal finds one direction hard, whoever it belongs to.
+ const steel=other(pc,'steel',4,5,{traits:['metal','construct']}),flesh=other(pc,'flesh',4,5);
+ for(const polarity of ['attract','repel'] as const){
+  const on=play([pc,steel,foes[3]],pc,MAGNETIC_FIELD,{mode:polarity});assert.ok(on.ok,on.why);assert.equal(polarityOf(on.of(pc.id)),polarity);
+  const cost=(who:Combatant,from:number,to:number)=>{const mover={...who,x:from},state=[on.of(pc.id),mover];return movementTraversalStep(mover,{x:from,y:5},{x:to,y:5},new Map(),movementTraversalProfile(mover,'stride',state,field,new Map()),0,false)?.cost;};
+  assert.deepEqual([cost(steel,4,5),cost(steel,5,4),cost(flesh,4,5)],polarity==='attract'?[10,5,5]:[5,10,5],polarity);
+  const flip=play(on.state.map(c=>c.id===pc.id?{...c,actionsRemaining:3}:c),pc,MAGNETIC_FIELD+':switch');assert.ok(flip.ok,flip.why);
+  assert.equal(polarityOf(flip.of(pc.id)),polarity==='attract'?'repel':'attract');assert.equal(flip.of(pc.id).actionsRemaining,3);
+  assert.equal(play(on.state,on.of(pc.id),MAGNETIC_FIELD+':switch').ok,false,'only at the start of the turn');
+ }
+}
+// ---- Earth, and earth with fire
+{
+ const pc=kineticist('Earth',4,'Geologic Attunement','Armor in Earth','Lava Leap'),foe=other(pc,'foe',4,5,{ac:15});
+ const sense=(a:Combatant,t:Combatant)=>impreciseArchetypeSense(a,t,new Map());
+ const tuned=play([pc,foe],pc,GEOLOGIC_ATTUNEMENT);assert.ok(tuned.ok,tuned.why);
+ const tunedPc=tuned.of(pc.id);
+ assert.deepEqual([sense(pc,foe),sense(tunedPc,foe),sense(tunedPc,{...foe,x:9}),sense(tunedPc,{...foe,zFt:10}),sense({...tunedPc,kineticAuraActive:false},foe)],[undefined,'tremorsense',undefined,undefined,undefined]);
+ const plate=play([{...pc,freeHands:2},foe],{...pc,freeHands:2},'feats:plEZoAyPwjAOdY4e');assert.ok(plate.ok,plate.why);
+ assert.ok(getEffectiveAC(plate.of(pc.id),foe,plate.state,new Map()).ac>=getEffectiveAC(pc,foe,[pc,foe],new Map()).ac);
+ const both=kineticist('Earth',4,'Lava Leap'),dual={...both,playerSubclass:'Dual Gate (Earth, Fire)'},far=other(pc,'far',8,5),near=other(pc,'near',7,4);
+ const leap=play([dual,far,near],dual,LAVA_LEAP,{mode:'7,5'});assert.ok(leap.ok,leap.why);
+ const landed=leap.of(dual.id);assert.equal(spot(landed),'7,5');
+ assert.ok(leap.of('far').currentHp<100&&leap.of('near').currentHp<100);assert.equal(landed.kineticAuraActive,false);
+ assert.equal(getEffectiveAC(landed,far,[landed,far],new Map()).ac-getEffectiveAC({...landed,sourceScopedEffects:[]},far,[landed,far],new Map()).ac,2);
+ assert.equal(earthJunctionAC(landed).length,0,'two elements have no gate junction');
+ const single=play([both,far],both,LAVA_LEAP,{mode:'7,5'});
+ assert.equal(earthJunctionAC(single.of(both.id)).length,1);
+ assert.equal(play([dual,far],dual,LAVA_LEAP,{mode:'8,5'}).ok,false,'someone stands there');
+ assert.equal(play([dual,far],dual,LAVA_LEAP,{mode:'12,5'}).ok,false,'beyond its Speed');
+}
+// ---- Water
+{
+ const pc=kineticist('Water',8,'Winter Sleet','Torrent in the Blood','Call the Hurricane','Driving Rain'),foe=other(pc,'foe',5,5),ally=other(pc,'ally',5,6,{side:'pc',currentHp:20}),stone=other(pc,'stone',5,4,{traits:['construct']});
+ // Winter Sleet: ice around you that others must Balance on, and that goes along with you.
+ const ice=play([pc,foe],pc,WINTER_SLEET);assert.ok(ice.ok,ice.why);
+ const zone=combatTerrainRoster(ice.state,field)[0];assert.equal(zone.saveDC,pc.classDC!-2);assert.ok(zone.balance&&!zone.damage);
+ const walk=(state:readonly Combatant[],id:string,to:string,path:string[],seed=3)=>{const [x,y]=to.split(',').map(Number);return dispatchCombatAction(initialCombatantSnapshot(state.map(c=>c.id===id?{...c,actionsRemaining:3}:c)),moveRequest('walk'+(++n),id,'stride',x,y,path),0,at(id),new SeededRandom(seed)).snapshot;};
+ const slip=walk([ice.of(pc.id),{...foe,x:8,skills:{...foe.skills,acrobatics:-20}}],'foe','5,5',['8,5','7,5','6,5','5,5']);
+ assert.ok(slip.state.find(c=>c.id==='foe')!.conditions.some(c=>c.name==='Prone'),'a failed Balance falls');
+ const own=walk(ice.state,pc.id,'3,8',['3,5','3,6','3,7','3,8']).state;
+ assert.deepEqual([spot(own.find(c=>c.id===pc.id)!),own.find(c=>c.id===pc.id)!.conditions.some(c=>c.name==='Prone')],['3,8',false],'its owner walks freely');
+ assert.ok(combatTerrainRoster(own,field)[0].cells.some(c=>c.x===3&&c.y===10),'and the ice goes along');
+ const splash=cast(ice.state.map(c=>c.id==='foe'?{...c,x:4}:{...c,actionsRemaining:3}),ice.of(pc.id),{kind:'driving-rain',aim:{x:4,y:5}});
+ assert.equal(play(splash.state,splash.of(pc.id),WATER_JUNCTION_MOVE,{target:'foe',mode:'5,5'}).of('foe').x,5,'pushed over the ice');
+ // Torrent in the Blood: every living creature in the cone, once per 10 minutes.
+ const wave=play([pc,foe,ally,stone],pc,TORRENT_IN_THE_BLOOD,{mode:'6,5'});assert.ok(wave.ok,wave.why);
+ assert.ok(wave.of('ally').currentHp>20);
+ const again=play(wave.state.map(c=>c.id===pc.id?{...c,sourceScopedEffects:c.sourceScopedEffects?.filter(e=>e.sourceId!==OVERFLOW_USE),classActionUses:undefined,kineticAuraActive:true,actionsRemaining:3}:c),pc,TORRENT_IN_THE_BLOOD,{mode:'6,5',round:2});
+ assert.ok(again.ok,again.why);assert.equal(again.of('ally').currentHp,wave.of('ally').currentHp);
+ // Call the Hurricane: everyone within 20 feet, pushed 20 feet on a critical failure; then the gate moves one of them.
+ const swirl=aimAreaAbility([pc,foe,{...stone,x:9}],pc,{kind:'class-feat-burst',actionId:CALL_THE_HURRICANE},{},at(pc.id).strike!)!;
+ assert.deepEqual([swirl.around,swirl.targetIds,swirl.issue],[true,['foe'],undefined]);assert.ok(swirl.cells!.has('7,5')&&!swirl.cells!.has('8,5'));
+ const storm=play([pc,foe,stone],pc,CALL_THE_HURRICANE,{face:.05});assert.ok(storm.ok,storm.why);
+ assert.ok(storm.of('foe').currentHp<100&&storm.of('foe').x>=8,spot(storm.of('foe')));
+ assert.deepEqual([...movementJunctionTargets(storm.of(pc.id),'water',clock)].sort(),['foe','stone']);
+ const f=storm.of('foe'),push=play(storm.state,storm.of(pc.id),WATER_JUNCTION_MOVE,{target:'foe',mode:(f.x+1)+','+f.y});
+ assert.ok(push.ok,push.why);assert.equal(push.of('foe').x,f.x+1);
+ assert.equal(play(push.state,push.of(pc.id),WATER_JUNCTION_MOVE,{target:'stone',mode:'9,1'}).ok,false,'once');
+ // Driving Rain leaves rain that conceals.
+ const rain=cast([pc,{...foe,x:9}],pc,{kind:'driving-rain',aim:{x:9,y:5}});
+ const cloud=combatTerrainRoster(rain.state,field).find(z=>z.concealment)!;assert.equal(terrainName(rain.of(pc.id),cloud),'Driving Rain');
+ assert.ok(play(rain.state,rain.of(pc.id),WATER_JUNCTION_MOVE,{target:'foe',mode:'10,5'}).ok);
+ assert.deepEqual(movementJunctionTargets(rain.of(pc.id),'water',clock),['foe']);
+}
+// ---- Every impulse of the save table is aimed, paid and saved as one.
+{
+ const rows=[['Water,Earth',6,'Roiling Mudslide','roiling-mudslide',{x:5,y:5}],['Earth',6,'Weight of Stone','weight-of-stone',{x:7,y:5}],['Metal',8,'Retch Rust','retch-rust',{x:5,y:5}],['Fire',8,'Solar Detonation','solar-detonation',{x:7,y:5}],['Air',8,'Storm Spiral','storm-spiral',{x:7,y:5}]] as const;
+ for(const [gate,level,name,kind,aim] of rows){
+  const [first]=gate.split(','),pc=kineticist(first,level,name),actor=gate.includes(',')?{...pc,playerSubclass:'Dual Gate (Earth, Water)'}:pc,foe=other(pc,'foe',aim.x,aim.y);
+  const shown=aimAreaAbility([actor,foe],actor,{kind},{aim},at(actor.id).strike!)!;
+  assert.ok(shown.choice&&shown.targetIds.includes('foe'),kind+' '+shown.issue);
+  const done=cast([actor,foe],actor,shown.choice);
+  assert.ok(done.of('foe').currentHp<100,kind);assert.equal(done.of(actor.id).actionsRemaining,3-shown.actions,kind);
+  assert.equal(done.of(actor.id).kineticAuraActive,!shown.usesUp,kind);
+ }
+}
+// ---- Cyclonic Ascent
+{
+ const pc=kineticist('Air',8,'Cyclonic Ascent'),up=play([pc],pc,'feats:u9ZuPuXj0xA4dHxr');
+ assert.ok(up.ok,up.why);assert.deepEqual(movementJunctionTargets(up.of(pc.id),'air',clock),[pc.id]);
+}
+console.log('Impulses that move, attack, heal and grow armor play, with the junction of every gate.');

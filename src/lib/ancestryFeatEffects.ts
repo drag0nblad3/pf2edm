@@ -10,7 +10,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
-import {publishedSubfeatureRankFloor} from './rules/imports/ownedRankUpgrades';
+import {publishedSubfeatureRank} from './rules/imports/ownedRankUpgrades';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
 import {ancestryTrainingRows,chosenAncestrySkillGrants,ancestrySkillGrantOptions} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
@@ -84,7 +84,7 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const choice=acquiredClassChoiceRanks(className,level,feats);
  const martial=weapon.category==='martial'?Math.max(generalMartialRankFloor(feats,level),...(['fighter','exemplar'] as const).map(key=>{
   const grant=ownedArchetypeGrant({side:'pc',level,feats},key);
-  return grant?publishedSubfeatureRankFloor(grant.sourceId,'system.proficiencies.attacks.martial.rank')??0:0;
+  return grant?publishedSubfeatureRank(grant.sourceId,'system.proficiencies.attacks.martial.rank')??0:0;
  })):0;
  return Math.max(base,familiar,rankFloor,archetypeRank,martial,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
 }

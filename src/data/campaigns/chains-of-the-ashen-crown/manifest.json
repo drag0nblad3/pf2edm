@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "status": "design-seed",
+  "id": "chains-of-the-ashen-crown",
+  "title": "Chains of the Ashen Crown",
+  "subtitle": "Revolutionary Noir & Infernal Subversion from Kintargo's Rooftops to the Iron City of Dis",
+  "levelRange": [1, 20],
+  "selectable": false,
+  "supportsGeneratedSessions": false,
+  "pinnedSourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "designDocument": "docs/CHAINS_OF_THE_ASHEN_CROWN.md",
+  "golarionSetting": {
+    "world": "Golarion (Lost Omens)",
+    "region": "Ravounel, Cheliax (Westcrown & Egorian), Nidal Border & Hell's Outer Vaults (Avernus / Dis)",
+    "startingHub": "The Sunken Proscenium — an abandoned opera-crypt safehouse beneath Westcrown's canal quarter",
+    "nearbyPowers": [
+      "House Thrune & the Chelish Empire",
+      "Hellknight Orders (Order of the Rack & Order of the Scourge)",
+      "Ravounel Independence Circles",
+      "Nidal Shadow-Brokers",
+      "Arch-Devils & Contract Vaults of Dis"
+    ],
+    "prominentFaiths": [
+      "Milani",
+      "Cayden Cailean",
+      "Calistria",
+      "Shelyn",
+      "Abadar",
+      "Asmodeus (antagonist)",
+      "Zon-Kuthon (Nidal border antagonist)"
+    ],
+    "toneAndThemes": [
+      "Velvet-gloved revolutionary noir, cover identities, and taut safehouse pressure",
+      "Outwitting diabolic legalism—turning Hell's own fine print against its enforcers",
+      "Moral and mechanical tension between purifying stolen infernal power or wielding Hellfire for freedom"
+    ]
+  },
+  "overarchingMechanics": {
+    "relicSystem": "Unbound Oath-Relics (PF2e Minor -> Major -> Grand Gifts with Purify vs. Subvert evolution branches)",
+    "uniqueSubsystem": "Safehouse Heat & Infernal Loopholes (0-6 Thrune scrutiny clock, cover-identity assets, and collectible contract clauses that strip devil advantages)"
+  },
+  "acts": [
+    { "actNumber": 1, "levelBand": "1-4", "title": "Act I · The Red-Wax Ledger", "region": "Westcrown Canal Quarter & The Sunken Proscenium" },
+    { "actNumber": 2, "levelBand": "5-7", "title": "Act II · Masks of Velvet & Ash", "region": "Westcrown Noble Galas & Nidal Shadow Border" },
+    { "actNumber": 3, "levelBand": "8-10", "title": "Act III · Breaking the Rack", "region": "Ravounel Coast & Hellknight Citadels" },
+    { "actNumber": 4, "levelBand": "11-13", "title": "Act IV · Obelisks of the Province", "region": "Chelish Heartland Ley-Line Spires" },
+    { "actNumber": 5, "levelBand": "14-16", "title": "Act V · Vaults of Egorian", "region": "Egorian Imperial Quarter & Inquisitor Sanctums" },
+    { "actNumber": 6, "levelBand": "17-19", "title": "Act VI · Iron Gates of Avernus", "region": "Planar Crossing · Avernus & Outer Dis" },
+    { "actNumber": 7, "levelBand": "20", "title": "Act VII · Voiding the Ashen Crown", "region": "The Iron City of Dis · Contract Chancellery" }
+  ],
+  "contentFiles": [
+    "manifest.json",
+    "roadmap.json",
+    "mechanics.json",
+    "characters-and-factions.json",
+    "combat-and-bestiary.json",
+    "asset-generation-list.json"
+  ]
+}

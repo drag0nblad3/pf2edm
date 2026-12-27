@@ -2,6 +2,65 @@ import type { SessionNode } from '../../../types/pf2e';
 import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
 
 export const nodes: Record<string, SessionNode> = {
+    'node-s3-canal-ledger-hijack': {
+      id: 'node-s3-canal-ledger-hijack',
+      type: 'exploration',
+      title: 'Alternate Route: The Midnight Canal-Sluice Trap',
+      location: 'The Puddles · Transfer House Four Back-Canal Lock',
+      backdropUrl: grandLodgeHero,
+      narration:
+        'Following the hidden sluice timings won from **Lira Korr** (or Factor Korvyn’s contraband berth tag), your squad skirts the barred warehouse floor altogether and drops silently onto the moss-slick granite lip of the back-canal lock! Below, Overseer Vexen’s flat-bottomed smuggling barge glides out from beneath Transfer House Four with two iron-bound crates of Alkenstar ledgers and Oszkar Venn’s bronze-ringed debt books. Spring the sluice wheel to trap the barge, seize Venn’s courier manifest, and burst up the back hoist straight into Vexen’s inner vault!',
+      allowExplorationActivityPick: true,
+      restAvailability: 'short_only',
+      maxShortRests: 1,
+      restReason: 'Once the sluice iron drops, Vexen has only minutes before he hears the canal bells — at most one 10-minute rest.',
+      minHotspotsRequired: 1,
+      minHotspotsHint: 'Drop the canal sluice gate or inspect the trapped ledger barge before climbing the hoist to Vexen’s vault.',
+      derivedFlags: [
+        { requiresAll: ['s3_canal_barge_manifest', 's2_lira_bond_voided'], setsFlag: 's3_lira_freed_ally' },
+        { requiresAll: ['s3_canal_barge_manifest'], setsFlag: 's3_venn_network_broken' },
+      ],
+      hotspots: [
+        {
+          id: 'hs-s3-drop-sluice',
+          label: 'Throw the Counterweight Lever to Trap Vexen’s Barge',
+          description:
+            'Wait for your canal contact’s lantern signal from the opposite bridge and drop the rusted portcullis across the canal lock.',
+          skill: 'athletics',
+          dc: 18,
+          setFlagOnSuccess: 's3_warehouse_bypassed',
+          outcomes: {
+            criticalSuccess:
+              'With a thunderous clang, the sluice gate slams down squarely across the barge’s bow! The Aspis boatmen dive straight into the muddy canal rather than face four confirmed Pathfinders, leaving the hoist shaft straight into Vexen’s vault wide open!',
+            success:
+              'The iron sluice jams the smuggling barge neatly against the stone quay while your contact flashes two green lantern-blinks from the bridge—clearing your path straight up the vault hoist!',
+            failure:
+              'The rusted pinion shrieks as it catches halfway, forcing you to haul hard on the chain—noisy, yet still enough to cut off the barge and seize the hoist before warehouse guards can react!',
+          },
+        },
+        {
+          id: 'hs-s3-barge-venn-book',
+          label: 'Seize Oszkar Venn’s Sealed Alkenstar Broker Correspondence',
+          description:
+            'Rifle the waterproof oilskin dispatch pouch lashed to the barge’s tiller before ascending the vault hoist.',
+          skill: 'thievery',
+          dc: 18,
+          isSecret: true,
+          setFlagOnSuccess: 's3_mole_cipher_ledger',
+          outcomes: {
+            criticalSuccess:
+              'Inside the oilskin pouch you pull two explosive proofs: a signed bill proving Oszkar Venn is moving stolen Scrolls-School folios to **Quantium’s Brass Auction in Alkenstar**, and a blue-iron counter-signed Skyreach dispatch proving **Clerk-Scrivener Veren Maelis** is feeding Lodge patrol timings to Escadar!',
+            success:
+              'You pocket Venn’s Alkenstar auction invoice and a blue-iron dispatch stub signed by Skyreach clerk **Veren Maelis**—hard proof linking the Grand Lodge mole straight to Escadar!',
+            failure:
+              'Canal spray has blurred half the wax-seals, though Venn’s Alkenstar shipping crest is unmistakable.',
+          },
+        },
+      ],
+      nextNodeId: 'node-s3-vault-climax',
+      nextLabel: 'Haul Up the Back Hoist Directly Into Vexen’s Vault!',
+    },
+
     'node-s3-downtime': {
       id: 'node-s3-downtime',
       type: 'downtime',

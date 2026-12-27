@@ -25,7 +25,7 @@ const S23_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWENTY_THREE: SessionModule = {
   id: 'session-23-the-axis-conjunction',
-  schemaVersion: 1,
+  schemaVersion: 2,
   sessionNumber: 23,
   title: 'The Axis Conjunction',
   subtitle: 'Act VI Main Chapter · Outer Sphere Planar Fold, Axiomite Law & Ley-Line Stabilization (Level 18 → 19)',

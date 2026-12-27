@@ -124,6 +124,28 @@ export const nodes: Record<string, SessionNode> = {
     restAvailability: 'short_only',
     maxShortRests: 1,
     restReason: 'Corin holds steerage just outside the surf line—one quick 10-minute breather before rowing into the grotto.',
+    derivedFlags: [
+      {
+        requiresAll: ['starstone_lodge_mole_suspected', 's2_second_ink_dispatch'],
+        setsFlag: 'starstone_mole_case_proven',
+      },
+      {
+        requiresAll: ['starstone_lodge_mole_suspected', 's3_mole_cipher_ledger'],
+        setsFlag: 'starstone_mole_case_proven',
+      },
+      {
+        requiresAll: ['s2_second_ink_dispatch', 's3_mole_cipher_ledger'],
+        setsFlag: 'starstone_mole_case_proven',
+      },
+      {
+        requiresAll: ['s3_mole_cipher_ledger', 's8_mole_named_kest'],
+        setsFlag: 'starstone_mole_case_proven',
+      },
+      {
+        requiresAll: ['s2_second_ink_dispatch', 's8_mole_named_kest'],
+        setsFlag: 'starstone_mole_case_proven',
+      },
+    ],
     nextNodeId: 'node-s8-cliff-seacave-fight',
     nextLabel: 'Row Into the Moonlit Sea-Cave Grotto',
     hotspots: [

@@ -559,3 +559,32 @@ import {refreshDailyResources} from '../src/lib/dailyResources';
  assert.equal(refreshDailyResources(ally,prepared[ally.id]).rootMagicWards,undefined);
  console.log('Root Magic: daily ally gift, spell/haunt-only typed defense, single-use settlement and daily expiry.');
 }
+
+// A successful-sounding chronicle entry needs a success, and promised loot survives a failed check.
+import {choiceRecorded} from '../src/lib/storyChoices';
+import {hotspotYieldsLoot} from '../src/lib/campaignExploration';
+import {resolveSceneRoute} from '../src/lib/campaigns/sceneRoutes';
+import {validateSessionModule} from '../src/lib/campaigns/sessionValidation';
+import {createInitialCampaignState} from '../src/data/campaigns/starstone/initialState';
+assert.equal(choiceRecorded({},false),true);
+assert.equal(choiceRecorded({onSuccessOnly:true},false),false);
+assert.equal(choiceRecorded({onSuccessOnly:true},true),true);
+assert.equal(hotspotYieldsLoot({},false,false),false);
+assert.equal(hotspotYieldsLoot({lootOnFailure:true},false,false),true);
+assert.equal(hotspotYieldsLoot({lootOnFailure:true},true,true),false);
+const starstone=createInitialCampaignState().sessions;
+for(const s of starstone)assert.deepEqual(validateSessionModule(s).errors,[],s.id);
+const starstoneSession=(n:number)=>starstone.find(s=>s.sessionNumber===n)!;
+const echoes=['s4_triangulation_cache_opened','s7_ballast_equalized','s14_scarab_hymn_sung','s18_escapement_synced','s23_stabilizer_pylons_tuned'],fork='s11_tuning_fork_claimed';
+const chord=(flags:string[])=>resolveSceneRoute(starstoneSession(26),'node-s26-crown-antechamber-explore','node-s26-starlight-gallery-fight',flags).targetId==='node-s26-harmonic-concordance';
+assert.equal(chord(echoes),true);
+for(const missing of echoes){
+ const four=echoes.filter(e=>e!==missing);
+ assert.equal(chord([...four,fork]),true);
+ assert.equal(chord([...four,'s26_first_age_crown_attuned']),false);
+}
+assert.equal(chord([...echoes.slice(0,3),fork,'s26_first_age_crown_attuned']),false);
+const canal=(flags:string[])=>resolveSceneRoute(starstoneSession(3),'node-s3-canal-ledger-hijack','node-s3-vault-climax',flags).earned;
+assert.ok(!canal(['s3_canal_barge_manifest','choice:s1_korvyn_fate:released']).includes('s3_lira_freed_ally'));
+assert.ok(canal(['s3_canal_barge_manifest','s2_lira_bond_voided']).includes('s3_lira_freed_ally'));
+console.log('Starstone cross-act payoff assertions passed');

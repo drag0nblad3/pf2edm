@@ -1,6 +1,6 @@
 import type {CharacterSheet,ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import {isDniFeat} from './compendium/contentDni';
-import {publishedRankFloor,publishedSubfeatureRankFloor} from './rules/imports/ownedRankUpgrades';
+import {publishedRankFloor,publishedTrainingWithUpgrade} from './rules/imports/ownedRankUpgrades';
 import links from '../data/compendium/feats-source-links.json';
 
 export const generalRankSources={canny:'feats:i4yRvVwvXbGZDsD1',armor:'feats:BStw1cANwx5baL6d',weapon:'feats:x9wxQ61HNkAVbDHr'} as const;
@@ -22,9 +22,7 @@ export function ownsGeneralRankFeat(f:ImportedFeat,level:number,source:string){
  * follow the pinned rule. The elective advanced-weapon branch remains separate. */
 export function generalMartialRankFloor(feats:readonly ImportedFeat[],level:number):ProficiencyRank{
  if(!feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon)))return 0;
- const path='system.proficiencies.attacks.martial.rank';
- const base=publishedSubfeatureRankFloor(generalRankSources.weapon,path),rank=publishedRankFloor(generalRankSources.weapon,path,level);
- return base===undefined||rank===undefined?0:Math.max(base,rank) as ProficiencyRank;
+ return publishedTrainingWithUpgrade(generalRankSources.weapon,'system.proficiencies.attacks.martial.rank',level)??0;
 }
 /** Perfection's Path raises one chosen expert save to master. */
 const perfectionsPath='feats:1ZbLYY5m2YALrrgA';

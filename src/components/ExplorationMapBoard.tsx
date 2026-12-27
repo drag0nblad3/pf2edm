@@ -38,7 +38,7 @@ import {
 } from '../types/pf2e';
 import type {LockShot} from '../lib/campaigns/lockShots';
 import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, requiredRankLabel, resolveDialogueCheck } from '../lib/campaignExploration';
-import { meetsFlagGate } from '../lib/storyChoices';
+import { choiceRecorded, meetsFlagGate } from '../lib/storyChoices';
 import {
   formatMod,
   rollD20,
@@ -370,7 +370,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     if(result.comeback)onComeback?.(actor.id,result.comeback);
     handledInline.current.add(key);
     onAdvanceTime?.(dialogueMinutes(opt,actor,result.actionSkill),`Conversation: ${marker.npcName||marker.label}`);
-    if(opt.choice)onRecordChoice?.(opt.choice,actor,marker.npcName||marker.label);
+    if(opt.choice&&choiceRecorded(opt.choice,result.succeeded))onRecordChoice?.(opt.choice,actor,marker.npcName||marker.label);
     if(result.succeeded)onGrantFlagsSeedsLoot({rewardId:key,flags:opt.setsFlag?[opt.setsFlag]:undefined,seeds:opt.noticesSeedId?[opt.noticesSeedId]:undefined,loot:opt.lootFound?{...opt.lootFound,assignedToPcId:actor.id}:undefined});
     if(!result.secret)playSfx(result.succeeded?'hit':'miss');
     setInlineOptionResults(prev=>({...prev,[key]:{sceneId,markerId:marker.id,speaker:result.secret?'Impression':marker.npcName||marker.label,question:opt.label,pcName:actor.name,text:result.text,isSecret:result.secret,gmDetail:result.gmDetail}}));

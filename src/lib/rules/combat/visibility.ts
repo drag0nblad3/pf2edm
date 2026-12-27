@@ -2,6 +2,7 @@ import {ownsPracticeFeat} from '../../animistPractices';
 import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
+import {auraTremorsense} from '../integration/kineticistAuraJunctions';
 import {ownedRuleSenseRange} from '../imports/ownedSenseRules';
 import {ancestryEcholocationRange,ancestryScentRange} from '../../ancestryCombatPassives';
 import {classFeatRangedStrikeTargetDC,thousandVisionsReach} from './classFeatPassives';
@@ -173,7 +174,7 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
  if(scent!==undefined&&
     !target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&
     !checkCreatureLine(observer,target,tiles,scent).blocked)return 'scent';
- const tremor=ownedRuleSenseRange(observer,'tremorsense');
+ const tremor=Math.max(ownedRuleSenseRange(observer,'tremorsense')??0,auraTremorsense(observer)??0)||undefined;
  if(tremor!==undefined&&groundSenseReaches(observer,target,tiles,tremor))return 'tremorsense';
  // Echolocation reads returning sound, so a deafened creature gets nothing.
  const echo=Math.max(ownedRuleSenseRange(observer,'echolocation')??0,ancestryEcholocationRange(observer)??0);

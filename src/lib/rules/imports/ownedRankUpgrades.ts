@@ -1,3 +1,5 @@
+import staticRanks from '../../../data/compendium/class-static-ranks.json';
+import {characterSourceRevision} from '../../characterSourceFacts';
 import type {ProficiencyRank} from '../../../types/pf2e';
 import type {RuleContext} from '../core/contracts';
 import {resolveFoundryFormula} from '../core/foundryFormula';
@@ -6,8 +8,6 @@ import {isPredicate,matchesPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import {ownedRecord} from './ownedChoiceGrants';
 import type {SourceRecord} from './runtimeModifiers';
-import characterFacts from '../../../data/compendium/character-source-facts.json';
-import inventory from '../../../data/compendium/owned-rule-inventory.json';
 
 type Ranks=Readonly<Record<DefenseRankCategory,ProficiencyRank>>;
 const categories=['unarmored','light','medium','heavy'] as const;
@@ -16,14 +16,6 @@ const active=(r:SourceRecord)=>r.system.rules.filter(rule=>rule.ignored!==true);
 const source=(id:string)=>{const r=ownedRecord(id);return r&&!r.parentId&&['ORC','OGL'].includes(r.publication.license)?r:undefined;};
 const choiceFlag=(r:SourceRecord,rule:Record<string,unknown>)=>typeof rule.flag==='string'?rule.flag:r.name.replace(/[^a-zA-Z0-9 ]/g,'').split(/ +/).filter(Boolean).map((w,i)=>i?w[0].toUpperCase()+w.slice(1):w.toLowerCase()).join('');
 const rankPath=(path:string)=>reviewedDerivedSlot(path)?.startsWith('rank:');
-const subfeatureRanks:Readonly<Record<string,Readonly<Record<string,number>>>>=characterFacts.rankSubfeatures;
-/** Base rank encoded by an acquired source's subfeatures. No ownership is
- * inferred and no rules need lie about coverage to expose rank-only roots. */
-export function publishedSubfeatureRankFloor(id:string,path:string):ProficiencyRank|undefined{
- if(characterFacts.revision!==inventory.revision||!rankPath(path)||!Object.hasOwn(subfeatureRanks,id))return;
- const ranks=subfeatureRanks[id],rank=Object.hasOwn(ranks,path)?ranks[path]:undefined;
- return validRank(rank)?rank:undefined;
-}
 function rankContext(r:SourceRecord,level:number,defenses?:Ranks,selection?:string){
  if(!Number.isSafeInteger(level)||level<1||level>20||defenses&&!categories.every(k=>validRank(defenses[k])))return;
  const options=new Map<string,string>(),held:string[]=[];
@@ -122,4 +114,24 @@ export function publishedRankFloor(id:string,path:string,level:number,selection?
   floor=Math.max(floor,rank) as ProficiencyRank;
  }
  return floor;
+}
+
+
+/** Read one unconditional proficiency on an already acquired source. The
+ * ownership caller still validates level, selection, grant edge and slot.
+ * Rank-only roots have no Rule Element record to consult. */
+export function publishedSubfeatureRank(id:string,path:string):ProficiencyRank|undefined{
+ const slot=reviewedDerivedSlot(path);
+ if(staticRanks.revision!==characterSourceRevision||!slot?.startsWith('rank:'))return;
+ const selector=slot.split(':').at(-1);
+ const rows=staticRanks.subfeatures.filter(row=>row.sourceId===id&&row.selector===selector);
+ if(rows.length===1&&validRank(rows[0].rank))return rows[0].rank;
+}
+
+/** For sources requiring BOTH a training floor and a level-based upgrade.
+ * A missing or unsupported upgrade must not look like a false predicate. */
+export function publishedTrainingWithUpgrade(id:string,path:string,level:number):ProficiencyRank|undefined{
+ const base=publishedSubfeatureRank(id,path),upgrade=publishedRankFloor(id,path,level);
+ if(base===undefined||upgrade===undefined)return;
+ return Math.max(base,upgrade) as ProficiencyRank;
 }

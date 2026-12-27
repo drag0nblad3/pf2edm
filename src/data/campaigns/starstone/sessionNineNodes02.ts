@@ -274,6 +274,56 @@ export const nodes: Record<string, SessionNode> = {
         },
       },
     ],
+    derivedFlags: [
+      {
+        requiresAll: ['s9_horologist_ledger_cracked'],
+        setsFlag: 's9_rail_siding_codes',
+      },
+    ],
+    optionalPuzzle: {
+      id: 'puz-s9-horologist-escapement',
+      title: 'The Clockwork Horologist’s Escapement Safe',
+      subtitle: 'Optional Non-Blocking 3-Dial Puzzle · Furnace Hall Seven Control Gallery',
+      prompt:
+        'Bolted beside the main receiver console sits a brass-and-pyrite escapement safe stamped with the Split-Astrolabe’s Alkenstar emblem. Engraved along its bezel: “Tune the Pendulum to Pyrite’s Seventh Gear; route the freight over Spur-Four Dead-Magic; flood the hearth on Quench-Zero.” Align all three dials to crack the Horologist’s override ledger—unlocking the Crucible Quench-Foam ambush before Furnace Hall Seven and the Smogstack Express dead-magic siding codes for Sessions 10–11!',
+      clueFlags: [
+        { flag: 's8_horologist_misled', hint: 'Your poisoned Escadar counter-signal forced the Horologist to fall back on default failsafes: Pyrite-7, Spur-4 Dead-Magic, and Quench-Zero.' },
+        { flag: 's9_bruga_trust_earned', hint: 'Master Bruga’s foundry chart confirms Furnace Hall Seven’s emergency foam deluge is labeled Quench-Zero.' },
+        { flag: 's9_secret_dwarven_dampener', hint: 'Valve Four’s secret rail diagram flags Spur-4 Dead-Magic as the Horologist’s private Smogstack siding.' },
+      ],
+      dials: [
+        {
+          id: 'dial-s9-pendulum',
+          label: 'Pendulum Escapement Gear',
+          options: ['Copper-3', 'Pyrite-7', 'Iron-11'],
+          correctOption: 'Pyrite-7',
+        },
+        {
+          id: 'dial-s9-siding',
+          label: 'Foundry Rail Siding Gate',
+          options: ['Spur-2 Slag', 'Spur-4 Dead-Magic', 'Spur-6 Skyway'],
+          correctOption: 'Spur-4 Dead-Magic',
+        },
+        {
+          id: 'dial-s9-valve',
+          label: 'Crucible Deluge Valve',
+          options: ['Steam-Five', 'Vent-Nine', 'Quench-Zero'],
+          correctOption: 'Quench-Zero',
+        },
+      ],
+      bypassSkill: 'crafting',
+      bypassDc: 27,
+      failureHint: 'Match each dial to the bezel inscription: Pyrite-7, Spur-4 Dead-Magic, and Quench-Zero.',
+      setsFlagOnSolve: 's9_horologist_ledger_cracked',
+      lootReward: {
+        name: 'Horologist’s Brass Override Key & Rail-Siding Codebook (180 gp)',
+        gpValue: 180,
+        description: 'Unlocks Furnace Hall Seven’s quench-foam override, the Smogstack Express dead-magic siding codes (Session 10), and coordinates for the Horologist’s badlands test-bunker (Session 11).',
+      },
+      solveNarration:
+        'CLICK-CLACK-CHIME! The Horologist’s brass safe pops open—revealing the Crucible Quench-Foam master lever (ready to sweep Brimorak flankers straight off the foundry floor!), the Smogstack Express dead-magic siding codes, and a canyon map pinpointing the Horologist’s hidden test-bunker!',
+      failNarration: 'The escapement teeth lock tight against the bezel, leaving the standard catwalk breach into Furnace Hall Seven open.',
+    },
   },
 
     ...continuation,

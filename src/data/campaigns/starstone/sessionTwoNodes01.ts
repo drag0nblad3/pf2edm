@@ -14,6 +14,13 @@ export const nodes: Record<string, SessionNode> = {
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect at least 1 courtyard landmark before meeting Archivist Tessa Vane on the Archive Steps.',
+      derivedFlags: [
+        { requiresAll: ['s2_second_ink_dispatch'], setsFlag: 'starstone_lodge_mole_suspected' },
+        { requiresAll: ['valsin_worry_spotted'], setsFlag: 'starstone_lodge_mole_suspected' },
+        { requiresAll: ['korvyn_traded_truth'], setsFlag: 'starstone_lodge_mole_suspected' },
+        { requiresAll: ['s2_noticed_watch_bulletin'], setsFlag: 's1_lira_bond_known' },
+        { requiresAll: ['choice:s1_dt_dalen:asked_about_lira'], setsFlag: 's1_lira_bond_known' },
+      ],
       hotspots: [
         {
           id: 'hs-s2-notice-board',
@@ -79,6 +86,28 @@ export const nodes: Record<string, SessionNode> = {
               'Bramble reminds you to keep your Adventurer’s Kit dry and hands over extra lantern oil and a Minor Healing Potion with a cheerful salute.',
             failure:
               'Bramble is elbow-deep in wet field kits and waves you onward with a “Keep your powder dry!”',
+          },
+        },
+        {
+          id: 'hs-s2-second-ink',
+          alternateLore: { names: ['Pathfinder Society', 'Accounting', 'Underworld'], dc: 14 },
+          label: 'Audit the Archive Courier Dispatch Log (Blue-Iron Ink)',
+          description:
+            'Inspect the rain-spotted courier sign-out slip pinned beside the Archive portico for irregularities in who routed Milo Fenwick—and your Confirmation writ.',
+          skill: 'society',
+          dc: 16,
+          isSecret: true,
+          setFlagOnSuccess: 's2_second_ink_dispatch',
+          noticesSeedId: 'seed-s2-second-ink-mole',
+          outcomes: {
+            criticalSuccess:
+              'Beneath Tessa’s slate-blue wax sits a second, fainter counter-initial in rare blue-iron ink: “V.M.”—the exact same clerk’s mark stamped on the back of your Siege Tower Seven Confirmation writ and on a Puddles debt transfer paid to bronze-ringed broker Oszkar Venn!',
+            success:
+              'You spot an unusual blue-iron ink counter-initial—“V.M.”—quietly stamped beside both Milo Fenwick’s missing route and your own Confirmation dispatch.',
+            failure:
+              'The ink has bled slightly in the morning drizzle, though Milo’s hurried departure time before midnight is plain enough.',
+            criticalFailure:
+              'The counter-initials look like routine Grand Archive clerical tallying from the night shift.',
           },
         },
       ],

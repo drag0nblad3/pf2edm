@@ -189,7 +189,7 @@ assert.equal(reviewedClassArmorRanks('Wizard',undefined,3,[repeated.feats.find(f
 import {canAcquireGeneralMartialTraining,applyArchetypeWeaponAcquisition} from '../src/lib/archetypeAdvancement';
 import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {generalMartialRankFloor} from '../src/lib/generalProficiencyFeats';
-import {rankUpgradeOperand,publishedSubfeatureRankFloor} from '../src/lib/rules/imports/ownedRankUpgrades';
+import {rankUpgradeOperand,publishedSubfeatureRank,publishedTrainingWithUpgrade} from '../src/lib/rules/imports/ownedRankUpgrades';
 import {classifyImportedFeat as generalRankFeat} from '../src/lib/pf2eCompendium';
 const weaponFeat=lookupCompendiumFeat('Weapon Proficiency')!;
 const weaponGrant={...generalRankFeat('Weapon Proficiency','General',3),slot:'General Feat 3'};
@@ -197,17 +197,10 @@ assert.equal(canAcquireGeneralMartialTraining(baseRankSheet),true);
 assert.equal(canAcquireGeneralMartialTraining({...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]}),false);
 assert.ok(applyArchetypeWeaponAcquisition(baseRankSheet,{...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]},weaponFeat));
 const martialPath='system.proficiencies.attacks.martial.rank';
-assert.equal(publishedSubfeatureRankFloor(generalRankSources.weapon,martialPath),2);
-assert.equal(publishedSubfeatureRankFloor('class-features:u9U4ySRgjX77gwsq','system.proficiencies.defenses.medium.rank'),2);
-assert.equal(publishedSubfeatureRankFloor('class-features:0H2LxtiZTJ275pSD',martialPath),8,'a rank-only root needs no synthetic rule element');
-assert.equal(publishedRankFloor('class-features:0H2LxtiZTJ275pSD',martialPath,20),undefined,'rank evidence is not rule-element admission');
-assert.equal(publishedSubfeatureRankFloor(generalRankSources.weapon,'system.proficiencies.attacks.advanced.rank'),undefined);
-assert.equal(publishedSubfeatureRankFloor(generalRankSources.weapon,'system.attributes.hp.max'),undefined);
-assert.equal(publishedSubfeatureRankFloor('forged',martialPath),undefined);
 const longsword={name:'Longsword',category:'martial',group:'sword',traits:[]} as const;
 for(const [name,id] of [['Fighter Dedication','feats:mvNa9KfQooHYEXoA'],['Exemplar Dedication','feats:qvWmW5JWpVBDyGqe']]){
  const acquired={...generalRankFeat(name,'Archetype',2),slot:'Free Archetype 2'};
- assert.equal(publishedSubfeatureRankFloor(id,martialPath),2);
+ assert.equal(publishedSubfeatureRank(id,martialPath),2);
  assert.equal(nativeAncestryWeaponRank('Wizard',2,longsword,[acquired]),2);
  assert.equal(nativeAncestryWeaponRank('Wizard',2,longsword,[{...acquired,publishedFeatSourceId:'forged'}]),0);
  assert.equal(nativeAncestryWeaponRank('Wizard',1,longsword,[acquired]),0);
@@ -224,3 +217,15 @@ assert.equal(rankUpgradeOperand(rankRule,skillPath,{},undefined),undefined);
 assert.equal(rankUpgradeOperand({...rankRule,value:5},skillPath,{},true),undefined);
 assert.equal(rankUpgradeOperand(rankRule,'system.attributes.hp.max',{},true),undefined);
 assert.equal(rankUpgradeOperand(rankRule,'system.skills.athletics.rank',{},true),undefined);
+
+// Rank-only roots are absent from the owned rule inventory. Reading a
+// subfeature is independent of executing an upgrade or awarding ownership.
+const rankOnly='feats:UH8pDxrq1xJq4Sid';
+assert.equal(publishedSubfeatureRank(rankOnly,'system.perception.rank'),6);
+assert.equal(publishedSubfeatureRank(rankOnly,'system.saves.will.rank'),undefined);
+assert.equal(publishedSubfeatureRank(rankOnly,'system.attributes.perception.rank'),undefined);
+assert.equal(publishedSubfeatureRank(rankOnly.split(':')[1],'system.perception.rank'),undefined);
+assert.equal(publishedTrainingWithUpgrade(rankOnly,'system.perception.rank',20),undefined);
+assert.equal(publishedTrainingWithUpgrade(generalRankSources.weapon,martialPath,0),undefined);
+assert.equal(publishedTrainingWithUpgrade(generalRankSources.weapon,martialPath,10),2);
+assert.equal(publishedTrainingWithUpgrade(generalRankSources.weapon,martialPath,11),4);
