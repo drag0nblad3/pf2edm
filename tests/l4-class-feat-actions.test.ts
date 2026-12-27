@@ -274,7 +274,7 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.equal(renewPlantedBannerTempHp(retrieved.state.map(c=>c.id==='ally'?{...c,tempHp:2}:c),['ally'],{encounter,tileMap}).find(c=>c.id==='ally')!.tempHp,2);
   const scared = actor({ ...ally, conditions: [{ name: 'Frightened', value: 2, sourceId: 'foe', effectSave: { save: 'will', dc: 18, traits: ['mental', 'fear'] } }] });
   denied([commander,scared], "Banner's Inspiration");
-  const wielded={...commander,commanderBanner:{itemId:'class-commander-banner'},heldItemHands:{'class-commander-banner':1},carriedItems:[{id:'class-commander-banner',hands:1}] as unknown as Combatant['carriedItems']};
+  const wielded={...commander,commanderBanner:{itemId:'class-commander-banner',worn:false},heldItemHands:{'class-commander-banner':1},carriedItems:[{id:'class-commander-banner',hands:1}] as unknown as Combatant['carriedItems']};
   const roused = run([wielded, scared], "Banner's Inspiration", [], { answer: 'Ally: no new save' });
   assert.equal(getConditionValue(roused.other('ally'), 'Frightened'), 1);
   assert.equal(roused.me.flourishUsed,true);
