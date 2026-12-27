@@ -44,6 +44,9 @@ assert.ok(createRestrictedSpellRosterMember(campaign,wizard,pick,a=>a).ok);
 
 import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {clericDomainOptions} from '../src/lib/rules/integration/clericDomains';
+import {publishedDeityGrantEligible,publishedDeityValueChoices,publishedValueChoices} from '../src/lib/rules/imports/ownedValueChoices';
+import {publishedFontChoices} from '../src/lib/rules/integration/fontChoice';
+import deityInventory from '../src/data/compendium/owned-rule-inventory.json';
 const cloistered={...cleric,subclassName:'Cloistered Cleric',selectedFeats:[]};
 assert.equal(buildCharacterSheetFromDraft(cleric).focusSpells.length,0);
 assert.equal(buildCharacterSheetFromDraft(cloistered).focusSpells.length,0);
@@ -57,6 +60,23 @@ assert.ok(chosenDomain.ok);
 assert.equal(chosenDomain.character.focusSpells[0].name,'Fire Ray');
 assert.equal(chosenDomain.character.focusPointsMax,1);
 assert.equal(chosenDomain.character.focusPointsCurrent,1);
+// All pinned deity choices retain their exact eligibility through the same
+// source predicate reader; neither missing context nor a forged grant opens options.
+for(const deity of deityInventory.deities){
+ assert.deepEqual([...publishedFontChoices(deity.id)].sort(),[...deity.font].sort(),deity.name);
+ for(const source of ['class-features:DutW12WMFPHBoLTH','class-features:ehL7mnkqxN5wIkgu']){
+  assert.equal(publishedDeityGrantEligible(source,deity.id),true,deity.name);
+  assert.deepEqual([...(publishedDeityValueChoices(source,{rollOption:'sanctification'},deity.id)??[])].sort(),deity.sanctification.map(s=>s.toLowerCase()).sort(),deity.name);
+ }
+ assert.deepEqual(publishedDeityValueChoices('feats:hT4INKGtly4QY8KN',{flag:'domainInitiate'},deity.id),deity.domains);
+ assert.deepEqual(publishedDeityValueChoices('feats:FXKIALDXAzEBfj5A',{flag:'deitysDomain'},deity.id),deity.domains);
+}
+assert.deepEqual(publishedFontChoices('forged-deity'),[]);
+assert.equal(publishedDeityGrantEligible('class-features:gblTFUOgolqFS9v4',sarenrae.deityId),false);
+assert.equal(publishedValueChoices('class-features:gblTFUOgolqFS9v4',{flag:'divineFont'},{options:{}}),undefined);
+assert.equal(publishedValueChoices('class-features:DutW12WMFPHBoLTH',{rollOption:'sanctification'},{options:{}}),undefined,'unknown negation cannot admit an option');
+assert.equal(publishedDeityValueChoices('feats:hT4INKGtly4QY8KN',{flag:'wrongChoice'},sarenrae.deityId),undefined);
+assert.deepEqual(publishedDeityValueChoices('feats:hT4INKGtly4QY8KN',{flag:'domainInitiate'},sarenrae.deityId,['fire','might']),['fire','might'],'the native owner supplies acquired primary domains');
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cleric,selectedFeats:[],clericDomain:domain},sarenrae,a=>a).ok,false);
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{...domain,domain:'magic'}},sarenrae,a=>a).ok,false);
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{...domain,deityId:'forged'}},sarenrae,a=>a).ok,false);

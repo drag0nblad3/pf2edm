@@ -3,6 +3,7 @@ import {ALL_SKILLS} from './pf2eRules';
 import {normalizeRulesName} from './pf2eRulesCompendium';
 import fixedLoreCatalog from '../data/compendium/ancestry-fixed-lore-grants.json';
 import {isDniFeat} from './compendium/contentDni';
+import {publishedSkillValueChoices} from './rules/imports/ownedValueChoices';
 import {BUILDER_BACKGROUNDS} from '../data/characterBuilder/backgrounds';
 
 /** Native builder grants require an assigned ancestry acquisition. No source
@@ -349,16 +350,16 @@ export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?
 /** Reviewed acquisition choices. The selection is recorded on the feat,
  * never inferred from the character's other trained skills. */
 const skillLabel=(key:SkillKey)=>ALL_SKILLS.find(s=>s.key===key)?.label??key;
-export type ChosenAncestrySkillGrant={feat:string;sourceId:string;trait:string;traits?:readonly string[];minimumLevel:number;options:readonly SkillKey[];primarySkill?:SkillKey;fallbackAll?:boolean;bonusFeat?:(choice:SkillKey,lockedBefore:ReadonlySet<SkillKey>)=>{name:string;category:'Skill'|'General';extra?:string}|undefined};
+export type ChosenAncestrySkillGrant={feat:string;sourceId:string;trait:string;traits?:readonly string[];minimumLevel:number;options?:readonly SkillKey[];choiceFlag?:string;primarySkill?:SkillKey;fallbackAll?:boolean;bonusFeat?:(choice:SkillKey,lockedBefore:ReadonlySet<SkillKey>)=>{name:string;category:'Skill'|'General';extra?:string}|undefined};
 export const chosenAncestrySkillGrants:readonly ChosenAncestrySkillGrant[]=[
- {feat:'Learn by Watching',sourceId:'feats:Z3zahFC7SzzkX6Cs',trait:'awakened-animal',minimumLevel:1,options:['crafting','medicine','performance']},
- {feat:'Elemental Lore',sourceId:'feats:RJClD7YYsAFutxNs',trait:'ardande',traits:['ardande','naari','oread','suli','sylph','talos','undine'],minimumLevel:1,options:['arcana','nature'],fallbackAll:true},
- {feat:'Nephilim Lore',sourceId:'feats:sKDCoxMz2yKWLGRJ',trait:'nephilim',minimumLevel:1,options:['diplomacy','intimidation'],fallbackAll:true,bonusFeat:()=>({name:'Additional Lore',category:'Skill',extra:'Planar Lore'})},
- {feat:'Gildedsoul',sourceId:'feats:VeTrBvxupaS4uo1B',trait:'talos',minimumLevel:1,options:['diplomacy','society'],fallbackAll:true,bonusFeat:(choice,lockedBefore)=>(choice==='society'||lockedBefore.has('society'))?{name:'Courtly Graces',category:'Skill'}:undefined},
- {feat:'Molten Wit',sourceId:'feats:OqGNcUTqaZTp2YND',trait:'naari',minimumLevel:1,options:['deception','diplomacy'],fallbackAll:true,bonusFeat:(choice)=>choice==='deception'?{name:'Charming Liar',category:'Skill'}:{name:'Group Impression',category:'Skill'}},
+ {feat:'Learn by Watching',sourceId:'feats:Z3zahFC7SzzkX6Cs',trait:'awakened-animal',minimumLevel:1,choiceFlag:'skill'},
+ {feat:'Elemental Lore',sourceId:'feats:RJClD7YYsAFutxNs',trait:'ardande',traits:['ardande','naari','oread','suli','sylph','talos','undine'],minimumLevel:1,choiceFlag:'elementalLore',fallbackAll:true},
+ {feat:'Nephilim Lore',sourceId:'feats:sKDCoxMz2yKWLGRJ',trait:'nephilim',minimumLevel:1,choiceFlag:'skill',fallbackAll:true,bonusFeat:()=>({name:'Additional Lore',category:'Skill',extra:'Planar Lore'})},
+ {feat:'Gildedsoul',sourceId:'feats:VeTrBvxupaS4uo1B',trait:'talos',minimumLevel:1,choiceFlag:'gildedsoul',fallbackAll:true,bonusFeat:(choice,lockedBefore)=>(choice==='society'||lockedBefore.has('society'))?{name:'Courtly Graces',category:'Skill'}:undefined},
+ {feat:'Molten Wit',sourceId:'feats:OqGNcUTqaZTp2YND',trait:'naari',minimumLevel:1,choiceFlag:'skill',fallbackAll:true,bonusFeat:(choice)=>choice==='deception'?{name:'Charming Liar',category:'Skill'}:{name:'Group Impression',category:'Skill'}},
  {feat:'Quah Bond',sourceId:'feats:liqDAd5xk2b3xzeE',trait:'human',minimumLevel:1,options:['religion','athletics','nature','diplomacy','intimidation','medicine','acrobatics'],fallbackAll:true,bonusFeat:(choice)=>({name:'Assurance',category:'Skill',extra:skillLabel(choice)})},
  {feat:'Weight of Experience',sourceId:'feats:rGU4nKAPCkC0lK4Z',trait:'reincarnated',minimumLevel:1,options:ALL_SKILLS.map(s=>s.key),bonusFeat:(choice)=>({name:'Assurance',category:'Skill',extra:skillLabel(choice)})},
- {feat:'Wisdom from Another Life',sourceId:'feats:2HkagmqG9rsQfyfR',trait:'reincarnated',minimumLevel:1,options:ALL_SKILLS.map(s=>s.key)},
+ {feat:'Wisdom from Another Life',sourceId:'feats:2HkagmqG9rsQfyfR',trait:'reincarnated',minimumLevel:1,choiceFlag:'skill'},
  {feat:'Vandal',sourceId:'feats:7ZwXUlnqjj9zEYbO',trait:'goblin',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'thievery'},
  {feat:'Transposable Compliance',sourceId:'feats:PdIN91xKsZ4z7p17',trait:'fleshwarp',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'medicine'},
  {feat:"Shoki's Argument",sourceId:'feats:B4e8V5nExlScjojY',trait:'duskwalker',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'diplomacy'},
@@ -370,8 +371,13 @@ export function chosenAncestrySkillGrant(feat:{n:string;sourceId?:string;l:numbe
 /** Fixed training with a replacement only when the primary skill is already
  * trained. The same choice contract is used by both creation and advancement. */
 export function ancestrySkillGrantOptions(row:ChosenAncestrySkillGrant,isTrained:(skill:SkillKey)=>boolean):readonly SkillKey[]{
- if(row.primarySkill)return isTrained(row.primarySkill)?row.options.filter(skill=>!isTrained(skill)):[row.primarySkill];
- const untrained=row.options.filter(skill=>!isTrained(skill));
- if(untrained.length>0||!row.fallbackAll)return row.fallbackAll?untrained:row.options;
- return ALL_SKILLS.map(s=>s.key).filter(skill=>!isTrained(skill));
+ const allSkills=ALL_SKILLS.map(s=>s.key);
+ const options=row.choiceFlag?publishedSkillValueChoices(row.sourceId,row.choiceFlag,allSkills,isTrained):row.options;
+ // An unsupported source shape is not the same as a valid choice with no
+ // remaining eligible skills. Only the latter may invoke the prose fallback.
+ if(options===undefined||isDniFeat(row.feat,row.sourceId))return [];
+ if(row.primarySkill)return isTrained(row.primarySkill)?options.filter(skill=>!isTrained(skill)):[row.primarySkill];
+ const untrained=options.filter(skill=>!isTrained(skill));
+ if(untrained.length>0||!row.fallbackAll)return row.fallbackAll?untrained:options;
+ return allSkills.filter(skill=>!isTrained(skill));
 }
