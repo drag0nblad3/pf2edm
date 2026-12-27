@@ -111,7 +111,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const defender=preview.state.find(c=>c.id===plan.targetId);
  const variant=strikeVariant(instance.actionId),emotional=!!variant?.traits.includes('emotion')&&!!defender?.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
  const riders=preview.damage>0&&defender&&!defender.defeated&&!emotional&&!explicitEffectTraitImmunities(defender,variant?.traits,'limited').length?
-  (variant?.onDamage?.(preview.state.find(c=>c.id===plan.attackerId)!,plan.critical===true,plan.turnOwnerId??'')??[]).filter(c=>!explicitConditionImmunity(defender,c)):[];
+  (variant?.onDamage?.(preview.state.find(c=>c.id===plan.attackerId)!,plan.critical===true)??[]).filter(c=>!explicitConditionImmunity(defender,c)):[];
  if(riders.length){
    let settled=preview.state;
    const changes=riders.map((condition,index):StateChange=>({id:instance.id+':variant:damage-condition:'+index,type:'strike.condition',entityId:plan.targetId,source:variant!.source,data:{condition:json(condition)}}));

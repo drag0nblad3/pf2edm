@@ -141,20 +141,12 @@ import { createStrikeWindows } from './strikeWindows';
 import {retreatStepChoice} from './swashbucklerFinishers';
 import {
   STRIKE,
-  EXACTING_STRIKE,
   HUNTERS_AIM,
   huntersAimAvailable,
   UNITED_ASSAULT,
   COMBAT_ASSESSMENT,
-  BRUTISH_SHOVE,
-  DRAGGING_STRIKE,
-  ASSISTING_SHOT,
-  VICIOUS_SWING,
   LEECH_CLIP,
-  LUNGE_STRIKE,
   leechClipAvailable,
-  viciousSwingAvailable,
-  exactingStrikeAvailable,
   strikePilotIssues
 } from './atomicStrike';
 import {openingMoveProfile,openingMoveDestination} from './gunslingerOpeningMove';
@@ -387,17 +379,9 @@ localEffects.register({
    const a=invocation.action.context;
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):(a.actionId===VICIOUS_SWING||a.actionId===LEECH_CLIP)?2:1,false,a.actionId);
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):a.actionId===LEECH_CLIP?2:1,false,a.actionId);
    if(rootStrike(a.actionId)&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
-   if(a.actionId===EXACTING_STRIKE){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!exactingStrikeAvailable(actor)||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Exacting Strike requires an acquired feat, prior attack and own turn');
-   }
-   if(a.actionId===VICIOUS_SWING){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!viciousSwingAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Vicious Swing requires an acquired feat, melee weapon and unused Flourish on own turn');
-   }
    if(a.actionId===LEECH_CLIP){
      const actor=actorFor(state,a.actorId);
      if(!actor||!leechClipAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Leech-Clip requires an eligible Hobgoblin owner and melee flail weapon on own turn');

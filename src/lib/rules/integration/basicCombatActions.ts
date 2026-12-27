@@ -26,7 +26,7 @@ import {projectBattlefieldTiles} from './battlefieldObjects';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import {pairedActionId, type PairedActivityId} from './pairedActivities';
 import {isCreatureStrikeActivity} from './publishedStrikeSeries';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, ASSISTING_SHOT, VICIOUS_SWING, LEECH_CLIP, LUNGE_STRIKE } from './atomicStrike';
+import { STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, LEECH_CLIP } from './atomicStrike';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import type { RandomSource, ReactionDecision } from '../core/contracts';
 import {LONG_JUMP} from './runUpJump';
@@ -123,23 +123,8 @@ export function unitedAssaultRequest(id:string,actorId:string,targetId:string,we
 export function combatAssessmentRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:COMBAT_ASSESSMENT,targetIds:[targetId],choices:{weaponId}};
 }
-export function fighterManeuverStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string,mode:'brutish'|'dragging'|'sleek',pressMove?:{feet?:number;follow?:boolean;square?:{x:number;y:number}}):ActionRequest{
- return {id,actorId,actionId:mode==='brutish'?BRUTISH_SHOVE:mode==='sleek'?SLEEK_REPOSITION:DRAGGING_STRIKE,targetIds:[targetId],choices:{weaponId,...(pressMove?{pressMove}:{})}};
-}
-export function assistingShotRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:ASSISTING_SHOT,targetIds:[targetId],choices:{weaponId}};
-}
-export function exactingStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:EXACTING_STRIKE,targetIds:[targetId],choices:{weaponId}};
-}
-export function viciousSwingRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:VICIOUS_SWING,targetIds:[targetId],choices:{weaponId}};
-}
 export function leechClipRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:LEECH_CLIP,targetIds:[targetId],choices:{weaponId}};
-}
-export function lungeStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:LUNGE_STRIKE,targetIds:[targetId],choices:{weaponId}};
 }
 export function finisherRequest(id:string,actorId:string,actionId:typeof CONFIDENT_FINISHER|typeof UNBALANCING_FINISHER|typeof RETREATING_FINISHER,targetId:string,weaponId:string,retreatStep?:{x:number;y:number}):ActionRequest{
  return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(retreatStep?{retreatStep}:{})}};

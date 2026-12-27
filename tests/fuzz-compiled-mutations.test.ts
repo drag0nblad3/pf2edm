@@ -660,7 +660,8 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 {
  const playable=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='strike.resolve');
  assert.deepEqual(playable.map(e=>e.sourceId).sort(),Object.keys(programFile.programs).sort(),'every program plays, and nothing else');
- const [grab,snag,fear,instruct]=['feats:dF1HR6TqyMz03o6F','feats:mWCiu9Hl1WxajSLa','feats:lkcM4V3VDAtjlR9P','feats:6TlBZSPr18Y8WiNk'],source=(id:string)=>docs.find(d=>d.id===id)!;
+ const [grab,snag,fear,instruct]=['feats:dF1HR6TqyMz03o6F','feats:mWCiu9Hl1WxajSLa','feats:lkcM4V3VDAtjlR9P','feats:6TlBZSPr18Y8WiNk'];
+ const [swing,exact,assist,shove,drag,sleek,lunge]=['feats:2xk4jdwcCfmasYfT','feats:8tS5NzytLmgbq5hF','feats:UiQbjeqBUFjUtgUR','feats:gt9pvIicabSOe6pB','feats:yAgFDUU8HfVK4KTy','feats:Bm8votckjbge54bl','feats:rTkr1EqpAN6YtnAh'],source=(id:string)=>docs.find(d=>d.id===id)!;
  for(const e of playable)assert.deepEqual(checkStrikeProgram(e,source(e.sourceId)).failures,[]);
  for(const [id,from,to,message] of [
   [grab,'conditionitems.Item.Grabbed','conditionitems.Item.Prone',/left Grabbed/],
@@ -671,6 +672,19 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   [fear,'{Frightened 2}','{Frightened 3}',/on a criticalSuccess/],
   [fear,'If you hit and deal damage','If you hit',/without damage/],
   [instruct,'gain a +2 circumstance','gain a +1 circumstance',/wrong Recall Knowledge/],
+  [swing,'counts as two attacks','counts as one attack',/left 1 actions and 2 attacks/],
+  [swing,'at least 10th level','at least 5th level',/dealt/],
+  [swing,'deal an extra die of weapon damage','deal some damage',/dealt/],
+  [exact,"doesn't count toward",'counts toward',/left 2 actions and 1 attacks/],
+  [assist,'a +2 circumstance bonus if','a +3 circumstance bonus if',/on a criticalSuccess/],
+  [assist,'Strike with a ranged weapon','Strike',/refused with a plain weapon/],
+  [shove,'your size or smaller','any size',/on a larger target/],
+  [shove,'Strike with a two-handed melee weapon','Strike with a melee weapon',/refused with a weapon in one hand|refused with a fist/],
+  [drag,'becomes off-guard','is unharmed',/on a failure/],
+  [drag,'move it 5 feet toward you','taunt it',/was refused/],
+  [sleek,'finesse weapon or polearm','melee weapon',/was refused/],
+  [lunge,'increasing your reach by 5 feet','keeping your reach',/allowed 5 feet beyond/],
+  [lunge,'Strike with a melee weapon','melee Strike',/refused with a fist/],
  ] as const){
   const doc=structuredClone(source(id)),html=String(doc.system.description.value);
   assert.ok(html.includes(from),id+' '+from);
@@ -685,6 +699,8 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  assert.throws(compile({steps:[program.steps[0],{type:'creature.vanish',on:['success'],data:{}}]}),/unknown step/);
  assert.throws(compile({steps:[{type:'strike.resolve',data:{weapon:'cheese'}}]}),/unknown strike.resolve weapon/);
  assert.throws(compile({steps:[program.steps[0],{type:'condition.apply',data:{name:'Grabbed'}}]}),/does not say when/);
+ assert.throws(compile({steps:[program.steps[0],{type:'target.move',on:['success'],data:{}}]}),/does not say what/);
+ assert.throws(compile({elsewhere:{'It also explodes.':'package.json'}}),/nothing plays/);
 }
 battleFormCases(runtime,docs,rng);
 publishedSpellRuleCases();

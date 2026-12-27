@@ -7,7 +7,7 @@ import {criticalShoveFt} from '../../earlyClassFeatures';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {publishedRangedTrip} from '../../weaponEquipmentFacts';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
-import {lungeStrikeAvailable} from './strikeFeatEligibility';
+import {LUNGE,strikeProgramReady} from '../imports/strikePrograms';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {projectTwistingTreeStaff} from './magusTwistingTree';
 import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
@@ -144,7 +144,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const ranged=weaponId!==undefined&&!lunge;
  if(lunge&&(assured||crush!==undefined||kind==='grapple'||!weaponId))return;
  // Reload-0 ranged Trip uses a reviewed published weapon or source-owned innovation.
- const weapon=gust?undefined:tentacle?tentacle:lunge?actor.weapons.map(w=>projectTwistingTreeStaff(actor,w)).find(w=>w.id===weaponId&&lungeStrikeAvailable(actor,w)&&weaponReady(actor,w)&&w.traits.some(t=>t.trim().toLowerCase()===kind)):ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&(ownedBluntShot(actor,w)||publishedRangedTrip(w)!==undefined)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
+ const weapon=gust?undefined:tentacle?tentacle:lunge?actor.weapons.map(w=>projectTwistingTreeStaff(actor,w)).find(w=>w.id===weaponId&&strikeProgramReady(LUNGE,actor,target,w)&&weaponReady(actor,w)&&w.traits.some(t=>t.trim().toLowerCase()===kind)):ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&(ownedBluntShot(actor,w)||publishedRangedTrip(w)!==undefined)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
  if((ranged||lunge)&&!weapon)return;
  const devised=devisedEarly!==undefined&&(!weapon||investigatorWeapon(weapon,actor))?devisedEarly:undefined;
  if(rerollWindows&&devised===undefined)return;
