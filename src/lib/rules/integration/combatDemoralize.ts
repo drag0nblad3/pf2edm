@@ -21,19 +21,19 @@ import {applyAntagonize} from './antagonize';
  * trigger supplies its own acquisition and cost; no class/enemy-specific
  * check, language penalty, Frightened calculation or target-use ledger. */
 export const demoralizeTraits=(actor:Combatant)=>['concentrate','emotion','fear','mental',demoralizeHasIntimidatingGlare(actor)?'visual':'auditory',...(hasCondition(actor,'Raging')&&hasRagingIntimidation(actor)?['rage']:[])];
-export function ordinaryDemoralizeEligible(actor:Combatant,target:Combatant){
- const glare=demoralizeHasIntimidatingGlare(actor);
+export function ordinaryDemoralizeEligible(actor:Combatant,target:Combatant,loses:readonly string[]=[]){
+ const glare=demoralizeHasIntimidatingGlare(actor),traits=demoralizeTraits(actor).filter(t=>!loses.includes(t));
  return actor.id!==target.id&&(actor.side==='enemy')!==(target.side==='enemy')&&!actor.defeated&&!target.defeated&&
   actor.currentHp>0&&target.currentHp>0&&(Number.isFinite(actor.skills?.intimidation)||(actor.skills!==undefined&&enemyUnlistedSkillBase(actor,'intimidation')!==undefined))&&Number.isFinite(target.saves?.will)&&
   !actor.demoralizedTargetIds?.includes(target.id)&&canDemoralizeWhileRaging(actor)&&
-  !combatActionRestrictions(actor,{id:'demoralize',traits:demoralizeTraits(actor)}).length&&
-  !actionDisruption(projectCombatConditions(actor),{id:'demoralize',traits:demoralizeTraits(actor)})&&
-  !explicitEffectTraitImmunities(target,demoralizeTraits(actor),'limited',actor).length&&
+  !combatActionRestrictions(actor,{id:'demoralize',traits}).length&&
+  !actionDisruption(projectCombatConditions(actor),{id:'demoralize',traits})&&
+  !explicitEffectTraitImmunities(target,traits,'limited',actor).length&&
   !target.immunities?.some(i=>[glare?'visual':'auditory'].includes(i.toLowerCase()))&&
   !hasCondition(target,glare?'Blinded':'Deafened');
 }
-export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefined,tiles:Map<string,GridTile>,rangeFt=30){
- return !!target&&ordinaryDemoralizeEligible(actor,target)&&unseenStateFor(target,actor)!=='undetected'&&
+export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefined,tiles:Map<string,GridTile>,rangeFt=30,loses:readonly string[]=[]){
+ return !!target&&ordinaryDemoralizeEligible(actor,target,loses)&&unseenStateFor(target,actor)!=='undetected'&&
   creatureDistanceFt(actor,target)<=rangeFt&&!checkCreatureLine(actor,target,tiles,rangeFt).blocked;
 }
 export function resolveDemoralizeCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,roll:DieRoller,circumstanceBonus=0){

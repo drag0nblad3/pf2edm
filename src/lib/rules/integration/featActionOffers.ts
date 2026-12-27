@@ -3,6 +3,7 @@ import type {ActionRequest,Json} from '../core/contracts';
 import {CEREMONY_OF_PROTECTION,CRYSTAL_LUMINESCENCE,DANCE_OF_THE_MOUSEDEER,DECOMPOSE,ELEMENTAL_ASSAULT,EMIT_DEFENSIVE_ODOR,HOWLING_ASPECT,HYDRAULIC_DEFLECTION,INVIGORATING_MELODY,
  RADIANT_CIRCUITRY,SUDDEN_TERROR,TERRIFYING_CROAK,WARPED_REFLECTION,WATCHFUL_GAZE,goblinSongMaxTargets} from './ancestryActions';
 import {INVENTIVE_OFFENSIVE,INVENTIVE_OFFENSIVE_TRAITS,SAOC_ASTROLOGY} from './ancestryActionsBatch';
+import {checkPrograms} from '../imports/checkPrograms';
 import {weaponReady} from '../../playerEquipmentRules';
 import {initialCombatantSnapshot,previewBasicAction} from './basicCombatActions';
 import type {GroundGeometry} from './groundMovement';
@@ -40,6 +41,8 @@ export const FEAT_ACTION_OFFERS:readonly FeatActionOffer[]=[
  // At legendary Crafting it may add two traits; the board adds one.
  {id:INVENTIVE_OFFENSIVE,target:'self',uses:a=>a.weapons.filter(w=>!w.isRanged&&weaponReady(a,w)).flatMap(w=>INVENTIVE_OFFENSIVE_TRAITS.filter(t=>!w.traits.some(x=>x.trim().toLowerCase()===t))
   .map(t=>({label:w.name+': '+t,choices:{weaponId:w.id,traits:[t]}})))},
+ // Skill actions made another way, from their programs. Feint and Demoralize have their own control.
+ ...checkPrograms.filter(p=>p.action!=='feint'&&p.action!=='demoralize').map((p):FeatActionOffer=>({id:p.id,target:'creature'})),
 ];
 export const featActionOffer=(feat:Pick<ImportedFeat,'publishedFeatSourceId'>)=>FEAT_ACTION_OFFERS.find(o=>o.id===feat.publishedFeatSourceId);
 export function featActionRequest(id:string,actorId:string,offer:FeatActionOffer,targetIds:readonly string[]=[],choices?:Readonly<Record<string,Json>>):ActionRequest{
