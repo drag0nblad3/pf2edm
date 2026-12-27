@@ -310,7 +310,7 @@ export const nodes: Record<string, SessionNode> = {
       {
         id: 'hs-s21-maelis-reliquary-cache',
         label: 'Reclaim the Crown of Intellect & Burn Maelis’s Blue-Iron Drop-Ledger (Thievery)',
-        description: 'Crack Veren Maelis’s concealed strongbox inside the clerk-gallery to seize the reliquary artifacts he planned to hand Melisandre Vex.',
+        description: 'Crack Veren Maelis’s concealed strongbox inside the clerk-gallery to seize the reliquary artifacts he planned to hand Melisandre Vex. A clumsy hand will set off the ink trap in its lock.',
         skill: 'thievery',
         dc: 34,
         alternateLore: { names: ['Pathfinder Society', 'Underworld'], dc: 32 },
@@ -322,13 +322,24 @@ export const nodes: Record<string, SessionNode> = {
           equipmentSourceId: 'equipment:1FKDq4Gfev5GObDT',
         },
         lootOnFailure: true,
+        failureTrap: {
+          name: 'Blue-Iron Ink Trap',
+          level: 17,
+          traits: ['mechanical', 'trap', 'poison'],
+          catches: 'opener',
+          save: 'fortitude',
+          dc: 36,
+          basicSave: true,
+          damage: [{ formula: '12d6', type: 'poison' }],
+          lasting: { name: 'ink-numbed hands (Clumsy 1)', minutes: 60, clumsy: 1 },
+        },
         outcomes: {
           criticalSuccess:
             'You spring Maelis’s blue-iron cache clean—recovering the *Crown of Intellect* and restoring the Grand Lodge’s internal reliquary blessings (+1 Blessed in the Vault of Keys climax)!',
           success:
             'You reclaim the *Crown of Intellect* from Maelis’s drop-box and trip the inner blessing circuit (+1 Blessed in the Climax)!',
           failure:
-            'Maelis’s ink-trap sprays harmless soot, yet you still smash the latch and secure the *Crown of Intellect* before advancing.',
+            'Maelis’s ink trap bursts over your hands as you smash the latch. The *Crown of Intellect* is yours, at a price.',
         },
       },
       {

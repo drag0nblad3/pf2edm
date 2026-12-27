@@ -290,7 +290,7 @@ export const nodes: Record<string, SessionNode> = {
       {
         id: 'hs-s26-concordance-temperbrand',
         label: 'Claim the Mythic Blade Temperbrand From the Shattered Split-Astrolabe (Arcana)',
-        description: 'Draw the blazing Level 20 sword Temperbrand free from the cracked astrolabe pedestal as the Veiled Mastermind’s wards unravel in golden chords.',
+        description: 'Draw the blazing Level 20 sword Temperbrand free from the cracked astrolabe pedestal as the Veiled Mastermind’s wards unravel in golden chords. Mistime it and the last ward burns whoever holds the hilt.',
         skill: 'arcana',
         dc: 38,
         alternateLore: { names: ['Azlanti', 'Pathfinder Society'], dc: 36 },
@@ -302,13 +302,24 @@ export const nodes: Record<string, SessionNode> = {
           equipmentSourceId: 'equipment:596xrLHt1Sx0p7Pm',
         },
         lootOnFailure: true,
+        failureTrap: {
+          name: 'Astrolabe Backlash',
+          level: 20,
+          traits: ['magical', 'fire'],
+          catches: 'opener',
+          save: 'reflex',
+          dc: 40,
+          basicSave: true,
+          damage: [{ formula: '14d6', type: 'fire' }],
+          lasting: { name: 'scorched hands (Clumsy 1)', minutes: 60, clumsy: 1 },
+        },
         outcomes: {
           criticalSuccess:
             'The blazing mythic blade *Temperbrand* leaps smoothly into your hand as golden fire seals your squad’s resolve (+1 Blessed for the Grand Finale)!',
           success:
             'You draw *Temperbrand* free from the shattered astrolabe throne while the Starstone Chord rings steady across the dome!',
           failure:
-            'Sparks sting your gauntlets, yet the shattered pedestal still yields *Temperbrand* as the Mastermind’s wards collapse!',
+            'The last ward flares white-hot up the blade as you wrench it loose. *Temperbrand* is yours, at a price!',
         },
       },
       {

@@ -60,7 +60,7 @@ import { authoredUtilitySpellOptions } from '../lib/rules/exploration/utilitySpe
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
-import {describeSprungTrap,sceneTrapXp,springSceneTrap,trapAttemptOutcome} from '../lib/campaigns/sceneTraps';
+import {describeSprungTrap,sceneTrapXp,springSceneTrap,springFailureTrap,trapAttemptOutcome} from '../lib/campaigns/sceneTraps';
 import {dieRollerFromRandom} from '../lib/rules/resolution/checks';
 import {lockShots} from '../lib/campaigns/lockShots';
 import {checkPlace,spendComeback,type CheckPlace} from '../lib/rules/exploration/courteousComeback';
@@ -745,13 +745,15 @@ function useSessionRunnerController({
     }
     const sprung=trapOutcome==='sprung'?springSceneTrap(scene,autosavePayload,effectParty,actor.id,dieRollerFromRandom({next:Math.random}),hazard.askHazardReaction):undefined;
     if(sprung)resultText+=' '+describeSprungTrap(scene.trap!,sprung);
+    const backlash=springFailureTrap(scene.id,hs,result.check?.degree,autosavePayload,effectParty,actor.id,dieRollerFromRandom({next:Math.random}),hazard.askHazardReaction);
+    if(backlash)resultText+=' '+describeSprungTrap(hs.failureTrap!,backlash);
     const follow=resolveKnowledgeFollowUp(hs,check,result.check?.degree,rollD20);
     if(follow)resultText+=' '+follow.narrative;
     if(!claimHotspot(scene,hsId,resultText))return;
     if(result.comeback)recordComeback(actor.id,result.comeback);
-    if(sprung){
-      setPartyHp(prev=>({...prev,...sprung.hp}));
-      setPartyConditions(prev=>({...prev,...sprung.conditions}));
+    for(const hurt of [sprung,backlash])if(hurt){
+      setPartyHp(prev=>({...prev,...hurt.hp}));
+      setPartyConditions(prev=>({...prev,...hurt.conditions}));
     }
     if(trapOutcome){
       const xp=sceneTrapXp(scene.trap!,Math.max(...party.map(p=>p.level),1));

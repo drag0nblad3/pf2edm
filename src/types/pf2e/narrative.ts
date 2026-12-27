@@ -479,6 +479,8 @@ export interface ExplorationHotspot {
   lootFound?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
   /** The failure text still hands over the loot; only the flag needs a success. */
   lootOnFailure?: true;
+  /** What a failed check does to the party. The option is still used up; it is not a trap to disable and earns no XP. */
+  failureTrap?: Omit<SceneTrap,'group'>;
   /** Independent items recovered by the same successful approach. */
   additionalLootFound?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   /** Actual currency, not the market value of recovered items. */
