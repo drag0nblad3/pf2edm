@@ -1,3 +1,5 @@
+import {impulseOutcomes,impulseSaveModifiers} from './impulseAftermath';
+import {putOffDamage} from '../combat/suppressedEffects';
 import {relinquishedSaveModifiers} from '../../animistPractices';
 import {originScopedCheckModifiers} from './combatConditionModifiers';
 import {traitDamageSource} from '../imports/monsterDamageDefenses';
@@ -42,7 +44,7 @@ export const scaleAbilityDamage=(base:readonly DamagePacket[],multiplier:0|0.5|1
  * that depends on who made the effect and who stands nearby. */
 export function resolveAbilitySave(state:readonly Combatant[],d:SaveAbility,origin:Combatant,subject:Combatant,natural:number,coverBonus:number,extra:readonly NumericModifier[],g:StrikeGeometry,effectClock:ReturnType<typeof combatEffectClock>){
  const clear=(a:Combatant,b:Combatant)=>!checkCreatureLine(a,b,g.tileMap).blocked;
- const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:coverBonus},...nextSaveModifiers(subject,origin.id),...relinquishedSaveModifiers(subject,d),...originScopedCheckModifiers(subject,d.save,origin.id,d.traits,d.magical===true),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...auraSaveModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',clear),...extra],origin.traits,{originId:origin.id,effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes)});
+ const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:coverBonus},...nextSaveModifiers(subject,origin.id),...relinquishedSaveModifiers(subject,d),...impulseSaveModifiers(d,subject),...originScopedCheckModifiers(subject,d.save,origin.id,d.traits,d.magical===true),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...auraSaveModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',clear),...extra],origin.traits,{originId:origin.id,effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes)});
  // A spell is measured by twice its rank, anything else by the level of its creature.
  return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>(isEnemySaveSpell(d)?effectiveSpellRank(d.nativeAbility.spell,origin.level)*2:origin.level)?[{source:'trait:incapacitation',shift:1}]:[])};
 }
@@ -59,7 +61,7 @@ function outcomesAgainst(d:SaveAbility,target:Combatant|undefined):SaveAbility{
  return {...d,outcomes:{...d.outcomes,failure:more(d.outcomes.failure),criticalFailure:more(d.outcomes.criticalFailure)}} as SaveAbility;
 }
 export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],given:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
- const d=outcomesAgainst(given,state.find(a=>a.id===targetId));
+ const subject=state.find(a=>a.id===targetId),d=impulseOutcomes(outcomesAgainst(given,subject),subject,state.find(a=>a.id===r.actorId)?.level,g);
  if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};
  // Only the result this creature got rolls anything.
  const settled=settleOutcomeDurations({...settleOutcomeDurations(d.outcomes,()=>1),[degree]:d.outcomes[degree]},roll);
@@ -79,7 +81,9 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],give
  const level=state.find(c=>c.id===r.actorId)?.level;
  if(Number.isSafeInteger(level))outcome.conditions=withCounteractOrigin(outcome.conditions,{kind:'nonspell',level:level!,dc:d.dc});
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),d.save,degree))outcome.packets=[];
- const consumed=state.map(c=>c.id===targetId?spendNextSave(c,r.actorId):c);
+ const later=putOffDamage(state,targetId,r.id,r.actorId,outcome.packets);
+ if(later)outcome.packets=[];
+ const consumed=(later??state).map(c=>c.id===targetId?spendNextSave(c,r.actorId):c);
  const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,applicationId:r.id,targetId,area:d.target.kind==='area',dealsDamage:d.damage.length>0,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:false,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated,lethality,spells)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated,lethality,spells)}:{}),damageSource:{magical:d.magical,ghostTouch:false,...traitDamageSource(d.traits),...(isOwnedSaveAbility(d)&&d.countsAsSilver?{materials:['silver'],explicitMaterialDamage:true as const}:{})},tileMap:g.tileMap},roll);
  const p=d.timedPenalty;
  const recipient=transition.state.find(a=>a.id===targetId);

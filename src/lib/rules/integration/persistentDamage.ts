@@ -1,6 +1,7 @@
 import {keepsBleeding} from './attachedYoung';
 import {embeddedBleedLocked} from './embeddedInjury';
 import {wornPersistentRecoveryDC} from './wornResistanceEquipment';
+import {wieldedRecoveryDC} from '../imports/wieldedItems';
 import {armorPropertyPersistentRecovery} from './propertyRuneCatalog';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import type {GridTile} from '../../../types/pf2e';
@@ -81,10 +82,11 @@ function unweakenedRecoveryDC(actor:Combatant|undefined,type:string,assisted:boo
   worn??15,
   quenching?quenching.dc:15,
   eidolonBleedRecoveryDC(actor,type,assisted),
-  stifle?(assisted?5:10):15
+  stifle?(assisted?5:10):15,
+  wieldedRecoveryDC(actor,type)??15
  );
  if(worn!==undefined||quenching!==undefined)return baseMin;
- const ordinary=Math.max(1,Math.min(removed,eidolonBleedRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
+ const ordinary=Math.max(1,Math.min(removed,wieldedRecoveryDC(actor,type)??15,eidolonBleedRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
  return assisted?Math.min(stifle?5:10,ordinary,eidolonBleedRecoveryDC(actor,type,true)):ordinary;
 }
 /** True when worn Quenching (True) armor automatically ends assisted persistent acid/fire damage. */

@@ -9,8 +9,10 @@ export interface ReactionSpellData {
  readonly strike?:true;
  /** The damage that sets it off; any when left out. */
  readonly damageTypes?:readonly string[];
- /** The caster alone, or the caster and allies within range. */
- readonly target:'self'|'creature';readonly rangeFt:number;
+ /** Only an attack or a spell sets it off, no other source of damage. */
+ readonly attackOrSpell?:true;
+ /** The caster alone, the caster and allies within range, or only those allies. */
+ readonly target:'self'|'creature'|'ally';readonly rangeFt:number;
  /** The damage it resists, or the types its caster picks one of. */
  readonly resists:readonly string[];readonly chooses?:true;
  readonly exceptMaterials?:readonly string[];
@@ -19,6 +21,10 @@ export interface ReactionSpellData {
  /** It does nothing against persistent damage the effect leaves behind. */
  readonly initialOnly?:true;
  readonly plusStrength?:true;
+ /** The resistance is the caster's level. */
+ readonly equalsLevel?:true;
+ /** It first teleports its target up to this far, to a square its caster picks. */
+ readonly teleport?:{readonly feet:number;/** The square must be nearer to the caster. */readonly closer?:true};
  readonly ranks:readonly {readonly rank:number;readonly value:number}[];
 }
 /** The compiled entry of a spell cast as a reaction to damage. */

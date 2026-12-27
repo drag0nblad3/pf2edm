@@ -1,3 +1,4 @@
+import {stridesUnimpeded} from '../integration/sustainedGifts';
 import {liveGrantedSpeed} from '../integration/liveCompiledEffects';
 import {coatingSpeedModifiers} from '../effects/compiledCoatings';
 import {ownsFeatherStep} from '../exploration/lowLevelSkillFeats';
@@ -49,7 +50,7 @@ export interface MovementTraversalProfile {
 export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
- const baseDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
+ const baseDifficult=state&&encounter&&tiles?(flying?temporaryTerrainMovementKeys(state,encounter,tiles,true):mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
  const hampering=!flying&&state&&tiles?hamperingStanceDifficultKeys(actor,state,tiles):undefined;
  const lens=lensPassage(state,actor),slowed=[...(hampering??[]),...(!flying&&lens?lens.slow:[])];
  const temporaryDifficult=slowed.length?new Set([...(baseDifficult??[]),...slowed]):baseDifficult;
@@ -75,6 +76,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  // occupancy, water traversal or action restrictions.
  // An 'Unimpeded' movement is unaffected by difficult and greater difficult terrain.
  const unimpeded=!blind&&hasCondition(actor,'Unimpeded')&&!tiles.some(t=>t?.terrain==='water');
+ // Quick feet ignore difficult terrain, but not the greater kind.
+ const quick=!blind&&(hasCondition(actor,'Quick Footed')||stridesUnimpeded(actor,mode));
  const difficultStep=unimpeded||mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
  const featherStep=mode==='step'&&!blind&&ownsFeatherStep(actor)&&!tiles.some(t=>t?.terrain==='water'||t?.terrain==='greater_difficult');
  const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');
@@ -91,7 +94,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
      if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
      if(!difficultStep)cost+=10;
-   }else if(earthDifficult||entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t,mode)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(t.shallowWater===true&&wades())&&!ignoresClassFeatTerrain(actor,t))||blind){
+   }else if(!quick&&(earthDifficult||entered.some(k=>profile.temporaryDifficult?.has(k)))||tiles.some(t=>(t?.terrain==='difficult'&&(blind||!quick)&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t,mode)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(t.shallowWater===true&&wades())&&!ignoresClassFeatTerrain(actor,t))||blind){
      if(rugged&&!ruggedUsed&&!unimpeded&&!earthDifficult&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else if(mode==='step'&&!difficultStep&&!paidDifficultStep&&!featherStep)return;
      else if(!difficultStep&&!featherStep)cost+=5;
@@ -100,6 +103,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    else if(up>2.5&&up<=5)cost+=10;
    else if(up>0&&up<=2.5)cost+=5;
  }
+ // Only what floats in the air slows a flier.
+ else if(!unimpeded&&entered.some(k=>profile.temporaryDifficult?.has(k)))cost+=5;
  // A route that claims the skating bonus may not cross ground that costs more.
  if(actor.conditions.some(c=>c.name==='Item Coating'&&(c.value??0)>0&&coatingSpeedModifiers([c]).length>0)&&(cost>(isDiag&&nextDiagCount%2===0?10:5)||tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='greater_difficult')))return;
  const at=tileKey(to.x,to.y),free=!!profile.free?.has(at)&&!lensUsed,left=!!profile.free?.has(tileKey(from.x,from.y))&&!profile.free.has(at);

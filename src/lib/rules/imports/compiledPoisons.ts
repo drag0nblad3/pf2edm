@@ -56,12 +56,15 @@ export function compiledInjuryPoison(equipmentId:string){
  return {itemId:entry.sourceId,slug,...bound(slug,data,(entry.actions[0].traits.action??[]).map(t=>t.id).filter(t=>!['alchemical','consumable','injury','manipulate'].includes(t)))};
 }
 type SpellExposure={name:string;kind:'poison'|'disease';traits:readonly string[];level:number;save:'fortitude'|'will';maximumSeconds?:number;stages:readonly Stage[];bleedHoldsSickened?:true;immune?:{traits:readonly string[];creatures:readonly string[]};immuneSeconds?:number};
-/** What a spell afflicts, by the spell. */
-export const spellExposure=(spellId:string)=>findCompiledEntry(spellId)?.actions[0]?.effects[0]?.data.affliction as unknown as SpellExposure|undefined;
+/** What a spell afflicts: "spells:id", or "spells:id/choice" when its caster chooses what the affliction does. */
+export function spellExposure(afflictionId:string):SpellExposure|undefined{
+ const [spellId,choice]=afflictionId.split('/'),effects=findCompiledEntry(spellId)?.actions.map(a=>a.effects[0]?.data)??[];
+ return (choice===undefined?effects[0]:effects.find(d=>(d?.choice as {key?:unknown}|undefined)?.key===choice))?.affliction as unknown as SpellExposure|undefined;
+}
 /** The source of an affliction a spell left: the spell, and the DC its caster had. */
-export const spellAfflictionSource=(spellId:string,dc:number)=>spellId+'/dc:'+dc;
+export const spellAfflictionSource=(afflictionId:string,dc:number)=>afflictionId+'/dc:'+dc;
 export function spellAffliction(sourceItemId:string){
- const [,spellId,dc]=/^(spells:[^/]+)\/dc:([1-9]\d*)$/.exec(sourceItemId)??[],a=spellId?spellExposure(spellId):undefined;
+ const [,afflictionId,spellId,dc]=/^((spells:[^/]+)(?:\/[a-z-]+)?)\/dc:([1-9]\d*)$/.exec(sourceItemId)??[],a=afflictionId?spellExposure(afflictionId):undefined;
  if(!a)return;
  const slug=venomSlug(a);
  return {source:{rootId:'spell',itemId:spellId,slug},save:a.save,dc:Number(dc),review:stagedPoison(slug,a.maximumSeconds,a.stages,undefined,a.kind==='disease'?{bleedHoldsSickened:!!a.bleedHoldsSickened}:undefined),traits:a.traits,sourceLevel:a.level,originTraits:[] as string[]};

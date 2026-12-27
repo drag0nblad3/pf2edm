@@ -1,12 +1,14 @@
 import {useState} from 'react';
 import {blastDamageTypes,blastElements,knownKineticElements,type BlastElement} from '../lib/playerRules';
 import {EXTRACT_ELEMENT,ownsExtractElement} from '../lib/rules/integration/kineticistExtractElement';
-import {availableBlastJunction,metalJunctionTypes,ownsCriticalBlastJunction,setJunctionSuppression,suppressibleJunctionChoices,type MetalJunctionType} from '../lib/rules/integration/kineticistJunctions';
+import {availableBlastJunction,metalJunctionTypes,ownsCriticalBlastJunction,setJunctionSuppression,suppressibleJunctionChoices,AIR_JUNCTION_FIRST,AIR_JUNCTION_MOVE,WATER_JUNCTION_MOVE,airImpulsePledged,movementJunctionTargets,type MetalJunctionType} from '../lib/rules/integration/kineticistJunctions';
 import {airJunctionDestinations} from '../lib/rules/integration/kineticistMovementJunctions';
-import {l4ActionIssue} from '../lib/rules/integration/l4ClassFeatActions';
+import {l4ActionTargets,l4ActionIssue,l4ClassFeatRequest} from '../lib/rules/integration/l4ClassFeatActions';
 import {L4_CLASS_FEAT_ACTION_SPECS} from '../lib/rules/integration/l4ClassFeatActionSpecs';
 import {validCriticalBlastChoice,type BlastActionChoice,type CriticalBlastChoice} from '../lib/rules/integration/nativeElementalBlast';
-import {saveImpulseKinds} from '../lib/rules/integration/kineticistSaveImpulses';
+import {flyingBoomerang,saveImpulseKinds} from '../lib/rules/integration/kineticistSaveImpulses';
+import {BOOMERANG_RETURN} from '../lib/rules/integration/temporaryBattlefieldTerrain';
+import {canMoveBeforeAirImpulse} from '../lib/rules/integration/impulseActions';
 import {isFreshProduceFeat} from '../lib/rules/integration/nativeFreshProduce';
 import {isOceansBalmFeat} from '../lib/rules/integration/nativeOceansBalm';
 import {isTimberSentinelFeat} from '../lib/rules/integration/nativeTimberSentinel';
@@ -30,6 +32,8 @@ type AirMove='step-before'|'step-after'|'stride-before'|'stride-after';
 /** What the player last set on their Elemental Blast; anything no longer legal falls back. */
 interface BlastSetup {element?:BlastElement;type?:string;mode?:Mode;infusion?:WeaponInfusion;metal?:MetalJunctionType;move?:AirMove|'water';critical?:CriticalBlastChoice}
 
+const impulsesBusy=(context:TacticalBoardViewContext)=>context.checkpointBlocked||!!context.pendingReaction||!!context.pendingHeroReroll||!!context.resolverPending||!!context.pendingSpellCast||context.activeCombatant?.id!==context.turnOwner?.id;
+
 /** Impulses in the Spells tab: set on a card, then aimed and confirmed on the map, as a spell is.
  * Only the controls are shared. The rules never treat an impulse as a spell. */
 export function ImpulseCards({context}:{context:TacticalBoardViewContext}){
@@ -38,7 +42,7 @@ export function ImpulseCards({context}:{context:TacticalBoardViewContext}){
  if(!a)return null;
  const kineticist=a.className?.toLowerCase()==='kineticist';
  if(!kineticist&&!impulses.length)return null;
- const busy=context.checkpointBlocked||!!context.pendingReaction||!!context.pendingHeroReroll||!!context.resolverPending||!!context.pendingSpellCast||a.id!==context.turnOwner?.id;
+ const busy=impulsesBusy(context);
  const aiming=context.mapFocus==='ability'?context.areaAim?.label:undefined,strike=boardStrikeGeometry().strike,aura=!!a.kineticAuraActive;
 
  const blastCard=(feat:ImportedFeat)=>{
@@ -87,12 +91,13 @@ export function ImpulseCards({context}:{context:TacticalBoardViewContext}){
     {aura?<button type="button" disabled={busy} className={castButton(false)} onClick={()=>setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,kineticAuraActive:false}:c))}>Dismiss</button>
      :<button type="button" disabled={busy||!canPay(a,1)} className={castButton(false)} onClick={()=>{spendActions(a.id,1);setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,kineticAuraActive:true}:c));}}>Channel 1◆</button>}
    </div>
+   {strike&&canMoveBeforeAirImpulse(a,strike)&&<div className="flex items-center justify-between gap-1.5 mt-1"><span className="text-[11px] text-[#D1D5DB]">Air junction before an impulse: Step, or Stride half your Speed</span><button type="button" disabled={busy} className={castButton(false)} onClick={()=>startAreaAim({kind:'class-feat-burst',actionId:AIR_JUNCTION_FIRST})}>Move first</button></div>}
    {suppressibleJunctionChoices(a).map(j=><label key={j.element+j.kind} className="flex items-center gap-2 min-h-[34px] text-[11px] text-[#D1D5DB]"><input type="checkbox" checked={!j.suppressed} disabled={busy} onChange={()=>setCombatants(prev=>prev.map(c=>c.id===a.id?setJunctionSuppression(c,j.element,j.kind,!j.suppressed):c))}/> Use {j.element} {j.kind} junction</label>)}
   </div>
   {visibleImpulses.map(feat=>{
    const blast=feat.combatActionKey==='elemental_blast',reaction=!!promptedReactionNote(feat),cost=feat.customRule?.actions??feat.actions,actions=typeof cost==='number'?cost:0;
    // An armor impulse can be dismissed after the aura has ended.
-   const ends=L4_CLASS_FEAT_ACTION_SPECS.some(s=>s.feat===feat.publishedFeatSourceId&&s.name.startsWith('Dismiss ')&&!l4ActionIssue(storedCombatants,a.id,s.id,undefined,undefined,strike));
+   const ends=L4_CLASS_FEAT_ACTION_SPECS.some(s=>s.feat===feat.publishedFeatSourceId&&s.name.startsWith('Dismiss ')&&(s.target==='creature'?l4ActionTargets(storedCombatants,a.id,s.id,strike).length>0:!l4ActionIssue(storedCombatants,a.id,s.id,undefined,undefined,strike)));
    const manual=feat.customRule?.rollType==='none'&&!playedByEngine(feat),off=!blast&&!aura&&!ends;
    return <div key={feat.id} {...longPressProps(()=>buildFeatInspect(feat))} className={card+(off?' opacity-60':'')}>
     <div className="flex items-center justify-between gap-1.5">
@@ -111,5 +116,25 @@ export function ImpulseCards({context}:{context:TacticalBoardViewContext}){
    <div className="min-w-0"><div className="font-semibold text-[#F3F4F6]">Extract Element <span className="text-[10px] font-mono text-[#E5B85C]">Impulse</span></div><div className="text-[10px] text-[#9CA3AF] truncate">Weaken a creature of your element within 30 ft</div></div>
    <button type="button" disabled={busy||!aura||!canPay(a,1)} onClick={()=>startAreaAim({kind:'extract'})} className={castButton(aiming==='Extract Element')}>{aiming==='Extract Element'?'Target…':'Use 1◆'}</button>
   </div>}
+ </>;
+}
+/** What the last impulse left open: its gate moves someone now or not at all, and a boomerang can come back. */
+export function ImpulseFollowUps({context}:{context:TacticalBoardViewContext}){
+ const {activeCombatant:a,canPay,startAreaAim,dispatchBoardTransaction,pilotSequence,boardStrikeGeometry,storedCombatants,encounter,round}=context;
+ if(!a?.sourceScopedEffects?.length&&!a?.temporaryTerrain?.length)return null;
+ const clock={encounterId:encounter.id,round},pushes=movementJunctionTargets(a,'water',clock).flatMap(id=>{const t=storedCombatants.find(c=>c.id===id&&!c.defeated);return t?[t]:[];}),step=movementJunctionTargets(a,'air',clock).length>0;
+ const back=flyingBoomerang(a)?.returns===true;
+ const pledged=airImpulsePledged(a);
+ if(!step&&!pushes.length&&!back&&!pledged)return null;
+ const busy=impulsesBusy(context),returnIssue=back?l4ActionIssue(storedCombatants,a.id,BOOMERANG_RETURN,undefined,undefined,boardStrikeGeometry().strike):undefined;
+ const follow=(label:string,note:string,button:string,off:boolean,onClick:()=>void)=><div key={label+note} data-deck-choice={'impulse:'+label} className={card+' flex items-center justify-between gap-1.5 border-[#D4A24C]/60'}>
+  <div className="min-w-0"><div className="font-semibold text-[#F3F4F6]">{label}</div><div className="text-[10px] text-[#9CA3AF]">{note}</div></div>
+  <button type="button" disabled={busy||off} onClick={onClick} className={castButton(false)}>{button}</button>
+ </div>;
+ return <>
+  {pledged&&<div data-deck-choice="impulse:pledged" className={card+' border-[#D4A24C]/60 text-[#F3F4F6]'}>You moved with the air junction. Next: an air impulse of two or more actions.</div>}
+  {step&&follow('Air junction','Step, or Stride up to half your Speed, before your next action','Move',false,()=>startAreaAim({kind:'class-feat-burst',actionId:AIR_JUNCTION_MOVE}))}
+  {pushes.map(t=>follow('Water junction: '+t.name,'Move it 5 ft (10 ft in water) before your next action. One creature only.','Move',false,()=>startAreaAim({kind:'granted-move',actionId:WATER_JUNCTION_MOVE,targetId:t.id})))}
+  {back&&follow('Return the boomerang',returnIssue??'It flies back to you in a line, basic Reflex; otherwise it falls at the end of this turn','Return 1◆',!!returnIssue||!canPay(a,1),()=>dispatchBoardTransaction(l4ClassFeatRequest('board:class-feat:'+(++pilotSequence.current),a.id,BOOMERANG_RETURN,[],undefined),boardStrikeGeometry()))}
  </>;
 }

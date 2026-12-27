@@ -29,7 +29,7 @@ const S8_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_EIGHT: SessionModule = {
   id: 'session-08-escadar-signal',
-  schemaVersion: 1,
+  schemaVersion: 3,
   sessionNumber: 8,
   title: 'The Escadar Signal',
   subtitle: 'Act II Finale · Seawall Chase, Fortress Whodunit, Two-Day Assault & Extreme Semaphore Climax (Level 7 → 8)',
@@ -44,7 +44,25 @@ export const INITIAL_SESSION_EIGHT: SessionModule = {
   continuityNotes:
     'Act II Finale Main Story (1,000 XP full level, Level 7 → Level 8). Directly pays off Session 5’s Diobel tuning prism, Session 6’s Corin Vance sloop & charts, and Session 7’s Aroden’s Arch relay protocol; launches Act III (Session 9: Gears of the Gunworks) and plants a hidden Act IV Osirion secret.',
   foreshadowingSeeds: S8_SEEDS,
+  alternateRoutes: [
+    {
+      fromNodeId: 'node-s8-semaphore-standoff',
+      defaultTargetId: 'node-s8-semaphore-climax',
+      targetNodeId: 'node-s8-counter-signal-trap',
+      requiresFlag: 's8_kest_flipped_informant',
+      label: 'Turn Commodore Kest & Beam the Poisoned Counter-Signal to Alkenstar (160 XP)',
+      xpReward: 160,
+    },
+  ],
   reflectionQuestions: [
+    {
+      id: 'rq-s8-kest-flipped',
+      priority: 110,
+      requiresFlag: 's8_kest_flipped_informant',
+      question:
+        'Using the blue-iron “V.M.” trail from Absalom to turn Commodore Kest against Skyreach mole Veren Maelis saved blood and poisoned Alkenstar’s receiver in one stroke. Does your character trust a flipped enemy’s word, or watch their back twice as hard?',
+      dmNote: 'Highlights the Act I–II Grand Lodge Mole payoff and tees up both Alkenstar sabotage and the Session 21 Skyreach tribunal.',
+    },
     {
       id: 'rq-s8-finale-choice',
       priority: 100,

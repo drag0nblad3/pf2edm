@@ -31,7 +31,7 @@ import {isApproachStrikeReaction} from './movementApproachStrikeReaction';
 import {departureReactionPorts} from './movementDepartureReactions';
 import {resolveMovementEntry} from './movementEntryConsequences';
 import {ladderClimbDc} from './transformedObjectItems';
-import {beforeTerrainBalance,balanceDifficultCells} from './terrainBalance';
+import {mudAtMoveEnd,beforeTerrainBalance,balanceDifficultCells} from './terrainBalance';
 import {blockingMovementEnemies,startSpecialMovement,beforeSpecialMovementStep,finishSpecialMovement,resolveJumpStep} from './specialMovementChecks';
 
 export function createBoardMovementHandler(geometry?:GroundGeometry){
@@ -137,7 +137,9 @@ return createMovementWindowHandler<Combatant[]>({
     return balance?{...special,...balance,changes:[...special.changes,...balance.changes],events:[...special.events,...balance.events]}:special;
   },
   finish:(state,invocation,path,_status,random)=>{
-    const settled=finishSpecialMovement(state,invocation,path,geometry,random);
+    const special=finishSpecialMovement(state,invocation,path,geometry,random),mover=actorFor(state,invocation.action.context.actorId);
+    const mud=mudAtMoveEnd(state,invocation,!!mover&&(mover.x!==path.points[0].x||mover.y!==path.points[0].y),random,geometry,movementMode(invocation.action.definition.id));
+    const settled=mud?{...special,changes:[...special.changes,...mud.changes],events:[...special.events,...mud.events]}:special;
     const river=geometry&&riverBedChange(invocation.occurrenceId,actorFor(state,invocation.action.context.actorId),path.points,geometry.encounter);
     const outcome=river?{...settled,changes:[...settled.changes,river]}:settled;
     const actor=actorFor(state,invocation.action.context.actorId);

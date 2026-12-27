@@ -5,8 +5,10 @@ import {battleFormRank} from './battleFormState';
 import {ownedMonsterBurrowSpeed} from './publishedMonsterSpeeds';
 import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import {ownedSenseSource} from './publishedSenseSource';
+import {compiledLandings} from '../imports/compiledCreatureStrikes';
+import {publishedRoot} from '../imports/creatureRevision';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {canPlaceFootprint,footprintsOverlap,footprintCells,getTileElevationFt,tileKey} from '../combat/gridGeometry';
+import {canPlaceFootprint,footprintsOverlap,footprintCells,getTileElevationFt,tileKey,withinCreatureReach} from '../combat/gridGeometry';
 import {containedById} from '../effects/internalContainment';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {movementAllowanceFt} from '../combat/reachability';
@@ -63,7 +65,9 @@ export function applyBurrowChange(state:readonly Combatant[],change:StateChange,
 }
 export function chooseBurrow(a:Combatant,state:readonly Combatant[],g?:GroundGeometry):Destination|undefined{
  const under=a.burrowDepthFt===5;
- if(!under&&(!undergroundFastHealing(a)||a.actionsRemaining!==1||a.currentHp>a.maxHp-2))return;
+ // One that pounces out of the ground dives with its last action, if nobody is in its reach.
+ const pounces=!under&&a.actionsRemaining===1&&compiledLandings.get(publishedRoot(a)??'')?.mode==='leap'&&!state.some(c=>c.side!==a.side&&!c.defeated&&a.weapons.some(w=>!w.isRanged&&withinCreatureReach(a,c,w.reachFt)));
+ if(!under&&!pounces&&(!undergroundFastHealing(a)||a.actionsRemaining!==1||a.currentHp>a.maxHp-2))return;
  const choices=burrowDestinations(state,a,g);
  if(under){const surface=choices.filter(c=>c.surface).sort((a,b)=>a.cost-b.cost)[0];return surface??choices.sort((a,b)=>a.cost-b.cost)[0];}
  return choices.filter(c=>!c.surface).sort((a,b)=>a.cost-b.cost)[0];

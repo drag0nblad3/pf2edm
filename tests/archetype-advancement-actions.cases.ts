@@ -885,14 +885,6 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.ok(mdPool?.spells.some(s=>s.name==='Guidance'&&s.isCantrip));
   assert.ok(mdPool?.spells.some(s=>s.name==='Bless'&&s.innateUsesPerDay===1));
 
-  // Palatine Detective -> Esoteric Spellcasting (repeatable across occult/divine).
-  const pd=acquireAccess(ready2,l2Free,'Palatine Detective Dedication');
-  assert.ok(pd.feats.some(f=>f.name==='Mystic Aegis'));
-  const es1=acquire(toLevel4(pd),l4Class,'Esoteric Spellcasting','Occult: Fear');
-  const es2=acquire(es1,l4Free,'Esoteric Spellcasting','Divine: Bless');
-  assert.ok(es2.spellcasters.some(sc=>sc.tradition==='occult'&&sc.spells.some(s=>s.name==='Fear')));
-  assert.ok(es2.spellcasters.some(sc=>sc.tradition==='divine'&&sc.spells.some(s=>s.name==='Bless')));
-
   // Runescarred -> Spell Runes.
   const rs=acquireAccess(ready2,l2Free,'Runescarred Dedication','Light');
   assert.equal(rs.skills.arcana.profRank,4);
@@ -1265,14 +1257,14 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   // After 2 real Spell Trickster feats (L4 Forceful Push + L4 Wild Lights), another dedication is unlocked
   assert.equal(candidate(wlPick.character,w4Free,'Mind Smith Dedication')?.status,'choice-required');
 
-  // 5. Artillerist + Shorthanded + Named Artillery; Sniping Duo
+  // 5. Artillerist + Shorthanded, without Named Artillery (DNI); Sniping Duo
   const artFeat=lookupCompendiumFeat('Artillerist Dedication')!;
   assert.equal(candidate(wizard,advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype'),artFeat.n),undefined);
   const artPick=acquireAdvancementFeat(fighter,{slotIndex:freeIndex,sourceId:artFeat.sourceId!},true);
   assert.ok(artPick.ok,JSON.stringify(artPick));
   const artL4:CharacterSheet={...artPick.character,level:4,skills:{...artPick.character.skills,crafting:{...artPick.character.skills.crafting,profRank:2 as const}}};
   assert.ok(acquireAdvancementFeat(artL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Shorthanded')!.sourceId!},true).ok);
-  assert.ok(acquireAdvancementFeat(artL4,{slotIndex:f4Skill,sourceId:lookupCompendiumFeat('Named Artillery')!.sourceId!},true).ok);
+  assert.equal(acquireAdvancementFeat(artL4,{slotIndex:f4Skill,sourceId:lookupCompendiumFeat('Named Artillery')!.sourceId!},true).ok,false,'DNI');
   const sdSheet={...fighter,skills:{...fighter.skills,stealth:{...fighter.skills.stealth,profRank:2 as const}}};
   assert.ok(acquireAdvancementFeat(sdSheet,{slotIndex:freeIndex,sourceId:lookupCompendiumFeat('Sniping Duo Dedication')!.sourceId!},true).ok);
 

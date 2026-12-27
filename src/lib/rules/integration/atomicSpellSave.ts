@@ -1,4 +1,6 @@
 import {planHostileTargetHistory,applyHostileTargetHistory,OBSERVED_TARGET_CHANGE} from './classFeatsL4NonCoreMartial';
+import {movementSaveContext} from './deadweightMutagenRules';
+import {SPELL_ANSWER,answerSpell,applySpellAnswer} from './spellAnswer';
 import {castsThisTurn} from './constructCompanion';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {planHostileSaveActionExpiry,applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
@@ -184,11 +186,11 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...auraSaveModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around,g.tileMap)};
+         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...auraSaveModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around,g.tileMap)};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc),channelersStanceDamageBonus(caster,spell,plan,spell.rank)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
-         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},saveResponseData(result),fortuneEnabled),cast??spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
+         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},saveResponseData(result),fortuneEnabled),cast??spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
          return windows?windows.record(recipient.id,run):run();
        }
      },roll);
@@ -231,6 +233,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        return applyHostileTargetHistory(state,change);
      }
      if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
+     if(change.type===SPELL_ANSWER)return applySpellAnswer(state,change,g);
      if(shape&&change.type===SPELLSHAPE_DEBIT){
        if(change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Invalid spellshape debit');
        return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1),g);
@@ -260,7 +263,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        return state.map(c=>c.id===request.actorId?grantCombatTemporaryHp(c,amount,'Vampiric Spell',true):c);
      }
      if(change.type==='spell.save-outcome'){
-       const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
+       const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
          settle(paid,cast??spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,Number(change.data.dc),request.id,windows));
        const target=actorFor(state,change.entityId)!;
        const save=spell.saveType!;
@@ -276,7 +279,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const interruption=rollSpellDisruption(actorFor(flight?.state??state,request.actorId)!,spell,dieRollerFromRandom(random));
      const working=flight?.state??state;
      const expiry=interruption.success?planHostileSaveActionExpiry(working,request.id,request.actorId,request.targetIds,actualSource):[];
-     return {status:interruption.success?'continue':'disrupted',changes:[...(flight?.outcome.changes??[]),...expiry],events:[...(flight?.outcome.events??[]),...(interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})])],trace:flight?.outcome.trace??[]};
+     const answers=interruption.success&&plan?.ok?answerSpell(expiry.reduce((s,c)=>applyHostileConditionExpiry(s,c),[...working]),{id:request.id,casterId:request.actorId,tradition:actorFor(state,request.actorId)?.spellcasters?.[plan.casterIndex]?.tradition??spell.tradition,targetIds:request.targetIds},g,dieRollerFromRandom(random)):{changes:[],events:[]};
+     return {status:interruption.success?'continue':'disrupted',changes:[...(flight?.outcome.changes??[]),...expiry,...answers.changes],events:[...(flight?.outcome.events??[]),...(interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})]),...answers.events],trace:flight?.outcome.trace??[]};
    },
    settleLifecycle:(state,_request,output,context)=>{
      const riders=shape&&spell&&context.status==='completed'?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,actorFor(context.snapshot.state,request.actorId)?.level??1),output.events,g):[];

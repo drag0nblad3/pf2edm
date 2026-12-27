@@ -6,7 +6,7 @@ import {actionDisruption} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from './battleMedicinePlan';
-import {consumeGuidance} from '../../playerRules';
+import {consumeSkillGuidance} from '../../playerRules';
 import {applyCombatHealing} from './combatHealing';
 import {applyCombatDamage} from './combatDamage';
 import {shieldedRecoveryActive} from './combatToolkits';
@@ -81,7 +81,7 @@ export function applyBattleMedicineChange(state:readonly Combatant[],change:Stat
    return checkedDie(()=>v.value as number,sides);
  });
  if(!plan.ok||index!==dice.length||plan.check.total!==d.total||plan.check.degree!==d.degree||plan.heal!==d.heal||plan.hurt!==d.hurt||plan.medicOverride!==d.medicOverride)throw Error('Battle Medicine replay mismatch');
- let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeGuidance(c.conditions)}:c);
+ let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeSkillGuidance(c.conditions)}:c);
  if(plan.heal)next=applyCombatHealing(next,p.target.id,plan.heal).state;
  // Non-attack, non-spell untyped treatment damage has no independent
  // damage roll. Reject unexpected nested dice rather than invent them.

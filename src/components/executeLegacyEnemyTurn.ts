@@ -1,3 +1,5 @@
+import {isMagic} from '../lib/rules/integration/livingNexus';
+import {markMagic,markToppled} from '../lib/rules/integration/conditionResponses';
 import {lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
 import {areaCatches} from '../lib/rules/combat/areaGeometry';
 import {ENEMY_PACE_SCALE,isEnemyPace,readMapPreference} from '../lib/battleMapPreferences';
@@ -176,7 +178,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-     if(decision.type==='burrow'||decision.type==='terrain-consumable'||decision.type==='change-creature-form'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='trail-stride'||decision.type==='engulf'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='focused-strike'||decision.type==='long-strike'||decision.type==='diversion-sneak'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
+     if(decision.type==='burrow'||decision.type==='terrain-consumable'||decision.type==='change-creature-form'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='trail-stride'||decision.type==='engulf'||decision.type==='rush'||decision.type==='landing'||decision.type==='dust-form'||decision.type==='creature-cloud'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='focused-strike'||decision.type==='long-strike'||decision.type==='diversion-sneak'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','swallow-whole','monster-grab','improved-grab','improved-knockdown','improved-push','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','innate-teleport','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
@@ -313,11 +315,11 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         const dc=resolveAthleticsDefenseDC(target,kind==='grab'?'fortitude':'reflex');
         const deg=evaluateDegreeOfSuccess(nat,total,dc);
         spendActions(activeCombatant.id,1); // No MAP.
-        setCombatants(prev=>prev.map(c=>{
+        setCombatants(prev=>markToppled(prev,prev.map(c=>{
           if(c.id===activeCombatant.id)return {...(kind==='knockdown'&&deg==='criticalFailure'?applyCombatConditionGrants(c,[{name:'Prone'}]):c),lastStrikeHit:undefined};
           if(c.id!==target.id||!['success','criticalSuccess'].includes(deg))return c;
           return applyCombatConditionGrants(c,[kind==='grab'?{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:activeCombatant.id,holdingReachFt:meleeReachFt(activeCombatant,weapon),durationRounds:2,expiresOnId:activeCombatant.id,expiresAt:'end'}:{name:'Prone'}]);
-        }));
+        }),target.id,10+getEffectiveSkill(activeCombatant,'athletics')));
         if(kind==='knockdown'&&deg==='criticalSuccess')applyDamageToCombatant(target.id,rollDie(6),'bludgeoning',false,'Knockdown');
         pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
         enemyStepDelayRef.current=900;return;
@@ -413,6 +415,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             observedAbilities: Array.from(new Set([...intel.observedAbilities, ab.name])),
           }))
         );
+        if(ab.type==='spell'||isMagic(ab.traits))setCombatants(prev=>[...markMagic(prev,activeCombatant.id,ab.spell?.publishedSpellSourceId)]);
         if(ab.type==='spell'&&ab.spell){
           const spell=ab.spell;
           if(!monsterSpellPlan)return;

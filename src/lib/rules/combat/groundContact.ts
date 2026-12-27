@@ -7,7 +7,7 @@ import {hasReviewedWispImmunity} from '../integration/wispSpellImmunity';
  * slider. A fly-only reviewed creature is airborne; merely owning a fly Speed
  * is not enough to make other creatures airborne. */
 export function isAirborne(actor:Combatant):boolean{
- return hasCondition(actor,'Flying')||hasReviewedWispImmunity(actor)||ownedFlyOnlySpeed(actor)!==undefined;
+ return !hasCondition(actor,'Grounded')&&(hasCondition(actor,'Flying')||hasReviewedWispImmunity(actor)||ownedFlyOnlySpeed(actor)!==undefined);
 }
 
 /** A jump is airborne in transit, not at its landing. The caller supplies

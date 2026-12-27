@@ -1,4 +1,7 @@
 import {flyingTackleTripDegree,ownsNonCoreMartialFeat,NONCORE_MARTIAL_FEAT_SPECS} from './classFeatsL4NonCoreMartial';
+import {markToppled} from './conditionResponses';
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
+import {charmedBy} from '../combat/charmed';
 import {ampedGuidanceCasters} from './ampedGuidance';
 import {criticalShoveFt} from '../../earlyClassFeatures';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
@@ -29,7 +32,7 @@ import {cannotAct,hasCondition,removeCondition} from '../combat/conditionState';
 import {combatActionRestrictions,tacticalSkillAction} from './combatConditionProjection';
 import {devisedForTarget,investigatorWeapon} from '../../playerRules';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
-import {availableHands,weaponReady,canOfferReaction,swashbucklerBravado,panacheAfterBravado,stylishBonus,guidanceBonus,consumeGuidance,outwitSkillBonus} from '../../playerRules';
+import {availableHands,weaponReady,canOfferReaction,swashbucklerBravado,panacheAfterBravado,stylishBonus,skillGuidanceBonus,consumeGuidance,consumeSkillGuidance,outwitSkillBonus} from '../../playerRules';
 import {ancestryLuckOptions} from '../../ancestryReactions';
 import {findPreparedAider} from './preparedAid';
 import {hasActionGrant} from '../imports/actionGrants';
@@ -37,7 +40,7 @@ import {maneuverWeaponItemModifier} from '../imports/wornItemModifiers';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {computeMAP} from '../../pf2eRules';
 import {combatEffectClock} from './reviewedAuraBoundary';
-import {maneuverDefenseDC,resolveAthleticsDefenseDC,resolveTargetedCombatSkillCheck} from '../combat/statistics';
+import {getEffectiveSkill,maneuverDefenseDC,resolveAthleticsDefenseDC,resolveTargetedCombatSkillCheck} from '../combat/statistics';
 import {stylishCombatantBonus} from './dedicationCombatEffects';
 import {resolveSpellAttackModifier} from './spellChecks';
 import {ANEMOS,DARK_FORM,giftShapes,spendGift,vesselPool} from './sustainedGifts';
@@ -120,7 +123,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
  combatActionRestrictions(actor,tacticalSkillAction(kind)).length)return;
  if(partOfDash==='tackle'&&(kind!=='trip'||!ownsNonCoreMartialFeat(actor,'flyingTackle')||(actor.skillRanks?.athletics??0)<1||creatureDistanceFt(actor,target)>5))return;
- if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return;
+ if(charmedBy(actor,target.id))return;
  if(!athleticsTargetSizeAllowed(actor,target,kind))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
  if(kind==='shove')try{if(shoveMovement(state,actor.id,target.id,criticalShoveFt(actor),g).status==='manual')return;}catch{return;}
@@ -160,7 +163,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
   ...monsterHunterCandidates(actor,'Monster Hunter',target.id),
-  {source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},
+  {source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},
   {source:'Athletic Strategist (Intelligence)',type:'untyped',value:devised!==undefined&&actor.playerAttributes?actor.playerAttributes.int-actor.playerAttributes.str:0}
  ],combatEffectClock(state,g)).total;
  if(!Number.isSafeInteger(modifier))return;
@@ -221,10 +224,11 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   let conditions=removeCondition(used.conditions,'Taking Cover');
   if(!fixed&&!flatFailure){
    conditions=consumeRecallSubjectCheck({...used,conditions},target.id);
-   conditions=consumeMonsterHunterReward(consumeGuidance(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
+   conditions=consumeMonsterHunterReward((spell===ANEMOS?consumeGuidance:consumeSkillGuidance)(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
   }
   if(bravado&&validDegree(degree))conditions=panacheAfterBravado(conditions,degree,c.id);
-  return spell?spendGift({...used,conditions},spell):{...used,conditions};
+  const settled=fixed||flatFailure?{...used,conditions}:spendCheckMisfortune({...used,conditions});
+  return spell?spendGift(settled,spell):settled;
  });
  if(kind==='grapple'&&validDegree(degree))next=settleOrdinaryGrapple(next,actor.id,target.id,degree,reach,freeHand);
  if(kind==='shove'&&validDegree(degree)){
@@ -249,7 +253,8 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  const tape=[...data.recoveryDice];
  if(amount)next=damage(next,actor.id,target.id,amount,record?.recoveryRoll??(sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Athletics recovery die');return n;}),g!.turnOwnerId,precision,crush==='nonlethal').state;
  if(tape.length)throw Error('Unused Athletics recovery dice');
- return next;
+ next=markToppled(state,next,actor.id,dc);
+ return kind==='trip'?markToppled(state,next,target.id,10+getEffectiveSkill(actor,'athletics')):next;
 }
 export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  function read(state:readonly Combatant[],i:EffectInvocation){
@@ -269,7 +274,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce,lunge,partOfDash,devised}=plan,roll=dieRollerFromRandom(random),source=d.source;
   const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
-  const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??roll(20);
+  const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??rollSkillDie(actor,roll);
   const total=blocked?null:fixed?.total??natural!+modifier;
   const rolledDegree=blocked?'flatFailure':fixed?.degree??(plan.spell===ANEMOS?evaluateCheckDegree(natural!,total!,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural!,total!,dc),undefined,target));
   const degree=partOfDash==='tackle'&&validDegree(rolledDegree)?flyingTackleTripDegree(actor,rolledDegree):rolledDegree;

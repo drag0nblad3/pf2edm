@@ -1,3 +1,4 @@
+import type {MapChoiceSquare} from './boardMapChoice';
 import type { Combatant, SpellEntry, DegreeOfSuccess } from '../../../types/pf2e';
 import type { CastKind } from '../../spellcasting';
 import { sorcererBloodline } from '../spellcasting/sorcererAcquisition';
@@ -128,11 +129,11 @@ function settleBloodMove(state:readonly Combatant[],origin:Combatant,recipient:C
 const COMPASS:readonly [string,[number,number]][]=[['north',[0,-1]],['northeast',[1,-1]],['east',[1,0]],['southeast',[1,1]],['south',[0,1]],['southwest',[-1,1]],['west',[-1,0]],['northwest',[-1,-1]]];
 /** Every legal Propelling Sorcery movement, for the player to pick: each safe
  * Step square for the caster, or each direction to move the target. */
-export function bloodMoveOptions(state:readonly Combatant[],originId:string,choice:BloodMagicChoice|undefined,board:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}):{label:string;value:BloodMove}[]{
+export function bloodMoveOptions(state:readonly Combatant[],originId:string,choice:BloodMagicChoice|undefined,board:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}):{label:string;value:BloodMove;square?:MapChoiceSquare}[]{
  const origin=state.find(c=>c.id===originId);
  if(!origin||!choice?.movement)return [];
  if(choice.movement==='move-target')return COMPASS.map(([name,vector])=>({label:'Move the target 5 ft '+name,value:{vector}}));
- return reactionStepPlans(state,origin,{encounter:board.encounter,tileMap:board.tileMap}).map(p=>{const [x,y]=p.path.at(-1)!.split(',').map(Number);return {label:'Step to square '+(x+1)+', '+(y+1),value:{x,y}};});
+ return reactionStepPlans(state,origin,{encounter:board.encounter,tileMap:board.tileMap}).map(p=>{const [x,y]=p.path.at(-1)!.split(',').map(Number);return {label:'Step to square '+(x+1)+', '+(y+1),value:{x,y},square:{x,y,group:'Step'}};});
 }
 
 function recordBloodMagicCast(state:readonly Combatant[],origin:Combatant,cast:BloodMagicCast,self:boolean):Combatant[]{

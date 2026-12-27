@@ -127,7 +127,7 @@ export function projectAdjacentSwap(state:readonly Combatant[],firstId:string,se
  const z=a.zFt??0;
  const safeTerrain=(c:Combatant)=>!occupiedSquareKeys(c).some(key=>{
   const tile=g.tileMap.get(key);
-  return (tile?.elevationFt??0)!==z||tile?.terrain!==undefined&&tile.terrain!=='open';
+  return (tile?.elevationFt??0)!==z||tile?.terrain!==undefined&&!['normal','open','floor','empty'].includes(tile.terrain);
  });
  const swappedA={...a,x:b.x,y:b.y},swappedB={...b,x:a.x,y:a.y};
  const others=state.filter(c=>c.id!==a.id&&c.id!==b.id);

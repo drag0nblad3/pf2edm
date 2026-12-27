@@ -1,4 +1,5 @@
 import { commanderExpansionOptions, TACTICAL_EXPANSION } from '../lib/commanderTactics';
+import { esotericSpellOptions } from '../lib/archetypeDomainInnateFollowups';
 import { createdDevotionOptions } from '../lib/archetypeLevelFourExistingGrants';
 import { supportMark } from '../lib/optionSupport';
 import { pirateTrainingGrant, pirateTrainingChildOptions, projectPirateTrainingChoice } from '../lib/pirateTraining';
@@ -7,7 +8,7 @@ import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { elementalEvolutionOptions } from '../lib/playerRules';
 import { canonicalFeatName } from '../lib/rulesFilter';
 import { DRUID_ORDERS, auditClassFeatSlots } from '../lib/classFeatSlots';
-import { ancestryFeatCantripOptions } from '../lib/ancestryFeatEffects';
+import { ancestryFeatCantripOptions, chosenAncestrySpells } from '../lib/ancestryFeatEffects';
 import { WITCH_BASIC_LESSONS, WITCH_ARMAMENTS, type WitchArmament } from '../lib/rules/integration/witchPatrons';
 import { RANGER_FAVORED_TERRAINS, validRangerTerrain } from '../lib/rules/integration/rangerTerrain';
 import { INITIAL_WARDEN_SPELLS, ADVANCED_WARDEN_SPELLS, rangerAdvancedWardenChoiceCount, selectedRangerAdvancedWardenSpells, rangerWardenChoiceCount, selectedRangerWardenSpells, rangerFavoredTerrainGranted } from '../lib/pf2eBuilderData';
@@ -57,9 +58,9 @@ function AncestryFeatChoices({context}:{context:CharacterBuilderViewContext}){
                     onChange={e=>setDraft(prev=>({...prev,gnomeObsessionLore:e.target.value}))} maxLength={65} placeholder="e.g. Clockwork Lore" />
                   <span className="block mt-1">Grants Additional Lore and Assurance for this topic. Choose a new, GM-approved Lore subcategory; Assurance and one-day retraining require adjudication.</span>
                 </label>}
-                {activeAncestryMagic.map(n=><label key={n} className="block text-xs text-[#B4BAC6]">{n} — innate cantrip
+                {activeAncestryMagic.map(n=><label key={n} className="block text-xs text-[#B4BAC6]">{n} — innate {chosenAncestrySpells.some(r=>r.feat===n)?'spell, once a day':'cantrip'}
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.ancestryMagicChoices?.[n]??''} onChange={e=>setDraft(prev=>({...prev,ancestryMagicChoices:{...prev.ancestryMagicChoices,[n]:e.target.value}}))}>
-                    <option value="">Choose cantrip</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic).map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}
+                    <option value="">{chosenAncestrySpells.some(r=>r.feat===n)?'Choose spell':'Choose cantrip'}</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic).map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}
                   </select>
                 </label>)}
   </>);
@@ -155,6 +156,17 @@ function ArchetypeFeatChoices({context}:{context:CharacterBuilderViewContext}){
                     value={livePreview.feats.find(f=>f.name==='Devout Magic')?.extra ?? ''}
                     onChange={e=>{const option=e.target.value;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,'Devout Magic':{option}}}));}}>
                     {createdDevotionOptions(livePreview).map(name=><option key={name} value={name}>{supportMark('spell',name)}{name}</option>)}
+                  </select>
+                </label>
+              )}
+              {esotericSpellOptions(livePreview).length > 0 && (
+                <label className="block text-xs text-[#E5B85C]">
+                  Esoteric Spellcasting — a spell to cast once per day
+                  <select className="w-full px-3 py-2 mt-1 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                    value={livePreview.feats.find(f=>f.name==='Esoteric Spellcasting')?.extra ?? ''}
+                    onChange={e=>{const option=e.target.value||undefined;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,'Esoteric Spellcasting':{option}}}));}}>
+                    <option value="">Choose a spell</option>
+                    {esotericSpellOptions(livePreview).map(option=><option key={option} value={option}>{supportMark('spell',option.replace(/^\w+: /,''))}{option}</option>)}
                   </select>
                 </label>
               )}

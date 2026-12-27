@@ -10,11 +10,11 @@ import {isSpecialAmmunition} from '../lib/rules/effects/compiledAmmunition';
 import {RosterTalismanAffix} from './RosterTalismanAffix';
 import {isAeonStone,isWayfinder} from '../lib/aeonStoneSockets';
 import {isAffixed} from '../lib/rules/integration/talismanStock';
-import {affixableSpellheart,affixableTalisman} from '../lib/rules/integration/talismanAffix';
+import {carryOptions} from '../lib/inventoryCarryOptions';
 import {bulkForCarrier} from '../lib/inventoryBulkSize';
 import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gridGeometry';
 import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
-import { containerLoad,containerRule,ownedDrinkStack,inventoryStorageOptions } from '../lib/inventoryContainers';
+import { containerLoad,containerRule,ownsPackRat,inventoryStorageOptions } from '../lib/inventoryContainers';
 import React, { useMemo, useState } from 'react';
 import { TapNotice } from './Sheet';
 import { AlertTriangle, Backpack, Hand, Plus, Sparkles, Trash2, Weight } from 'lucide-react';
@@ -30,7 +30,6 @@ import {
   setAeonStoneSocket,
   recordInventoryPhysicalBulk,
 } from '../lib/inventoryState';
-import { weaponHands, weaponGripTraits } from '../lib/playerEquipmentRules';
 import { describeWornItem } from '../lib/rules/imports/wornCatalog';
 import { needsWornForm, wornForms } from '../lib/rules/integration/wornResistanceEquipment';
 import { recordWandSpell,recordWornForm } from '../lib/inventoryPhysicalMutations';
@@ -104,7 +103,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
   };
 
   const heldItems = summary.items.filter((i) => i.carryState === 'held');
-  const storageOptions=inventoryStorageOptions(summary.items);
+  const storageOptions=inventoryStorageOptions(summary.items,ownsPackRat(selected));
 
   return (
     <div className="space-y-3.5">
@@ -271,22 +270,15 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
         ) : (
           filteredItems.map((item) => {
             const wornRule = item.wornRuleSourceId ? wornSourceById.get(item.wornRuleSourceId) : undefined;
-            const drink=ownedDrinkStack(selected,item);
-            const talisman=affixableTalisman(selected,item.id,summary.items)??affixableSpellheart(selected,item.id,summary.items);
-            const canHold = !isAffixed(item)&&item.quantity>0&&(item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring');
-            const canWear = !talisman&&!isAffixed(item)&&!drink&&(item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot));
-            const canInvest = Boolean(item.investable || item.invested || wornRule?.invested);
+            const {drink,talisman,canHold,canWear,canInvest,eitherGrip:isWeaponTwoHandOption}=carryOptions(selected,item,summary.items);
             const linked = Boolean(item.linkedWeaponId || item.linkedShield || item.linkedConsumableId);
-            const linkedWeapon = selected.weapons.find(w=>w.id===item.linkedWeaponId);
-            const grip = linkedWeapon && weaponGripTraits(linkedWeapon);
-            const isWeaponTwoHandOption = Boolean(linkedWeapon && weaponHands(linkedWeapon)===1 && (grip?.twoHand || grip?.fatalAim));
 
             return (
               <div
                 key={item.id}
-                className="rounded-lg bg-[#11141B] border border-white/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs"
+                className="rounded-lg bg-[#11141B] border border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-1.5 md:gap-2.5 text-xs"
               >
-                <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="min-w-0 flex-1 max-md:basis-full space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <SupportDot kind="item" name={item.name}/><span className="font-semibold text-[#F3F4F6]">{item.name}</span>
                     {item.quantity > 1 && <span className="font-mono text-[#E5B85C] text-[11px]">×{item.quantity}</span>}
@@ -326,7 +318,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                   {isAeonStone(item)&&item.quantity===1&&<label className="block text-[11px] text-[#9CA3AF]">Wayfinder socket <select disabled={!!item.invested} value={item.aeonSocketId??''} onChange={e=>{const result=setAeonStoneSocket(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">None (orbit when worn)</option>{summary.items.filter(i=>isWayfinder(i)&&i.quantity===1&&(i.id===item.aeonSocketId||!i.invested&&i.carryState!=='dropped'&&!summary.items.some(s=>s.aeonSocketId===i.id))).map(i=><option key={i.id} value={i.id}>{i.name} ({i.id.slice(-6)})</option>)}</select></label>}
                   {!isAffixed(item)&&item.carryState==='stowed'&&item.category!=='container'&&storageOptions.length>0&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{storageOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label>}
                   {drink&&item.carryState==='held'&&item.quantity>1&&<div className="text-[11px] text-[#9CA3AF]">{item.quantity-1} remaining {item.containerId?'in '+(summary.items.find(i=>i.id===item.containerId)?.name??'container'):'stowed'}</div>}
-                  {item.category==='container'&&<div className="text-[11px] text-[#9CA3AF]">{summary.items.filter(i=>i.containerId===item.id).length} packed entries · {containerLoad(summary.items,item.id).light/10} Bulk{containerRule(item)?' / '+containerRule(item)!.capacity/10:' (capacity not verified)'}</div>}
+                  {item.category==='container'&&<div className="text-[11px] text-[#9CA3AF]">{summary.items.filter(i=>i.containerId===item.id).length} packed entries · {containerLoad(summary.items,item.id).light/10} Bulk{containerRule(item)?' / '+containerRule(item,ownsPackRat(selected))!.capacity/10:' (capacity not verified)'}</div>}
                   {item.notes && !wornRule && <div className="text-[11px] text-[#9CA3AF] line-clamp-1">{item.notes}</div>}
                 </div>
 

@@ -1,5 +1,6 @@
 import {ownsAlchemistConcoctionFeat} from '../imports/reviewedClassFeatOwnership';
 import {NUMBING_SPICE,numbingSpiceGrant,reviewedInfusedFood} from './timedConsumableEffects';
+import {markDrink} from './conditionResponses';
 import {gearAbsorbed} from './battleFormState';
 import {isLiving,receivesVoidHealing} from '../../spellEffects';
 import {publishedNpcDoseStockValid} from './publishedNpcDoses';
@@ -182,7 +183,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const treated=remedy?withTemporary.map(c=>c.id===recipientId?settleExternalRemedy(item,actor,c,g.nowSeconds,remedyRoll):c):counteractPlan?withTemporary.map(c=>c.id===recipientId?settleConditionCounteractDose(item,c,counteractDice,state,counteractCondition,g.nowSeconds):c):withTemporary;
   const next=reconcileCombatMutation(state,treated.map(c=>c.id===recipientId&&timed?.waterBreathing?reconcileAquaticBreath(c,g.tileMap):c));
   assertRegenerationMutation(state,next,undefined,g.regeneration);
-  return {next,amount,restored:healed.restored,counteract:replacement?.outcome,persistentRecovery};
+  return {next:recipientId===actorId&&(item.category==='potion'||item.category==='elixir')?markDrink(next,actorId):next,amount,restored:healed.restored,counteract:replacement?.outcome,persistentRecovery};
  }
  const apply=(state:Readonly<Combatant[]>,change:StateChange):Combatant[]=>{
   if(change.type==='consumable.pay'){

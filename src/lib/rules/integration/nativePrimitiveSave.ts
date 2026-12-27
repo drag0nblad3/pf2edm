@@ -55,18 +55,24 @@ type SourceAuthority={kind:'actor';authorize:Authorize;bannerGeometry?:BannerGeo
 const type='primitive.native-save';
 /** A save response (Hero Point reroll, ancestry reaction or fortune) the recipient chose in the save window. */
 export const NATIVE_SAVE_RESPONSE='primitive.native-save-response';
+/** Every condition some result of this action gives. */
+function conditionsGiven(definition:ActionDefinition):string[]{
+ return [...new Set(definition.effects.flatMap(e=>(e.type==='primitive.native-condition'||e.type==='primitive.native-linked-condition')&&typeof e.data.name==='string'?[e.data.name]:[]))].sort();
+}
 const RESPONSE=NATIVE_SAVE_RESPONSE,PHASE='primitive-save-v1';
 const validDC=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0;
+/** "A -2 circumstance penalty to this save", for a save the same action already made worse. */
+const validPenalty=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=1&&x<=4;
 function policy(v:unknown,environment=false){
  if(!isRecord(v)||!stats.includes(String(v.statistic))||!Array.isArray(v.traits)||!v.traits.every(isNonemptyString))return;
  const traits=[...v.traits] as string[],statistic=v.statistic as SaveKey;
  if(environment)return exact(v,['statistic','dc','traits','damaging'])&&validDC(v.dc)&&typeof v.damaging==='boolean'?{kind:'environment' as const,statistic,traits,dc:v.dc,damaging:v.damaging}:undefined;
  if(exact(v,['statistic','dc','traits','damaging'])&&v.dc==='class-dc'&&typeof v.damaging==='boolean')
   return {kind:'class' as const,statistic,traits,damaging:v.damaging};
- const alt=isRecord(v)&&Object.hasOwn(v,'alternativeSkill');
- if(!exact(v,['statistic','dc','rank','traits',...(alt?['alternativeSkill']:[])])||!(v.dc===null||validDC(v.dc))||
+ const alt=isRecord(v)&&Object.hasOwn(v,'alternativeSkill'),worse=isRecord(v)&&Object.hasOwn(v,'circumstancePenalty');
+ if(!exact(v,['statistic','dc','rank','traits',...(alt?['alternativeSkill']:[]),...(worse?['circumstancePenalty']:[])])||worse&&!validPenalty(v.circumstancePenalty)||!(v.dc===null||validDC(v.dc))||
   typeof v.rank!=='number'||!Number.isSafeInteger(v.rank)||v.rank<1||v.rank>10||alt&&(v.alternativeSkill!=='acrobatics'||statistic!=='reflex'))return;
- return {kind:'spell' as const,statistic,traits,dc:v.dc,spell:{rank:v.rank,traits},...(alt?{alternativeSkill:'acrobatics' as const}:{})};
+ return {kind:'spell' as const,statistic,traits,dc:v.dc,spell:{rank:v.rank,traits},...(alt?{alternativeSkill:'acrobatics' as const}:{}),...(worse?{circumstancePenalty:v.circumstancePenalty as number}:{})};
 }
 /** Produces native defender-oriented outcome events. The existing registry
  * owns dependent effect selection, target occurrence identity and replay.
@@ -106,10 +112,11 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    const {data,origin,recipient,instance,authority,originId}=invoke(state,v);
    if(explicitEffectTraitImmunities(recipient,data.traits,actionEffectTargeting(v.action.definition),origin).length)throw Error('Immune recipient reached native save');
    const geometry=sourceAuthority.kind==='actor'?sourceAuthority.bannerGeometry:undefined;
-   const baseExtra=[...(authority.extra??[]),...relinquishedSaveModifiers(recipient,v.action.definition.effects),...(sourceAuthority.kind==='actor'?auraSaveModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[]),...(geometry?classFeatSpatialSaveModifiers(state,recipient,data.statistic,data.traits,actionEffectTargeting(v.action.definition)==='area',(a,b)=>!checkCreatureLine(a,b,geometry.tileMap).blocked):[])];
+   const baseExtra=[...(authority.extra??[]),...('circumstancePenalty' in data&&data.circumstancePenalty?[{source:v.action.definition.source.id,value:-data.circumstancePenalty,type:'circumstance' as const}]:[]),...relinquishedSaveModifiers(recipient,v.action.definition.effects),...(sourceAuthority.kind==='actor'?auraSaveModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[]),...(geometry?classFeatSpatialSaveModifiers(state,recipient,data.statistic,data.traits,actionEffectTargeting(v.action.definition)==='area',(a,b)=>!checkCreatureLine(a,b,geometry.tileMap).blocked):[])];
    const roll=dieRollerFromRandom(rng),enabled=authority.responseWindows===true;
    const windows=enabled?createDamageWindows({id:instance.rootId,actorId:originId,actionId:instance.actionId,targetIds:[recipient.id]},decisions,0,undefined,v.occurrenceId):undefined;
-   const responseContext:SaveResponseContext={save:data.statistic,traits:data.traits,magical:data.kind==='spell'||data.traits.includes('magical'),...(data.kind==='spell'?{spell:true}:data.kind==='environment'&&data.traits.includes('haunt')?{sourceKind:'haunt' as const}:{})};
+   const inflicts=conditionsGiven(v.action.definition),responseContext:SaveResponseContext={save:data.statistic,traits:data.traits,originId,...(inflicts.length?{inflicts}:{}),magical:data.kind==='spell'||data.traits.includes('magical'),...(data.kind==='spell'?{spell:true}:data.kind==='environment'&&data.traits.includes('haunt')?{sourceKind:'haunt' as const}:{}),
+    ...(v.action.definition.effects.every(e=>e===v.effect||e.id===v.effect.id||e.type==='primitive.native-condition')?{putOff:{castId:instance.rootId}}:{})};
    const resolve=(recipient:Combatant,natural:number,responseExtra:readonly NumericModifier[])=>{const extra=[...baseExtra,...responseExtra];const r=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging,effectClock:'effectClock' in authority?authority.effectClock:undefined,magical:data.traits.includes('magical')}):(()=>{
     if(!origin)throw Error('Missing native save origin');
     const adjustments='adjustments' in authority?authority.adjustments:undefined;
@@ -133,7 +140,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    windows?.finish();
    const natural=result.natural,responses:Record<string,Json>={...saveResponseData(result),...(!environmental&&(nextSaveModifiers(recipient,originId).length||esotericWardenBonusLeaf(recipient,originId,'save'))?{nextSaveSpentAgainst:originId}:{})};
    if(!Number.isSafeInteger(result.rollTotal)||!degrees.includes(result.degree))throw Error('Unresolved native save');
-   const changes:StateChange[]=Object.keys(responses).length?[{id:v.occurrenceId+':save-response',type:RESPONSE,entityId:recipient.id,source:v.action.definition.source,data:{statistic:data.statistic,traits:data.traits,magical:responseContext.magical,...(responseContext.spell?{spell:true}:{}),...(responses.rootMagicSpent&&responseContext.sourceKind?{sourceKind:responseContext.sourceKind}:{}),responses}}]:[];
+   const changes:StateChange[]=Object.keys(responses).length?[{id:v.occurrenceId+':save-response',type:RESPONSE,entityId:recipient.id,source:v.action.definition.source,data:{statistic:data.statistic,traits:data.traits,magical:responseContext.magical,...(responseContext.spell?{spell:true}:{}),...(responses.rootMagicSpent&&responseContext.sourceKind?{sourceKind:responseContext.sourceKind}:{}),...(responses.saveReroll?{originId,inflicts}:{}),responses}}]:[];
    return {resolution:{status:'continue' as const,outcome:result.degree,changes,trace:[],events:[{
     id:v.occurrenceId+':check',type:'check.degree' as const,transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[recipient.id],
     data:{subjectId:recipient.id,statistic:'statistic' in result&&typeof result.statistic==='string'?result.statistic:data.statistic,natural,dc:authority.dc,total:result.rollTotal,degree:result.degree,...responses}
@@ -154,8 +161,8 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
   }
  },bind(op,review,authority){
   const d=op.data;
-  const altSkill=isRecord(d)&&Object.hasOwn(d,'alternativeSkill');
-  if(!authority||!exact(d,['actor','statistic','basic','dc',...(altSkill?['alternativeSkill']:[])])||altSkill&&(d.alternativeSkill!=='acrobatics'||environmental||'normalClassSave' in authority&&authority.normalClassSave===true)||d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc))
+  const altSkill=isRecord(d)&&Object.hasOwn(d,'alternativeSkill'),worse=isRecord(d)&&Object.hasOwn(d,'circumstancePenalty');
+  if(!authority||!exact(d,['actor','statistic','basic','dc',...(altSkill?['alternativeSkill']:[]),...(worse?['circumstancePenalty']:[])])||worse&&(!validPenalty(d.circumstancePenalty)||!('normalSpellSave' in authority))||altSkill&&(d.alternativeSkill!=='acrobatics'||environmental||'normalClassSave' in authority&&authority.normalClassSave===true)||d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc))
    return {ok:false,reason:'Only independently reviewed ordinary saves supported'};
   if(environmental){
    const traits=[...(review.action.traits.action??[]),...(review.action.traits.effect??[])];
@@ -178,7 +185,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    return {ok:false,reason:'Spell save requires spell rank and reviewed spell DC'};
   const traits=review.action.traits.spell??[];
   if(traits.some(t=>t.parameter!==undefined))return {ok:false,reason:'Parameterized spell traits require native binding'};
-  const data={statistic:d.statistic,dc:d.dc.kind==='literal'?d.dc.value as number:null,rank:authority.castRank,traits:traits.map(t=>t.id),...(altSkill?{alternativeSkill:d.alternativeSkill}:{})};
+  const data={statistic:d.statistic,dc:d.dc.kind==='literal'?d.dc.value as number:null,rank:authority.castRank,traits:traits.map(t=>t.id),...(altSkill?{alternativeSkill:d.alternativeSkill}:{}),...(worse?{circumstancePenalty:d.circumstancePenalty}:{})};
   if(!policy(data))return {ok:false,reason:'Invalid spell save profile'};
   return {ok:true,data};
  }};
@@ -187,7 +194,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
 /** Replay a recorded save response against the recipient. */
 export function applyNativeSaveResponseChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data;
- const spell=d.spell===true;
- if(change.type!==RESPONSE||!exact(d,['statistic','traits','magical','responses',...(spell?['spell']:[]),...(d.sourceKind===undefined?[]:['sourceKind'])])||d.sourceKind!==undefined&&(d.sourceKind!=='haunt'||change.source.kind!=='hazard')||!stats.includes(String(d.statistic))||!Array.isArray(d.traits)||!d.traits.every(isNonemptyString)||typeof d.magical!=='boolean'||!isRecord(d.responses))throw Error('Invalid save response receipt');
- return [...applyNativeSaveResponses(state,change.entityId,{save:d.statistic as SaveKey,traits:d.traits as string[],magical:d.magical,...(spell?{spell:true}:{}),...(d.sourceKind==='haunt'?{sourceKind:'haunt' as const}:{})},d.responses as Record<string,Json>,true)];
+ const spell=d.spell===true,rerolled=isRecord(d.responses)&&d.responses.saveReroll!==undefined;
+ if(change.type!==RESPONSE||!exact(d,['statistic','traits','magical','responses',...(spell?['spell']:[]),...(d.sourceKind===undefined?[]:['sourceKind']),...(rerolled?['originId','inflicts']:[])])||rerolled&&(!isNonemptyString(d.originId)||!Array.isArray(d.inflicts)||!d.inflicts.every(isNonemptyString))||d.sourceKind!==undefined&&(d.sourceKind!=='haunt'||change.source.kind!=='hazard')||!stats.includes(String(d.statistic))||!Array.isArray(d.traits)||!d.traits.every(isNonemptyString)||typeof d.magical!=='boolean'||!isRecord(d.responses))throw Error('Invalid save response receipt');
+ return [...applyNativeSaveResponses(state,change.entityId,{save:d.statistic as SaveKey,traits:d.traits as string[],magical:d.magical,...(spell?{spell:true}:{}),...(d.sourceKind==='haunt'?{sourceKind:'haunt' as const}:{}),...(rerolled?{originId:d.originId as string,inflicts:d.inflicts as string[]}:{})},d.responses as Record<string,Json>,true)];
 }

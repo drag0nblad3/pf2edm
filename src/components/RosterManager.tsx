@@ -10,7 +10,9 @@ import { useRosterPathbuilder } from './useRosterPathbuilder';
 import { PathbuilderImportPanel, PathbuilderUpdatePanel } from './RosterPathbuilderPanels';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Check, Copy, Download, Edit3, FileJson, FileText, Hammer, Sparkles, UserPlus } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, Copy, Download, Edit3, FileJson, FileText, Hammer, Sparkles, UserPlus, Users } from 'lucide-react';
+import { PlayMenuRow } from './PlayBar';
+import { Sheet } from './Sheet';
 import { CharacterBuilder } from './CharacterBuilder';
 import { characterEdit, type CharacterEdit } from '../lib/editCharacter';
 import { CharacterJournal } from './CharacterJournal';
@@ -170,6 +172,30 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     }
   };
 
+  /** Building, importing, recruiting and exporting take the whole page on phones. */
+  const busy = showBuilder || showImport || showIconicPicker || showPartyExport || !!editing;
+  const [showAdd, setShowAdd] = useState(false);
+  /** Phones show the party as a row of faces, or everyone in the Lodge when asked. */
+  const [showEveryone, setShowEveryone] = useState(false);
+  const stripHeroes = [...deployedParty, ...(selected && !activePartyIds.includes(selected.id) ? [selected] : [])];
+  const pickHero = (id: string) => {
+    setSelectedId(id);
+    setShowEveryone(false);
+    setShowUpdateMerge(false);
+    setPendingMerge(null);
+    setEditingBio(false);
+    setPortraitNote(null);
+    setShowPortraitUrlBox(false);
+  };
+  const openPanel = (panel?: 'build' | 'iconic' | 'import' | 'export') => {
+    setShowAdd(false);
+    setShowBuilder(panel === 'build');
+    setShowIconicPicker(panel === 'iconic');
+    setShowImport(panel === 'import');
+    setShowPartyExport(panel === 'export');
+    if (panel !== 'import') onCloseDefaultImport?.();
+  };
+
   const startEditBio = () => {
     if (!selected) return;
     setBioDesc(selected.physicalDescription);
@@ -190,9 +216,31 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   };
 
   return (
-    <div className="max-w-[1440px] mx-auto px-3 md:px-5 py-3 pb-16 md:pb-8 space-y-3.5">
+    <div className="max-w-[1440px] mx-auto px-2.5 md:px-5 py-2.5 md:py-3 pb-20 md:pb-8 space-y-2.5 md:space-y-3.5">
+      {/* Phones: one row, with every way to add a hero behind one button. */}
+      <div className="md:hidden flex items-center justify-between gap-2">
+        {busy ? (
+          <button type="button" onClick={() => { openPanel(); setEditing(undefined); }} className="min-h-[40px] pr-3 inline-flex items-center gap-1 text-sm font-semibold text-[#E5B85C] cursor-pointer">
+            <ChevronLeft className="w-5 h-5" />{editing ? 'Discard changes' : showBuilder ? 'Close builder' : 'Back to the roster'}
+          </button>
+        ) : (<>
+          <h1 className="font-display text-lg font-bold text-[#F3F4F6]">Roster</h1>
+          <button type="button" aria-haspopup="dialog" onClick={() => setShowAdd(true)} className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-md bg-[#D4A24C] text-xs font-semibold text-[#11141B] cursor-pointer">
+            <UserPlus className="w-4 h-4" />Add hero
+          </button>
+        </>)}
+      </div>
+      {showAdd && (
+        <Sheet title="Heroes" onClose={() => setShowAdd(false)}>
+          <PlayMenuRow icon={<Hammer className="w-4 h-4 text-[#E5B85C]" />} label="Build a character" note="Choose ancestry, class, feats and gear" onClick={() => openPanel('build')} />
+          <PlayMenuRow icon={<UserPlus className="w-4 h-4 text-[#E5B85C]" />} label="Import from Pathbuilder 2e" onClick={() => openPanel('import')} />
+          <PlayMenuRow icon={<Users className="w-4 h-4 text-[#E5B85C]" />} label="Recruit an iconic hero" note="Ready to play, with a plan through level 20" onClick={() => openPanel('iconic')} />
+          <PlayMenuRow icon={<FileText className="w-4 h-4 text-[#E5B85C]" />} label="Export the party" onClick={() => openPanel('export')} />
+        </Sheet>
+      )}
+
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+      <div className="max-md:hidden flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         <div>
           <h1 className="font-display text-lg md:text-2xl font-bold text-[#F3F4F6]">
             Pathfinder Lodge Roster
@@ -467,9 +515,33 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
           </div>
         </div>
       ) : (
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <div className={`grid grid-cols-1 lg:grid-cols-12 gap-2.5 md:gap-3.5${busy ? ' max-md:hidden' : ''}`}>
+        {/* Phones and tablets: the party in one row, then everyone else a tap away. */}
+        <nav aria-label="Heroes" className="lg:hidden flex gap-1 overflow-x-auto no-scrollbar">
+          {stripHeroes.map((pc) => {
+            const current = selected?.id === pc.id && !showEveryone;
+            return (
+              <button key={pc.id} type="button" aria-pressed={current} onClick={() => pickHero(pc.id)} {...longPressProps(() => buildCharacterInspect(pc))}
+                className={`flex-1 min-w-[60px] max-w-[96px] rounded-lg border px-0.5 py-1.5 text-center cursor-pointer ${current ? 'border-[#D4A24C] bg-[#D4A24C]/15' : 'border-white/10 bg-[#1A1F2B]'}`}>
+                {pc.portraitUrl ? (
+                  <img src={pc.portraitUrl} alt="" referrerPolicy="no-referrer" className="w-9 h-9 mx-auto rounded-full object-cover object-top bg-[#11141B]" />
+                ) : (
+                  <span className="w-9 h-9 mx-auto rounded-full grid place-items-center text-[11px] font-bold text-[#F3F4F6]" style={{ backgroundColor: pc.portraitColor || '#2A3347' }}>{getCharacterInitials(pc.name)}</span>
+                )}
+                <span className={`block mt-0.5 truncate text-[11px] font-semibold ${current ? 'text-[#E5B85C]' : 'text-[#D1D5DB]'}`}>{pc.name}</span>
+              </button>
+            );
+          })}
+          <button type="button" aria-expanded={showEveryone} onClick={() => setShowEveryone((v) => !v)}
+            className={`flex-1 min-w-[60px] max-w-[96px] rounded-lg border px-0.5 py-1.5 text-center cursor-pointer ${showEveryone ? 'border-[#D4A24C] bg-[#D4A24C]/15 text-[#E5B85C]' : 'border-white/10 bg-[#1A1F2B] text-[#D1D5DB]'}`}>
+            <span className="h-9 grid place-items-center"><Users className="w-5 h-5" /></span>
+            <span className="block mt-0.5 text-[11px] font-semibold tabular-nums">All {roster.length}</span>
+          </button>
+        </nav>
+
         {/* Roster List */}
-        <div className="lg:col-span-4 space-y-2">
+        <div className={`lg:col-span-4 space-y-2${showEveryone ? '' : ' max-lg:hidden'}`}>
+          <p className="lg:hidden text-xs text-[#9CA3AF]">{activePartyIds.length} of 4 places in the party are filled.</p>
           {roster.map((pc) => {
             const isDeployed = activePartyIds.includes(pc.id);
             const isSelected = selected?.id === pc.id;
@@ -479,14 +551,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
               <div
                 key={pc.id}
                 {...longPressProps(() => buildCharacterInspect(pc))}
-                onClick={() => {
-                  setSelectedId(pc.id);
-                  setShowUpdateMerge(false);
-                  setPendingMerge(null);
-                  setEditingBio(false);
-                  setPortraitNote(null);
-                  setShowPortraitUrlBox(false);
-                }}
+                onClick={() => pickHero(pc.id)}
                 className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-[#1F2636] border-[#D4A24C]/60'
@@ -537,7 +602,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                     {isDeployed ? 'Deployed' : 'Deploy'}
                   </button>
                 </div>
-                <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#9CA3AF]">
+                <div className="max-md:hidden mt-1.5 flex items-center justify-between text-[11px] text-[#9CA3AF]">
                   <span>{pc.faction} · {pc.vision}</span>
                   <span className="tabular-nums">
                     {pc.feats.length} feats · {pc.spellcasters.reduce((n, s) => n + s.spells.length, 0) + pc.focusSpells.length} spells
@@ -550,10 +615,12 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
         {/* Selected Character Inspector */}
         {selected && (
-          <div className="lg:col-span-8 rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 md:p-4 space-y-3">
+          <div className={`lg:col-span-8 rounded-xl bg-[#1A1F2B] border border-white/10 p-2.5 md:p-4 space-y-2.5 md:space-y-3${showEveryone ? ' max-lg:hidden' : ''}`}>
             <RosterCharacterHeader selected={selected} targetPartyLevel={targetPartyLevel}
               onUpdateCharacter={onUpdateCharacter} onDeleteCharacter={onDeleteCharacter}
               away={expeditionActive && activePartyIds.includes(selected.id)} onEdit={editable && !editing ? () => { setShowBuilder(false); setEditing(editable); } : undefined} pathbuilder={pathbuilder}
+              deployed={activePartyIds.includes(selected.id)}
+              onToggleDeployed={activePartyIds.includes(selected.id) || activePartyIds.length < 4 ? () => onTogglePartyMember(selected.id) : undefined}
               portrait={portrait} showIconicPlanFor={showIconicPlanFor} setShowIconicPlanFor={setShowIconicPlanFor} />
 
             {/* Update-Merge from Pathbuilder Panel */}
@@ -562,43 +629,37 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             <RosterVitalStrip character={selected}/>
 
             {/* Sub-Tabs */}
-            <div className="flex items-center gap-1 border-b border-white/10 overflow-x-auto">
+            <div className="grid grid-cols-7 md:flex md:gap-1 border-b border-white/10 md:overflow-x-auto">
               {[
-                { id: 'overview', label: 'Combat & Skills' },
-                { id: 'inventory', label: 'Inventory' },
-                { id: 'build', label: 'Build & Advancement' },
-                { id: 'companions', label: `Companions (${selected.companions?.length ?? 0})` },
-                { id: 'spells', label: `Spellcasting (${allSpells.length})` },
-                { id: 'feats', label: `All Feats (${selected.feats.length})` },
-                { id: 'bio', label: 'Story & Description' },
+                { id: 'overview', label: 'Combat & Skills', short: 'Combat' },
+                { id: 'spells', label: `Spellcasting (${allSpells.length})`, short: 'Spells' },
+                { id: 'feats', label: `All Feats (${selected.feats.length})`, short: 'Feats' },
+                { id: 'inventory', label: 'Inventory', short: 'Gear' },
+                { id: 'build', label: 'Build & Advancement', short: 'Build' },
+                { id: 'companions', label: `Companions (${selected.companions?.length ?? 0})`, short: 'Allies' },
+                { id: 'bio', label: 'Story & Description', short: 'Story' },
               ].map((t) => (
                 <button
                   key={t.id}
                   type="button"
+                  aria-label={t.label}
+                  aria-pressed={sheetTab === t.id}
                   onClick={() => {
                     setSheetTab(t.id as typeof sheetTab);
                     setSheetSearch('');
                   }}
-                  className={`px-3.5 py-2.5 text-xs md:text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+                  className={`max-md:min-h-[40px] md:px-3.5 md:py-2.5 text-[11px] md:text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
                     sheetTab === t.id
                       ? 'border-[#D4A24C] text-[#E5B85C]'
                       : 'border-transparent text-[#9CA3AF] hover:text-[#F3F4F6]'
                   }`}
                 >
-                  {t.label}
+                  <span className="md:hidden">{t.short}</span>
+                  <span className="max-md:hidden">{t.label}</span>
                 </button>
               ))}
             </div>
 
-            {selected && (
-              <details className="rounded-lg border border-white/15 bg-[#1A1F2B] p-3 space-y-2">
-                <summary className="text-sm font-semibold text-[#E5B85C] cursor-pointer">External rules review ({pendingExternalRules(selected).length} pending)</summary>
-                <p className="text-xs text-[#9CA3AF]">Request unsupported rules below, export for source-checked review, then paste the returned JSON. No live AI requests.</p>
-                <button type="button" className="px-3 py-2 rounded bg-white/10 text-xs" onClick={() => downloadTextFile('wayfinder-rule-requests.json', JSON.stringify(buildExternalRulesExport(roster), null, 2), 'application/json')}>Download all rule requests</button>
-                <textarea className="w-full bg-[#11141B] border border-white/15 rounded p-2 text-xs" rows={3} value={ruleResultsText} onChange={e => setRuleResultsText(e.target.value)} placeholder="Paste returned rules JSON" />
-                <button type="button" className="px-3 py-2 rounded bg-[#D4A24C] text-[#11141B] text-xs" onClick={handleApplyRuleResults}>Validate &amp; apply to roster</button>
-              </details>
-            )}
             {resolveNote && (
               <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/30 rounded-md px-3 py-2">
                 {resolveNote}
@@ -631,7 +692,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xs uppercase tracking-wider text-[#9CA3AF] flex items-center gap-1.5">
                         <BookOpen className="w-3.5 h-3.5 text-[#D4A24C]" />
-                        <span>Character Identity (Used in Story Callbacks &amp; Session Handoffs)</span>
+                        <span>Who they are</span>
                       </span>
                       <button
                         type="button"
@@ -639,7 +700,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-md bg-white/5 hover:bg-white/10 text-xs text-[#E5B85C]"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        <span>Edit Story Bio</span>
+                        <span>Edit</span>
                       </button>
                     </div>
                     <div className="rounded-lg bg-[#11141B] border border-white/10 p-3.5 space-y-2.5 text-xs md:text-sm">
@@ -718,6 +779,16 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   />
                 )}
               </div>
+            )}
+
+            {selected && (['spells', 'feats', 'build'].includes(sheetTab) || pendingExternalRules(selected).length > 0) && (
+              <details className="rounded-lg border border-white/10 px-3 py-2 space-y-2">
+                <summary className="text-xs font-semibold text-[#E5B85C] cursor-pointer">External rules review ({pendingExternalRules(selected).length} pending)</summary>
+                <p className="text-xs text-[#9CA3AF]">Request unsupported rules below, export for source-checked review, then paste the returned JSON. No live AI requests.</p>
+                <button type="button" className="px-3 py-2 rounded bg-white/10 text-xs" onClick={() => downloadTextFile('wayfinder-rule-requests.json', JSON.stringify(buildExternalRulesExport(roster), null, 2), 'application/json')}>Download all rule requests</button>
+                <textarea className="w-full bg-[#11141B] border border-white/15 rounded p-2 text-xs" rows={3} value={ruleResultsText} onChange={e => setRuleResultsText(e.target.value)} placeholder="Paste returned rules JSON" />
+                <button type="button" className="px-3 py-2 rounded bg-[#D4A24C] text-[#11141B] text-xs" onClick={handleApplyRuleResults}>Validate &amp; apply to roster</button>
+              </details>
             )}
           </div>
         )}

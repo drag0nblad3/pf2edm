@@ -1,7 +1,7 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import type {Json,StateChange} from '../core/contracts';
 import {occupiedSquareKeys} from '../combat/gridGeometry';
-import {ANEMOS,RIVER,giftInUse,spendGift} from './sustainedGifts';
+import {ANEMOS,RIVER,UNIMPEDED_STRIDE,giftInUse,spendGift} from './sustainedGifts';
 import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 
 /** River Carving Mountains: the squares its caster entered during the free
@@ -9,8 +9,9 @@ import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefi
 export const RIVER_BED='movement.river-bed';
 const source={id:RIVER,kind:'spell' as const,name:'River Carving Mountains'};
 export function riverBedChange(id:string,actor:Combatant|undefined,points:readonly {readonly x:number;readonly y:number;readonly zFt:number}[],board:Pick<CombatEncounterData,'id'|'gridWidth'|'gridHeight'>):StateChange|undefined{
- // The gust that carried a Leap is simply over.
+ // The gust that carried a Leap, or the grace that carried a Stride, is simply over.
  if(giftInUse(actor,ANEMOS))return {id:id+':gust-over',type:RIVER_BED,entityId:actor!.id,source:{id:ANEMOS,kind:'spell',name:'Gift of the Anemos'},data:{}};
+ if(giftInUse(actor,UNIMPEDED_STRIDE))return {id:id+':stride-over',type:RIVER_BED,entityId:actor!.id,source:{id:UNIMPEDED_STRIDE,kind:'spell',name:'Unimpeded Stride'},data:{}};
  if(!actor||!giftInUse(actor,RIVER))return;
  // A movement cut short leaves the river only as far as it went.
  const end=points.findIndex(p=>p.x===actor.x&&p.y===actor.y),entered=points.slice(1,end+1),cells=new Map<string,{x:number;y:number;elevationFt:number}>();
@@ -23,7 +24,7 @@ export function riverBedChange(id:string,actor:Combatant|undefined,points:readon
 }
 export function layRiverBed(state:readonly Combatant[],change:StateChange,board:CombatEncounterData|undefined):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId),grant=change.data.laidGround as unknown as TemporaryTerrainGrant|undefined;
- const spell=[RIVER,ANEMOS].find(id=>id===change.source.id);
+ const spell=[RIVER,ANEMOS,UNIMPEDED_STRIDE].find(id=>id===change.source.id);
  if(!spell||!actor||!giftInUse(actor,spell)||!board||grant&&spell!==RIVER)throw Error('Invalid river movement');
  const next=state.map(c=>c.id===actor.id?spendGift(c,spell):c);
  return grant?grantCombatTerrain(next,board,grant):next;

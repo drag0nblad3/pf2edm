@@ -1,6 +1,7 @@
 // Query content-dni.json and integrability-scan.json, or append a confirmed DNI record, without loading full JSON files.
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {missingDniBackgrounds} from './dni-backgrounds.mjs';
 
 const DNI_PATH = fileURLToPath(new URL('../src/data/compendium/content-dni.json', import.meta.url));
 const SCAN_PATH = fileURLToPath(new URL('../src/data/compendium/integrability-scan.json', import.meta.url));
@@ -58,11 +59,14 @@ if (flags['add-entry'] || flags['add-clause']) {
   if (dup) throw new Error(`Duplicate ${listKey} record already exists for ${record.id}`);
 
   list.push(record);
+  // The backgrounds that grant a DNI feat go with it.
+  const backgrounds = !isClause && record.id.startsWith('feats:') ? missingDniBackgrounds(list) : [];
+  list.push(...backgrounds);
   dni[listKey] = list;
   if (!flags['dry-run']) {
     fs.writeFileSync(DNI_PATH, JSON.stringify(dni, null, 2) + '\n', 'utf8');
   }
-  console.log(JSON.stringify({action: 'added', bucket: listKey, dryRun: Boolean(flags['dry-run']), total: list.length, record}));
+  console.log(JSON.stringify({action: 'added', bucket: listKey, dryRun: Boolean(flags['dry-run']), total: list.length, record, ...(backgrounds.length ? {backgrounds: backgrounds.map(b => b.name)} : {})}));
   process.exit(0);
 }
 

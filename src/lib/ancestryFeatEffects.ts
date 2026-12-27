@@ -1,6 +1,6 @@
 import {heritageSkillChoice} from './heritageChoices';
 import {adoptedFeatAccess} from './generalAncestryAccess';
-import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
+import {generalMartialRankFloor} from './generalProficiencyFeats';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import {acquiredClassChoiceRanks} from './sourceClassProgression';
@@ -10,6 +10,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {publishedSubfeatureRank} from './rules/imports/ownedRankUpgrades';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
 import {ancestryTrainingRows,chosenAncestrySkillGrants,ancestrySkillGrantOptions} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
@@ -49,7 +50,7 @@ export function resolveGeneralTraining(feats:readonly ImportedFeat[],choice?:str
  const hit=lookupCompendiumFeat(choice);
  return hit&&generalTrainingOptions(feats.map(f=>f.name)).some(f=>f.n===hit.n)?hit:undefined;
 }
-export {ancestryMagicFeats,ancestryFeatMagicTradition,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,withAdaptedCantrip,tupilaqCarverSpellGrant,type AncestryMagicFeat,type AncestryMagicChoices} from './ancestryFeatMagic';
+export {ancestryMagicFeats,chosenAncestrySpells,ancestryFeatMagicTradition,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,withAdaptedCantrip,tupilaqCarverSpellGrant,type AncestryMagicFeat,type AncestryMagicChoices} from './ancestryFeatMagic';
 
 /** Reviewed native weapon familiarity, limited to actual granted feats.
  * The listed familiar weapons are the named exceptions to the ancestry-trait
@@ -81,7 +82,10 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
- const martial=weapon.category==='martial'?Math.max(feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon))?(level>=11?4:2):0,ownedArchetypeGrant({side:'pc',level,feats},'fighter')||ownedArchetypeGrant({side:'pc',level,feats},'exemplar')?2:0):0;
+ const martial=weapon.category==='martial'?Math.max(generalMartialRankFloor(feats,level),...(['fighter','exemplar'] as const).map(key=>{
+  const grant=ownedArchetypeGrant({side:'pc',level,feats},key);
+  return grant?publishedSubfeatureRank(grant.sourceId,'system.proficiencies.attacks.martial.rank')??0:0;
+ })):0;
  return Math.max(base,familiar,rankFloor,archetypeRank,martial,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
 }
 

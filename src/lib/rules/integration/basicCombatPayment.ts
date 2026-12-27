@@ -1,3 +1,6 @@
+import {isMagic} from './livingNexus';
+import {magicNoticed} from './conditionResponses';
+import {LANDING_POUNCE} from './landingStrike';
 import {RELEASE_ITEM} from './unattendedItemIdentity';
 import {BURROW} from './burrowMovement';
 import {interiorLine} from '../effects/internalContainment';
@@ -46,7 +49,7 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
     const id=action.definition.id;
-    if(actor?.burrowDepthFt&&id!==BURROW)errors.push({code:'underground',ruleId:id,message:'Surface before taking other actions'});
+    if(actor?.burrowDepthFt&&id!==BURROW&&id!==LANDING_POUNCE)errors.push({code:'underground',ruleId:id,message:'Surface before taking other actions'});
     if(actor&&action.context.targetIds.some(t=>t!==actor.id&&actorFor(state,t)?.burrowDepthFt))errors.push({code:'underground-target',ruleId:id,message:'Target is underground'});
     if(actor&&id!==CUT_FREE&&action.context.targetIds.some(t=>{const target=actorFor(state,t);return target&&target.id!==actor.id&&interiorLine(actor,target)===false;}))errors.push({code:'interior-target',ruleId:id,message:'Target is in a separate physical interior'});
     if(actor)for(const restriction of compiledActionRestrictions(actor,{id,traits:[...(action.context.traits.action??[]),...(action.context.traits.spell??[])].map(t=>t.id),reaction:action.context.instance?.mode==='reaction'},geometry?.strike?.nowSeconds??geometry?.nowSeconds))errors.push({code:'compiled-action-restricted',ruleId:id,source:action.definition.source,message:restriction.reason});
@@ -98,6 +101,7 @@ export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction
     return [
       { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
       { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { ...(paid.warped?{warped:true}:{}),...(paid.gift?{gift:paid.gift}:{}),tandem: paid.tandem,quickened:paid.quickened,paid:paid.tandem||paid.quickened||paid.regular<actorFor(state,paid.ownerId)!.actionsRemaining } },
+      ...(isMagic(action.definition.traits.action?.map(t=>t.id))&&magicNoticed(state,actor.id)?[{id:id+':magic',type:'magic.nearby',entityId:actor.id,source,data:{}}]:[]),
       ...(wornUseActionIds.includes(action.definition.id)?[wornUsePayment(actor,action.definition,id,nowSeconds)]:[]),
       ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
     ];

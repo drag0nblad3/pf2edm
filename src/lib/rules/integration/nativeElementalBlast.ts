@@ -1,3 +1,4 @@
+import {chillOnIce} from './impulseAftermath';
 import {attackMisfortune} from '../combat/attackMisfortune';
 import {settleJinxedAttack} from './jinxedAttack';
 import {projectSpellAuras} from './combatReadProjection';
@@ -120,5 +121,5 @@ function settleCriticalBlastMovement(state:readonly Combatant[],r:ActionRequest,
 }
 export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:ELEMENTAL_BLAST,choices:{blast:attackJson(c)}};
- return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],damageWindows:!!g.defensiveWindows,reactions:{ranged:c.mode==='ranged',pay:s=>chargeBlast(s,actorId,c.cost)},issue:(s,paid)=>issue(s,r,c,g,paid),plan:(s,rng,paid)=>plan(s,r,c,g,rng,paid),afterEffects:(s:readonly Combatant[],p:PlannedAttackOutcome)=>settleCriticalBlastMovement(settleMovementJunction(s,r,c,g,p),r,c,g,p)},random,decision);
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],damageWindows:!!g.defensiveWindows,reactions:{ranged:c.mode==='ranged',pay:s=>chargeBlast(s,actorId,c.cost)},issue:(s,paid)=>issue(s,r,c,g,paid),plan:(s,rng,paid)=>plan(s,r,c,g,rng,paid),afterEffects:(s:readonly Combatant[],p:PlannedAttackOutcome)=>settleCriticalBlastMovement(settleMovementJunction(c.element==='water'&&p.check?.degree==='criticalSuccess'?chillOnIce(s,s,r.actorId,r.targetIds[0],g):s,r,c,g,p),r,c,g,p)},random,decision);
 }

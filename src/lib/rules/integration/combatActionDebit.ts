@@ -1,3 +1,5 @@
+import {closeMovementJunction} from './kineticistJunctions';
+import {noteCast} from './recentCasts';
 import {endWarpedStrides,isWarpedMove,spendWarpedStride} from '../combat/warpStep';
 import {settleReflection} from '../effects/mirrorSelf';
 import {quickstrikeWeapons} from '../effects/compiledCoatings';
@@ -59,6 +61,7 @@ export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit
  if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
  if(paid&&next.conditions?.some(c=>c.name==='Saoc Astrology'))next={...next,conditions:settleSaocAstrology(next.conditions)};
  if(paid){
+  next=closeMovementJunction(next);
   next=endWarpedStrides(closeGifts(closePsychicWindow(next)));
   if(next.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};
   if(next.witchPuppetWindow)next={...next,witchPuppetWindow:false};
@@ -72,7 +75,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
  if(!actor||!owner||hasDurationStun(actor)||!constructDebitAllowed(state,actor,debit.cost,debit.kind)||owner.actionsRemaining<debit.regularCost)throw Error('Insufficient action resources');
  if((actor.companionKind==='eidolon'||actor.side==='enemy'&&actor.mountedRiderId&&actor.masterCombatantId===actor.mountedRiderId?actor.masterCombatantId:actor.id)!==debit.ownerId)throw Error('Action owner changed');
  if(debit.useQuickened&&!playerActionPayment(0,!!actor.quickenedAction,false,debit.cost,debit.kind,quickenedFor(actor,debit.weaponId))?.useQuickened)throw Error('Quickened permission changed');
- return state.map(c=>{
+ return (debit.kind==='cast-a-spell'?noteCast(state,debit.actorId):state).map(c=>{
   let next=c;
   if(c.id===debit.actorId){
    next=settleReflection(next);

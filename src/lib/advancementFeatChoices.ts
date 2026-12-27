@@ -1,8 +1,9 @@
+import {PALATINE_DEDICATION,isPalatineDetective} from './palatineDetectiveSource';
 import {freeArchetypeRestriction,type FreeArchetypeRule} from './rules/core/campaignArchetypePolicy';
 import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
 import {grantPilgrimToken,PILGRIM_TOKEN_SOURCE} from './rules/exploration/pilgrimToken';
 import {applyStrongTailAcquisition,projectOwnedAncestrySize} from './ancestryMovement';
-import {generalRankSources} from './generalProficiencyFeats';
+import {generalRankSources,archetypeRankCandidate,applyCannyAcumen} from './generalProficiencyFeats';
 import {canAcquireGeneralMartialTraining} from './archetypeAdvancement';
 import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {projectClassFeatLores} from './rules/exploration/skillTrainingFeats';
@@ -91,6 +92,7 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     if(!owned.length||!gateChannelsImpulse(feat.t,KINETIC_ELEMENTS.filter(e=>owned.some(o=>o===e.toLowerCase()))))return false;
   }
   if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&supportedArchetypeFeat(feat);
+  if(slot.kind==='class'&&pc.level===2&&isPalatineDetective(pc.className,pc.subclass))return feat.sourceId===PALATINE_DEDICATION;
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
     kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&supportedArchetypeFeat(feat);
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
@@ -166,13 +168,16 @@ export function advancementFeatCandidates(
       const familiar=applyArchetypeFamiliarAcquisition(pc,{...pc,feats:[...pc.feats,preview]},feat);
       if(!familiar||!applyArchetypeMaturity(pc,familiar,feat))return [];
     }
+    const fixedRank=archetypeRankCandidate(pc,feat.sourceId,feat.n);
+    if(fixedRank===false)return [];
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
-    const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:advancementEligibilityFeat(feat),eligibilityContext,{slotLevel:pc.level,...(slot.kind==='free-archetype'?{freeArchetype}:{})});
+    const result=checkFeatEligibility(fixedRank?{...feat,pre:fixedRank.dedication}:parameterPre?{...feat,pre:undefined}:advancementEligibilityFeat(feat),eligibilityContext,{slotLevel:pc.level,...(slot.kind==='free-archetype'?{freeArchetype}:{})});
     if(result.status==='blocked')return [];
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':
-      feat.ra&&feat.ra!=='common'?'access-required':result.status==='check'?'prerequisite-unresolved':
+      // The class archetype itself gives access to its dedication.
+      feat.ra&&feat.ra!=='common'&&feat.sourceId!==PALATINE_DEDICATION?'access-required':result.status==='check'?'prerequisite-unresolved':
       (parameter||!chosenFocus&&!graveGrant&&featNeedsSelection(feat)&&!advancementChoiceSettled(pc,feat))?'choice-required':'eligible';
     return [{feat,status,...(parameter&&status==='choice-required'?{parameterChoices:parameter}:{})}];
   }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));
@@ -286,7 +291,9 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     acquiredCharacter=reconcileClassFeatSkillGrants(projectClassSkillFloors(acquiredCharacter,character.level));
     if(acquiredCharacter.source==='builder')acquiredCharacter={...acquiredCharacter,lores:projectClassFeatLores(acquiredCharacter.lores,acquiredCharacter.feats,acquiredCharacter.level,acquiredCharacter.attributes.int,acquiredCharacter.className)};
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
-    const socialProjected=initial&&applySocialArchetypeAcquisition(character,initial,feat);
+    const fixedRank=archetypeRankCandidate(character,feat.sourceId,feat.n);
+    const ranked=initial&&(fixedRank?applyCannyAcumen(initial,fixedRank.key):initial);
+    const socialProjected=ranked&&applySocialArchetypeAcquisition(character,ranked,feat);
     const bountyProjected=socialProjected&&applyBountyHunterAcquisition(character,socialProjected,feat);
     const utilityProjected=bountyProjected&&applyDirectUtilityDedication(character,bountyProjected,feat);
     const specialistProjected=utilityProjected&&applyDirectSpecialistDedication(character,utilityProjected,feat);

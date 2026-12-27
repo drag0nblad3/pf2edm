@@ -12,7 +12,7 @@ import {grantTemporaryImmunityFromTemplate,hasTemporaryImmunity} from '../effect
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
-import {FORBIDDEN_ACTIONS,FORBIDDEN_NAMES,FORBIDDEN_THOUGHT,FORBIDDEN_THOUGHT_AMP,SURMOUNT,forbiddenThoughts} from '../spellcasting/forbiddenThought';
+import {FORBIDDEN_ACTIONS,FORBIDDEN_NAMES,FORBIDDEN_THOUGHT,FORBIDDEN_THOUGHT_AMP,SURMOUNT,castWounds,forbiddenThoughts} from '../spellcasting/forbiddenThought';
 
 export const FORBIDDEN_LOCK_CHANGE='primitive.native-forbidden-thought',SURMOUNT_CHANGE='condition.surmount-forbidden-thought';
 const TRAITS=['cantrip','concentrate','manipulate','mental','psychic'];
@@ -60,9 +60,19 @@ const source={id:FORBIDDEN_THOUGHT,kind:'spell' as const,name:'Forbidden Thought
 export const surmountDefinition:ActionDefinition={id:SURMOUNT,source,automation:'automated',traits:{spell:TRAITS.map(id=>({id}))},costs:[],target:{kind:'self',min:0,max:0},effects:[{id:SURMOUNT+':effect',type:SURMOUNT_CHANGE,data:{}}]};
 const lockFor=(state:readonly Combatant[],actorId:string,applicationId:unknown,g:Geometry|undefined)=>{
  const actor=state.find(c=>c.id===actorId);
- return actor&&!actor.defeated&&g?.turnOwnerId===actor.id?forbiddenThoughts(actor).find(c=>c.applicationId===applicationId):undefined;
+ return actor&&!actor.defeated&&g?.turnOwnerId===actor.id?[...forbiddenThoughts(actor),...castWounds(actor)].find(c=>c.applicationId===applicationId):undefined;
 };
-function surmount(state:readonly Combatant[],actorId:string,lock:ConditionInstance,g:Geometry,id:string,roll:DieRoller){
+/** "Damage each time it Casts a Spell": no save, and it stays for the next spell. */
+function hurtByCasting(state:readonly Combatant[],actorId:string,lock:ConditionInstance,g:Geometry,id:string,roll:DieRoller){
+ const {formula,type,multiplier}=lock.castWound!,actor=state.find(c=>c.id===actorId)!;
+ const paid=state.map(c=>c.id===actorId?{...c,conditions:c.conditions.map(k=>k===lock?{...k,castWound:{...k.castWound!,cast:true as const,paidAt:actor.actionsRemaining}}:k)}:c);
+ const traits=[...lock.effectTraits??[]].filter(t=>t!=='attack'),packets=scaleDamageRoll([{type,amount:rollReviewedFormula(formula,roll),source:lock.name}],multiplier,'whole-roll').components;
+ const result=settleSaveOutcome(paid,{packets,conditions:[],persistent:[]},{originId:lock.sourceId!,applicationId:id,targetId:actorId,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,fallbackDamageType:type,criticalDamage:false,criticalDamagingSave:false,magical:true,spell:true,
+  tileMap:g.tileMap,regeneration:g.regeneration,damageSource:{magical:true,ghostTouch:false,materials:[],directEffectTraits:traits}},roll);
+ return {state:result.state,hit:{amount:result.damage,hpLost:result.hpDamage,damageType:type,label:lock.name as string}};
+}
+function surmount(state:readonly Combatant[],actorId:string,lock:ConditionInstance,g:Geometry,id:string,roll:DieRoller):{state:Combatant[];hit?:{amount:number;hpLost:number;damageType:string;label:string;degree?:string;natural?:number;total?:number;dc?:number}}{
+ if(lock.castWound)return hurtByCasting(state,actorId,lock,g,id,roll);
  const before=state.find(c=>c.id===actorId)!,origin=state.find(c=>c.id===lock.sourceId),actor={...before,conditions:before.conditions.filter(c=>c!==lock)};
  const freed=state.map(c=>c.id===actorId?actor:c);
  if(!origin||explicitEffectTraitImmunities(actor,TRAITS).length)return {state:freed};
@@ -73,7 +83,7 @@ function surmount(state:readonly Combatant[],actorId:string,lock:ConditionInstan
  const result=settleSaveOutcome(freed,{packets,conditions:failed&&lock.name===FORBIDDEN_NAMES[1]?[{name:'Stunned',value:1}]:[],persistent:[]},{originId:origin.id,applicationId:id,targetId:actorId,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,
   fallbackDamageType:'mental',criticalDamage:check.degree==='criticalFailure',saveDegree:check.degree,criticalDamagingSave:check.degree==='criticalFailure',magical:true,spell:true,spellSourceId:FORBIDDEN_THOUGHT,tileMap:g.tileMap,regeneration:g.regeneration,
   damageSource:{magical:true,ghostTouch:false,materials:[],directEffectTraits:TRAITS}},roll);
- return {state:result.state,hit:{degree:check.degree,natural,total:check.rollTotal,dc,amount:result.damage,hpLost:result.hpDamage}};
+ return {state:result.state,hit:{degree:check.degree,natural,total:check.rollTotal,dc,amount:result.damage,hpLost:result.hpDamage,damageType:'mental',label:source.name}};
 }
 export function createSurmountHandler(g:Geometry|undefined):EffectHandler<Combatant[]>{
  return {type:SURMOUNT_CHANGE,
@@ -84,8 +94,8 @@ export function createSurmountHandler(g:Geometry|undefined):EffectHandler<Combat
    const roll=dieRollerFromRandom(random),dice:{sides:number;value:number}[]=[];
    const {hit}=surmount(state,actorId,lock,g,i.occurrenceId,sides=>{const value=roll(sides);dice.push({sides,value});return value;});
    const base={transactionId:instance.rootId,actorId,actionId:instance.actionId,instance,targetIds:[actorId]};
-   const events:RuleEvent[]=!hit?[]:[{...base,id:i.occurrenceId+':save',type:'check.degree',data:{degree:hit.degree,natural:hit.natural,total:hit.total,dc:hit.dc,saveType:'will',label:source.name}},
-    ...(hit.amount?[{...base,id:i.occurrenceId+':damage',type:'damage.after' as const,data:{amount:hit.amount,hpLost:hit.hpLost,damageType:'mental',label:source.name}}]:[])];
+   const events:RuleEvent[]=!hit?[]:[...(hit.degree?[{...base,id:i.occurrenceId+':save',type:'check.degree' as const,data:{degree:hit.degree,natural:hit.natural!,total:hit.total!,dc:hit.dc!,saveType:'will',label:hit.label}}]:[]),
+    ...(hit.amount?[{...base,id:i.occurrenceId+':damage',type:'damage.after' as const,data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,label:hit.label}}]:[])];
    return {status:'continue',events,trace:[],changes:[{id:i.occurrenceId,type:SURMOUNT_CHANGE,entityId:actorId,source,data:{applicationId:lock.applicationId!,dice:json(dice),hit:json(hit??null)}}]};
   }};
 }

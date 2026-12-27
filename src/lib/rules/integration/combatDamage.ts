@@ -1,7 +1,12 @@
+import {shatterCreatedArmor} from '../effects/createdArmor';
+import {closeVessels} from './emptyVessel';
+import {markFallenAllies} from './conditionResponses';
 import {noteDealtDamage} from '../combat/dealtDamage';
+import {invokeVengeanceOaths} from '../combat/championOaths';
 import {isDismissing} from '../combat/eidolonTether';
 import {markSplit} from './creatureSplit';
 import {answerWeakness} from './weaknessAnswer';
+import {doused} from './waterAversion';
 import {rollFormula} from '../../pf2eRules';
 import {wakeFromAffliction} from './afflictionSleep';
 import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
@@ -31,7 +36,6 @@ import {isMassiveDamage} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
@@ -106,8 +110,11 @@ function lingeringResistance(given:readonly ReactionResistance[]|undefined,type:
 }
 /** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
- const settled=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
- if(!blocked){const state=settleBoundCreatures(prev,settled.state,input.targetId);return state===settled.state?settled:{...settled,state};}
+ const opened=!input.extra?.persistentRecovery?.length&&(input.extra?.packets?.some(p=>p.type==='mental')??input.damageType==='mental');
+ const hurt=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),first=opened?{...hurt,state:closeVessels(hurt.state,input.targetId) as Combatant[]}:hurt,water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
+ const more=water&&settleDamage(first.state,{targetId:input.targetId,rawDamage:water.amount,damageType:water.type,extra:{...(input.extra?.nowSeconds!==undefined?{nowSeconds:input.extra.nowSeconds}:{})}},turnOwnerId,roll,regeneration);
+ const settled=more?{...first,state:more.state,target:more.target,damage:first.damage+more.damage,hpDamage:first.hpDamage+more.hpDamage}:first,blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
+ if(!blocked){const state=[...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))];return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
  return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
 }
 /** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */
@@ -126,7 +133,9 @@ function settleDamage(...args:Parameters<typeof settleDamagePacket>):DamageTrans
  const settled=answerWeakness(args[0],args[1],markSplit(args[0],args[1],settleDamagePacket(...args))),id=args[1].targetId;
  const spent=settled.wardSpent,struck=settled.state.find(c=>c.id===id),worn=struck&&wearAway(struck,args[1],settled);
  const result=spent||worn!==struck?{...settled,state:settled.state.map(c=>c!==struck?c:spent?{...worn!,conditions:endCoatingWard(worn!.conditions)}:worn!)}:settled;
- return result.damage>0?{...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(c,args[2]):c)}:result;
+ if(!(result.damage>0))return result;
+ const shattered=args[1].isCrit&&args[1].extra?.criticalAttack===true;
+ return {...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(shattered?shatterCreatedArmor(c):c,args[2]):c)};
 }
 // A transferred amount already includes the original recipient's defenses.
 function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,transferred?:ReturnType<typeof resolveCombatDamageMitigation>,unmitigatedTransfer=false):DamageTransition{
@@ -213,8 +222,10 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   let remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const massive=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
-  if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
+  const enormous=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
+  // An effect with the death trait slays outright whom it takes to 0 Hit Points, as massive damage does.
+  const massive=enormous||!link&&!sharedPartnerId&&!protectedByRegeneration&&!isPrototypeConstruct(target)&&remDmg>0&&wouldDrop===0&&extra?.damageSource?.directEffectTraits?.includes('death')===true;
+  if(enormous&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
   const survivalChoice=massive?undefined:extra?.orcFerocity,pcFerocity=survivalChoice===true;
   if(survivalChoice!==undefined&&!survivalChoices(target,dmg,isCrit,nonlethal).includes(survivalChoice))throw Error('Orc Ferocity no longer eligible');
@@ -334,6 +345,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
     const before=prev.find(b=>b.id===after.id);
     return !!before&&before.currentHp>0&&after.currentHp===0;
   });
+  if(remDmg>0)updatedList=invokeVengeanceOaths(updatedList,target,source);
   if(fellToZero.length){
     const SURGING_FOCUS_ID='feats:MRxQDZFNPpUKC0CL';
     updatedList=updatedList.map(c=>{

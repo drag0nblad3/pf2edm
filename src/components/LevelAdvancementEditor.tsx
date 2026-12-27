@@ -11,6 +11,8 @@ import {levelAdvancementRequirements,resumeLevelAdvancementDraft,type LevelAdvan
 import {projectLevelFeatStage,type LevelUpPreview} from '../lib/campaigns/characterAdvancement';
 import {nextAdvancementFeatOptions} from '../lib/advancementFeatChoices';
 import {trainIntelligenceSkill,type SkillAdvancementChoice} from '../lib/skillAdvancement';
+import {SkillKitOffers} from './SkillKitOffers';
+import {offeredSkillKits,ownsSkillKit} from '../lib/skillKits';
 import {FormulaGrantFields} from './FormulaGrantFields';
 import {FeatChoiceFields} from './FeatChoiceFields';
 import {OracleAccessFields} from './OracleAccessFields';
@@ -60,6 +62,8 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
  };
  const eligible=options?.ok?options.candidates.filter(c=>c.feat.sourceId&&(c.status==='eligible'||c.status==='choice-required'&&!!c.parameterChoices)):[];
  const picks=eligible.map(c=>c.feat).sort(dedicationsLast).map(featPick);
+ const projected=options?.ok?options.character:stage?.ok?stage.character:skillRequirements&&training?.ok?training.character:undefined;
+ const newKits=projected?offeredSkillKits(projected,pc).filter(kit=>!ownsSkillKit(pc,kit)):[];
  const candidate=eligible.find(c=>c.feat.sourceId===featId);
  const parameter=candidate?.parameterChoices;
  const pickFeat=()=>{
@@ -102,6 +106,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
    </>}
   </div>
   {options?.ok&&options.complete&&<FormulaGrantFields pc={options.character} choices={draft.formulaChoices} onChange={formulaChoices=>update({...draft,formulaChoices})}/>}
+  <SkillKitOffers kits={newKits} choices={draft.skillKits} onChange={skillKits=>update({...draft,skillKits})}/>
   {message&&<p role="status" className="text-xs text-[#E5B85C]">{message}</p>}
   {preview&&<div className="rounded bg-[#11141B] p-2 text-xs"><strong>Level {preview.toLevel} · HP +{preview.hpGain} · AC {preview.newAc}</strong><p>{preview.highlights.join(' · ')}</p></div>}
   <div className="flex flex-wrap gap-2">

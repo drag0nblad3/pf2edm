@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { createCampaignState } from '../src/data/campaigns/factory';
 import { formulaGrantPools, grantedFormulaOptions } from '../src/lib/campaigns/formulas';
+import { sanitizeAndMigrateSlot } from '../src/lib/campaigns/saveMigration';
+import { addSkillKitsOnce } from '../src/lib/campaigns/skillKitUpdate';
+import { combatProgressKey, sessionProgressKey } from '../src/lib/campaigns/storageKeys';
 import { applyCharacterEdit, characterEdit } from '../src/lib/editCharacter';
+import { ownedToolkit } from '../src/lib/equipmentToolkits';
+import { computeInventorySummary } from '../src/lib/inventoryState';
+import { offeredSkillKits, ownsSkillKit, SKILL_KITS, withSkillKits } from '../src/lib/skillKits';
+import { auditStartingGear } from '../src/lib/startingGearBudget';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { createCombinedCampaignCharacter } from '../src/lib/rules/integration/combinedCampaignAcquisitions';
 import { validateRestrictedSpellCampaign } from '../src/lib/rules/integration/restrictedSpellJournal';
@@ -87,6 +94,54 @@ for (const pc of campaign.roster) {
   const swapped = { [pool.key]: [second.id] };
   assert.deepEqual(save(withHero(learned), made.id, { grantedFormulas: swapped }).pc.grantedFormulas, swapped);
   assert.equal(save(withHero(learned), made.id, { ...createRecommendedDraft('Fighter', 1), name: 'Tess' }).pc.grantedFormulas, undefined);
+}
+
+// Kits come with the skills that use them, unless declined, and saves from before that get them once.
+{
+  const rogue = createRecommendedDraft('Rogue', 1);
+  const base = { ...rogue, name: 'Tess', skillKits: {} };
+  const build = (change: object) => buildCharacterSheetFromDraft({ ...base, ...change });
+  const kit = (pc: CharacterSheet, key: string) => ownsSkillKit(pc, SKILL_KITS.find((k) => k.key === key)!);
+  const plain = build({});
+  assert.ok(plain.skills.thievery.profRank > 0 && kit(plain, 'thievery'), 'a trained thief starts with tools');
+  assert.equal(plain.inventory!.find((i) => i.name === "Thieves' Toolkit")!.carryState, 'worn');
+  assert.ok(!SKILL_KITS.some((k) => plain.skills[k.skill].profRank === 0 && kit(plain, k.key)), 'no kit without its skill');
+  assert.ok(!kit(build({ skillKits: { thievery: false } }), 'thievery'), 'declined');
+  assert.ok(!kit(build({ startingGearFunding: 'personal-15-gp' }), 'thievery'), 'a personal budget buys only what is picked');
+  const paid = build({ startingGearFunding: 'personal-15-gp', skillKits: { thievery: true } });
+  assert.ok(auditStartingGear(paid).lines.some((l) => l.name === "Thieves' Toolkit" && l.costCopper === 300));
+  assert.equal(plain.skills.deception.profRank > 0, offeredSkillKits(plain).some((k) => k.key === 'disguise'));
+  assert.ok(!kit(plain, 'disguise') && kit(build({ skillKits: { disguise: true } }), 'disguise') === plain.skills.deception.profRank > 0, 'an unused kit is only offered');
+
+  // An older save: no kits, no record of them.
+  const { inventory: _, ...bare } = plain;
+  const before: CharacterSheet = { ...bare, equipment: plain.equipment.filter((n) => !/Toolkit/.test(n)) };
+  const old: CampaignState = { ...campaign, id: 'old', skillKitsAdded: undefined, activeSessionId: null, roster: [before], activePartyIds: [before.id] };
+  const empty = { getItem: () => null };
+  const updated = sanitizeAndMigrateSlot(old, 0, false, empty);
+  assert.ok(kit(updated.roster[0], 'thievery') && updated.skillKitsAdded);
+  assert.equal(characterEdit(updated.roster[0])!.gearChanged, false, 'the update does not count as changed gear');
+  const sold = { ...updated, roster: [before] };
+  assert.ok(!kit(sanitizeAndMigrateSlot(sold, 0, false, empty).roster[0], 'thievery'), 'only once');
+  const declined = { ...before, creationRecord: { ...before.creationRecord!, builderDraft: { ...before.creationRecord!.builderDraft!, skillKits: { thievery: false } } } };
+  assert.ok(!kit(sanitizeAndMigrateSlot({ ...old, roster: [declined] }, 0, false, empty).roster[0], 'thievery'));
+
+  // A saved fight compares what its characters carry, so the kits wait until it is over.
+  const session = campaign.sessions[0], node = session.startNodeId, progress = sessionProgressKey('old', session.id);
+  const fighting = { ...old, activeSessionId: session.id }, fight = combatProgressKey(progress, node, session.schemaVersion);
+  const stored = (withFight: boolean) => ({ getItem: (key: string) => key === progress ? JSON.stringify({ currentNodeId: node }) : key === fight && withFight ? '{}' : null });
+  const waiting = addSkillKitsOnce(fighting, stored(true));
+  assert.ok(waiting === fighting && !waiting.skillKitsAdded);
+  assert.ok(kit(addSkillKitsOnce(waiting, stored(false)).roster[0], 'thievery'));
+
+  // Heavy gear: the kit goes into the backpack rather than leaving its owner Encumbered.
+  const loaded = { ...before, equipment: [...before.equipment], attributes: { ...before.attributes, str: 4 }, skills: { ...before.skills, crafting: { ...before.skills.crafting, profRank: 2 as const } } };
+  while (!computeInventorySummary({ ...loaded, equipment: [...loaded.equipment, 'Repair Toolkit'] }).bulk.isEncumbered) loaded.equipment.push('Tool (Long)');
+  const packed = withSkillKits(loaded, offeredSkillKits(loaded).filter((k) => k.key === 'repair'));
+  assert.ok(packed.inventory!.find((i) => i.name === 'Repair Toolkit')!.containerId);
+  assert.equal(computeInventorySummary(packed).bulk.isEncumbered, false);
+  assert.ok(ownedToolkit([packed], 'repair'), 'a packed kit still counts');
+  assert.equal(withSkillKits(packed, SKILL_KITS.filter((k) => k.key === 'repair')), packed, 'never a second one');
 }
 
 assert.equal(characterEdit({ ...hero('Rogue'), level: 2 }), undefined, 'editing ends at level 2');

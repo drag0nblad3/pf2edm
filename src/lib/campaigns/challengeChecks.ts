@@ -1,3 +1,4 @@
+import {comebackReady,type CheckPlace} from '../rules/exploration/courteousComeback';
 import {ownedCheckModifiers} from '../rules/imports/ownedCheckRules';
 import {explorationCompiledModifiers} from '../rules/integration/portableCompiledEffects';
 import {timedConsumablePerceptionModifiers,timedConsumablePerceptionPenalties} from '../rules/integration/timedConsumableEffects';
@@ -19,6 +20,8 @@ import {projectCombatConditions} from '../rules/integration/combatConditionProje
 import {activeWornItems,resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
 import {stackModifiers} from '../rules/resolution/modifiers';
 import {ownedArchetypeGrant} from '../rules/imports/archetypeGrants';
+import {auraKeptUp} from '../rules/exploration/standingEffects';
+import {kineticistSkillJunctionModifiers} from '../rules/integration/kineticistSkillJunctions';
 
 const effects=(pc:CharacterSheet)=>projectCombatConditions({conditions:pc.persistentConditions??[]});
 export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
@@ -27,7 +30,8 @@ export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
 }
 export function sessionSkillModifiers(pc:CharacterSheet,skill:SkillKey|'lore',actionScope?:string){
  const attribute=skill==='lore'?'int':ALL_SKILLS.find(s=>s.key===skill)?.ability;
- return [...conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute}),...lowHpSkillModifiers(pc,skill),...armorSkillCandidates(nativeArmorCheckProfile(pc),pc.attributes?.str,skill),...armorPropertySkillCandidates(wornArmorPropertyRunes(pc),skill,actionScope)];
+ return [...conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute}),...lowHpSkillModifiers(pc,skill),...armorSkillCandidates(nativeArmorCheckProfile(pc),pc.attributes?.str,skill),...armorPropertySkillCandidates(wornArmorPropertyRunes(pc),skill,actionScope),
+  ...(skill!=='lore'&&auraKeptUp(pc)?kineticistSkillJunctionModifiers({id:pc.id,side:'pc',className:pc.className,level:pc.level,feats:pc.feats,playerSubclass:pc.subclass,playerSpecials:pc.specials,kineticAuraActive:true,defeated:false,currentHp:pc.currentHp,conditions:pc.persistentConditions??[]},skill):[])];
 }
 export function projectSessionParty(party:readonly CharacterSheet[],hp:Record<string,number>,conditions:Record<string,NonNullable<CharacterSheet['persistentConditions']>>){
  return party.map(pc=>({...pc,currentHp:hp[pc.id]??pc.currentHp,persistentConditions:conditions[pc.id]??pc.persistentConditions}));
@@ -62,11 +66,12 @@ export function challengeModifier(pc:CharacterSheet,skill:SkillKey):number {
 export function bestChallengeActor(party:readonly CharacterSheet[],skill:SkillKey):CharacterSheet|undefined {
  return party.filter(pc=>canParticipate(pc)&&pc.skills?.[skill]).sort((a,b)=>challengeModifier(b,skill)-challengeModifier(a,skill))[0];
 }
-export function resolveChallengeCheck(pc:CharacterSheet,skill:SkillKey,dc:number,roll:DieRoller){
+export function resolveChallengeCheck(pc:CharacterSheet,skill:SkillKey,dc:number,roll:DieRoller,place?:CheckPlace):(ReturnType<typeof resolveCheck>&{comeback?:CheckPlace})|undefined{
  if(!canParticipate(pc)||!pc.skills?.[skill]||!Number.isSafeInteger(dc)||dc<=0)return;
  const baseModifier=challengeModifier(pc,skill);
  if(!Number.isSafeInteger(baseModifier))return;
- return resolveCheck({baseModifier,dc},roll);
+ const first=resolveCheck({baseModifier,dc},roll);
+ return comebackReady(pc,skill,first.degree,place)?{...resolveCheck({baseModifier,dc},roll),comeback:place}:first;
 }
 
 /** Common session actor selection, preserving explicit selection and background preference. */

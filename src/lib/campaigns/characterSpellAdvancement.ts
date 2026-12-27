@@ -6,7 +6,8 @@ import { pinnedBoundedSlotCapacity,type ClassProgressionProfile } from '../pf2eC
 import { psychicMind } from '../../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../../data/characterBuilder/spellPools';
 import { isPsychicMainCaster } from '../rules/spellcasting/psychicCantrips';
-import { refreshCantrip } from '../rules/spellcasting/preparation';
+import { heightenSpell,refreshCantrip } from '../rules/spellcasting/preparation';
+import { ancestryInnateRank } from '../ancestryFeatMagic';
 import { getIconicPlan,iconicRankSpells,getUnlockedSpellsForRank } from '../iconicLevelPlans';
 import { resolveSpellEntry } from '../pf2eCompendium';
 import { normalizeRulesName } from '../pf2eRulesCompendium';
@@ -48,7 +49,8 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
     // Never grant main-class slots or repertoire to a dedication, focus-only,
     // innate or ambiguous entry. Their acquisition-specific rules own those.
     if(sc!==mainPool){
-      const heightened={...sc,...stats,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,sc.castingType==='innate'||sp.isInnate):sp)};
+      const ranked=(sp:SpellEntry)=>{const rank=sc.castingType==='innate'?ancestryInnateRank(sc.name,sp.publishedSpellSourceId,toLevel):undefined;return rank&&rank>sp.rank?heightenSpell(sp,rank):sp;};
+      const heightened={...sc,...stats,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,sc.castingType==='innate'||sp.isInnate):ranked(sp))};
       if(pc.spellcasters.filter(p=>p.archetypeDedicationSourceId&&p.archetypeDedicationSourceId===sc.archetypeDedicationSourceId).length!==1)return heightened;
       return advanceArchetypeSlotCapacity(heightened,reviewedArchetypeSlots(sc,pc.feats,fromLevel,skills),reviewedArchetypeSlots(sc,pc.feats,toLevel,skills),highlights);
     }

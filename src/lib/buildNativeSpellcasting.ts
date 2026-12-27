@@ -25,6 +25,7 @@ import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpe
 import { canonicalFeatName } from './rulesFilter';
 import { ancestryFeatInnateCasters, adaptedCantripSpell, withAdaptedCantrip, tupilaqCarverSpellGrant } from './ancestryFeatEffects';
 import { heritageInnateCaster } from './ancestryHeritageRules';
+import { palatineInnateCasters } from './palatineDetective';
 import { type DedicationResult } from './archetypeDedications';
 import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
@@ -186,6 +187,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   if(innate)spellcasters.push(innate);
   const atavism=elfAtavismHeritage(heritage.name,feats,versatile.choices);
   if(atavism){const inherited=heritageInnateCaster('Elf',atavism,undefined,lvl,mods.cha,tradition?spellProf:2);if(inherited)spellcasters.push(inherited);}
+  spellcasters.push(...palatineInnateCasters(cls.name,draft.subclassName,draft.palatineCantrips,lvl,mods.int));
   spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2,versatile.choices));
 
   // School selection, not a generic wizard default, grants the initial focus spell.

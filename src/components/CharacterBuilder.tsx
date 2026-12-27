@@ -24,6 +24,7 @@ import {
   PfsFaction,
   SkillKey,
 } from '../types/pf2e';
+import { ownsMakeshiftStaff, validMakeshiftSpells } from '../lib/rules/spellcasting/makeshiftStaff';
 import { wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
 import {
   BUILDER_ANCESTRIES,
@@ -50,6 +51,8 @@ import { openGateThresholds } from '../lib/campaigns/kineticistThresholdAdvancem
 import { draftGateImpulses } from '../lib/kineticGate';
 import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
 import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, generalTrainingOptions, versatileFeatLanguages } from '../lib/ancestryFeatEffects';
+import { openPalatineCantrips } from '../lib/palatineDetective';
+import { isPalatineDetective } from '../lib/palatineDetectiveSource';
 import { fixedHeritageSkills, replaceableHeritageSkills, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
 import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan, multilingualAllowance } from '../lib/ancestryFeatSlots';
 import { auditGeneralFeatSlots, isSkillSlotFeat, generalSkillFeatIdentity } from '../lib/generalFeatSlots';
@@ -482,6 +485,11 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     need(champion && (!selectedChampionDeity(draft.className, draft.subclassName, draft.championDeity) || !championDevotionSpell(draft, draft.level)), 'class', 'Choose a legal Champion deity, sanctification, skill and devotion spell.');
     need(!validTaggedConstructionChoices(draft.className, draft.level, draft.taggedClassChoices ?? []) && identity?.step !== 'class', 'class', 'Complete the mandatory class choices.');
     need(draft.className === 'Wizard' && (!draft.wizardThesis || draft.wizardThesis === 'Experimental Spellshaping' && !wizardThesisFeatGrant('Wizard', draft.wizardThesis, draft.wizardExperimentalFeat)), 'class', 'Choose an arcane thesis and its required feat.');
+    need(openPalatineCantrips(draft.className, draft.subclassName, draft.palatineCantrips).length, 'class', 'Choose a divine and an occult cantrip for Palatine Detective.');
+    if (isPalatineDetective(draft.className, draft.subclassName) && draft.level >= 2) {
+      need(![...slotAudit.assigned.values()].some((slot) => slot.restriction === 'palatine'), 'feats', 'Take Palatine Detective Dedication as your 2nd-level class feat.', 'archetype');
+      need(slotAudit.unmatched.length, 'feats', 'No investigator class feat slot for: ' + slotAudit.unmatched.join(', '), 'class');
+    }
     // New clerics only: saved and imported characters never pass through here.
     need(draft.className === 'Cleric' && onCreateRestricted && !restrictedPick && restrictedSpellSelectionOptions(draft).length, 'class', 'Choose a deity and Divine Font. Every cleric needs one.');
     const innovation = innovationConstructionIssue(livePreview);
@@ -511,6 +519,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     need(rangerFavoredTerrainGranted(draft) && !validRangerTerrain(draft.rangerFavoredTerrain), 'feats', 'Choose a favored terrain.', 'class');
     need(selectedRangerWardenSpells(draft).length !== rangerWardenChoiceCount(draft), 'feats', 'Choose one distinct initial warden spell for each Initiate Warden feat.', 'class');
     need(selectedRangerAdvancedWardenSpells(draft).length !== rangerAdvancedWardenChoiceCount(draft), 'feats', 'Choose one distinct advanced warden spell for each Advanced Warden feat.', 'class');
+    need(livePreview.feats.some((f) => f.name === 'Esoteric Spellcasting' && !f.extra), 'feats', 'Choose the spell for Esoteric Spellcasting.', 'archetype');
     const pirate = pirateTrainingGrant(livePreview);
     need(pirate && !projectPirateTrainingChoice(livePreview, pirate.feat.extra), 'feats', 'Choose a Pirate Combat Training feat.', 'archetype');
     need(generalAudit.unmatched.length, 'feats', 'No eligible general feat slot for: ' + generalAudit.unmatched.join(', '), 'general');
@@ -527,6 +536,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       const funding = startingGearFundingIssue(livePreview);
       if (funding) need(true, 'gear', funding);
     }
+    need(ownsMakeshiftStaff(livePreview) && !validMakeshiftSpells(livePreview, draft.makeshiftStaff), 'spells', 'Choose the cantrip and 1st-rank spell in your makeshift staff.');
     need(!validDirgeDraft(draft, livePreview.feats), 'spells', 'Choose all distinct eligible spells for your dirge. Harm is granted separately.');
     const order = STEPS.map((s) => s.id);
     return found.sort((a, b) => order.indexOf(a.step) - order.indexOf(b.step));

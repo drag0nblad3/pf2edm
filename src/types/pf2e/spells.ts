@@ -198,19 +198,27 @@ export interface PreparedSlot {
   curriculum?: boolean;
   /** Font slot holding the other font spell through Versatile Font. */
   versatileFont?: boolean;
+  /** Given up at daily preparations: for a blended slot, for cantrips or to charge a staff. Never cast. */
+  dayUse?: 'blend' | 'cantrips' | 'staff';
+  /** Spell Blending: this slot holds and casts spells of this higher rank. */
+  blendedRank?: number;
 }
 
 export interface SpellcasterProfile {
   /** Slot ownership, distinct from shared remastered spell proficiency. */
   castingSource?: 'class' | 'archetype' | 'innate' | 'focus' | 'items';
   /** Casts only from these items, of any tradition; with `traits`, only spells that have one of them. */
-  activates?: { readonly items: readonly ('scroll' | 'wand')[]; readonly traits?: readonly string[] };
+  activates?: { readonly items: readonly ('scroll' | 'wand')[]; readonly traits?: readonly string[]; /** Only this one item (Trick Magic Item). */ readonly itemId?: string };
   /** Explicit fresh native Magus slot schedule; absent retains legacy bounded casting. */
   magusSlotModel?: 'impossible-magic';
   /** Published dedication identity for its independently acquired slot pool. */
   archetypeDedicationSourceId?:string;
   /** Source-owned innate pool granted by a feat. */
   grantedByFeatSourceId?:string;
+  /** Innate only: one daily use covers every spell here ("cast either A or B once per day"). */
+  sharedDailyUse?:true;
+  /** Innate only: the feat whose choice at daily preparations says which spell is castable today. */
+  preparedDailyBy?:string;
   /** Native advancement opened explicit cantrip acquisition on this pool. */
   archetypeCantripAcquisition?:true;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
@@ -301,7 +309,13 @@ export interface DailyResources {
   /** A non-Psychic focus spell was cast since the last Refocus. */
   psychicNonClassFocusSpent?: boolean;
   /** The staff prepared today and its charges. */
-  staff?: { name: string; charges: number; maxCharges: number };
+  staff?: { name: string; charges: number; maxCharges: number;
+    /** Ranks of the spells put into the staff today, for extra charges. */
+    expendedRanks?: number[];
+    /** Staff Nexus: the makeshift staff's spells, by themselves or merged into another staff. */
+    makeshift?: true };
+  /** Staff Nexus: the cantrip and 1st-rank spell of the makeshift staff. Lasts across days. */
+  makeshiftStaff?: { cantrip: string; spell: string };
   /** Alchemist versatile vials. */
   vials?: { current: number; max: number };
   /** Advanced Alchemy: today's infused items (formula families and how many of each remain). */

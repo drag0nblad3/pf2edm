@@ -6,7 +6,7 @@ import type {ImplementationBinding,BindingStage} from './implementation-coverage
 import {normalizeRulesName} from '../src/lib/pf2eRulesCompendium';
 import {legacyAncestryStrikeRows,legacyAncestryFamiliarityRows,ancestryTrainingRows,legacyAncestryBonusGrants} from '../src/lib/ancestryFeatEffects';
 import {legacyAncestryLoreRows,fixedAncestrySkillGrants,fixedAncestryBonusGrants,naturalAttackChoices} from '../src/lib/ancestryAcquisition';
-import {fixedAncestryCantrips,chosenAncestryCantrips,multiTraditionAncestryCantrips,rankedAncestryGrants} from '../src/lib/ancestryFeatMagic';
+import {fixedAncestryCantrips,chosenAncestrySpells,chosenAncestryCantrips,multiTraditionAncestryCantrips,rankedAncestryGrants} from '../src/lib/ancestryFeatMagic';
 import {fixedWeaponFamiliarity} from '../src/lib/ancestryWeaponFamiliarity';
 import {ARCHIVE_ANCESTRIES,ARCHIVE_HERITAGES,HERITAGE_PASSIVES} from '../src/data/characterBuilder/ancestryArchive';
 import ruleInventory from '../src/data/compendium/owned-rule-inventory.json';
@@ -15,6 +15,7 @@ import {DEDICATIONS} from '../src/data/archetypes/dedications';
 import {archetypeGrantBindings,archetypeCheckBindings} from '../src/lib/rules/imports/archetypeGrants';
 import {classFeatFocusGrantBindings} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
 import {classSkillFloorBindings,classSkillRankFloors} from '../src/lib/classSkillFloors';
+import {publishedRankFloor} from '../src/lib/rules/imports/ownedRankUpgrades';
 import {MAGUS_HYBRID_STUDIES} from '../src/lib/earlyClassFeatures';
 import {allClassSourceNames,classSourceFacts,classLevelFeatureRequirements,classLiteralActionGrantTargets,classProficiencyFloor,classAdvancementEntitlements,classCriticalRules} from '../src/lib/characterSourceFacts';
 import {classLiteralFeatGrantRecords} from '../src/lib/compendium/directClassFeatureGrants';
@@ -53,6 +54,7 @@ export function characterImplementationBindings(rows:readonly Row[]):Implementat
  }
  for(const r of fixedAncestryCantrips)add(r.sourceId,'acquisition:innate-cantrip:'+normalizeRulesName(r.spell),'integrated');
  for(const r of [...chosenAncestryCantrips,...multiTraditionAncestryCantrips])add(r.sourceId,'acquisition:innate-cantrip-choice','integrated');
+ for(const r of chosenAncestrySpells)add(r.sourceId,'acquisition:innate-spell-choice','integrated');
  for(const r of rankedAncestryGrants)add(r.sourceId,'acquisition:innate-spell:'+r.spellId,'integrated');
  // Ancestry sheet facts, not a claim that every ancestry feature is executed.
  for(const r of ARCHIVE_ANCESTRIES){
@@ -94,7 +96,8 @@ export function characterImplementationBindings(rows:readonly Row[]):Implementat
  for(const r of classFeatFocusGrantBindings)add(r.featId,'acquisition:class-focus:'+r.spellId,'integrated');
  for(const r of Object.values(MAGUS_HYBRID_STUDIES))add(r.sourceId,'acquisition:hybrid-study:conflux');
  for(const r of classSkillFloorBindings){
-  if(r.parentId||classSkillRankFloors(r.className,r.level)[r.skill]===r.rank)add(r.sourceId,'acquisition:class-skill-floor:'+r.skill);
+  const rank=publishedRankFloor(r.sourceId,'system.skills.'+r.skill+'.rank',r.level);
+  if(rank&&(r.parentId||classSkillRankFloors(r.className,r.level)[r.skill]===rank))add(r.sourceId,'acquisition:class-skill-floor:'+r.skill);
  }
  // Use actual class progression consumers, not every mandatory feature
  // identity. Plain passive wrapper records never earn a mechanic count.

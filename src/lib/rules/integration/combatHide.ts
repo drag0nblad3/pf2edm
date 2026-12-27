@@ -1,3 +1,4 @@
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import type {NumericModifier} from '../resolution/modifiers';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
@@ -5,7 +6,7 @@ import type {EffectHandler} from '../core/effectRegistry';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {combatEffectClock} from './reviewedAuraBoundary';
-import {guidanceBonus,consumeGuidance} from '../../playerRules';
+import {skillGuidanceBonus,consumeSkillGuidance} from '../../playerRules';
 import {ancestryStealthActionModifiers} from '../../ancestryCombatPassives';
 import {wornPerceptionDefense} from '../imports/wornItemModifiers';
 import {bestCommanderWarfareCheck} from './commanderWarfareLore';
@@ -27,7 +28,8 @@ export function ownsSlinkInShadows(actor:Combatant):boolean{
 }
 export type ShelterFrom=(observer:Combatant)=>StealthShelter;
 export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry,mode:'hide'|'sneak'='hide'):ShelterFrom{
- const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
+ // Concealment a spell wraps around a creature is obvious, which is not enough to Hide.
+ const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected'&&!(c.name==='Concealed'&&c.counteractTarget?.kind==='spell'))};
  const lights=combatLightsForState(g.lightSources,state);
  const specialShelter=ownsSlinkInShadows(actor)&&footprintInCastShadow(actor,state,g.encounter,g.tileMap,lights);
  return observer=>mode==='hide'&&checkCreatureLine(observer,seen,g.tileMap).blocked?{cover:0,concealed:false}:{
@@ -46,14 +48,14 @@ export function resolveCombatHide(state:readonly Combatant[],actor:Combatant,she
  const observers=hideObservers(state,actor,shelterFrom),foeIds=state.filter(c=>c.side!==actor.side&&!c.defeated).map(c=>c.id);
  let conditions=actor.conditions;
  const checks=observers.map(observer=>{
-  const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelterFrom(observer))},...ancestryStealthActionModifiers(actor,'hide'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...(lift?[lift]:[])];
+  const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelterFrom(observer))},...ancestryStealthActionModifiers(actor,'hide'),{source:'guidance',type:'status' as const,value:skillGuidanceBonus(actor.conditions)},...(lift?[lift]:[])];
   const modifier=fixed===undefined?bestCommanderWarfareCheck(actor,'hide',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',extra,'rolled-skill','hide',{traits:observer.traits},effectClock).total},extra).total:0;
   const total=fixed??natural+modifier,dc=resolveStealthPerceptionDC(observer,actor,wornPerceptionDefense(observer,'hide').candidates).dc;
   const rolled=evaluateDegreeOfSuccess(natural,total,dc),degree=fixed===undefined?ownedSkillDegree(actor,'stealth','hide',rolled,rolled,observer):rolled;
   conditions=setDetectionFor(conditions,observer.id,hideOutcome(detectionFor(conditions,observer.id),degree),foeIds);
   return {observer,natural,modifier,total,dc,degree};
  });
- if(fixed===undefined&&checks.length)conditions=consumeGuidance(conditions);
+ if(fixed===undefined&&checks.length)conditions=consumeSkillGuidance(conditions);
  return {conditions,checks,hiddenFrom:observers.filter(o=>detectionFor(conditions,o.id)!=='observed').length};
 }
 
@@ -76,7 +78,7 @@ export function createHideHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  return {type:HIDE,validate(state,i){return hideActor(state,i.action.context.actorId,g)?[]:[{code:'hide-unavailable',ruleId:HIDE,message:'Hide requires cover, concealment or an owned special shelter',source:hideSource}];},
  begin(state,i,random){
   const p=hideActor(state,i.action.context.actorId,g);if(!p)throw Error('Hide unavailable');
-  const natural=dieRollerFromRandom(random)(20),r=resolveCombatHide(state,p.a,p.shelter,natural,undefined,combatEffectClock(state,g));
+  const natural=rollSkillDie(p.a,dieRollerFromRandom(random)),r=resolveCombatHide(state,p.a,p.shelter,natural,undefined,combatEffectClock(state,g));
   return {status:'continue',changes:[{id:i.occurrenceId,entityId:p.a.id,type:'stealth.hide',source:hideSource,data:{natural}}],events:r.checks.map(c=>({id:i.occurrenceId+':'+c.observer.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:p.a.id,actionId:HIDE,targetIds:[c.observer.id],data:{degree:c.degree,secret:true}})),trace:[]};
  }};
 }
@@ -84,5 +86,5 @@ export function applyNativeHideChange(state:readonly Combatant[],change:StateCha
  const natural=change.data.natural,p=g&&hideActor(state,change.entityId,g);
  if(change.type!=='stealth.hide'||change.source.id!==HIDE||change.source.kind!=='basic'||!p||!g||typeof natural!=='number'||!Number.isSafeInteger(natural)||natural<1||natural>20)throw Error('Invalid Hide receipt');
  const r=resolveCombatHide(state,p.a,p.shelter,natural,undefined,combatEffectClock(state,g));
- return state.map(a=>a.id===p.a.id?{...a,conditions:r.conditions}:a);
+ return state.map(a=>a.id===p.a.id?spendCheckMisfortune({...a,conditions:r.conditions}):a);
 }

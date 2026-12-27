@@ -62,7 +62,7 @@ export function buildTacticalActionList(activeCombatant:Combatant|undefined,acti
     )
     .sort((a, b) => Number(pinnedSet.has(`feat:${b.name}`)) - Number(pinnedSet.has(`feat:${a.name}`)));
   const visibleFeats = visible(activeFeats, featQuery), visibleImpulses = visible(impulses, spellQuery); // impulses are listed in the Spells tab
-  const castRankKey = (o: CastOption) => (o.kind === 'cantrip' ? 0 : o.kind === 'focus' ? -1 : o.defaultRank ?? o.spell.rank);
+  const castRankKey = (o: CastOption) => (o.kind === 'cantrip' ? 0 : o.kind === 'focus' || (o.kind === 'repeat' && o.casterIndex === -1) ? -1 : o.defaultRank ?? o.spell.rank);
   const spellRanksPresent = Array.from(new Set(castOptions.map(castRankKey))).sort((a, b) => (a < 0 ? 99 : a) - (b < 0 ? 99 : b));
   const visibleCasts = castOptions
     .filter((o) =>

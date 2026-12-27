@@ -1,3 +1,4 @@
+import {acupunctureImmune,ownsAcupuncturist} from './acupuncture';
 import {prepareInvention,settleInvention} from './inventFormula';
 import {prepareBargainPurchase,settleBargainMerchantPurchase} from '../campaignMerchantTransactions';
 import {planInnovationReconfigure} from './inventorReconfigure';
@@ -25,6 +26,15 @@ export function planDowntimeProject(campaign:CampaignState,pcId:string,kind:Down
   const natural=checkedDie(roll,20);
   const record:DowntimeActivityRecord={id:'rebuild-'+budget.sessionNumber+'-'+pc.id+'-'+budget.used,timestamp,afterSessionNumber:budget.sessionNumber,characterId:pc.id,characterName:pc.name,activityType:'downtime_project',projectKind:kind,daysSpent:1,summary:''};
   return current=>current.id===campaign.id?settleDowntimeActivity(current,record,budget.used,{companionId:comp.id,natural}):current;
+ }
+ if(kind==='Acupuncture'){
+  const pc=campaign.roster.find(p=>p.id===pcId),ally=campaign.roster.find(p=>p.id===description);
+  if(!pc||!ally||ally.id===pc.id||campaign.activeSessionId||days<1||!canParticipate(pc)||!canParticipate(ally)||!ownsAcupuncturist(pc))return;
+  const budget=getDowntimeBudget(campaign,pc);
+  if(!budget.sessionNumber||budget.remaining<1||acupunctureImmune(ally,budget.sessionNumber,Math.max(budget.used+1,getDowntimeBudget(campaign,ally).used)))return;
+  const natural=checkedDie(roll,20);
+  const record:DowntimeActivityRecord={id:'acupuncture-'+budget.sessionNumber+'-'+pc.id+'-'+budget.used,timestamp,afterSessionNumber:budget.sessionNumber,characterId:pc.id,characterName:pc.name,activityType:'downtime_project',projectKind:kind,daysSpent:1,summary:''};
+  return current=>current.id===campaign.id?settleDowntimeActivity(current,record,budget.used,undefined,{allyId:ally.id,natural}):current;
  }
  if(kind==='Bargain Hunt'){
   const plan=prepareBargainPurchase(campaign,pcId,description,days,roll,timestamp);

@@ -1,6 +1,7 @@
 import { shiftSpellEnergy } from './spellEnergy';
 import {isPlayedFromEntry} from '../../compendium/compiledSpells';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
+import { blendedCantrips, slotsAtRank } from './dailySlotUses';
 import { curriculumShapeValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
 import type { CharacterSheet, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
 import { lookupCompendiumSpell, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
@@ -37,7 +38,7 @@ export function slotRanks(sc: SpellcasterProfile): number[] {
 
 export function freeSlots(sc: SpellcasterProfile, rank: number): number {
   if (isPreparedCaster(sc) && sc.preparedSlots?.[rank]) {
-    return sc.preparedSlots[rank].filter((s) => s.spellName && !s.expended).length;
+    return slotsAtRank(sc, rank).filter((s) => s.spellName && !s.expended).length;
   }
   return Math.max(0, (sc.slotsMax?.[rank] ?? 0) - (sc.slotsUsed?.[rank] ?? 0));
 }
@@ -227,9 +228,9 @@ export function cantripExpansionBonus(pc:Partial<Pick<CharacterSheet,'className'
   pc.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='cantrip expansion'&&f.level>=2&&f.level<=(pc.level??0))?2:0;
 }
 /** Prepared capacity plus separately acquired familiar benefit. */
-export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>&Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>): number {
+export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>&Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>, pool?: SpellcasterProfile): number {
   const fam = (pc.companions ?? []).find((c) => c.kind === 'familiar');
-  return (pc.className==='Animist'?2:5) + cantripExpansionBonus(pc) + ((fam?.dailyAbilities ?? []).some((a) => /cantrip connection/i.test(a)) ? 1 : 0);
+  return (pc.className==='Animist'?2:5) + cantripExpansionBonus(pc) + blendedCantrips(pool) + ((fam?.dailyAbilities ?? []).some((a) => /cantrip connection/i.test(a)) ? 1 : 0);
 }
 
 export function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<number, number> = {}) {

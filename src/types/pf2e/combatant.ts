@@ -34,6 +34,8 @@ export interface Combatant {
   aquaticBreathing?:'air'|'water'|'amphibious'|'none';
   aquaticBreath?:import('../../lib/rules/effects/breath').BreathState;
   aquaticCastThisTurn?:boolean;
+  /** Creatures whose latest turn ended before it last cast a spell (recentCasts.ts). */
+  castSinceTurnOf?:readonly string[];
   regenerationState?: import('../../lib/rules/integration/regeneration').RegenerationActorState;
   ownedResources?: import('../../lib/rules/integration/ownedSpecialResources').OwnedResourceEntry[];
   sourceCharacterId?: string;
@@ -345,7 +347,7 @@ export interface Combatant {
   /** Single immediate optional Recall Knowledge, granted by a settled Combat Assessment Strike. */
   /** A Recall Knowledge check that is part of another action. `stratagem` is the
    * investigator's Known Weaknesses: Devise a Stratagem rolls its d20 afterwards. */
-  combatAssessmentOffer?: {id:string;targetId:string;bonus:number;stratagem?:true};
+  combatAssessmentOffer?: {id:string;targetId:string;bonus:number;stratagem?:true;/** Diabolic Certitude: a success is critical and a critical failure is a failure. */certain?:true};
   /** Encounter-local immunity marker; cross-encounter one-day clock is not yet available. */
   combatAssessmentUsed?: boolean;
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */

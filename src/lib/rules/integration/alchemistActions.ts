@@ -254,7 +254,7 @@ export function bombWeaponProfile(a: Combatant, item: ConsumableItem): WeaponAtt
     return {
       id: `bomb-${item.id}`, name: item.name, group: 'other' as WeaponAttack['group'],
       weaponCategory: 'simple',
-      attackBonus: owned?attackBonus:legacy,
+      attackBonus: owned||a.className?attackBonus:legacy,
       damageDice: 1, damageDie: 6, damageBonus: 0, damageType: item.damageType ?? 'spirit', propertyRunes: [],
       traits: ['Divine', source.t.includes('holy') ? 'Holy' : 'Unholy', 'Splash', 'Thrown'], isRanged: true, attackAttribute: 'dex',
       rangeIncrementFt: item.rangeIncrementFt ?? 20, reachFt: 5, reload: 0,
