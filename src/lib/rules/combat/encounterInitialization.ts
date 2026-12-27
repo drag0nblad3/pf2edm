@@ -339,7 +339,12 @@ export function initializeEncounterWithExploration(
       playerHeritage: pc.heritage,
       // A sanctified character gains the holy or unholy trait (Player Core).
       traits:[...versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),...characterSanctification(pc)],
-      voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
+      voidHealing: (() => {
+        const hasNudge = (pc.feats ?? []).some(f => f.name.trim().toLowerCase() === 'nudge the scales');
+        if (hasNudge && pc.daily?.nudgeScalesAlignment === 'death') return true;
+        if (hasNudge && pc.daily?.nudgeScalesAlignment === 'life') return false;
+        return versatileHeritage(pc.heritage)?.voidHealing === true && versatileHeritageAllowed(pc.ancestry, pc.heritage);
+      })(),
       ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
       versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,
       beastkinForm:versatileHeritage(pc.heritage)?.name==='Beastkin'&&versatileHeritageAllowed(pc.ancestry,pc.heritage)&&pc.versatileChoices?.inherentAnimal?'hybrid':undefined,
