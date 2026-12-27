@@ -66,6 +66,7 @@ export function entryTable(data:Readonly<Record<string,Json>>,docs:readonly Sour
   more:()=>{
    const cells:Record<string,number>={},targeting=of('targeting')[0],retaliation=of('retaliation')[0],named=of('spell-effect')[0];
    if(of('step-into-difficult-terrain').length)cells['steps into difficult terrain']=1;
+   if(of('unflanked').length)cells['not Off-Guard when flanked']=1;
    if(of('concealed',g=>g.hide===false).length)cells['concealed, but not to hide']=1;
    if(targeting)Object.assign(cells,{'flat check for hidden':Number(targeting.hiddenDC),'ignores concealed':Number(targeting.ignoresConcealed),'targeting range':Number(targeting.rangeFt)});
    for(const s of Object.keys(saves) as Save[]){const n=saving(s,g=>g.against==='affliction');cells[s+' on exposure']=n;cells[s+' on a ten-minute stage']=n;}
@@ -101,6 +102,7 @@ export function proseTable(item:SourceDoc,docs:readonly SourceDoc[]):GrantTable{
  const time=/(?:For|for)(?: the next)?(?: (\d+))? (round|minute|hour)s?/.exec(text);
  if(time)cells.seconds=Number(time[1]??1)*times[time[2]];
  if(/you can Step into difficult terrain/.test(text))cells['steps into difficult terrain']=1;
+ if(/and you can breathe underwater\./.test(text))cells['breathes water']=1;
  if(/making you Concealed/.test(text)&&/can't use this concealment to Hide or Sneak/.test(text))cells['concealed, but not to hide']=1;
  if(/target Hidden/.test(text))Object.assign(cells,{'flat check for hidden':number(/dc:(\d+)\]/),'ignores concealed':Number(/don't need to attempt a flat check to target Concealed/.test(text)),'targeting range':number(/within (\d+) feet/)});
  const affliction=number(/\+(\d) item bonus to all saves against afflictions/);
@@ -203,7 +205,7 @@ export function liveTable(conditions:readonly ConditionInstance[],sourceId:strin
   more:()=>{
    const flat=(feet:number,hidden:boolean)=>live.timedConsumableTargetingDC(mine,feet,11,hidden),helped=[5,30,35,60].filter(feet=>flat(feet,true)<11),stage=(intervalSeconds:number)=>values(live.timedConsumableScopedSaveModifiers(mine,[],{kind:'stage',intervalSeconds},now));
    const answer=retaliationGrant(sourceId,'drinker','dose',now),hit={eventId:'hit',originId:'foe',recipientId:'drinker',nowSeconds:now},[touched]=planRetaliationDamage(answer?[answer]:[],{...hit,kind:'unarmed-hit'}),[struck]=planRetaliationDamage(answer?[answer]:[],{...hit,kind:'melee-weapon-hit',adjacent:true});
-   return {'steps into difficult terrain':Number(live.timedConsumableStepIntoDifficult(mine)),'concealed, but not to hide':Number(live.timedConsumableTargetingConcealment(mine)),'breathes water':Number(live.timedConsumableWaterBreathing(mine)),'Leap distance':live.timedConsumableLeapDistance(mine),
+   return {'steps into difficult terrain':Number(live.timedConsumableStepIntoDifficult(mine)),'concealed, but not to hide':Number(live.timedConsumableTargetingConcealment(mine)),'breathes water':Number(live.timedConsumableWaterBreathing(mine)),'not Off-Guard when flanked':Number(live.timedConsumableAllAroundVision(mine)),'Leap distance':live.timedConsumableLeapDistance(mine),
     ...Object.fromEntries(live.lentSaveActivities(mine,now).map(l=>[activityCell(l.name,l.activity),1])),
     ...(helped.length?{'flat check for hidden':flat(helped[0],true),'ignores concealed':Number(flat(helped[0],false)===0),'targeting range':best(helped)}:{}),
     ...Object.fromEntries(Object.keys(saves).flatMap(s=>[[s+' on exposure',values(live.timedConsumableScopedSaveModifiers(mine,[],{kind:'exposure'},now))],[s+' on a ten-minute stage',stage(600)],[s+' on a daily stage',stage(86400)]])),

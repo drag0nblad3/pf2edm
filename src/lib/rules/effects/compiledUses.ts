@@ -6,9 +6,9 @@ import {ITEM_HEAL,ITEM_TIMED,compiledGrants,type CompiledDose} from './compiledD
 
 /** One saving throw, checked in full by the live definition validator before any use. */
 export const ITEM_SAVE='save.activity';
-export const ITEM_SPELL='item.spell',ITEM_CHECK_BONUS='item.check-bonus',ITEM_FEINT='item.feint',ITEM_DEFLECT='reaction.check-modifier',ITEM_BENEFIT='item.timed-benefit';
+export const ITEM_SPELL='item.spell',ITEM_CHECK_BONUS='item.check-bonus',ITEM_FEINT='item.feint',ITEM_DEFLECT='reaction.check-modifier',ITEM_BENEFIT='item.timed-benefit',ITEM_RESTORE='item.restore';
 /** What an activation gives its user or the allies around them, and until when. */
-export interface ItemBenefit {readonly recipients:{readonly to:'self'}|{readonly to:'allies';readonly areaFt:number;readonly self:boolean;readonly sense?:'see'|'hear'};readonly seconds?:number;readonly until?:'end-of-next-turn';readonly grants:readonly TimedGrant[]}
+export interface ItemBenefit {readonly recipients:{readonly to:'self'}|{readonly to:'ally';readonly rangeFt:number}|{readonly to:'allies';readonly areaFt:number;readonly self:boolean;readonly sense?:'see'|'hear'};readonly seconds?:number;readonly until?:'end-of-next-turn'|'start-of-next-turn';/** Using it again takes it from whoever had it. */readonly replaces?:true;readonly grants:readonly TimedGrant[]}
 /** A spell that an item casts, or lets its owner cast. */
 export interface ItemSpell {readonly spell:string;readonly rank?:number;readonly on:'wearer'|'choice';readonly dc?:number;readonly attack?:number;readonly seconds?:number;readonly innate?:true;readonly tradition?:'arcane'|'divine'|'occult'|'primal';readonly resonant?:true;
  /** Activated with the Cast a Spell activity, by a spellcaster only. */
@@ -27,6 +27,8 @@ export interface CompiledUse {
  readonly invested:boolean;
  /** Where the item is worn or held, as its entry prints it. */
  readonly usage:string;
+ /** Healing for its user alone, and conditions whose values it lowers by 1. */
+ readonly restore?:{readonly formula:string;readonly eases:readonly string[]};
  readonly heal?:string;readonly benefit?:ItemBenefit;readonly timed?:CompiledDose;readonly spell?:ItemSpell;
  readonly checkBonus?:{readonly value:number;readonly againstFear?:number;readonly seconds:number};
  /** Until the end of the turn, what the weapon deals instead of its ordinary extra damage. */
@@ -35,10 +37,11 @@ export interface CompiledUse {
  readonly save?:Readonly<Record<string,Json>>;
  readonly deflect?:number;readonly feint?:{readonly condition:'Dazzled';readonly rounds:number};
 }
-function benefit(effect:EffectDefinition,id:string):Pick<CompiledUse,'heal'|'timed'|'benefit'|'spell'|'surge'|'save'|'checkBonus'|'deflect'|'feint'>{
+function benefit(effect:EffectDefinition,id:string):Pick<CompiledUse,'heal'|'restore'|'timed'|'benefit'|'spell'|'surge'|'save'|'checkBonus'|'deflect'|'feint'>{
  const d=effect.data as Readonly<Record<string,Json>>;
  switch(effect.type){
   case ITEM_HEAL:if(d.target==='adjacent-willing')return {heal:String(d.formula)};break;
+  case ITEM_RESTORE:return {restore:{formula:String(d.formula),eases:d.eases as unknown as readonly string[]}};
   case ITEM_TIMED:{const grants=d.target==='wearer'?compiledGrants(d.grants):undefined;if(grants)return {timed:{...grants,seconds:Number(d.seconds),category:'worn'}};break;}
   case WEAPON_SURGE:return {surge:d as unknown as WeaponSurge};
   case ITEM_SAVE:return {save:d};
