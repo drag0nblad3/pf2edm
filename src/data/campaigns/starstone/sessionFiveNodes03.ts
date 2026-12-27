@@ -156,8 +156,9 @@ export const nodes: Record<string, SessionNode> = {
         lootReward: {
           name: 'Diobel Pearl-Merchant Cipher Lockbox (40 gp)',
           gpValue: 40,
-          description: 'Black-pearl trade chits and a waxed scroll of Haste hidden for emergencies.',
+          description: 'Black-pearl trade chits hidden for emergencies.',
         },
+        additionalLootReward: [{ name: 'Scroll of Haste (Rank 3)', gpValue: 30, description: 'Waxed against the sea air and hidden beside the trade chits.' }],
         solveNarration: "The decoded semaphore password releases the watertight catch, revealing pearl trade chits and a waxed scroll of Haste.",
         failNarration: 'The secret remains closed. The mission can continue.',
       },

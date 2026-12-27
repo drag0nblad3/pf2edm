@@ -37,7 +37,9 @@ import {reconcileCombatTemporaryHp} from '../src/lib/rules/integration/combatTem
 
 /** Spells whose whole result is read off one creature below. */
 const plainTargets=['Fear','Moonlight Ray','Figment','Heroism','Stabilize','Guidance','Light','Shield'];
-export interface PublishedUse {name:string;cost:string;traits:string[];every:'day'|number|undefined;text:string}
+export interface PublishedUse {name:string;cost:string;traits:string[];every:'day'|number|undefined;text:string;
+ /** One of several numbers of actions the text prices together. */
+ count?:{dice:number;die:number;pushFt:number;rangeFt:number;coneFt?:number}}
 const plain=(html:string)=>html.replace(/<table[\s\S]*?<\/table>/g,' ').replace(/@UUID\[Compendium\.[^\]]*\.Item\.([^\]]*)\](?:\{[^}]*\})?/g,'«$1»').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 /** Every Activate block, and the one spell an item lets its wearer cast. */
 export function publishedUses(doc:SourceDoc):PublishedUse[]{
@@ -46,6 +48,13 @@ export function publishedUses(doc:SourceDoc):PublishedUse[]{
   const text=plain('<strong>Activate'+block),glyph=/action-glyph">\s*(\w)\s*</.exec(block)?.[1]?.toUpperCase();
   if(!glyph)continue;
   const often=/Frequency (.*?)(?= Trigger| Requirements| Effect)/.exec(text)?.[1];
+  // "[one-action] or more": every number of actions, from the sentence that prices one.
+  const each=/^Activate A or more \(Interact\).*?you can see within (\d+) feet.*?deals (\d+)d(\d+) \w+ damage per action spent and pushes the target (\d+) feet per action spent/.exec(text),cone=/using 3 actions, .*?@Template\[cone\|distance:(\d+)\]/.exec(text)?.[1];
+  if(each){
+   const [,range,dice,die,push]=each.map(Number),use=(n:number,coneFt?:number):PublishedUse=>({name:n+' action'+(n>1?'s':'')+(coneFt?', cone':''),cost:String(n),traits:['manipulate'],every:often==='once per minute'?60:undefined,text:text.slice(text.indexOf('Effect')+7),count:{dice:n*dice,die,pushFt:n*push,rangeFt:range,...(coneFt?{coneFt}:{})}});
+   out.push(use(1),use(2),use(3),...(cone?[use(3,Number(cone))]:[]));
+   continue;
+  }
   out.push({name:/^[—–-]([^<]*)</.exec(block)?.[1].trim()??'Activate',cost:glyph==='A'?'1':glyph,traits:[...new Set(/\(([^)]*)\)/.exec(text.slice(0,text.search(/Frequency|Effect/)))?.[1].replace('concentration','concentrate').split(', ')??[['envision','concentrate'],['Interact','manipulate'],['command','auditory concentrate'],['concentrate','concentrate'],['manipulate','manipulate']].flatMap(([word,trait])=>new RegExp('^Activate \\w [a-zA-Z, ]*\\b'+word+'\\b(?=.* (?:Frequency|Effect) )','i').test(text.slice(0,text.search(/(?<=Frequency|Effect) /)+1))?trait.split(' '):[]))],
    every:often==='once per day'?'day':often==='once every 10 minutes'?600:often==='once per hour'?3600:often==='once per minute'?60:undefined,text:text.slice(text.indexOf('Effect')+7)});
  }
@@ -195,9 +204,9 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
  }
  /** A power that calls for a save: who it reaches, what each degree does, and its limit, by the text alone. */
  function saving(use:PublishedUse,id:string){
-  const text=use.text,say=use.name+': ',[,save,dc]=/@Check\[(fortitude|reflex|will)\|dc:(\d+)/.exec(text)??[],basic=/@Check\[[^\]]*\|basic/.test(text);
-  const area=/@Template\[(?:type:)?(cone|burst|emanation)\|distance:(\d+)\]/.exec(text),feet=area?Number(area[2]):5,cost=Number(use.cost),{actor,sheet}=wearer(Number(source!.l));
-  const dealt=[...(/@Damage\[(.*?\])(?:\||\])/.exec(text)?.[1]??'').matchAll(/(\d+)d(\d+)\[(\w+)\]/g)].map(m=>[Number(m[1]),Number(m[2])]);
+  const text=use.text,say=use.name+': ',[,save,dc]=/@Check\[(fortitude|reflex|will)\|dc:(\d+)/.exec(text)??[],basic=!!use.count||/@Check\[[^\]]*\|basic/.test(text),counted=use.count;
+  const area=counted?counted.coneFt?['','cone',String(counted.coneFt)]:null:/@Template\[(?:type:)?(cone|burst|emanation)\|distance:(\d+)\]/.exec(text),feet=area?Number(area[2]):counted?.rangeFt??5,cost=Number(use.cost),{actor,sheet}=wearer(Number(source!.l));
+  const dealt=counted?[[counted.dice,counted.die]]:[...(/@Damage\[(.*?\])(?:\||\])/.exec(text)?.[1]??'').matchAll(/(\d+)d(\d+)\[(\w+)\]/g)].map(m=>[Number(m[1]),Number(m[2])]);
   must(save&&dc&&(dealt.length>0)===basic,say+'the text states no save this can measure');
   /** Conditions of each degree, from its own paragraph or from "On a failure". */
   const names=(part:string)=>[...part.matchAll(/«?(Blinded|Dazzled|Deafened|Sickened)»?(?: (for 1 round|for 1 minute|until the end of their next turn))?/gi)].map(m=>m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+' '+(!m[2]?'lasting':m[2]==='for 1 minute'?10:1));
@@ -206,7 +215,9 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
   // Straight ahead at the edge, one square past it, a friend beside the user, and one who is not living.
   const wide={...encounter,gridWidth:40},range=area?.[1]==='burst'?Number(/within (?:a range of )?(\d+) feet/.exec(text)![1])-feet:0,aim={x:2+(range||feet)/5,y:4},edge=range?aim.x+feet/5-1:aim.x; // a burst starts at a corner of the square
   const foe=(key:string,x:number,over:Partial<Combatant>={})=>person({id:key,side:'enemy',x,...over});
-  const others=[foe('edge',edge),foe('past',edge+1),...(area&&!range?[person({id:'friend',x:3,y:4})]:[]),...(area?.[1]==='emanation'?[foe('undead',3,{y:5,traits:['undead']})]:[])];
+  // Saves that reach every degree, and nobody in the way of a push.
+  const bonus=counted?Number(dc)-14:0,saves={fortitude:bonus,reflex:bonus,will:bonus};
+  const others=[foe('edge',edge,{saves}),foe('past',edge+1,counted?{y:6}:{}),...(area&&!range?[person({id:'friend',x:3,y:4,saves})]:[]),...(area?.[1]==='emanation'?[foe('undead',3,{y:5,traits:['undead']})]:[])];
   const reached=(key:string)=>key==='edge'||key==='friend'||key==='undead'&&!/each living creature/.test(text);
   const tiles=new Map(Array.from({length:480},(_,i)=>[i%40+','+Math.floor(i/40),{x:i%40,y:Math.floor(i/40),type:'floor'}])),g={...at(start,actor.id),encounter:wide,tileMap:tiles,defensiveWindows:false,outcomeWindows:false} as unknown as StrikeGeometry;
   const run=(me:Combatant,natural:number,targetId='edge')=>{const routed=routePlayerSaveAbility(initialCombatantSnapshot([me,...others]),'power-'+natural,actor.id,{kind:'worn-activity',useId:id,...(!area?{targetId}:area[1]==='emanation'?{}:{aim})},g,{next:()=>(natural-.5)/20});ran++;
@@ -217,15 +228,17 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
   if(/^held-in-/.test(source!.usage??''))must(!ready({...actor,heldItemHands:{}},start),say+'it works while it is not in hand');
   if(needsInvesting)must(!ready(wearer(Number(source!.l),false).actor,start),say+'it works without being invested');
   for(const natural of [1,5,10,15,19,20]){
-   const state=run(actor,natural),total=natural,against=Number(dc),shift=natural===20?1:natural===1?-1:0,degree=Math.max(0,Math.min(3,(total>=against+10?3:total>=against?2:total>against-10?1:0)+shift));
-   must(state,say+'a legal use was refused');
+   const state=run(actor,natural),total=natural+bonus,against=Number(dc),shift=natural===20?1:natural===1?-1:0,degree=Math.max(0,Math.min(3,(total>=against+10?3:total>=against?2:total>against-10?1:0)+shift));
+  must(state,say+'a legal use was refused');
    const me=state!.find(c=>c.id===actor.id)!,rolled=dealt.reduce((n,[count,die])=>n+count*(1+Math.floor((natural-.5)/20*die)),0),want=basic?Math.floor(rolled*[2,1,.5,0][degree]):0;
    must(me.actionsRemaining===3-cost&&me.currentHp===200,say+'it cost '+(3-me.actionsRemaining)+' actions, published '+cost);
    must(use.every===undefined?ready(me,start):use.every==='day'?!ready(me,start+86400):!ready(me,start+use.every-1)&&ready(me,start+use.every),say+'its frequency is wrong');
+   if(counted)must(!wornActivities(me,start).some(w=>w.ready),say+'its other forms can be used in the same minute');
    must(ready(rested(me,sheet),start),say+'daily preparations did not renew it');
    for(const other of others){
     const after=state!.find(c=>c.id===other.id)!,hit=reached(other.id),lost=200-after.currentHp,got=after.conditions.map(c=>c.name+' '+(c.durationRounds??'lasting')).sort().join(),expected=hit?inflicts(degree).sort().join():'';
     must(lost===(hit?want:0),say+other.id+' took '+lost+' on a '+natural+', published '+(hit?want:0));
+    if(counted&&other.id==='edge')must(after.x-other.x===Math.floor(counted.pushFt*[2,1,.5,0][degree]/5)&&after.y===other.y,say+'pushed '+5*(after.x-other.x)+' feet on a '+natural);
     must(got===expected,say+other.id+' has ['+got+'] on a '+natural+', published ['+expected+']');
    }
    accepted++;
