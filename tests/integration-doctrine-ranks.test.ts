@@ -27,15 +27,17 @@ assert.deepEqual(feature('sa7BWfnyCswAvBVa'),{fortitude:{rank:2}});
 assert.equal(cleric.system.items['6j8f7'].level,1);
 assert.equal(cleric.system.items['Awo2e'].level,3);
 const encounter:CombatEncounterData={id:'doctrine-ranks',title:'Doctrine',subtitle:'Fixture',description:'Native proficiency projection',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
-for(const level of [1,2,3,4,5])for(const subclassName of ['Warpriest','Cloistered Cleric','Not a Warpriest','']){
+for(const level of [1,2,3,4,5,6,7,8])for(const subclassName of ['Warpriest','Cloistered Cleric','Not a Warpriest','']){
  const war=subclassName==='Warpriest',cloister=subclassName==='Cloistered Cleric';
  const fort=war||(cloister&&level>=3)?4:2;
- const martial=war&&level>=3?2:0;
+ const martial=war?(level>=7?4:level>=3?2:0):0;
+ const simple=war&&level>=7?4:2;
+ const spell=cloister&&level>=7?4:2;
  const ranks=getReviewedEarlyClericRanks('Cleric',level,subclassName)!;
- assert.equal(ranks.fortitude,fort);assert.equal(ranks.martial,martial);
+ assert.equal(ranks.fortitude,fort);assert.equal(ranks.martial,martial);assert.equal(ranks.spell,spell);
  assert.equal(getClassWeaponRank('Cleric',level,'martial','sword',undefined,subclassName),martial);
  assert.equal(getClassWeaponRank('Cleric',level,'advanced','sword',undefined,subclassName),0);
- assert.equal(getClassWeaponRank('Cleric',level,'simple','knife',undefined,subclassName),2);
+ assert.equal(getClassWeaponRank('Cleric',level,'simple','knife',undefined,subclassName),simple);
  for(const armor of ARMOR_CATALOG){
   const expectedRank=armor.category==='unarmored'||(war&&(armor.category==='light'||armor.category==='medium'))?2:0;
   assert.equal(ranks.armor[armor.category],expectedRank);
@@ -51,6 +53,6 @@ for(const level of [1,2,3,4,5])for(const subclassName of ['Warpriest','Cloistere
   assert.equal(actor.ac,sheet.ac);
  }
 }
-assert.equal(getReviewedEarlyClericRanks('Cleric',6,'Warpriest'),undefined);
+assert.equal(getReviewedEarlyClericRanks('Cleric',9,'Warpriest'),undefined);
 assert.equal(getReviewedEarlyClericRanks('Wizard',3,'Warpriest'),undefined);
-console.log('Pinned Cleric base and doctrine ranks across levels 1–5, armor categories, martial attacks and encounter projection passed.');
+console.log('Pinned Cleric base and doctrine ranks across levels 1–8, armor categories, martial attacks and encounter projection passed.');

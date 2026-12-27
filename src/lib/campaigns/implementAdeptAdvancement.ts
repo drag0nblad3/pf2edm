@@ -24,6 +24,17 @@ function options(pc:CharacterSheet){
  return result;
 }
 export function implementAdeptOptions(pc:CharacterSheet):string[]{return options(pc).map(o=>o.value);}
+const adeptSummaries:Readonly<Record<ImplementKind,string>>={
+ amulet:'Adept amulet: lingering resistance 5 (10 at 15th) against a triggering damage type until your next turn.',
+ bell:'Adept bell: Ring Bell conditions last 3 rounds instead of 1 round.',
+ chalice:'Adept chalice: blood-empowered Drink from the Chalice grants 2x level temp HP (sip) or 5x level healing (drain).',
+ lantern:'Adept lantern: 30-foot bright / 60-foot dim aura revealing invisible and ethereal creatures.',
+ mirror:'Adept mirror: shatter a damaged mirror image in a 5-foot slashing emanation.',
+ regalia:'Adept regalia: +2 circumstance bonus to Deception/Diplomacy/Intimidation at Master proficiency.',
+ tome:'Adept tome: start-of-turn free Recall Knowledge grants +1 circumstance bonus to your next attack on success.',
+ wand:'Adept wand: second damage type, 120-foot range and failed-save riders.',
+ weapon:'Adept weapon: failed Implement\'s Interruption Strike still deals 1 damage of the weapon\'s normal type.',
+};
 export function settleImplementAdept(before:CharacterSheet,staged:CharacterSheet,value:string){
  const selected=options(before).find(o=>o.value===value);
  if(!selected||staged.id!==before.id||staged.className!=='Thaumaturge'||staged.level!==7)return;
@@ -32,6 +43,6 @@ export function settleImplementAdept(before:CharacterSheet,staged:CharacterSheet
  const child:ImportedFeat={id:'implement-adept:'+id,name:'Adept Benefit ('+implementLabel(selected.kind)+')',category:'Feature',level:7,actions:'passive',
   publishedFeatSourceId:id,sourceBook:'Pathfinder Dark Archive (Remastered)',ruleStatus:'resolved',
   ...(selected.element?{extra:selected.element}:{}),
-  summary:selected.kind==='wand'?'Adept wand: second damage type, 120-foot range and failed-save riders.':selected.kind==='mirror'?'Adept mirror: shatter a damaged mirror image in a 5-foot slashing emanation.':'Adept benefit acquired; apply its effects manually until native runtime support is verified.'};
+  summary:adeptSummaries[selected.kind]};
  return {character:staged,child};
 }

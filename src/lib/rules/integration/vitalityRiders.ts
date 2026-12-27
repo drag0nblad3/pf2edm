@@ -14,10 +14,12 @@ import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
  * the spell rank to another willing living creature within its range.
  * Sap Life (L2): Harm that damages at least one living creature restores HP
  * equal to the spell rank to the (living) cleric. */
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import type {DegreeOfSuccess} from '../../../types/pf2e';
 export const HEAL_SOURCE='spells:rfZpqmj0AIIdkVIs',HARM_SOURCE='spells:wdA52JJnsuQWeyqz';
 export const VITALITY_RIDER='spell.vitality-rider';
-export const VITALITY_RIDER_NAMES:Readonly<Record<string,string>>={'communal-healing':'Communal Healing','sap-life':'Sap Life','restorative-strike':'Restorative Strike'};
-const owns=(a:Combatant,name:string)=>acquiredClassFeat(a,'cleric',name,2);
+export const VITALITY_RIDER_NAMES:Readonly<Record<string,string>>={'communal-healing':'Communal Healing','sap-life':'Sap Life','restorative-strike':'Restorative Strike','cremate-undead':'Cremate Undead','void-siphon':'Void Siphon'};
+const owns=(a:Combatant,name:string,level=2)=>acquiredClassFeat(a,'cleric',name,level);
 
 export function communalHealingIssue(state:readonly Combatant[],casterId:string,spellSourceId:string|undefined,targetIds:readonly string[],recipientId:unknown,rangeFt:number,single:boolean):string|undefined{
  if(recipientId===undefined)return;
@@ -34,11 +36,47 @@ export function planVitalityRiders(initial:readonly Combatant[],casterId:string,
   out.push({id:id+':communal-healing',type:VITALITY_RIDER,entityId:casterId,source,data:{kind:'communal-healing',recipientId:communalRecipientId,amount:rank}});
  if(spellSourceId===HARM_SOURCE&&owns(caster,'sap life')&&isLiving(caster)&&events.some(e=>e.type==='damage.after'&&typeof e.data.amount==='number'&&e.data.amount>0&&e.targetIds.some(t=>{const c=initial.find(a=>a.id===t);return !!c&&isLiving(c);})))
   out.push({id:id+':sap-life',type:VITALITY_RIDER,entityId:casterId,source,data:{kind:'sap-life',recipientId:casterId,amount:rank}});
+ // Cremate Undead (L8 Cleric, feats:nLTTph2tgwcQghVq): Heal damaging undead deals persistent fire damage equal to spell rank.
+ if(spellSourceId===HEAL_SOURCE&&owns(caster,'cremate undead',8)){
+  const burned=new Set<string>();
+  for(const e of events){
+   if(e.type!=='damage.after'||typeof e.data.amount!=='number'||e.data.amount<=0)continue;
+   for(const t of e.targetIds){
+    if(burned.has(t))continue;
+    const c=initial.find(a=>a.id===t);
+    if(c&&c.traits?.some(tr=>tr.trim().toLowerCase()==='undead')){
+     burned.add(t);
+     out.push({id:id+':cremate-undead:'+t,type:VITALITY_RIDER,entityId:t,source,data:{kind:'cremate-undead',recipientId:t,amount:rank}});
+    }
+   }
+  }
+ }
+ // Void Siphon (L8 Cleric, feats:SxxL4YROFOqvOo9n): living creature that critically fails its save against Harm becomes Drained 1.
+ if(spellSourceId===HARM_SOURCE&&owns(caster,'void siphon',8)){
+  const drained=new Set<string>();
+  for(const e of events){
+   if(e.type!=='check.after'||e.data.degree!=='criticalFailure')continue;
+   for(const t of e.targetIds){
+    if(drained.has(t))continue;
+    const c=initial.find(a=>a.id===t);
+    if(c&&isLiving(c)){
+     drained.add(t);
+     out.push({id:id+':void-siphon:'+t,type:VITALITY_RIDER,entityId:t,source,data:{kind:'void-siphon',recipientId:t,amount:1}});
+    }
+   }
+  }
+ }
  return out;
 }
 export function applyVitalityRider(state:readonly Combatant[],change:StateChange,nowSeconds?:number):Combatant[]{
- const {recipientId,amount}=change.data,polarity=change.data.healingPolarity==='void'?'void':'vitality';
+ const {kind,recipientId,amount}=change.data,polarity=change.data.healingPolarity==='void'?'void':'vitality';
  if(typeof recipientId!=='string'||typeof amount!=='number')throw Error('Invalid vitality rider');
+ if(kind==='cremate-undead'){
+  return settleCombatConditionGrants(state,recipientId,[{name:'Persistent Damage',damageFormula:String(amount),damageType:'fire',sourceId:change.source.id}]);
+ }
+ if(kind==='void-siphon'){
+  return settleCombatConditionGrants(state,recipientId,[{name:'Drained',value:amount,sourceId:change.source.id}]);
+ }
  return applyCombatHealing([...state],recipientId,amount,{magical:true,healingPolarity:polarity,nowSeconds}).state;
 }
 /** Every creature Communal Healing may heal; the player picks. */
@@ -85,3 +123,37 @@ export function channelSmiteDamage(a:Combatant,t:Combatant,key:string|undefined)
 }
 /** Whether healing of this energy restores the creature. */
 export const creatureCanBeHealedBy=(energy:string|undefined,a:Combatant)=>(energy==='vitality'||energy==='void')&&vitalityEffectMode(energy,a,true)==='heal';
+
+/** Restorative Channel (L8 Cleric, feats:0PcVi7eav6PMLOPl): sacrifice a Healing Font Heal slot
+ * to cast Cleanse Affliction, Clear Mind, Sound Body, or Sure Footing at that slot's rank. */
+export const RESTORATIVE_CHANNEL_SPELLS=['Cleanse Affliction','Clear Mind','Sound Body','Sure Footing'] as const;
+export function restorativeChannelOptions(actor:Combatant):{slotKey:string;rank:number;spells:readonly string[]}[]{
+ if(!owns(actor,'restorative channel',8))return [];
+ return buildCastOptions(actor)
+  .filter(o=>o.preparedPool==='divine-font'&&o.usable&&o.spell.publishedSpellSourceId===HEAL_SOURCE)
+  .flatMap(o=>o.ranks.filter(r=>r.free>0).map(r=>({slotKey:r.rank+'|'+o.key,rank:r.rank,spells:RESTORATIVE_CHANNEL_SPELLS})));
+}
+
+/** Martyr (L8 Cleric, feats:fFfRsvDavUsTBDF2): spellshape on Heal/Harm restoring HP to one ally.
+ * Caster loses up to 1d8 HP per spell rank (unpreventable) and ally regains that many extra HP. */
+export function martyrHpTransfer(caster:Combatant,rank:number,rolledLoss:number):{selfLoss:number;allyBonusHeal:number}|undefined{
+ if(!owns(caster,'martyr',8)||!Number.isSafeInteger(rank)||rank<1||!Number.isSafeInteger(rolledLoss)||rolledLoss<1||rolledLoss>rank*8)return;
+ const selfLoss=Math.min(rolledLoss,Math.max(0,caster.currentHp-1));
+ return selfLoss>0?{selfLoss,allyBonusHeal:selfLoss}:undefined;
+}
+
+/** Zealous Rush (L8 Cleric, feats:WRiJn6eLO76Gnuc3, reaction): after casting a 1+ action divine spell
+ * affecting only you or your equipment, Stride up to 10 ft (or full Speed if 2+ actions). */
+export function zealousRushStrideFt(actor:Combatant,spellActionCost:number,tradition:string,selfOrEquipmentOnly:boolean):number{
+ if(!owns(actor,'zealous rush',8)||!actor.reactionAvailable||tradition!=='divine'||!selfOrEquipmentOnly||spellActionCost<1)return 0;
+ return spellActionCost>=2?Math.max(0,actor.speedFt):Math.min(10,Math.max(0,actor.speedFt));
+}
+
+/** Divine Rebuttal (L6 Cleric, feats:iLFK11lcw5hViTBS, reaction): Strike an adjacent foe whose magical
+ * ability forces an ally's save using deity's favored weapon; +1 (+2 on crit) circumstance bonus to that save. */
+export function divineRebuttalSaveBonus(strikeDegree:DegreeOfSuccess):0|1|2{
+ return strikeDegree==='criticalSuccess'?2:strikeDegree==='success'?1:0;
+}
+export function canUseDivineRebuttal(actor:Combatant,enemy:Combatant):boolean{
+ return owns(actor,'divine rebuttal',6)&&!!actor.reactionAvailable&&!actor.defeated&&!enemy.defeated&&enemy.side!==actor.side&&creatureDistanceFt(actor,enemy)<=5;
+}

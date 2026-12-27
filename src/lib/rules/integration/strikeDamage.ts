@@ -8,7 +8,7 @@ import {ownedStrikeDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../im
 import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
-import {emblazonedWeaponDamage} from './emblazonArmament';
+import {emblazonedWeaponDamage,emblazonedEnergyWeaponDamage} from './emblazonArmament';
 import {propertyRunePersistent,propertyRuneExtraDamage} from './propertyRuneRiders';
 import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
@@ -290,6 +290,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
      if(fiendBonus)extraPackets.push({amount:fiendBonus.amount*immediateMultiplier,type:fiendBonus.type});
      const elemAssault=elementalAssaultDamage(attacker);
      if(elemAssault){baseDiceCount+=1;extraPackets.push({amount:formula(elemAssault.formula).total*immediateMultiplier,type:elemAssault.type});}
+     const emblazonEnergy=emblazonedEnergyWeaponDamage(attacker,weapon);
+     if(emblazonEnergy){baseDiceCount+=1;extraPackets.push({amount:formula(emblazonEnergy.formula).total*immediateMultiplier,type:emblazonEnergy.damageType});}
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = propertyRunePersistent(weapon,target,isCrit);
     if(attacker.mountedOnId && combatants.some(c=>c.id===attacker.mountedOnId &&

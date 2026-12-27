@@ -63,6 +63,14 @@ export function grantMonsterHunterRewards(state:readonly Combatant[],hunterId:st
  });
 }
 
+/** Additional Recollection (L6 Ranger, feats:nU0r77AZXMXIlti6, free action):
+ * when you succeed or critically succeed at Recall Knowledge on your hunted prey,
+ * immediately attempt Recall Knowledge about a different creature. */
+export function canUseAdditionalRecollection(actor:Combatant,preyId:string,otherTargetId:string,degree:DegreeOfSuccess|undefined):boolean{
+ return actor.side==='pc'&&!actor.defeated&&preyId!==otherTargetId&&(degree==='success'||degree==='criticalSuccess')&&
+  acquiredClassFeat(actor,'ranger','additional recollection',6)&&rangerPreyActive(actor,preyId);
+}
+
 /** Known Weaknesses (investigator L1, feats:iWvpq3uDZcXvBJj8): Devise a
  * Stratagem includes a Recall Knowledge check. On a critical success the
  * allies told gain +1 circumstance to their next attack roll against the
