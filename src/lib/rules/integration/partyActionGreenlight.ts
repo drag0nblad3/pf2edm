@@ -1,11 +1,12 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
-import {dispatchCombatAction,initialCombatantSnapshot,suddenChargeRequest,strikeRequest,viciousSwingRequest,intimidatingStrikeRequest} from './basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,suddenChargeRequest,strikeRequest,viciousSwingRequest} from './basicCombatActions';
 import {collectActionGrants} from '../imports/actionGrants';
 import {suddenChargeStrikeChoices,SUDDEN_CHARGE} from './suddenCharge';
 import type {OwnedReactionProbe} from './partyDefenseGreenlight';
 import {probeDoubleSlice} from './partyPairedGreenlight';
 import {probeBattleMedicine} from './partyMedicineGreenlight';
-import {VICIOUS_SWING,INTIMIDATING_STRIKE} from './atomicStrike';
+import {VICIOUS_SWING} from './atomicStrike';
+import {strikeVariantRequest} from './strikeVariants';
 import {lookupArchivedFeatMechanics} from '../../../data/compendium/feat-facts';
 import links from '../../../data/compendium/feats-source-links.json';
 
@@ -60,6 +61,7 @@ function probeSuddenCharge(actorIn:Combatant,encounter:CombatEncounterData):Owne
 /** Probe acquired Strike activities against their ordinary Strike control.
  * The owner retains the actual inventory and feat source; only the opponent
  * and deterministic dice are synthetic. */
+const INTIMIDATING_STRIKE='feats:lkcM4V3VDAtjlR9P';
 function probeStrikeActivity(actorIn:Combatant,encounter:CombatEncounterData,route:typeof VICIOUS_SWING|typeof INTIMIDATING_STRIKE):OwnedReactionProbe[]{
  const swing=route===VICIOUS_SWING;
  const names=swing?['vicious swing','power attack']:['intimidating strike'];
@@ -84,7 +86,7 @@ function probeStrikeActivity(actorIn:Combatant,encounter:CombatEncounterData,rou
     const defender={...target,ac:Math.max(1,weapon.attackBonus+6)};
     const snapshot=initialCombatantSnapshot([actor,defender]);
     const ordinary=strikeRequest('swing-control:'+weapon.id,actor.id,target.id,weapon.id);
-    const special=(swing?viciousSwingRequest:intimidatingStrikeRequest)('owned-strike:'+weapon.id,actor.id,target.id,weapon.id);
+    const special=swing?viciousSwingRequest('owned-strike:'+weapon.id,actor.id,target.id,weapon.id):strikeVariantRequest('owned-strike:'+weapon.id,actor.id,route,target.id,weapon.id);
     const run=(request:typeof ordinary,natural=11,start=snapshot)=>{let rolls=0;return dispatchCombatAction(start,request,0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});};
     const control=run(ordinary),activity=run(special);
     if(control.route.route!=='resolver'||control.route.result.status!=='completed'||activity.route.route!=='resolver'||activity.route.result.status!=='completed')throw Error('native Strike/activity unavailable');

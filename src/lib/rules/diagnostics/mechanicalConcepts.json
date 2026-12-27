@@ -5472,5 +5472,17 @@
       "src/lib/campaigns/itemDelivery.ts: deliverLoot, deliverVaultItems, restart and rest rollback, the shared purse",
       "src/lib/campaigns/sessionTrade.ts: trades on an expedition, counting supplies already used"
     ]
+  },
+  {
+    "id": "strike.authored-program",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/strikePrograms.ts",
+      "symbol": "strikeProgram"
+    },
+    "testCandidate": "tests/fuzz-compiled-mutations.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeVariants.ts"
+    ]
   }
 ]

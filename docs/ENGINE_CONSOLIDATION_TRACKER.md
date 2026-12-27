@@ -96,9 +96,16 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 | 4.3 | `monsterContextChecks.ts`, creature readers in `monsterSaveModifiers.ts` and `lowLevelMonsterPassives.ts`, 21 rows of `publishedStrikeSeries.ts` and all of the cohort table in `publishedCriticalRecharge.ts` | — | deleted |
 | 4.3 | wisp*, wrigglingRush, enemyThirdActionHooks and creature adapters | `runtime-monster-*` (`runtime-monster-save-abilities` deleted in 3.3), `runtime-creature-action-rules`, `reviewed-enemy-*` | active |
 | 4.4 | heritage saves, degree changes, Athletics, magic skill and Seek rows of `ancestryHeritageRules.ts`, `fearSuccess` | none | deleted |
+| 4.4 | Combat Grab, Snagging Strike and Intimidating Strike in the Strike registry, context, resolver, requests, board and eligibility; Instructive Strike row of `publishedStrikeVariants.ts` | none | deleted |
 | 4.4 | ancestryActions*, bard*, witch*, wrestler*, boardClassActions, abilityGreenlight | `primitive-feat-actions`, `runtime-feat-rules`, `runtime-*-feat-rules`, `runtime-class-grants`, `runtime-owned-statistic-rules`, `runtime-strike-rider-rules`, `reviewed-formula-grants` | active |
 
 ## Active Handoff Block
+
+**4.4 authored Strike programs, trial** · `rules/authored-strike-programs`, base `3665349`.
+- At the user's request, four prose-only Strike feats (Combat Grab, Instructive Strike, Intimidating Strike, Snagging Strike) play from `src/data/compendium/authored-programs.json`, keyed by source ID: ordered `strike.resolve`, `condition.apply` and `knowledge.recall` steps gated by degree. `entry-authored-program.ts` takes cost, traits and name from the pinned record and refuses changed text or an unknown step; `strikePrograms.ts` plays them through `StrikeVariant`; `fuzz-strike-programs.ts` reads the published text again and never the program.
+- Not new in play: all four worked before. No integration files added or deleted.
+- Not moved: Twin Takedown. The paired-activity owner still refuses weapons with an active critical specialization, so the board's second implementation of it is still needed. Mage Hunter fits the steps, but witnessed casting is recorded only for the superstition instinct.
+- **Next:** the other hard-coded Strike feats of `strikeFeatEligibility.ts` (Assisting Shot, Brutish Shove, Dragging Strike, Sleek Reposition, Exacting Strike, Vicious Swing, Lunge), one shared step at a time.
 
 **4.1 campaign items function, checkpoint 1** · `fix/campaign-items-function`, base `14a99ee`.
 - At the user's request, every reward of the main campaign (279 drops, sessions 1–26) was run through the vault. Claims keep the runes, material and form an item has (`vaultCarriers.ts`); before, any weapon or suit with runes, and any reward whose label differed from the record by an apostrophe or a suffix, was refused.

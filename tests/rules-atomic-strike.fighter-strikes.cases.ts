@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
 import { initialCombatantSnapshot, previewBasicAction, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import {viciousSwingRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {intimidatingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {snaggingStrikeRequest,updateLegacyCombatants as updateSnaggingFixture} from '../src/lib/rules/integration/basicCombatActions';
+import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+import {updateLegacyCombatants as updateSnaggingFixture} from '../src/lib/rules/integration/basicCombatActions';
 import {tickConditionDurations as tickSnaggingFixture} from '../src/lib/rules/combat/conditionState';
 import {lungeStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {pointBlankStanceRequest} from '../src/lib/rules/integration/basicCombatActions';
@@ -66,7 +66,7 @@ for(const [natural,patch,frightened,hpLoss] of [
 ] as const){
  const fixture=initialCombatantSnapshot([intimidateHero,{...exactEnemy,...patch} as Combatant]);
  let rolls=0;
- const result=dispatchCombatAction(fixture,intimidatingStrikeRequest('intimidate-'+natural,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ const result=dispatchCombatAction(fixture,strikeVariantRequest('intimidate-'+natural,'hero','feats:lkcM4V3VDAtjlR9P','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.state[0].attacksThisTurn,1);
@@ -78,10 +78,10 @@ console.log('Intimidating Strike: post-mitigation damage, fear immunity and Brav
  const sourceId=sourceLinks.matches['intimidating strike'];
  assert.equal(lookupArchivedFeatMechanics(sourceId)?.name,'Intimidating Strike');
  const actor={...intimidateHero,sourceCharacterId:'intimidate-probe',feats:[{...intimidateHero.feats[0],id:sourceId,publishedFeatSourceId:sourceId}]};
- const proof=probePartyActions(actor,{...geometry.encounter,id:'intimidate-probe',ambientLight:'bright'}).find(p=>p.route==='feat:intimidating-strike');
+ const proof=probePartyActions(actor,{...geometry.encounter,id:'intimidate-probe',ambientLight:'bright'}).find(p=>p.route==='feats:lkcM4V3VDAtjlR9P');
  assert.ok(proof,'Exact Intimidating Strike source did not produce evidence');
  assert.equal(proof.sourceId,sourceId);assert.deepEqual(proof.issues,[],JSON.stringify(proof));
- assert.equal(probePartyActions({...actor,feats:[]},geometry.encounter).some(p=>p.route==='feat:intimidating-strike'),false);
+ assert.equal(probePartyActions({...actor,feats:[]},geometry.encounter).some(p=>p.route==='feats:lkcM4V3VDAtjlR9P'),false);
  console.log('Intimidating Strike exact-source census evidence, degree and immunity probes passed.');
 }
 
@@ -91,7 +91,7 @@ const snagHero={...viciousHero,freeHands:1,feats:[{...exactFeat,id:'snagging',na
 for(const natural of [4,10,20]){
  const fixture=initialCombatantSnapshot([snagHero,exactEnemy]);
  let rolls=0;
- const result=dispatchCombatAction(fixture,snaggingStrikeRequest('snag-'+natural,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
+ const result=dispatchCombatAction(fixture,strikeVariantRequest('snag-'+natural,'hero','feats:mWCiu9Hl1WxajSLa','enemy','sword'),0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
  assert.equal(result.snapshot.state[0].actionsRemaining,2);
  assert.equal(result.snapshot.state[0].attacksThisTurn,1);
@@ -109,11 +109,11 @@ for(const natural of [4,10,20]){
 }
 for(const patch of [{freeHands:0},{feats:[]}]){
  const fixture=initialCombatantSnapshot([{...snagHero,...patch},exactEnemy]);
- const p=previewBasicAction(fixture,snaggingStrikeRequest('snag-illegal','hero','enemy','sword'),geometry);
+ const p=previewBasicAction(fixture,strikeVariantRequest('snag-illegal','hero','feats:mWCiu9Hl1WxajSLa','enemy','sword'),geometry);
  assert.ok(p.route==='resolver'&&!p.result.allowed);
 }
 const snagFar=initialCombatantSnapshot([{...snagHero,weapons:[{...sword,reachFt:10}]},{...exactEnemy,x:2}]);
-const snagFarPreview=previewBasicAction(snagFar,snaggingStrikeRequest('snag-far','hero','enemy','sword'),geometry);
+const snagFarPreview=previewBasicAction(snagFar,strikeVariantRequest('snag-far','hero','feats:mWCiu9Hl1WxajSLa','enemy','sword'),geometry);
 assert.ok(snagFarPreview.route==='resolver'&&!snagFarPreview.result.allowed);
 console.log('Snagging Strike: free hand, hand reach, source duration and permanent movement expiration regressions passed.');
 
