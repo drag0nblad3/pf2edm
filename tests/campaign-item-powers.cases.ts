@@ -46,7 +46,7 @@ const foe=(id:string,x:number,y=4):Combatant=>({...wielder('equipment:jIX2T21YvE
  assert.equal(wornActivities(empty(actor),start)[0].ready,false,'an empty one is not');
  const s=initialCombatantSnapshot([actor,foe('target',5)]),aim=power.activity.target.kind==='area'?{aim:{x:5,y:4}}:{targetId:'target'};
  const out=routePlayerSaveAbility(s,'shatter',actor.id,{kind:'worn-activity',useId:power.activity.spendUse!.useId,...aim},geometry(actor.id).strike! as never,{next:()=>.5});
- assert.ok(out.kind==='native'&&out.result.status==='completed',JSON.stringify(out.kind==='native'&&out.result.issues));
+ assert.ok(out.kind==='native'&&out.result.status==='completed','the scream completes');
  const after=out.result.snapshot.state;
  assert.equal(after[0].weapons.find(w=>w.id===gun.id)?.loaded,false);
  assert.ok(after[1].currentHp<200);
