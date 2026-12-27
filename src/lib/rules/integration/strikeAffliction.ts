@@ -81,9 +81,9 @@ export function ownedStrikeAfflictionWeapon(a:Combatant,w:WeaponAttack,encounter
 }
 export function planStrikeAffliction(a:Combatant,w:WeaponAttack,t:Combatant,g:StrikeGeometry,mode:string,actionId:string):StrikeAfflictionPlan|undefined{
  if(a.side==='pc'){
-  // Any ordinary or reaction Strike with the poisoned weapon carries the poison.
+  // Whatever action the Strike belongs to, the next one with the poisoned weapon carries the poison.
   const p=appliedPoisonFor(a,w)??(carriesSimplePoison(w)?{sourceItemId:POISON_WEAPON}:undefined);
-  if(!p||mode!=='ordinary'&&mode!=='reaction'||actionId!=='basic:strike'||t.side!=='enemy'||t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||
+  if(!p||t.side!=='enemy'||t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||
    !Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(t.conditions,t.id))return;
   return {sourceItemId:p.sourceItemId,weaponId:w.id,nowSeconds:g.nowSeconds!};
  }
@@ -202,8 +202,10 @@ function settlePoisonedHit(state:readonly Combatant[],instance:ActionInstance,a:
  * windows. Immunity and existing disease skip the save, not the Strike. */
 export function settleStrikeAffliction(state:readonly Combatant[],instance:ActionInstance,targetId:string,plan:StrikeAfflictionPlan,random:RandomSource,injuryDamage?:number){
  const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===plan.weaponId),b=a&&w&&sourceFor(a,w);
- if(a?.side==='pc'&&t&&w&&carriesSimplePoison(w)&&plan.sourceItemId===POISON_WEAPON&&(instance.mode==='ordinary'||instance.mode==='reaction')&&instance.actionId==='basic:strike')return settleSimplePoison(state,instance,a,t,w,plan,random,injuryDamage);
- if(a?.side==='pc'&&t&&w&&b&&b.sourceItemId===plan.sourceItemId&&(instance.mode==='ordinary'||instance.mode==='reaction')&&instance.actionId==='basic:strike')return settlePoisonedHit(state,instance,a,t,w,b,plan,random,injuryDamage);
+ // Two hits with one weapon can share a damage roll: the first took the dose.
+ if(a?.side==='pc'&&t&&w&&!w.appliedPoison)return {state:[...state],changes:[],events:[]};
+ if(a?.side==='pc'&&t&&w&&carriesSimplePoison(w)&&plan.sourceItemId===POISON_WEAPON)return settleSimplePoison(state,instance,a,t,w,plan,random,injuryDamage);
+ if(a?.side==='pc'&&t&&w&&b&&b.sourceItemId===plan.sourceItemId)return settlePoisonedHit(state,instance,a,t,w,b,plan,random,injuryDamage);
  if(!a||!t||!b||b.sourceItemId!==plan.sourceItemId||instance.mode!=='ordinary'&&instance.mode!=='reaction'||instance.actionId!=='basic:strike')throw Error('Unbound disease Strike plan');
  const reservoir=isHomunculusReservoir(b.source.rootId,plan.weaponId);
  if(reservoir&&(!reservoirWeapon(a)||w?.loaded!==true||!(injuryDamage!>0)))return {state:[...state],changes:[],events:[]};

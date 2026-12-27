@@ -202,7 +202,9 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    if(saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.id!==invocation.effect.data.activity||!!saved.stunningBlows!==selections(invocation).stunningBlows||!!saved.stumblingFeint!==selections(invocation).stumblingFeint||JSON.stringify(saved.upheaval??null)!==JSON.stringify(selections(invocation).upheaval??null))throw Error('Activity continuation identity mismatch');
    const series=isSeries(saved.id)?bindPublishedStrikeSeries(find(state,saved.actorId)!,geometry):undefined;
    const stepTargets=series&&publishedSeriesTargets(series,saved.targetIds??[],saved.weapons,saved.stepTargets);
-   const shotReadState=(s:readonly Combatant[],index:number)=>series?.sharedShot&&index===1?s.map(a=>a.id===saved.actorId?{...a,weapons:a.weapons.map(w=>w.id===saved.weapons[0]?{...w,loaded:true}:w)}:a):impalingReach(s,saved.id,saved.actorId,saved.targetIds?.[index]??'',saved.weapons[0],index);
+   // A hit whose damage still waits to be combined has already taken the weapon's poison with it.
+   const doseTaken=(s:readonly Combatant[])=>{const taken=saved.hits.flatMap(h=>h.affliction?.weaponId??[]);return taken.length?s.map(a=>a.id===saved.actorId&&a.side==='pc'?{...a,weapons:a.weapons.map(w=>w.appliedPoison&&taken.includes(w.id)?{...w,appliedPoison:undefined}:w)}:a):s;};
+   const shotReadState=(from:readonly Combatant[],index:number,s=doseTaken(from))=>series?.sharedShot&&index===1?s.map(a=>a.id===saved.actorId?{...a,weapons:a.weapons.map(w=>w.id===saved.weapons[0]?{...w,loaded:true}:w)}:a):impalingReach(s,saved.id,saved.actorId,saved.targetIds?.[index]??'',saved.weapons[0],index);
    if(isSeries(saved.id)&&(!series||(series.cost===1)!==(saved.id==='published-flurry')||!stepTargets||saved.activity.plan.mapTiming!==series.mapTiming||JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)||JSON.stringify(saved.stepTargets)!==JSON.stringify(selections(invocation).stepTargets)))throw Error('Invalid published Strike series continuation');
    if(saved.id==='spinning-staff'&&(JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)||saved.optionKey!==selections(invocation).optionKey||saved.rank!==selections(invocation).rank||saved.activity.plan.mapTiming!=='sequential'))throw Error('Invalid Spinning Staff continuation');
    let working=[...state];
@@ -355,7 +357,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    }
    if(saved.hits.length){
      const first=saved.hits[0];
-     const plan:PendingStrikeDamage={...first,...(saved.hits.length>1?{eachHit:saved.hits.map(hitRiders)}:{}),damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'||saved.id==='paired-shots'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
+     const plan:PendingStrikeDamage={...first,...(saved.hits.length>1?{eachHit:saved.hits.map(hitRiders),affliction:saved.hits.find(h=>h.affliction)?.affliction}:{}),damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'||saved.id==='paired-shots'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
      const target=find(working,saved.targetId);
      // Plan the single damage-triggered reaction from the final combined
      // packets, including bludgeoning contributed only by the second Strike.
