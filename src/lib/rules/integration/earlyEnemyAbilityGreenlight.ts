@@ -443,6 +443,7 @@ const has=(c:Combatant,name:string)=>c.conditions.some(x=>x.name===name);
 const playedAbilities:Readonly<Record<string,PlayedAbility>>={
  'Blood Drain':{decision:'blood-drain',cost:1,heldPrey:true,prey:()=>({className:'Sorcerer'}),played:s=>s.prey.currentHp<s.preyBefore.currentHp&&has(s.prey,'Drained')&&s.after.tempHp>0},
  'Pharyngeal Jaws':{decision:'moray-jaws',cost:2,heldPrey:true,played:s=>s.prey.currentHp<s.preyBefore.currentHp&&pharyngealJawsBonus(s.after,s.prey)===2},
+ 'Death Roll':{decision:'held-strike',cost:1,heldPrey:true,played:s=>s.prey.currentHp<s.preyBefore.currentHp&&has(s.prey,'Prone')&&has(s.prey,'Grabbed')},
  'Poison Tooth':{decision:'poison-tooth',cost:1,strikeFirst:true,played:s=>s.prey.conditions.some(embeddedTooth)&&has(s.prey,'Persistent Damage')&&removeCondition(s.prey.conditions,'Drained').some(c=>c.name==='Drained')},
  'Push or Pull 5 feet':{decision:'radial-followup',cost:1,strikeFirst:true,self:{actionsRemaining:2},/* A critical success doubles the distance. */played:s=>[1,2].includes(Math.max(Math.abs(s.prey.x-s.preyBefore.x),Math.abs(s.prey.y-s.preyBefore.y)))},
  'Animal Shield':{decision:'animal-shield',cost:1,animalAlly:true,self:{actionsRemaining:1},prey:p=>({x:p.x+2}),played:s=>animalShieldCover(s.after,s.state)===2},

@@ -39,7 +39,7 @@ import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-ent
 import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkItemActivity} from '../scripts/fuzz-item-activities';
-import {checkAfterCastEntry,checkSeriesEntry,publishedSeries} from '../scripts/fuzz-creature-strikes';
+import {checkAfterCastEntry,checkHeldStrikeEntry,checkSeriesEntry,publishedHeldStrike,publishedSeries} from '../scripts/fuzz-creature-strikes';
 import {checkSpellgunEntry} from '../scripts/fuzz-spellgun-entries';
 import {checkDeckEntry,checkInscriptionEntry,printedInscription} from '../scripts/fuzz-inscription-entries';
 import {INSCRIBED_SPELL} from '../src/lib/rules/effects/inscribedItems';
@@ -655,6 +655,13 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   assert.ok(run({value:7}).failures.length&&run({seconds:600}).failures.length,item.name+' strength and time');
   assert.ok(run({},{...item,system:{...item.system,description:{value:String(item.system.description.value).replace('acid, cold','poison, cold')}}}).failures.length,item.name+' types');
  }
+}
+// Death Roll: the bonus, what a hit adds, what a miss costs and which holds count.
+{
+ const roll='pathfinder-monster-core:2rMLYkUR47ZCQMUg/item:WLCM7iPJWfoRusL5',item=docs.flatMap(d=>d.items??[]).find(i=>i.id===roll)!,said=publishedHeldStrike(item);
+ const run=(over:Partial<typeof said>={})=>checkHeldStrikeEntry(entry(roll),item,rng(),60,{...said,...over});
+ assert.deepEqual([run().failures,run().gaps],[[],[]]);
+ for(const over of [{bonus:1},{prone:false},{releases:false},{restrained:true}])assert.ok(run(over).failures.length,JSON.stringify(over));
 }
 // Hand-written Strike programs are held to the published text. Each edit makes
 // the text say something the program does not, so the play-through must notice.
