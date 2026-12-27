@@ -12,6 +12,10 @@ import {keepUp,standingEffectsFor} from '../src/lib/rules/exploration/standingEf
 import {liveCompiledModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
 import {wornUseOptions,wornUseRequest} from '../src/lib/rules/integration/wornUses';
 import {routePlayerSaveAbility,wornActivities} from '../src/lib/rules/integration/playerSaveAbilities';
+import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
 import type {CharacterSheet,CombatEncounterData,Combatant} from '../src/types/pf2e';
 
 // What wielded weapons and shields from the campaign do beyond a plain Strike.
@@ -102,4 +106,36 @@ const foe=(id:string,x:number,y=4):Combatant=>({...wielder('equipment:jIX2T21YvE
  assert.deepEqual([took.status,after.actionsRemaining,after.heldItemHands?.[potions[0]],retrievableItems(after).length],['completed',3,1,0]);
  assert.notEqual(run([after],equipmentRequest('again',actor.id,RETRIEVE_ITEM,{kind:'item',itemId:potions[1]})).status,'completed','not again for a minute');
 }
-console.log('Item powers: the hood, the retrieval belt, scatter splash, the Howler Pistol, Guardian Staff and Temperbrand.');
+// Time Shield Potion: 2d4 rounds outside the fight, with every condition waiting, then the drinker takes the turn they return on.
+{
+ const potion='equipment:1YROvQsCdq8WFWRj',{actor}=wielder('equipment:jIX2T21YvEsRaaqp',13),dose=reviewedOrdinaryDoseStock(lookupEquipment(potion),'shield',1)!;
+ assert.ok(dose,'the potion can be stocked');
+ const drinker:Combatant={...actor,conditions:[{name:'Frightened',value:2}],weapons:[],heldWeaponHands:{},shieldHeld:false,consumables:[dose],carriedItems:[{id:'held',name:dose.name,hands:1,drawAllowed:true,consumableId:'shield'}],heldItemHands:{held:1},freeHands:1};
+ const g=geometry(actor.id).strike as never,routed=routeNativeHealingConsumable(initialCombatantSnapshot([drinker,foe('foe',5)]),'drink',actor.id,'shield',g,{next:()=>.3});
+ assert.ok(routed.kind==='native'&&routed.result.status==='completed',JSON.stringify(routed).slice(0,300));
+ let state=[...routed.result.snapshot.state],gone=state[0];
+ assert.deepEqual([gone.outOfTime?.turns,gone.conditions.length,gone.defeated],[4,0,true]);
+ assert.equal(encounterOutcome(state,encounter,[]),'active','the party has not lost');
+ const turn=(owner:string,round:number)=>settleTurnBoundary(state,owner,round,new Set([owner]),{sizeGeometry:{encounter,tileMap}} as never);
+ state=turn(actor.id,1).state;
+ for(const left of [3,2,1]){state=turn('foe',left).state;assert.equal(state[0].outOfTime?.turns,left);}
+ state=state.map(c=>c.id==='foe'?{...c,x:gone.x,y:gone.y}:c);
+ const back=turn('foe',5);
+ assert.equal(back.state[back.nextIdx].id,actor.id,'the returning hero acts');
+ assert.deepEqual([back.state[0].defeated,back.state[0].conditions.map(c=>c.name+(c.value??''))],[false,['Frightened2']]);
+ assert.ok(back.state[0].x!==gone.x||back.state[0].y!==gone.y,'an occupied space shunts them');
+}
+// Wand of Legerdemain: a spotlight right after casting from it, and at no other time.
+{
+ const id='equipment:z2QXO8vl0VsXaI1E',{actor}=wielder('equipment:jIX2T21YvEsRaaqp',4,'Wizard'),wand={equipmentSourceId:id,sourceId:'spell',name:'Fear',rank:1};
+ const mage:Combatant={...actor,carriedItems:[{id:'wand',name:'Wand',hands:1,drawAllowed:true,wand}],heldItemHands:{wand:1},heldWeaponHands:{},weapons:[],freeHands:1},cast={kind:'spell-cast' as const,spellRank:1,casterIndex:0,cantrip:false,grantedSelfBloodMagic:false};
+ assert.equal(wornActivities(mage,start).length,0);
+ assert.equal(wornActivities({...mage,mostRecentAction:cast},start).length,0,'a spell from somewhere else does not count');
+ const lit={...mage,mostRecentAction:{...cast,wandItemId:'wand'}},[power]=wornActivities(lit,start),s=initialCombatantSnapshot([lit,{...foe('near',4),saves:{fortitude:0,reflex:0,will:0}},{...foe('ally',2),side:'pc' as const},foe('far',12)]);
+ assert.ok(power?.ready);
+ const out=routePlayerSaveAbility(s,'spotlight',lit.id,{kind:'worn-activity',useId:power.activity.spendUse!.useId},geometry(lit.id).strike! as never,{next:()=>.1});
+ assert.ok(out.kind==='native'&&out.result.status==='completed',JSON.stringify(out,(k,v)=>k==='snapshot'?undefined:v).slice(0,400));
+ const drawn=(c:string)=>out.result.snapshot.state.find(x=>x.id===c)!.conditions.some(x=>x.name==='Fascinated');
+ assert.deepEqual([drawn('near'),drawn('ally'),drawn('far'),out.result.snapshot.state[0].actionsRemaining],[true,false,false,2]);
+}
+console.log('Item powers: the time shield, the spotlight, the hood, the retrieval belt, scatter splash, the Howler Pistol, Guardian Staff and Temperbrand.');

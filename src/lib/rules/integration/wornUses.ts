@@ -1,3 +1,5 @@
+import {inscriptionOf} from '../effects/inscribedItems';
+import {classOrSpellDC} from '../combat/statistics';
 import {isSurge,surgeMarker,wieldedUsage} from '../effects/weaponDamage';
 import {availableHands,weaponReady} from '../../playerEquipmentRules';
 import {gearAbsorbed} from './battleFormState';
@@ -133,13 +135,26 @@ export function wornUseIssue(state:readonly Combatant[],actorId:string,targetId:
  if(!wornUseEligible(state,actorId,targetId,actionId,g))return u.surge?'Requires the wielder on their turn':u.benefit?u.benefit.recipients.to==='ally'?'Requires an ally within '+u.benefit.recipients.rangeFt+' feet, on your turn':'Requires someone who can benefit, on your turn':u.timed?'Requires the wearer as target on your turn':u.heal?'Requires a willing living adjacent ally on your turn':'Requires a willing creature within reach on your turn';
 }
 const saves=new Map(allCompiledUses.filter(u=>u.kind==='action'&&u.save).map(u=>[u.id,u]));
+/** "The last action you took this turn was to Cast a Spell from the wand": enemies who fail a Will save are fascinated.
+ * Mid-fight they have been threatened, so their +4 circumstance bonus is taken off the DC. */
+const SPOTLIGHT='/use:spotlight';
+function spotlight(actor:Combatant,paid=false):{use:CompiledUse;itemId:string}|undefined{
+ const id=(paid?actor.castBeforeThisAction??actor.mostRecentAction:actor.mostRecentAction)?.wandItemId,item=id===undefined||actor.side!=='pc'||actor.masterCombatantId?undefined:actor.carriedItems?.find(i=>i.id===id&&!i.borrowed),sourceId=item?.wand?.equipmentSourceId;
+ if(!item||!sourceId||!inscriptionOf(sourceId)?.spotlight||!actor.heldItemHands?.[item.id]||!actor.spellcasters?.length)return;
+ const fascinated={name:'Fascinated',durationRounds:2,sustainRounds:10,expiresOn:'caster',expiresAt:'end'},none={damageMultiplier:0,conditions:[]},drawn={damageMultiplier:0,conditions:[fascinated]};
+ return {itemId:item.id,use:{id:sourceId+SPOTLIGHT,sourceId,name:'Spotlight',kind:'action',cost:1,traits:['emotion','light','manipulate','mental','visual'],invested:false,usage:'held-in-one-hand',
+  save:{save:'will',dc:classOrSpellDC({...actor,classDC:0})-4,target:{kind:'area',shape:'emanation',rangeFt:30,sizeFt:30,includeOrigin:false},damage:[],hostileOnly:true,outcomes:{criticalSuccess:none,success:none,failure:drawn,criticalFailure:drawn}}}};
+}
 /** The save activities of what the actor wears or holds. */
 export function wornSaveUses(actor:Combatant,now:number|undefined):{use:CompiledUse;itemId:string;ready:boolean}[]{
  if(gearAbsorbed(actor))return [];
- return [...saves.values()].flatMap(use=>{const item=link(actor,use.sourceId);return item?[{use,itemId:item.id,ready:!!ready(actor,use,now)}]:[];});
+ const lit=spotlight(actor);
+ return [...saves.values()].flatMap(use=>{const item=link(actor,use.sourceId);return item?[{use,itemId:item.id,ready:!!ready(actor,use,now)}]:[];}).concat(lit?[{...lit,ready:true}]:[]);
 }
 /** The actor after such a use, or nothing when it is no longer theirs to use. */
 export function spendWornSaveUse(actor:Combatant,useId:string,itemId:string,now:number|undefined):Combatant|undefined{
+ const lit=useId.endsWith(SPOTLIGHT)?spotlight(actor,true):undefined;
+ if(lit)return lit.use.id===useId&&lit.itemId===itemId?actor:undefined;
  const use=saves.get(useId);
  return use&&ready(actor,use,now)?.id===itemId?spent(actor,use,itemId,now):undefined;
 }
