@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "ashes-of-the-whispering-tyrant",
+  "bestiaryPolicy": {
+    "strictBestiaryOnly": true,
+    "pinnedRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+    "licensePreference": "ORC-first (100% Monster Core 1, Monster Core 2, and NPC Core)",
+    "rethemeRule": "Every creature may be renamed and visually rethemed in narrative text, while preserving exact sourceId, sourceName, pack, level, and traits for native rules-engine execution."
+  },
+  "actRosters": [
+    {
+      "actNumber": 1,
+      "levelBand": "1-4",
+      "creatures": [
+        { "displayName": "Risen Watchman Cadaver", "role": "Session 0 practice opponent", "rethemeNotes": "Weathered Lastwall surcoat over bleached ribs; rusty halberd.", "sourceId": "pathfinder-monster-core:trchDxbDR2TiPMxT", "sourceName": "Skeleton Guard", "pack": "pathfinder-monster-core", "level": -1, "traits": ["mindless", "skeleton", "undead", "unholy"] },
+        { "displayName": "Ash-Choked Refugee Shambler", "role": "Border horde minion", "rethemeNotes": "Grey ash caked into tattered travel cloaks.", "sourceId": "pathfinder-monster-core:Xo4IGzw28hivgMmM", "sourceName": "Zombie Shambler", "pack": "pathfinder-monster-core", "level": -1, "traits": ["mindless", "undead", "unholy", "zombie"] },
+        { "displayName": "Barrow-Hound Skeleton", "role": "Fast flanker", "rethemeNotes": "Bone hound collared in broken iron chain.", "sourceId": "pathfinder-monster-core-2:MTEuAbMboUe33rw1", "sourceName": "Wolf Skeleton", "pack": "pathfinder-monster-core-2", "level": 0, "traits": ["mindless", "skeleton", "undead", "unholy"] },
+        { "displayName": "Whispering Way Bone-Scrivener", "role": "Mortal cultist skirmisher", "rethemeNotes": "Ashen hooded robe carrying bone-stylus and salt-vials.", "sourceId": "pathfinder-npc-core:GbPDSJeXjHc1VRN2", "sourceName": "Cultist", "pack": "pathfinder-npc-core", "level": 1, "traits": ["human", "humanoid"] },
+        { "displayName": "Radiant-Scarred Husk", "role": "Contagious bruiser", "rethemeNotes": "Cracked glowing-green fissure lines across charred skin.", "sourceId": "pathfinder-monster-core:aWiTcxAySoYjUP6T", "sourceName": "Plague Zombie", "pack": "pathfinder-monster-core", "level": 1, "traits": ["mindless", "undead", "unholy", "zombie"] },
+        { "displayName": "Ossuary Prowler", "role": "Ambusher", "rethemeNotes": "Lanky grave-pale ghoul draped in stolen parish ribbons.", "sourceId": "pathfinder-monster-core:iLkQt8A99nQWUI8k", "sourceName": "Ghoul Stalker", "pack": "pathfinder-monster-core", "level": 1, "traits": ["ghoul", "undead", "unholy"] },
+        { "displayName": "Soul-Tithing Whisper-Mote", "role": "Daemon scout", "rethemeNotes": "Floating horned skull-orb trailing incense ash.", "sourceId": "pathfinder-monster-core:9Bl1ua3uLqodv47s", "sourceName": "Cacodaemon", "pack": "pathfinder-monster-core", "level": 1, "traits": ["daemon", "fiend", "unholy"] },
+        { "displayName": "Fallen Ozem Vanguard", "role": "Elite skeleton soldier", "rethemeNotes": "Dented Lastwall kite shield and rusted longsword.", "sourceId": "pathfinder-monster-core:FH58AcRBZIfrHKvv", "sourceName": "Skeletal Champion", "pack": "pathfinder-monster-core", "level": 2, "traits": ["skeleton", "undead", "unholy"] },
+        { "displayName": "Carrion Watch Halberdier", "role": "Disciplined ghoul guard", "rethemeNotes": "Mismatched militia breastplate over mottled skin.", "sourceId": "pathfinder-monster-core:2KUe0AMwqswKivRo", "sourceName": "Ghoul Soldier", "pack": "pathfinder-monster-core", "level": 2, "traits": ["ghoul", "undead", "unholy"] },
+        { "displayName": "Reliquary Barrow-Warden", "role": "Crypt mini-boss", "rethemeNotes": "Frost-rimmed funeral plate with sunken violet eyes.", "sourceId": "pathfinder-monster-core:DBTbqI9QQRtlJwWh", "sourceName": "Wight", "pack": "pathfinder-monster-core", "level": 3, "traits": ["undead", "unholy", "wight"] },
+        { "displayName": "Shudderwood Silver-Scarred Hunter", "role": "Gothic rival/ally", "rethemeNotes": "Timber-grey werewolf wearing torn ranger baldric.", "sourceId": "pathfinder-monster-core:Hg7nCvltRBQOiijQ", "sourceName": "Werewolf", "pack": "pathfinder-monster-core", "level": 3, "traits": ["beast", "human", "humanoid", "werecreature"] },
+        { "displayName": "Lantern-Snuffing Shade", "role": "Incorporeal threat", "rethemeNotes": "Tall cloaked silhouette flickering whenever lantern light dips.", "sourceId": "pathfinder-monster-core:VotlWUsFKdOrHWF6", "sourceName": "Shadow", "pack": "pathfinder-monster-core", "level": 4, "traits": ["incorporeal", "undead", "unholy"] },
+        { "displayName": "Brother Corvus Vael, False Pharasmin", "role": "Act I Boss", "rethemeNotes": "Silver-embroidered Pharasmin vestments concealing bone-ink reliquary seals.", "sourceId": "pathfinder-npc-core:OAxxUyACpMlX3q1X", "sourceName": "False Priest", "pack": "pathfinder-npc-core", "level": 4, "traits": ["human", "humanoid"] }
+      ]
+    },
+    {
+      "actNumber": 2,
+      "levelBand": "5-7",
+      "creatures": [
+        { "displayName": "Soul-Broker Daemon", "role": "Reliquary auction handler", "rethemeNotes": "Cloaked in velvet Ustalavic merchant robes.", "sourceId": "pathfinder-monster-core:byShcvERXQVHNaoL", "sourceName": "Venedaemon", "pack": "pathfinder-monster-core", "level": 5, "traits": ["daemon", "fiend", "unholy"] },
+        { "displayName": "Haunted Glassworks Geist", "role": "Side-quest hazard spirit", "rethemeNotes": "Shattered silver-glass shards orbiting an unseen core.", "sourceId": "pathfinder-monster-core:zpd6b6UPP72ZELCj", "sourceName": "Poltergeist", "pack": "pathfinder-monster-core", "level": 5, "traits": ["incorporeal", "spirit", "undead", "unholy"] },
+        { "displayName": "Mourning-Bell Wraith", "role": "Incorporeal hunter", "rethemeNotes": "Tattered shroud echoing a dull tolling bell.", "sourceId": "pathfinder-monster-core:Gu0cJHGwPd547OtC", "sourceName": "Wraith", "pack": "pathfinder-monster-core", "level": 6, "traits": ["incorporeal", "undead", "unholy", "wraith"] },
+        { "displayName": "Ossuary Siege-Graft", "role": "Carrion Hill brute", "rethemeNotes": "Iron-stitched fleshwarp amalgam dragging masonry chains.", "sourceId": "pathfinder-monster-core:EDYKUdYmilw3rgJg", "sourceName": "Zombie Hulk", "pack": "pathfinder-monster-core", "level": 6, "traits": ["mindless", "undead", "unholy", "zombie"] },
+        { "displayName": "Countess Evelina", "role": "Caliphas vampire aristocrat", "rethemeNotes": "Crimson-lined mourning silk and ancestral signet rings.", "sourceId": "pathfinder-monster-core:pPQyoQHTxrE2U7px", "sourceName": "Vampire Count", "pack": "pathfinder-monster-core", "level": 6, "traits": ["undead", "unholy", "vampire"] },
+        { "displayName": "Cabal Reliquary-Reaper", "role": "Act II Boss", "rethemeNotes": "Mask of stitched silver wire and bone censer.", "sourceId": "pathfinder-npc-core:MKwLXGzr48qU0hZR", "sourceName": "Cult Leader", "pack": "pathfinder-npc-core", "level": 7, "traits": ["human", "humanoid"] }
+      ]
+    },
+    {
+      "actNumber": 3,
+      "levelBand": "8-10",
+      "creatures": [
+        { "displayName": "Cenotaph-Breaker Herexen", "role": "Desecrated abbey warden", "rethemeNotes": "Cracked holy symbol inverted on rusted mail.", "sourceId": "pathfinder-monster-core:ZlAzJNsHYz1ZtMVK", "sourceName": "Greater Herexen", "pack": "pathfinder-monster-core", "level": 8, "traits": ["undead", "unholy"] },
+        { "displayName": "Pestilent Ash-Herald", "role": "River blockade daemon", "rethemeNotes": "Ragged plague-shroud and bone longbow.", "sourceId": "pathfinder-monster-core:bb5Z4z4EHb5LbCLK", "sourceName": "Leukodaemon", "pack": "pathfinder-monster-core", "level": 9, "traits": ["daemon", "fiend", "unholy"] },
+        { "displayName": "Archivist of the Sanguine Ledger", "role": "Vault mastermind", "rethemeNotes": "Ink-stained cuffs, spectacles, and cold aristocratic poise.", "sourceId": "pathfinder-monster-core:TZt3H39oxVdZRKs9", "sourceName": "Vampire Mastermind", "pack": "pathfinder-monster-core", "level": 9, "traits": ["undead", "unholy", "vampire"] },
+        { "displayName": "Fallen Arcanamirium Envoy", "role": "Bound arcane spirit", "rethemeNotes": "Spectral robes flickering with burnt scroll fragments.", "sourceId": "pathfinder-monster-core:LN7MXD38Zs2bDoW6", "sourceName": "Ghost Mage", "pack": "pathfinder-monster-core", "level": 10, "traits": ["ghost", "incorporeal", "spirit", "undead"] },
+        { "displayName": "Sir Malrik the Cinder-Sworn", "role": "Act III Boss", "rethemeNotes": "Scorched Lastwall full plate leaking violet embers.", "sourceId": "pathfinder-monster-core:MCgSMT680ic6kr5k", "sourceName": "Graveknight", "pack": "pathfinder-monster-core", "level": 10, "traits": ["undead", "unholy"] }
+      ]
+    },
+    {
+      "actNumber": 4,
+      "levelBand": "11-13",
+      "creatures": [
+        { "displayName": "Ashen Phalanx Troop", "role": "Vigil street formation", "rethemeNotes": "Shattered shield-wall marching in silent cadence.", "sourceId": "pathfinder-monster-core-2:dwPrJjsIA0AEk3vl", "sourceName": "Skeleton Infantry", "pack": "pathfinder-monster-core-2", "level": 11, "traits": ["mindless", "skeleton", "troop", "undead", "unholy"] },
+        { "displayName": "Starvation-Road Scourge", "role": "Supply-line daemon", "rethemeNotes": "Gaunt jackal-skulled prowler trailing blighted grain.", "sourceId": "pathfinder-monster-core-2:faZ3sXbvs51DFvrM", "sourceName": "Meladaemon", "pack": "pathfinder-monster-core-2", "level": 11, "traits": ["daemon", "fiend", "unholy"] },
+        { "displayName": "Whispering Way Litany Choir", "role": "Hostile troop caster", "rethemeNotes": "Chanting pallbearers raising ash-censers.", "sourceId": "pathfinder-npc-core:uFQsIRC0zz3sNNIW", "sourceName": "Rancorous Priesthood", "pack": "pathfinder-npc-core", "level": 11, "traits": ["human", "humanoid", "troop", "unholy"] },
+        { "displayName": "Magister Vorath, Seal-Shatterer", "role": "Act IV Mastermind", "rethemeNotes": "Crystalline beacon-shards orbiting a tattered scholar's mantle.", "sourceId": "pathfinder-monster-core:smItqlbr0iuDJ8nL", "sourceName": "Lich", "pack": "pathfinder-monster-core", "level": 12, "traits": ["undead", "unholy"] },
+        { "displayName": "Vigil Wall-Breaker Colossus", "role": "Act IV Siege Boss", "rethemeNotes": "Towering bone-and-rampart giant clad in broken bastion gates.", "sourceId": "pathfinder-monster-core-2:XvauwoJvFf4VdWiA", "sourceName": "Skeletal Titan", "pack": "pathfinder-monster-core-2", "level": 13, "traits": ["mindless", "skeleton", "undead", "unholy"] }
+      ]
+    },
+    {
+      "actNumber": 5,
+      "levelBand": "14-16",
+      "creatures": [
+        { "displayName": "Marshal of the Drowned Watch", "role": "Encarthan blockade commander", "rethemeNotes": "Barnacle-crusted plate dripping grey lake mist.", "sourceId": "pathfinder-monster-core-2:EH61wr2iEKooAzgQ", "sourceName": "Graveknight Warmaster", "pack": "pathfinder-monster-core-2", "level": 14, "traits": ["undead", "unholy"] },
+        { "displayName": "Shattered Wyrm-Shell", "role": "Shoreline apex predator", "rethemeNotes": "Hollow draconic ribcage glowing with trapped soul-fire.", "sourceId": "pathfinder-monster-core-2:OK7Gl2rBDDBvICvh", "sourceName": "Ravener Husk", "pack": "pathfinder-monster-core-2", "level": 14, "traits": ["dragon", "undead", "unholy"] },
+        { "displayName": "Reliquary-Possessing Fiend", "role": "Beacon infiltrator", "rethemeNotes": "Puppeteering a fallen lighthouse keeper's gilded mail.", "sourceId": "pathfinder-monster-core:IrssIkWkW6fsbHJL", "sourceName": "Dybbuk", "pack": "pathfinder-monster-core", "level": 15, "traits": ["incorporeal", "spirit", "undead", "unholy"] },
+        { "displayName": "Soul-Reaping Beacon Warder", "role": "Distillery guardian", "rethemeNotes": "Skeletal-winged predator tethered to the soul-conduit.", "sourceId": "pathfinder-monster-core:hSSe2FxlXKvjKsEw", "sourceName": "Astradaemon", "pack": "pathfinder-monster-core", "level": 16, "traits": ["daemon", "fiend", "unholy"] },
+        { "displayName": "Mass-Grave Siege Amalgam", "role": "Act V Boss", "rethemeNotes": "Towering war-dead colossus forged from broken Lastwall banners.", "sourceId": "pathfinder-monster-core:llSpQyOTaylpqgnW", "sourceName": "Warsworn", "pack": "pathfinder-monster-core", "level": 16, "traits": ["undead", "unholy"] }
+      ]
+    },
+    {
+      "actNumber": 6,
+      "levelBand": "17-19",
+      "creatures": [
+        { "displayName": "Wailing Saint of Fallen Vigil", "role": "Outer seal sentinel", "rethemeNotes": "Silver-veiled shadow apparition weeping liquid ash.", "sourceId": "pathfinder-monster-core-2:cWlkWTHhSUtF50ED", "sourceName": "Sykever", "pack": "pathfinder-monster-core-2", "level": 15, "traits": ["darvakka", "shadow", "undead", "unholy"] },
+        { "displayName": "Dread-Fog Weaver", "role": "Adorak mist-stalker", "rethemeNotes": "Shifts between battlefield ghosts to isolate casters.", "sourceId": "pathfinder-monster-core-2:kqbvkWsmrnlziWNp", "sourceName": "Phasmadaemon", "pack": "pathfinder-monster-core-2", "level": 17, "traits": ["daemon", "fiend", "unholy"] },
+        { "displayName": "Trophy-Collector of the Spire", "role": "Reliquary vault warden", "rethemeNotes": "Adorned in stolen crusader helm-crests.", "sourceId": "pathfinder-monster-core:zkl6planCbeCuAdS", "sourceName": "Skulltaker", "pack": "pathfinder-monster-core", "level": 18, "traits": ["undead", "unholy"] },
+        { "displayName": "Eclipse-Engine Conduit", "role": "Rampart arcane horror", "rethemeNotes": "Star-carved skeletal titan channeling inverted radiance.", "sourceId": "pathfinder-monster-core-2:Ws6554On4eh2Blq7", "sourceName": "Tzitzimitl", "pack": "pathfinder-monster-core-2", "level": 19, "traits": ["electricity", "undead", "unholy"] },
+        { "displayName": "Scythe of the Whispering Way", "role": "Act VI Boss", "rethemeNotes": "Towering iron-mantled daemon champion on Gallowspire's steps.", "sourceId": "pathfinder-monster-core-2:5AafVmcECTFaicll", "sourceName": "Obcisidaemon", "pack": "pathfinder-monster-core-2", "level": 19, "traits": ["daemon", "fiend", "unholy"] }
+      ]
+    },
+    {
+      "actNumber": 7,
+      "levelBand": "20",
+      "creatures": [
+        { "displayName": "Vaelorix, Choir-Dragon of the Ash Vault", "role": "Sub-sanctum warden", "rethemeNotes": "Funeral-toned ancient dragon bound to guard the resonance bells.", "sourceId": "pathfinder-monster-core-2:jYkywyKGULplBGla", "sourceName": "Requiem Dragon (Ancient, Spellcaster)", "pack": "pathfinder-monster-core-2", "level": 20, "traits": ["divine", "dragon"] },
+        { "displayName": "Kharaz-Nul, Cinder-Sovereign", "role": "Crucible apex guardian", "rethemeNotes": "Skeletal wyrm wreathed in pale green Radiant Fire sparks.", "sourceId": "pathfinder-monster-core-2:iOYLNPBikuBfVBDu", "sourceName": "Ravener", "pack": "pathfinder-monster-core-2", "level": 21, "traits": ["dragon", "fire", "primal", "undead"] },
+        { "displayName": "The Pale Regent, Executor of the Second Fire", "role": "Campaign Capstone Boss", "rethemeNotes": "Cowled figure bearing a cracked Lastwall reliquary lantern and bone-white scythe.", "sourceId": "pathfinder-monster-core:kKFfigxrJ2vbJazp", "sourceName": "Grim Reaper", "pack": "pathfinder-monster-core", "level": 21, "traits": ["undead", "unholy"] }
+      ]
+    }
+  ],
+  "earlyEncounters": [
+    {
+      "id": "ashes-enc-s0-gate-skirmish",
+      "sessionNumber": 0,
+      "partyLevel": 1,
+      "title": "Breach at the Salt-Line",
+      "severity": "Trivial",
+      "expectedXp": 20,
+      "arena": "Lantern Watch outer gate courtyard (16x12, braziers and low stone parapet for cover)",
+      "battlemapAssetId": "ashes-map-gate-courtyard",
+      "battlemapSrc": "/assets/aistudio/ashes-map-gate-courtyard_800499cb.webp",
+      "gridSquares": { "cols": 16, "rows": 12 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:trchDxbDR2TiPMxT", "displayName": "Risen Watchman Cadaver", "level": -1, "count": 1 }
+      ],
+      "tacticalNotes": "Single brittle opponent so new players practice Stride, flanking, Strike/Spell, and post-combat Treat Wounds without lethal risk."
+    },
+    {
+      "id": "ashes-enc-s1-crossroads-ambush",
+      "sessionNumber": 1,
+      "partyLevel": 2,
+      "title": "Ambush at the Milestone Shrine",
+      "severity": "Moderate",
+      "expectedXp": 80,
+      "arena": "Fog-draped Tamrivena wagon road (20x14, overturned salt-cart providing standard cover, mud ruts as difficult terrain)",
+      "battlemapAssetId": "ashes-map-milestone-crossroads",
+      "battlemapSrc": "/assets/aistudio/ashes-map-milestone-crossroads_295c291e.webp",
+      "gridSquares": { "cols": 20, "rows": 14 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:iLkQt8A99nQWUI8k", "displayName": "Ossuary Prowler", "level": 1, "count": 1 },
+        { "sourceId": "pathfinder-monster-core-2:MTEuAbMboUe33rw1", "displayName": "Barrow-Hound Skeleton", "level": 0, "count": 1 },
+        { "sourceId": "pathfinder-monster-core:Xo4IGzw28hivgMmM", "displayName": "Ash-Choked Refugee Shambler", "level": -1, "count": 2 }
+      ],
+      "tacticalNotes": "Shamblers pin the wagon road while the agile Ossuary Prowler and Barrow-Hound flank from fog banks. Saving the salt-barrels reduces Bastion Pressure by 1."
+    },
+    {
+      "id": "ashes-enc-s2-sallowfield-crypt",
+      "sessionNumber": 2,
+      "partyLevel": 2,
+      "title": "The Desecrated Charnel Steps",
+      "severity": "Moderate",
+      "expectedXp": 80,
+      "arena": "Sallowfield parish crypt (18x14, stone sarcophagi, flickering iron wall sconces, east consecration dais)",
+      "battlemapAssetId": "ashes-map-sallowfield-crypt",
+      "battlemapSrc": "/assets/aistudio/ashes-map-sallowfield-crypt_d0a54d36.webp",
+      "gridSquares": { "cols": 18, "rows": 14 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:FH58AcRBZIfrHKvv", "displayName": "Fallen Ozem Vanguard", "level": 2, "count": 1 },
+        { "sourceId": "pathfinder-monster-core-2:MTEuAbMboUe33rw1", "displayName": "Barrow-Hound Skeleton", "level": 0, "count": 2 }
+      ],
+      "tacticalNotes": "Teaches choking corridors vs. bludgeoning/vitality targeting. Consecrating the altar afterward unlocks Consecration Site 1."
+    },
+    {
+      "id": "ashes-enc-s3-shudderwood-clearing",
+      "sessionNumber": 3,
+      "partyLevel": 3,
+      "title": "Trappers in the Mist-Pines",
+      "severity": "Severe",
+      "expectedXp": 100,
+      "arena": "Shudderwood pine clearing (22x16, snare-marked deadfalls and mist banks)",
+      "battlemapAssetId": "ashes-map-shudderwood-clearing",
+      "battlemapSrc": "/assets/aistudio/ashes-map-shudderwood-clearing_878eb709.webp",
+      "gridSquares": { "cols": 22, "rows": 16 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:Hg7nCvltRBQOiijQ", "displayName": "Shudderwood Silver-Scarred Hunter", "level": 3, "count": 1 },
+        { "sourceId": "pathfinder-npc-core:GbPDSJeXjHc1VRN2", "displayName": "Whispering Way Bone-Scrivener", "level": 1, "count": 2 },
+        { "sourceId": "pathfinder-monster-core:9Bl1ua3uLqodv47s", "displayName": "Soul-Tithing Whisper-Mote", "level": 1, "count": 1 }
+      ],
+      "tacticalNotes": "Three-way dynamic (100 XP Severe without truce; 60 XP Low if Diplomacy/Nature DC 18 sets ashes_shudderwood_truce to pull Varek out of the hostile roster)."
+    },
+    {
+      "id": "ashes-enc-s4-abbey-reliquary-climax",
+      "sessionNumber": 4,
+      "partyLevel": 4,
+      "title": "The False Pharasmin's Crucible",
+      "severity": "Severe",
+      "expectedXp": 120,
+      "arena": "Abbey nave & sunken reliquary chancel (18x18, pillar sightlines, glowing alabaster conduit at center)",
+      "battlemapAssetId": "ashes-map-abbey-chancel",
+      "battlemapSrc": "/assets/aistudio/ashes-map-abbey-chancel_0bcfa78b.webp",
+      "gridSquares": { "cols": 18, "rows": 18 },
+      "creatures": [
+        { "sourceId": "pathfinder-npc-core:OAxxUyACpMlX3q1X", "displayName": "Brother Corvus Vael, False Pharasmin", "level": 4, "count": 1 },
+        { "sourceId": "pathfinder-monster-core:VotlWUsFKdOrHWF6", "displayName": "Lantern-Snuffing Shade", "level": 4, "count": 1 },
+        { "sourceId": "pathfinder-monster-core:2KUe0AMwqswKivRo", "displayName": "Carrion Watch Halberdier", "level": 2, "count": 2 }
+      ],
+      "tacticalNotes": "Corvus directs the Halberdiers to hold the chancel stairs while the Shade hunts lit lanterns—rewarding Ghost Touch, Light Relic gifts, and breaking Corvus's focus."
+    }
+  ]
+}

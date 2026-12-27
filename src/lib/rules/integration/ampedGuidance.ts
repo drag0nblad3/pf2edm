@@ -1,3 +1,4 @@
+import {noteCast} from './recentCasts';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {ReactionChoice,StateChange} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -31,7 +32,7 @@ export const guidedChoices=(state:readonly Combatant[],allyId:string,g:Windows|u
 export function payAmpedGuidance(state:readonly Combatant[],casterId:unknown,allyId:string):Combatant[]{
  const caster=state.find(a=>a.id===casterId),ally=state.find(a=>a.id===allyId);
  if(!caster||!ally||!ready(caster,ally))throw Error('Amped Guidance unavailable');
- return state.map(a=>a.id===caster.id?{...spendCombatReaction(a,action),focusPointsCurrent:(a.focusPointsCurrent??0)-1}:a);
+ return noteCast(state.map(a=>a.id===caster.id?{...spendCombatReaction(a,action),focusPointsCurrent:(a.focusPointsCurrent??0)-1}:a),caster.id);
 }
 export const ampedGuidancePayment=(id:string,casterId:string,allyId:string,eventId:string):StateChange=>({id,type:AMPED_GUIDANCE_PAYMENT,entityId:casterId,source,data:{allyId,eventId}});
 export function applyAmpedGuidancePayment(state:readonly Combatant[],change:StateChange):Combatant[]{

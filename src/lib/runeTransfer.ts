@@ -133,6 +133,12 @@ export function weaponCanHoldFundamentalRunes(w: WeaponAttack): boolean {
     && !hasIneligibleWeaponTrait(w.traits);
 }
 
+/** A staff or another specific magic weapon takes fundamental runes, but never property runes. */
+export function isSpecificMagicWeapon(w: Pick<WeaponAttack, 'equipmentSourceId'>): boolean {
+  const source = w.equipmentSourceId ? lookupEquipment(w.equipmentSourceId) : undefined;
+  return source?.type === 'weapon' && (source.t.includes('magical') || ((source.stats?.runes as { potency?: number } | undefined)?.potency ?? 0) > 0);
+}
+
 export type PropertyRuneKey = WeaponPropertyRuneKey;
 export type PropertyRuneSpec = WeaponPropertyRuneSpec;
 export const PROPERTY_RUNE_SPECS: Record<PropertyRuneKey, PropertyRuneSpec> = WEAPON_PROPERTY_RUNE_SPECS;
@@ -814,6 +820,9 @@ export function executePropertyRuneTransfer(
     if (!weaponCanHoldFundamentalRunes(targetWeapon)) {
       return { ok: false, error: 'Target must be a physical, permanent weapon that accepts runes.' };
     }
+    if (isSpecificMagicWeapon(targetWeapon)) {
+      return { ok: false, error: `${targetWeapon.name} is a specific magic weapon, so it cannot take property runes.` };
+    }
     if (!weaponAcceptsPropertyRune(targetWeapon, rune)) {
       return { ok: false, error: `${targetWeapon.name} does not meet the usage requirements for a ${rune.name} rune.` };
     }
@@ -961,6 +970,9 @@ export function executePropertyRuneTransfer(
   if (!rune) return { ok: false, error: 'Unsupported property rune.' };
   const srcIndex = srcW.propertyRunes.findIndex((r) => !r.grantedBy && normalizeWeaponPropertyRuneKey(r.name) === rune.key);
   if (srcIndex < 0) return { ok: false, error: `${srcW.name} does not carry a permanent ${rune.name} rune.` };
+  if (isSpecificMagicWeapon(dstW)) {
+    return { ok: false, error: `${dstW.name} is a specific magic weapon, so it cannot take property runes.` };
+  }
   if (!weaponAcceptsPropertyRune(dstW, rune)) {
     return { ok: false, error: `${dstW.name} does not meet the usage requirements for a ${rune.name} rune.` };
   }

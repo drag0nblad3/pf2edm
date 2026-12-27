@@ -14,8 +14,7 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
  const wornSpeed=wornLandSpeedBonus(selected);
  const [wornNotice,setWornNotice]=React.useState<string|null>(null);
  return (
-              <div className="space-y-4">
-                <RosterCharacterFacts character={selected} />
+              <div className="space-y-3.5">
                 {/* Weapons & Shield */}
                 <div>
                   <button
@@ -52,17 +51,17 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                           {...longPressProps(() =>
                             buildWeaponInspect(w, w.attackBonus, [`Base ${formatMod(w.attackBonus)}`])
                           )}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 px-3 py-2.5 text-xs"
+                          className="flex items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 px-3 py-2 text-xs"
                         >
-                          <div>
-                            <span className="font-semibold text-[#F3F4F6]">{w.name}</span>
+                          <div className="min-w-0">
+                            <span className="font-semibold text-sm text-[#F3F4F6]">{w.name}</span>
                             <span className="text-[#9CA3AF] ml-2">
                               {w.group} · {w.isRanged ? `Range ${w.rangeIncrementFt == null ? "not recorded" : `${w.rangeIncrementFt} ft`}` : `Reach ${w.reachFt} ft`}
                               {w.reload > 0 ? ` · Reload ${w.reload}` : ''}
                             </span>
-                            {(w.potency !== undefined || w.striking !== undefined || w.propertyRunes?.length > 0) && <div className="text-[11px] text-[#9CA3AF] mt-0.5">Recorded runes: {[
-                              w.potency === undefined ? null : `Potency +${w.potency}`,
-                              w.striking === undefined ? null : `Striking tier ${w.striking}`,
+                            {(!!w.potency || !!w.striking || w.propertyRunes?.length > 0) && <div className="text-[11px] text-[#9CA3AF] mt-0.5">Runes: {[
+                              !w.potency ? null : `Potency +${w.potency}`,
+                              !w.striking ? null : `Striking tier ${w.striking}`,
                               ...(w.propertyRunes ?? []).map(r => r.name)
                             ].filter(Boolean).join(" · ")}</div>}
                             {w.requiresStance && <div className="text-[11px] text-[#E5B85C]">Requires stance: {w.requiresStance}</div>}
@@ -72,9 +71,9 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                               <div className="text-[11px] text-[#9CA3AF] mt-0.5">{w.traits.join(' · ')}</div>
                             )}
                           </div>
-                          <div className="font-mono text-[#E5B85C] tabular-nums">
-                            {formatMod(w.attackBonus)} · {w.damageDice}d{w.damageDie}
-                            {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
+                          <div className="shrink-0 text-right text-[#E5B85C] tabular-nums">
+                            <span className="block font-mono text-base font-bold leading-tight">{formatMod(w.attackBonus)}</span>
+                            <span className="block text-[11px]">{w.damageDice}d{w.damageDie}{w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}</span>
                           </div>
                         </div>
                       ))}
@@ -164,6 +163,8 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                     </div>
                   )}
                 </div>
+                {/* Reference facts come after what the player rolls. */}
+                <RosterCharacterFacts character={selected} />
               </div>
  );
 }

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "chains-of-the-ashen-crown",
+  "playerBuildNotes": {
+    "recurringEnemyFamilies": [
+      { "family": "Devils (Imps through Nessari Pit Fiend)", "frequency": "Core threat across Acts I-VII", "buildTips": "Silver weapons, Holy sanctification, reliable NON-FIRE damage backups (devils resist/ignore fire!), poison resistance, and strong Will saves are gold." },
+      { "family": "Dottari, Hellknights & Thrune Inquisitors", "frequency": "Primary urban/regional threat in Acts I-V", "buildTips": "Tactical shield formations, troops, and spellcasters reward area control, flanking/maneuvers, and mental/social skills." },
+      { "family": "Nidal Shadow-Agents & Clockwork Vault Guardians", "frequency": "Regular espionage & heist curveballs", "buildTips": "Light/darkvision answers, Perception/Seek against hidden foes, and Thievery/adamantine/electricity tools for constructs shine." }
+    ],
+    "recommendedSkills": ["Deception", "Society", "Stealth", "Thievery", "Diplomacy", "Religion", "Intimidation"],
+    "usefulLanguagesAndLores": ["Diabolic", "Shadowtongue", "Chelish", "Legal Lore", "Underworld Lore", "Hell Lore", "Nobility Lore"],
+    "partyHookPrompts": [
+      "A relative or guild-mate vanished into a Thrune debt-contract and you stole your way into the underground to tear it up.",
+      "You are a disgraced barrister, opera stagehand, or former Dottari guard who saw the red-wax ledgers and refused to look away.",
+      "You serve Milani, Cayden Cailean, Calistria, or Shelyn—smuggling banned broadsheets and silver blades beneath curfew.",
+      "You are a pragmatic thief or mercenary hired for one vault job who ended up holding an awakened Oath-Relic."
+    ]
+  },
+  "coreCast": [
+    {
+      "id": "chains-npc-lady-seraphina-voss",
+      "name": "Lady Seraphina Voss",
+      "ancestryAndClassFlavor": "Human former opera impresario & Milani cell coordinator",
+      "role": "Session 0 Mentor & Sunken Proscenium Steward",
+      "faction": "The Unbound Rose Cell",
+      "voiceAndPersonality": "Theatrical, razor-sharp, tracks every rumor and trapdoor like stage blocking.",
+      "arc": "Runs the Westcrown safehouse across Acts I-IV and coordinates Ravounel intelligence links."
+    },
+    {
+      "id": "chains-npc-corvin-ledger",
+      "name": "Corvin 'Fine-Print' Talos",
+      "ancestryAndClassFlavor": "Tiefling/Nephilim disbarred infernal notary",
+      "role": "Contract Analyst & Loophole Researcher",
+      "faction": "The Unbound Rose Cell",
+      "voiceAndPersonality": "Nervous, ink-stained, gleefully pedantic whenever he finds a fatal contradiction in a devil's charter.",
+      "arc": "Turns stolen red-wax ledgers into actionable Infernal Loopholes across Acts I-VII."
+    },
+    {
+      "id": "chains-npc-daria-ironquill",
+      "name": "Daria Ironquill",
+      "ancestryAndClassFlavor": "Halfling broadsheet printer & silver-smuggler",
+      "role": "Quartermaster & Cover-Identity Forger",
+      "faction": "Westcrown Underground Guilds",
+      "voiceAndPersonality": "Fast-talking, fearless, always smells of printer's ink and hot sealing wax.",
+      "arc": "Supplies forged curfew papers, mundane/silvered gear, and broadsheet Heat-reduction campaigns."
+    },
+    {
+      "id": "chains-npc-magistrate-cassian-vex",
+      "name": "Magistrate Cassian Vex",
+      "ancestryAndClassFlavor": "Human Hellbound Attorney",
+      "role": "Act I Primary Antagonist",
+      "faction": "House Thrune Chancellery",
+      "voiceAndPersonality": "Smug, impeccably tailored, treats soul-foreclosures like routine tax collection.",
+      "arc": "Hunts the stolen ledger through Act I before his midnight vault showdown in Session 4."
+    },
+    {
+      "id": "chains-npc-arch-scrivener-malphas",
+      "name": "Arch-Scrivener Malphas",
+      "ancestryAndClassFlavor": "Phistophilus Contract Devil",
+      "role": "Mid-Campaign Devil Nemesis (Acts II-III Boss)",
+      "faction": "Contract Chancellery of Dis",
+      "voiceAndPersonality": "Silky, unfailingly polite, genuinely delighted when mortals argue clauses with him.",
+      "arc": "Oversees Westcrown's provincial soul-audit until out-lawyered and felled in Session 12."
+    },
+    {
+      "id": "chains-npc-arch-factor-baalzerek",
+      "name": "Arch-Factor Baalzerek, Lord of the Ashen Crown",
+      "ancestryAndClassFlavor": "Nessari (Pit Fiend) Senior Factor of Dis",
+      "role": "Campaign Capstone Villain (Acts V-VII)",
+      "faction": "Contract Chancellery of Dis",
+      "voiceAndPersonality": "Regal, volcanic, views an entire mortal province as collateral already signed away.",
+      "arc": "Holds the master Ashen Crown Charter inside Dis's Contract Chancellery for the Level 20 climax."
+    }
+  ],
+  "factions": [
+    { "id": "unbound-rose-cell", "name": "The Unbound Rose (Westcrown Underground)", "agenda": "Expose Thrune's hidden provincial soul-charter and spark popular liberation without mass civilian slaughter." },
+    { "id": "ravounel-sympathizers", "name": "Ravounel Free-Port Captains", "agenda": "Keep Cheliax's shadow from creeping back across the silver coast; trade silver arms for intelligence." },
+    { "id": "house-thrune-chancellery", "name": "House Thrune & Hellknight Enforcers", "agenda": "Crush sedition ruthlessly and deliver the provincial ley-line tithe on schedule." },
+    { "id": "nidal-velvet-brokers", "name": "Nidal Shadow-Brokers", "agenda": "Profit from Chelish paranoia by selling spies, shadow-wards, and quiet disappearances to the highest bidder." },
+    { "id": "chancellery-of-dis", "name": "The Contract Chancellery of Dis", "agenda": "Enforce the Ashen Crown Charter down to the last iron clause—and punish anyone audacious enough to contest it." }
+  ]
+}

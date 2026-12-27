@@ -117,7 +117,7 @@ export interface DowntimeActivityRecord {
   characterName: string;
   activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer' | 'downtime_project';
   daysSpent?: number;
-  projectKind?: 'Research'|'Crafting'|'Retraining'|'Learn a Spell'|'Faction service'|'Personal goal'|'Recovery'|'Reconstruct Construct'|'Bargain Hunt'|'Invent Formula'|'Reconfigure Innovation';
+  projectKind?: 'Research'|'Crafting'|'Retraining'|'Learn a Spell'|'Faction service'|'Personal goal'|'Recovery'|'Reconstruct Construct'|'Bargain Hunt'|'Invent Formula'|'Reconfigure Innovation'|'Acupuncture';
   summary: string;
   goldDeltaGp?: number;
   personalGoldDeltaGp?:number;
@@ -217,6 +217,8 @@ export interface CampaignState {
   variantRules?: CampaignVariantRules;
   /** Optional JSON-serializable state slice owned by a registered Adventure Path module's custom subsystems. */
   apModuleState?: Record<string, unknown>;
+  /** Its characters have been given the kits their trained skills use, which happens once per campaign. */
+  skillKitsAdded?: true;
 }
 
 export interface CampaignVariantRules {

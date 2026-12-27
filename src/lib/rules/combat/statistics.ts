@@ -1,3 +1,5 @@
+import {overflowingSaveModifiers} from '../integration/livingNexus';
+import {acumenForCheck} from '../integration/theoreticalAcumen';
 import {lensDistanceFt} from './distortionLens';
 import {runningModifiers} from '../imports/liveEffectRules';
 import {borrowedMartialTraining,isUnarmedAttack} from './borrowedTraining';
@@ -54,6 +56,7 @@ import {constructSpellDefense} from '../integration/constructCompanion';
 import {innovationArmorModifiers,innovationArmorSpellDefense} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
+import {weaponInfusionAttack} from './weaponInfusions';
 import {scopedClassModifiers,crashWeaponModifiers} from '../imports/scopedClassRules';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {coveringArmor} from '../effects/createdArmor';
@@ -88,6 +91,7 @@ import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifie
 import {itemProvocationWillDefenseModifiers} from '../integration/heldItemVulnerability';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornContextualSaveModifiers} from '../integration/wornResistanceEquipment';
+import {wieldedSaveModifiers,wieldedSkillModifiers} from '../imports/wieldedItems';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
@@ -188,7 +192,7 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
    ...conditions,...(worn?.candidates??[]),...scopedClassModifiers(c,selector),...innovationArmorModifiers(c,selector,hasSuccessfulOverdrive(c)),
    // Curse of Torrential Knowledge: status penalty to Perception equal to cursebound.
    ...(selector==='perception'?oracleCursePerceptionModifiers(c):[]),
-   ...extra.map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
+   ...[...wieldedSkillModifiers(c,selector,context),...extra].map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
      ? {...m,applicable:false,exclusionReason:'Unknown base contribution provenance'}
      : m),
  ];
@@ -265,6 +269,7 @@ export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{dista
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Clue In',type:'circumstance',value:clueBonus},
   ...(lift?[lift]:[]),
+  ...acumenForCheck(c,targetId,()=>resolveCombatPerceptionCheck(c,{action:'seek',seekTarget:sought,hearingBased:!nonAuditory,againstActorId:targetId,effectClock}).total),
   ...harshJudgementModifiers(c,targetId),
   {source:investigation?'Pursue a Lead':'Skill Stratagem',type:'circumstance',value:investigation+(activeSkillStratagem(c,targetId)?1:0)},
  ]);
@@ -352,6 +357,7 @@ export function getEffectiveAttackBonus(
     ...tauntAttackModifiers(attacker,target),
     ...ammunitionAttackModifiers(attacker,weapon.id,target??undefined),
     ...crashWeaponModifiers(attacker,weapon.id),
+    ...weaponInfusionAttack(attacker,weapon.id),
     ...ancestryWeaponAttackModifiers(attacker,weapon.id),
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
@@ -432,9 +438,11 @@ export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'
    ...maneuverPenalties(c,action),
    ...ownedCheckModifiers(c,{kind:'defense',statistic:save,action}),
    ...songOfStrengthModifiers(c)
- ],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
+ ],undefined,undefined,undefined,{defenseDC:true,action,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
 }
 /** Action-specific Will DC modifiers leave ordinary saves and DCs unchanged. */
+/** "Your class DC or spell DC, whichever is higher." */
+export const classOrSpellDC=(actor:Pick<Combatant,'classDC'|'level'|'spellcasters'>)=>Math.max(actor.classDC??10+actor.level+2,...(actor.spellcasters??[]).map(s=>s.spellDC));
 export function resolveWillDefenseDC(c:Combatant,action:'coerce'|'demoralize'|'make-an-impression'|'request',extra:readonly NumericModifier[]=[]):number{
  return 10+resolveEffectiveSave(c,'will',[...itemProvocationWillDefenseModifiers(c,action),...ancestryWillDefenseModifiers(c,action),...ownedCheckModifiers(c,{kind:'defense',statistic:'will',action}),...extra]).total;
 }
@@ -451,7 +459,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...owned.candidates,
    ...classFeatSaveModifiers(c,effectTraits,originTraits),...eidolonNatureSaveModifiers(c,effectTraits,wornContext),...unfetteredModifiers(c,wornContext?.inflictedConditions),
    ...sparklingTargeSaveModifiers(c,wornContext?.magical),
-   ...worn.candidates,
+   ...worn.candidates,...wieldedSaveModifiers(c,save,effectTraits,wornContext,originTraits),
    ...wornContextualSaveModifiers(c,save,effectTraits,wornContext?.spellOrigin),
    ...scopedClassModifiers(c,save,{originTraits}),
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),
@@ -486,7 +494,7 @@ export function resolveEffectSave(
    source:'Jellyfish Stance',
    type:'circumstance',
    value:save==='reflex'&&activeClassStance(c)==='Jellyfish Stance'?2:0
- },{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...gardenCalmModifiers(c,traits),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
+ },{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...gardenCalmModifiers(c,traits),...overflowingSaveModifiers(c,traits,!!wornContext?.magical||!!wornContext?.spellOrigin),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
    ...(save!=='reflex'&&inSpiritTrance(c)?[{source:'Spirit Trance',type:'status' as const,value:1}]:[]),
    ...ownedCheckModifiers(c,saveCheck(save,{traits,originTraits,inflictedConditions:wornContext?.inflictedConditions,magical:wornContext?.magical,spell:wornContext?.spellOrigin?true:undefined})),
    ...((wornContext?.magical||wornContext?.spellOrigin||traits?.some(t=>['magical','arcane','divine','occult','primal'].includes(t.trim().toLowerCase())))&&c.feats?.some(f=>f.publishedFeatSourceId==='feats:zsubK6PaY58fOYCb'||f.name.trim().toLowerCase()==='lucky keepsake')?[{source:'Lucky Keepsake',type:'circumstance' as const,value:1}]:[]),

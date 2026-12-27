@@ -6,39 +6,49 @@ import {checkCreatureLine} from '../combat/visibility';
 import {safeFromAura} from './safeElements';
 import {exclusiveScopedEffect,removeScopedSource,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 
-/** Ground a stance changes throughout its owner's kinetic aura (Ravel of Thorns).
- * It is derived from the stance and never stored as a zone: it is there while its
- * owner keeps the stance, the aura and the place where it grew. */
-export const RAVEL_OF_THORNS='feats:mHvkBdBN4gs6CH1g';
+/** Ground a stance changes throughout its owner's kinetic aura. It is derived from
+ * the stance and never stored as a zone: it is there while its owner keeps the
+ * stance and the aura. Thorns stay where they grew; ice goes where its owner goes. */
+export const RAVEL_OF_THORNS='feats:mHvkBdBN4gs6CH1g',WINTER_SLEET='feats:xn6EaAbQlAB5ZGe6';
+type AuraGround=typeof RAVEL_OF_THORNS|typeof WINTER_SLEET;
+const isGround=(id:string|undefined):id is AuraGround=>id===RAVEL_OF_THORNS||id===WINTER_SLEET;
 const HINDERED=RAVEL_OF_THORNS+':hindered';
 interface Growth {readonly x:number;readonly y:number;readonly zFt:number;readonly wet:boolean;readonly cells:readonly (readonly [number,number])[]}
 
-const keepsAura=(c:Combatant)=>!c.defeated&&c.currentHp>0&&!!c.kineticAuraActive&&!c.conditions.some(k=>k.name==='Unconscious')&&c.stanceState?.active?.id===RAVEL_OF_THORNS;
+/** The ground the creature's stance keeps up now. */
+function keptGround(c:Combatant):AuraGround|undefined{
+ const id=c.stanceState?.active?.id;
+ return isGround(id)&&!c.defeated&&c.currentHp>0&&!!c.kineticAuraActive&&!c.conditions.some(k=>k.name==='Unconscious')?id:undefined;
+}
 const own=(c:Combatant,sourceId:string)=>c.sourceScopedEffects?.some(e=>e.sourceId===sourceId)?exclusiveScopedEffect(c.sourceScopedEffects,c.id,sourceId):undefined;
-function growthOf(c:Combatant):Growth|undefined{
- const mark=own(c,RAVEL_OF_THORNS);
+function growthOf(c:Combatant,ground:AuraGround):Growth|undefined{
+ const mark=own(c,ground);
  if(!mark)return;
  try{const g=JSON.parse(mark.option) as Growth;return Number.isSafeInteger(g.x)&&Number.isSafeInteger(g.y)&&Number.isFinite(g.zFt)&&typeof g.wet==='boolean'&&Array.isArray(g.cells)?g:undefined;}catch{return;}
 }
 /** 2 piercing damage at 4th level and 1 more every 4 levels, doubled if any thorns grow on water or soil. */
 export const ravelDamage=(level:number,wet:boolean)=>(2+Math.floor((level-4)/4))*(wet?2:1);
 
-/** The thorns around this creature right now, as the same kind of ground a spell leaves. */
+/** The thorns or ice around this creature right now, as the same kind of ground a spell leaves. */
 export function stanceTerrain(owner:Combatant,encounterId:string):TemporaryTerrainGrant[]{
- const g=keepsAura(owner)?growthOf(owner):undefined;
+ const ground=keptGround(owner),g=ground&&growthOf(owner,ground);
  if(!g||!g.cells.length||owner.x!==g.x||owner.y!==g.y)return [];
- return [{id:'stance:'+owner.id+':'+RAVEL_OF_THORNS,sourceId:RAVEL_OF_THORNS,originId:owner.id,encounterId,difficult:false,
-  cells:g.cells.map(([x,y])=>({x,y,elevationFt:g.zFt})),damage:{formula:String(ravelDamage(owner.level,g.wet)),type:'piercing',trigger:'enter-square'},
+ const zone={id:'stance:'+owner.id+':'+ground,sourceId:ground,originId:owner.id,encounterId,difficult:false,cells:g.cells.map(([x,y])=>({x,y,elevationFt:g.zFt}))};
+ // Whoever walks onto the ice falls unless it Balances, against the impulse DC - 2.
+ if(ground===WINTER_SLEET)return owner.classDC&&owner.classDC>2?[{...zone,balance:{statistic:'reflex',alternativeSkill:'acrobatics'},saveDC:owner.classDC-2,
+  sourceTraits:['cold','impulse','kineticist','primal','stance','water'],duration:{kind:'turns',actorId:owner.id,boundary:'end',remaining:1}}]:[];
+ return [{...zone,damage:{formula:String(ravelDamage(owner.level,g.wet)),type:'piercing',trigger:'enter-square'},
   sourceTraits:['impulse','kineticist','plant','primal','stance','wood'],duration:{kind:'turns',actorId:owner.id,boundary:'end',remaining:1}}];
 }
-export const hasStanceTerrain=(c:Combatant)=>!!c.sourceScopedEffects?.some(e=>e.sourceId===RAVEL_OF_THORNS)&&stanceTerrain(c,'').length>0;
+export const hasStanceTerrain=(c:Combatant)=>!!c.sourceScopedEffects?.some(e=>isGround(e.sourceId))&&stanceTerrain(c,'').length>0;
 
 /** Unspecified open ground is earth, the board's default. */
 const soil=(tile:GridTile|undefined)=>tile?.terrain==='water'||tile?.floorMaterial==='earth'||tile?.floorMaterial===undefined&&(!tile||tile.terrain==='open');
-/** Thorns grow on the ground of the 10-foot aura, around where its owner stands now. */
+/** Thorns or ice cover the ground of the 10-foot aura, around where its owner stands now. */
 export function growStanceTerrain(state:readonly Combatant[],ownerId:string,board:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):Combatant[]{
  return state.map(c=>{
-  if(c.id!==ownerId||!keepsAura(c))return c;
+  const ground=c.id===ownerId?keptGround(c):undefined;
+  if(!ground)return c;
   const cells:[number,number][]=[],floor=getTileElevationFt(c.x,c.y,tiles),reach=5;
   for(let y=Math.max(0,c.y-reach);y<Math.min(board.gridHeight,c.y+reach+1);y++)for(let x=Math.max(0,c.x-reach);x<Math.min(board.gridWidth,c.x+reach+1);x++){
    const at={x,y,zFt:getTileElevationFt(x,y,tiles)};
@@ -46,13 +56,13 @@ export function growStanceTerrain(state:readonly Combatant[],ownerId:string,boar
    cells.push([x,y]);
   }
   const growth:Growth={x:c.x,y:c.y,zFt:floor,wet:cells.some(([x,y])=>soil(tiles.get(tileKey(x,y)))),cells};
-  return {...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,RAVEL_OF_THORNS,{targetId:c.id,option:JSON.stringify(growth),duration:{kind:'until-removed'}})};
+  return {...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,ground,{targetId:c.id,option:JSON.stringify(growth),duration:{kind:'until-removed'}})};
  });
 }
 const stands=(c:Combatant,owner:Combatant)=>c.id!==owner.id&&!safeFromAura(owner,c.id)&&stanceTerrain(owner,'').some(z=>{const under=new Set(footprintCells(c).map(p=>tileKey(p.x,p.y)));return z.cells.some(p=>p.elevationFt===c.zFt&&under.has(tileKey(p.x,p.y)));});
 /** Whoever starts a turn in the thorns is slowed until it leaves them. */
 export function hinderInStanceTerrain(state:readonly Combatant[],startIds:readonly string[]):Combatant[]{
- const owners=state.filter(hasStanceTerrain);
+ const owners=state.filter(c=>keptGround(c)===RAVEL_OF_THORNS&&hasStanceTerrain(c));
  if(!owners.length&&!state.some(c=>startIds.includes(c.id)&&own(c,HINDERED)))return [...state];
  return state.map(c=>{
   if(!startIds.includes(c.id))return c;
@@ -63,11 +73,18 @@ export function hinderInStanceTerrain(state:readonly Combatant[],startIds:readon
 }
 export function stanceTerrainSpeedModifiers(actor:Combatant,state:readonly Combatant[]):NumericModifier[]{
  const mark=own(actor,HINDERED),owner=mark&&state.find(c=>c.id===mark.targetId);
- return owner&&stands(actor,owner)?[{source:RAVEL_OF_THORNS,type:'circumstance',value:-10}]:[];
+ return owner&&keptGround(owner)===RAVEL_OF_THORNS&&stands(actor,owner)?[{source:RAVEL_OF_THORNS,type:'circumstance',value:-10}]:[];
 }
-/** After anyone is placed elsewhere: thorns whose owner moved are gone, and whoever left the thorns is no longer slowed. */
+/** After anyone is placed elsewhere: thorns whose owner moved are gone, ice has moved along (its edge is
+ * measured again at the end of the turn), and whoever left the thorns is no longer slowed. */
 export function reconcileStanceTerrain(state:Combatant[]):Combatant[]{
- if(!state.some(c=>c.sourceScopedEffects?.some(e=>e.sourceId===RAVEL_OF_THORNS||e.sourceId===HINDERED)))return state;
- const settled=state.map(c=>{const g=growthOf(c);return g&&(g.x!==c.x||g.y!==c.y)?{...c,sourceScopedEffects:removeScopedSource(c.sourceScopedEffects!,c.id,RAVEL_OF_THORNS)}:c;});
+ if(!state.some(c=>c.sourceScopedEffects?.some(e=>isGround(e.sourceId)||e.sourceId===HINDERED)))return state;
+ const settled=state.map(c=>{
+  const thorns=growthOf(c,RAVEL_OF_THORNS),ice=growthOf(c,WINTER_SLEET);
+  if(thorns&&(thorns.x!==c.x||thorns.y!==c.y))c={...c,sourceScopedEffects:removeScopedSource(c.sourceScopedEffects!,c.id,RAVEL_OF_THORNS)};
+  if(!ice||ice.x===c.x&&ice.y===c.y)return c;
+  const dx=c.x-ice.x,dy=c.y-ice.y,moved:Growth={...ice,x:c.x,y:c.y,zFt:c.zFt??0,cells:ice.cells.map(([x,y])=>[x+dx,y+dy] as const).filter(([x,y])=>x>=0&&y>=0)};
+  return {...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects!,c.id,WINTER_SLEET,{targetId:c.id,option:JSON.stringify(moved),duration:{kind:'until-removed'}})};
+ });
  return settled.map(c=>own(c,HINDERED)&&!stanceTerrainSpeedModifiers(c,settled).length?{...c,sourceScopedEffects:removeScopedSource(c.sourceScopedEffects!,c.id,HINDERED)}:c);
 }

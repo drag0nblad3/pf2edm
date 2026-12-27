@@ -64,7 +64,9 @@ async function checkFiltersStayWithTheirCharacter(){
 async function checkPhoneDeckScroll(){
  const {context,page,deck}=await phoneArena({Valeros:{className:'Kineticist',subclass:'Single Gate: Wood',specials:['Wood Gate'],perception:60}});
  await deck.getByRole('button',{name:'Spells',exact:true}).click();
- await deck.getByRole('button',{name:'Channel 1◆',exact:true}).click();
+ // The aura is kept up while exploring, so the fight opens with it and nobody spends an action.
+ await deck.getByRole('button',{name:'Dismiss',exact:true}).waitFor();
+ assert.equal(await deck.getByRole('button',{name:/^Channel/}).count(),0,'the kinetic aura is already up');
  const last=deck.getByRole('button',{name:'2◆',exact:true});
  const onScreen=locator=>locator.evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===e||e.contains(hit);});
  await last.waitFor();
@@ -87,7 +89,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  const url='http://localhost:8765/pf2edm/';
  await page.goto(url,{waitUntil:'networkidle',timeout:60000});
- await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
  await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
  // The reviewed General Feat 3 pilot is a legacy-save creation test, not a
  // tutorial recruit. Use a pre-Session-0 save fixture and leave all acquisition
@@ -103,7 +105,7 @@ try{
   }finally{db.close();}
  },{key});
  await page.reload({waitUntil:'networkidle',timeout:60000});
- await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
  await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
  assert.ok(!(await page.evaluate(readCommittedCampaign,{key})).sessions.some(s=>s.sessionNumber===0));
 
@@ -140,7 +142,7 @@ try{
  assert.equal(journal[0].approvals[0].selectionKey,feat.sourceLink.selectionKey);
  assert.equal(journal[0].approvals[0].acquisitionId,feat.sourceLink.acquisitionId);
  await page.reload({waitUntil:'networkidle',timeout:60000});
- await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Pathfinder Roster',exact:true}).click();
  await page.getByText(name,{exact:true}).first().waitFor({timeout:20000});
  const reloaded=await readCampaign();

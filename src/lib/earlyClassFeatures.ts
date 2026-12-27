@@ -397,9 +397,21 @@ function hasCompletelyFreeHand(actor: StanceActor, weapon: WeaponAttack): boolea
   return used === 1 && actor.heldWeaponHands[weapon.id] === 1 && (actor.freeHands===undefined||actor.freeHands>=1);
 }
 
-/** Arcane Cascade resistance to damage from spells. */
-export function arcaneCascadeSpellResistance(actor: HasStance & Pick<Combatant, 'level'>): number {
-  return activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level) : 0;
+/** Whether a spell's shield still holds: until its time is up, then through the stance it was held in. */
+export function spellShieldHolds(actor: HasStance, shield: NonNullable<ConditionInstance['spellShield']>): boolean {
+  return shield.sinceTurn === undefined || activeClassStance(actor) === shield.whileStance && actor.stanceState?.lastEnteredTurn === shield.sinceTurn;
+}
+/** The shield as its time runs out: it goes on in its stance, or ends. */
+export function outlastingSpellShield(actor: HasStance, condition: ConditionInstance): ConditionInstance | undefined {
+  const shield = condition.spellShield, sinceTurn = actor.stanceState?.lastEnteredTurn;
+  if (!shield || sinceTurn === undefined || activeClassStance(actor) !== shield.whileStance) return undefined;
+  const { durationRounds, expiresOnId, expiresAt, ...held } = condition;
+  return { ...held, spellShield: { ...shield, sinceTurn } };
+}
+/** Resistance to damage from spells: Arcane Cascade's own, and a spell's shield on top of it. */
+export function spellDamageResistance(actor: HasStance & Pick<Combatant, 'level' | 'conditions'>): number {
+  const shield = Math.max(0, ...actor.conditions.map(c => c.spellShield && spellShieldHolds(actor, c.spellShield) ? c.spellShield.value : 0));
+  return (activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level) : 0) + shield;
 }
 
 /** Inexorable Iron: temp HP equal to half level (min 1) on entering Arcane Cascade and

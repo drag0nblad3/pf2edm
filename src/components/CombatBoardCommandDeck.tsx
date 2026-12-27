@@ -18,6 +18,8 @@ import { CombatBoardSpellTab } from './CombatBoardSpellTab';
 import { CombatBoardTacticsTab } from './CombatBoardTacticsTab';
 import { CombatPartyStatus } from './CombatPartyStatus';
 import { CombatBoardLogTab } from './CombatBoardLogTab';
+import { CombatBoardPrompts } from './CombatBoardPrompts';
+import { CombatChoicePanel } from './CombatBoardDialogs';
 
 export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewContext}) {
   const { onDefeat,victoryNarration,round, setMoveMode, actionTab, setActionTab, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
@@ -42,6 +44,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
   const autonomous=!!activeCombatant&&autonomousConstructAction(activeCombatant);
   return (<>
         <div className="combat-dock-pane">
+          <div className="contents" inert={!!context.mapChoice}>
           {battleOutcome !== 'active' ? (
             <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/60 p-3.5 space-y-2.5 flex-1 flex flex-col justify-center">
               <div className="flex items-center gap-2 font-display text-base sm:text-lg font-bold text-[#F3F4F6]">
@@ -233,6 +236,9 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
               </div>
             </div>
           )}
+          </div>
+          <CombatBoardPrompts context={context}/>
+          <CombatChoicePanel context={context}/>
         </div>
   </>);
 }

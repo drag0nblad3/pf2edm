@@ -117,7 +117,7 @@ export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:next})};
 }
 export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'playerSubclass'|'playerSpecials'|'conditions'|'beastkinForm'>>,w:WeaponAttack){
- if(w.haftOf&&!haftReady(actor,w))return false;
+ if(w.haftOf&&!haftReady(actor,w)||w.id.startsWith('flashforge:')&&!actor.conditions?.some(c=>c.name==='Flashforged Item'&&w.id==='flashforge:'+c.applicationId&&(c.value??0)>0))return false;
  if(w.requiresStance&&isClassStance(w.requiresStance)&&activeClassStance(actor)!==w.requiresStance)return false;
  if(w.requiresBeastkinHybrid&&actor.beastkinForm!=='hybrid')return false;
  if(!bestialWeaponAvailable(actor,w)||!mutagenWeaponAvailable(actor.conditions??[],w))return false;

@@ -1,4 +1,5 @@
 import {empowerAfterHolyCast} from './afterHolyCast';
+import {markCast,markMagic} from './conditionResponses';
 import {planPublishedPreparedCast} from './publishedPreparedCast';
 import type {StrikeGeometry} from './atomicStrike';
 import type {AttributeKey} from '../../../types/pf2e';
@@ -27,7 +28,7 @@ const dealt=(spell:SpellEntry):{damageTypes?:string[]}=>{
 export function planSpellCastDebit(state:readonly Combatant[],selection:CastExecutionSelection,expectedSpell?:SpellEntry,g?:StrikeGeometry):SpellCastDebitResult{
  const candidates=state.filter(c=>c.id===selection.actorId);
  if(candidates.length!==1)return {ok:false,reason:'Invalid caster identity'};
- const actor=candidates[0];
+ const actor=candidates[0],casts=(after:Combatant[],spell:SpellEntry)=>[...markMagic(after,actor.id,spell.publishedSpellSourceId)];
  if(cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return {ok:false,reason:'Caster cannot voluntarily cast'};
  if(actor.side==='enemy'){
   const prepared=g&&planPublishedPreparedCast(actor,selection,g);
@@ -37,7 +38,7 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
   const issue=spellCastingIssue(actor,spell);if(issue)return {ok:false,reason:issue};
   const debit=planCombatActionDebit(state,actor.id,selection.actionCost,0,'cast-a-spell');
   if(!debit)return {ok:false,reason:'Action resources unavailable'};
-  return {ok:true,spell,state:applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?empowerAfterHolyCast(bespellAfterCast({...c,abilityResources:prepared.abilityResources,mostRecentAction:{kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:-1,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false,...dealt(spell)}}),spell):c),casterIndex:-1,castKind:spell.isCantrip?'cantrip':'prepared',publishedStatistic:prepared.statistic,publishedDamageAdjustment:prepared.damageAdjustment};
+  return {ok:true,spell,state:casts(applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?empowerAfterHolyCast(bespellAfterCast({...c,abilityResources:prepared.abilityResources,mostRecentAction:{kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:-1,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false,...dealt(spell)}}),spell):c),spell),casterIndex:-1,castKind:spell.isCantrip?'cantrip':'prepared',publishedStatistic:prepared.statistic,publishedDamageAdjustment:prepared.damageAdjustment};
  }
  const plan=planCastExecution(actor,selection);
  if(!plan.ok)return plan;
@@ -57,11 +58,11 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
    if(c.id!==actor.id)return c;
    // Every native cast is the caster's most recent action until the next paid action (Bespell Strikes, blood magic programs).
    const recent={kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:plan.option.casterIndex,cantrip:!!spell.isCantrip,spellName:spell.name,grantedSelfBloodMagic:false,...(composition?{composition:true as const}:{}),...(plan.option.kind==='prepared'||plan.option.kind==='spontaneous'?{fromSlot:true as const}:{}),...dealt(spell)};
-   const cast=withPsychicRapport(recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{}),mostRecentAction:recent},spell.energyShift),spell.traits);
+   const cast=markCast(withPsychicRapport(recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{}),mostRecentAction:recent},spell.energyShift),spell.traits),spell,actor.spellcasters?.[plan.option.casterIndex]);
    // Subtle spells explicitly require no speech. Ordinary verbal casting
    // ends Flood Stance even on dry ground, and spends submerged air.
    return floodStanceRemaining(cast)>0&&!spell.traits?.some(t=>t.trim().toLowerCase()==='subtle')
      ?applySubmergedAirLoss(cast,!!cast.aquaticBreath,'flood-cast:'+cast.id+':'+(cast.stanceTurnSequence??0),'speech'):cast;
  });
- return {ok:true,spell,state:next,casterIndex:plan.option.casterIndex,castKind:plan.option.kind};
+ return {ok:true,spell,state:casts(next,spell),casterIndex:plan.option.casterIndex,castKind:plan.option.kind};
 }

@@ -308,6 +308,7 @@ function classifyFeatDisplay(
     'tumble behind': { actions: 'passive', summary: 'A successful Tumble Through makes that foe Off-Guard to your next attack.' },
     'animal companion': { actions: 1, summary: 'Command your Animal Companion (1◆) to grant it 2 actions, Support Benefits, or Mounted movement.' },
     'mature animal companion': { actions: 'passive', summary: 'Companion upgrades to Mature stats and gains 1 free Stride or Strike on your turn if not Commanded.' },
+    'living nexus dedication': { actions: 1, summary: 'Overflowing Blade: after Absorb Magic, one melee Strike with extra force damage. You are asked about Absorb Magic when magic is used within 30 feet.', combatActionKey: 'custom_active' },
     'beastmaster dedication': { actions: 1, summary: 'Gain a loyal Animal Companion you can Command (1◆) for 2 actions.' },
     'cavalier dedication': { actions: 1, summary: 'Gain a Mount Animal Companion with Mounted Combat synergy.' },
     'act together': { actions: 'free', summary: 'Summoner Tandem (1/rd): Spend 1–3 actions on yourself or your Eidolon and grant +1 bonus action to the other.' },

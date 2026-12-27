@@ -222,7 +222,7 @@ export const nodes: Record<string, SessionNode> = {
         equipmentSourceId: 'equipment:1YROvQsCdq8WFWRj',
       },
       solveNarration:
-        'A warm golden chime rings across the archive! The flickering stasis bubble pops cleanly—handing you a pristine *Time Shield Potion* while locking your squad into steady temporal harmony (+1 Blessed in the Session 18 Climax)!',
+        'A warm golden chime rings across the archive! The flickering stasis bubble pops cleanly—handing you a pristine *Time Shield Potion* while locking your squad into steady temporal harmony (+1 Blessed in the Session 18 Climax)! Inscribed inside the brass escapement heart glows the fourth keynote of the First Age Starstone Chord: Harmonic Echo IV — GLASS (“When Talmandor’s clock stills, memory holds the fourth note”).',
       failNarration:
         'The brass escapement springs snap back to zero—onward toward the Pendulum Vault before the next reset strikes!',
     },

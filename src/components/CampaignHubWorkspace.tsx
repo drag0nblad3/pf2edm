@@ -1,9 +1,6 @@
-import {canSyncCampaignBlueprint} from '../lib/campaigns/sessionLaunch';
 import React from 'react';
 import {
-  AlertCircle,
   ArrowRight,
-  ArrowUpCircle,
   BookOpen,
   Briefcase,
   Check,
@@ -14,86 +11,49 @@ import {
   Download,
   FileJson,
   Map,
-  Play,
   ScrollText,
   Sparkles,
   Upload,
-  Users,
   Wand2,
 } from 'lucide-react';
 import { formatSessionLevelLabel } from '../lib/pf2eRules';
 import { NPC_PORTRAITS } from '../data/initialCampaign';
-import {
-  formatGpAmount,
-} from '../lib/campaignEngine';
 import { getCharacterInitials } from '../lib/portraitRenderer';
-import { buildCharacterInspect } from './InspectOverlay';
 import { DmOnly } from '../lib/dmMode';
 import {
   ArcRoadmapPanel,
   ChronicleSavesPanel,
   DowntimeVaultPanel,
 } from './CampaignFrameworkPanels';
+import { CampaignHubNextSession } from './CampaignHubNextSession';
+import type { DeviceBackupControls } from './DeviceBackup';
 import type { CampaignHubViewContext, LodgeTab } from './CampaignHub';
 
-export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}) {
-  const { campaign, activeParty, onStartSession, onContinueToNextSession, onImportNextSession, onGoToRoster, onEarnIncome, onRecordDowntimeProject, onLevelUpCharacter, onSaveLevelDraft, onBuyLodgeSupply, onSellVaultItem, onAssignVaultItem, onPackVaultConsumable, onTransferRune, onLearnFormula, onRestoreCampaignBackup, onSyncBlueprintsToLevel, lodgeTab, setLodgeTab, setSelectedSessionId, copiedPacket, copiedPartyExport, tokenPrepNotice, showImportSession, setShowImportSession, sessionJsonText, setSessionJsonText, importError, importPreview, showHandoffSection, setShowHandoffSection, showLedgerSection, setShowLedgerSection, showFactionsSection, setShowFactionsSection, showContactsSection, setShowContactsSection, longPressProps, treasuryGp, pendingLevelCount, completedSessionNums, nextRoadmapSession, activeSession, gate, tokenStatus, handleCopyHandoff, handleCopyPartyExport, handleDownloadPartyMd, handleDownloadPartyJson, handlePrepareTokensClick, handlePreviewSessionImport, handleFileImport, handleConfirmImport, discoveredClues, hiddenClues } = context;
+export function CampaignHubWorkspace({context,backup}: {context:CampaignHubViewContext;backup:DeviceBackupControls}) {
+  const { campaign, activeParty, onStartSession, onContinueToNextSession, onImportNextSession, onEarnIncome, onRecordDowntimeProject, onLevelUpCharacter, onSaveLevelDraft, onBuyLodgeSupply, onSellVaultItem, onAssignVaultItem, onPackVaultConsumable, onTransferRune, onLearnFormula, onRestoreCampaignBackup, lodgeTab, setLodgeTab, setSelectedSessionId, copiedPacket, copiedPartyExport, tokenPrepNotice, showImportSession, setShowImportSession, sessionJsonText, setSessionJsonText, importError, importPreview, showHandoffSection, setShowHandoffSection, showLedgerSection, setShowLedgerSection, showFactionsSection, setShowFactionsSection, showContactsSection, setShowContactsSection, longPressProps, pendingLevelCount, tokenStatus, handleCopyHandoff, handleCopyPartyExport, handleDownloadPartyMd, handleDownloadPartyJson, handlePrepareTokensClick, handlePreviewSessionImport, handleFileImport, handleConfirmImport, discoveredClues, hiddenClues } = context;
   return (<>
       
       <div className="space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div>
-            <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] font-semibold">
-              Active Save Slot · {campaign.arcTitle}
-            </div>
-            <h2 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6]">
-              {campaign.partyName || campaign.campaignTitle}
-            </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#B4BAC6] tabular-nums">
-            <span>
-              Treasury: <strong className="text-[#E5B85C]">{formatGpAmount(treasuryGp)}</strong>
-            </span>
-            <span>·</span>
-            <span>
-              Chronicles: <strong className="text-[#F3F4F6]">{campaign.completedSessions.length}</strong>
-            </span>
-            {pendingLevelCount > 0 && (
-              <>
-                <span>·</span>
-                <button
-                  type="button"
-                  onClick={() => setLodgeTab('downtime')}
-                  className="inline-flex items-center gap-1 text-[#62C38E] font-semibold hover:underline cursor-pointer"
-                >
-                  <ArrowUpCircle className="w-3.5 h-3.5" />
-                  <span>{pendingLevelCount} Level-Up Ready</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        
         <nav
           aria-label="Grand Lodge Campaign Sections"
-          className="flex items-center gap-1 border-b border-white/10 overflow-x-auto no-scrollbar"
+          className="grid grid-cols-4 md:flex md:gap-1 border-b border-white/10"
         >
           {(
             [
-              { id: 'desk', label: 'Expedition Desk', icon: <Compass className="w-3.5 h-3.5 shrink-0" /> },
-              { id: 'roadmap', label: 'Arc Roadmap', icon: <Map className="w-3.5 h-3.5 shrink-0" /> },
+              { id: 'desk', label: 'Expedition Desk', short: 'Next', icon: <Compass className="w-4 h-4 shrink-0" /> },
+              { id: 'roadmap', label: 'Arc Roadmap', short: 'Roadmap', icon: <Map className="w-3.5 h-3.5 shrink-0" /> },
               {
                 id: 'downtime',
                 label: pendingLevelCount > 0 ? `Downtime & Vault (${pendingLevelCount}↑)` : 'Downtime & Vault',
+                short: pendingLevelCount > 0 ? `Downtime ${pendingLevelCount}↑` : 'Downtime',
                 icon: <Briefcase className="w-3.5 h-3.5 shrink-0" />,
               },
               {
                 id: 'chronicle',
-                label: 'Chronicle & Saves',
+                label: 'Chronicle & Saves', short: 'Chronicle',
                 icon: <ScrollText className="w-3.5 h-3.5 shrink-0" />,
               },
-            ] as Array<{ id: LodgeTab; label: string; icon: React.ReactNode }>
+            ] as Array<{ id: LodgeTab; label: string; short: string; icon: React.ReactNode }>
           ).map((tab) => {
             const active = lodgeTab === tab.id;
             return (
@@ -101,14 +61,16 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                 key={tab.id}
                 type="button"
                 onClick={() => setLodgeTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[40px] text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                aria-label={tab.label}
+                className={`inline-flex max-md:flex-col items-center justify-center gap-0.5 md:gap-1.5 px-1 md:px-3.5 py-1.5 md:py-2.5 min-h-[44px] text-[11px] md:text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
                   active
                     ? 'border-[#D4A24C] text-[#E5B85C]'
                     : 'border-transparent text-[#9CA3AF] hover:text-[#F3F4F6]'
                 }`}
               >
                 {tab.icon}
-                <span>{tab.label}</span>
+                <span className="md:hidden">{tab.short}</span>
+                <span className="max-md:hidden">{tab.label}</span>
               </button>
             );
           })}
@@ -150,6 +112,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
         
         {lodgeTab === 'chronicle' && (
           <ChronicleSavesPanel
+            backup={backup}
             campaign={campaign}
             activeParty={activeParty}
             onRestoreCampaignBackup={onRestoreCampaignBackup}
@@ -162,79 +125,40 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
             
             <div className="lg:col-span-7 space-y-3.5">
               
-              {activeSession && (
-                <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3.5 space-y-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] font-semibold tabular-nums">
-                        Session {activeSession.sessionNumber} · {formatSessionLevelLabel(activeSession.levelRange)}
-                      </div>
-                      <h3 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6] mt-0.5">
-                        {activeSession.title}
-                      </h3>
-                      <p className="text-xs text-[#9CA3AF]">
-                        {activeSession.golarionRegion} · {activeSession.ventureCaptain}
-                      </p>
-                    </div>
-
-                    {campaign.sessions.length > 1 && (
-                      <select
-                        value={activeSession.id}
-                        onChange={(e) => setSelectedSessionId(e.target.value)}
-                        className="max-w-full px-2.5 py-1.5 min-h-[36px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
-                      >
-                        {campaign.sessions.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            Session {s.sessionNumber}: {s.title} ({formatSessionLevelLabel(s.levelRange, true)})
-                          </option>
-                        ))}
-                      </select>
+              <CampaignHubNextSession context={context}/>
+              
+              <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowHandoffSection((v) => !v)}
+                  className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    {showHandoffSection ? (
+                      <ChevronDown className="w-4 h-4 text-[#D4A24C] shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-[#D4A24C] shrink-0" />
                     )}
+                    <h3 className="font-display text-base font-bold text-[#F3F4F6] flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#D4A24C]" />
+                      <span>Handoff &amp; party export</span>
+                    </h3>
                   </div>
+                  <span className="text-[11px] text-[#9CA3AF] shrink-0">
+                    {showHandoffSection ? 'Collapse' : 'Expand'}
+                  </span>
+                </button>
 
-                  <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed">
-                    {activeSession.summary}
-                  </p>
+                {showHandoffSection && (
+                  <div className="space-y-3">
+                    <p className="text-xs text-[#9CA3AF]">
+                      Export this save slot’s squad or copy a complete Chronicle Handoff Packet between sessions.
+                    </p>
 
-                  
-                  {!gate.valid && (() => {
-                    const syncableCount = activeParty.filter(
-                      (pc) =>
-                        gate.outOfRangeIds.includes(pc.id) &&
-                        canSyncCampaignBlueprint(campaign,pc,activeSession.levelRange.min)
-                    ).length;
-                    return (
-                      <div className="rounded-lg bg-[#E26A66]/10 border border-[#E26A66]/40 p-2.5 space-y-1.5 text-xs text-[#E26A66]">
-                        <div className="font-semibold flex items-center gap-1.5">
-                          <AlertCircle className="w-4 h-4 shrink-0" />
-                          <span>Cannot Deploy Squad Yet</span>
-                        </div>
-                        {gate.reasons.map((r, i) => (
-                          <div key={i}>• {r}</div>
-                        ))}
-                        {syncableCount > 0 && onSyncBlueprintsToLevel && (
-                          <div className="pt-1">
-                            <button
-                              type="button"
-                              onClick={() => onSyncBlueprintsToLevel(activeSession.levelRange.min)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer transition-colors"
-                            >
-                              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                              <span>
-                                Auto-Sync {syncableCount === 1 ? 'Pathbuilder Hero' : `${syncableCount} Pathbuilder Heroes`} to Level {activeSession.levelRange.min}
-                              </span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  
                   {tokenStatus && (
                     <div className="rounded-lg bg-[#11141B] border border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="text-[#F3F4F6] font-medium tabular-nums">
-                        Session Art Tokens Ready:{' '}
+                        Art for this session:{' '}
                         <span
                           className={
                             tokenStatus.missingCount === 0
@@ -261,168 +185,6 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                       {tokenPrepNotice}
                     </div>
                   )}
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={onGoToRoster}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md bg-white/5 hover:bg-white/10 text-xs font-medium text-[#E5B85C] cursor-pointer"
-                    >
-                      <Users className="w-3.5 h-3.5" />
-                      <span>Swap Squad ({activeParty.length}/4)</span>
-                    </button>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {nextRoadmapSession &&
-                        completedSessionNums.has(activeSession.sessionNumber) &&
-                        nextRoadmapSession.sessionNumber > activeSession.sessionNumber && (
-                          <button
-                            type="button"
-                            disabled={activeParty.length !== 4||!!campaign.activeSessionId}
-                            onClick={() => onContinueToNextSession(nextRoadmapSession.sessionNumber)}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-md bg-[#62C38E] hover:bg-[#77D4A0] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-sm font-bold transition-colors whitespace-nowrap cursor-pointer"
-                          >
-                            <ArrowRight className="w-4 h-4" />
-                            <span>
-                              Continue to Session {nextRoadmapSession.sessionNumber} (No Upload)
-                            </span>
-                          </button>
-                        )}
-                      <button
-                        type="button"
-                        disabled={campaign.activeSessionId===activeSession.id?false:!gate.valid||!!campaign.activeSessionId||completedSessionNums.has(activeSession.sessionNumber)}
-                        onClick={() => onStartSession(activeSession.id)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
-                      >
-                        <Play className="w-4 h-4" />
-                        <span>
-                          {campaign.activeSessionId === activeSession.id
-                            ? `Resume Session ${activeSession.sessionNumber}`
-                            : completedSessionNums.has(activeSession.sessionNumber)
-                            ? `Completed Session ${activeSession.sessionNumber}`
-                            : `Begin Session ${activeSession.sessionNumber}`}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  
-                  {nextRoadmapSession &&
-                    !nextRoadmapSession.existingSession &&
-                    completedSessionNums.has(activeSession.sessionNumber) && (
-                      <div className="rounded-lg bg-[#62C38E]/10 border border-[#62C38E]/35 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
-                        <div className="space-y-0.5">
-                          <div className="font-semibold text-[#8FD9AE]">
-                            Up Next: Session {nextRoadmapSession.sessionNumber} — {nextRoadmapSession.title} (Level {nextRoadmapSession.levelRange.min})
-                          </div>
-                          <p className="text-[#B4BAC6]">
-                            Continue straight into the next chapter in-app without uploading JSON or Pathbuilder files.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={activeParty.length !== 4||!!campaign.activeSessionId}
-                          onClick={() => onContinueToNextSession(nextRoadmapSession.sessionNumber)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[36px] rounded-md bg-[#62C38E] hover:bg-[#77D4A0] disabled:opacity-40 text-[#11141B] text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
-                        >
-                          <Play className="w-3.5 h-3.5" />
-                          <span>Start Session {nextRoadmapSession.sessionNumber}</span>
-                        </button>
-                      </div>
-                    )}
-                </section>
-              )}
-
-              {!activeSession && (
-                <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3.5 space-y-2">
-                  <h3 className="font-display text-base font-bold text-[#F3F4F6]">No sessions loaded</h3>
-                  <p className="text-xs text-[#B4BAC6]">This campaign has its own session library. Import a SessionModule JSON to begin.</p>
-                  <button type="button" onClick={() => setLodgeTab('roadmap')} className="rounded-md bg-[#D4A24C] text-[#11141B] px-3 py-2 text-xs font-semibold">Open session importer</button>
-                </section>
-              )}
-
-              
-              <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-sm md:text-base font-bold text-[#F3F4F6]">
-                    Deployed Squad ({activeParty.length}/4 Required)
-                  </h3>
-                  <span className="text-[11px] text-[#9CA3AF]">Long-press any hero to inspect</span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {activeParty.map((pc) => {
-                    const outOfRange = gate.outOfRangeIds.includes(pc.id);
-                    return (
-                      <div
-                        key={pc.id}
-                        {...longPressProps(() => buildCharacterInspect(pc))}
-                        className={`rounded-lg p-2.5 border text-xs space-y-0.5 ${
-                          outOfRange
-                            ? 'bg-[#E26A66]/10 border-[#E26A66]/55'
-                            : 'bg-[#11141B] border-white/10'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          {pc.portraitUrl ? (
-                            <img
-                              src={pc.portraitUrl}
-                              alt={pc.name}
-                              referrerPolicy="no-referrer"
-                              className="w-8 h-8 rounded-full object-cover object-top ring-1 ring-[#D4A24C]/60 shrink-0 bg-[#1A1F2B]"
-                            />
-                          ) : (
-                            <div
-                              className="w-8 h-8 rounded-full flex items-center justify-center font-display font-bold text-[10px] text-[#F3F4F6] ring-1 ring-[#D4A24C]/60 shrink-0"
-                              style={{ backgroundColor: pc.portraitColor || '#2A3347' }}
-                            >
-                              {getCharacterInitials(pc.name)}
-                            </div>
-                          )}
-                          <span className="font-semibold text-[#F3F4F6] truncate">{pc.name}</span>
-                        </div>
-                        <div className="text-[11px] text-[#9CA3AF] tabular-nums">
-                          Lvl {pc.level} {pc.className}
-                        </div>
-                        <div
-                          className={`text-[10px] ${
-                            outOfRange ? 'text-[#E26A66] font-semibold' : 'text-[#62C38E]'
-                          }`}
-                        >
-                          {outOfRange ? 'Outside Level Range' : `${pc.vision} · AC ${pc.ac}`}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              
-              <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
-                <button
-                  type="button"
-                  onClick={() => setShowHandoffSection((v) => !v)}
-                  className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
-                >
-                  <div className="flex items-center gap-2">
-                    {showHandoffSection ? (
-                      <ChevronDown className="w-4 h-4 text-[#D4A24C] shrink-0" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4 text-[#D4A24C] shrink-0" />
-                    )}
-                    <h3 className="font-display text-base font-bold text-[#F3F4F6] flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-[#D4A24C]" />
-                      <span>Session Handoff &amp; Party Export</span>
-                    </h3>
-                  </div>
-                  <span className="text-[11px] text-[#9CA3AF] shrink-0">
-                    {showHandoffSection ? 'Collapse' : 'Expand'}
-                  </span>
-                </button>
-
-                {showHandoffSection && (
-                  <div className="space-y-3">
-                    <p className="text-xs text-[#9CA3AF]">
-                      Export this save slot’s squad or copy a complete Chronicle Handoff Packet between sessions.
-                    </p>
 
                     <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/30 p-3 space-y-2">
                       <div className="text-xs font-semibold text-[#E5B85C]">
@@ -552,7 +314,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                       <ChevronRight className="w-4 h-4 text-[#D4A24C]" />
                     )}
                     <BookOpen className="w-4 h-4 text-[#D4A24C]" />
-                    <span>Uncovered Clues &amp; Field Notes</span>
+                    <span>Clues &amp; field notes</span>
                   </h3>
                   <span className="text-[11px] text-[#9CA3AF] tabular-nums">{discoveredClues.length}</span>
                 </button>
@@ -617,7 +379,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                       <ChevronRight className="w-4 h-4 text-[#D4A24C]" />
                     )}
                     <Compass className="w-4 h-4 text-[#D4A24C]" />
-                    <span>Pathfinder Society Factions</span>
+                    <span>Society factions</span>
                   </h3>
                   <span className="text-[11px] text-[#9CA3AF]">{showFactionsSection ? 'Hide' : 'Show'}</span>
                 </button>

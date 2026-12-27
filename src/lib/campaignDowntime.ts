@@ -1,3 +1,4 @@
+import {acupunctureImmune,ownsAcupuncturist,spendDowntime,studyAlly} from './campaigns/acupuncture';
 import {rebuildConstruct} from './campaigns/constructMaintenance';
 import {ownedPrototype} from './rules/integration/constructCompanion';
 import {campaignElapsedSeconds} from './campaigns/campaignElapsedTime';
@@ -14,7 +15,7 @@ import {recordChapterDowntimeRecovery} from './campaigns/chapterRecovery';
 import {recordDowntimeGameTime} from './campaigns/campaignElapsedTime';
 import type { CampaignState, CharacterSheet, DowntimeActivityRecord } from '../types/pf2e';
 
-export const DOWNTIME_PROJECTS = ['Research', 'Crafting', 'Retraining', 'Learn a Spell', 'Faction service', 'Personal goal', 'Recovery', 'Reconstruct Construct', 'Bargain Hunt', 'Invent Formula', 'Reconfigure Innovation'] as const;
+export const DOWNTIME_PROJECTS = ['Research', 'Crafting', 'Retraining', 'Learn a Spell', 'Faction service', 'Personal goal', 'Recovery', 'Reconstruct Construct', 'Bargain Hunt', 'Invent Formula', 'Reconfigure Innovation', 'Acupuncture'] as const;
 export type DowntimeProject = typeof DOWNTIME_PROJECTS[number];
 
 export function getDowntimeBudget(campaign: CampaignState, pc?: CharacterSheet) {
@@ -40,7 +41,7 @@ export function recoverDuringDowntime(pc:CharacterSheet,days:number):CharacterSh
 }
 
 /** Commit time, earned money and reviewed recovery once against the live campaign window. */
-export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeActivityRecord,expectedUsed:number,reconstruction?:{companionId:string;natural:number}):CampaignState{
+export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeActivityRecord,expectedUsed:number,reconstruction?:{companionId:string;natural:number},study?:{allyId:string;natural:number}):CampaignState{
  if(record.activityType!=='earn_income'&&record.activityType!=='downtime_project')return campaign;
  if(record.projectKind!==undefined&&!DOWNTIME_PROJECTS.includes(record.projectKind))return campaign;
  const actor=campaign.roster.find(c=>c.id===record.characterId);
@@ -65,10 +66,21 @@ export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeAct
   recovered={...actor,companions:actor.companions?.map(c=>c.id===comp.id?rebuilt:c)};
   record={...record,summary:actor.name+' reconstructs '+comp.name+': '+check.total+' vs DC '+dc+' ('+check.degree+'). '+(rebuilt===comp?'Still destroyed; one day spent.':'Rebuilt at full HP.')};
  }else if(reconstruction)return campaign;
+ let ally:CharacterSheet|undefined;
+ if(record.projectKind==='Acupuncture'){
+  const friend=campaign.roster.find(c=>c.id===study?.allyId);
+  if(!study||!friend||friend.id===actor.id||days!==1||!canParticipate(actor)||!canParticipate(friend)||!ownsAcupuncturist(actor))return campaign;
+  const allyDays=getDowntimeBudget(campaign,friend).used;
+  if(acupunctureImmune(friend,budget.sessionNumber,Math.max(used,allyDays)))return campaign;
+  const {usage,total,dc,degree}=studyAlly(actor,friend,budget.sessionNumber,used,allyDays,study.natural);
+  ally={...friend,downtimeUsage:usage};
+  const value=usage.qi!.value;
+  record={...record,summary:actor.name+' studies the qi of '+friend.name+': Medicine '+total+' vs DC '+dc+' ('+degree+'). '+(value>0?'+'+value+' to their next downtime skill check this week.':value?'−1 to their downtime skill checks for a week.':'No effect.')};
+ }else if(study)return campaign;
  if(record.projectKind==='Recovery'&&recovered===actor)return campaign;
  return {...campaign,treasuryGp:Math.round(((campaign.treasuryGp??24)+gold)*100)/100,
    completedSessions:record.projectKind==='Recovery'?recordChapterDowntimeRecovery(recordDowntimeGameTime(campaign.completedSessions,budget.sessionNumber,used),budget.sessionNumber,actor.id,used):recordDowntimeGameTime(campaign.completedSessions,budget.sessionNumber,used),
-   roster:campaign.roster.map(c=>c.id===actor.id?{...recovered,downtimeUsage:{sessionNumber:budget.sessionNumber,days:used},downtimeCompletedSession:used===budget.total?budget.sessionNumber:undefined}:c),
+   roster:campaign.roster.map(c=>c.id===ally?.id?ally:c.id===actor.id?{...recovered,downtimeUsage:spendDowntime(actor,budget.sessionNumber,used,record.activityType==='earn_income'||record.projectKind==='Crafting'||record.projectKind==='Invent Formula'),downtimeCompletedSession:used===budget.total?budget.sessionNumber:undefined}:c),
    downtimeLog:[record,...(campaign.downtimeLog??[])].slice(0,40)};
 }
 
@@ -76,7 +88,7 @@ export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeAct
  * captured budget guards the commit against stale UI events. */
 export function prepareDowntimeProject(campaign:CampaignState,pcId:string,kind:DowntimeProject,days:number,description:string){
  const pc=campaign.roster.find(c=>c.id===pcId);
- if(!pc||campaign.activeSessionId||(kind==='Reconstruct Construct'||kind==='Bargain Hunt'||kind==='Invent Formula'||kind==='Reconfigure Innovation')||!DOWNTIME_PROJECTS.includes(kind)||!Number.isSafeInteger(days)||days<1)return;
+ if(!pc||campaign.activeSessionId||(kind==='Reconstruct Construct'||kind==='Bargain Hunt'||kind==='Invent Formula'||kind==='Reconfigure Innovation'||kind==='Acupuncture')||!DOWNTIME_PROJECTS.includes(kind)||!Number.isSafeInteger(days)||days<1)return;
  const budget=getDowntimeBudget(campaign,pc);
  if(!budget.sessionNumber||days>budget.remaining||(kind==='Recovery'?recoverDuringDowntime(pc,days)===pc:!description.trim()))return;
  const entry:DowntimeActivityRecord={

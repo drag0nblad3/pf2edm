@@ -116,9 +116,9 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  // Creature modifier groups use the same duration binder, with ordinary
- // origin-next-end or origin-next-start lifetime and no condition or item-rule inference.
+ // origin-next-end or origin-start lifetime of up to a minute and no condition or item-rule inference.
  if(d.source.kind==='creature'){
-  const ordinary=(d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end'||d.duration.kind==='origin-start-or-elapsed'&&d.duration.rounds===1)&&d.members.every(m=>m.kind==='modifier'&&['status','circumstance'].includes(m.type));
+  const ordinary=(d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end'||d.duration.kind==='origin-start-or-elapsed'&&d.duration.rounds>=1&&d.duration.rounds<=10)&&d.members.every(m=>m.kind==='modifier'&&['status','circumstance'].includes(m.type));
   const penalty=d.duration.kind==='origin-start-or-elapsed'&&d.members.length===1&&isCompiledSpeedPenaltyMember(d.members[0]);
   if(!ordinary&&!penalty)return 'Unsupported creature effect definition';
  }

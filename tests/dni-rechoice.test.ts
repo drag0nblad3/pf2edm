@@ -5,12 +5,15 @@ import { dniReason, isDniFeat, isDniSpell, isDniEquipment, isDniCompendiumFeat, 
 import { searchEquipment, lookupEquipment } from '../src/lib/equipmentCompendium';
 import { applyDniReplacement, characterDniSelections, dniReplacementOptions, partyDniIssue } from '../src/lib/dniRechoice';
 import { BUILDER_CLASSES, PSYCHIC_MINDS } from '../src/data/characterBuilder/classes';
+import { BUILDER_BACKGROUNDS } from '../src/data/characterBuilder/backgrounds';
 import { ORACLE_MYSTERIES } from '../src/lib/oracleClass';
 import { SORCERER_BLOODLINES, sorcererGiftName } from '../src/lib/rules/spellcasting/sorcererAcquisition';
 import { psychicAcquisitionSchedule } from '../src/lib/rules/spellcasting/psychicAcquisition';
 import { subclassFeatGrants } from '../src/lib/classFeatSlots';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
 import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
+import contentDni from '../src/data/compendium/content-dni.json';
+import { missingDniBackgrounds, publishedBackgroundGrants } from '../scripts/dni-backgrounds.mjs';
 
 // Selection pools never offer DNI content; name lookups still resolve it for old sheets.
 assert.ok(!listCompendiumFeats().some(isDniCompendiumFeat));
@@ -146,6 +149,16 @@ for (const name of ['Captain Dedication', 'Trick Driver Dedication', 'Predispose
 assert.equal(isDniSpell('Manifestation'), true);
 for (const name of ['Resurrect', 'Reincarnate', 'Contingency']) assert.equal(isDniSpell(name), false, name);
 assert.equal(isDniFeat('Cattle Speech'), false);
+// A background goes DNI with the feat it grants, and the builder offers none of them.
+assert.deepEqual(missingDniBackgrounds(contentDni.entries).map((b) => b.name), [], 'record these with scripts/query-dni.mjs');
+const dniIds = new Set(contentDni.entries.map((e) => e.id));
+const dniBackgrounds = new Set(publishedBackgroundGrants().filter((b) => dniIds.has(b.id)).map((b) => b.name));
+for (const name of ['Street Urchin', 'Animal Whisperer']) assert.ok(dniBackgrounds.has(name), name);
+assert.ok(!dniBackgrounds.has('Animal Wrangler'), 'a background with another feat to choose stays');
+for (const b of BUILDER_BACKGROUNDS) {
+  assert.equal(dniBackgrounds.has(b.name), false, b.name);
+  assert.equal(isDniFeat(b.bonusFeat), false, b.name);
+}
 console.log('Unsupported-subsystem DNI checks passed.');
 
 // Creature abilities are excluded per creature; ways to communicate stay eligible.
@@ -155,8 +168,9 @@ assert.equal(isDniEmbeddedAbility('pathfinder-monster-core-2:rxeSI37OvsSoXvYf', 
 assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:TwFcW5O5J1SdsYv3', 'Borrow Languages'), false);
 console.log('Creature ability DNI checks passed.');
 
-// Communication content is eligible for players and creatures (user, 2026-12-21).
-for (const name of ['Animal Empathy', 'Plant Empathy', 'Sign Language', 'Wild Speech', 'Share Thoughts']) {
+// Communication content is eligible for players and creatures (user, 2026-12-21); Sign Language is not (user, 2026-12-26).
+assert.equal(isDniFeat('Sign Language'), true);
+for (const name of ['Animal Empathy', 'Plant Empathy', 'Wild Speech', 'Share Thoughts']) {
   assert.equal(isDniFeat(name), false, name);
   assert.ok(listCompendiumFeats().some((f) => f.n === name), name);
 }

@@ -1,3 +1,4 @@
+import {EMPATHETIC_PLEA_IMMUNITY} from './socialSkillSourceIds';
 import {effectCheckModifiers} from '../effects/conditions';
 import {wornIgnoresMinorSkillCondition} from './wornResistanceEquipment';
 import {isValidScopedEffect} from '../effects/sourceScopedEffects';
@@ -44,23 +45,29 @@ type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEff
 type TargetRoll='attack'|'damage'|'skill';
 export const ENJOY_THE_SHOW_SOURCE='feats:Igt8Ml5YIdxueMlF';
 /** clock 'reference-start': lasts to the reference creature's next turn start
- * (Proud). 'owner-end': lasts to the end of the roller's own next turn. */
-const targetRollBindings:readonly {sourceId:string;option:string;selectors:readonly TargetRoll[];type:NumericModifier['type'];matching:number;other:number;clock?:'owner-end'}[]=[
+ * (Proud). 'owner-end' and 'owner-start': to the end or start of the roller's own next turn. */
+const targetRollBindings:readonly {sourceId:string;option:string;selectors:readonly TargetRoll[];type:NumericModifier['type'];matching:number;other:number;clock?:'owner-end'|'owner-start'}[]=[
  {sourceId:PROUD_EFFECT,option:'target-relative-status',selectors:['attack','damage','skill'],type:'status',matching:1,other:-1},
  // Enjoy the Show (PC2 swashbuckler L2): the reference creature is the performer.
  {sourceId:ENJOY_THE_SHOW_SOURCE,option:'criticalSuccess',selectors:['attack'],type:'circumstance',matching:0,other:-2,clock:'owner-end'},
  {sourceId:ENJOY_THE_SHOW_SOURCE,option:'success',selectors:['attack'],type:'circumstance',matching:0,other:-1,clock:'owner-end'},
  {sourceId:ENJOY_THE_SHOW_SOURCE,option:'criticalFailure',selectors:['attack'],type:'circumstance',matching:1,other:0,clock:'owner-end'},
+ // Empathetic Plea: the reference creature is the one who pleaded; its Diplomacy rank sets the penalty.
+ ...([['trained',-2],['expert',-4],['master',-6],['legendary',-8]] as const).map(([option,matching])=>
+  ({sourceId:EMPATHETIC_PLEA_IMMUNITY,option,selectors:['damage'] as const,type:'circumstance' as const,matching,other:0,clock:'owner-start' as const})),
 ];
 /** A timed source on the roller supplies its reference creature; an actual roll target is required for either sign. */
 export function targetScopedRollModifiers(actor:Owner,selector:TargetRoll,targetId?:string):NumericModifier[]{
  if(!actor.id||!targetId)return [];
  const relative=selector==='attack'?liveCompiledModifiers({id:actor.id,compiledEffects:actor.compiledEffects},'attack-other-than-origin',undefined,undefined,targetId):[];
- return [...relative,...(actor.sourceScopedEffects??[]).flatMap(effect=>{
+ // A spell's penalty to damage rolls against its caster alone.
+ const against=selector==='damage'?effectCheckModifiers(projectCombatConditions(actor).filter(e=>e.againstActorId===targetId),{kind:'damage',selector:'attack',againstActorId:targetId}):[];
+ return [...relative,...against,...(actor.sourceScopedEffects??[]).flatMap(effect=>{
   if(effect.ownerId!==actor.id||!isValidScopedEffect(effect))return [];
   const rule=targetRollBindings.find(b=>b.sourceId===effect.sourceId&&b.option===effect.option&&b.selectors.includes(selector));
   if(!rule||effect.duration.kind!=='turns')return [];
-  if(rule.clock==='owner-end'?effect.duration.actorId!==actor.id||effect.duration.boundary!=='end'||effect.duration.remaining<1||effect.duration.remaining>2:
+  if(rule.clock==='owner-start'?effect.duration.actorId!==actor.id||effect.duration.boundary!=='start'||effect.duration.remaining!==1:
+   rule.clock==='owner-end'?effect.duration.actorId!==actor.id||effect.duration.boundary!=='end'||effect.duration.remaining<1||effect.duration.remaining>2:
    effect.duration.actorId!==effect.targetId||effect.duration.boundary!=='start'||effect.duration.remaining!==1)return [];
   const value=effect.targetId===targetId?rule.matching:rule.other;
   return value?[{source:effect.sourceId+':'+effect.targetId,type:rule.type,value}]:[];
@@ -78,18 +85,21 @@ export function proudCheckpointIssue(state:readonly Combatant[],recipient:Combat
  }
 }
 /** The roll already includes the previous status bonus. Add only the change
- * in its typed stack, once per positive single-type damage roll. No type is
- * invented for mixed damage and no damage is created from a zero roll. */
+ * in its typed stack, once per positive damage roll. A bonus to mixed damage
+ * needs a type nobody states, so only a penalty reaches it. No damage is
+ * created from a zero roll. */
 export function applyTargetScopedDamageModifiers(packets:readonly DamagePacket[],actor:Owner,targetId:string,existingStatusBonus=0):DamagePacket[]{
  const scoped=targetScopedRollModifiers(actor,'damage',targetId);
  const result=packets.map(p=>({...p}));
- if(!scoped.length||actor.id===targetId||new Set(result.map(p=>p.type)).size!==1||result.some(p=>(p.precision??0)>0))return result;
+ if(!scoped.length||actor.id===targetId)return result;
+ const mixed=new Set(result.map(p=>p.type)).size!==1||result.some(p=>(p.precision??0)>0);
  const total=result.reduce((sum,p)=>sum+p.amount,0);
  if(total<=0)return result;
  const delta=stackModifiers([{source:'existing-status-damage',type:'status',value:existingStatusBonus},...scoped]).total-existingStatusBonus;
  let change=Math.max(1,total+delta)-total;
+ if(change>0&&mixed)return result;
  if(change>0){const first=result.find(p=>p.amount>0);if(first)first.amount+=change;}
- else for(const p of result){if(change===0)break;const take=Math.min(p.amount,-change);p.amount-=take;change+=take;}
+ else for(const p of result){if(change===0)break;const take=Math.min(p.amount,-change);p.amount-=take;if(p.precision)p.precision=Math.min(p.precision,p.amount);change+=take;}
  return result;
 }
 /** Effect check modifiers that apply only against one origin (condition

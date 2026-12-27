@@ -2,6 +2,7 @@ import type {StoryChoiceRecord} from '../../types/pf2e';
 import {isChoiceDecided} from '../storyChoices';
 import type {CharacterSheet,ExplorationInlineDialogueOption} from '../../types/pf2e';
 import {resolveDialogueCheck,resolveDialogueNarration} from '../campaignExploration';
+import type {CheckPlace} from '../rules/exploration/courteousComeback';
 import {canParticipate} from './challengeChecks';
 import type {DieRoller} from '../rules/resolution/checks';
 
@@ -18,10 +19,10 @@ export function inlineDialogueActor(opt:ExplorationInlineDialogueOption,party:Ch
  if(opt.skill||opt.checkAction||opt.isSecret||opt.dc!==undefined)return resolveDialogueCheck(opt,eligible,selectedPcId)?.actor;
  return selectedPcId==='auto'?eligible[0]:eligible.find(p=>p.id===selectedPcId);
 }
-export function resolveInlineDialogue(opt:ExplorationInlineDialogueOption,party:CharacterSheet[],selectedPcId:string,roll:DieRoller){
+export function resolveInlineDialogue(opt:ExplorationInlineDialogueOption,party:CharacterSheet[],selectedPcId:string,roll:DieRoller,place?:CheckPlace){
  const actor=inlineDialogueActor(opt,party,selectedPcId);
  if(!actor)return;
- const outcome=resolveDialogueNarration(opt,actor,party.filter(canParticipate),selectedPcId,roll);
+ const outcome=resolveDialogueNarration(opt,actor,party.filter(canParticipate),selectedPcId,roll,place);
  return outcome?{actor,...outcome}:undefined;
 }
 

@@ -114,8 +114,13 @@ export function springSceneTrap(scene:Pick<ExplorationScene,'id'|'trap'>,progres
  }
  return {hp,conditions,victims};
 }
+/** The price of failing an option that carries one, whatever else the failure still yields. */
+export function springFailureTrap(sceneId:string,hs:Pick<ExplorationHotspot,'id'|'failureTrap'>,degree:DegreeOfSuccess|undefined,...rest:[SavedSessionProgress,readonly CharacterSheet[],string,DieRoller,HazardArea['chooseReaction']?]):SprungTrap|undefined{
+ if(!hs.failureTrap||!degree||!failed(degree))return;
+ return springSceneTrap({id:sceneId+':'+hs.id,trap:{...hs.failureTrap,group:hs.id}},...rest);
+}
 /** One sentence a character, in the order the party stands. */
-export function describeSprungTrap(trap:SceneTrap,sprung:SprungTrap):string{
+export function describeSprungTrap(trap:Pick<SceneTrap,'name'|'save'|'dc'|'lasting'>,sprung:SprungTrap):string{
  const save=trap.save[0].toUpperCase()+trap.save.slice(1);
  return `${trap.name} (${save} DC ${trap.dc}). `+sprung.victims.map(v=>{
   if(v.degree==='immune')return `${v.name} is immune.`;

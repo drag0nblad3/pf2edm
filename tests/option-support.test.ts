@@ -48,7 +48,7 @@ const expected: [SupportKind, string, SupportStatus][] = [
   ['heritage', 'Ancient Elf', 'none'],
   ['subclass', 'Braggart', 'partial'],
   ['subclass', 'The Distant Grasp', 'partial'],
-  ['feature', 'Staff Nexus', 'none'],
+  ['feature', 'Staff Nexus', 'partial'],
 ];
 for (const [kind, name, status] of expected) assert.equal(optionSupport(kind, name), status, `${kind} ${name}`);
 assert.ok(optionSupport('item', 'Healing Potion (Minor)'));

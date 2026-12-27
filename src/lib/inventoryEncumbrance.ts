@@ -4,7 +4,7 @@ import {ownsAdrenalineRush,adrenalineRushCapacity} from './playerBarbarianRules'
 import type { CharacterSheet, Combatant, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
 import {reviewedMutagenBulkReduction} from './rules/integration/reviewedMutagenLifecycle';
 import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk,wornCapacityIssue } from './inventorySynthesis';
-import {containerRule,containerCapacityIssue,ordinaryItemDrawable,packedDrinkItem} from './inventoryContainers';
+import {containerRule,containerCapacityIssue,ordinaryItemDrawable,ownsPackRat,packedDrinkItem} from './inventoryContainers';
 import { ownsWarpriestArmor } from './reviewedArmorRanks';
 import { lookupEquipment } from './equipmentCompendium';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -64,7 +64,7 @@ export function combatBulkBasis(pc:CharacterSheet):CombatBulkBasis|undefined{
  const {issue,bulkItems,capacityBonus}=characterBulkProjection(pc);
  if(issue||bulkItems.some(i=>i.containerId&&!i.linkedConsumableId&&!ordinaryItemDrawable(i)&&!i.linkedWeaponId&&!i.linkedShield)||pc.weapons.some(w=>w.traits.some(t=>/^thrown\b/i.test(t))))return;
  const packed=bulkItems.filter(i=>i.containerId);
- if(packed.some(i=>{const c=bulkItems.find(b=>b.id===i.containerId);return !c||!containerRule(c)||c.containerId||containerCapacityIssue(bulkItems,c.id);}))return;
+ if(packed.some(i=>{const c=bulkItems.find(b=>b.id===i.containerId);return !c||!containerRule(c)||c.containerId||containerCapacityIssue(bulkItems,c.id,ownsPackRat(pc));}))return;
  const ids=bulkItems.flatMap(i=>i.linkedConsumableId?[i.linkedConsumableId]:[]);
  if(!ids.length&&!packed.some(i=>ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield)&&!ownsAdrenalineRush({...pc,side:'pc'})||new Set(ids).size!==ids.length)return;
  const stock=ids.map(id=>pc.consumables.filter(c=>c.id===id));

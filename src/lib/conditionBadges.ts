@@ -148,6 +148,12 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
     case 'Drowning':
       return [{ id: 'drowning', stat: 'ACT', deltaLabel: 'Water', polarity: 'debuff', sourceName: 'Drowning',
         tooltip: 'Drowning: holding its breath. The only action it can take is Expel Water, a Fortitude save.' }];
+    case 'Stuck Weapon':
+      return [{ id: 'stuck-weapon', stat: 'ACT', deltaLabel: 'Stuck', polarity: 'debuff', sourceName: 'Stuck Weapon',
+        tooltip: 'Stuck Weapon: a creature holds one weapon fast. It cannot Strike until an Athletics check (1 action, attack) pulls it free.' }];
+    case 'Dust Form':
+      return [{ id: 'dust-form', stat: 'SPD', deltaLabel: 'Dust', polarity: 'buff', sourceName: 'Dust Form',
+        tooltip: 'Dust Form: a cloud of dust. It flies and can cast spells, and it cannot Strike.' }];
     case 'Attached Larva':
       return [{ id: 'attached-larva', stat: 'HP', deltaLabel: 'Larva', polarity: 'debuff', sourceName: 'Attached Larva',
         tooltip: 'Attached Larva: persistent bleed cannot end until it is removed with an Escape or by area damage.' }];

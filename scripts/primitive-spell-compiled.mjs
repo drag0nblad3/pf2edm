@@ -29,7 +29,7 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'];
 /** Conditions that nothing takes away on its own: without a duration they are permanent. */
 const endless=new Set(['Blinded','Deafened','Dazzled']);
 /** What a spell does to a creature that is no printed condition. */
-const nativeConditions={'No Reactions':'native:no-reactions','No Divine Spells':'native:no-divine-spells'};
+const nativeConditions={'No Reactions':'native:no-reactions','No Divine Spells':'native:no-divine-spells','Ill Omen':'native:ill-omen'};
 /** How long a condition from a save lasts. One counted from the caster's turn is a number of rounds. */
 function lifetime({durationRounds,expiresOn,expiresAt,sustainRounds},permanent=false){
  if(sustainRounds)return {duration:{kind:'maximum',value:sustainRounds,unit:'round'}};
@@ -78,7 +78,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
   const effect=action.effects[0],stays=effect.type==='spell.area';
   const {choice,save,basic,target,hostileOnly,groundedOnly,livingOnly,draws,grips,ranks,initial,rounds,sustained,difficult,concealment,affliction,first,gain,spares,effectTraits}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
   // A failed save starts the spell's affliction; its result is the first stage.
-  const catches=!affliction?[]:['failure','criticalFailure',...(affliction.immuneSeconds?['criticalSuccess']:[])],expose=d=>catches.includes(d)?[{primitive:'affliction.expose',input:{recipient:'recipient',affliction:entry.sourceId,degree:d}}]:[];
+  const catches=!affliction?[]:['failure','criticalFailure',...(affliction.immuneSeconds?['criticalSuccess']:[])],expose=d=>catches.includes(d)?[{primitive:'affliction.expose',input:{recipient:'recipient',affliction:entry.sourceId+(choice?'/'+choice.key:''),degree:d}}]:[];
   const hurts=ranks.some(r=>r.damage.length),lasting=ranks.some(r=>degrees.some(d=>r.outcomes[d].persistent)),check={primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save,actor:'recipient',basic}};
   // One basic packet, or none, leaves only conditions to tell apart by degree.
   const conditionsOnly=!hurts&&!lasting,plain=!inArea&&basic&&!lasting&&ranks.every(r=>r.damage.length===1);
@@ -109,7 +109,7 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
    checkProgram(steps,entry.sourceId,rank);profiles[String(rank)]=steps;
   }
   const counts=ranks.filter(r=>r.targets).map(r=>[r.rank,r.targets]),raisedAt=counts[0]?.[0]>sys.level.value&&counts.every(([,n])=>n===counts[0][1])?{targetHeightening:{rank:counts[0][0],max:counts[0][1]}}:counts.length?{targetRanks:Object.fromEntries(ranks.map(r=>[String(r.rank),r.targets??1]))}:{};
-  return {cost:action.costs[0].amount,rangeFt:target.rangeFt,...(entry.actions.length>1?{traits:[...new Set([...traits,...action.traits.action.map(t=>t.id)])]}:{}),...(effectTraits?{castTraits:effectTraits}:{}),target:inArea?'area':'enemy',targetText:inArea&&!sys.area?'':sys.target.value,profiles,...(sys.range.value==='touch'?{rangeText:'touch'}:{}),...(target.heightFt?{rangeText:sys.range.value}:{}),...(inArea?{area:{type:target.shape,value:entry.actions.length>1?ranks[0].sizeFt:sys.area.value,...(target.heightFt?{heightFt:target.heightFt}:{})},...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...(spares?{areaSparesTrait:spares}:{}),...(draws?{areaDrawsIn:true}:{}),...grown(ranks)}:raisedAt)};
+  return {cost:action.costs[0].amount,rangeFt:target.rangeFt,...(entry.actions.length>1?{traits:[...new Set([...traits,...action.traits.action.map(t=>t.id)])]}:{}),...(effectTraits?{castTraits:effectTraits}:{}),target:inArea?'area':'enemy',targetText:inArea&&!sys.area?'':sys.target.value,profiles,...(sys.range.value==='touch'?{rangeText:'touch'}:{}),...(target.heightFt?{rangeText:sys.range.value}:{}),...(inArea?{area:{type:target.shape,value:entry.actions.length>1?ranks[0].sizeFt:sys.area.value,...(target.heightFt?{heightFt:target.heightFt}:{})},...(target.square?{areaSquare:true}:{}),...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...(spares?{areaSparesTrait:spares}:{}),...(draws?{areaDrawsIn:true}:{}),...grown(ranks)}:raisedAt)};
  };
  return entries.flatMap(entry=>{
   if(!['spell.save','spell.area'].includes(entry.actions?.[0]?.effects[0]?.type))return [];

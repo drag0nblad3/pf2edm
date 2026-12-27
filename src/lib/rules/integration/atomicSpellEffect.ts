@@ -1,3 +1,6 @@
+import {vengeanceOath} from '../combat/championOaths';
+import {isLiving} from '../../spellEffects';
+import {answerSpell} from './spellAnswer';
 import {canReceiveItem,sendsItem} from './thoughtfulGift';
 import {benefitsCaster,tetheredCreature} from './astralTether';
 import {warpSquareOk,warpedCaster,warpedState} from './warpSpace';
@@ -62,7 +65,7 @@ import {costs,actionId,selectionFor,withBonusType} from './compiledSpellRequests
 import {effectiveSpellRank as castRank,resolveSpellDC} from './spellChecks';
 import {planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,inTuneOrigin,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
-import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
+import {castigationKind,withCastigation,withVengeanceOath,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {devotionFeatChoice,devotionFeatIssue,withDevotionFeat,DEVOTION_FEAT_DEBIT} from './devotionFeats';
 import {afterSpellheartCast,grantSpellheart} from '../effects/spellhearts';
@@ -115,8 +118,12 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  // Divine Castigation: the cleric adds their holy/unholy trait to Heal/Harm.
  const castigation=request.choices?.castigation===true&&owner&&shapedProfile?.vitality?castigationKind(owner):undefined;
  const castigated=shapedProfile&&castigation?withCastigation(shapedProfile,castigation):shapedProfile;
+ // A champion's oath of vengeance: Lay on Hands harms the sworn enemy.
+ const vowed=request.targetIds.length===1?snapshot.state.find(c=>c.id===request.targetIds[0]):undefined;
+ const oath=owner&&vowed&&vowed.side!==owner.side&&isLiving(vowed)?vengeanceOath(owner,vowed.id,spell?.publishedSpellSourceId):undefined;
+ const sworn=castigated&&oath?withVengeanceOath(castigated,oath):castigated;
  // Directed Channel: an invalid aim leaves no profile, so the cast is refused.
- const directed=castigated&&owner&&request.choices?.directedChannel!==undefined?withDirectedChannel(castigated,owner,request.choices.directedChannel):castigated;
+ const directed=sworn&&owner&&request.choices?.directedChannel!==undefined?withDirectedChannel(sworn,owner,request.choices.directedChannel):sworn;
  // Cruelty/Mercy lower the feat's leaves into the devotion program.
  const profile=request.choices?.devotionFeat===undefined?directed:devotion&&directed?withDevotionFeat(directed,devotion):undefined;
  const castSpell=shaped??spell;
@@ -301,7 +308,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   const result=lingeringCompositionOutcome(natural,modifier,shape==='extend-boost'?[]:request.targetIds.flatMap(id=>state.filter(a=>a.id===id).map(a=>a.level)),caster.level);
   return event('lingering',{kind:'skill',natural,total:natural+modifier,dc:result.dc,degree:result.degree,rounds:result.rounds,refund:result.refund});
  };
- const disruptionStart=(state:readonly Combatant[],random:RandomSource):EventResolution=>{
+ const castingStart=(state:readonly Combatant[],random:RandomSource):EventResolution=>{
    if(!spell)throw Error('Effect spell unavailable');
    const interruption=rollSpellDisruption(getActors(state).caster!,castingSpell??spell,dieRollerFromRandom(random));
    if(interruption.success&&courier){
@@ -328,6 +335,13 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&(primitive||definition)&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.success&&isLengthening(shape)?[...castingEvents,lingeringCheck(state,random)]:interruption.success&&balm?.counteract?[...castingEvents,balmCheck(random)]:castingEvents,trace:[]};
  };
  const counterstat=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
+ /** Whoever answers spells does so once the cast has held and before it does anything. */
+ const disruptionStart=(state:readonly Combatant[],random:RandomSource):EventResolution=>{
+  const cast=castingStart(state,random);
+  if(cast.status!=='continue'||!castStart)return cast;
+  const answers=answerSpell((cast.changes??[]).reduce((s,c)=>ports.mutate(s,c),[...state]),{id:request.id,casterId:request.actorId,tradition:(plan?.ok&&!plan.publishedStatistic?owner?.spellcasters?.[plan.casterIndex]?.tradition:undefined)??spell?.tradition,targetIds:request.targetIds},g,dieRollerFromRandom(random));
+  return {...cast,changes:[...cast.changes,...answers.changes],events:[...cast.events,...answers.events]};
+ };
  const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;
  const castStart=(primitive||marker||definition)&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
  const ports:ResolverPorts<Combatant[]>={

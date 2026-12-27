@@ -39,8 +39,8 @@ import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
 import {grantTurnReactions} from '../src/lib/rules/integration/extraReactions';
 import {person,placementGap,type ReactionResult} from './fuzz-reaction-entries';
 
-const none=()=>({trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]});
-const textOf=(d:SourceDoc)=>String(d.system.description?.value).replace(/<[^>]*>/g,' ').replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
+export const none=()=>({trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]});
+export const textOf=(d:SourceDoc)=>String(d.system.description?.value).replace(/<[^>]*>/g,' ').replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
 const words=['','one','two','three','four'],show=(v:unknown)=>JSON.stringify(v);
 export interface PublishedSeries {/** Once per turn, for one action. */quick?:true;names:string[];upTo:boolean;penalty:number;apart:boolean;later:boolean;asOne:boolean}
 export function publishedSeries(d:SourceDoc):PublishedSeries{
@@ -49,7 +49,7 @@ export function publishedSeries(d:SourceDoc):PublishedSeries{
  return {names:names.length?names:listed??[],upTo:/\bup to\b/.test(first),penalty:-Number(/at a -(\d) penalty/.exec(first)?.[1]??0),apart:/\bdiff?erent (?:target|creature)/.test(first),later:/penalty doesn['’]t increase until/.test(text),...(/once per turn/i.test(textOf(d))&&d.system.actions?.value===1?{quick:true as const}:{}),asOne:/as (?:only )?one attack/.test(text)};
 }
 /** The creature alone on a board, and four people in reach around it. */
-function board(root:string){
+export function board(root:string){
  const encounter={id:'strikes',title:'Strikes',gridWidth:40,gridHeight:40,ambientLight:'bright',enemies:[instantiateCreature({compendiumId:root,id:'brute',spawnX:15,spawnY:15})],terrainTiles:[],pcSpawns:[]} as unknown as CombatEncounterData;
  const made=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,brute={...made,x:15,y:15,zFt:0} as Combatant,tileMap=buildTileMap([]),edge=footprintWidth(brute);
  const geometry=(round=1,owner=brute.id)=>({encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId:owner,nowSeconds:600+6*round,defensiveWindows:true,outcomeWindows:true}});
@@ -58,8 +58,8 @@ function board(root:string){
  return {brute,geometry,foe,encounter};
 }
 type Run=ReturnType<typeof dispatchCombatAction>;
-const settled=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='completed';
-const refusal=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='rejected'?show(r.route.result.issues.map(i=>i.message)):r.route.route;
+export const settled=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='completed';
+export const refusal=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='rejected'?show(r.route.result.issues.map(i=>i.message)):r.route.route;
 
 export function checkSeriesEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=32,expect:PublishedSeries=publishedSeries(doc)):ReactionResult{
  const root=entry.sourceId.split('/item:')[0],published=lookupCreature(root),gap=placementGap(root);
@@ -755,21 +755,23 @@ export function checkEngulfEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
  if(gap)return {...none(),gaps:[gap]};
  const {brute,geometry,foe}=board(root),failures:string[]=[],seen=new Set<string>(),edge=footprintWidth(brute),speed=Math.floor(brute.speedFt/5);
  let accepted=0;
+ trials=Math.max(trials,32);
  for(let trial=0;trial<trials;trial++){
-  const way=['beside it','one Stride','two Strides','too far','too big','already full'][trial%6],face=[1,7,13,19][Math.floor(trial/6)%4],bonus=expect.dc-10,label=entry.sourceId+' #'+trial+' '+way+' '+face+': ';
+  const way=['beside it','one Stride','two Strides','too far','too big','already full','two at once','room for one'][trial%8],face=[1,7,13,19][Math.floor(trial/8)%4],bonus=expect.dc-10,label=entry.sourceId+' #'+trial+' '+way+' '+face+': ';
   try{
    const away=way==='one Stride'?speed:way==='two Strides'?2*speed:way==='too far'?2*speed+1:0;
    const prey={...foe(0,20),x:15+edge+away,y:15,size:way==='too big'?'Gargantuan':'Medium',saves:{fortitude:0,reflex:bonus,will:0},aquaticBreathing:'air',currentHp:5000,maxHp:5000,immunities:[],actionsRemaining:3} as unknown as Combatant;
    const tar={...brute,size:way==='too big'?'Huge':brute.size,actionsRemaining:3,attacksThisTurn:0,currentHp:4000,maxHp:4000,conditions:[]} as Combatant;
-   const inside={...foe(1,20),x:tar.x,y:tar.y,zFt:tar.zFt,conditions:way==='already full'?[{name:'Grabbed',sourceId:tar.id,applicationId:'x',spellDC:expect.escape,internalContainment:{source:entry.sourceId,rupture:expect.rupture,damage:{dice:expect.count,die:expect.sides,bonus:0,type:expect.type},rescueActions:0}}]:[]} as unknown as Combatant;
-   const people=way==='already full'?[tar,prey,inside]:[tar,prey],g=geometry(),dice:RandomSource={next:()=>(face-.5)/20};
+   // Its space holds a Medium creature in each square of the map.
+   const inside=Array.from({length:way==='already full'?edge*edge:way==='room for one'?edge*edge-1:0},(_,n)=>({...foe(1,20),id:'inside-'+n,x:tar.x,y:tar.y,zFt:tar.zFt,conditions:[{name:'Grabbed',sourceId:tar.id,applicationId:'x',spellDC:expect.escape,internalContainment:{source:entry.sourceId,rupture:expect.rupture,damage:{dice:expect.count,die:expect.sides,bonus:0,type:expect.type},rescueActions:0}}]}) as unknown as Combatant),second=way==='two at once'||way==='room for one'?[{...prey,id:'second',y:prey.y+1}]:[];
+   const people=[tar,prey,...second,...inside],g=geometry(),dice:RandomSource={next:()=>(face-.5)/20};
    const choice=chooseEngulf(tar,people,[prey],g as never),legal=!['too far','too big','already full'].includes(way);
    if(!!choice!==legal)throw Error(choice?'was chosen':'was not chosen');
    if(!choice){
     if(settled(dispatchCombatAction(initialCombatantSnapshot(people),engulfRequest('try-'+trial,tar.id,{targetId:prey.id,stops:[]}),0,g as never,dice)))throw Error('was allowed');
     seen.add(way);accepted++;continue;
    }
-   if(choice.stops.length!==(way==='beside it'?0:way==='one Stride'?1:2))throw Error('takes '+choice.stops.length+' Strides');
+   if(choice.stops.length!==(way==='one Stride'?1:way==='two Strides'?2:0))throw Error('takes '+choice.stops.length+' Strides');
    const run=dispatchCombatAction(initialCombatantSnapshot(people),engulfRequest('engulf-'+trial,tar.id,choice),0,g as never,dice);
    if(!settled(run))throw Error('was refused: '+refusal(run));
    const after=(id:string)=>run.snapshot.state.find(c=>c.id===id)!,victim=after(prey.id),caught=face+bonus<expect.dc||face===1,rolled=expect.count*(Math.floor((face-.5)/20*expect.sides)+1);
@@ -777,6 +779,10 @@ export function checkEngulfEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
    if(5000-victim.currentHp!==(caught?rolled:0))throw Error('dealt '+(5000-victim.currentHp)+', published '+(caught?rolled:0));
    const names=victim.conditions.map(c=>c.name+(c.value??'')).sort().join();
    if(names!==(caught?'Grabbed,Slowed1':''))throw Error('left '+(names||'nothing'));
+   for(const other of second){
+    const now=after(other.id),taken=caught&&way==='two at once';
+    if(now.conditions.some(c=>c.name==='Grabbed')!==taken||other.currentHp-now.currentHp!==(taken?rolled:0))throw Error(way+': the second '+(taken?'is not taken':'is taken')+' and loses '+(other.currentHp-now.currentHp));
+   }
    if(!caught){if(victim.x!==prey.x||victim.y!==prey.y)throw Error('moved who it missed');seen.add(way+'-');accepted++;continue;}
    const [hold]=escapeChoices(victim,run.snapshot.state,()=>0);
    if(hold?.dc!==expect.escape)throw Error('Escape DC '+hold?.dc+', published '+expect.escape);

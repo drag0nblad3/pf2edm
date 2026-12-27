@@ -4,7 +4,7 @@ import {resolveCombatSkillCheck} from '../combat/statistics';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
 import {cooperationModifiers,consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
-import {guidanceBonus,consumeGuidance} from '../../playerRules';
+import {skillGuidanceBonus,consumeSkillGuidance} from '../../playerRules';
 import {computeMAP} from '../../pf2eRules';
 import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
 import {ancestrySickenedRecoveryBonus} from '../../ancestryCombatPassives';
@@ -106,10 +106,24 @@ function escapeCreature(condition:ConditionInstance,state:readonly Combatant[]){
 }
 export function escapeRolledStatistic(actor:Combatant,condition:ConditionInstance,state:readonly Combatant[],skill:'athletics'|'acrobatics',bonus:readonly NumericModifier[]=[]){
  const target=escapeCreature(condition,state);
- const extra=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...bonus,
+ const extra=[{source:'guidance',type:'status' as const,value:skillGuidanceBonus(actor.conditions)},...bonus,
   ...(target?[...cooperationModifiers(actor,target.id,'escape',skill),...recallSubjectCheckModifiers(actor,target.id),...targetScopedRollModifiers(actor,'skill',target.id)]:[])];
  const map=escapeMapPenalty(actor,skill,actor.attacksThisTurn,computeMAP(actor.attacksThisTurn,[]));
  return {skill,map,total:resolveCombatSkillCheck(actor,skill,extra,'escape','escape',target?{traits:target.traits}:undefined).total+map};
+}
+const MAGICAL=new Set(['magical','arcane','divine','occult','primal']);
+/** End every magical hold of this rank or lower without a check. A creature's
+ * own magical ability has half its level, rounded up, as its rank. */
+export function releaseMagicalHolds(actor:Combatant,state:readonly Combatant[],rank:number):Combatant{
+ const rankOf=(c:ConditionInstance)=>{
+  if(c.counteractTarget?.kind==='spell')return c.counteractTarget.rank;
+  const level=c.effectTraits?.some(t=>MAGICAL.has(t))?c.counteractTarget?.level??state.find(a=>a.id===c.sourceId)?.level:undefined;
+  return level===undefined?undefined:Math.ceil(level/2);
+ };
+ const held=()=>next.conditions.find(c=>!refused.has(c)&&['Immobilized','Grabbed','Restrained'].includes(c.name)&&(rankOf(c)??Infinity)<=rank),refused=new Set<ConditionInstance>();
+ let next=actor;
+ for(let c=held();c;c=held()){next=settleEscapeConditions(next,c,'success');if(next.conditions.includes(c))refused.add(c);}
+ return next;
 }
 /** Settle roll-owned effects after the selected restraint's outcome. Fixed
  * proficiency checks never spend Guidance or a modifier-only task reward. */
@@ -117,7 +131,7 @@ export function settleEscapeRollRewards(actor:Combatant,condition:ConditionInsta
  if(assured)return actor;
  const target=escapeCreature(condition,state);
  const conditions=target?consumeCriticalCooperation({...actor,conditions:consumeRecallSubjectCheck(actor,target.id)},target.id,'escape',skill):actor.conditions;
- return {...actor,conditions:consumeGuidance(conditions)};
+ return {...actor,conditions:consumeSkillGuidance(conditions)};
 }
 export function settleEscapeConditions(actor:Combatant,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree,context?:{skill:string;creatureId?:string}):Combatant{
  const index=actor.conditions.indexOf(selected);

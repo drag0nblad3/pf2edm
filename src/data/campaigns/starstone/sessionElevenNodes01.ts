@@ -68,6 +68,18 @@ export const nodes: Record<string, SessionNode> = {
             },
           },
           {
+            id: 'opt-s11-brief-horologist-bunker',
+            label: 'Cross-plot the Clockwork Horologist’s Alkenstar siding ledger onto Stella’s canyon map',
+            topicTag: 'Horologist Payoff',
+            requiresAnyFlag: ['s9_horologist_ledger_cracked', 's10_dead_magic_siding_taken', 's8_horologist_misled'],
+            stayOnTurn: true,
+            setsFlag: 's11_bunker_located',
+            outcomes: {
+              success:
+                'Stella whistles low as your brass calipers lock onto a blind red-rock arroyo two miles north of the sinkhole! “That’s the Horologist’s private dead-magic test-bunker—I’ve pinned Sector IV onto your survey board. Whatever Azlanti tuning hardware they left down there could tip the whole war!”',
+            },
+          },
+          {
             id: 'opt-s11-brief-depart',
             label: 'Strap on dust goggles and move out into the Canyon of the Silent Sun.',
             concludesConversation: true,
@@ -128,6 +140,18 @@ export const nodes: Record<string, SessionNode> = {
           'Deep seismic hums betray an apex Mana Wastes burrower nesting atop a glowing ley-line trench. Claim the Northwest triangulation bearing.',
         targetNodeId: 'node-s11-shuln-burrow-explore',
         timeCostSegments: 1,
+        optional: true,
+      },
+      {
+        id: 'lead-s11-horologist-bunker',
+        title: 'Secret Sector IV · The Horologist’s Granite Test-Bunker',
+        location: 'Blind North Arroyo · Dead-Magic Vault',
+        category: 'Investigation',
+        description:
+          'Unlocked by your Alkenstar Horologist trail: slip into the cabal artificer’s abandoned granite bunker to claim an Azlanti Harmonic Tuning Fork for the final acts and pull clean mesa telemetry.',
+        targetNodeId: 'node-s11-horologist-bunker',
+        timeCostSegments: 1,
+        hiddenUntilFlag: 's11_bunker_located',
         optional: true,
       },
     ],
@@ -385,5 +409,62 @@ export const nodes: Record<string, SessionNode> = {
     restAvailability: 'short_only',
     maxShortRests: 2,
     nextNodeId: 'node-s11-badlands-hub',
+  },
+
+  // 5C. SECRET SECTOR IV: THE CLOCKWORK HOROLOGIST'S GRANITE TEST-BUNKER
+  'node-s11-horologist-bunker': {
+    id: 'node-s11-horologist-bunker',
+    type: 'exploration',
+    title: 'Secret Sector IV: The Horologist’s Dead-Magic Test-Bunker',
+    location: 'Mana Wastes · Concealed North Arroyo Vault',
+    backdropUrl: crystalBurrowMap,
+    narration:
+      'Concealed behind a riveted iron blast-hatch camouflaged in red shale sits the Clockwork Horologist’s abandoned field bunker—its brass workbenches still humming with residual Starstone frequencies! Inside a velvet-lined lead cabinet rests a pristine First Age Azlanti Tuning Fork calibrated to harmonize all five continental echoes, alongside a backup triangulation prism aimed straight at Silent Sun Mesa.',
+    allowExplorationActivityPick: true,
+    restAvailability: 'short_only',
+    maxShortRests: 1,
+    minHotspotsRequired: 1,
+    minHotspotsHint: 'Inspect at least one workbench inside the Horologist’s bunker before heading back to high camp.',
+    hotspots: [
+      {
+        id: 'hs-s11-claim-tuning-fork',
+        label: 'Unlatch the Lead-Lined Case & Claim the Azlanti Harmonic Tuning Fork (Crafting)',
+        description: 'Disarm the spring-loaded pyrite needle-trap inside the Horologist’s velvet showcase to claim a priceless First Age harmonic key.',
+        skill: 'crafting',
+        dc: 26,
+        alternateLore: { names: ['Clockwork', 'Azlanti'], dc: 24 },
+        setFlagOnSuccess: 's11_tuning_fork_claimed',
+        lootFound: {
+          name: 'First Age Azlanti Harmonic Tuning Fork',
+          gpValue: 450,
+          description: 'An impossibly pure orichalcum tuning fork that resonates with all five First Age Harmonic Echoes—it can stand in for one missing Echo when you sound the Starstone Chord in the campaign finale (Session 26)!',
+        },
+        outcomes: {
+          criticalSuccess:
+            'You snip the pyrite needle-spring clean and lift the orichalcum Tuning Fork free! A clear, haunting harmonic hums straight through your Wayfinder—tuning itself to the First Age Starstone Chord!',
+          success:
+            'The spring-trap clicks harmlessly aside, letting you claim the First Age Azlanti Harmonic Tuning Fork intact!',
+          failure:
+            'A tiny pyrite needle nicks your glove before you yank the latch open—jamming the outer dial while leaving the vault bench accessible.',
+        },
+      },
+      {
+        id: 'hs-s11-bunker-telemetry',
+        label: 'Copy the Horologist’s Backup Mesa Sightline & Escapement Notes (Arcana)',
+        description: 'Cross-reference the bunker’s copper sighting-bar against the Silent Sun obelisk’s eastern azimuth.',
+        skill: 'arcana',
+        dc: 25,
+        alternateLore: { names: ['Engineering', 'Mana Wastes'], dc: 23 },
+        setFlagOnSuccess: 's11_bearing_sinkhole',
+        outcomes: {
+          success:
+            'Jackpot! The Horologist’s sighting-bar confirms the exact Eastern mesa triangulation line (Bearing One locked) AND notes that the Starstone Chord requires five harmonic echoes spanning Absalom, Aroden’s Arch, Osirion, Talmandor’s Wake, and Axis!',
+          failure:
+            'Static-blistered parchment obscures the fine angular markings, though the bunker confirms the mesa sits due northeast.',
+        },
+      },
+    ],
+    nextNodeId: 'node-s11-badlands-hub',
+    nextLabel: 'Seal the Bunker Hatch & Return to Canyon Survey Camp',
   },
 };

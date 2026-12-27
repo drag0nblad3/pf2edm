@@ -62,6 +62,7 @@ import {canEidolonDragonBreath,planEidolonDragonBreath} from '../lib/rules/integ
 
 import {evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
 import {planExpelWater} from '../lib/rules/integration/waterInLungs';
+import {planPullFree} from '../lib/rules/integration/stuckWeapon';
 import {reconcileAquaticBreath} from '../lib/rules/integration/aquaticBreath';
 import {planRetch} from '../lib/rules/integration/conditionRecoveryActions';
 
@@ -103,7 +104,10 @@ import {refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink'
 import {useTacticalCheckpointPersistence} from './useTacticalCheckpointPersistence';
 import {dispatchCombatAction,resumeCombatAction,updateLegacyCombatants} from '../lib/rules/integration/basicCombatActions';
 
-import {combatPromptDecision,combatPromptTargetChoice} from '../lib/rules/integration/combatPrompt';
+import {combatPromptDecision} from '../lib/rules/integration/combatPrompt';
+import {useBoardMapChoice} from './useBoardMapChoice';
+import {modeOptions} from '../lib/rules/integration/boardMapChoice';
+import {settleScoundrelStep} from '../lib/rules/integration/groundMovement';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
 
 import type {ActionRequest} from '../lib/rules/core/contracts';
@@ -136,7 +140,7 @@ import {equipWeapon,equipShield,weaponReady} from '../lib/playerRules';
 
 import {CastOption} from '../lib/spellcasting';
 
-import {planCastExecution,castResourceLabel} from '../lib/rules/integration/spellCastResources';
+import {previewCastExecution,castResourceLabel} from '../lib/rules/integration/spellCastResources';
 
 
 import {useDmMode} from '../lib/dmMode';
@@ -577,7 +581,21 @@ function useTacticalBoardController({
     const [x,y]=path[path.length-1].split(',').map(Number);
     setDrawnPath(path);setMovementAim({x,y});lastMoveTap.current=null;
   };
-  const mapFocus=battleMapFocus({resolving:!!resolverPending||!!scoundrelStepDraft||checkpointBlocked,reaction:!!pendingReaction,fortune:!!pendingHeroReroll,spell:!!pendingSpellCast,ability:!!abilityAimDraft,reposition:!!repositionDraft&&repositionDraft.actorId===activeCombatant?.id&&repositionDraft.targetId===selectedTarget?.id,movement:moveMode!=='none'});
+  const stepper=scoundrelStepDraft?storedCombatants.find(c=>c.id===scoundrelStepDraft.actorId):undefined;
+  const canStep=!!stepper&&turnOwner?.id===stepper.id&&round===scoundrelStepDraft!.round&&stepper.x===scoundrelStepDraft!.x&&stepper.y===scoundrelStepDraft!.y&&battleOutcome==='active';
+  useEffect(()=>{if(scoundrelStepDraft&&!canStep&&!resolverPending)setScoundrelStepDraft(null);},[scoundrelStepDraft,canStep,resolverPending]);
+  const mapChoice=useBoardMapChoice({viewportRef,getCameraView,centerCameraOn,blocked:checkpointBlocked,resolverPending,respondToPilot,boardChoice,setBoardChoice,
+    shown:combatantSnapshot.pending?.workingState??storedCombatants,
+    scoundrel:canStep?{draft:scoundrelStepDraft!,actorId:stepper!.id,state:storedCombatants,geometry:boardStrikeGeometry(),stay:()=>setScoundrelStepDraft(null),step:({x,y})=>{
+      const geometry=boardStrikeGeometry();
+      setScoundrelStepDraft(null);
+      triggerUnitSlide([stepper!.id],stepper!.x,stepper!.y,x,y,stepper!.side);
+      setCombatants(prev=>settleScoundrelStep(prev,stepper!.id,x,y,geometry));
+      pushLog({actorName:stepper!.name,side:'pc',action:'Scoundrel · Step (free)',detail:'Moved 5 ft after Feint.'});
+    }}:undefined});
+  /** A tap on the map while a question is open. Moving the map is not a tap. */
+  const tapMapChoice=(at:{x:number;y:number}|undefined,creatureId?:string)=>{if(!dragStateRef.current.moved&&!pilotBusyRef.current)mapChoice?.tap(at,creatureId);};
+  const mapFocus=battleMapFocus({resolving:!!mapChoice||!!resolverPending||checkpointBlocked,reaction:!!pendingReaction,fortune:!!pendingHeroReroll,spell:!!pendingSpellCast,ability:!!abilityAimDraft,reposition:!!repositionDraft&&repositionDraft.actorId===activeCombatant?.id&&repositionDraft.targetId===selectedTarget?.id,movement:moveMode!=='none'});
   const mapPresentation=battleMapPresentation(mapFocus);
   useEffect(()=>{if(repositionDraft&&(pendingSpellCast||abilityAimDraft||moveMode!=='none'||repositionDraft.actorId!==activeCombatant?.id||repositionDraft.targetId!==selectedTarget?.id))setRepositionDraft(null);},[repositionDraft,pendingSpellCast,abilityAimDraft,moveMode,activeCombatant?.id,selectedTarget?.id]);
   const interactionBlocked=()=>checkpointBlocked||battleOutcome!=='active'||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||pilotBusyRef.current;
@@ -624,7 +642,7 @@ function useTacticalBoardController({
   const spellAimReady=!!pendingSpellCast&&!!activeCombatant&&(
     multiAreaLayout?!!multiAreaPreview?.ok&&(multiAreaAims.length+1<multiAreaLayout.keys.length||multiAreaPreview.targetIds.length>0):spellTargetingInfo.mode==='fixed'||(spellTargetingInfo.mode==='tile'?!!boardAim&&spellTargetingInfo.previewCells.size>0:!!spellAimTarget)
   )&&(!areaExclusionLimit||!!areaIncludedIds?.length)&&!forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)&&(pendingSpellCast.spell.manualOnly||!spellTargetCount(pendingSpellCast.spell));
-  const castPreview=activeCombatant&&pendingSpellCast&&castChoiceRef.current?planCastExecution(activeCombatant,{...castChoiceRef.current,actionCost:pendingSpellCast.actionCost}):undefined;
+  const castPreview=activeCombatant&&pendingSpellCast&&castChoiceRef.current?previewCastExecution(activeCombatant,{...castChoiceRef.current,actionCost:pendingSpellCast.actionCost}):undefined;
   const castResourcesReady=!!activeCombatant&&!!pendingSpellCast&&!interactionBlocked()&&canPay(activeCombatant,pendingSpellCast.actionCost)&&(!castPreview||castPreview.ok);
   const spellDraft:BoardActionDraft|undefined=activeCombatant&&pendingSpellCast?{actorId:activeCombatant.id,kind:'spell',label:pendingSpellCast.spell.name,actionCost:pendingSpellCast.actionCost,aim:boardAim,targetIds:areaExclusionLimit?areaIncludedIds??[]:multiAreaPreview?.ok?multiAreaPreview.targetIds:spellTargetingInfo.previewTargetIds.length?spellTargetingInfo.previewTargetIds:multiSpellTargetIds.length?multiSpellTargetIds:spellAimTarget?[spellAimTarget.id]:[],ready:spellAimReady&&castResourcesReady,resource:castResourceLabel(castPreview),issue:aimIssue??(multiAreaPreview&&!multiAreaPreview.ok?multiAreaPreview.reason:castPreview&&!castPreview.ok?'Casting option no longer available':undefined)}:undefined;
   const finishMultiArea=()=>{if(!pendingSpellCast||!castResourcesReady||!multiAreaProgress?.canFinish)return;executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,null,null,{areaAims:multiAreaAims});};
@@ -651,17 +669,8 @@ function useTacticalBoardController({
     setMovementAim(null);setDrawnPath(null);lastMoveTap.current=null;
     executeBoardMovement({ activeCombatant, moveMode, assuranceChoice:moveAssurance, canPay, pushLog, setMoveMode, reachableCells:confirmedCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes, stealthShelterFrom }, x, y);
   };
-  const selectPendingTarget=(targetId:string)=>{
-    if(checkpointBlocked||pilotBusyRef.current||dragStateRef.current.moved)return;
-    const choice=combatPromptTargetChoice(resolverPending,targetId);
-    if(choice)respondToPilot(choice);
-  };
   const handleTileClick = (x: number, y: number) => {
-    if(resolverPending?.targetSelection){
-      const matches=(combatantSnapshot.pending?.workingState??[]).filter(c=>!c.defeated&&occupiesSquare(c,x,y)&&combatPromptTargetChoice(resolverPending,c.id));
-      if(matches.length===1)selectPendingTarget(matches[0].id);
-      return;
-    }
+    if(mapChoice){tapMapChoice({x,y});return;}
     if (dragStateRef.current.moved||interactionBlocked()) return;
 
     if(mapFocus==='spell'){selectSpellAim(x,y);return;}
@@ -778,7 +787,7 @@ function useTacticalBoardController({
         const {actionId,targetId,mode}=areaAim.feat,actorId=activeCombatant!.id;
         const send=(key?:string)=>dispatchBoardTransaction(l4ClassFeatRequest('board:class-feat:'+(++pilotSequence.current),actorId,actionId,targetId?[targetId]:[],key===undefined?undefined:{mode:key}),boardStrikeGeometry());
         const modes=mode===undefined?l4ActionModes(combatants,actorId,actionId,targetId,boardStrikeGeometry().strike):[];
-        if(modes.length>1)setBoardChoice({title:areaAim.label,options:modes.map(m=>({label:m.label})),onPick:i=>send(modes[i].key)});
+        if(modes.length>1)setBoardChoice({title:areaAim.label,options:modeOptions(modes,areaAim.label),onPick:i=>send(modes[i].key)});
         else send(mode??modes[0]?.key);
         return;
       }
@@ -957,6 +966,15 @@ function useTacticalBoardController({
     pushLog({actorName:actor.name,side:actor.side,action:'Expel Water',degree:result.degree,detail:'Fortitude save vs DC '+result.dc+'; '+(result.cleared?'coughs up the water and can breathe again.':'the water stays, still holding its breath.')});
     return true;
   };
+  const canPullFree=(actor:Combatant)=>!checkpointBlocked&&!resolverPending&&!pendingReaction&&!pendingHeroReroll&&battleOutcome==='active'&&!!turnOwner&&!!planPullFree(combatants,actor.id,turnOwner.id,20);
+  const pullFree=(actor:Combatant)=>{
+    if(pilotBusyRef.current||!turnOwner||!canPullFree(actor))return false;
+    const natural=rollD20(),result=planPullFree(combatants,actor.id,turnOwner.id,natural);
+    if(!result)return false;
+    setCombatants(prev=>planPullFree(prev,actor.id,turnOwner.id,natural)?.state??prev);
+    pushLog({actorName:actor.name,side:actor.side,action:'Pull '+result.weapon+' free',degree:result.degree,detail:'Athletics '+result.total+' vs DC '+result.dc+'; '+(result.freed?'the weapon comes loose.':'it stays stuck.')});
+    return true;
+  };
   const finishTurn = (recovery?:'check'|'heroic',legacyRecovery=false) => {
     if (checkpointBlocked||!turnOwner || battleOutcome !== 'active'||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current) return;
     setMoveMode('none');
@@ -991,13 +1009,20 @@ function useTacticalBoardController({
   /**
    * Dying Recovery Check or Hero Point Stabilize
    */
-  // Reactions to gaining a condition: ask the player before play goes on.
-  const awaitedResponse=openConditionResponses(combatantSnapshot.state)[0];
+  // Reactions to a condition or a fallen ally: ask the player before play goes on.
+  const awaitedResponse=openConditionResponses(combatantSnapshot.state,{encounterId:encounter.id,round,...(boardStrikeGeometry().strike?.nowSeconds!==undefined?{nowSeconds:boardStrikeGeometry().strike!.nowSeconds}:{})})[0];
   useEffect(()=>{
     if(!awaitedResponse||boardChoice||interactionBlocked())return;
-    const {actorId,actionId,name,text}=awaitedResponse;
-    setBoardChoice({title:name,text,options:[{label:'Use the reaction'},{label:'Do not use it'}],onPick:i=>{
-      dispatchBoardTransaction(l4ClassFeatRequest('board:response:'+(++pilotSequence.current),actorId,actionId,[],{mode:i===0?'use':'skip'}),boardStrikeGeometry());
+    const {actorId,actionId,name,text,uses,squares}=awaitedResponse;
+    if(squares){
+      const modes=l4ActionModes(combatantSnapshot.state,actorId,actionId,undefined,boardStrikeGeometry().strike);
+      setBoardChoice({title:name,text,answerRequired:true,options:modeOptions(modes,name),onPick:i=>{
+        dispatchBoardTransaction(l4ClassFeatRequest('board:response:'+(++pilotSequence.current),actorId,actionId,[],{mode:modes[i]?.key??'skip'}),boardStrikeGeometry());
+      }});
+      return;
+    }
+    setBoardChoice({title:name,text,answerRequired:true,options:[...uses.map(({label})=>({label})),{label:'Do not use it'}],onPick:i=>{
+      dispatchBoardTransaction(l4ClassFeatRequest('board:response:'+(++pilotSequence.current),actorId,actionId,[],{mode:uses[i]?.mode??'skip'}),boardStrikeGeometry());
     }});
   },[awaitedResponse?.key,boardChoice,combatantSnapshot,resolverPending,pendingReaction,pendingHeroReroll]);
   // Covering Stance: "at the end of each of your turns ... choose one ally adjacent to you".
@@ -1005,7 +1030,7 @@ function useTacticalBoardController({
   const handleEndTurn=()=>{
     const allies=turnOwner?.side==='pc'?coverableAllies(combatantSnapshot.state,turnOwner.id):[];
     if(!allies.length||interactionBlocked()){finishTurn();return;}
-    setBoardChoice({title:'Covering Stance',text:'Choose one adjacent ally to gain lesser cover until the start of your next turn.',options:[...allies.map(a=>({label:a.name})),{label:'No one'}],onPick:i=>{
+    setBoardChoice({title:'Covering Stance',text:'Choose one adjacent ally to gain lesser cover until the start of your next turn.',options:[...allies.map(a=>({label:a.name,targetId:a.id})),{label:'No one'}],onPick:i=>{
       const ally=allies[i];
       if(ally&&dispatchBoardTransaction(coverAllyRequest('board:cover:'+(++pilotSequence.current),turnOwner!.id,ally.id),boardStrikeGeometry()))endAfterCover.current=true;
       else finishTurn();
@@ -1131,9 +1156,9 @@ function useTacticalBoardController({
       sections: [{ heading: 'PF2e Tactical Rules', body: rulesList.join('\n') }],
     };
   };
-  const {movementActions,tacticalSkillInfos}=tacticalActionDescriptions(activeCombatant);
+  const {movementActions,tacticalSkillInfos}=tacticalActionDescriptions(activeCombatant,combatants,inspectionNowSeconds);
 
-  return { impulses,visibleImpulses,canExpelWater,expelWater,tryAnimatedTree,boardChoice,setBoardChoice,inspectionNowSeconds,canSeeTarget:retchSight,tryNativeAbility,startAreaAim,areaAim,reviewedAuras,setReviewedAuras,onDefeat,victoryNarration,regenerationIssue,nativeRegeneration,mapFocus, mapPresentation, encounter, checkpointKey, inspect, longPressProps, dmMode, setRestoration, restored, checkpointWarning, setCheckpointWarning, storedCombatants, tileMap, visibleTileMap, setCombatants, pilotSequence, pilotBusyRef, pilotError, resolverPending, combatants, turnIndex, round, selectedTargetId, setSelectedTargetId, scoundrelStepDraft, setScoundrelStepDraft, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveModeRaw, nonlethalStrikes, setNonlethalStrikes, moveAssurance, setMoveAssurance, setMoveMode, chargeDraft, setChargeDraft, setReloadMoveChoice, actionTab, setActionTab, reachSpellActive, medicineChoice, setMedicineChoice, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, lightSources, darknessZones, objectiveProgress, completedObjectiveIds, hazardsDisabled, viewportRef, tilePx, getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, camera, centerCameraOn, zoomBy, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp, mapLayerMode, inspectedTile, setInspectedTile, logs, floatingTexts, movingUnits, vfxEvents, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castRankChoice, setCastRankChoice, castChoiceRef, featQuery, setFeatQuery, spellQuery, setSpellQuery, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, setControlledUnitId, recallSelection, recallModalTargetId, setRecallModalTargetId, battleOutcome, turnOwner, checkpointBlocked, linkedCompanions, activeCombatant, getEffectiveActions, activeActionsRemaining, canPay, ownerActionsRemaining, selectedTarget, pushLog, canRaiseShield, raiseShield, canStand, standFree, stand, boardStrikeGeometry, dispatchBoardTransaction, respondToPilot, triggerUnitSlide, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, firstChargePreview, movementDraft, abilityDraft, routeDetails, clearMovementPreview, abilityAimDraft, setAbilityAimDraft, selectAbilityAim, abilityAimPreview, abilityAimReady, confirmAbilityAim, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, multiAreaProgress, undoMultiArea, finishMultiArea, areaExcludedIds, areaExclusionLimit, areaExclusionCandidates, toggleAreaExclusion, movementAim, movementPreview, drawnPath, canDrawMovement, previewDrawnMovement, previewMovementAim, confirmMovementAim, handleAttemptObjective, reachableCells, lightGrid, spendActions, triggerReactiveStrikes, executeStrike, handleTileClick, selectPendingTarget, initiateSpellCast, sustainAura, canSustainAura, cackleAura, executeSpellCast, dispatchEquipment, changeHeldEquipment, handleDragonbloodBreath, handlePsiBurst, handlePsycheAction, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, castElementalBlast, handleClassFeat, handleConfirmRecallKnowledge,finishStratagem, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, handleCommandOrSustainMinion, handleCompanionSupport, canRetch, retch, handleEndTurn, handleDyingRecovery, handleResolveReaction, handleApplyAdjudication, handleFinishEncounter, castOptions, activeFeats, pinnedSet, togglePin, visibleFeats, spellRanksPresent, visibleCasts, cycleMapLayerMode, inspectTileDetail, movementActions, tacticalSkillInfos, pilotOwnerRef, focusActionAndReturn, setPendingReaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, resolvePreparedAid, combatantSnapshot, setCombatantSnapshot, setPilotError, spellshapeActive, widenSpellActive, setReachSpellActive, setLightSources, setDarknessZones, spawnSaveOverlay, spawnImmunityOverlay, healCombatant, runChecksWithHeroPoints, rollBaneSaves, encounterLevel, enemyStepDelayRef, dispatchGroundMove, runCounterSaveBatch, enemyBattleMemory, setEnemyBattleMemory, enemyBattleMemoryRef, enemyBarks, emitEnemyBark };
+  return { impulses,visibleImpulses,canExpelWater,expelWater,canPullFree,pullFree,tryAnimatedTree,boardChoice,setBoardChoice,inspectionNowSeconds,canSeeTarget:retchSight,tryNativeAbility,startAreaAim,areaAim,reviewedAuras,setReviewedAuras,onDefeat,victoryNarration,regenerationIssue,nativeRegeneration,mapFocus, mapPresentation, encounter, checkpointKey, inspect, longPressProps, dmMode, setRestoration, restored, checkpointWarning, setCheckpointWarning, storedCombatants, tileMap, visibleTileMap, setCombatants, pilotSequence, pilotBusyRef, pilotError, resolverPending, combatants, turnIndex, round, selectedTargetId, setSelectedTargetId, setScoundrelStepDraft, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveModeRaw, nonlethalStrikes, setNonlethalStrikes, moveAssurance, setMoveAssurance, setMoveMode, chargeDraft, setChargeDraft, setReloadMoveChoice, actionTab, setActionTab, reachSpellActive, medicineChoice, setMedicineChoice, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, lightSources, darknessZones, objectiveProgress, completedObjectiveIds, hazardsDisabled, viewportRef, tilePx, getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, camera, centerCameraOn, zoomBy, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp, mapLayerMode, inspectedTile, setInspectedTile, logs, floatingTexts, movingUnits, vfxEvents, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castRankChoice, setCastRankChoice, castChoiceRef, featQuery, setFeatQuery, spellQuery, setSpellQuery, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, setControlledUnitId, recallSelection, recallModalTargetId, setRecallModalTargetId, battleOutcome, turnOwner, checkpointBlocked, linkedCompanions, activeCombatant, getEffectiveActions, activeActionsRemaining, canPay, ownerActionsRemaining, selectedTarget, pushLog, canRaiseShield, raiseShield, canStand, standFree, stand, boardStrikeGeometry, dispatchBoardTransaction, respondToPilot, triggerUnitSlide, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, firstChargePreview, movementDraft, abilityDraft, routeDetails, clearMovementPreview, abilityAimDraft, setAbilityAimDraft, selectAbilityAim, abilityAimPreview, abilityAimReady, confirmAbilityAim, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, multiAreaProgress, undoMultiArea, finishMultiArea, areaExcludedIds, areaExclusionLimit, areaExclusionCandidates, toggleAreaExclusion, movementAim, movementPreview, drawnPath, canDrawMovement, previewDrawnMovement, previewMovementAim, confirmMovementAim, handleAttemptObjective, reachableCells, lightGrid, spendActions, triggerReactiveStrikes, executeStrike, handleTileClick, mapChoice, tapMapChoice, initiateSpellCast, sustainAura, canSustainAura, cackleAura, executeSpellCast, dispatchEquipment, changeHeldEquipment, handleDragonbloodBreath, handlePsiBurst, handlePsycheAction, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, castElementalBlast, handleClassFeat, handleConfirmRecallKnowledge,finishStratagem, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, handleCommandOrSustainMinion, handleCompanionSupport, canRetch, retch, handleEndTurn, handleDyingRecovery, handleResolveReaction, handleApplyAdjudication, handleFinishEncounter, castOptions, activeFeats, pinnedSet, togglePin, visibleFeats, spellRanksPresent, visibleCasts, cycleMapLayerMode, inspectTileDetail, movementActions, tacticalSkillInfos, pilotOwnerRef, focusActionAndReturn, setPendingReaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, resolvePreparedAid, combatantSnapshot, setCombatantSnapshot, setPilotError, spellshapeActive, widenSpellActive, setReachSpellActive, setLightSources, setDarknessZones, spawnSaveOverlay, spawnImmunityOverlay, healCombatant, runChecksWithHeroPoints, rollBaneSaves, encounterLevel, enemyStepDelayRef, dispatchGroundMove, runCounterSaveBatch, enemyBattleMemory, setEnemyBattleMemory, enemyBattleMemoryRef, enemyBarks, emitEnemyBark };
 }
 
 export type TacticalBoardViewContext = ReturnType<typeof useTacticalBoardController>;
@@ -1147,14 +1172,14 @@ import {TacticalRegenerationAdmission} from './TacticalRegenerationAdmission';
 import {TacticalInitiativeChoices} from './TacticalInitiativeChoices';
 const TacticalCombatBoardSession: React.FC<TacticalCombatBoardProps> = (props) => {
   const context = useTacticalBoardController(props);
-  const { encounter, checkpointKey, checkpointWarning, regenerationIssue,nativeRegeneration,resolverPending, scoundrelStepDraft, pendingReaction, pendingHeroReroll, checkpointBlocked } = context;
+  const { encounter, checkpointKey, checkpointWarning, regenerationIssue,nativeRegeneration, pendingReaction, pendingHeroReroll, checkpointBlocked } = context;
   return (<>
     {regenerationIssue&&<div role="alert" className="text-xs text-amber-300 p-2">{regenerationIssue}</div>}
     {nativeRegeneration&&!regenerationIssue&&<div className="text-xs text-amber-300 p-1">Native regeneration: only replayable actions are available.</div>}
-    <div inert={!!resolverPending||checkpointBlocked||!!scoundrelStepDraft} className="combat-workspace gap-1.5 select-none">
+    <div inert={checkpointBlocked} className="combat-workspace gap-1.5 select-none">
       {checkpointWarning&&<div role="alert" className="text-xs text-amber-300 p-2 border border-amber-500/40 rounded">{checkpointWarning}</div>}
       {checkpointKey&&(pendingReaction||pendingHeroReroll)&&<div className="text-xs text-amber-300 p-1">Legacy decision: reloading restores the last stable encounter checkpoint.</div>}
-<CombatBoardInitiative context={context}/>
+<div className="contents" inert={!!context.mapChoice}><CombatBoardInitiative context={context}/></div>
 <div className="combat-stage-split">
 <CombatBoardMapPane context={context}/>
 <CombatBoardCommandDeck context={context}/>

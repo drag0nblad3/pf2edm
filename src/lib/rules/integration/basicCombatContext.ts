@@ -63,6 +63,9 @@ import {SCOUTS_CHARGE} from './scoutsCharge';
 import {UNDERHANDED_ASSAULT} from './underhandedAssault';
 import {TRAIL_STRIDE} from './trailStride';
 import {ENGULF} from './engulf';
+import {RUSH} from './rush';
+import {LANDING_POUNCE,LANDING_STRIKE} from './landingStrike';
+import {CREATURE_CLOUD} from './temporaryBattlefieldTerrain';
 import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, AUTHORED_SCURRY, DEFENSIVE_ADVANCE } from './suddenCharge';
 import { RUNNING_RELOAD, reloadActivityIds } from './runningReload';
 import {PARTING_SHOT} from './partingShot';
@@ -297,7 +300,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['trait.inEncounter']=true;
     }
     if(d.id===WRIGGLING_RUSH){if(r.choices?.firstMode==='stride'||r.choices?.firstMode==='swim')facts['activity.firstMode']=r.choices.firstMode;}
-    if(d.id===ENGULF||d.id===TRAIL_STRIDE||d.id===AUTHORED_CHARGE||d.id===AUTHORED_SCURRY||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
+    if(d.id===ENGULF||d.id===RUSH||d.id===LANDING_STRIKE||d.id===LANDING_POUNCE||d.id===CREATURE_CLOUD||d.id===TRAIL_STRIDE||d.id===AUTHORED_CHARGE||d.id===AUTHORED_SCURRY||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
@@ -351,7 +354,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(r.choices?.kind==='item'&&typeof r.choices.itemId==='string'){facts['equipment.kind']='item';facts['equipment.itemId']=r.choices.itemId;}
        if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
-      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(r.choices.diversionTargetIds!==undefined)facts['equipment.diversionTargetIds']=r.choices.diversionTargetIds;if(r.choices.diversionMode!==undefined)facts['equipment.diversionMode']=r.choices.diversionMode;if(r.choices.shoveTargetId!==undefined)facts['equipment.shoveTargetId']=r.choices.shoveTargetId;if(r.choices.recall!==undefined)facts['equipment.recall']=r.choices.recall;if(r.choices.coverMode!==undefined)facts['equipment.coverMode']=r.choices.coverMode;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
+      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.form==='string')facts['equipment.form']=r.choices.form;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(r.choices.diversionTargetIds!==undefined)facts['equipment.diversionTargetIds']=r.choices.diversionTargetIds;if(r.choices.diversionMode!==undefined)facts['equipment.diversionMode']=r.choices.diversionMode;if(r.choices.shoveTargetId!==undefined)facts['equipment.shoveTargetId']=r.choices.shoveTargetId;if(r.choices.recall!==undefined)facts['equipment.recall']=r.choices.recall;if(r.choices.coverMode!==undefined)facts['equipment.coverMode']=r.choices.coverMode;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
     }
     // Non-Strike Attack actions still need authoritative Finisher-lock facts.
     // Their handlers own the individual check/DC and MAP settlement.

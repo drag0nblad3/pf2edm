@@ -1,3 +1,4 @@
+import type {CheckPlace} from '../lib/rules/exploration/courteousComeback';
 import { Sheet, useMediaQuery } from './Sheet';
 import {StoryText} from './StoryText';
 import {mapExitVisible} from '../lib/campaigns/sceneRoutes';
@@ -7,7 +8,6 @@ import {canParticipate,bestChallengeActor} from '../lib/campaigns/challengeCheck
 import {useExplorationMapZoom} from './useExplorationMapZoom';
 import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarkerInspect as markerInspect} from './ExplorationMapMarkerPresentation';
 import { dialogueMinutes,mapTravelMinutes,hotspotMinutes,explorationPartyTravelSpeed } from '../lib/campaigns/explorationTime';
-import {formatDuration} from '../lib/restTracking';
 import {isBooleanPreference,readMapPreference,writeMapPreference} from '../lib/battleMapPreferences';
 import {ExplorationAtmosphereLayer} from './ExplorationAtmosphereLayer';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -38,7 +38,7 @@ import {
 } from '../types/pf2e';
 import type {LockShot} from '../lib/campaigns/lockShots';
 import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, requiredRankLabel, resolveDialogueCheck } from '../lib/campaignExploration';
-import { meetsFlagGate } from '../lib/storyChoices';
+import { choiceRecorded, meetsFlagGate } from '../lib/storyChoices';
 import {
   formatMod,
   rollD20,
@@ -59,6 +59,12 @@ interface ExplorationMapBoardProps {
   selectedPcId: string;
   onSelectPc: (pcId: string) => void;
   onAdvanceTime?: (minutes:number,label:string)=>void;
+  /** What an activity costs, when that is worth the player's attention. */
+  shownCost: (minutes:number)=>string|undefined;
+  /** Hub leads: a number of time segments in hours. */
+  segmentTime?: (segments:number)=>string;
+  comebackPlace?: () => CheckPlace | undefined;
+  onComeback?: (actorId: string, place: CheckPlace) => void;
   hubTravel?:boolean;
   // Exploration hotspots (optional)
   hotspots?: ExplorationHotspot[];
@@ -99,6 +105,8 @@ interface ExplorationMapBoardProps {
 }
 
 
+const TimeCost = ({cost}: {cost?: string}) => cost ? <span className="text-[11px] font-normal whitespace-nowrap text-[#E5B85C]"> · {cost}</span> : null;
+
 export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   sceneId,
   sceneTitle,
@@ -109,6 +117,10 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   selectedPcId,
   onSelectPc,
   onAdvanceTime,
+  shownCost,
+  segmentTime,
+  comebackPlace,
+  onComeback,
   hubTravel=false,
   hotspots = [],
   hotspotResults = {},
@@ -144,7 +156,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const sideBySide = useMediaQuery('(min-width: 1024px), (orientation: landscape) and (max-height: 580px)');
   const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
   const [visitedMarkerIds, setVisitedMarkerIds] = useState<string[]>([]);
-  const [showDirectory, setShowDirectory] = useState(false);
+  // Pin labels are small, so the places start listed. A hub already lists its leads below.
+  const [showDirectory, setShowDirectory] = useState(!hubTravel);
   const [localDiscoveredIds, setLocalDiscoveredIds] = useState<string[]>([]);
   const [discoveryToast, setDiscoveryToast] = useState<{
     marker: ExplorationMapMarker;
@@ -352,11 +365,12 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     if(!actor)return;
     const key=inlineDialogueKey(sceneId,marker.id,opt,actor);
     if(handledInline.current.has(key))return;
-    const result=resolveInlineDialogue(opt,eligible,actor.id,rollD20);
+    const result=resolveInlineDialogue(opt,eligible,actor.id,rollD20,comebackPlace?.());
     if(!result)return;
+    if(result.comeback)onComeback?.(actor.id,result.comeback);
     handledInline.current.add(key);
     onAdvanceTime?.(dialogueMinutes(opt,actor,result.actionSkill),`Conversation: ${marker.npcName||marker.label}`);
-    if(opt.choice)onRecordChoice?.(opt.choice,actor,marker.npcName||marker.label);
+    if(opt.choice&&choiceRecorded(opt.choice,result.succeeded))onRecordChoice?.(opt.choice,actor,marker.npcName||marker.label);
     if(result.succeeded)onGrantFlagsSeedsLoot({rewardId:key,flags:opt.setsFlag?[opt.setsFlag]:undefined,seeds:opt.noticesSeedId?[opt.noticesSeedId]:undefined,loot:opt.lootFound?{...opt.lootFound,assignedToPcId:actor.id}:undefined});
     if(!result.secret)playSfx(result.succeeded?'hit':'miss');
     setInlineOptionResults(prev=>({...prev,[key]:{sceneId,markerId:marker.id,speaker:result.secret?'Impression':marker.npcName||marker.label,question:opt.label,pcName:actor.name,text:result.text,isSecret:result.secret,gmDetail:result.gmDetail}}));
@@ -379,7 +393,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
   const renderMarkerIcon = (m:ExplorationMapMarker,resolved:boolean)=>markerIcon(m,resolved,isMarkerSecret,hubLeads);
   const markerToneClass = (m:ExplorationMapMarker,resolved:boolean,isActive:boolean)=>markerTone(m,resolved,isActive,isMarkerSecret);
-  const buildMarkerInspect = (m:ExplorationMapMarker)=>markerInspect(m,isMarkerResolved,isMarkerSecret,hotspots,hubLeads,location);
+  const buildMarkerInspect = (m:ExplorationMapMarker)=>markerInspect(m,isMarkerResolved,isMarkerSecret,hotspots,hubLeads,location,segmentTime);
 
   const chatLog = useRef<HTMLDivElement>(null);
   const answers = Object.values(inlineOptionResults).filter((r) => r.sceneId === sceneId && r.markerId === activeMarkerId).length;
@@ -396,7 +410,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
   const agentPicker = (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-[#9CA3AF] shrink-0">
+          <span className="max-md:hidden text-[10px] uppercase tracking-wider font-semibold text-[#9CA3AF] shrink-0">
             Agent:
           </span>
           <button
@@ -505,9 +519,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                 <div className="space-y-2 pt-0.5">
                   <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed">
                     {activeHotspot.description}
-                    {!hotspotResults[activeHotspot.id] && !activeHotspot.squeeze && (
-                      <span className="whitespace-nowrap text-[#E5B85C]"> · {formatDuration(hotspotMinutes(activeHotspot,hsCheck?.actor,hsCheck?.actionSkill))}</span>
-                    )}
+                    {!hotspotResults[activeHotspot.id] && !activeHotspot.squeeze && <TimeCost cost={shownCost(hotspotMinutes(activeHotspot,hsCheck?.actor,hsCheck?.actionSkill))}/>}
                   </p>
                   {hotspotResults[activeHotspot.id] ? (
                     <div className="text-xs md:text-sm text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded-md p-2.5 leading-relaxed">
@@ -663,14 +675,13 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                             onClick={() => handleInlineDialogueOption(activeMarker, opt)}
                             className="w-full text-left px-3 py-2 min-h-[38px] rounded-md border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-[#1A1F2B] hover:bg-white/5 border-white/15 text-[#F3F4F6] cursor-pointer"
                           >
-                            <span className="text-xs font-semibold flex items-center gap-1.5 flex-wrap">
-                              <MessageSquare className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />
-                              {opt.topicTag && (
-                                <span className="text-[11px] font-medium text-[#E5B85C]">
-                                  {opt.topicTag} ·
-                                </span>
-                              )}
-                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                            <span className="text-[13px] leading-snug font-semibold flex items-start gap-2">
+                              <MessageSquare className="w-3.5 h-3.5 mt-0.5 text-[#D4A24C] shrink-0" />
+                              <span className="min-w-0">
+                                {opt.topicTag && <span className="text-[11px] font-medium text-[#E5B85C]">{opt.topicTag} · </span>}
+                                {opt.label}
+                                <TimeCost cost={shownCost(dialogueMinutes(opt,actor,check?.actionSkill))}/>
+                              </span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
@@ -705,7 +716,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                   {activeHubLead.category} · {activeHubLead.location} ·{' '}
                   {visitedLeadIds.includes(activeHubLead.id)
                     ? 'Completed'
-                    : `${activeHubLead.timeCostSegments} Time Segment`}
+                    : segmentTime?.(activeHubLead.timeCostSegments) ?? ''}
                 </div>
                 <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed">
                   {activeHubLead.description}
@@ -770,11 +781,11 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
           {/* Slim Map Header & Zoom Controls */}
           <div className="px-2.5 sm:px-3 py-1.5 border-b border-white/10 flex items-center justify-between gap-2">
             <div className="min-w-0 flex items-baseline gap-1.5 truncate">
-              <h2 className="font-display text-sm sm:text-base font-bold text-[#F3F4F6] truncate">
+              <h2 className="max-md:hidden font-display text-base font-bold text-[#F3F4F6] truncate">
                 {sceneTitle}
               </h2>
               <span className="text-[11px] text-[#E5B85C] font-medium shrink-0 tabular-nums">
-                {discoveredCount}/{visibleMarkers.length}
+                {discoveredCount}/{visibleMarkers.length}<span className="md:hidden"> explored</span>
               </span>
             </div>
 
@@ -1051,15 +1062,15 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
               ) : (
                 <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C]" />
               )}
-              <span>Points of Interest ({visibleMarkers.length})</span>
+              <span>Places ({visibleMarkers.length})</span>
             </span>
             <span className="text-[11px] font-normal">
-              {showDirectory ? 'Collapse' : 'Show All'}
+              {showDirectory ? 'Hide' : 'Show'}
             </span>
           </button>
 
           {showDirectory && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 pt-1.5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-1.5 pt-1.5">
               {visibleMarkers.map((m) => {
                 const resolved = isMarkerResolved(m);
                 const isActive = activeMarkerId === m.id;

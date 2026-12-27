@@ -29,7 +29,7 @@ const S9_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_NINE: SessionModule = {
   id: 'session-09-gears-of-the-gunworks',
-  schemaVersion: 1,
+  schemaVersion: 2,
   sessionNumber: 9,
   title: 'Gears of the Gunworks',
   subtitle: 'Act III Opener · Gunworks Infiltration, Skymetal Crucible & Customizable Forge Showdown (Level 8 → 9)',
@@ -44,6 +44,16 @@ export const INITIAL_SESSION_NINE: SessionModule = {
   continuityNotes:
     'Act III Chapter 1 Main Story (1,000 XP full level, Level 8 → Level 9). Pays off Session 1’s Alkenstar Pyrite Seal and Session 8’s Escadar closing protocol; introduces Venture-Captain Stella Fane, Master Artificer Bruga Flintgear, and Quantium’s Nexian Envoy for Sessions 10–12.',
   foreshadowingSeeds: S9_SEEDS,
+  alternateRoutes: [
+    {
+      fromNodeId: 'node-s9-foundry-sabotage',
+      defaultTargetId: 'node-s9-foundry-climax',
+      targetNodeId: 'node-s9-foundry-quench-ambush',
+      requiresFlag: 's9_horologist_ledger_cracked',
+      label: 'Trigger the Horologist’s Quench-Foam Override to Flush the Brimorak Flankers (100 XP)',
+      xpReward: 100,
+    },
+  ],
   reflectionQuestions: [
     {
       id: 'rq-s9-customize',
