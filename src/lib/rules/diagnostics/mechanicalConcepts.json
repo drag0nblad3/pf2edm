@@ -5369,5 +5369,19 @@
       "src/lib/reviewedArmorRanks.ts",
       "src/lib/ancestryFeatEffects.ts"
     ]
+  },
+  {
+    "id": "acquisition.published-skill-value-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedValueChoices.ts",
+      "symbol": "publishedSkillValueChoices"
+    },
+    "testCandidate": "tests/foundry-compat-ancestry-training.cases.ts",
+    "integrationEvidence": [
+      "src/lib/ancestryAcquisition.ts",
+      "src/lib/advancementFeatParameters.ts",
+      "src/lib/ancestryFeatEffects.ts"
+    ]
   }
 ]

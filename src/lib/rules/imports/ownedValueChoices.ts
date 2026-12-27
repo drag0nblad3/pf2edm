@@ -50,6 +50,28 @@ export function publishedValueChoices(id:string,selector:Selector,context:ValueC
  return active?eligible.filter(c=>c.holds).map(c=>c.value):[];
 }
 
+
+/** Bind only known ordinary skills to the source's acquisition-time rank-zero
+ * predicates. Foundry may encode a skill either as a slug or a complete rank
+ * path. Reject foreign/ambiguous values rather than interpreting actor paths. */
+export function publishedSkillValueChoices<T extends string>(id:string,flag:string,skills:readonly T[],isTrained:(skill:T)=>boolean):readonly T[]|undefined{
+ const options:Record<string,boolean>={},values=new Map<string,T>();
+ for(const skill of skills){
+  if(!/^[a-z][a-z-]*$/.test(skill)||values.has(skill))return;
+  options['skill:'+skill+':rank:0']=!isTrained(skill);
+  values.set(skill,skill);values.set('system.skills.'+skill+'.rank',skill);
+ }
+ const selected=publishedValueChoices(id,{flag},{options});
+ if(selected===undefined)return;
+ const result: T[]=[];
+ for(const value of selected){
+  const skill=values.get(value);
+  if(skill===undefined||result.includes(skill))return;
+  result.push(skill);
+ }
+ return result;
+}
+
 type Deity=typeof inventory.deities[number];
 const deities=new Map(inventory.deities.map(d=>[d.id,d]));
 const deityChoicesCache=new Map<string,readonly string[]|undefined>();
