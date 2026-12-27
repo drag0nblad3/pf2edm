@@ -10,17 +10,22 @@ import {DOMAIN_INITIAL_SPELLS} from '../progression/domainSpells';
 import {heldDomainsOf,splinteredDomain} from '../spellcasting/splinterFaith';
 import {isDniSpell} from '../../compendium/contentDni';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
+import {publishedDeityGrantEligible,publishedDeityValueChoices} from '../imports/ownedValueChoices';
 
 /** Pinned deity records (owned-rule-inventory `deities`): primary domains,
  * font, skill, favored weapon and sanctification are shared with champions.
  * Alternate domains and repeated Domain Initiate selections are separate. */
 const deity=(id:string)=>CHAMPION_DEITIES.find(d=>d.id===id);
+const clericDeitySource='class-features:DutW12WMFPHBoLTH';
+const domainInitiateSource='feats:hT4INKGtly4QY8KN';
 export function clericDomainOptions(deityId:string,sheet?:Pick<CharacterSheet,'feats'|'className'>):{domain:string;spell:string}[]{
- return ((sheet&&heldDomainsOf(sheet,deityId)?.domains)??deity(deityId)?.domains??[]).filter(d=>DOMAIN_INITIAL_SPELLS[d]).map(domain=>({domain,spell:DOMAIN_INITIAL_SPELLS[domain].name}));
+ const primary=(sheet&&heldDomainsOf(sheet,deityId)?.domains)??deity(deityId)?.domains??[];
+ return (publishedDeityValueChoices(domainInitiateSource,{flag:'domainInitiate'},deityId,primary)??[]).filter(d=>DOMAIN_INITIAL_SPELLS[d]&&!isDniSpell(DOMAIN_INITIAL_SPELLS[d].name,DOMAIN_INITIAL_SPELLS[d].sourceId)).map(domain=>({domain,spell:DOMAIN_INITIAL_SPELLS[domain].name}));
 }
 export function hasNativeDomainInitiate(sheet:CharacterSheet):boolean{
  return sheet.source==='builder'&&sheet.className==='Cleric'&&sheet.feats.some(f=>
   f.name.trim().toLowerCase()==='domain initiate'&&f.level>=1&&f.level<=sheet.level&&
+  (!f.publishedFeatSourceId||f.publishedFeatSourceId===domainInitiateSource)&&(!f.sourceLink||f.sourceLink.documentId===domainInitiateSource&&f.sourceLink.revision===inventory.revision)&&
   (f.category==='Feature'&&f.slot==='Subclass grant'&&sheet.subclass==='Cloistered Cleric'||
    f.category==='Class'&&!!f.slot&&!f.isFreeArchetype));
 }
@@ -32,7 +37,7 @@ export function bindNativeClericDomain(sheet:CharacterSheet,deityId:string,choic
  const selected=clericDomainOptions(deityId,sheet).find(o=>o.domain===choice.domain);
  if(!selected||!lookupCompendiumSpell(selected.spell)||sheet.focusSpells.length||sheet.focusPointsMax)return;
  const spell=resolveSpellEntry(selected.spell,1,'divine',sheet.level,true);
- if(!spell.isFocus||spell.ruleStatus==='custom')return;
+ if(!spell.isFocus||spell.ruleStatus==='custom'||spell.publishedSpellSourceId!==DOMAIN_INITIAL_SPELLS[selected.domain].sourceId)return;
  const lower=splinteredDomain(sheet,deityId,selected.domain);
  return {...sheet,focusSpells:[lower?{...spell,focusRankLower:1 as const}:spell],focusPointsMax:1,focusPointsCurrent:1,
   specials:[...sheet.specials,'Domain: '+selected.domain]};
@@ -85,11 +90,14 @@ type DeityBenefits={name:string;skill:SkillKey;skills:readonly SkillKey[];weapon
  * is the default shown before the choice is made. */
 function benefitsFor(id:string):DeityBenefits|undefined{
  const d=deity(id);
+ if(!d||!publishedDeityGrantEligible(clericDeitySource,id))return;
+ const choices=publishedDeityValueChoices(clericDeitySource,{rollOption:'sanctification'},id);
+ const sanctification=d.sanctification.filter(s=>choices?.includes(s.toLowerCase()));
  // Pinned favored-weapon rank covers every weapon the deity lists.
  const weaponIds=(d?.weapons??[]).flatMap(slug=>catalogWeaponId(slug)??[]);
  const weaponId=weaponIds[0];
- if(!d||!d.skills.length||!weaponId)return;
- return {name:d.name,skill:d.skills[0],skills:d.skills,weaponId,weaponIds,natural:d.weapons.filter(slug=>NATURAL_FAVORED.has(slug)),sanctification:d.sanctification,required:!d.sanctification.includes('None')};
+ if(!d.skills.length||!weaponId||!sanctification.length)return;
+ return {name:d.name,skill:d.skills[0],skills:d.skills,weaponId,weaponIds,natural:d.weapons.filter(slug=>NATURAL_FAVORED.has(slug)),sanctification,required:!sanctification.includes('None')};
 }
 export function clericDeityBenefits(deityId:string):DeityBenefits|undefined{return benefitsFor(deityId);}
 /** Deity (Cleric), class-features:DutW12WMFPHBoLTH; First Doctrine
