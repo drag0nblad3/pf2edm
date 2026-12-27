@@ -6,6 +6,7 @@ import {
   CharacterSheet,
 } from '../../types/pf2e';
 import { campaignDefinition, synchronizeCampaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../../data/campaigns/definitions';
+import {deliverVaultItems,poolPartyGold} from './itemDelivery';
 import {vaultRewards} from './rewardIdentity';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../data/tokenAssets';
 import { resolveCompanionSpriteUri } from '../../data/companionSpriteMetadata';
@@ -74,7 +75,8 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       : npc;
   });
 
-  return {
+  // Saves from before items and coin were shared at once hand over what was waiting.
+  return poolPartyGold(deliverVaultItems({
     ...raw,
     campaignDefinitionId: campaignDefinition(raw.campaignDefinitionId).id,
     roster: migratedRoster,
@@ -85,5 +87,5 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
     choiceLog: Array.isArray(raw.choiceLog) ? raw.choiceLog : [],
     characterNotes: Array.isArray(raw.characterNotes) ? raw.characterNotes : [],
     campaignArc: syncedArc,
-  };
+  }));
 }

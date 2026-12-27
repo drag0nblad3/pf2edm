@@ -2,6 +2,7 @@ import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolic
 import { RosterCharacterHeader, useRosterPortraitStudio } from './RosterCharacterHeader';
 import {RosterOverview} from './RosterOverview';
 import { RosterVitalStrip } from './RosterCharacterFacts';
+import type { PartyStores } from './RosterInventoryExtras';
 import { RosterInventoryPanel } from './RosterInventoryPanel';
 import { RosterBuildHistoryPanel } from './RosterBuildHistoryPanel';
 import { RosterRulesInspector, useRosterRulesInspector } from './RosterRulesInspector';
@@ -55,6 +56,8 @@ interface RosterManagerProps {
   onAddCharacter: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
   onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>{ok:true;id:string}|{ok:false;reason:string};
   onUpdateCharacter: (char: CharacterSheet) => void;
+  /** The party's gold, vault and trading partners, as one hero reaches them. */
+  storesFor: (pcId: string) => PartyStores;
   onDeleteCharacter: (id: string) => void;
   /** Save a level 1 character reopened in the builder; returns why it could not be saved. */
   onEditCharacter: (id: string, draft: CharacterBuilderDraft, pick: RestrictedSpellSelection | undefined, keepArt: boolean) => string | undefined;
@@ -76,6 +79,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   onAddCharacter,
   onCreateRestricted,
   onUpdateCharacter,
+  storesFor,
   onDeleteCharacter,
   onEditCharacter,
   expeditionActive,
@@ -123,7 +127,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
   const portrait = useRosterPortraitStudio(selected, onUpdateCharacter);
   const { setPortraitNote, setShowPortraitUrlBox } = portrait;
-  const companions = useRosterCompanions(selected, onUpdateCharacter, setPortraitNote);
+  const companions = useRosterCompanions(selected, selected && storesFor(selected.id), onUpdateCharacter, setPortraitNote);
 
   // Party Export Drawer & Collapsible Inspector Sections
   const [showPartyExport, setShowPartyExport] = useState(false);
@@ -672,7 +676,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             {/* Tab 1: Overview */}
             {sheetTab === 'overview' && <RosterOverview selected={selected} onUpdateCharacter={onUpdateCharacter} showStrikesSection={showStrikesSection} setShowStrikesSection={setShowStrikesSection} showSkillsSection={showSkillsSection} setShowSkillsSection={setShowSkillsSection} longPressProps={longPressProps}/>}
 
-            {sheetTab === 'inventory' && <RosterInventoryPanel key={selected.id} selected={selected} onUpdateCharacter={onUpdateCharacter}/>}
+            {sheetTab === 'inventory' && <RosterInventoryPanel key={selected.id} selected={selected} stores={storesFor(selected.id)} onUpdateCharacter={onUpdateCharacter}/>}
             {sheetTab === 'build' && <RosterBuildHistoryPanel key={selected.id} selected={selected} onUpdateCharacter={onUpdateCharacter}/>}
 
             {/* Tab 1B: Companions, Eidolons & Familiars */}

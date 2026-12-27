@@ -1,3 +1,4 @@
+import {formatGpAmount} from '../lib/campaigns/earnIncome';
 import {companionHp} from '../lib/campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../lib/characterCompanionStats';
 import React, { useState } from 'react';
@@ -65,12 +66,9 @@ export function RosterLores({character: pc}: {character: CharacterSheet}) {
   </div>;
 }
 
-export function RosterInventoryFacts({character: pc}: {character: CharacterSheet}) {
+export function RosterInventoryFacts({character: pc,partyGoldGp}: {character: CharacterSheet;partyGoldGp:number}) {
   return <section className="space-y-2 text-xs">
-    <h3 className="font-semibold text-[#E5B85C]">Personal currency{(['pp','gp','sp','cp'] as const).every(coin => pc.sheetDetails?.currency?.[coin] === undefined) && <span className="font-sans font-normal text-[#9CA3AF]"> · not recorded</span>}</h3>
-    <div className="grid grid-cols-4 gap-1.5">
-      {(['pp','gp','sp','cp'] as const).map(coin => <Fact key={coin} label={coin.toUpperCase()} value={sheetQuantityText(pc.sheetDetails?.currency?.[coin])}/>)}
-    </div>
+    <Fact label="Party gold (shared)" value={formatGpAmount(partyGoldGp)}/>
     {pc.shield && <Fact label="Shield durability" value={pc.shield.name + ' · HP ' + pc.shield.currentHp + '/' + pc.shield.maxHp + ' · Hardness ' + pc.shield.hardness}/>}
     {(pc.armorPotency !== undefined || pc.armorResilient !== undefined) && <div className="grid grid-cols-2 gap-1.5"><Fact label="Armor potency tier" value={pc.armorPotency}/><Fact label="Armor resilient tier" value={pc.armorResilient}/></div>}
     <Fact label="Known formulas" value={[...new Set([...(pc.formulaBook ?? []), ...[...Object.values(pc.grantedFormulas ?? {}).flat(), ...(pc.knownFormulas ?? [])].map(id => lookupEquipment(id)?.n ?? id)])].join(', ') || 'None yet'}/>
