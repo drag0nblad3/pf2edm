@@ -138,15 +138,10 @@ import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import {createRangedStrikeStart,rootStrike} from './rangedStrikeTrigger';
 import {withInnateCastStart,DISRUPTED_INNATE_USE,applyDisruptedInnateUse} from './rootInnateCastStart';
 import { createStrikeWindows } from './strikeWindows';
+import {strikeVariant} from './strikeVariants';
 import {retreatStepChoice} from './swashbucklerFinishers';
 import {
   STRIKE,
-  HUNTERS_AIM,
-  huntersAimAvailable,
-  UNITED_ASSAULT,
-  COMBAT_ASSESSMENT,
-  LEECH_CLIP,
-  leechClipAvailable,
   strikePilotIssues
 } from './atomicStrike';
 import {openingMoveProfile,openingMoveDestination} from './gunslingerOpeningMove';
@@ -379,19 +374,11 @@ localEffects.register({
    const a=invocation.action.context;
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):a.actionId===LEECH_CLIP?2:1,false,a.actionId);
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):1,false,a.actionId);
    if(rootStrike(a.actionId)&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
-   if(a.actionId===LEECH_CLIP){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!leechClipAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Leech-Clip requires an eligible Hobgoblin owner and melee flail weapon on own turn');
-   }
-   if(a.actionId===HUNTERS_AIM){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!huntersAimAvailable(actor,a.targetIds[0],actor.weapons.find(w=>w.id===weaponId))||
-       combatActionRestrictions(actor,{id:HUNTERS_AIM,traits:['concentrate','attack']}).length||hasCondition(actor,'Raging'))
-       issues.push("Hunter's Aim requires the acquired feat, a ranged weapon and current prey; the actor must be able to concentrate and Strike");
-   }
+   const variant=strikeVariant(a.actionId),actor=actorFor(state,a.actorId);
+   if(actor&&variant?.traits.includes('concentrate')&&combatActionRestrictions(actor,{id:variant.id,traits:variant.traits}).length)issues.push(variant.source.name+' needs an actor that can concentrate and Strike');
    return issues.map(message=>({code:'unsupported-strike',ruleId:a.actionId,message,source:invocation.action.definition.source}));
  },
  begin:(state,invocation,random)=>{
