@@ -50,7 +50,9 @@ function setup(practice:string,options:{feats?:string[];primary?:string;level?:n
  const primary=apparition(options.primary??'Steward of Stone and Fire');
  const sheet=buildCharacterSheetFromDraft({...draft,attachCompanion:false,selectedFeats:[],selectedRank1Spells:['Heal','Command'],animistApparitions:[primary,apparition(options.primary==='Custodian of Groves and Gardens'?'Lurker in Devouring Dark':'Custodian of Groves and Gardens')],
   taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='animisticPractice'?{...c,value:practice}:c)});
- const actors=initializeCombatants([sheet],encounter,[]);
+ // Initiative is rolled; these cases are about an animist whose turn opens the fight.
+ let actors=initializeCombatants([sheet],encounter,[]);
+ for(let i=0;i<200&&actors[0].side!=='pc';i++)actors=initializeCombatants([sheet],encounter,[]);
  const base=actors.find(a=>a.side==='pc')!;
  const caster:Combatant={...base,heroPoints:0,actionsRemaining:3,x:1,y:1,feats:[...base.feats??[],...(options.feats??[]).map(feat)]};
  const foe:Combatant={...actors.find(a=>a.side==='enemy')!,currentHp:200,maxHp:200,ac:12};
