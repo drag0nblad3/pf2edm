@@ -172,26 +172,25 @@ export const nodes: Record<string, SessionNode> = {
         },
       },
     ],
+    // All five Harmonic Echoes, or any four with the Horologist’s tuning fork standing in for the fifth.
     derivedFlags: [
-      { requiresAll: ['s26_first_age_crown_attuned', 's4_triangulation_cache_opened'], setsFlag: 's26_starstone_chord_mastered' },
-      { requiresAll: ['s26_first_age_crown_attuned', 's7_ballast_equalized'], setsFlag: 's26_starstone_chord_mastered' },
-      { requiresAll: ['s26_first_age_crown_attuned', 's11_tuning_fork_claimed'], setsFlag: 's26_starstone_chord_mastered' },
-      { requiresAll: ['s26_first_age_crown_attuned', 's14_scarab_hymn_sung'], setsFlag: 's26_starstone_chord_mastered' },
-      { requiresAll: ['s26_first_age_crown_attuned', 's18_escapement_synced'], setsFlag: 's26_starstone_chord_mastered' },
-      { requiresAll: ['s26_first_age_crown_attuned', 's23_stabilizer_pylons_tuned'], setsFlag: 's26_starstone_chord_mastered' },
-      { requiresAll: ['s4_triangulation_cache_opened', 's7_ballast_equalized', 's14_scarab_hymn_sung'], setsFlag: 's26_starstone_chord_mastered' },
-      { requiresAll: ['s14_scarab_hymn_sung', 's18_escapement_synced', 's23_stabilizer_pylons_tuned'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s4_triangulation_cache_opened', 's7_ballast_equalized', 's14_scarab_hymn_sung', 's18_escapement_synced', 's23_stabilizer_pylons_tuned'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s7_ballast_equalized', 's14_scarab_hymn_sung', 's18_escapement_synced', 's23_stabilizer_pylons_tuned', 's11_tuning_fork_claimed'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s4_triangulation_cache_opened', 's14_scarab_hymn_sung', 's18_escapement_synced', 's23_stabilizer_pylons_tuned', 's11_tuning_fork_claimed'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s4_triangulation_cache_opened', 's7_ballast_equalized', 's18_escapement_synced', 's23_stabilizer_pylons_tuned', 's11_tuning_fork_claimed'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s4_triangulation_cache_opened', 's7_ballast_equalized', 's14_scarab_hymn_sung', 's23_stabilizer_pylons_tuned', 's11_tuning_fork_claimed'], setsFlag: 's26_starstone_chord_mastered' },
+      { requiresAll: ['s4_triangulation_cache_opened', 's7_ballast_equalized', 's14_scarab_hymn_sung', 's18_escapement_synced', 's11_tuning_fork_claimed'], setsFlag: 's26_starstone_chord_mastered' },
     ],
     optionalPuzzle: {
       id: 'puzzle-s26-crown-seven-stars',
       title: 'The Crown of Seven Stars',
-      subtitle: 'Final Campaign Deduction · Unlocks Level 20 Apex Beguiling Crown & Synthesizes the Five-Echo Starstone Chord',
+      subtitle: 'Final Campaign Deduction · Unlocks Level 20 Apex Beguiling Crown & Blessed in BOTH Fight 3 and the Level 23 Grand Finale',
       prompt:
-        'Four luminous star-rings crown the Nexus pedestal, mirroring the four culminating realms that led your Pathfinder Chronicles to this final threshold. Align them in exact campaign order—if you carry any of the Five Harmonic Echoes (Stone, Tide, Sun, Glass, Law) or the Horologist’s Azlanti Tuning Fork, attuning the Crown unlocks the Starstone Chord Concordance and the Secret Fourth Ending!',
+        'Four luminous star-rings crown the Nexus pedestal, mirroring the four culminating realms that led your Pathfinder Chronicles to this final threshold. Align them in exact campaign order. The Harmonic Echoes you carry (Stone, Tide, Sun, Glass, Law) hum along: with all five, or four and the Horologist’s tuning fork, your squad can also sound the Starstone Chord when you leave this chamber.',
       clueFlags: [
         { flag: 's4_triangulation_cache_opened', hint: 'Harmonic Echo I — STONE (Session 4): Cairnlands bedrock hums in resonance with the First Star-Ring (Absalom’s Vaults).' },
         { flag: 's7_ballast_equalized', hint: 'Harmonic Echo II — TIDE (Session 7): Aroden’s Arch answers the deep waters of the Second Star-Ring (Azlant’s Reefs).' },
-        { flag: 's11_tuning_fork_claimed', hint: 'Azlanti Harmonic Tuning Fork (Session 11): Bridges every continental relay straight into the Starstone Chord.' },
+        { flag: 's11_tuning_fork_claimed', hint: 'Azlanti Harmonic Tuning Fork (Session 11): Its pure tone can stand in for one Echo you never found.' },
         { flag: 's14_scarab_hymn_sung', hint: 'Harmonic Echo III — SUN (Session 14): Akhet-Ra’s Singing Scarab remembers the planetary warning choir.' },
         { flag: 's18_escapement_synced', hint: 'Harmonic Echo IV — GLASS (Session 18): Talmandor’s stilled clockwork aligns the Second Star-Ring (Azlant’s Reefs).' },
         { flag: 's23_stabilizer_pylons_tuned', hint: 'Harmonic Echo V — LAW (Session 23): Axis’s platinum equation ring locks the Third Star-Ring (Axis’s Law).' },
@@ -280,17 +279,13 @@ export const nodes: Record<string, SessionNode> = {
     location: 'First Age Harmonic Nexus · Resonance Bridge of the Five Echoes',
     backdropUrl: FUTURE_SESSION_BATTLEMAPS.veiledMastermindSanctumMap,
     narration:
-      'STONE from the Cairnlands, TIDE from Aroden’s Arch, SUN from Wati’s Singing Scarab, GLASS from Talmandor’s Wake, and LAW from Axis—every keynote you gathered across twenty-five sessions erupts from your wayfinders in a single blazing **Starstone Chord**! The five-foe Singing Starlight Gallery falls mute on the spot, the colossal Split-Astrolabe cracks cleanly in two, and the Veiled Mastermind’s Avatar is banished back into the Outer Sphere screaming as the true Nexus core opens directly before you! Claim the Mastermind’s dropped mythic blade *Temperbrand* and quiet the First Age Echo’s memory-swarms before stepping onto the final dais!',
+      'STONE from the Cairnlands, TIDE from Aroden’s Arch, SUN from Wati’s Singing Scarab, GLASS from Talmandor’s Wake, and LAW from Axis—every keynote of the First Age erupts from your wayfinders in a single blazing **Starstone Chord**! The five-foe Singing Starlight Gallery falls mute on the spot, the colossal Split-Astrolabe cracks cleanly in two, and the Veiled Mastermind’s Avatar is banished back into the Outer Sphere screaming as the true Nexus core opens directly before you! Claim the Mastermind’s dropped mythic blade *Temperbrand* and quiet the First Age Echo’s memory-swarms before stepping onto the final dais!',
     allowExplorationActivityPick: true,
     restAvailability: 'short_only',
     maxShortRests: 2,
     restReason: 'Take up to twenty minutes inside the golden harmonic bridge to Treat Wounds, Refocus, and prepare for the Level 23 Danava Titan Grand Finale!',
     minHotspotsRequired: 1,
     minHotspotsHint: 'Claim Temperbrand or stabilize the Starstone Chord resonance before entering the Level 23 Grand Finale.',
-    derivedFlags: [
-      { requiresAll: ['s26_starstone_chord_mastered'], setsFlag: 's26_starlight_gallery_cleared' },
-      { requiresAll: ['s26_starstone_chord_mastered'], setsFlag: 's26_mastermind_sanctum_cleared' },
-    ],
     hotspots: [
       {
         id: 'hs-s26-concordance-temperbrand',
@@ -306,6 +301,7 @@ export const nodes: Record<string, SessionNode> = {
           description: 'Unique Level 20 +3 major striking greater flaming grievous mythic weapon claimed cleanly when the Starstone Chord shattered the Veiled Mastermind’s sanctum.',
           equipmentSourceId: 'equipment:596xrLHt1Sx0p7Pm',
         },
+        lootOnFailure: true,
         outcomes: {
           criticalSuccess:
             'The blazing mythic blade *Temperbrand* leaps smoothly into your hand as golden fire seals your squad’s resolve (+1 Blessed for the Grand Finale)!',

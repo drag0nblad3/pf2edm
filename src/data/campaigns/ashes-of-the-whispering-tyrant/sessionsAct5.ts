@@ -37,6 +37,7 @@ export const ASHES_SESSION_17_BLACK_SAILS: SessionModule = {
     'Fight a 3-combat naval boarding run across foggy Lake Encarthan—repelling line-cutting boarders on your forecastle, storming the enemy gunwale, and shattering the Marshal of the Drowned Watch on his flagship deck.',
   continuityNotes:
     'Breaking the blockade (`ashes_isle_landfall`) establishes the allied beachhead on the Isle of Terror. Bringing Vigil’s Reef Charts (S14), Vesper’s Soundings (S15), or Captain Vess’s Weather-Gauge unlocks the 2-scene Sunken Lantern Reef Night-Run straight under the Marshal’s stern-castle.',
+  foreshadowingSeeds: [],
   reflectionQuestions: [
     {
       id: 'refl-s17-reef-run',
@@ -179,6 +180,7 @@ export const ASHES_SESSION_18_POSSESSED_LIGHTHOUSE: SessionModule = {
     'Climb the storm-blasted Iomedaean sea-beacon across a 3-combat vertical ascent—clearing the sea-cave landing, the spiral oil-gallery, and the possessed lantern room—to ignite Consecration Site 4.',
   continuityNotes:
     'Claiming Consecration Site 4 (`ashes_consecration_site_4`) enables safe overnight Daily Preparations on the Isle, strips regeneration from Gallowspire’s final crucible, and reveals the Fifth Tone of the Fivefold Seal-Chord (Star).',
+  foreshadowingSeeds: [],
   reflectionQuestions: [
     {
       id: 'refl-s18-fivefold-complete',
@@ -265,6 +267,7 @@ export const ASHES_SESSION_19_MASS_GRAVE_SIEGE: SessionModule = {
     'Drive inland across the Isle of Terror for a 4-combat Act V refinery assault—breaking ash-trench pickets, causeway soul-feeders, bone-catapult commanders, and the Mass-Grave Warsworn amalgam.',
   continuityNotes:
     'Shattering the refinery (`ashes_isle_distillery_shattered`) launches Act VI on the ash plains of Adorak outside Gallowspire.',
+  foreshadowingSeeds: [],
   startNodeId: 'ashes-s19-dirge-approach',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',

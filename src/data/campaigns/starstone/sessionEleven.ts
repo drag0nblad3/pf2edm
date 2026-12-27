@@ -20,7 +20,7 @@ const S11_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_ELEVEN: SessionModule = {
   id: 'session-11-canyon-of-the-silent-sun',
-  schemaVersion: 2,
+  schemaVersion: 3,
   sessionNumber: 11,
   title: 'Canyon of the Silent Sun',
   subtitle: 'Act III Main Story · Open Badlands Survey, Bearing Triangulation & Primal-Rift Mesa Climax (Level 10 · 500 XP)',

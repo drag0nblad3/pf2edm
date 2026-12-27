@@ -231,6 +231,7 @@ export const nodes: Record<string, SessionNode> = {
             choice: {
               id: 's8_kest_gambit',
               value: 'flipped_kest_informant',
+              onSuccessOnly: true,
               scope: 'party',
               summary: 'Exposed Skyreach mole Veren Maelis’s burn warrant to flip Commodore Harlan Kest into an informant and hijack the Escadar heliograph.',
               traits: ['cunning', 'diplomatic', 'perceptive'],
@@ -256,6 +257,7 @@ export const nodes: Record<string, SessionNode> = {
             choice: {
               id: 's8_kest_gambit',
               value: 'bluffed_kest_informant',
+              onSuccessOnly: true,
               scope: 'party',
               summary: 'Bluffed Commodore Harlan Kest with Veren Maelis’s burn warrant to dismiss his devils and hijack the Escadar heliograph.',
               traits: ['cunning', 'deceptive'],
@@ -305,7 +307,7 @@ export const nodes: Record<string, SessionNode> = {
       },
       {
         requiresAll: ['s8_kest_flipped_informant'],
-        setsFlag: 's8_semaphore_climax_won',
+        setsFlag: 's8_counter_signal_sent',
       },
       {
         requiresAll: ['s8_kest_flipped_informant'],
@@ -400,6 +402,7 @@ export const nodes: Record<string, SessionNode> = {
             label: '“Pulse a falsified counter-harmonic south through Kest’s lens to scramble Alkenstar’s foundry receivers!”',
             tone: 'Bold Sabotage',
             setsFlag: 's8_counter_signal_sent',
+            hiddenIfAnyFlag: ['s8_kest_flipped_informant'],
             concludesConversation: true,
             choice: {
               id: 's8_act2_closing_move',

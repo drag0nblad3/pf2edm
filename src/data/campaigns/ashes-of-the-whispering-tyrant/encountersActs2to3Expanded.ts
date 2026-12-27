@@ -28,13 +28,12 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     gridHeight: ASHES_MAPS.gateCourtyard.gridHeight,
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
-    naturalRegion: 'urban',
     terrainTiles: [
-      ...tileRect(4, 5, 6, 5, 'cover'),
-      ...tileRect(9, 5, 11, 5, 'cover'),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s5a-lamp', x: 7, y: 9, brightRadius: 3, dimRadius: 7, label: 'Alley Gas-Lamp' },
+      { id: 'ls-s5a-lamp', x: 7, y: 9, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Alley Gas-Lamp' },
     ],
     pcSpawns: [
       { x: 6, y: 10 },
@@ -49,7 +48,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Broker’s Alley Shadow-Spawn',
         spawnX: 5,
         spawnY: 4,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s5a-shadow-2',
@@ -57,7 +55,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Broker’s Alley Shadow-Spawn',
         spawnX: 10,
         spawnY: 4,
-        tacticalRole: 'flanker',
       },
     ],
   },
@@ -74,13 +71,12 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     gridHeight: ASHES_MAPS.gateCourtyard.gridHeight,
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
-    naturalRegion: 'urban',
     terrainTiles: [
-      ...tileRect(4, 5, 6, 5, 'cover'),
-      ...tileRect(9, 5, 11, 5, 'cover'),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s6a-furnace', x: 7, y: 2, brightRadius: 4, dimRadius: 8, label: 'Smoldering Slag Pit' },
+      { id: 'ls-s6a-furnace', x: 7, y: 2, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Smoldering Slag Pit' },
     ],
     pcSpawns: [
       { x: 6, y: 10 },
@@ -95,7 +91,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Foundry Cinder-Hound',
         spawnX: 5,
         spawnY: 4,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s6a-hound-2',
@@ -103,7 +98,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Foundry Cinder-Hound',
         spawnX: 8,
         spawnY: 3,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s6a-hound-3',
@@ -111,7 +105,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Foundry Cinder-Hound',
         spawnX: 11,
         spawnY: 4,
-        tacticalRole: 'flanker',
       },
     ],
   },
@@ -130,13 +123,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 3, 4, 4, 'cover'),
-      ...tileRect(4, 9, 4, 10, 'cover'),
-      ...tileRect(8, 3, 8, 4, 'cover'),
-      ...tileRect(8, 9, 8, 10, 'cover'),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(8, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(8, 9, 1, 2, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s6b-kiln', x: 14, y: 6, brightRadius: 4, dimRadius: 8, label: 'Annealing Kiln Vent' },
+      { id: 'ls-s6b-kiln', x: 14, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Annealing Kiln Vent' },
     ],
     pcSpawns: [
       { x: 1, y: 6 },
@@ -151,7 +144,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Annealing Vault Phantom',
         spawnX: 10,
         spawnY: 5,
-        tacticalRole: 'skirmisher',
       },
       {
         id: 'ashes-s6b-knight-2',
@@ -159,7 +151,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Annealing Vault Phantom',
         spawnX: 10,
         spawnY: 8,
-        tacticalRole: 'skirmisher',
       },
       {
         id: 'ashes-s6b-wight',
@@ -167,7 +158,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Kiln-Foreman Wight',
         spawnX: 13,
         spawnY: 6,
-        tacticalRole: 'brute',
       },
     ],
   },
@@ -184,13 +174,12 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     gridHeight: ASHES_MAPS.gateCourtyard.gridHeight,
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
-    naturalRegion: 'urban',
     terrainTiles: [
-      ...tileRect(4, 5, 6, 5, 'cover'),
-      ...tileRect(9, 5, 11, 5, 'cover'),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s7a-coach', x: 7, y: 3, brightRadius: 4, dimRadius: 8, label: 'Manor Porch Sconces' },
+      { id: 'ls-s7a-coach', x: 7, y: 3, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Manor Porch Sconces' },
     ],
     pcSpawns: [
       { x: 6, y: 10 },
@@ -205,7 +194,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'House Evelina Gate-Thrall',
         spawnX: 5,
         spawnY: 4,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s7a-vamp-2',
@@ -213,7 +201,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'House Evelina Gate-Thrall',
         spawnX: 8,
         spawnY: 4,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s7a-vamp-3',
@@ -221,7 +208,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'House Evelina Gate-Thrall',
         spawnX: 11,
         spawnY: 4,
-        tacticalRole: 'flanker',
       },
     ],
   },
@@ -238,15 +224,14 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     gridHeight: ASHES_MAPS.sallowfieldCrypt.gridHeight,
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
-    naturalRegion: 'urban',
     terrainTiles: [
-      ...tileRect(4, 3, 4, 4, 'cover'),
-      ...tileRect(4, 9, 4, 10, 'cover'),
-      ...tileRect(8, 3, 8, 4, 'cover'),
-      ...tileRect(8, 9, 8, 10, 'cover'),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(8, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(8, 9, 1, 2, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s7b-candelabra', x: 10, y: 6, brightRadius: 3, dimRadius: 7, label: 'Velvet Gallery Candelabra' },
+      { id: 'ls-s7b-candelabra', x: 10, y: 6, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Velvet Gallery Candelabra' },
     ],
     pcSpawns: [
       { x: 1, y: 6 },
@@ -261,7 +246,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Evelina’s Household Graveknight',
         spawnX: 12,
         spawnY: 6,
-        tacticalRole: 'boss',
       },
       {
         id: 'ashes-s7b-shadow-1',
@@ -269,7 +253,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Portrait-Frame Shadow',
         spawnX: 8,
         spawnY: 4,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s7b-shadow-2',
@@ -277,7 +260,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Portrait-Frame Shadow',
         spawnX: 8,
         spawnY: 9,
-        tacticalRole: 'flanker',
       },
     ],
   },
@@ -296,13 +278,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 3, 4, 4, 'cover'),
-      ...tileRect(4, 9, 4, 10, 'cover'),
-      ...tileRect(8, 3, 8, 4, 'cover'),
-      ...tileRect(8, 9, 8, 10, 'cover'),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(8, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(8, 9, 1, 2, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s8a-lantern', x: 2, y: 6, brightRadius: 4, dimRadius: 8, label: 'Catacomb Bullseye Lantern' },
+      { id: 'ls-s8a-lantern', x: 2, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Catacomb Bullseye Lantern' },
     ],
     pcSpawns: [
       { x: 1, y: 6 },
@@ -317,7 +299,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Carrion Shaft Skaveling',
         spawnX: 12,
         spawnY: 6,
-        tacticalRole: 'skirmisher',
       },
       {
         id: 'ashes-s8a-hand-1',
@@ -325,7 +306,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Graft-Pit Giant Hand',
         spawnX: 9,
         spawnY: 4,
-        tacticalRole: 'brute',
       },
       {
         id: 'ashes-s8a-hand-2',
@@ -333,7 +313,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Graft-Pit Giant Hand',
         spawnX: 9,
         spawnY: 9,
-        tacticalRole: 'brute',
       },
     ],
   },
@@ -352,13 +331,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 3, 4, 4, 'cover'),
-      ...tileRect(4, 9, 4, 10, 'cover'),
-      ...tileRect(11, 3, 11, 4, 'cover'),
-      ...tileRect(11, 9, 11, 10, 'cover'),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(11, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(11, 9, 1, 2, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s8b-brazier', x: 13, y: 6, brightRadius: 3, dimRadius: 7, label: 'Green Tallow Brazier' },
+      { id: 'ls-s8b-brazier', x: 13, y: 6, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Green Tallow Brazier' },
     ],
     pcSpawns: [
       { x: 1, y: 6 },
@@ -373,7 +352,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Bone-Chute Wraith',
         spawnX: 10,
         spawnY: 5,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s8b-wraith-2',
@@ -381,7 +359,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Bone-Chute Wraith',
         spawnX: 10,
         spawnY: 8,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s8b-poltergeist',
@@ -389,7 +366,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Chain-Rattling Poltergeist',
         spawnX: 13,
         spawnY: 6,
-        tacticalRole: 'controller',
       },
     ],
   },
@@ -408,11 +384,11 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.abbeyChancel.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 5, 5, 11, 'cover'),
-      ...tileRect(12, 5, 13, 11, 'cover'),
+      ...tileRect(4, 5, 2, 7, { terrain: 'cover' }),
+      ...tileRect(12, 5, 2, 7, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s8c-forge', x: 9, y: 4, brightRadius: 4, dimRadius: 8, label: 'Alchemical Brimstone Vat' },
+      { id: 'ls-s8c-forge', x: 9, y: 4, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Alchemical Brimstone Vat' },
     ],
     pcSpawns: [
       { x: 7, y: 15 },
@@ -427,7 +403,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Stitched Forge-Hulk',
         spawnX: 8,
         spawnY: 6,
-        tacticalRole: 'brute',
       },
       {
         id: 'ashes-s8c-sulfur',
@@ -435,7 +410,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Brimstone-Vented Zombie',
         spawnX: 10,
         spawnY: 6,
-        tacticalRole: 'skirmisher',
       },
       {
         id: 'ashes-s8c-necro',
@@ -443,7 +417,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Cabal Grafting Overseer',
         spawnX: 9,
         spawnY: 3,
-        tacticalRole: 'controller',
       },
     ],
   },
@@ -463,11 +436,11 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.milestoneCrossroads.url,
     naturalRegion: 'plains',
     terrainTiles: [
-      ...tileRect(7, 5, 9, 7, 'cover'),
-      ...tileRect(12, 5, 13, 6, 'cover'),
+      ...tileRect(7, 5, 3, 3, { terrain: 'cover' }),
+      ...tileRect(12, 5, 2, 2, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s9a-cairn', x: 12, y: 6, brightRadius: 3, dimRadius: 7, label: 'Smoldering Border Cairn' },
+      { id: 'ls-s9a-cairn', x: 12, y: 6, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Smoldering Border Cairn' },
     ],
     pcSpawns: [
       { x: 2, y: 6 },
@@ -482,7 +455,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Ash-Mark Nightmare Charger',
         spawnX: 15,
         spawnY: 4,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s9a-nm-2',
@@ -490,7 +462,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Ash-Mark Nightmare Charger',
         spawnX: 15,
         spawnY: 10,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s9a-revenant',
@@ -498,7 +469,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Vengeful Border Revenant',
         spawnX: 16,
         spawnY: 7,
-        tacticalRole: 'brute',
       },
     ],
   },
@@ -517,12 +487,12 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.milestoneCrossroads.url,
     naturalRegion: 'plains',
     terrainTiles: [
-      ...tileRect(7, 5, 9, 7, 'cover'),
-      ...tileRect(12, 5, 13, 6, 'cover'),
-      ...tileRect(0, 0, 4, 3, 'difficult'),
+      ...tileRect(7, 5, 3, 3, { terrain: 'cover' }),
+      ...tileRect(12, 5, 2, 2, { terrain: 'cover' }),
+      ...tileRect(0, 0, 5, 4, { terrain: 'difficult' }),
     ],
     lightSources: [
-      { id: 'ls-s9b-wagon', x: 8, y: 6, brightRadius: 4, dimRadius: 8, label: 'Consecrated Supply Lantern' },
+      { id: 'ls-s9b-wagon', x: 8, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Consecrated Supply Lantern' },
     ],
     pcSpawns: [
       { x: 3, y: 6 },
@@ -537,7 +507,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Trench-Bound Skeletal Hulk',
         spawnX: 14,
         spawnY: 4,
-        tacticalRole: 'brute',
       },
       {
         id: 'ashes-s9b-hulk-2',
@@ -545,7 +514,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Trench-Bound Skeletal Hulk',
         spawnX: 14,
         spawnY: 10,
-        tacticalRole: 'brute',
       },
       {
         id: 'ashes-s9b-ghost',
@@ -553,7 +521,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Starved Road-Ghost',
         spawnX: 16,
         spawnY: 7,
-        tacticalRole: 'controller',
       },
     ],
   },
@@ -572,11 +539,11 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.shudderwoodClearing.url,
     naturalRegion: 'forest',
     terrainTiles: [
-      ...tileRect(18, 0, 20, 15, 'water'),
-      ...tileRect(9, 6, 12, 8, 'cover'),
+      ...tileRect(18, 0, 3, 16, { terrain: 'water' }),
+      ...tileRect(9, 6, 4, 3, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s10a-pier', x: 16, y: 7, brightRadius: 3, dimRadius: 7, label: 'Green Ferry Signal Lamp' },
+      { id: 'ls-s10a-pier', x: 16, y: 7, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Green Ferry Signal Lamp' },
     ],
     pcSpawns: [
       { x: 2, y: 7 },
@@ -591,7 +558,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'False-Ranger Totenmaske',
         spawnX: 14,
         spawnY: 5,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s10a-toten-2',
@@ -599,7 +565,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'False-Ranger Totenmaske',
         spawnX: 14,
         spawnY: 10,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s10a-shadow',
@@ -607,7 +572,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Reed-Mist Greater Shadow',
         spawnX: 16,
         spawnY: 7,
-        tacticalRole: 'skirmisher',
       },
     ],
   },
@@ -626,13 +590,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.encarthanFlotilla.url,
     naturalRegion: 'aquatic',
     terrainTiles: [
-      ...tileRect(0, 0, 23, 2, 'water'),
-      ...tileRect(0, 13, 23, 15, 'water'),
-      ...tileRect(10, 3, 13, 5, 'water'),
-      ...tileRect(10, 10, 13, 12, 'water'),
+      ...tileRect(0, 0, 24, 3, { terrain: 'water' }),
+      ...tileRect(0, 13, 24, 3, { terrain: 'water' }),
+      ...tileRect(10, 3, 4, 3, { terrain: 'water' }),
+      ...tileRect(10, 10, 4, 3, { terrain: 'water' }),
     ],
     lightSources: [
-      { id: 'ls-s10b-stern', x: 4, y: 7, brightRadius: 4, dimRadius: 8, label: 'Ferry Stern Lantern' },
+      { id: 'ls-s10b-stern', x: 4, y: 7, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Ferry Stern Lantern' },
     ],
     pcSpawns: [
       { x: 5, y: 6 },
@@ -647,7 +611,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Black-Skiff Nosferatu Thrall',
         spawnX: 15,
         spawnY: 6,
-        tacticalRole: 'skirmisher',
       },
       {
         id: 'ashes-s10b-thrall-2',
@@ -655,7 +618,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Black-Skiff Nosferatu Thrall',
         spawnX: 15,
         spawnY: 9,
-        tacticalRole: 'skirmisher',
       },
       {
         id: 'ashes-s10b-dullahan',
@@ -663,7 +625,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'River-Mist Dullahan',
         spawnX: 17,
         spawnY: 7,
-        tacticalRole: 'brute',
       },
     ],
   },
@@ -682,11 +643,11 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
     naturalRegion: 'plains',
     terrainTiles: [
-      ...tileRect(4, 5, 6, 5, 'cover'),
-      ...tileRect(9, 5, 11, 5, 'cover'),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s11a-brazier', x: 7, y: 2, brightRadius: 3, dimRadius: 7, label: 'Vault Door Brazier' },
+      { id: 'ls-s11a-brazier', x: 7, y: 2, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Vault Door Brazier' },
     ],
     pcSpawns: [
       { x: 6, y: 10 },
@@ -701,7 +662,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Vault-Step Dullahan',
         spawnX: 5,
         spawnY: 4,
-        tacticalRole: 'brute',
       },
       {
         id: 'ashes-s11a-dull-2',
@@ -709,7 +669,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Vault-Step Dullahan',
         spawnX: 10,
         spawnY: 4,
-        tacticalRole: 'brute',
       },
       {
         id: 'ashes-s11a-reaper',
@@ -717,7 +676,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Charred Ozem Reaper-Tree',
         spawnX: 8,
         spawnY: 3,
-        tacticalRole: 'controller',
       },
     ],
   },
@@ -736,11 +694,11 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.abbeyChancel.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 5, 5, 11, 'cover'),
-      ...tileRect(12, 5, 13, 11, 'cover'),
+      ...tileRect(4, 5, 2, 7, { terrain: 'cover' }),
+      ...tileRect(12, 5, 2, 7, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s11b-desk', x: 9, y: 4, brightRadius: 3, dimRadius: 7, label: 'Ghostly Table Lamp' },
+      { id: 'ls-s11b-desk', x: 9, y: 4, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Ghostly Table Lamp' },
     ],
     pcSpawns: [
       { x: 7, y: 15 },
@@ -755,7 +713,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Vigil-Fall Animate Dream',
         spawnX: 9,
         spawnY: 5,
-        tacticalRole: 'controller',
       },
       {
         id: 'ashes-s11b-beast',
@@ -763,7 +720,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Stack-Stalking Phantom Beast',
         spawnX: 6,
         spawnY: 7,
-        tacticalRole: 'brute',
       },
       {
         id: 'ashes-s11b-shadow',
@@ -771,7 +727,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Ink-Dark Greater Shadow',
         spawnX: 11,
         spawnY: 7,
-        tacticalRole: 'flanker',
       },
     ],
   },
@@ -790,13 +745,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 3, 4, 4, 'cover'),
-      ...tileRect(4, 9, 4, 10, 'cover'),
-      ...tileRect(11, 3, 11, 4, 'cover'),
-      ...tileRect(11, 9, 11, 10, 'cover'),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(11, 3, 1, 2, { terrain: 'cover' }),
+      ...tileRect(11, 9, 1, 2, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s11c-brazier', x: 13, y: 6, brightRadius: 4, dimRadius: 8, label: 'Crimson Vault Brazier' },
+      { id: 'ls-s11c-brazier', x: 13, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Crimson Vault Brazier' },
     ],
     pcSpawns: [
       { x: 1, y: 6 },
@@ -811,7 +766,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Archive Bone Prophet',
         spawnX: 13,
         spawnY: 5,
-        tacticalRole: 'controller',
       },
       {
         id: 'ashes-s11c-herexen',
@@ -819,7 +773,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Cipher-Guard Greater Herexen',
         spawnX: 13,
         spawnY: 8,
-        tacticalRole: 'artillery',
       },
       {
         id: 'ashes-s11c-hulk',
@@ -827,7 +780,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Bulkhead Skeletal Hulk',
         spawnX: 9,
         spawnY: 6,
-        tacticalRole: 'brute',
       },
     ],
   },
@@ -846,13 +798,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.brokenBridgeVigil.url,
     naturalRegion: 'mountain',
     terrainTiles: [
-      ...tileRect(0, 0, 25, 2, 'pit'),
-      ...tileRect(0, 11, 25, 13, 'pit'),
-      ...tileRect(7, 4, 8, 9, 'cover'),
-      ...tileRect(15, 4, 16, 9, 'cover'),
+      ...tileRect(0, 0, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
+      ...tileRect(0, 11, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
+      ...tileRect(7, 4, 2, 6, { terrain: 'cover' }),
+      ...tileRect(15, 4, 2, 6, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s12a-crater', x: 12, y: 6, brightRadius: 4, dimRadius: 8, label: 'Scorched Ember Crater' },
+      { id: 'ls-s12a-crater', x: 12, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Scorched Ember Crater' },
     ],
     pcSpawns: [
       { x: 2, y: 5 },
@@ -867,7 +819,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Bridge-Picket Thrall',
         spawnX: 11,
         spawnY: 5,
-        tacticalRole: 'skirmisher',
       },
       {
         id: 'ashes-s12a-thrall-2',
@@ -875,7 +826,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Bridge-Picket Thrall',
         spawnX: 11,
         spawnY: 8,
-        tacticalRole: 'skirmisher',
       },
       {
         id: 'ashes-s12a-assassin',
@@ -883,7 +833,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Whispering Way Bridge-Sniper',
         spawnX: 16,
         spawnY: 6,
-        tacticalRole: 'artillery',
       },
     ],
   },
@@ -902,13 +851,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.brokenBridgeVigil.url,
     naturalRegion: 'mountain',
     terrainTiles: [
-      ...tileRect(0, 0, 25, 2, 'pit'),
-      ...tileRect(0, 11, 25, 13, 'pit'),
-      ...tileRect(7, 4, 8, 9, 'cover'),
-      ...tileRect(15, 4, 16, 9, 'cover'),
+      ...tileRect(0, 0, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
+      ...tileRect(0, 11, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
+      ...tileRect(7, 4, 2, 6, { terrain: 'cover' }),
+      ...tileRect(15, 4, 2, 6, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s12b-crater', x: 13, y: 6, brightRadius: 4, dimRadius: 8, label: 'Blazing Ash Crater' },
+      { id: 'ls-s12b-crater', x: 13, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Blazing Ash Crater' },
     ],
     pcSpawns: [
       { x: 3, y: 5 },
@@ -923,7 +872,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Cinder-Sworn Hell Hound',
         spawnX: 13,
         spawnY: 5,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s12b-hound-2',
@@ -931,7 +879,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Cinder-Sworn Hell Hound',
         spawnX: 13,
         spawnY: 8,
-        tacticalRole: 'flanker',
       },
       {
         id: 'ashes-s12b-prophet',
@@ -939,7 +886,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Span-Keeper Bone Prophet',
         spawnX: 18,
         spawnY: 6,
-        tacticalRole: 'controller',
       },
     ],
   },
@@ -958,13 +904,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.brokenBridgeVigil.url,
     naturalRegion: 'mountain',
     terrainTiles: [
-      ...tileRect(0, 0, 25, 2, 'pit'),
-      ...tileRect(0, 11, 25, 13, 'pit'),
-      ...tileRect(7, 4, 8, 9, 'cover'),
-      ...tileRect(15, 4, 16, 9, 'cover'),
+      ...tileRect(0, 0, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
+      ...tileRect(0, 11, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
+      ...tileRect(7, 4, 2, 6, { terrain: 'cover' }),
+      ...tileRect(15, 4, 2, 6, { terrain: 'cover' }),
     ],
     lightSources: [
-      { id: 'ls-s12c-violet', x: 18, y: 6, brightRadius: 4, dimRadius: 8, label: 'Malrik’s Violet Beacon' },
+      { id: 'ls-s12c-violet', x: 18, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Malrik’s Violet Beacon' },
     ],
     pcSpawns: [
       { x: 3, y: 5 },
@@ -979,7 +925,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Gorge-Roost Zombie Dragon',
         spawnX: 14,
         spawnY: 6,
-        tacticalRole: 'brute',
       },
       {
         id: 'ashes-s12c-mummy',
@@ -987,7 +932,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Cinder-Wrapped Reliquary Lord',
         spawnX: 17,
         spawnY: 5,
-        tacticalRole: 'controller',
       },
       {
         id: 'ashes-s12c-herexen',
@@ -995,7 +939,6 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Oath-Breaker Herexen',
         spawnX: 17,
         spawnY: 8,
-        tacticalRole: 'artillery',
       },
     ],
   },

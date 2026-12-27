@@ -20,7 +20,7 @@ const S12_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWELVE: SessionModule = {
   id: 'session-12-brass-auction',
-  schemaVersion: 2,
+  schemaVersion: 3,
   sessionNumber: 12,
   title: 'The Brass Auction of Quantium’s Envoy',
   subtitle: 'Act III Finale · Social Intrigue Gala, Emerald Chime-Lock & Embassy Vault Heist (Level 10 → 11)',
@@ -41,7 +41,7 @@ export const INITIAL_SESSION_TWELVE: SessionModule = {
       defaultTargetId: 'node-s12-backstage-ambush-fight',
       targetNodeId: 'node-s12-envoy-backroom-swap',
       requiresFlag: 's12_venn_blackmailed',
-      label: 'Use Oszkar Venn’s Rear Pantry Key for a Bloodless Folio Swap Straight to the Rooftop (140 XP)',
+      label: 'Use Oszkar Venn’s Rear Pantry Key for a Bloodless Backroom Swap Straight to the Rooftop (140 XP)',
       xpReward: 140,
     },
     {
@@ -58,7 +58,7 @@ export const INITIAL_SESSION_TWELVE: SessionModule = {
       priority: 110,
       requiresFlag: 's12_venn_blackmailed',
       question:
-        'Debt-broker Oszkar Venn thought fleeing Absalom after Act I put him out of reach—until your squad cornered him on Alkenstar’s Embassy Row and pulled a velvet-gloved folio swap right behind Envoy Vaelor’s back. How satisfying was seeing an old Act I thread pay off two acts later?',
+        'Debt-broker Oszkar Venn thought fleeing Absalom after Act I put him out of reach—until your squad cornered him on Alkenstar’s Embassy Row and swapped the sky-barge orders right behind Envoy Vaelor’s back. How satisfying was seeing an old Act I thread pay off two acts later?',
       dmNote: 'Celebrates the Act I → Act III Lira Korr & Oszkar Venn ledger payoff.',
     },
     {

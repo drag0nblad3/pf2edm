@@ -26,7 +26,7 @@ const S21_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWENTY_ONE: SessionModule = {
   id: 'session-21-siege-of-the-vault-of-keys',
-  schemaVersion: 2,
+  schemaVersion: 3,
   sessionNumber: 21,
   title: 'Siege of the Vault of Keys',
   subtitle: 'Act VI Main · Besieged Skyreach, Reliquary Steps Wave & Heart of the Vault of Keys (Level 17 → 18)',

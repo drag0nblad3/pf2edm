@@ -31,9 +31,9 @@ export const ASHES_ACTS5TO7_ENCOUNTER_MAP = {
     ],
     terrainTiles: [
       // Deep Lake Encarthan water north, center channel, and south
-      ...tileRect(0, 0, 24, 2, { terrain: 'water', floorMaterial: 'water', label: 'Deep Lake Encarthan' }),
-      ...tileRect(0, 14, 24, 2, { terrain: 'water', floorMaterial: 'water', label: 'Deep Lake Encarthan' }),
-      ...tileRect(0, 7, 24, 2, { terrain: 'water', floorMaterial: 'water', label: 'Grappled channel water' }),
+      ...tileRect(0, 0, 24, 2, { terrain: 'water', label: 'Deep Lake Encarthan' }),
+      ...tileRect(0, 14, 24, 2, { terrain: 'water', label: 'Deep Lake Encarthan' }),
+      ...tileRect(0, 7, 24, 2, { terrain: 'water', label: 'Grappled channel water' }),
       // Four painted wooden boarding gangplanks spanning rows 7-8
       ...tileRect(6, 7, 1, 2, { terrain: 'open', floorMaterial: 'wood', label: 'West grappling gangplank' }),
       ...tileRect(9, 7, 1, 2, { terrain: 'open', floorMaterial: 'wood', label: 'Center-west rope plank' }),
@@ -213,7 +213,7 @@ export const ASHES_ACTS5TO7_ENCOUNTER_MAP = {
       { id: 'ls-s19-distillery', x: 11, y: 11, brightRadiusFt: 30, dimRadiusFt: 60, magical: true, label: 'Ocean soul-distillery core' },
     ],
     terrainTiles: [
-      ...tileRect(10, 10, 4, 4, { terrain: 'pit', elevationFt: -30, label: 'Blazing necrotic refinery pit' }),
+      ...tileRect(10, 10, 4, 4, { terrain: 'hazard', elevationFt: -30, label: 'Blazing necrotic refinery pit' }),
       ...tileRect(5, 11, 4, 2, { terrain: 'open', floorMaterial: 'stone', label: 'West crucible causeway' }),
       ...tileRect(15, 11, 4, 2, { terrain: 'open', floorMaterial: 'stone', label: 'East crucible causeway' }),
       ...tileRect(11, 5, 2, 4, { terrain: 'open', floorMaterial: 'stone', label: 'North crucible causeway' }),
@@ -430,8 +430,8 @@ export const ASHES_ACTS5TO7_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.brokenBridgeVigil.url,
     ambientLight: 'dim',
     terrainTiles: [
-      ...tileRect(0, 0, 26, 4, { terrain: 'pit', elevationFt: -60, label: 'Gallowspire outer abyss' }),
-      ...tileRect(0, 10, 26, 4, { terrain: 'pit', elevationFt: -60, label: 'Gallowspire outer abyss' }),
+      ...tileRect(0, 0, 26, 4, { terrain: 'hazard', elevationFt: -60, label: 'Gallowspire outer abyss' }),
+      ...tileRect(0, 10, 26, 4, { terrain: 'hazard', elevationFt: -60, label: 'Gallowspire outer abyss' }),
       ...tileRect(14, 5, 3, 3, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Radiant Fire crater' }),
     ],
     pcSpawns: [
@@ -494,7 +494,7 @@ export const ASHES_ACTS5TO7_ENCOUNTER_MAP = {
       { id: 'ls-s23-well', x: 11, y: 11, brightRadiusFt: 35, dimRadiusFt: 70, magical: true, label: 'Outer vault resonance well' },
     ],
     terrainTiles: [
-      ...tileRect(10, 10, 4, 4, { terrain: 'pit', elevationFt: -40, label: 'Chained Radiant Fire crystal pit' }),
+      ...tileRect(10, 10, 4, 4, { terrain: 'hazard', elevationFt: -40, label: 'Chained Radiant Fire crystal pit' }),
       ...tileRect(5, 11, 4, 2, { terrain: 'open', floorMaterial: 'stone', label: 'West obsidian causeway' }),
       ...tileRect(15, 11, 4, 2, { terrain: 'open', floorMaterial: 'stone', label: 'East obsidian causeway' }),
       ...tileRect(11, 5, 2, 4, { terrain: 'open', floorMaterial: 'stone', label: 'North obsidian causeway' }),
@@ -561,7 +561,7 @@ export const ASHES_ACTS5TO7_ENCOUNTER_MAP = {
       { id: 'ls-s24-brazier-sw', x: 3, y: 17, brightRadiusFt: 15, dimRadiusFt: 30, magical: true, label: 'Southwest necrotic brazier' },
     ],
     terrainTiles: [
-      ...tileRect(10, 10, 4, 4, { terrain: 'pit', elevationFt: -50, label: 'Second Radiant Fire crystal abyss' }),
+      ...tileRect(10, 10, 4, 4, { terrain: 'hazard', elevationFt: -50, label: 'Second Radiant Fire crystal abyss' }),
       ...tileRect(5, 11, 4, 2, { terrain: 'open', floorMaterial: 'stone', label: 'West resonance bridge' }),
       ...tileRect(15, 11, 4, 2, { terrain: 'open', floorMaterial: 'stone', label: 'East resonance bridge' }),
       ...tileRect(11, 5, 2, 4, { terrain: 'open', floorMaterial: 'stone', label: 'North resonance bridge' }),

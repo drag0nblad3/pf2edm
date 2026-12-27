@@ -9,7 +9,7 @@ export const nodes: Record<string, SessionNode> = {
       location: 'The Puddles · Shuttered Pawnshop & Ledger Room',
       backdropUrl: teahouseArt,
       narration:
-        'Down a rain-slick alley where canal water laps at mossy stone thresholds stands a narrow counting-house stamped with three tarnished bronze rings. Through the grimy transom you see a sharp-eyed young woman—Dalen Korr’s sister **Lira**—sorting Aspis transfer bills under a flickering oil lamp while bronze-ringed broker **Oszkar Venn** counts Alkenstar silver in the alcove beside her. Work quietly to void her rigged debt-bond and claim Venn’s signet proof before returning to the Precipice hub.',
+        'Down a rain-slick alley where canal water laps at mossy stone thresholds stands a narrow counting-house stamped with three tarnished bronze rings. Through the grimy transom you see a sharp-eyed young woman—Dalen Korr’s sister **Lira**—sorting Aspis transfer bills under a flickering oil lamp while bronze-ringed broker **Oszkar Venn** counts Alkenstar silver in the alcove beside her. Venn sold her signed bond on overnight to a clerk with a half-moon lantern stamp, but he still holds her to work off the interest. Work quietly to void that claim and take his signet as proof before returning to the Precipice hub.',
       allowExplorationActivityPick: true,
       restAvailability: 'none',
       minHotspotsRequired: 1,
@@ -17,20 +17,20 @@ export const nodes: Record<string, SessionNode> = {
       hotspots: [
         {
           id: 'hs-s2-venn-void-bond',
-          label: 'Void Lira Korr’s Fraudulent Debt-Bond & Slip Her Out',
+          label: 'Void Venn’s Interest Claim on Lira Korr & Slip Her Out',
           description:
-            'Expose the forged interest tallies in Oszkar Venn’s notarized bond book—or pick the iron lockbox while Lira distracts the guard at the door.',
+            'Expose the forged interest tallies in Oszkar Venn’s notarized claim book—or pick the iron lockbox while Lira distracts the guard at the door.',
           skill: 'society',
           dc: 16,
           alternateLore: { names: ['Legal', 'Mercantile', 'Underworld'], dc: 14 },
           setFlagOnSuccess: 's2_lira_bond_voided',
           outcomes: {
             criticalSuccess:
-              'You prove Venn altered the healer’s principal by triple-inking the margins and lift the original bond clean out of his wax-box! Lira Korr slips out into the rain free and grinning: “Tell Dalen I owe you one—and when you raid Transfer House Four, meet me by the midnight canal sluice!”',
+              'You prove Venn altered the healer’s principal by triple-inking the margins and tear his claim clean out of the book! Lira Korr slips out into the rain, grinning: “He sold my signed bond to that half-moon buyer, so I’m not clear until you find it. Tell Dalen I owe you one—and when you raid Transfer House Four, meet me by the midnight canal sluice!”',
             success:
-              'You unseal the rigged debt-bond cleanly and usher Lira Korr out the rear alley door. She presses a chalk canal-sluice timetable into your palm before vanishing into the mist.',
+              'You strike Venn’s claim from the book and usher Lira Korr out the rear alley door. “My signed bond went to the half-moon buyer,” she warns. She presses a chalk canal-sluice timetable into your palm before vanishing into the mist.',
             failure:
-              'Venn’s shutter slams shut before you can grab the original bond, though Lira slips you a hastily scribbled note showing which canal barges Transfer House Four uses.',
+              'Venn’s shutter slams shut before you can reach the claim book, and he hustles Lira into the back room. You will have to find her signed bond to help her now.',
           },
         },
         {

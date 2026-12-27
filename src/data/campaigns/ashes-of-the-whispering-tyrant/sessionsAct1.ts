@@ -486,7 +486,7 @@ export const ASHES_SESSION_2_SALLOWFIELD: SessionModule = {
           willDC: 16,
           discoverySkills: [
             { skill: 'society', dc: 14, reveals: 'Voss fears Lastwall banners will draw Whispering Way reprisals onto his village.' },
-            { skill: 'perception', dc: 15, reveals: 'He keeps glancing nervously toward the chained stone crypt doors beneath the chapel.' },
+            { skill: 'deception', dc: 15, reveals: 'He keeps glancing nervously toward the chained stone crypt doors beneath the chapel.' },
           ],
           influenceSkills: [
             { skill: 'diplomacy', dc: 15, note: 'Promise to shield Sallowfield civilians without seizing their grain.' },

@@ -24,6 +24,8 @@ export interface StoryChoiceSpec {
   note?: string;
   /** GM-only guidance on how later chapters should pay this off. */
   dmHook?: string;
+  /** The summary describes a success, so a failed check records nothing. */
+  onSuccessOnly?: true;
 }
 
 export interface StoryChoiceRecord {
@@ -475,6 +477,8 @@ export interface ExplorationHotspot {
   setFlagOnSuccess?: string;
   noticesSeedId?: string;
   lootFound?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
+  /** The failure text still hands over the loot; only the flag needs a success. */
+  lootOnFailure?: true;
   /** Independent items recovered by the same successful approach. */
   additionalLootFound?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   /** Actual currency, not the market value of recovered items. */

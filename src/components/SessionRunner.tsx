@@ -5,7 +5,7 @@ import {explorationInspectionAvailable,spendExplorationInspection} from '../lib/
 import {createSessionSpiritActions} from './sessionSpiritActions';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
 import {useSessionAfflictionBoundary} from './useSessionAfflictionBoundary';
-import {dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../lib/storyChoices';
+import {choiceRecorded,dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../lib/storyChoices';
 import {companionVitality,type CompanionHpByOwner} from '../lib/campaigns/companionVitality';
 import {useRestAutosave} from './useRestAutosave';
 import {useSessionHazardInteraction,SessionHazardGate} from './useSessionHazardInteraction';
@@ -67,7 +67,7 @@ import {checkPlace,spendComeback,type CheckPlace} from '../lib/rules/exploration
 import {sceneSettlement} from '../data/campaigns/sceneSettlements';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import {exactConsumableUse} from '../lib/campaigns/sessionConsumables';
-import { revealedScene, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveKnowledgeFollowUp, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
+import { hotspotYieldsLoot, revealedScene, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveKnowledgeFollowUp, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
 import {sessionEntryResources,reconcileSessionCasters} from '../lib/campaigns/sessionEntryResources';
 import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import {
@@ -772,6 +772,7 @@ function useSessionRunnerController({
       grantHotspotLoot(hs, actor.id);
     } else {
       if(!hs.isSecret)playSfx('miss');
+      if(hotspotYieldsLoot(hs,succeeded,!!sprung))grantHotspotLoot(hs, actor.id);
     }
 
     const minutes=blast?0.1:result.attemptMinutes??hotspotMinutes(hs,check?.actor,check?.actionSkill);
@@ -858,7 +859,7 @@ function useSessionRunnerController({
     if(outcome.comeback)recordComeback(actor.id,outcome.comeback);
     const {text,succeeded,secret,gmDetail}=outcome;
 
-    if (opt.choice) {
+    if (opt.choice && choiceRecorded(opt.choice, succeeded)) {
 
       const voicedBy =
         (opt.choice.scope ?? 'party') === 'party' && isAutoBest && !opt.skill ? undefined : actor;

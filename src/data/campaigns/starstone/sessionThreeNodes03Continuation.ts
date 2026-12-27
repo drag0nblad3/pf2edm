@@ -17,7 +17,7 @@ export const nodes: Record<string, SessionNode> = {
       minHotspotsRequired: 1,
       minHotspotsHint: 'Drop the canal sluice gate or inspect the trapped ledger barge before climbing the hoist to Vexen’s vault.',
       derivedFlags: [
-        { requiresAll: ['s3_canal_barge_manifest'], setsFlag: 's3_lira_freed_ally' },
+        { requiresAll: ['s3_canal_barge_manifest', 's2_lira_bond_voided'], setsFlag: 's3_lira_freed_ally' },
         { requiresAll: ['s3_canal_barge_manifest'], setsFlag: 's3_venn_network_broken' },
       ],
       hotspots: [
@@ -25,7 +25,7 @@ export const nodes: Record<string, SessionNode> = {
           id: 'hs-s3-drop-sluice',
           label: 'Throw the Counterweight Lever to Trap Vexen’s Barge',
           description:
-            'Coordinate with Lira Korr’s lantern signal from the opposite bridge and drop the rusted portcullis across the canal lock.',
+            'Wait for your canal contact’s lantern signal from the opposite bridge and drop the rusted portcullis across the canal lock.',
           skill: 'athletics',
           dc: 18,
           setFlagOnSuccess: 's3_warehouse_bypassed',
@@ -33,7 +33,7 @@ export const nodes: Record<string, SessionNode> = {
             criticalSuccess:
               'With a thunderous clang, the sluice gate slams down squarely across the barge’s bow! The Aspis boatmen dive straight into the muddy canal rather than face four confirmed Pathfinders, leaving the hoist shaft straight into Vexen’s vault wide open!',
             success:
-              'The iron sluice jams the smuggling barge neatly against the stone quay while Lira flashes two green lantern-blinks from the bridge—clearing your path straight up the vault hoist!',
+              'The iron sluice jams the smuggling barge neatly against the stone quay while your contact flashes two green lantern-blinks from the bridge—clearing your path straight up the vault hoist!',
             failure:
               'The rusted pinion shrieks as it catches halfway, forcing you to haul hard on the chain—noisy, yet still enough to cut off the barge and seize the hoist before warehouse guards can react!',
           },

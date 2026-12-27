@@ -623,11 +623,11 @@ export const ASHES_ACTS2TO4_ENCOUNTER_MAP = {
     ],
     terrainTiles: [
       // Mist-filled canyon cliffs north and south of the bridge span
-      ...tileRect(0, 0, 26, 4, { terrain: 'pit', elevationFt: -40, label: 'Mist-choked Gravelands gorge' }),
-      ...tileRect(0, 10, 26, 4, { terrain: 'pit', elevationFt: -40, label: 'Mist-choked Gravelands gorge' }),
+      ...tileRect(0, 0, 26, 4, { terrain: 'hazard', elevationFt: -40, label: 'Mist-choked Gravelands gorge' }),
+      ...tileRect(0, 10, 26, 4, { terrain: 'hazard', elevationFt: -40, label: 'Mist-choked Gravelands gorge' }),
       // Narrow stone rib collapse at x=9..10 (only rows 6..7 passable)
-      ...tileRect(9, 4, 2, 2, { terrain: 'pit', elevationFt: -40, label: 'Shattered bridge north notch' }),
-      ...tileRect(9, 8, 2, 2, { terrain: 'pit', elevationFt: -40, label: 'Shattered bridge south notch' }),
+      ...tileRect(9, 4, 2, 2, { terrain: 'hazard', elevationFt: -40, label: 'Shattered bridge north notch' }),
+      ...tileRect(9, 8, 2, 2, { terrain: 'hazard', elevationFt: -40, label: 'Shattered bridge south notch' }),
       // Rubble crater & timber plank crossing at x=14..16
       ...tileRect(14, 5, 3, 3, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Collapsed masonry & ember rubble' }),
       ...tileRect(14, 8, 3, 1, { terrain: 'open', floorMaterial: 'wood', label: 'Timber assault planks' }),
@@ -928,8 +928,8 @@ export const ASHES_ACTS2TO4_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.brokenBridgeVigil.url,
     ambientLight: 'dim',
     terrainTiles: [
-      ...tileRect(0, 0, 26, 4, { terrain: 'pit', elevationFt: -40, label: 'Blasted Vigil moat chasm' }),
-      ...tileRect(0, 10, 26, 4, { terrain: 'pit', elevationFt: -40, label: 'Blasted Vigil moat chasm' }),
+      ...tileRect(0, 0, 26, 4, { terrain: 'hazard', elevationFt: -40, label: 'Blasted Vigil moat chasm' }),
+      ...tileRect(0, 10, 26, 4, { terrain: 'hazard', elevationFt: -40, label: 'Blasted Vigil moat chasm' }),
       ...tileRect(4, 7, 3, 2, { terrain: 'cover', floorMaterial: 'wood', label: 'Forward camp barricade' }),
       ...tileRect(14, 5, 3, 3, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Shattered bastion masonry' }),
     ],
