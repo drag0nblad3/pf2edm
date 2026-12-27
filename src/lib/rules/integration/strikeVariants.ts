@@ -15,6 +15,8 @@ import {meleeReachFt} from '../combat/sizeEffects';
 import {strikeRangeIncrement} from '../../playerRules';
 import {farThrowPenalty} from '../combat/levelSixClassFeats';
 import {normalizeTraits} from '../traits/traitRegistry';
+import type {DurationClockContext} from '../effects/durations';
+import {sourceImmunityBlocks} from './combatSourceImmunity';
 
 export const FURIOUS_STRIKE='actions:06frwOOuo4HJtivl',TENDRIL_STRIKE='actions:YpuEmI1fJBZD3kMc';
 /** Single-target Strike variants declared as data: a feat that is "make a
@@ -72,8 +74,10 @@ export interface StrikeVariant {
  lowersOwn?:ConditionInstance['name'];
  /** Conditions placed on the target by a hit that dealt it damage. */
  onDamage?(attacker:Combatant,critical:boolean):ConditionInstance[];
- /** A hit offers a free Recall Knowledge about the target, with a bonus on a critical hit. */
- recalls?:{criticalBonus:number};
+ /** A hit offers a free Recall Knowledge about the target, with this bonus. */
+ recalls?(attacker:Combatant,targetId:string,critical:boolean):number;
+ /** Hit or miss, the target is then temporarily immune to it (combatSourceImmunity). */
+ immunizes?:true;
  /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
  snapsAllyOut?:true;
  /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
@@ -191,9 +195,11 @@ export const variantIgnoresLesserCover=(id:string)=>strikeVariant(id)?.ignores?.
 /** Every version of the Strike a feat's button offers. */
 export const strikeVariantsOf=(feat:{name:string;combatActionKey?:string;publishedFeatSourceId?:string})=>
  STRIKE_VARIANTS.filter(v=>v.boardKey!==undefined&&v.boardKey===feat.combatActionKey||v.source.id===(feat.publishedFeatSourceId??programOfOldFeat(feat.name)));
-export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined,paid=false):string|undefined{
+export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined,paid=false,clock?:DurationClockContext):string|undefined{
  const v=strikeVariant(id);
  if(!v)return;
+ if(v.immunizes&&(clock?.nowSeconds===undefined||sourceImmunityBlocks(target,v.source.id,attacker.id,clock)))return v.source.name+' needs a target that is not immune to it';
+ if(v.recalls&&attacker.combatAssessmentOffer)return v.source.name+' has to wait for the Recall Knowledge you were just offered';
  if(mode!=='ordinary'||!actsOnOwnerTurn(attacker,turnOwnerId))return v.source.name+' is an action on your own turn';
  if(v.flourish&&attacker.flourishUsed)return 'Flourish already used this turn';
  if(v.traits.includes('press')&&attacker.attacksThisTurn<1)return v.source.name+' needs an earlier attack this turn';

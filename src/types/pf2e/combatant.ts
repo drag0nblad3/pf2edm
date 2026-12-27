@@ -348,8 +348,6 @@ export interface Combatant {
   /** A Recall Knowledge check that is part of another action. `stratagem` is the
    * investigator's Known Weaknesses: Devise a Stratagem rolls its d20 afterwards. */
   combatAssessmentOffer?: {id:string;targetId:string;bonus:number;stratagem?:true;/** Diabolic Certitude: a success is critical and a critical failure is a failure. */certain?:true};
-  /** Encounter-local immunity marker; cross-encounter one-day clock is not yet available. */
-  combatAssessmentUsed?: boolean;
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */
   lastRaiseShieldAction?: boolean;
   /** The Strike that was this creature's most recent action; any later paid action clears it. */

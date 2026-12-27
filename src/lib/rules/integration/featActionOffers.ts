@@ -6,7 +6,6 @@ import {INVENTIVE_OFFENSIVE,INVENTIVE_OFFENSIVE_TRAITS,SAOC_ASTROLOGY} from './a
 import {weaponReady} from '../../playerEquipmentRules';
 import {initialCombatantSnapshot,previewBasicAction} from './basicCombatActions';
 import type {GroundGeometry} from './groundMovement';
-import {LEECH_CLIP} from './strikeFeatEligibility';
 
 /** How the board offers a registered feat action that has no control of its
  * own: whom it takes and what its owner decides first. The action itself says
@@ -15,7 +14,7 @@ import {LEECH_CLIP} from './strikeFeatEligibility';
 interface FeatActionOffer {
  /** The registered action, which is also the published feat. */
  readonly id:string;
- readonly target:'self'|'creature'|'creatures'|'strike';
+ readonly target:'self'|'creature'|'creatures';
  /** The most creatures one use takes. */
  most?(actor:Combatant):number;
  /** Every way its owner could use it now, when that depends on the owner. */
@@ -37,7 +36,6 @@ export const FEAT_ACTION_OFFERS:readonly FeatActionOffer[]=[
  {id:SUDDEN_TERROR,target:'creature'},
  {id:TERRIFYING_CROAK,target:'creature'},
  {id:DANCE_OF_THE_MOUSEDEER,target:'creatures',most:goblinSongMaxTargets},
- {id:LEECH_CLIP,target:'strike'},
  {id:SAOC_ASTROLOGY,target:'self'},
  // At legendary Crafting it may add two traits; the board adds one.
  {id:INVENTIVE_OFFENSIVE,target:'self',uses:a=>a.weapons.filter(w=>!w.isRanged&&weaponReady(a,w)).flatMap(w=>INVENTIVE_OFFENSIVE_TRAITS.filter(t=>!w.traits.some(x=>x.trim().toLowerCase()===t))
