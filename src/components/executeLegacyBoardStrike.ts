@@ -1,3 +1,4 @@
+import {visualOriginVisible} from '../lib/rules/integration/visualAreaRecipients';
 import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
 import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
 import {magicShieldBlocks} from '../lib/rules/integration/magicShieldBlock';
@@ -445,7 +446,9 @@ export function executeLegacyBoardStrike(ports:Ports,
     }
     // Calculate damage.
     const isCrit = degree === 'criticalSuccess';
-    const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,{...options,nonlethal:strikeLethality(weapon,options?.nonlethal,attacker).nonlethal,weaponHistoryTurnId:historyTurn,tileMap},rollDie);
+    const sight=boardStrikeGeometry().strike;
+    const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,{...options,nonlethal:strikeLethality(weapon,options?.nonlethal,attacker).nonlethal,weaponHistoryTurnId:historyTurn,tileMap,
+      attackerUnseen:!!sight&&!visualOriginVisible(target,attacker,combatants,sight)},rollDie);
     setCombatants(prev=>prev.map(c=>c.id===attacker.id?consumeSuccessfulStrikeRiders(c,target,weapon):c));
     let {baseDmg}=damagePlan;
     const {precisionDmg,diceRolled,rolledDiceCount,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;

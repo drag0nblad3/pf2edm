@@ -48,6 +48,8 @@ function metalAuraArmor(target:Combatant):boolean{
  return explicitMetalMaterial(material)||armor.t.includes('metal')||
  (!materialKey(typeof material==='object'&&material!==null?(material as {type?:unknown}).type:material)&&['chain','plate'].includes(armor.group??''));
 }
+/** Made of metal, or wearing metal armor. */
+export const metalClad=(target:Combatant):boolean=>metalAuraArmor(target);
 function metalAuraPenalty(actor:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):NumericModifier[]{
  return state.some(owner=>owner.side!==actor.side&&kineticAuraContains(owner,actor,tiles,'metal'))?[{source:'class-features:21JjdNW0RQ2LfaH3:metal-aura',type:'status',value:-1}]:[];
 }
@@ -106,10 +108,24 @@ export function kineticAuraDamageDefenses(state:readonly Combatant[],target:Comb
  const resistances:Array<{type:string;value:number}>=[...(totalFire?[{type:'fire',value:totalFire}]:[]),...(nimbusCold?[{type:'cold',value:nimbusCold}]:[])];
  return {weaknesses:fire?[{type:'fire',value:fire}]:[],resistances};
 }
-/** Opposing creatures whose earth aura could hinder this mover. A path search
+/** Geologic Attunement: imprecise tremorsense throughout the aura. */
+export const GEOLOGIC_ATTUNEMENT='feats:YRanyv890fLiyaOY';
+const auraStanceActive=(owner:Combatant,stance:string)=>!owner.defeated&&owner.currentHp>0&&!!owner.kineticAuraActive&&owner.stanceState?.active?.id===stance&&!owner.conditions.some(c=>c.name==='Unconscious');
+export const auraTremorsense=(owner:Combatant):number|undefined=>auraStanceActive(owner,GEOLOGIC_ATTUNEMENT)?kineticAuraRadiusFt(owner):undefined;
+/** Magnetic Field: creatures of metal, or in metal armor, move away (attract) or closer (repel) as over difficult ground. */
+export const MAGNETIC_FIELD='feats:YJCAiNpFbX2MIc0G';
+export type Polarity='attract'|'repel';
+export function polarityOf(owner:Combatant):Polarity|undefined{
+ const option=auraStanceActive(owner,MAGNETIC_FIELD)?exclusiveScopedEffect(owner.sourceScopedEffects??[],owner.id,MAGNETIC_FIELD)?.option:undefined;
+ return option==='attract'||option==='repel'?option:undefined;
+}
+export const setPolarity=(state:readonly Combatant[],ownerId:string,polarity:Polarity):Combatant[]=>
+ state.map(c=>c.id===ownerId?{...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,MAGNETIC_FIELD,{targetId:c.id,option:polarity,duration:{kind:'until-removed'}})}:c);
+const pulls=(owner:Combatant,actor:Combatant)=>owner.id!==actor.id&&!!polarityOf(owner)&&metalClad(actor)&&!safeFromAura(owner,actor.id);
+/** Opposing creatures whose earth aura could hinder this mover, and anyone whose magnetic field does. A path search
  * resolves them once; almost every encounter has none. */
 export function earthAuraOwners(actor:Combatant,state:readonly Combatant[]):Combatant[]{
- return state.filter(owner=>owner.side!==actor.side&&projectsKineticAura(owner,'earth'));
+ return state.filter(owner=>owner.side!==actor.side&&projectsKineticAura(owner,'earth')||!!owner.stanceState?.active&&pulls(owner,actor));
 }
 /** Direction-sensitive terrain; evaluate the new footprint squares rather
  * than painting an unconditional difficult-terrain circle. */
@@ -122,7 +138,10 @@ export function earthAuraDifficultStep(actor:Combatant,from:{x:number;y:number},
   const [x,y]=key.split(',').map(Number);
   const next={...actor,x,y,size:'Medium' as const,spaceSquares:1,mountedOnId:undefined,mountedWidth:undefined,zFt:getTileElevationFt(x,y,tiles)};
   const prior={...next,x:x+from.x-to.x,y:y+from.y-to.y,zFt:getTileElevationFt(x+from.x-to.x,y+from.y-to.y,tiles)};
-  return kineticAuraContains(owner,next,tiles,'earth')&&creatureDistanceFt(owner,next)>creatureDistanceFt(owner,prior);
+  const farther=creatureDistanceFt(owner,next)-creatureDistanceFt(owner,prior);
+  if(farther>0&&owner.side!==actor.side&&kineticAuraContains(owner,next,tiles,'earth'))return true;
+  const polarity=farther&&pulls(owner,actor)?polarityOf(owner):undefined;
+  return !!polarity&&polarity===(farther>0?'attract':'repel')&&auraGeometryContains(owner,next,tiles);
  }));
 }
 const AIR_AURA='class-features:X11Y3T1IzmtNqGMV:air-aura-turn';

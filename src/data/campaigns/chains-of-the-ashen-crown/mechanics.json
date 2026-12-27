@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "chains-of-the-ashen-crown",
+  "relicSystem": {
+    "title": "Unbound Oath-Relics (Purify vs. Subvert)",
+    "fiction": "Each hero claims a cracked brass Thrune inquisitor seal or broken manacle seized in Session 0 and reforges it into a personal symbol of rebellion. At every Relic awakening tier, the player makes a defining choice: Purify the relic into radiant defiance or Subvert Hell's own infernal spark to turn diabolic power against its makers.",
+    "pcAllocation": "1 personal Oath-Relic per PC with 2 Aspects—players may stay purely Purified, purely Subverted, or intentionally pair one Purified Aspect with one Subverted Aspect at Level 9.",
+    "eligibleAspects": [
+      { "aspect": "Light (Purify)", "themeFit": "Milani's dawn-rose radiance, piercing shadow-agents, exposing invisible devils" },
+      { "aspect": "Celestial (Purify)", "themeFit": "Holy sanctification, breaking infernal fear, shielding allies from hellfire" },
+      { "aspect": "Air (Purify)", "themeFit": "Rooftop freedom, breaking grapples/chains, swift escape across canal skylines" },
+      { "aspect": "Fire (Subvert)", "themeFit": "Seized brimstone fury—note: pairs with acid/spirit/force riders so devils' fire immunity is bypassed" },
+      { "aspect": "Shadow (Subvert)", "themeFit": "Cloak-and-dagger stealth, Nidal veil-stepping, blinding inquisitor patrols" },
+      { "aspect": "Mind (Subvert)", "themeFit": "Turning diabolic legalism and telepathy back on Thrune magistrates and spies" },
+      { "aspect": "Metal (Either)", "themeFit": "Silvered edge-forging, snapping iron manacles, hardening against devil claws" }
+    ],
+    "progressionMilestones": [
+      { "level": 1, "tier": "Dormant", "unlockTrigger": "Session 0 breaking the Thrune seal", "mechanicalEffect": "Warm brass emblem that vibrates faintly near active infernal contracts (story cue only)." },
+      { "level": 2, "tier": "Minor Gift 1", "unlockTrigger": "Session 0 completion & Level 2 cell activation", "mechanicalEffect": "1 Minor Relic Gift + initial Purify or Subvert stance choice." },
+      { "level": 5, "tier": "Minor Gift 2", "unlockTrigger": "Act II Masquerade of the Crimson Lease", "mechanicalEffect": "2nd Minor Relic Gift from Primary Aspect." },
+      { "level": 9, "tier": "Major Gift 1", "unlockTrigger": "Act III Breaking the Rack", "mechanicalEffect": "Awaken Secondary Aspect (Purify or Subvert) + 1 Major Relic Gift." },
+      { "level": 13, "tier": "Major Gift 2", "unlockTrigger": "Act IV Shattering the Provincial Obelisks", "mechanicalEffect": "2nd Major Relic Gift from either Aspect." },
+      { "level": 17, "tier": "Grand Gift", "unlockTrigger": "Act VI Crossing Avernus to Dis", "mechanicalEffect": "1 Grand Relic Gift capable of cracking high-rank planar wards." },
+      { "level": 20, "tier": "Capstone Resonance", "unlockTrigger": "Act VII Contract Chancellery of Dis", "mechanicalEffect": "Once-per-day Nullify Clause: empower a Relic activation to ignore one devil resistance or break a binding effect." }
+    ],
+    "engineComplianceNotes": [
+      "Every Purify and Subvert gift composes standard PF2e rules primitives (DamageAlteration/Silver/Holy, Resistance, Counteract, Mobility, Save Activity).",
+      "Subvert gifts carry transparent narrative/faction consequences (e.g., Milani allies question Hellfire methods, while Hellish bureaucrats respect ruthless precedent) without secret mechanical penalties."
+    ]
+  },
+  "uniqueSubsystem": {
+    "id": "safehouse-heat-and-infernal-loopholes",
+    "title": "Safehouse Heat & Infernal Loopholes",
+    "purpose": "Delivers tense revolutionary espionage in Acts I-V and diabolic contract-law counterplay through Level 20.",
+    "tracks": [
+      {
+        "id": "safehouse-heat",
+        "label": "Thrune Scrutiny (Heat)",
+        "range": [0, 6],
+        "startingValue": 1,
+        "howItRises": "Loud daytime combat, leaving alarm constructs active, blowing cover identities at galas, or letting messengers escape (+1 to +2 Heat).",
+        "howItFalls": "Running counter-rumors via the broadsheet press, bribing/blackmailing crooked magistrates, rotating safehouse routes, or surviving a sweep (-1 to -2 Heat).",
+        "thresholds": [
+          { "value": "0-1", "state": "Ghost Cell", "effect": "Free movement across districts; rebel contacts offer full level-appropriate silver and infiltration supplies." },
+          { "value": "2-3", "state": "Curfew Watch", "effect": "Checkpoints tighten; cover identities or Stealth checks needed to move gear between quarters." },
+          { "value": "4-5", "state": "Inquisitor Sweep", "effect": "Unlocks a tense ambush or decoy mission to throw Hellhounds and Dottari off the Opera-Crypt's scent." },
+          { "value": "6", "state": "Compromised Door", "effect": "Triggers an urgent defense/evacuation clash at the safehouse threshold; resolving it drops Heat back to 2 (never destroys progression)." }
+        ]
+      },
+      {
+        "id": "infernal-loopholes",
+        "label": "Collected Infernal Loopholes",
+        "range": [0, 6],
+        "startingValue": 0,
+        "howItAdvances": "Recovering contradictory notary clauses, forged witness seals, and Thrune treaty breaches across Acts I-VI.",
+        "tacticalPayoffs": [
+          "Invoking a verified Loophole against a major devil boss (Vex, Malphas, Gylou, or Baalzerek) strips one pre-fight advantage (reinforcement wave, defensive ward, or legal immunity) and awards accomplishment XP.",
+          "Enables clever Society/Diplomacy/Legal Lore bypasses during gala and courtroom encounters."
+        ]
+      },
+      {
+        "id": "cover-identities",
+        "label": "Active Cover Identities",
+        "states": ["Fresh", "Suspected", "Burned"],
+        "effect": "Tracks the party's forged merchant/noble credentials used for social infiltration scenes in Westcrown and Egorian; burned papers can be replaced via downtime Forgery/Society."
+      }
+    ]
+  }
+}

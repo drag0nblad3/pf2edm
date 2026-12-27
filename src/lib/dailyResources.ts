@@ -1,4 +1,4 @@
-import { MONTHLY_USE } from './rules/exploration/courteousComeback';
+import { OUTLASTS_REST } from './rules/integration/timedActionCooldown';
 import {leshyFruitLimit} from './ancestryDailyFruit';
 import {ownsVersatileFont} from './rules/integration/fontChoice';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
@@ -31,6 +31,7 @@ import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond'
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
 import { MAKESHIFT_STAFF } from './rules/spellcasting/dailySlotUses';
+import { canPrepareStaff } from './rules/spellcasting/staffEquipment';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
 import { advancedAlchemyPicks, defaultAdvancedAlchemy, hasAlchemicalSciences, hasArchetypeAdvancedAlchemy } from './alchemistClass';
 
@@ -152,14 +153,13 @@ const stripStaffName = (s: string) =>
     .join(' ');
 
 /** Staves in the character's equipment that the compendium knows. */
-export function ownedStaves(pc: Pick<CharacterSheet, 'equipment'>): CompendiumStaff[] {
+export function ownedStaves(pc: Pick<CharacterSheet, 'equipment' | 'className'>): CompendiumStaff[] {
   const out: CompendiumStaff[] = [];
   const all = listStaves();
   for (const item of pc.equipment ?? []) {
-    if (!/staff|stave/i.test(item)) continue;
     const name = item.replace(/\s*[x×]\s*\d+$/i, '').replace(/^\d+\s*[x×]?\s*/, '').trim();
-    const hit = lookupStaff(name) ?? all.find((s) => stripStaffName(s.n) === stripStaffName(name));
-    if (hit && !out.includes(hit)) out.push(hit);
+    const hit = lookupStaff(name) ?? (/staff|stave/i.test(item) ? all.find((s) => stripStaffName(s.n) === stripStaffName(name)) : undefined);
+    if (hit && canPrepareStaff(pc, hit) && !out.includes(hit)) out.push(hit);
   }
   return out;
 }
@@ -232,6 +232,11 @@ export function archetypeDailyItemLimits(pc: Pick<CharacterSheet, 'feats' | 'lev
     const rank = Math.max(crafting, survival);
     out.push({ key: 'snares', label: 'Prepared snares', source: 'Snarecrafter Dedication', max: rank >= 8 ? 8 : rank >= 6 ? 6 : 4,
       note: 'Free quick-deploy snares from your formula book; snare DCs use your class DC if higher.' });
+  }
+  if (pc.feats.some((f) => f.publishedFeatSourceId === 'feats:zUtdBd3IbM7UX0AD' || (!f.publishedFeatSourceId && normalizeRulesName(f.name) === 'cauldron'))) {
+    const batch = pc.level >= 19 ? 3 : pc.level >= 15 ? 2 : 1;
+    out.push({ key: 'cauldron-brew', label: 'Temporary oil or potion', source: 'Cauldron', max: batch,
+      note: 'Temporary oil or potion brewed from a known formula during daily preparations; becomes inert at next daily preparations.' });
   }
   return out;
 }
@@ -341,8 +346,8 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   // Advanced Alchemy: yesterday's infused items are gone; make today's batch.
   if (isAlchemist(pc) || hasArchetypeAdvancedAlchemy(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
-  // Only a monthly limit outlasts the night.
-  const monthly=Object.entries(d.actionReadyAt??{}).filter(([id])=>id.startsWith(MONTHLY_USE));
+  // Only limits longer than a day outlast the night.
+  const monthly=Object.entries(d.actionReadyAt??{}).filter(([id])=>id.startsWith(OUTLASTS_REST));
   if(monthly.length)d.actionReadyAt=Object.fromEntries(monthly);else delete d.actionReadyAt;
   if(d.investigationCases){
     if(Array.isArray(d.investigationCases.active)&&d.investigationCases.active.length<=2&&d.investigationCases.active.every(id=>typeof id==='string'&&id.trim()===id&&id.length>0&&id.length<=160)&&new Set(d.investigationCases.active).size===d.investigationCases.active.length)d.investigationCases={active:[...d.investigationCases.active],dismissedToday:[],...(typeof d.investigationCases.solidLead==='string'?{solidLead:d.investigationCases.solidLead}:{})};

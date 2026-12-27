@@ -7,6 +7,7 @@ import {conditionTransition} from './conditionTransitionDefinitions';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition} from '../combat/conditionState';
 import {persistentDamageType,strongestPersistentConditions,removePersistentDamageType} from './persistentDamage';
+import {ASSISTED_RECOVERY as recoveryKey} from './skillFeatIds';
 import {roundUseIssue,spendRoundUse} from './abilityResources';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import type {StrikeGeometry} from './atomicStrike';
@@ -15,7 +16,6 @@ export const TRIBUTARY_CIRCULATION='feats:0HgfWQMIo2UEAlAm';
 export const TRIBUTARY_RECOVERY=TRIBUTARY_CIRCULATION+':recovery';
 export const MONK_POISON_RECOVERY='monk.tributary-recovery';
 const tributarySource={id:TRIBUTARY_CIRCULATION,kind:'feat',name:'Tributary Circulation'} as const;
-const recoveryKey='assisted-recovery:persistent-damage';
 export const monkDefenseActionIds=[MOUNTAIN_STRONGHOLD,TRIBUTARY_CIRCULATION,TRIBUTARY_RECOVERY] as readonly string[];
 export const monkDefenseDefinitions:ActionDefinition[]=monkDefenseActionIds.map(id=>{
  const mountain=id===MOUNTAIN_STRONGHOLD,source=mountain?mountainStrongholdSource:tributarySource;

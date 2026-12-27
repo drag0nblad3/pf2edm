@@ -3,6 +3,7 @@ import {isUnarmedAttack} from '../combat/borrowedTraining';
 import {canReceiveVitalDamage} from '../../spellEffects';
 import {strategicReposeChosen} from '../combat/classFeatPassives';
 import {crackShotPrecision} from '../combat/loadedShot';
+import {weaponHitDamage} from '../effects/weaponDamage';
 import {ownedStrikeDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../imports/ownedStrikeRules';
 import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
@@ -92,6 +93,8 @@ export interface StrikeDamageOptions {
  /** The current owner at the actual damage roll, after check-triggered reactions.
   * Earlier check snapshots still own other pre-roll modifiers. */
  damageRollOwner?:Combatant;
+ /** The target can't see the attacker, as this Strike was made. */
+ attackerUnseen?:boolean;
  /** Actual action-local lethality; default is the weapon's published trait. */
  nonlethal?:boolean;
 }
@@ -355,6 +358,13 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
       if(!d.category)weaponComponentPackets++;
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
+    }
+    for(const d of weaponHitDamage(attacker,weapon,{critical:isCrit,unseen:options?.attackerUnseen===true})){
+      if(d.doubles)baseDiceCount+=countFormulaDice(d.formula);else critExtraDiceCount+=countFormulaDice(d.formula);
+      const amount=formula(d.formula).total*(d.doubles?immediateMultiplier:1);
+      if(d.type===weapon.damageType)baseDmg+=amount;
+      else{extraPackets.push({amount,type:d.type});weaponComponentPackets++;}
+      runeNotes.push(`+${amount} ${d.type} (${weapon.name})`);
     }
     if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
     let propertyRunePackets = 0;

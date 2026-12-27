@@ -1,6 +1,8 @@
 import {BILE_BURST} from './sustainedGifts';
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
 import {MANIFEST_EIDOLON,TANDEM_MOVEMENT,eidolonMoveIssue,eidolonOf} from './eidolonActions';
+import {BURNING_JET,LAVA_LEAP,LIGHTNING_DASH,TORRENT_IN_THE_BLOOD,impulsePreview,surroundsUser} from './impulseActions';
+import {AIR_JUNCTION_MOVE,WATER_JUNCTION_MOVE} from './kineticistJunctions';
 import {l4ActionIssue,L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActions';
 import {areaCatches} from '../combat/areaGeometry';
 import {routeTimberStrike,type TimberStrikeChoice} from './nativeTimberStrike';
@@ -17,7 +19,9 @@ import {battleFormBreath} from './battleForms';
 import {isActivityItem,itemSaveActivity,thrownEmanation} from '../effects/compiledItemActivities';
 import {itemUsesLeft} from '../resolution/itemUses';
 import {heldConsumableLink} from '../../combatCarriedItems';
-import {LENT_ACTIVITY} from './reviewedSaveAbilityDefinition';
+import {LENT_ACTIVITY,WORN_ACTIVITY} from './reviewedSaveAbilityDefinition';
+import {wornSaveUses} from './wornUses';
+import {lookupEquipment} from '../../equipmentCompendium';
 import {energyBurstPlan} from './energyMutagenRules';
 import {ancestryBreath,dragonbloodBreathSpec,canDragonbloodBreath} from './dragonbloodBreath';
 import {DRAGONBLOOD_BREATH_KEY,DRAGONBLOOD_BREATH_FREQUENCY} from './ancestryAuthority';
@@ -45,7 +49,7 @@ export function ambientDartModes(actor:Combatant):DartMode[]{
  if(!ownedArchetypeGrant(actor,'ostilli'))return [];
  return ownedArchetypeGrant(actor,'versatileMutation')?['piercing','slashing','bludgeoning']:['piercing'];
 }
-export type PlayerSaveChoice=TimberStrikeChoice|{kind:'timber-sentinel';aim:{x:number;y:number}}|ProduceChoice|{kind:'oceans-balm';targetId:string}|SaveImpulseChoice|{kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'lent-activity';sourceId:string;aim?:{x:number;y:number}}|{kind:'item-activity';sourceId:string;aim?:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'ancestry-breath';sourceId:string;aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
+export type PlayerSaveChoice=TimberStrikeChoice|{kind:'timber-sentinel';aim:{x:number;y:number}}|ProduceChoice|{kind:'oceans-balm';targetId:string}|SaveImpulseChoice|{kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'lent-activity';sourceId:string;aim?:{x:number;y:number}}|{kind:'item-activity';sourceId:string;aim?:{x:number;y:number}}|{kind:'worn-activity';useId:string;aim?:{x:number;y:number};targetId?:string}|{kind:'breath';aim:{x:number;y:number}}|{kind:'ancestry-breath';sourceId:string;aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
 const outcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 /** The drawn copy that a use of this activity spends. */
 export function heldActivityItem(actor:Combatant,sourceId:string):ConsumableItem|undefined{
@@ -56,6 +60,14 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
  const activity=itemSaveActivity(sourceId),item=heldActivityItem(actor,sourceId);
  return activity&&item?{...structuredClone(activity),owner:'player',consumeItem:{itemId:item.id,sourceId}}:undefined;
 }
+/** Save activities of worn and held items, each with whether its limit allows it now. */
+export function wornActivities(actor:Combatant,nowSeconds:number|undefined):{ready:boolean;limited:boolean;activity:OwnedSaveAbility}[]{
+ return wornSaveUses(actor,nowSeconds).map(({use,itemId,ready})=>{
+  const id=WORN_ACTIVITY+use.id,item=lookupEquipment(use.sourceId)!,magical=item.t.some(t=>['magical','arcane','divine','occult','primal'].includes(t));
+  return {ready,limited:use.every!==undefined,activity:{...structuredClone(use.save) as unknown as Pick<OwnedSaveAbility,'save'|'dc'|'target'|'damage'|'outcomes'>,owner:'player',id,source:{id,kind:'item',name:item.n,origin:use.sourceId},frequency:'unlimited',
+   actions:use.cost as 1|2|3,traits:[...new Set([...use.traits,...(magical?['magical']:[])])],magical,spendUse:{itemId,useId:use.id}}};
+ });
+}
 type Square={x:number;y:number};
 /** An area its user aims, or that surrounds them, before anything is spent. */
 interface FeatBurst {label:string;actions:number;summary:string;rangeFt:number;sizeFt:number}
@@ -65,7 +77,7 @@ const FEAT_BURSTS:Readonly<Record<string,FeatBurst>>={
  [BILE_BURST]:{label:'Earth’s Bile',actions:0,summary:'A 10-foot burst within 30 ft: fire and bludgeoning damage, basic Reflex',rangeFt:30,sizeFt:10},
  'feats:pHBHQaqI77pYtaCU':{label:'Sanguivolent Roots',actions:3,summary:'A 15-foot burst within 120 ft: piercing damage, basic Fortitude, and living allies heal',rangeFt:120,sizeFt:15},
 };
-export type AreaAbility=CreatureAbility|{kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'tandem-move'}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
+export type AreaAbility=CreatureAbility|{kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'tandem-move'}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:'worn-activity';useId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
 /** Where the player has pointed so far: one square, a first cone, or a path. */
 export interface AreaAim {aim?:Square|null;targetId?:string;first?:Square;path?:readonly Square[]}
 export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
@@ -78,6 +90,8 @@ export interface AreaAbilityAim {label:string;actions:number;summary:string;uses
  blast?:{choice:BlastActionChoice;targetId:string;after?:BlastMove};
  /** A Sustain that moves an area already on the map to the aimed spot. */
  sustain?:{grantId:string;choice:SustainChoice};
+ /** It only puts someone somewhere, so it reaches nobody. */
+ reachesNobody?:true;
  /** The first of two cones is aimed and can be fixed in place. */
  canFixFirst?:true}
 export const FLIGHT_SQUARES=6;
@@ -87,11 +101,17 @@ export function drawFlight(actor:Square,path:readonly Square[],to:Square):readon
  if(before&&before.x===to.x&&before.y===to.y)return path.slice(0,-1);
  return gap!==1||path.length>=FLIGHT_SQUARES?path:[...path,{x:to.x,y:to.y}];
 }
-/** Actions that put a body in an empty space the player picks. */
-const PLACED:Readonly<Record<string,{label:string;actions:number;summary:string;ask:string}>>={
+/** Actions that end in a square the player picks. */
+const placedAction=(actionId:string)=>(({
+ [BURNING_JET]:{label:'Burning Jet',actions:2,summary:'Up to 40 ft in a straight line (60 ft from 6th level), over difficult ground and without reactions',ask:'Tap a square in a straight line'},
+ [LIGHTNING_DASH]:{label:'Lightning Dash',actions:2,summary:'Electricity damage in a line, basic Reflex; you appear at its end',ask:'Tap where the lightning goes',usesUp:'Ends your kinetic aura'},
+ [LAVA_LEAP]:{label:'Lava Leap',actions:2,summary:'Leap up to your Speed; bludgeoning and fire damage within 10 ft, basic Reflex; +2 AC',ask:'Tap where you land',usesUp:'Ends your kinetic aura'},
+ [TORRENT_IN_THE_BLOOD]:{label:'Torrent in the Blood',actions:2,summary:'Heals every living creature in a 30-ft cone',ask:'Tap where the wave goes',usesUp:'Ends your kinetic aura'},
+ [AIR_JUNCTION_MOVE]:{label:'Air junction',actions:0,summary:'Step, or Stride up to half your Speed',ask:'Tap where you go'},
  [MIRRORS_REFLECTION]:{label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',ask:'Tap an empty space within 15 ft'},
  [MANIFEST_EIDOLON]:{label:'Manifest Eidolon',actions:3,summary:'Your eidolon appears, then can take a single action',ask:'Tap an open space next to you'},
-};
+}) as Readonly<Record<string,{label:string;actions:number;summary:string;ask:string;usesUp?:string}>>)[actionId];
+const SURROUND_SUMMARIES:Readonly<Record<string,string>>={'feats:YUHSK1ivdT1nLJk3':'Bludgeoning damage within 20 ft (30 ft in water), basic Reflex; failure pushes 10 ft, critical failure 20 ft'};
 /** What an area ability would reach from here, read from the same definition and target planner its use runs. */
 export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,ability:AreaAbility,aimed:AreaAim,g:SaveAbilityGeometry):AreaAbilityAim|undefined{
  const flight=ability.kind==='flying-flame',split=ability.kind==='tidal-hands-split',path=flight?aimed.path??[]:undefined;
@@ -104,12 +124,17 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   const open=validateSpellPoint(actor,{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},30,g.encounter,g.tileMap).ok;
   return open?{...base,cells:new Set([at.x+','+at.y]),choice:{kind:'timber-sentinel',aim:at}}:{...base,issue:'That square is out of range or blocked'};
  }
- const placed=ability.kind==='class-feat-burst'?PLACED[ability.actionId]:undefined;
+ if(ability.kind==='class-feat-burst'&&surroundsUser(ability.actionId)){
+  const {id,name:label,cost}=L4_CLASS_FEAT_ACTION_SPECS.find(s=>s.id===ability.actionId)!,issue=l4ActionIssue(state,actor.id,id,undefined,undefined,g);
+  const base={label,actions:cost??1,summary:SURROUND_SUMMARIES[id],around:true,targetIds:[],usesUp:'Ends your kinetic aura'};
+  return issue?{...base,issue}:{...base,...impulsePreview(id,actor,actor,state,g),feat:{actionId:id}};
+ }
+ const placed=ability.kind==='class-feat-burst'?placedAction(ability.actionId):undefined;
  if(ability.kind==='class-feat-burst'&&placed){
-  const base={label:placed.label,actions:placed.actions,summary:placed.summary,around:false,targetIds:[]};
+  const base={label:placed.label,actions:placed.actions,summary:placed.summary,around:false,targetIds:[],...(placed.usesUp?{usesUp:placed.usesUp}:{})};
   if(!at)return {...base,issue:placed.ask};
   const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,undefined,mode,g);
-  return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode}};
+  return issue?{...base,issue}:{...base,cells:new Set([mode]),...(impulsePreview(ability.actionId,actor,at,state,g)??{reachesNobody:true as const}),feat:{actionId:ability.actionId,mode}};
  }
  if(ability.kind==='tandem-move'){
   const partner=eidolonOf(state,actor.id)?.name??'Your eidolon',key=(p:Square)=>p.x+','+p.y,first=aimed.first;
@@ -121,10 +146,10 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
  }
  if(ability.kind==='granted-move'){
   const mover=state.find(c=>c.id===ability.targetId),spec=L4_CLASS_FEAT_ACTION_SPECS.find(s=>s.id===ability.actionId)!;
-  const base={label:spec.name,actions:spec.cost??1,summary:(mover?.name??'An ally')+' moves as a reaction',around:false,targetIds:[]};
+  const base={label:spec.name,actions:spec.cost??1,summary:(mover?.name??'An ally')+(spec.id===WATER_JUNCTION_MOVE?' is moved 5 ft (10 ft in water)':' moves as a reaction'),around:false,targetIds:[]};
   if(!at)return {...base,issue:'Tap where '+(mover?.name??'they')+' should go'};
   const mode=at.x+','+at.y,issue=l4ActionIssue(state,actor.id,ability.actionId,ability.targetId,mode,g);
-  return issue?{...base,issue}:{...base,cells:new Set([mode]),feat:{actionId:ability.actionId,mode,targetId:ability.targetId}};
+  return issue?{...base,issue}:{...base,cells:new Set([mode]),reachesNobody:true,feat:{actionId:ability.actionId,mode,targetId:ability.targetId}};
  }
  if(ability.kind==='class-feat-burst'){
   const {rangeFt,sizeFt,...shown}=FEAT_BURSTS[ability.actionId]??SPELL_PROTECTION_BURST;
@@ -138,7 +163,7 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
  if(!d||d.target.kind!=='area')return;
  const around=d.target.shape==='emanation'&&!thrownEmanation(d.target),spot=around?undefined:at;
  const base={label:d.source.name,actions:d.actions,summary:flight?saveSummary({...d,target:undefined})+' · along a path of up to 30 ft':(split?'Two cones, each a ':'')+saveSummary(d),around,targetIds:[],
-  ...(d.consumeItem?{usesUp:'Uses it up'}:d.consumeDose?{usesUp:'Ends the dose'}:d.traits.includes('overflow')?{usesUp:'Ends your kinetic aura'}:{})};
+  ...(d.consumeItem?{usesUp:'Uses it up'}:d.consumeDose?{usesUp:'Ends the dose'}:d.spendUse&&wornActivities(actor,g.nowSeconds).some(w=>w.limited&&w.activity.id===d.id)?{usesUp:'Limited uses'}:d.traits.includes('overflow')?{usesUp:'Ends your kinetic aura'}:{})};
  if(split&&aimed.first&&!spot)return {...base,cells:saveAbilityArea(d.target,actor,aimed.first,g)?.cells,issue:'Aim the second cone'};
  if(!around&&!spot)return {...base,issue:flight?'Draw the path square by square':'Tap a square to aim'};
  const cells=new Set(flight?path!.map(p=>p.x+','+p.y):saveAbilityArea(d.target,actor,spot,g)?.cells);
@@ -199,6 +224,7 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
    return typeof breath==='string'?undefined:breath;
   }
   if(choice.kind==='item-activity')return heldItemActivity(a,choice.sourceId);
+  if(choice.kind==='worn-activity')return wornActivities(a,g.nowSeconds).find(w=>w.ready&&w.activity.spendUse!.useId===choice.useId)?.activity;
   if(choice.kind==='lent-activity'){
    const lent=lentActivities(a,g.nowSeconds).filter(l=>l.sourceId===choice.sourceId);
    if(lent.length!==1||lent[0].activity.target.kind!=='area')return;
@@ -229,7 +255,7 @@ export function routePlayerSaveAbility(snapshot:RuleSnapshot<Combatant[]>,id:str
  if(choice.kind==='oceans-balm')return routeOceansBalm(snapshot,id,actorId,choice.targetId,g,random,decision);
  const actor=snapshot.state.find(a=>a.id===actorId),bind=binderFor(choice,g),d=actor&&bind(actor,snapshot.state);
  if(!d)return {kind:'unsupported' as const,reason:'Ability not available'};
- const request=reviewedSaveAbilityRequest(id,actorId,d.id,choice.kind==='lent-activity'||choice.kind==='item-activity'?{kind:'area',...(choice.aim?{aim:choice.aim}:{})}:'aim' in choice?{kind:'area',aim:choice.aim,...('aim2' in choice&&choice.aim2?{aim2:choice.aim2}:{}),...('path' in choice&&choice.path?{path:choice.path}:{})}:{kind:'direct',targetId:choice.targetId,damageMode:'mode' in choice?choice.mode:undefined});
+ const request=reviewedSaveAbilityRequest(id,actorId,d.id,choice.kind==='lent-activity'||choice.kind==='item-activity'||choice.kind==='worn-activity'&&d.target.kind==='area'?{kind:'area',...(choice.aim?{aim:choice.aim}:{})}:'aim' in choice?{kind:'area',aim:choice.aim,...('aim2' in choice&&choice.aim2?{aim2:choice.aim2}:{}),...('path' in choice&&choice.path?{path:choice.path}:{})}:{kind:'direct',targetId:choice.targetId!,damageMode:'mode' in choice?choice.mode:undefined});
  if(decision){
   const original=snapshot.pending?.request??snapshot.receipts.find(x=>x.request.id===decision.transactionId)?.request;
   if(!original||!sameRequest(original,request))return {kind:'unsupported' as const,reason:'Player ability request changed'};

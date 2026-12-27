@@ -1,3 +1,4 @@
+import {HEAL_SOURCE} from './vitalityRiders';
 import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {vanishedAtSpell} from './spellAnswer';
 import {SEND_ITEM_LEAF} from './thoughtfulGift';
@@ -5,6 +6,7 @@ import {tetheredCreature} from './astralTether';
 import {warpedCaster,warpedState,type WarpPoint} from './warpSpace';
 import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {spellReachFt} from '../combat/distortionLens';
+import {wieldedHealSpellBonus} from '../imports/wieldedItems';
 import {channelersStanceHealingBonus} from './classFeatsL4NonCoreCasters';
 import {movementAllowanceFt} from '../combat/reachability';
 import {mayChooseSurvival} from '../effects/survivalReaction';
@@ -238,9 +240,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const target=state.find(a=>a.id===recipientId);
   // Heal's reviewed native program settles one instantaneous healing leaf per
   // recipient; repeated/recurring spells need cast-instance evidence first.
-  const blessed=source.id==='spells:rfZpqmj0AIIdkVIs'&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
+  const blessed=source.id===HEAL_SOURCE&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
   const healer=state.find(a=>a.id===originId)!;
-  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank))+blessed;
+  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank))+(source.id===HEAL_SOURCE?wieldedHealSpellBonus(healer,plan.castKind):0)+blessed;
  },(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality||profile.vitality.touch)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "campaignId": "bells-of-the-seven-fold-seal",
+  "scope": "Session 0, Act I, Core Recurring Cast, and Act II-VII Flagship Set-Pieces (Packaged Sheets + 8 WEBP Battlemaps Ready)",
+  "artDirection": {
+    "style": "Luminous East-Asian ink-wash meets painterly fantasy illustration, crisp vermilion accents and mist depth",
+    "palette": "Deep pine ink, celadon spirit-mist, vermilion torii lacquer, burnished temple bronze, warm paper-lantern amber",
+    "tokenStandard": "Full-body 3/4 isometric tabletop stance on pure #FFFFFF backdrop for BFS transparent cutout, readable at 64px, zero text or ground shadows"
+  },
+  "packagedSheets": [
+    {
+      "sheetId": "seed-campaign-backdrops",
+      "src": "src/assets/images/seed_campaign_backdrops_1798314454934.jpg",
+      "dimensionsPx": { "width": 1376, "height": 768 },
+      "grid": { "cols": 3, "rows": 3 },
+      "insetRatio": 0.015,
+      "transparentWhiteBackdrop": false,
+      "notes": "Shared 3x3 widescreen backdrop sheet across the three new campaign seeds (Row 1 belongs to Bells)."
+    },
+    {
+      "sheetId": "seed-campaign-portraits",
+      "src": "src/assets/images/seed_campaign_portraits_1798314458469.jpg",
+      "dimensionsPx": { "width": 1024, "height": 1024 },
+      "grid": { "cols": 4, "rows": 4 },
+      "insetRatio": 0.018,
+      "transparentWhiteBackdrop": false,
+      "notes": "Shared 4x4 NPC portrait sheet across the three new campaign seeds (Row 1 Cols 2-3 and Row 2 Cols 0-2 belong to Bells)."
+    },
+    {
+      "sheetId": "seed-campaign-relics",
+      "src": "src/assets/images/seed_campaign_relics_1798314460545.jpg",
+      "dimensionsPx": { "width": 1200, "height": 896 },
+      "grid": { "cols": 4, "rows": 3 },
+      "insetRatio": 0.02,
+      "transparentWhiteBackdrop": true,
+      "notes": "Shared 4x3 Relic icon evolution sheet on pure white backdrop (Row 1 belongs to Bells)."
+    },
+    {
+      "sheetId": "bells-token-sheet",
+      "src": "src/assets/images/bells_token_sheet_1798314466928.jpg",
+      "dimensionsPx": { "width": 1264, "height": 848 },
+      "grid": { "cols": 4, "rows": 2 },
+      "insetRatio": 0.015,
+      "transparentWhiteBackdrop": true,
+      "notes": "Dedicated 4x2 full-body token sheet for all 7 Session 0 and Act I Bells combatants plus Act II/III signature boss Kurogane (Mountain Oni)."
+    }
+  ],
+  "assets": [
+    { "id": "bells-bg-mist-cedar-harbor", "category": "backdrop", "status": "generated", "sheetId": "seed-campaign-backdrops", "cell": { "col": 0, "row": 1 }, "format": "16:9 sheet cell", "subject": "Vermilion torii shrine overlooking a misty Minkaian harbor at eclipse twilight, hanging paper lanterns reflecting in still water, cracked bronze ward-bell", "reusedIn": ["session-0", "act-1-hub"] },
+    { "id": "bells-bg-quiet-reed-barge", "category": "backdrop", "status": "generated", "sheetId": "seed-campaign-backdrops", "cell": { "col": 1, "row": 1 }, "format": "16:9 sheet cell", "subject": "Carved cedar river shrine-barge 'Quiet Reed' gliding through bamboo mist with tiny bronze wind-bells and warm cabin lanterns", "reusedIn": ["travel-hub", "acts-1-to-3"] },
+    { "id": "bells-bg-cliff-foundry", "category": "backdrop", "status": "generated", "sheetId": "seed-campaign-backdrops", "cell": { "col": 2, "row": 1 }, "format": "16:9 sheet cell", "subject": "Open-air sea-cliff temple foundry with glowing bronze bell-mold, vermilion rafters, and windblown sea spray", "reusedIn": ["session-4"] },
+
+    { "id": "bells-portrait-shrine-keeper-hana", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 2, "row": 1 }, "format": "1:1 sheet cell", "subject": "Serene Minkaian shrine-priestess in white-and-vermilion robes holding a lacquered bronze bell-mallet", "reusedIn": ["session-0", "acts-1-to-7"] },
+    { "id": "bells-portrait-captain-renji", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 3, "row": 1 }, "format": "1:1 sheet cell", "subject": "Weather-beaten tengu river-skipper in woven rain-hat and indigo jacket with brass compass charm", "reusedIn": ["acts-1-to-3"] },
+    { "id": "bells-portrait-lady-tamamo", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 0, "row": 2 }, "format": "1:1 sheet cell", "subject": "Graceful kitsune emissary in celadon silk holding a painted folding fan with pale foxfire wisps", "reusedIn": ["acts-1-to-4"] },
+    { "id": "bells-portrait-master-jirou", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 1, "row": 2 }, "format": "1:1 sheet cell", "subject": "Austere frost-dusted wandering swordsman in deep indigo haori resting one hand on a plain lacquered katana hilt", "reusedIn": ["acts-2-to-6"] },
+    { "id": "bells-portrait-kurogane-oni", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 2, "row": 2 }, "format": "1:1 sheet cell", "subject": "Horned slate-skinned Mountain Oni warlord in heavy iron-plated lacquer armor with glowing ember eyes", "reusedIn": ["acts-1-to-3"] },
+
+    { "id": "bells-relic-kami-dormant", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 0, "row": 1 }, "format": "1:1 white-cutout cell", "subject": "Small weathered temple bronze charm wrapped in a red silk cord with a tiny celadon wisp peeking out", "reusedIn": ["session-0"] },
+    { "id": "bells-relic-kami-minor", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 1, "row": 1 }, "format": "1:1 white-cutout cell", "subject": "Polished bronze shrine talisman orbited by a bright spirit-blossom ribbon and luminous wisp", "reusedIn": ["levels-2-to-8"] },
+    { "id": "bells-relic-kami-major", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 2, "row": 1 }, "format": "1:1 white-cutout cell", "subject": "Radiant miniature kami-spirit haloed in vermilion lacquer rings and drifting jade mist", "reusedIn": ["levels-9-to-16"] },
+    { "id": "bells-relic-kami-grand", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 3, "row": 1 }, "format": "1:1 white-cutout cell", "subject": "Mythic celestial-bronze bell-seal blazing with seven-color spirit calligraphy and blossom light", "reusedIn": ["levels-17-to-20"] },
+
+    { "id": "bells-token-lantern-spirit", "category": "token", "status": "generated", "sheetId": "bells-token-sheet", "cell": { "col": 0, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Sprite shaped like a tiny winged paper-lantern spirit trailing bright golden sparks", "reusedIn": ["bells-enc-s0-lantern-spirit"] },
+    { "id": "bells-token-bell-gremlin", "category": "token", "status": "generated", "sheetId": "bells-token-sheet", "cell": { "col": 1, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Jinkin gremlin clutching stolen bronze bell-fragments and a chipped mallet", "reusedIn": ["bells-enc-s1-tide-weir-gremlins"] },
+    { "id": "bells-token-canal-kappa", "category": "token", "status": "generated", "sheetId": "bells-token-sheet", "cell": { "col": 2, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Kappa with mossy shell, brimming water-dish crown, and braided straw rope", "reusedIn": ["bells-enc-s2-canal-wager"] },
+    { "id": "bells-token-bell-thief", "category": "token", "status": "generated", "sheetId": "bells-token-sheet", "cell": { "col": 3, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Tengu Sneak in dark indigo rain-cloak gripping twin curved daggers", "reusedIn": ["bells-enc-s2-canal-wager", "bells-enc-s4-foundry-shrine-climax"] },
+    { "id": "bells-token-estuary-wyrm", "category": "token", "status": "generated", "sheetId": "bells-token-sheet", "cell": { "col": 0, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed River Drake with jade scales, whiskered Tian snout, and misty water spray", "reusedIn": ["bells-enc-s3-estuary-smugglers"] },
+    { "id": "bells-token-ink-adept", "category": "token", "status": "generated", "sheetId": "bells-token-sheet", "cell": { "col": 1, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Mage for Hire in black-and-vermilion robes swirling crimson ink-scrolls", "reusedIn": ["bells-enc-s3-estuary-smugglers"] },
+    { "id": "bells-token-cracked-bell-hound", "category": "token", "status": "generated", "sheetId": "bells-token-sheet", "cell": { "col": 2, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Barghest fiend-hound wearing a jagged broken bronze temple collar", "reusedIn": ["bells-enc-s4-foundry-shrine-climax"] },
+    { "id": "bells-token-kurogane-oni", "category": "token", "status": "generated", "sheetId": "bells-token-sheet", "cell": { "col": 3, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Mountain Oni warlord Kurogane in iron-plated vermilion lacquer armor wielding a studded kanabo", "reusedIn": ["session-9-kurogane-first-bell-breaker"] },
+
+    { "id": "bells-map-torii-courtyard", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/bells-map-torii-courtyard_a5a5db3b.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 16, "rows": 12 }, "dimensionsPx": { "width": 2240, "height": 1680 }, "pxPerSquare": 140, "subject": "Twilight flagstone harbor shrine courtyard with red torii gate posts at south, glowing wooden lantern pillars, fallen cracked bronze bell stand at north, and a shallow koi reflection basin", "reusedIn": ["bells-enc-s0-lantern-spirit"] },
+    { "id": "bells-map-tide-weir-bridge", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/bells-map-tide-weir-bridge_2b0fb42c.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 20, "rows": 14 }, "dimensionsPx": { "width": 2800, "height": 1960 }, "pxPerSquare": 140, "subject": "Weathered timber sluice-gate bridge spanning a rushing misty Minkaian river, wooden weir wheel-house at center, muddy reed banks (difficult terrain) on east and west, and stone mooring bollards", "reusedIn": ["bells-enc-s1-tide-weir-gremlins"] },
+    { "id": "bells-map-canal-wager-pier", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/bells-map-canal-wager-pier_65169a7b.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 18, "rows": 14 }, "dimensionsPx": { "width": 2520, "height": 1960 }, "pxPerSquare": 140, "subject": "Moss-draped stone canal lock and low circular wrestling-stone island surrounded by shallow jade canal water, flanked by narrow stepped towpaths and lacquered offering-crates", "reusedIn": ["bells-enc-s2-canal-wager"] },
+    { "id": "bells-map-estuary-sandbar", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/bells-map-estuary-sandbar_257c1e86.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 22, "rows": 16 }, "dimensionsPx": { "width": 3080, "height": 2240 }, "pxPerSquare": 140, "subject": "Misty tidal river estuary with two flat-bottomed wooden smuggler barges lashed beside a central gravel sandbar, bamboo reed thickets providing concealment, and deep dark water channels", "reusedIn": ["bells-enc-s3-estuary-smugglers"] },
+    { "id": "bells-map-foundry-pavilion", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/bells-map-foundry-pavilion_c7ee08e2.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 18, "rows": 18 }, "dimensionsPx": { "width": 2520, "height": 2520 }, "pxPerSquare": 140, "subject": "Open-air cliffside bronze-casting shrine pavilion with a sunken glowing molten-bronze crucible pit at center, eight vermilion timber columns, stacked charcoal bins, and a steep sea-cliff drop along the north edge", "reusedIn": ["bells-enc-s4-foundry-shrine-climax"] },
+    { "id": "bells-map-kami-clearing", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/bells-map-kami-clearing_7ba6f9b4.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 22, "rows": 18 }, "dimensionsPx": { "width": 3080, "height": 2520 }, "pxPerSquare": 140, "subject": "Ancient Forest of Spirits sanctuary glade centered on a massive mossy cedar stump wrapped in shimenawa ropes, ringed by cracked stone kami lanterns, shallow spirit-brook crossings, and cedar-root cover", "reusedIn": ["session-9-kurogane-first-bell-breaker"] },
+    { "id": "bells-map-frost-bridge", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/bells-map-frost-bridge_d9d9707b.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 26, "rows": 14 }, "dimensionsPx": { "width": 3640, "height": 1960 }, "pxPerSquare": 140, "subject": "Snow-dusted timber-and-stone mountain pass bridge spanning a dizzying Wall of Heaven chasm, fluttering alpine prayer-flag lines, icy stone way-shrine landings at each end, and slick snow-drifted ledges", "reusedIn": ["session-14-duel-on-the-frost-bridge", "session-15-yuki-generals-avalanche"] },
+    { "id": "bells-map-eclipse-sanctum", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/bells-map-eclipse-sanctum_f1a7600c.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 24, "rows": 24 }, "dimensionsPx": { "width": 3360, "height": 3360 }, "pxPerSquare": 140, "subject": "Circular mountain-peak celestial terrace surrounded by six freestanding bronze bell-pavilions orbiting a cracked central eclipse seal-pit, glowing spirit-calligraphy rings, and stepped stone sanctuary bridges", "reusedIn": ["session-23-ringing-the-seventh-seal"] }
+  ]
+}

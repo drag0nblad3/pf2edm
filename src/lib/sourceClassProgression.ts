@@ -3,16 +3,16 @@ import staticRanks from '../data/compendium/class-static-ranks.json';
 import {classLevelFeatureRequirements} from './characterSourceFacts';
 import type {ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import type {ClassProgressionProfile} from './pf2eClassProgression';
-import {publishedRankFloor} from './rules/imports/ownedRankUpgrades';
+import {publishedTrainingWithUpgrade} from './rules/imports/ownedRankUpgrades';
 
 const reaperSource='class-features:u9U4ySRgjX77gwsq';
 /** The selected class feature grants trained ranks from its subfeatures;
  * level-dependent upgrades must come from its published rule elements. */
 function reaperRanks(level:number):Partial<Record<string,ProficiencyRank>>{
- const martial=publishedRankFloor(reaperSource,'system.proficiencies.attacks.martial.rank',level);
- const medium=publishedRankFloor(reaperSource,'system.proficiencies.defenses.medium.rank',level);
+ const martial=publishedTrainingWithUpgrade(reaperSource,'system.proficiencies.attacks.martial.rank',level);
+ const medium=publishedTrainingWithUpgrade(reaperSource,'system.proficiencies.defenses.medium.rank',level);
  if(martial===undefined||medium===undefined)return {};
- return {martial:Math.max(2,martial) as ProficiencyRank,medium:Math.max(2,medium) as ProficiencyRank};
+ return {martial,medium};
 }
 
 export function sourceClassRankFloor(className:string,level:number,subclass?:string){

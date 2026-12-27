@@ -1,3 +1,4 @@
+import {landsRolling,markLanding} from './conditionResponses';
 import {ownedConstructClimb,isPrototypeConstruct} from './constructCompanion';
 import {reviewedClimbSpeed} from '../combat/movementTraversal';
 import {snaresSprung,snareTransition} from './snares';
@@ -121,7 +122,13 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    const id=invocation.occurrenceId+':entry:'+index+':fall';
    // Capture both occupants before damage can break the riding link.
    const rider=working.find(c=>c.id===climber?.mountedRiderId&&c.mountedOnId===actorId);
-   const fall=(target:Combatant,key:string)=>damage(key,ancestryFallingDamage(target,drop),'bludgeoning',false,true,'Fall '+drop+' ft',to.x+','+to.y,undefined,target.id);
+   const fall=(target:Combatant,key:string)=>{
+    if(ancestryFallingDamage(target,drop)>0){hurt(target,key);return;}
+    if(!landsRolling(target,drop))return;
+    changes.push({id:key+':landing',type:'movement.landing',entityId:target.id,source:invocation.action.definition.source,data:{drop}});
+    working=markLanding(working,target.id,drop);
+   };
+   const hurt=(target:Combatant,key:string)=>damage(key,ancestryFallingDamage(target,drop),'bludgeoning',false,true,'Fall '+drop+' ft',to.x+','+to.y,undefined,target.id);
    fall(get()!,id);
    if(rider)fall(rider,id+':rider');
  }

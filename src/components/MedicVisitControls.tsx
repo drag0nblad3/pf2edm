@@ -1,3 +1,4 @@
+import {readyCrystals} from '../lib/rules/integration/combatToolkits';
 import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {ownedArchetypeGrant} from '../lib/rules/imports/archetypeGrants';
@@ -23,7 +24,7 @@ export function MedicVisitControls({context}:{context:TacticalBoardViewContext})
  const geometry=boardStrikeGeometry();
  const rank=actor.skillRanks?.medicine??0,tiers=medicineChoices(rank);
  const aid=target&&Number.isSafeInteger(actor.skills?.medicine)?firstAidChoices(target):[];
- const poisons=target&&rank>=2?persistentPoisonChoices(target.conditions,target.id,geometry.strike?.nowSeconds):[];
+ const poisons=target&&(rank>=2||readyCrystals(actor))?persistentPoisonChoices(target.conditions,target.id,geometry.strike?.nowSeconds):[];
  if(!visit&&!treat&&!aid.length&&!poisons.length)return null;
  const selected=tiers.some(t=>t.dc===dc)?dc:15;
  const canAssure=assuranceResult(actor,'medicine',actor.level,rank)!==undefined;

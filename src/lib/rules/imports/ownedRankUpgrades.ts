@@ -1,3 +1,5 @@
+import staticRanks from '../../../data/compendium/class-static-ranks.json';
+import {characterSourceRevision} from '../../characterSourceFacts';
 import type {ProficiencyRank} from '../../../types/pf2e';
 import type {RuleContext} from '../core/contracts';
 import {resolveFoundryFormula} from '../core/foundryFormula';
@@ -112,4 +114,24 @@ export function publishedRankFloor(id:string,path:string,level:number,selection?
   floor=Math.max(floor,rank) as ProficiencyRank;
  }
  return floor;
+}
+
+
+/** Read one unconditional proficiency on an already acquired source. The
+ * ownership caller still validates level, selection, grant edge and slot.
+ * Rank-only roots have no Rule Element record to consult. */
+export function publishedSubfeatureRank(id:string,path:string):ProficiencyRank|undefined{
+ const slot=reviewedDerivedSlot(path);
+ if(staticRanks.revision!==characterSourceRevision||!slot?.startsWith('rank:'))return;
+ const selector=slot.split(':').at(-1);
+ const rows=staticRanks.subfeatures.filter(row=>row.sourceId===id&&row.selector===selector);
+ if(rows.length===1&&validRank(rows[0].rank))return rows[0].rank;
+}
+
+/** For sources requiring BOTH a training floor and a level-based upgrade.
+ * A missing or unsupported upgrade must not look like a false predicate. */
+export function publishedTrainingWithUpgrade(id:string,path:string,level:number):ProficiencyRank|undefined{
+ const base=publishedSubfeatureRank(id,path),upgrade=publishedRankFloor(id,path,level);
+ if(base===undefined||upgrade===undefined)return;
+ return Math.max(base,upgrade) as ProficiencyRank;
 }

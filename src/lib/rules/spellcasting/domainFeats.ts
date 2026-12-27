@@ -5,6 +5,7 @@ import {heldDomains,splinteredDomain} from './splinterFaith';
 import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
 import {DOMAIN_INITIAL_SPELLS,DOMAIN_ADVANCED_SPELLS} from '../progression/domainSpells';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
+import {publishedDeityValueChoices} from '../imports/ownedValueChoices';
 
 /** Class feats that give one spell of a domain of the character's deity. An
  * advanced spell needs that domain's initial spell first. */
@@ -37,7 +38,7 @@ export function domainFeatOptions(pc:CharacterSheet,feat:CompendiumFeat):{label:
  const held=heldDomains(pc,deity);
  const knows=(sourceId:string)=>pc.focusSpells.some(s=>s.publishedSpellSourceId===sourceId);
  const second=row.domains==='secondDeity'?pc.subclass==='Cloistered Cleric'?secondDeityDomains(pc,deity):new Map<string,string>():undefined;
- const domains:readonly string[]=second?[...second.keys()].sort():row.domains==='secondDeity'?[]:row.domains==='any'?[...held.domains,...held.alternateDomains]:held[row.domains];
+ const domains:readonly string[]=second?[...second.keys()].sort():row.domains==='secondDeity'?[]:row.domains==='any'?[...held.domains,...held.alternateDomains]:row.domains==='domains'?(publishedDeityValueChoices(row.source,{flag:'domainInitiate'},deity.id,held.domains)??[]):held[row.domains];
  return domains.flatMap(domain=>{
   const initial=DOMAIN_INITIAL_SPELLS[domain],spell=row.gives==='advanced'?DOMAIN_ADVANCED_SPELLS[domain]:initial;
   if(!spell||isDniSpell(spell.name,spell.sourceId)||knows(spell.sourceId)||row.gives==='advanced'&&!knows(initial.sourceId))return [];

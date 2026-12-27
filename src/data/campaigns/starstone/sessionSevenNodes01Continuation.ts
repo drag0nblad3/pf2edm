@@ -151,7 +151,7 @@ export const nodes: Record<string, SessionNode> = {
         description: 'A ticking First Age dive-chronometer set with a flawless sapphire focusing lens prized by Grand Archive scholars.',
       },
       solveNarration:
-        'All four mercury columns settle level at 2 bars with a crisp brass chime—springing open the maintenance niche to reveal an intact Azlanti chronometer and sapphire lens!',
+        'All four mercury columns settle level at 2 bars with a crisp brass chime—springing open the maintenance niche to reveal an intact Azlanti chronometer and sapphire lens! Etched inside the chronometer lid is the second keynote of the First Age Starstone Chord: Harmonic Echo II — TIDE (“When the Sunken Arch balances, the deep holds the second note”).',
       failNarration: 'The antique manifold remains locked. The descent into the Relay Vault remains open.',
     },
     nextNodeId: 'node-s7-guardian-solo-boss',

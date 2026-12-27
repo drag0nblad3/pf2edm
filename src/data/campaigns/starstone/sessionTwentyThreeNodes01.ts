@@ -217,7 +217,7 @@ export const nodes: Record<string, SessionNode> = {
         equipmentSourceId: 'equipment:yN3gSN3kgdT5c5Wv',
       },
       solveNarration:
-        'The four brass rings lock with a chiming harmonic pulse! An archive drawer slides open bearing the rare **Arclord’s Codex**, and golden grounding arcs shoot up toward the Conjunction Core—stripping the Gargantuan Aolaz Axiom Engine’s construct resistances for Fight 4!',
+        'The four brass rings lock with a chiming harmonic pulse! An archive drawer slides open bearing the rare **Arclord’s Codex**, and golden grounding arcs shoot up toward the Conjunction Core—stripping the Gargantuan Aolaz Axiom Engine’s construct resistances for Fight 4! Etched along the innermost platinum axiom-ring shines the fifth and final keynote of the First Age Starstone Chord: Harmonic Echo V — LAW (“When Axis balances the equation, eternity seals the fifth note”).',
       failNarration:
         'The brass rings lock with a sharp chime, sealing the archive drawer while leaving the main bridge open.',
     },

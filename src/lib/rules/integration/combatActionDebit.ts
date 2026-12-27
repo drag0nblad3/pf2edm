@@ -1,3 +1,4 @@
+import {closeMovementJunction} from './kineticistJunctions';
 import {noteCast} from './recentCasts';
 import {endWarpedStrides,isWarpedMove,spendWarpedStride} from '../combat/warpStep';
 import {settleReflection} from '../effects/mirrorSelf';
@@ -60,6 +61,7 @@ export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit
  if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
  if(paid&&next.conditions?.some(c=>c.name==='Saoc Astrology'))next={...next,conditions:settleSaocAstrology(next.conditions)};
  if(paid){
+  next=closeMovementJunction(next);
   next=endWarpedStrides(closeGifts(closePsychicWindow(next)));
   if(next.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};
   if(next.witchPuppetWindow)next={...next,witchPuppetWindow:false};

@@ -448,4 +448,42 @@ export const OPENING_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
       { npcId: 'npc-dalen', newAttitude: 'Helpful', note: 'Quietly relieved that the squad rescued his sister Lira’s debt-bond.' },
     ],
   },
+  starstone_lodge_mole_suspected: {
+    flag: 'starstone_lodge_mole_suspected',
+    title: 'Suspected the Grand Lodge Mole ("The Second Ink")',
+    category: 'intel',
+    summary: 'Noticed that the Split-Astrolabe buyer already had your squad’s roster and Confirmation schedule from inside Skyreach.',
+    rippleEffect: 'Opens the cross-act Second Ink counter-intelligence trail across Sessions 2, 3, 8, and 21.',
+  },
+  s1_lira_bond_known: {
+    flag: 's1_lira_bond_known',
+    title: 'Traced Lira Korr’s Debt-Bond to Oszkar Venn',
+    category: 'intel',
+    summary: 'Learned from Scout Dalen Korr that his sister Lira’s extortion bond is held in the Puddles under bronze-ringed moneylender Oszkar Venn.',
+    rippleEffect: 'Unlocks the hidden Venn Counting-House investigation lead in Session 2.',
+  },
+  s2_second_ink_dispatch: {
+    flag: 's2_second_ink_dispatch',
+    title: 'Spotted the Second Ink on the Courier Slip',
+    category: 'intel',
+    summary: 'Spotted a second counter-initial, “V.M.”, in blue-iron ink on the Archive courier slip that sent Milo Fenwick out.',
+    rippleEffect: 'Proves an insider is feeding Lodge schedules to the Split-Astrolabe and deepens the Session 3 and Session 8 mole case.',
+  },
+  s2_lira_bond_voided: {
+    flag: 's2_lira_bond_voided',
+    title: 'Got Lira Korr Out of Venn’s Counting-House',
+    category: 'alliance',
+    summary: 'Voided Oszkar Venn’s claim on Lira Korr and slipped her out of his Puddles counting-house. Her signed bond had already been sold on.',
+    rippleEffect: 'Lira Korr rallies Puddles canal-pilots to back your squad in Session 3 and across Act I.',
+    npcUpdates: [
+      { npcId: 'npc-dalen', newAttitude: 'Helpful', note: 'Deeply indebted after you got his sister Lira out of Oszkar Venn’s counting-house.' },
+    ],
+  },
+  s2_venn_ring_seized: {
+    flag: 's2_venn_ring_seized',
+    title: 'Seized Oszkar Venn’s Bronze Signet Ring',
+    category: 'relic',
+    summary: 'Lifted Oszkar Venn’s spare bronze signet and a “V.M.” courier stub from his Puddles counting-house.',
+    rippleEffect: 'Gives you leverage over Venn himself when he resurfaces at the Brass Auction in Session 12.',
+  },
 };
