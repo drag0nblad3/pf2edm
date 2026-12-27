@@ -21197,6 +21197,33 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "The only linked campaign krooth placement is the visible Old Saltjaw boss; it does not start hidden in water. Retain ordinary Swim and Jaws Strikes, without creating an ambush or substitute."
+    },
+    {
+      "id": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4#ObnhQGl2SkcB7Saw",
+      "root": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4",
+      "ability": "Rampage",
+      "name": "Golem: Rampage",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Requires the uncontrollable state from the existing DNI Day of Rest; no campaign encounter can put the golem into that state. No replacement attack."
+    },
+    {
+      "id": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4#9lRfEkKz8leil6QS",
+      "root": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4",
+      "ability": "Hefty Helper",
+      "name": "Golem: Hefty Helper",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Carry Bulk thresholds are not exercised by the placed hostile golem or its authored encounter inventory."
+    },
+    {
+      "id": "pathfinder-monster-core:jTszZSs0K6vOqidM#axdkeSbnyjnpjO2h",
+      "root": "pathfinder-monster-core:jTszZSs0K6vOqidM",
+      "ability": "Speaker of the Oceans",
+      "name": "Azarketi Tide Tamer: Speaker of the Oceans",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Free-form speech with aquatic or amphibious animals has no modeled negotiation or other encounter trigger for this enemy; as with Sea Speech, ordinary cooperation remains eligible."
     }
   ],
   "clauseExclusions": [
