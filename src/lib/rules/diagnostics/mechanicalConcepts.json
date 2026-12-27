@@ -5395,6 +5395,30 @@
     ]
   },
   {
+    "id": "equipment.wielded-power",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/usedItems.ts",
+      "symbol": "wieldedForUse"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/wornUses.ts: a weapon or shield in hand offers its compiled saves, bonuses and spells"
+    ]
+  },
+  {
+    "id": "trait.scatter",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeSplashSource.ts",
+      "symbol": "strikeSplashRecipients"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeSplashSettlement.ts: a hit splashes everyone within the printed distance of the target"
+    ]
+  },
+  {
     "id": "equipment.wielded-bonus",
     "stage": "integrated",
     "implementation": {
