@@ -3368,6 +3368,14 @@
     "At the end of the duration, the storm calms and the petals fall harmlessly to the ground."
    ]
   },
+  "spells:DZ9bzXYqMjAK9TzC": {
+   "flavor": [
+    "You call upon sacred energy to amplify a vial of Holy Water, tossing it an incredible distance."
+   ],
+   "unplayed": [
+    "Requirements: one vial of holy water (the game does not check this requirement)"
+   ]
+  },
   "spells:KjC2ya8HD5AENeHI": {
    "flavor": [
     "You grant the target's body and gear aspects of sand."
