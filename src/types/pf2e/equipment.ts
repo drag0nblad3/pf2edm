@@ -57,6 +57,8 @@ export interface WeaponAttack {
   reachFt: number;
   reload: number; // 0, 1, or 2
   loaded?: boolean;
+  /** Completed Interact steps of a multi-action reload; unloaded until finished. */
+  reloadProgress?: number;
   /** Misfired: it cannot fire or be reloaded until an Interact clears it. */
   jammed?: true;
   /** Combination weapons: the form it is not in now (see combinationWeapons.ts). */

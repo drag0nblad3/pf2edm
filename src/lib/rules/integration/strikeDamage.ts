@@ -1,3 +1,4 @@
+import {ownedTearingBleed} from '../../weaponEquipmentFacts';
 import {runningModifiers} from '../imports/liveEffectRules';
 import {isUnarmedAttack} from '../combat/borrowedTraining';
 import {canReceiveVitalDamage} from '../../spellEffects';
@@ -292,6 +293,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
      if(elemAssault){baseDiceCount+=1;extraPackets.push({amount:formula(elemAssault.formula).total*immediateMultiplier,type:elemAssault.type});}
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = propertyRunePersistent(weapon,target,isCrit);
+    const tearing=ownedTearingBleed(attacker,weapon);
+    if(tearing)persistentOnHit.push({formula:String(tearing*immediateMultiplier),type:'bleed',category:'persistent'});
     if(attacker.mountedOnId && combatants.some(c=>c.id===attacker.mountedOnId &&
       c.mountedRiderId===attacker.id && c.supportBenefitActive && c.supportEffectKey==='antelope_bleed' &&
       !c.defeated && creatureDistanceFt(c,target)<=5)){

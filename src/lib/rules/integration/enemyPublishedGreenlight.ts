@@ -8,6 +8,8 @@ import {publishedSenseSource,publishedSenseRange,publishedMotionSenseRange} from
 import {packSeekCandidates} from './packAnimalSeek';
 import {planStrikeDamage} from './strikeDamage';
 import {publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue} from './physicalWeaponModes';
+import {swigIssues} from './dockhandActionGreenlight';
+import {npcCombatStock} from './npcCombatInventory';
 import {reviewedCarriedThrowBinding} from './dockhandBottle';
 import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from './basicCombatActions';
 import {ownedMonsterClimbSpeed,ownedMonsterSwimSpeed,ownedMonsterFlySpeed} from './publishedMonsterSpeeds';
@@ -16,7 +18,7 @@ import {ownedMonsterClimbSpeed,ownedMonsterSwimSpeed,ownedMonsterFlySpeed} from 
  * execution of the shared owners on the production-spawned actor. Each probe
  * compares the actor with a control that lacks only the published fact; a
  * fact whose owner does not change the outcome earns no evidence. */
-export type PublishedEvidence={domain:'senses';occurrence:string;type:string}|{domain:'movement';type:string;value:number}|{domain:'secondary-damage';weaponId:string}|{domain:'physical-mode';itemId:string;meleeId:string;thrownId:string;quantity:number}|{domain:'carried-throw';itemId:string;thrownId:string;quantity:number};
+export type PublishedEvidence={domain:'senses';occurrence:string;type:string}|{domain:'movement';type:string;value:number}|{domain:'secondary-damage';weaponId:string}|{domain:'physical-mode';itemId:string;meleeId:string;thrownId:string;quantity:number}|{domain:'carried-throw';itemId:string;thrownId:string;quantity:number}|{domain:'consumable-stock';itemId:string;quantity:number};
 
 const probeTarget=(x:number,y:number,conditions:ConditionInstance[]=[]):Combatant=>({
  id:'published-greenlight-target',name:'Greenlight target',side:'pc',x,y,zFt:0,level:1,size:'Medium',traits:['humanoid'],
@@ -58,6 +60,11 @@ export function publishedEnemyGreenlight(authored:EnemyStatblock,actor:Combatant
  const source=authored.compendiumId?publishedSenseSource(authored.compendiumId):undefined;
  if(!actor||!source||actor.sourceEnemyId!==authored.id||actor.defeated||actor.currentHp<=0)return [];
  const base=clean(actor),evidence:PublishedEvidence[]=[];
+ // Owning an inventory row is not proof of its use. The native consumable
+ // probe must settle the actual carried-stock debit and effect.
+ const stock=npcCombatStock.whiskey;
+ if(authored.compendiumId===stock.parentId&&!swigIssues(base,encounter).length)
+  evidence.push({domain:'consumable-stock',itemId:stock.itemId,quantity:stock.quantity});
  for(const [i,sense] of (source.senses??[]).entries()){
   try{
    const ok=sense.type==='low-light-vision'?visionProbe(base,encounter,'dim'):

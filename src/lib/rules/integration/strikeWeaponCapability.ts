@@ -12,7 +12,7 @@ import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ownedStrikeAfflictionWeapon} from './strikeAffliction';
 import {ordinaryStrikeAttachmentTraits} from './pairedHandOwnership';
 import {twinAdmissionTraits} from './weaponHistory';
-import {ownedRazingWeapon,publishedJoustingDie,publishedFreeHandWeapon,publishedRangedTrip} from '../../weaponEquipmentFacts';
+import {ownedRazingWeapon,ownedTearingBleed,publishedJoustingDie,publishedFreeHandWeapon,publishedRangedTrip} from '../../weaponEquipmentFacts';
 import {reviewedRadialFollowupWeapon} from './radialStrikeFollowup';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
@@ -108,6 +108,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  // Tethered retrieval shares the existing unlimited player thrown-stock policy.
  if(a.side==='pc'&&w.equipmentSourceId&&(publishedRangedTrip(w)!==undefined||w.traits.some(t=>/^thrown \d+/i.test(t))))admitted=admitted.filter(t=>!/^tethered$/i.test(t));
  admitted=twinAdmissionTraits(a,w,ancestryWeaponAdmissionTraits(a,w,admitted));
+ if(ownedTearingBleed(a,w))admitted=admitted.filter(t=>t.trim().toLowerCase()!=='tearing');
  if(ownedRazingWeapon(a,w))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='razing'&&v.status==='recognized'));
  if(a.side==='pc'&&publishedJoustingDie(w)!==undefined&&a.weapons.filter(v=>v.id===w.id).length===1&&a.weapons.some(v=>v.id===w.id&&v.equipmentSourceId===w.equipmentSourceId&&publishedJoustingDie(v)===publishedJoustingDie(w)))
   admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='jousting'&&v.status==='recognized'));

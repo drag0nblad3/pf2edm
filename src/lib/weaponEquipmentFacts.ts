@@ -108,3 +108,14 @@ export function changeModularWeaponMode(actor:Combatant,w:WeaponAttack|undefined
  if(!w||!ownedModularWeapon(actor,w)||!actor.heldWeaponHands?.[w.id]||type===w.damageType||!modularPhysicalDamageTypes.includes(type))return null;
  return {weapons:actor.weapons.map(v=>v.id===w.id?{...v,damageType:type}:v)};
 }
+
+/** Pinned Tearing: an on-hit persistent bleed rider, independent of the
+ * selected Versatile damage type. No trait invented on another weapon. */
+export function ownedTearingBleed(a:Combatant,w:WeaponAttack):number{
+ const source=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
+ const owned=a.weapons.filter(v=>v.id===w.id);
+ const tearing=(v:WeaponAttack)=>v.traits.filter(t=>t.trim().toLowerCase()==='tearing').length===1;
+ if(a.side!=='pc'||!source||source.type!=='weapon'||!source.t.includes('tearing')||source.group!==w.group||source.category!==w.weaponCategory||
+    owned.length!==1||owned[0].equipmentSourceId!==source.id||!tearing(owned[0])||!tearing(w)||w.isRanged)return 0;
+ return (w.striking??0)>=2?2:1;
+}

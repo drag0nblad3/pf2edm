@@ -21170,6 +21170,29 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Free-form Speak with Animals dialogue and Diplomacy with creatures of the familiar's animal family, with a 1-week cooldown on familiar change; no modeled campaign trigger."
+    },
+    {
+      "id": "pathfinder-monster-core:kkAllKGsVCZVGFpf#QLpCft5YSm98kbx4",
+      "root": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+      "ability": "Speak with Animals (Arthropods Only, At Will)",
+      "name": "Mitflit: Speak with Animals (Arthropods Only, At Will)",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "User-directed exclusion of further Mitflit work; arthropod-only conversation has no authored combat effect in the placed encounters. Preserve Bane and combat abilities; no replacement."
+    },
+    {
+      "id": "pathfinder-npc-core:Aktz95gNNzfAiTzk#hhHz8e6TMo9bnJpk",
+      "name": "Guard: carried Dagger",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "This NPC carries a dagger but the pinned statblock lists only crossbow, sap and fist Strikes. No authored dagger interaction in its encounters; do not synthesize a new Strike or alter loot. Player dagger remains eligible."
+    },
+    {
+      "id": "pathfinder-npc-core:Aktz95gNNzfAiTzk#iUFcnZK0pV8uKCS7",
+      "name": "Guard: Signal Whistle",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Off-map signaling has no authored response or encounter rule for this NPC; do not invent reinforcements or replace the carried item."
     }
   ],
   "clauseExclusions": [

@@ -1,3 +1,4 @@
+import {usesStepReload} from '../lib/rules/integration/equipmentActionPlan';
 import {haftReady} from '../lib/rules/integration/haftStriker';
 import {SupportDot} from './SupportMark';
 import {publishedRangedTrip,ownedModularWeapon,modularPhysicalDamageTypes} from '../lib/weaponEquipmentFacts';
@@ -70,6 +71,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                               const lethality = nonlethalStrikes!==strikeLethality(w,undefined,activeCombatant).nonlethal?{nonlethal:nonlethalStrikes}:undefined;
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{combatants:storedCombatants,weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round),nonlethal:lethality?.nonlethal});
                               const needsReload = w.reload > 0 && w.loaded === false && !w.jammed;
+                              const stepReload=usesStepReload(activeCombatant,w),reloadCost=stepReload?1:w.reload;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const grip=activeCombatant.heldWeaponHands?.[w.id],gripTraits=weaponGripTraits(w);
                               const freeGripPreview=grip===1&&twistingTreeRegripOwner(activeCombatant)&&twistingTreeGrip(activeCombatant,w)===1?previewBasicAction(combatantSnapshot,equipmentRequest('preview:free-grip:'+w.id,activeCombatant.id,TWISTING_TREE_REGRIP,{kind:'weapon',weaponId:w.id}),boardStrikeGeometry()):undefined;
@@ -162,10 +164,10 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                   {needsReload && (
                                     <button
                                       type="button"
-                                      disabled={!canPay(activeCombatant,w.reload)||!canReloadWeapon(activeCombatant,w)}
+                                      disabled={!canPay(activeCombatant,reloadCost)||!canReloadWeapon(activeCombatant,w)}
                                       onClick={() => {
-                                        if(!canReloadWeapon(activeCombatant,w)||!canPay(activeCombatant,w.reload))return;
-                                        if(dispatchEquipment(activeCombatant,'basic:reload',{kind:'weapon',weaponId:w.id}))return;
+                                        if(!canReloadWeapon(activeCombatant,w)||!canPay(activeCombatant,reloadCost))return;
+                                        if(dispatchEquipment(activeCombatant,'basic:reload',{kind:'weapon',weaponId:w.id})||stepReload)return;
                                         spendActions(activeCombatant.id,w.reload);
                                         triggerReactiveStrikes(activeCombatant,activeCombatant,'Reload','manipulate');
                                         if(hasCondition(activeCombatant,'Grabbed')&&rollD20()<5)return;
@@ -180,7 +182,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                       }}
                                       className="px-3 min-h-[44px] rounded-lg bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer"
                                     >
-                                      Reload ({w.reload}◆)
+                                      Reload ({reloadCost}◆){stepReload?' · '+(w.reloadProgress??0)+'/2':''}
                                     </button>
                                   )}
                                 </div>
