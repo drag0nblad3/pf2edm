@@ -124,6 +124,7 @@ import {recordWeaponAttempt,weaponTurnId} from './weaponHistory';
 import {attackRetaliationModifiers,consumeAttackRetaliation} from './monsterDamageHistory';
 import {hasCondition,isShieldBroken,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
+import {spendAbsoluteAction} from './timedActionCooldown';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {directRegenerationDamageAuthority,assertRegenerationMutation} from './nativeRegenerationAuthority';
@@ -269,6 +270,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===WOUNDED_RAGE_CHANGE)return applyWoundedRage(state,change,geometry?.nowSeconds);
  if(change.type==='strike.instant-backup')return applyBackup(state,change);
  if(change.type===ATTACK_AID)return applyAttackAid(state,change);
+ if(change.type==='strike.timed-use')return state.map(c=>c.id===change.entityId?{...c,daily:spendAbsoluteAction(c.daily,change.source.id,Number(change.data.nowSeconds),Number(change.data.seconds))}:c);
  if(change.type==='strike.turn-source-use'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.turnSourceUses?.includes(change.source.id))throw Error('Already used this turn');
