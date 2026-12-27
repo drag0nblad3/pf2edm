@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {createRecommendedDraft,buildCharacterSheetFromDraft,recommendedWitchBook} from '../src/lib/pf2eBuilderData';
-import {WITCH_PATRONS,witchPatron,witchBasicLesson,witchFocusCapacity,witchHex} from '../src/lib/rules/integration/witchPatrons';
+import {costlyFocusSpells} from '../src/lib/rules/spellcasting/focusPool';
+import {WITCH_PATRONS,witchPatron,witchBasicLesson,witchHex} from '../src/lib/rules/integration/witchPatrons';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 
@@ -42,7 +43,7 @@ for(const patron of WITCH_PATRONS){
 assert.equal(witchPatron("Faith's Flamekeeper (Divine)")?.tradition,'divine');
 assert.equal(witchBasicLesson('Lesson of Life',undefined)?.hex,'Life Boost');
 assert.equal(witchBasicLesson('Lesson of Elements','Hydraulic Push')?.spell,'Hydraulic Push');
-assert.equal(witchFocusCapacity([{rank:0,isCantrip:true},{rank:1},{rank:1}]),2);
+assert.equal(costlyFocusSpells([{name:'Hex',rank:0,isCantrip:true},{name:'Cackle',rank:1},{name:'Phase Familiar',rank:1}]),2);
 assert.equal(witchHex({name:'Evil Eye',isFocus:false}),false);
 console.log('Early witch integration tests passed');
 
