@@ -27,7 +27,8 @@ import {applyStrikeChange,shockArcDamageInput} from './strikeChanges';
 import {settleCriticalRecoil} from './criticalRecoil';
 import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
-import {strikeSource,INTIMIDATING_STRIKE,LEECH_CLIP,STRIKE} from './atomicStrike';
+import {strikeVariant} from './strikeVariants';
+import {strikeSource,LEECH_CLIP,STRIKE} from './atomicStrike';
 import {ownsAmbersoul} from '../../ancestryCombatPassives';
 
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -108,14 +109,17 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    return contact?{changes:[...changes,...contact.changes],events:[...events,...contact.events],state:contact.state,trace:[]}:{changes,events,state:settled,trace:[]};
  };
  const defender=preview.state.find(c=>c.id===plan.targetId);
- if(instance.actionId===INTIMIDATING_STRIKE&&preview.damage>0&&defender&&!defender.defeated){
-   const condition:ConditionInstance={name:'Frightened',value:plan.critical?2:1};
-   if(!explicitEffectTraitImmunities(defender,['fear','emotion','mental'],'limited').length&&!defender.immunities?.some(i=>i.trim().toLowerCase()==='emotion')&&!explicitConditionImmunity(defender,condition)){
-     const rider:StateChange={id:instance.id+':intimidating-strike:fear',type:'strike.condition',entityId:plan.targetId,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},data:{condition:json(condition)}};
-     const settled=applyStrikeChange(preview.state,rider,undefined,undefined,geometry);
-     events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Frightened',value:condition.value??1}),id:rider.id,actionId:INTIMIDATING_STRIKE});
-     return complete([change,rider],events,settled);
+ const variant=strikeVariant(instance.actionId),emotional=!!variant?.traits.includes('emotion')&&!!defender?.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
+ const riders=preview.damage>0&&defender&&!defender.defeated&&!emotional&&!explicitEffectTraitImmunities(defender,variant?.traits,'limited').length?
+  (variant?.onDamage?.(preview.state.find(c=>c.id===plan.attackerId)!,plan.critical===true)??[]).filter(c=>!explicitConditionImmunity(defender,c)):[];
+ if(riders.length){
+   let settled=preview.state;
+   const changes=riders.map((condition,index):StateChange=>({id:instance.id+':variant:damage-condition:'+index,type:'strike.condition',entityId:plan.targetId,source:variant!.source,data:{condition:json(condition)}}));
+   for(const [index,rider] of changes.entries()){
+     settled=applyStrikeChange(settled,rider,undefined,undefined,geometry);
+     events.push({...event(instance,'condition.apply',plan.targetId,{condition:riders[index].name,value:riders[index].value??1}),id:rider.id,actionId:instance.actionId});
    }
+   return complete([change,...changes],events,settled);
  }
  if(instance.actionId===LEECH_CLIP&&defender&&!defender.defeated&&defender.speedFt>0&&!defender.traits?.some(t=>['incorporeal','ooze'].includes(t.trim().toLowerCase()))){
    const condition:ConditionInstance={name:'Leech-Clip',value:plan.critical?15:10,durationRounds:1,expiresOnId:plan.attackerId,expiresAt:'start'};

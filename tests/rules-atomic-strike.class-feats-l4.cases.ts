@@ -546,7 +546,8 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  const {buildCastOptions}=await import('../src/lib/spellcasting');
  const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
  const {l4ClassFeatRequest}=await import('../src/lib/rules/integration/l4ClassFeatActions');
- const {combatGrabRequest,moveRequest,pairedActivityRequest,resumeCombatAction,strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {strikeVariantRequest}=await import('../src/lib/rules/integration/strikeVariants');
+ const {moveRequest,pairedActivityRequest,resumeCombatAction,strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
  const {resolveCombatSkillCheck,resolveAthleticsDefenseDC}=await import('../src/lib/rules/combat/statistics');
  const field={id:'ranger-field',title:'',subtitle:'',description:'',severity:'Low' as const,xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:2,y:2}],ambientLight:'bright' as const,enemies:[]};
  const sheetWith=(o:object)=>buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),name:'Tor',ancestryName:'Minotaur',heritageName:'Dromaar',ancestryFreeBoosts:['dex'],subclassName:'Flurry Edge',keyAbility:'str',
@@ -575,7 +576,7 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([tor,foe]),twin,0,geo(tor.id),{next:()=>.6}).snapshot.receipts.length,0);
  // Combat Grab: a press with one hand free holds the target.
  const oneHand={...tor,attacksThisTurn:1,heldWeaponHands:{[swords[0].id]:1}} as Combatant;
- assert.ok(play([oneHand,foe],combatGrabRequest('grab',tor.id,foe.id,swords[0].id),.9).prey.conditions.some(c=>c.name==='Grabbed'));
+ assert.ok(play([oneHand,foe],strikeVariantRequest('grab',tor.id,'feats:dF1HR6TqyMz03o6F',foe.id,swords[0].id),.9).prey.conditions.some(c=>c.name==='Grabbed'));
  // Slime Spit: 4d6 at rank 2, from the ranger's own focus pool.
  const spit=buildCastOptions(tor).find(o=>o.spell.name==='Slime Spit')!;assert.equal(spit.spell.manualOnly,false);
  const cast=executeCompiledEffectSpell(initialCombatantSnapshot([tor,foe]),compiledEffectSpellRequest('spit',{actorId:tor.id,optionKey:spit.key,rank:spit.defaultRank??spit.spell.rank,actionCost:2},foe.id),0,geo(tor.id).strike,{next:()=>0});

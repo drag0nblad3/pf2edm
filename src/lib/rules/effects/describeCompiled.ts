@@ -26,7 +26,7 @@ const degrees:Record<string,string>={criticalSuccess:'critical success',success:
 const step=(from:string,to:string)=>'a '+degrees[from]+' becomes a '+degrees[to];
 const amount=(type:string,value:number)=>signed(value)+' '+(type==='untyped'?'':type+' ')+(value<0?'penalty':'bonus');
 const damage=(ds:readonly {formula:string;type:string;material?:string;recipientTrait?:string}[])=>ds.map(d=>d.formula+' '+d.type+(d.material?' (counts as '+d.material+')':'')+(d.recipientTrait?' to '+d.recipientTrait+' creatures':'')).join(' + ');
-const sharedEnds:Record<string,string>={'end-of-turn':'until the end of your turn','end-of-next-turn':'until the end of your next turn','own-turn-end':'until the end of its turn','thrower-turn-start':'until the start of your next turn'};
+const sharedEnds:Record<string,string>={'start-of-next-turn':'until the start of your next turn','end-of-turn':'until the end of your turn','end-of-next-turn':'until the end of your next turn','own-turn-end':'until the end of its turn','thrower-turn-start':'until the start of your next turn'};
 
 function condition(c:Data):string{
  const rounds=c.durationRounds??c.rounds;
@@ -364,6 +364,12 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
  'creature.dust-form':d=>['Becomes a cloud of dust, or itself again','As dust: fly Speed '+d.flyFt+' ft; it can cast spells and cannot Strike',d.traits.length&&'Traits: '+list(d.traits)],
  'creature.trail':d=>['Strides and leaves a trail in every square it exits, for '+spanText(d.rounds*6),d.formula+' '+d.damageType+' damage to a creature on the ground that enters such a square or starts its turn in one',d.traits.length&&'Traits: '+list(d.traits)],
  'creature.guard':d=>['+'+d.ac+' circumstance bonus to AC'+(d.reflex?' and Reflex saves':'')+' until the start of its next turn',d.acAgainstRanged&&'+'+d.acAgainstRanged+' to AC against physical ranged attacks'],
+ 'strike.resolve':d=>['Make a '+(d.weapon?d.weapon+' ':'')+'Strike'+(d.extraReachFt?' with '+d.extraReachFt+' ft more reach':''),d.attacks&&'Counts as '+d.attacks+' attacks',d.requires&&'Requires '+list(d.requires.map((r:string)=>words(r)))],
+ 'damage.weapon-dice':d=>[list(d.brackets.map((b:Data)=>plural(b.value,'more weapon damage die').replace(/dies$/,'dice')+(b.start>1?' from level '+b.start:'')))],
+ 'condition.apply':d=>[condition(d)+(d.nextAttackBonus?': the next other creature to attack it gets '+amount('circumstance',d.nextAttackBonus):'')+(d.heldBy?', held by your '+words(d.heldBy):'')+(d.within?' or until it leaves '+words(d.within):'')+(d.ifDamaged?', if the Strike deals damage':'')],
+ 'target.move':d=>[upper(d.how)+' the target if it is your size or smaller'],
+ 'penalty.uncounted':()=>['Does not count toward your multiple attack penalty'],
+ 'knowledge.recall':d=>['You can Recall Knowledge about the target for free'+(d.bonus?', with '+amount('circumstance',d.bonus):'')],
  'strike.focused':d=>['One '+d.weapon+' Strike with all '+d.limbs+' of its limbs: '+d.formula+' more '+(d.type?d.type+' ':'')+'damage on a hit, and the Strike’s own damage on a failure','Counts as '+d.limbs+' attacks'],
  'strike.hit-retaliation':d=>['When a Strike hits it, it makes a '+d.weapon+' Strike back',d.grabs&&'A hit leaves the attacker Grabbed'],
  'strike.stride-strike':d=>[(d.cost||d.oncePerTurn)&&[d.cost&&plural(d.cost,'action'),d.oncePerTurn&&'once per turn'].filter(Boolean).join(', '),'Strides, then makes '+(d.any?'any melee':'a '+d.weapon)+' Strike'+(d.damageBonus?' with '+signed(d.damageBonus)+' damage':''),d.pushFt&&'A hit pushes the target '+d.pushFt+' ft'],
