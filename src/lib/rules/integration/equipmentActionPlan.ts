@@ -26,6 +26,8 @@ import {manipulateThreats} from './manipulateReactionDriver';
 export {manipulateThreats,createManipulateReactionDriver} from './manipulateReactionDriver';
 import {isPublishedReloadWeaponId,publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalShield} from './publishedReloadStock';
 import {setCombatWeaponLoaded} from './weaponReadiness';
+import {ownedPublishedRangedAuthority} from './strikeTraitAdmission';
+import type {WeaponAttack} from '../../../types/pf2e';
 import {GUARD_CROSSBOW_ID} from './guardWeapons';
 import {PICKUP_PHYSICAL} from './physicalGroundIdentity';
 import {planPhysicalPickup,applyPhysicalPickup,type PickupEvidence} from './physicalGroundInventory';
@@ -53,6 +55,13 @@ const isCrossbowAce=(id:string)=>id===CROSSBOW_ACE_COVER||id===CROSSBOW_ACE_DIVE
 export const isCoverReload=(id:string)=>id===CROSSBOW_ACE_COVER||id===COVERED_RELOAD;
 const isReloadAction=(id:string)=>id===RELOADING_CASCADE||id==='basic:reload'||id===ENEMY_RELOAD_TWO||isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE||id===THOUGHTFUL_RELOAD||id===CLEAR_PATH;
 const reloadCost=(id:string)=>id===ENEMY_RELOAD_TWO||id===POUR_BOMB?2:1;
+/** Ordinary reload-2 weapons take separate Interacts, which can span turns.
+ * Leave enemy atomic reloads and reload-1 feat activities unchanged. */
+export function usesStepReload(actor:Combatant,w:WeaponAttack):boolean{
+ return actor.side==='pc'&&w.reload===2&&ownedPublishedRangedAuthority(actor,w);
+}
+const stepReload=(id:string,actor:Combatant,w:WeaponAttack)=>id==='basic:reload'&&usesStepReload(actor,w);
+const validReloadProgress=(w:WeaponAttack)=>w.reloadProgress===undefined||w.reloadProgress===0||w.reloadProgress===1;
 export const modularModeActionIds=modularPhysicalDamageTypes.map(t=>`basic:modular-${t}` as const);
 const modularMode=(id:string):ModularDamageType|undefined=>modularPhysicalDamageTypes.find(t=>id===`basic:modular-${t}`);
 export const equipmentActionIds=[SWITCH_FORM,SHIFT_WEAPON,...modularModeActionIds,RELOADING_CASCADE,CLEAR_PATH,THOUGHTFUL_RELOAD,RACONTEUR_DEMORALIZE,COVERED_RELOAD,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,ENEMY_REGRIP,'basic:grip-two','basic:grip-one','basic:release-grip',TWISTING_TREE_REGRIP,PICKUP_PHYSICAL,PICKUP_ITEM,RELEASE_ITEM,CLEAR_MISFIRE,POUR_BOMB] as const;
@@ -172,7 +181,8 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  }else if(isReloadAction(id)){
    if(!weapon||!weapon.isRanged||weapon.loaded!==false||!canReloadWeapon(actor,weapon)||weapon.reload<1)
      return {route:'rejected',reason:'Requires a held unloaded weapon and available hands'};
-   if(weapon.reload!==reloadCost(id))return {route:'legacy',reason:'Multi-action reload not migrated'};
+   if(stepReload(id,actor,weapon)){if(!validReloadProgress(weapon))return {route:'rejected',reason:'Invalid reload progress'};}
+   else if(weapon.reload!==reloadCost(id))return {route:'legacy',reason:'Multi-action reload not migrated'};
    {const ammo=playerAmmunitionIssue(actor,weapon,ammunitionTracked(geometry?.strike?.encounter??geometry?.encounter));if(ammo)return {route:'rejected',reason:ammo};}
  }else if(id!==PICKUP_PHYSICAL&&!(selection.kind==='item'?changeOrdinaryHeldItem(actor,selection.itemId,id==='basic:draw'):selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw')))
    return {route:'rejected',reason:'Equipment cannot be drawn or stowed with current hands'};
@@ -244,7 +254,11 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
    if(id===THOUGHTFUL_RELOAD&&(!hasThoughtfulReload(actor)||!weapon||!['firearm','crossbow'].includes(weapon.group)))throw Error('Unowned Thoughtful Reload');
    if(id===RACONTEUR_DEMORALIZE&&(!hasRaconteurReload(actor)||!weapon||!['firearm','crossbow'].includes(weapon.group)))throw Error('Unowned Raconteur Reload');
    if(id===COVERED_RELOAD&&(!hasCoveredReload(actor)||!weapon||!['firearm','crossbow'].includes(weapon.group)))throw Error('Unowned Covered Reload');
-   if(!weapon||!weapon.isRanged||weapon.reload!==reloadCost(id)||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
+   if(!weapon||!weapon.isRanged||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
+   if(stepReload(id,actor,weapon)){
+    if(!validReloadProgress(weapon))throw Error('Invalid reload progress');
+    if(!weapon.reloadProgress)return state.map(c=>c.id===actor.id?{...c,weapons:c.weapons.map(w=>w.id===weapon.id?{...w,reloadProgress:1}:w)}:c);
+   }else if(weapon.reload!==reloadCost(id))throw Error('Reload cost or weapon mode does not match');
    return setCombatWeaponLoaded(state,actor.id,weapon.id);
  }
  if(modularMode(id)){

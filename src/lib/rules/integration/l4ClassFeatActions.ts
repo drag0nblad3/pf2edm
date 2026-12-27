@@ -1141,7 +1141,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       owned(r, 'Skill');
       need(kind, `${target.name} has no condition you can ease`);
       need(creatureDistanceFt(r.actor, target) <= 30 && !lineBlocked(r), 'Choose an ally within 30 feet');
-      need(!explicitEffectTraitImmunities(target, r.spec.traits, undefined, r.actor).length, `${target.name} is immune`);
+      need(!explicitEffectTraitImmunities(target, r.spec.traits, 'limited', r.actor).length, `${target.name} is immune`);
       need(!marked(r.actor, r.spec.id, target.id, 'immune'), `${target.name} cannot be helped again for an hour`);
       const cause = r.state.find((c) => c.id === kind!.sourceId), dc = kind!.spellDC ?? (cause ? levelBasedDC(Math.max(0, cause.level)) + 2 : undefined);
       need(dc, 'The effect behind this condition has no known DC');
@@ -1196,7 +1196,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       owned(r);
       need(target.side !== r.actor.side && creatureDistanceFt(r.actor, target) <= 30 && !lineBlocked(r), 'Choose a foe within 30 feet');
       need(!marked(r.actor, r.spec.id, target.id, 'immune'), `${target.name} is immune to your Fabricate Truth for now`);
-      need(!explicitEffectTraitImmunities(target, r.spec.traits, undefined, r.actor).length && !target.conditions.some((k) => k.name === 'Deafened'), `${target.name} is not affected by words`);
+      need(!explicitEffectTraitImmunities(target, r.spec.traits, 'limited', r.actor).length && !target.conditions.some((k) => k.name === 'Deafened'), `${target.name} is not affected by words`);
       const { degree } = rollSkill(r, target, 'deception', 10 + getEffectiveSave(target, 'will'), 'fabricate-truth');
       const state = succeeded(degree) ? settleCombatConditionGrants(r.state, target.id, [{ name: 'Stupefied', value: degree === 'criticalSuccess' ? 2 : 1, sourceId: r.actor.id, durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'start' }]) : [...r.state];
       return patch(state, r.actor.id, (c) => mark(c, r.spec.id, target.id, 'immune', immunity(r, TEN_MINUTES)));
@@ -1221,7 +1221,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(!hasCondition(r.actor, 'Prone'), 'You are already prone');
       need(target.side !== r.actor.side && creatureDistanceFt(r.actor, target) <= 30, 'Choose a foe within 30 feet');
       need(getTargetVisibilityState(target, r.actor, r.g.encounter, r.g.tileMap, [...r.g.lightSources], [...r.g.darknessZones]).state !== 'hidden', `${target.name} cannot see you`);
-      need(!explicitEffectTraitImmunities(target, r.spec.traits, undefined, r.actor).length, `${target.name} is immune`);
+      need(!explicitEffectTraitImmunities(target, r.spec.traits, 'limited', r.actor).length, `${target.name} is immune`);
       const fallen = settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Prone' }]);
       const { degree } = rollSkill(r, target, 'deception', 10 + resolveCombatPerceptionCheck(target, { againstActorId: r.actor.id, targetTraits: r.actor.traits }).total, 'distracting-pratfall');
       if (degree === 'criticalFailure') return applyCombatDamage(fallen, { targetId: r.actor.id, rawDamage: r.roll(6), damageType: 'bludgeoning', isCrit: false }, r.g.turnOwnerId, r.roll).state;

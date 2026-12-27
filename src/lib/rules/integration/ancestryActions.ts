@@ -35,7 +35,7 @@ import { conditionTransition } from './conditionTransitionDefinitions';
 import {GRASPING_REACH_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {abilitySpendEffect} from './abilityResources';
 import {spendAncestryDailyUse,hasSpentAncestryDailyUse,isAncestryDailyUse} from '../../ancestryReactions';
-import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
+import {actionEffectTargeting,explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {checkedDie,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
@@ -1042,7 +1042,7 @@ export function createWarpedReflectionHandler(geometry: StrikeGeometry | undefin
       const spellDcs = (actor.spellcasters ?? []).map((s) => s.spellDC).filter((n) => Number.isFinite(n));
       const dc = Math.max(actor.classDC ?? (10 + actor.level + 2), ...spellDcs);
       const traits = ['concentrate', 'emotion', 'fear', 'mental', 'visual'];
-      const immune = explicitEffectTraitImmunities(target, traits).length > 0 ||
+      const immune = explicitEffectTraitImmunities(target, traits, actionEffectTargeting(i.action.definition)).length > 0 ||
         !!target.immunities?.some((im) => ['emotion', 'fear', 'mental', 'visual'].includes(im.trim().toLowerCase()));
       const changes: StateChange[] = [
         sourceImmunityChange(`${i.occurrenceId}:immune`, warpedReflectionSource, actor.id, target.id, combatImmunityClock(geometry)),
@@ -1280,7 +1280,7 @@ export function createEmitDefensiveOdorHandler(geometry: StrikeGeometry | undefi
       for (let n = 0; n < dice; n++) rolled += checkedDie(roll, 6);
       const dc = actor.classDC ?? (10 + actor.level + 2);
       const traits = ['inhaled', 'poison'];
-      const immune = explicitEffectTraitImmunities(target, traits).length > 0 ||
+      const immune = explicitEffectTraitImmunities(target, traits, actionEffectTargeting(i.action.definition)).length > 0 ||
         !!target.immunities?.some((im) => ['inhaled', 'poison'].includes(im.trim().toLowerCase()));
       const changes: StateChange[] = [
         { id: `${i.occurrenceId}:daily`, type: 'ancestry.daily-use', entityId: actor.id, source: emitDefensiveOdorSource, data: { key: 'Emit Defensive Odor' } },
@@ -1364,7 +1364,7 @@ export function createSuddenTerrorHandler(geometry: StrikeGeometry | undefined):
       const natural = checkedDie(dieRollerFromRandom(random), 20);
       const total = natural + mod;
       const degree = evaluateCheckDegree(natural, total, dc);
-      const immune = explicitEffectTraitImmunities(target, traits).length > 0 ||
+      const immune = explicitEffectTraitImmunities(target, traits, actionEffectTargeting(i.action.definition)).length > 0 ||
         !!target.immunities?.some((im) => ['emotion', 'fear', 'mental', 'visual'].includes(im.trim().toLowerCase())) ||
         hasCondition(target, 'Blinded');
       const frightenedValue = immune ? 0 : degree === 'criticalSuccess' ? 2 : degree === 'success' ? (hidden ? 2 : 1) : 0;
@@ -1442,7 +1442,7 @@ export function createTerrifyingCroakHandler(geometry: StrikeGeometry | undefine
       const natural = checkedDie(dieRollerFromRandom(random), 20);
       const total = natural + mod;
       const degree = evaluateCheckDegree(natural, total, dc);
-      const immune = explicitEffectTraitImmunities(target, traits).length > 0 ||
+      const immune = explicitEffectTraitImmunities(target, traits, actionEffectTargeting(i.action.definition)).length > 0 ||
         !!target.immunities?.some((im) => ['auditory', 'emotion', 'fear', 'mental'].includes(im.trim().toLowerCase())) ||
         hasCondition(target, 'Deafened');
       const frightenedValue = immune ? 0 : degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0;
@@ -1556,7 +1556,7 @@ export function createDecomposeHandler(geometry: StrikeGeometry | undefined): Ef
       ];
       const events: RuleEvent[] = [];
       for (const target of targets) {
-        const immune = explicitEffectTraitImmunities(target, traits).length > 0 ||
+        const immune = explicitEffectTraitImmunities(target, traits, actionEffectTargeting(i.action.definition)).length > 0 ||
           !!target.immunities?.some((im) => im.trim().toLowerCase() === 'void');
         if (immune) continue;
         const natural = checkedDie(roll, 20);
@@ -1694,7 +1694,7 @@ export function createDanceOfTheMousedeerHandler(geometry: StrikeGeometry | unde
         const target = find(state, tid)!;
         const dc = 10 + target.perception;
         const degree = evaluateCheckDegree(natural, total, dc);
-        const immune = explicitEffectTraitImmunities(target, traits).length > 0 ||
+        const immune = explicitEffectTraitImmunities(target, traits, actionEffectTargeting(i.action.definition)).length > 0 ||
           !!target.immunities?.some((im) => ['illusion', 'visual'].includes(im.trim().toLowerCase())) ||
           hasCondition(target, 'Blinded');
         events.push({

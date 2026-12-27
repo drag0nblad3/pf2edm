@@ -90,3 +90,26 @@ test('decorated Mitflit innate spell DNI follows exact owner and requires no rep
  assert.equal(census.dniOccurrences[0].sourceId,'spells:BBvV7qoXGdw09q1C');
  assert.equal(census.entries.find(e=>e.kind==='enemy').status,'automated');
 });
+
+test('whole-enemy archive inventory and innate casting require exact disposition and executed stock',()=>{
+ const root='npc:fixture', item=id=>root+'/item:'+id, cast={prepared:{value:'innate'},slots:{},rules:[]};
+ const ability={name:'Ward',type:'spell',actions:2,description:'Pinned ward.'};
+ const enemy={id:'caster',name:'Caster',abilities:[ability],compendiumId:root};
+ const requirements=[
+  {domain:'spell',occurrence:'ability:0',name:ability.name,status:'manual',detail:{...ability,sourceOccurrence:{location:'casting'}}},
+  {domain:'archive-casting',occurrence:'archive:item:casting',name:'Innate',status:'review',detail:{itemId:item('casting'),system:cast}},
+  {domain:'archive-inventory',occurrence:'archive:item:dose',name:'Dose',status:'review',detail:{itemId:item('dose'),type:'consumable',quantity:1}},
+  {domain:'archive-inventory',occurrence:'archive:item:whistle',name:'Whistle',status:'review',detail:{itemId:item('whistle'),type:'equipment',quantity:1}},
+ ];
+ const archive=new Map([[root,{id:root,items:[{id:item('ward'),name:'Ward',type:'spell',system:{location:{value:'casting'}}}]}]]);
+ const turn={session:1,nodeId:'fight',enemyId:enemy.id,statblock:[],ai:[],persistence:[],publishedEvidence:[{domain:'consumable-stock',itemId:'dose',quantity:1}]};
+ const input={sessions:[{sessionNumber:1,nodes:{fight:{type:'combat',encounter:{id:'fight',enemies:[enemy]}}}}],parties:[],playerReport:{rows:[]},enemyAudit:{roots:[{id:'root',requirements}],placements:[{placement:JSON.stringify([1,'fight',enemy.id]),rootId:'root'}],findings:[]},revision:'rev',enemyArchive:archive,enemyTurns:[turn],enemyAbilities:[{session:1,nodeId:'fight',enemyId:enemy.id,index:0,issues:[]}],contentDni:{entries:[{id:root+'#whistle',name:'Whistle',status:'DNI',reason:'campaign-irrelevant'}]}};
+ const row=(data)=>buildCampaignCensus(data).entries.find(e=>e.kind==='enemy');
+ assert.equal(row(input).status,'automated');
+ assert.deepEqual(row(input).excludedDniInventory,[{name:'Whistle',id:root+'#whistle'}]);
+ assert.notEqual(row({...input,enemyAbilities:[]}).status,'automated');
+ assert.notEqual(row({...input,enemyTurns:[{...turn,publishedEvidence:[{domain:'consumable-stock',itemId:'dose',quantity:2}]}]}).status,'automated');
+ assert.notEqual(row({...input,contentDni:{entries:[{id:'npc:other#whistle',name:'Whistle',status:'DNI',reason:'campaign-irrelevant'}]}}).status,'automated');
+ const pooled=requirements.map(r=>r.domain==='archive-casting'?{...r,detail:{...r.detail,system:{...cast,slots:{slot1:{max:1}}}}}:r);
+ assert.notEqual(row({...input,enemyAudit:{...input.enemyAudit,roots:[{id:'root',requirements:pooled}]}}).status,'automated');
+});
