@@ -25,12 +25,14 @@ export interface AlchemistOracleHandlers {
   /** Meddling Futures (free): roll the spirit guiding your next action. */
   onMeddlingFutures?: () => void;
   onWhispersOfWeakness: () => void;
+  onForetellHarm?: () => void;
+  onTranceOfCelerity?: () => void;
 }
 
 /** Combat controls for alchemist Quick Alchemy and oracle cursebound feats. Every
  * button dispatches a rules-engine plan; nothing here resolves effects itself. */
 export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Combatant; actionsRemaining: number; hasTarget: boolean } & AlchemistOracleHandlers> = ({
-  actor, assistant, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onLongshanks,onDrawBomb, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness, onMeddlingFutures,
+  actor, assistant, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onLongshanks,onDrawBomb, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness, onMeddlingFutures, onForetellHarm, onTranceOfCelerity,
 }) => {
   const field = combatResearchField(actor);
   const types = field ? ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes : ['acid'];
@@ -128,7 +130,9 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
           </div>
           <div className="flex flex-wrap gap-1.5">
             {onMeddlingFutures && owns(actor, 'Meddling Futures') && <button type="button" className={btn} disabled={cb >= cbMax || actor.conditions.some(c => c.name === 'Meddling Futures')} onClick={onMeddlingFutures}>Meddling Futures{(() => { const s = actor.conditions.find(c => c.name === 'Meddling Futures')?.value; return s ? ` (${['Warrior', 'Adept', 'Sage', 'Wanderer'][s - 1]} guides you)` : ''; })()}</button>}
+            {onForetellHarm && owns(actor, 'Foretell Harm') && <button type="button" className={btn} disabled={cb >= cbMax || !hasTarget || actor.mostRecentAction?.kind !== 'spell-cast' || actor.mostRecentAction.cantrip || !(actor.mostRecentAction.damageTypes ?? []).some(t => t !== 'healing' && t !== 'vitality-heal')} onClick={onForetellHarm}>Foretell Harm (free)</button>}
             {owns(actor, 'Nudge the Scales') && <button type="button" className={btn} disabled={none || cb >= cbMax} onClick={onNudgeTheScales}>Nudge the Scales</button>}
+            {onTranceOfCelerity && owns(actor, 'Trance of Celerity') && <button type="button" className={btn} disabled={none || cb >= cbMax} onClick={onTranceOfCelerity}>Trance of Celerity (1◆)</button>}
             {owns(actor, 'Whispers of Weakness') && <button type="button" className={btn} disabled={none || cb >= cbMax || !hasTarget} onClick={onWhispersOfWeakness}>Whispers of Weakness</button>}
           </div>
           <div className="text-[10px] text-[#9CA3AF]">Cursebound abilities raise your curse; Refocus lowers it by 1.</div>

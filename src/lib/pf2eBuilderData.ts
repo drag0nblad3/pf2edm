@@ -81,6 +81,7 @@ import { builderWeaponRank } from './builderGearProficiency';
 import { classArmorCategories, dedicationExtra, resolveDedications, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
+import { withCreatedDomainFeats } from './rules/spellcasting/domainFeats';
 import { alchemistResearchField,hasAlchemicalSciences } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
@@ -761,6 +762,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   sheet=applyNativeChampionDeity(sheet,draft.championDeity);
   sheet=withCreatedArchetypeFocus(sheet);
   sheet=withCreatedDevotion(sheet,draft.dedicationChoices?.['Devout Magic']?.option);
+  if(cls.name==='Oracle')sheet=withCreatedDomainFeats(sheet,draft.dedicationChoices);
   sheet=withCreatedPalatineFeats(sheet,draft.dedicationChoices?.['Esoteric Spellcasting']?.option);
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
   else sheet=authoredTorchStock({...sheet,equipmentSourceIds:{...sheet.equipmentSourceIds,Torch:TORCH_SOURCE}});
