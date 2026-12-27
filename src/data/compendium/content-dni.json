@@ -21170,6 +21170,33 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Free-form Speak with Animals dialogue and Diplomacy with creatures of the familiar's animal family, with a 1-week cooldown on familiar change; no modeled campaign trigger."
+    },
+    {
+      "id": "pathfinder-monster-core:qRUezfNovWdrZtdt#B0SPjSFAOw4yPnrw",
+      "root": "pathfinder-monster-core:qRUezfNovWdrZtdt",
+      "ability": "Sea Speech",
+      "name": "Sedacthy Scout: Sea Speech",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The Session 6 scout placements have no animal negotiation or week-long enemy domestication activity. This communication and downtime ability has no combat consequence in the campaign as built."
+    },
+    {
+      "id": "pathfinder-monster-core:NAKHn3jzuaZTerir#PFfgCTnWRutUzMOD",
+      "root": "pathfinder-monster-core:NAKHn3jzuaZTerir",
+      "ability": "Sea Speech",
+      "name": "Sedacthy Speaker: Sea Speech",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The Session 6 speaker placement has no animal negotiation or week-long enemy domestication activity. Existing combat activities with an animal ally remain eligible."
+    },
+    {
+      "id": "pathfinder-monster-core:f15mNNhOT3aq66VQ#abEaFObv46UrcGMU",
+      "root": "pathfinder-monster-core:f15mNNhOT3aq66VQ",
+      "ability": "Aquatic Ambush",
+      "name": "Krooth: Aquatic Ambush",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The only linked campaign krooth placement is the visible Old Saltjaw boss; it does not start hidden in water. Retain ordinary Swim and Jaws Strikes, without creating an ambush or substitute."
     }
   ],
   "clauseExclusions": [

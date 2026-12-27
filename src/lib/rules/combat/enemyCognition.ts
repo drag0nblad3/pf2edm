@@ -128,48 +128,38 @@ export function flankSeekingBonus(profile: EnemyAIProfile): number {
   return Math.round(35 * Math.min(1, profile.tactics / 0.5));
 }
 
+/** Score the current square and candidate squares against identical public
+ * positional facts. In particular, an already established flank is not a
+ * new benefit gained by moving to another equivalent square. */
+export function enemyPositionScore(enemy:Combatant,nearestPc:Combatant,allCombatants:Combatant[],tileMap:Map<string,GridTile>,meleeWeapon:WeaponAttack|undefined,rangedWeapon:WeaponAttack|undefined,preferredSpacingFt:number,profile:EnemyAIProfile):number{
+ const distance=creatureDistanceFt(enemy,nearestPc);
+ if(enemy.tactics==='ranged_skirmisher'&&rangedWeapon){
+  const hasLos=!checkCreatureLine(enemy,nearestPc,tileMap).blocked;
+  return (hasLos?40:-30)+enemy.zFt*2-Math.abs(distance-preferredSpacingFt);
+ }
+ // Weaponless swarms must enter overlapping space; being within nominal
+ // melee reach is not equivalent to reaching their area attack target.
+ if(enemy.traits?.includes('swarm')&&!meleeWeapon&&!rangedWeapon)return -distance;
+ if(!withinCreatureReach(enemy,nearestPc,meleeReachFt(enemy,meleeWeapon)))return -distance;
+ return 50-distance+(isFlankedBy(nearestPc,enemy,allCombatants)?flankSeekingBonus(profile):0);
+}
+
 /** Score reachable squares using public tactical facts and retain the existing
  * minimum improvement threshold. Locomotion mode remains the caller's choice. */
-export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combatant,allCombatants:Combatant[],tileMap:Map<string,GridTile>,reachable:ReadonlyMap<string,unknown>,meleeWeapon:WeaponAttack|undefined,rangedWeapon:WeaponAttack|undefined,preferredSpacingFt:number,distToNearest:number,profile:EnemyAIProfile,destinationEvaluator?:(cx:number,cy:number,cz:number)=>number,destinationAllowed?:(x:number,y:number)=>boolean):{x:number;y:number}|undefined{
+export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combatant,allCombatants:Combatant[],tileMap:Map<string,GridTile>,reachable:ReadonlyMap<string,unknown>,meleeWeapon:WeaponAttack|undefined,rangedWeapon:WeaponAttack|undefined,preferredSpacingFt:number,_distToNearest:number,profile:EnemyAIProfile,destinationEvaluator?:(cx:number,cy:number,cz:number)=>number,destinationAllowed?:(x:number,y:number)=>boolean):{x:number;y:number}|undefined{
   if (reachable.size > 0) {
     const ranked: { x:number; y:number; score:number }[] = [];
-    const reach = meleeReachFt(enemy,meleeWeapon);
-    // Weaponless swarms must reach an overlapping footprint to use their attacks.
-    const swarm=enemy.traits?.includes('swarm')&&!meleeWeapon&&!rangedWeapon;
-
     for (const [k] of reachable.entries()) {
       const [cx, cy] = k.split(',').map(Number);
       const cz = getTileElevationFt(cx, cy, tileMap);
-      const d = creatureDistanceFt({...enemy,x:cx,y:cy,zFt:cz},nearestPc);
-
-      let score = -d;
-      if (enemy.tactics === 'ranged_skirmisher' && rangedWeapon) {
-        const hasLos = !checkCreatureLine({...enemy,x:cx,y:cy,zFt:cz},nearestPc,tileMap).blocked;
-        score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - preferredSpacingFt);
-      } else if(!swarm) {
-        if (withinCreatureReach({...enemy,x:cx,y:cy,zFt:cz},nearestPc,reach)) {
-          score += 50;
-          const virtualEnemy = { ...enemy, x: cx, y: cy, zFt: cz };
-          if (isFlankedBy(nearestPc, virtualEnemy, allCombatants)) {
-            score += flankSeekingBonus(profile);
-          }
-        }
-      }
-
-      if (destinationEvaluator) {
-        score += destinationEvaluator(cx, cy, cz);
-      }
-
+      const projected={...enemy,x:cx,y:cy,zFt:cz};
+      let score=enemyPositionScore(projected,nearestPc,allCombatants,tileMap,meleeWeapon,rangedWeapon,preferredSpacingFt,profile);
+      if(destinationEvaluator)score+=destinationEvaluator(cx,cy,cz);
       ranked.push({x:cx,y:cy,score});
     }
 
     if (ranked.length) {
-      const currentHasLos = !checkCreatureLine(enemy,nearestPc,tileMap).blocked;
-      const currentBase =
-        enemy.tactics === 'ranged_skirmisher' && rangedWeapon
-          ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - preferredSpacingFt)
-          : -distToNearest + (!swarm&&withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
-      const currentScore = currentBase + (destinationEvaluator ? destinationEvaluator(enemy.x, enemy.y, enemy.zFt) : 0);
+      const currentScore=enemyPositionScore(enemy,nearestPc,allCombatants,tileMap,meleeWeapon,rangedWeapon,preferredSpacingFt,profile)+(destinationEvaluator?destinationEvaluator(enemy.x,enemy.y,enemy.zFt):0);
       // Score cheaply first; only preflight the highest-ranked improving
       // routes until the native movement owner admits one.
       const bestCell=ranked.sort((a,b)=>b.score-a.score).find(c=>c.score>currentScore+2&&(!destinationAllowed||destinationAllowed(c.x,c.y)));

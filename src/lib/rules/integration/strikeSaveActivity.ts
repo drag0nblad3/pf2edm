@@ -91,8 +91,8 @@ function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
   return mutateCombatState(state,change,g.regeneration,g);
  };
  const completeStrike=(state:readonly Combatant[],result:EventResolution,childId:string,priorHit=false):RegisteredEffectResolution=>{
-  // A failed visibility flat check does not necessarily clear lastStrikeHit.
-  // Only this subordinate Strike's own finalized attack result opens the save.
+  // Even if a prior activity or reaction left an attack receipt, only this
+  // subordinate Strike's own finalized attack result opens the save.
   const freshHit=priorHit||!!result.events?.some(e=>e.instance?.id===childId&&e.type==='check.after'&&e.data.kind==='attack'&&(e.data.degree==='success'||e.data.degree==='criticalSuccess'));
   if(result.status==='pending')return {...result,continuation:{kind:'strike-result-v1',inner:result.continuation,hit:freshHit,childId}};
   if(result.status!=='continue')return result;
