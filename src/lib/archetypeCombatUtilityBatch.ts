@@ -1,4 +1,5 @@
 import type { CharacterSheet, ImportedFeat, InventoryItemEntry, ProficiencyRank, SkillKey, WeaponAttack, WeaponGroup } from '../types/pf2e';
+import {atRank} from './skillRank';
 import { WEAPON_CATALOG } from '../data/characterBuilder/equipment';
 import { isDniFeat } from './compendium/contentDni';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, prereqClauseStatus } from './compendium/featFiltering';
@@ -283,7 +284,7 @@ export function acquireCombatUtilityBatchChoice(
     if (!curSkill || curSkill.profRank > 0) return undefined;
     const skills = {
       ...pc.skills,
-      [skillKey]: { ...curSkill, profRank: 2 as ProficiencyRank, modifier: curSkill.modifier + pc.level + 2 },
+      [skillKey]: atRank(curSkill,2,pc.level),
     };
     let feats = pc.feats;
     if (!ownsCombatUtilityFeat(pc, ALCHEMICAL_CRAFTING_ID, 'Alchemical Crafting')) {

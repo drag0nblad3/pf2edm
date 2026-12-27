@@ -2,7 +2,8 @@ import {PALATINE_DEDICATION,isPalatineDetective} from './palatineDetectiveSource
 import {freeArchetypeRestriction,type FreeArchetypeRule} from './rules/core/campaignArchetypePolicy';
 import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
 import {grantPilgrimToken,PILGRIM_TOKEN_SOURCE} from './rules/exploration/pilgrimToken';
-import {applyStrongTailAcquisition,projectOwnedAncestrySize} from './ancestryMovement';
+import {withFeatTotals} from './characterStatistics';
+import {projectOwnedAncestrySize} from './ancestryMovement';
 import {generalRankSources,archetypeRankCandidate,applyCannyAcumen} from './generalProficiencyFeats';
 import {canAcquireGeneralMartialTraining} from './archetypeAdvancement';
 import {reprojectVerifiedArmorRanks} from './inventoryArmor';
@@ -37,9 +38,7 @@ import { classifyImportedFeat } from './pf2eCompendium';
 import {applyHigherAncestryBonusAcquisition} from './higherAncestryBonusGrants';
 import {applyRankedAncestryInnateAcquisition} from './ancestryFeatMagic';
 import {projectOwnedAncestryVision} from './ancestryFeatSlots';
-import {acquiredSpeedBonus} from './ancestryLevelUp';
 import {projectAncestryNaturalUpgrade,projectDraconicNaturalUpgrade} from './ancestryNaturalWeapons';
-import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { reviewedLoreLanguageDedication, reviewedPirateDedication, advancementChoiceSettled, advancementEligibilityFeat, advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { additionalArchetypeFeat, checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
 import {knownKineticElements} from './playerRules';
@@ -287,7 +286,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
       if(!character.feats.some(f=>f.publishedFeatSourceId===childGrant.id))
         acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
     }
-    acquiredCharacter=applyStrongTailAcquisition(applyHigherAncestryBonusAcquisition(acquiredCharacter,record),record);
+    acquiredCharacter=applyHigherAncestryBonusAcquisition(acquiredCharacter,record);
     acquiredCharacter=reconcileClassFeatSkillGrants(projectClassSkillFloors(acquiredCharacter,character.level));
     if(acquiredCharacter.source==='builder')acquiredCharacter={...acquiredCharacter,lores:projectClassFeatLores(acquiredCharacter.lores,acquiredCharacter.feats,acquiredCharacter.level,acquiredCharacter.attributes.int,acquiredCharacter.className)};
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
@@ -316,8 +315,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const next=ancestryProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireArchetypeInnate(ancestryProjected,'magicalScholastics'):
       feat.sourceId==='feats:chmQgMamyaZX90Tc'?acquireArchetypeInnate(ancestryProjected,'magicalEdification'):ancestryProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
-    const hp=ownedMaximumHpDelta(character,next,true);
-    const projected={...next,...(record.category==='Ancestry'?{size:projectOwnedAncestrySize(next.ancestry,next.feats,next.level,next.size),vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal',next.versatileChoices),weapons:next.weapons.map(w=>projectDraconicNaturalUpgrade(projectAncestryNaturalUpgrade(w,next.ancestry,[record],next.level,next.heritage),next.heritage,next.feats,next.level,next.versatileChoices?.draconicAspect))}:{}),speedFt:next.speedFt+acquiredSpeedBonus(character.feats,[...character.feats,record]),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+    const projected=withFeatTotals(character,{...next,...(record.category==='Ancestry'?{size:projectOwnedAncestrySize(next.ancestry,next.feats,next.level,next.size),vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal',next.versatileChoices),weapons:next.weapons.map(w=>projectDraconicNaturalUpgrade(projectAncestryNaturalUpgrade(w,next.ancestry,[record],next.level,next.heritage),next.heritage,next.feats,next.level,next.versatileChoices?.draconicAspect))}:{})});
     return {ok:true,character:reconcileArcaneSense(record.publishedFeatSourceId===PILGRIM_TOKEN_SOURCE?grantPilgrimToken(projected):projected),record,highlight:slot.kind+' feat: '+record.name};
 }
 

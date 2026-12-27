@@ -1,4 +1,5 @@
 import type { AttributeKey, CharacterSheet, ImportedFeat, ProficiencyRank, SkillKey, SpellcasterProfile, SpellEntry } from '../types/pf2e';
+import {trainOrExpert} from './skillRank';
 import featLinks from '../data/compendium/feats-source-links.json';
 import type { RuleElement } from './rules/core/contracts';
 import { DOMAIN_INITIAL_SPELLS } from './rules/progression/domainSpells';
@@ -143,14 +144,6 @@ function ownsRoot(pc: { level: number; feats?: FeatOwner['feats'] }, rootId: str
     (!f.sourceLink || (f.sourceLink.documentId === rootId && f.sourceLink.revision === featLinks.revision)),
   );
   return matches.length === 1 ? matches[0] : undefined;
-}
-
-function trainOrExpert(pc: CharacterSheet, skill: SkillKey, allowExpert: boolean): CharacterSheet['skills'] {
-  const cur = pc.skills[skill];
-  if (!cur) return pc.skills;
-  if (cur.profRank === 0) return { ...pc.skills, [skill]: { ...cur, profRank: 2, modifier: cur.modifier + pc.level + 2 } };
-  if (allowExpert && cur.profRank === 2) return { ...pc.skills, [skill]: { ...cur, profRank: 4, modifier: cur.modifier + 2 } };
-  return pc.skills;
 }
 
 function appendAbilityNote(pc: CharacterSheet, featName: string, abilityName: string): ImportedFeat[] {

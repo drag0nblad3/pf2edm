@@ -1,4 +1,5 @@
 import {dragonArcanaSlotCaster} from './rules/spellcasting/dragonArcana';
+import {atRank} from './skillRank';
 import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
 import {sourceClassRankFloor} from './sourceClassProgression';
 import {findDedication} from '../data/archetypes/dedications';
@@ -433,7 +434,7 @@ export function applySocialArchetypeAcquisition(before:CharacterSheet,after:Char
   if(!current)return;
   if(current.profRank>=4)continue;
   const rank=current.profRank===0?2:4;
-  skills[skill]={...current,profRank:rank,modifier:current.modifier+rank-current.profRank+(current.profRank===0?after.level:0)};
+  skills[skill]=atRank(current,rank,after.level);
  }
  return {...after,skills};
 }
