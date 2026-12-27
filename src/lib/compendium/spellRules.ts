@@ -335,9 +335,44 @@ function resolveSpellDisplay(
   if(isFocus&&norm==='life boost'){
     return {...base,actions:1,targetType:'singleAlly',rangeFt:30,conditionApplied:{name:'Life Boost',value:effRank*2,durationRounds:4,expiresAt:'start'},description:compendiumHit?.d??'Fast healing for four rounds.'};
   }
+  if(isFocus&&norm==='nudge fate'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,traits:['cantrip','concentrate','hex','witch'],conditionApplied:{name:'Nudge Fate',value:1,durationRounds:10},description:compendiumHit?.d??'Retroactive +1 status bonus to turn a failure into a success or critical failure into a failure, then ends.'};
+  }
+  if(isFocus&&norm==='discern secrets'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,traits:['cantrip','concentrate','hex','witch'],conditionApplied:{name:'Discern Secrets',value:1,durationRounds:2},description:compendiumHit?.d??'Free-action Recall Knowledge, Seek, or Sense Motive and sustained +1 status bonus to that check.'};
+  }
+  if(isFocus&&norm==='shroud of night'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','darkness','hex','manipulate','witch'],description:compendiumHit?.d??'Shroud target eyes in darkness; on failure creatures are Concealed unless it has greater darkvision.',saveOutcomes:{
+      criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},
+      failure:{damageMultiplier:0,conditions:[{name:'Shroud of Night',value:1,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Shroud of Night',value:1,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+    }};
+  }
+  if(isFocus&&norm==='wilding word'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','concentrate','hex','mental','witch'],description:compendiumHit?.d??'Target takes a -2 status penalty to rolls to harm you and becomes Sickened when damaging you on a failed save.',saveOutcomes:{
+      criticalSuccess:{damageMultiplier:0,conditions:[]},
+      success:{damageMultiplier:0,conditions:[{name:'Wilding Word',value:1,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      failure:{damageMultiplier:0,conditions:[{name:'Wilding Word',value:2,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Wilding Word',value:3,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+    }};
+  }
+  if(isFocus&&norm==='veil of dreams'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['focus','hex','manipulate','mental','sleep','witch'],description:compendiumHit?.d??'Sustained -1 status penalty to Perception, attack rolls, and Will saves (-2 vs sleep), plus DC 5 concentrate flat check on failure.',saveOutcomes:{
+      criticalSuccess:{damageMultiplier:0,conditions:[]},
+      success:{damageMultiplier:0,conditions:[{name:'Veil of Dreams',value:1,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      failure:{damageMultiplier:0,conditions:[{name:'Veil of Dreams',value:2,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Veil of Dreams',value:2,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+    }};
+  }
+  if(isFocus&&norm==='elemental betrayal'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,traits:['concentrate','focus','hex','witch'],conditionApplied:{name:'Elemental Betrayal',value:2+Math.floor((effRank-1)/2),durationRounds:2},description:compendiumHit?.d??'Sustained weakness to a chosen elemental trait (air, earth, fire, metal, water, or wood).'};
+  }
+  if(isFocus&&norm==='blood ward'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,traits:['concentrate','focus','hex','witch'],conditionApplied:{name:'Blood Ward',value:effRank>=5?2:1,durationRounds:2},description:compendiumHit?.d??'Sustained status bonus to AC and saving throws against creatures with a chosen trait.'};
+  }
   // This triggered hex cannot safely use the generic immediate basic-save route.
   if(isFocus&&norm==='needle of vengeance'){
-    return {...base,actions:1,targetType:'utility',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Choose a protected creature; hostile actions against it trigger a save.'};
+    return {...base,actions:1,targetType:'utility',rangeFt:30,manualOnly:true,ruleStatus:'resolved',traits:['focus','hex','manipulate','mental','witch'],description:compendiumHit?.d??'Choose a protected creature; hostile actions against it trigger a basic Will save for mental damage.'};
   }
   if (isFocus&&norm==='evil eye') {
     return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','curse','hex','manipulate','witch'],description:compendiumHit?.d??'Sickened on a failed Will save; sustaining maintains the recovery restriction while the caster can see the target.',saveOutcomes:{

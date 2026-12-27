@@ -21142,6 +21142,13 @@
       "status": "DNI",
       "reason": "grants-dni-feat",
       "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "feats:gKoNWXem1ikEqE2d",
+      "name": "Familiar's Language",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Free-form Speak with Animals dialogue and Diplomacy with creatures of the familiar's animal family, with a 1-week cooldown on familiar change; no modeled campaign trigger."
     }
   ],
   "clauseExclusions": [
