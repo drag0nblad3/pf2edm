@@ -264,6 +264,8 @@ export function clearDailyInvestments(sheet: CharacterSheet): CharacterSheet {
 }
 
 export interface AddInventoryItemInput {
+  /** Identity of an item that already exists, such as one changing hands. */
+  entryId?:string;
   /** Explicit acquisition-time choice for a new physical Cognitive dose. */
   mutagenCreationSkill?:string;
   mutagenCreationEnergy?:string;
@@ -294,7 +296,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const choiceRule=mutagenSkillRule(exact?.id);
   const energy=energyProfile(exact?.id);
   const mutagenDose=!!choiceRule||!!compiledMutagen(exact?.id)||!!energy;
-  const entryId=`inv-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const entryId=input.entryId??`inv-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const ordinaryDose=mutagenDose?undefined:reviewedOrdinaryDoseStock(exact,'dose-'+entryId,quantity);
   const talisman=affixedTalismanStock(exact,'talisman-'+entryId,quantity);
   if(talisman&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.investable))return {ok:false,reason:'A talisman must be affixed to equipment, not worn or invested independently.'};

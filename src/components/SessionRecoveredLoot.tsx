@@ -31,7 +31,7 @@ export function SessionRecoveredLoot({context,spentLoot}:{context:SessionRunnerV
                   <span>
                     <strong className="text-[#F3F4F6]">{item.name}</strong> ({item.gpValue} gp) — <span className="text-[#9CA3AF]">{item.description}</span>
                   </span>
-                  <select
+                  {item.delivered?<span className="text-[#62C38E]">Went to {party.find(p=>p.id===item.assignedToPcId)?.name??'the party'}</span>:<select
                     value={item.assignedToPcId}
                     disabled={spentLoot.has(item.id)} title={spentLoot.has(item.id)?'Partly used supplies remain with their current owner until debrief':undefined}
                     onChange={(e) =>
@@ -44,7 +44,7 @@ export function SessionRecoveredLoot({context,spentLoot}:{context:SessionRunnerV
                     {party.map((p) => (
                       <option key={p.id} value={p.id}>Claimed by {p.name}</option>
                     ))}
-                  </select>
+                  </select>}
                 </div>
               ))}
             </div>

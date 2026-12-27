@@ -6,7 +6,9 @@ import type { WeaponCatalogItem } from '../data/characterBuilder/types';
 import { WEAPON_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import {acquiredPublishedBaseWeapon} from '../data/characterBuilder/publishedBaseWeapons';
 import {printedMagicWeapon,withPrintedRunes} from './specificMagicWeapon';
-import { getWeaponSpecializationBonus } from './pf2eClassProgression';
+import { getClassWeaponRank, getWeaponSpecializationBonus } from './pf2eClassProgression';
+import {baseWeaponName} from './rules/imports/equipmentProvenance';
+import {deityFavoredWeapons} from './rules/imports/deityWeapons';
 import { nativeAncestryWeaponRank } from './ancestryFeatEffects';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { classSourceFacts } from './characterSourceFacts';
@@ -21,6 +23,31 @@ const unsupportedWeaponTraining=(pc:CharacterSheet)=>{
  }));
  return pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&!supported.has(f)&&!ownsGeneralRankFeat(f,pc.level,generalRankSources.weapon));
 };
+
+/** Class and feat training with a weapon. A cleric is as good with the deity's
+ * favored weapon as with simple ones (Player Core, Cleric). */
+function weaponTraining(pc:CharacterSheet,item:WeaponCatalogItem&{equipmentSourceId?:string},level:number,group:WeaponGroup|undefined):ProficiencyRank{
+ const rank=nativeAncestryWeaponRank(pc.className,level,item,pc.feats,group,pc.subclass);
+ const base=pc.className==='Cleric'?lookupEquipment(item.equipmentSourceId??'')?.baseItem:undefined;
+ const favored=!!base&&!!deityFavoredWeapons(pc.specials,pc.spellcasters.find(c=>c.fontAcquisition)?.fontAcquisition?.deityId)?.includes(base);
+ return favored?Math.max(rank,getClassWeaponRank(pc.className,level,'simple',item.group,group,pc.subclass)) as ProficiencyRank:rank;
+}
+/** Whether this hero's Strikes with a new weapon can be worked out. Heroes made
+ * here record their training. An imported or premade hero shows it instead: the
+ * same calculation must give the weapons already on the sheet. */
+function knownWeaponTraining(pc:CharacterSheet):boolean{
+ if(!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return false;
+ if(pc.source==='builder')return true;
+ const checked=pc.weapons.flatMap(w=>{
+  const record=resolveEquipmentReference(w.equipmentSourceId,[baseWeaponName(w)],'weapon'),item=record&&WEAPON_CATALOG.find(i=>i.name.toLowerCase()===record.n.toLowerCase()&&i.category===record.category&&i.group===record.group);
+  if(!item)return [];
+  const rank=weaponTraining(pc,{...item,equipmentSourceId:record.id},pc.level,pc.fighterWeaponGroup);
+  return [w.attackBonus-(w.potency??0)-mundaneWeaponProfile(item,w.id,pc.className,pc.level,pc.attributes,rank,isThief(pc)).attackBonus];
+ });
+ // More than expected with one weapon is training of its own; less means the calculation does not fit.
+ return checked.includes(0)&&checked.every(difference=>difference>=0);
+}
+const isThief=(pc:CharacterSheet)=>pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief';
 
 /** Attribute-only weapon contribution; the same calculation is used for
  * construction and advancement so positive propulsive Strength rounds once. */
@@ -89,10 +116,10 @@ export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|
   const magic=acquiredPublishedBaseWeapon(record)?undefined:printedMagicWeapon(record);
   const item=(record.l===0?WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed'):undefined)??acquiredPublishedBaseWeapon(record)??magic?.item;
   if(!item||item.sourceId&&item.sourceId!==record.id||record.category!==item.category||record.group!==item.group)return;
-  if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;
+  if(!knownWeaponTraining(pc))return;
   const input={...item,equipmentSourceId:record.id};
-  const rank=nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
-  const weapon={...mundaneWeaponProfile(item,id,pc.className,pc.level,pc.attributes,rank,pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief'),equipmentSourceId:record.id,sourceItemLevel:record.l};
+  const rank=weaponTraining(pc,input,pc.level,pc.fighterWeaponGroup);
+  const weapon={...mundaneWeaponProfile(item,id,pc.className,pc.level,pc.attributes,rank,isThief(pc)),equipmentSourceId:record.id,sourceItemLevel:record.l};
   return magic?withPrintedRunes(weapon,magic):weapon;
 }
 /** What a found weapon or shield does that no Strike or block plays. */
@@ -136,7 +163,7 @@ export function acquiredSturdyShield(record:EquipmentRecord|undefined,name:strin
  return {name,acBonus:2,hardness,maxHp,currentHp:maxHp,equipmentSourceId:record.id};
 }
 export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCatalogItem|undefined {
-  if(!w.id.startsWith('wpn-inv-')||pc.source!=='builder')return;
+  if(!w.id.startsWith('wpn-inv-'))return;
   const record=resolveEquipmentReference(w.equipmentSourceId,[],'weapon');
   if(!record)return;
   return WEAPON_CATALOG.find(item=>item.name.toLowerCase()===record.n.toLowerCase()&&item.category===record.category&&item.group===record.group&&(!item.sourceId||item.sourceId===record.id))??acquiredPublishedBaseWeapon(record)??printedMagicWeapon(record)?.item;
@@ -160,7 +187,7 @@ export function advanceAcquiredWeapon(pc:CharacterSheet,w:WeaponAttack,level:num
  const item=acquiredCatalogWeapon(pc,w);
  if(!item||unsupportedWeaponTraining(pc))return;
  const input={...item,equipmentSourceId:w.equipmentSourceId};
- const rank=(l:number,group:WeaponGroup|undefined)=>nativeAncestryWeaponRank(pc.className,l,input,pc.feats,group,pc.subclass);
+ const rank=(l:number,group:WeaponGroup|undefined)=>weaponTraining(pc,input,l,group);
  const thief=pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief';
  const before=mundaneWeaponProfile(item,w.id,pc.className,pc.level,pc.attributes,rank(pc.level,pc.fighterWeaponGroup),thief);
  const after=mundaneWeaponProfile(item,w.id,pc.className,level,attributes,rank(level,selectedGroup),thief);
