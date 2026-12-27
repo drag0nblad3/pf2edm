@@ -20,6 +20,8 @@ interface SpellReceiptPorts {
  focusActionAndReturn:(points:{x:number;y:number}[],durationMs:number)=>void;
  showResultBanner:(banner:Omit<CombatResultBanner,'id'>,durationMs?:number)=>void;
 }
+/** Combat rounds in the units players track them by. */
+const roundsText=(rounds:number)=>rounds>=10&&rounds%10===0?rounds/10+(rounds===10?' minute':' minutes'):rounds+(rounds===1?' round':' rounds');
 const MAGIC={spell:'an ongoing spell',item:'a magic item',hazard:'its own magic'} as Record<string,string>;
 /** What a diversion, an illusion, a pulse of magic sense or a message did, in words. */
 function psychicWords(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actors:readonly Combatant[],target?:Combatant):string[]{
@@ -115,7 +117,9 @@ function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor
         const form=marked&&target?.battleForm?target.conditions.find(c=>c.applicationId===target.battleForm!.applicationId)?.note:undefined;
         const gained=applied?String(applied.data.effectName):marked?form??name:undefined;
         const immune=receipt.events.some(e=>e.data.immune===true);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?names+String(applied.data.effectName)+(applied.data.rounds===0?'.':' ('+String(applied.data.rounds)+(applied.data.rounds===1?' round).':' rounds).')):marked?(target?.name??'Target')+(form?' takes the form: '+form+'.':' gains '+name+'.'):immune?'Target immune.':'Targeting flat check failed.';
+        // Some effects (Haste, Shield) land as an ordinary condition of this cast.
+        const landed=target?.conditions.filter(c=>c.applicationId?.includes(receipt.request.id)).map(c=>c.name)??[];
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?names+String(applied.data.effectName)+(applied.data.rounds===0?'.':' ('+roundsText(Number(applied.data.rounds))+').'):marked?(target?.name??'Target')+(form?' takes the form: '+form+'.':' gains '+name+'.'):immune?'Target immune.':landed.length?target!.name+' gains '+[...new Set(landed)].join(', ')+'.':target&&target.id!==actor.id?'Targeting flat check failed.':'No lasting effect.';
         if(gained&&target){
           for(const who of applied?reached:[target])spawnFloat(who.x,who.y,gained,'condition');
           spawnVfx({kind:'debuff_pulse',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
@@ -125,9 +129,10 @@ function presentCast(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor
           spawnFloat(target.x,target.y,'IMMUNE','miss');
           focusActionAndReturn([actor,target],900);
         }
-        playSfx(gained?'hit':'miss');
+        if(!gained&&!immune&&!landed.length&&target&&target.id!==actor.id&&receipt.status==='completed')spawnFloat(target.x,target.y,'MISS','miss');
+        playSfx(gained||landed.length?'hit':'miss');
         pushLog({actorName:actor.name,side:actor.side,action:name,detail});
-        showResultBanner({actorName:actor.name,actionName:name,headline:form?name+' resolved':gained?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':immune?'Immune':'No effect',detail,tone:gained?'hit':'info'});
+        showResultBanner({actorName:actor.name,actionName:name,headline:form?name+' resolved':gained||landed.length?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':immune?'Immune':'No effect',detail,tone:gained||landed.length?'hit':'info'});
         return true;
       }
       if(receipt.request.actionId.startsWith('spell:direct-save:')){

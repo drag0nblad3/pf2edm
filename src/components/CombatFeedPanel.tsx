@@ -1,9 +1,10 @@
 import {useEffect,useMemo,useState} from 'react';
-import {History} from 'lucide-react';
+import {ChevronLeft,ChevronRight,History,Play,X} from 'lucide-react';
 import {shortNames,summarizeEffects,type CombatFeedbackEvent,type UnitCue} from '../lib/rules/combat/combatFeedback';
 import type {Combatant} from '../types/pf2e';
 import {CombatAvatarThumb} from './CombatBoardTokens';
 import {TONE_COLOR} from './CombatFeedbackLayer';
+import type {TurnReplay} from './useTurnReplay';
 import type {CombatFeedback} from './useCombatFeedback';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 
@@ -76,14 +77,31 @@ export function CombatFeedToast({context,feedback,openRecap}:{context:TacticalBo
   </button>;
 }
 
+/** Steps through a replay of enemy turns, over the map it plays on. */
+export function CombatReplayBar({context,replay}:{context:TacticalBoardViewContext;replay:TurnReplay}){
+  const units=context.storedCombatants;
+  const names=useMemo(()=>shortNames(units),[units]);
+  if(!replay.position)return null;
+  const button='min-h-9 min-w-9 inline-flex items-center justify-center rounded-md bg-white/10 text-[#F3F4F6] disabled:opacity-35 cursor-pointer';
+  return <div className="pointer-events-auto w-full max-w-[460px] rounded-lg border border-[#F5C563]/60 bg-[#11141B]/96 shadow-xl" aria-label="Replay of enemy turns">
+    <div className="flex items-center gap-1.5 p-1.5 text-xs font-semibold text-[#F5C563]">
+      <Play className="w-3.5 h-3.5 ml-1"/>Replay<span className="font-normal tabular-nums text-[#B4BAC6]">{replay.position.index} of {replay.position.count}</span>
+      <button type="button" aria-label="Previous action" disabled={replay.position.index<1} onClick={()=>replay.go(-1)} className={button+' ml-auto'}><ChevronLeft className="w-4 h-4"/></button>
+      <button type="button" aria-label="Next action" disabled={replay.atEnd} onClick={()=>replay.go(1)} className={button}><ChevronRight className="w-4 h-4"/></button>
+      <button type="button" aria-label="Stop replay" onClick={replay.stop} className={button}><X className="w-4 h-4"/></button>
+    </div>
+    {replay.event&&<div className="border-t border-white/10"><EventRow event={replay.event} units={units} names={names} detail/></div>}
+  </div>;
+}
+
 /** Everything since the player's last turn, opened from the bar under the map. */
-export function CombatRecapPanel({context,feedback}:{context:TacticalBoardViewContext;feedback:CombatFeedback}){
-  const {events,sinceLastTurn}=feedback;
+export function CombatRecapPanel({context,feedback,onReplay}:{context:TacticalBoardViewContext;feedback:CombatFeedback;onReplay:()=>void}){
+  const {events,sinceLastTurn,playerTurn}=feedback;
   const units=context.storedCombatants;
   const names=useMemo(()=>shortNames(units),[units]);
   const rows=sinceLastTurn.length?sinceLastTurn:events.slice(-8);
   return <>
-    <div className="px-2 py-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#F5C563]"><History className="w-3.5 h-3.5"/>{sinceLastTurn.length?'During enemy turns':'Recent actions'}</div>
+    <div className="px-2 py-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#F5C563]"><History className="w-3.5 h-3.5"/>{sinceLastTurn.length?'During enemy turns':'Recent actions'}{playerTurn&&sinceLastTurn.length>0&&<button type="button" onClick={onReplay} className="ml-auto shrink-0 min-h-9 px-2.5 inline-flex items-center gap-1 rounded-md border border-[#F5C563]/50 cursor-pointer"><Play className="w-3.5 h-3.5"/>Replay</button>}</div>
     <div className="divide-y divide-white/10 border-t border-white/10">{rows.map(e=><EventRow key={e.id} event={e} units={units} names={names} detail full/>)}</div>
   </>;
 }
