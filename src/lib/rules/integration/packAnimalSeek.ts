@@ -53,7 +53,8 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
  const motion=publishedMotionSenseRange(actor),blood=publishedBloodScentRange(actor);
  const senses=actor.senseRanges;
  const echo=hasCondition(actor,'Deafened')?undefined:senses?.echolocation;
- const wavesense=senses?.wavesense??publishedWavesenseRange(actor),scent=farther(senses?.scent??publishedScentRange(actor),ownedRuleSenseRange(actor,'scent')),tremor=farther(senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state),ownedRuleSenseRange(actor,'tremorsense'));
+ const brinyWave=hasCondition(actor,'Briny Beverage')?20:undefined;
+ const wavesense=farther(senses?.wavesense??publishedWavesenseRange(actor),brinyWave),scent=farther(senses?.scent??publishedScentRange(actor),ownedRuleSenseRange(actor,'scent')),tremor=farther(senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state),ownedRuleSenseRange(actor,'tremorsense'));
  for(const t of state){
   if(t.side===actor.side||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills?.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));

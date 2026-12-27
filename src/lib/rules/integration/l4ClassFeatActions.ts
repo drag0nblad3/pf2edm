@@ -34,7 +34,9 @@ import {
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
-import { canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getTileElevationFt, withinCreatureReach } from '../combat/gridGeometry';
+import { canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getPf2eDistanceFt3D, getTileElevationFt, withinCreatureReach } from '../combat/gridGeometry';
+import { encounterHideShelter, resolveCombatHide, applyAlarmingDisappearance } from './combatHide';
+import { combatEffectClock } from './reviewedAuraBoundary';
 import { MIRRORS_REFLECTION, actFromReflection, mirrorSettleSpace, mirrorSpace, reflectInto } from '../effects/mirrorSelf';
 import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibility';
 import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition } from '../combat/conditionState';
@@ -1333,6 +1335,117 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(cur < max, 'Focus Points are already full');
       r.note({ detail: `Regains 1 Focus Point (${cur + 1}/${max})` });
       return spendOnce(r, patch(r.state, r.actor.id, (c) => ({ ...c, focusPointsCurrent: Math.min(max, cur + 1) })), 86400);
+    },
+  },
+  // Anchor (L5 Leshy, granted by Anchoring Roots feats:1miLVRtvsnZU6TTk): +2 circ (+4 root leshy) vs Reposition/Shove/Trip/forced movement/Prone until you move.
+  'actions:xpsD4DsYHKXCB4ac': {
+    run(r) {
+      need(ownsPublishedFeat(r.actor, 'feats:1miLVRtvsnZU6TTk', ['Ancestry']), 'Anchoring Roots is not acquired');
+      const groundZ = getTileElevationFt(r.actor.x, r.actor.y, r.g.tileMap);
+      need(r.actor.zFt <= groundZ, 'Anchor requires standing on a solid surface');
+      const bonus = /root leshy/i.test(r.actor.playerHeritage ?? '') ? 4 : 2;
+      r.note({ detail: `Anchored (+${bonus} circumstance vs Reposition, Shove, Trip, forced movement, and Prone until moving)` });
+      return settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Anchor', value: bonus, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id });
+    },
+  },
+  // Leshy Glide (L5 Leshy): glide 5 ft down and up to 25 ft forward through the air.
+  'feats:ShH7Wl7xfJL07DZC': {
+    freeMode: true,
+    run(r) {
+      owned(r, 'Ancestry');
+      const hasPrereq = /leaf leshy/i.test(r.actor.playerHeritage ?? '') || (r.actor.feats ?? []).some((f) => f.name.trim().toLowerCase() === 'cat fall');
+      need(hasPrereq, 'Leshy Glide requires Leaf Leshy heritage or Cat Fall');
+      const groundZ = getTileElevationFt(r.actor.x, r.actor.y, r.g.tileMap);
+      need(r.actor.zFt > groundZ, 'Leshy Glide requires being in the air');
+      const m = /^(-?\d+),(-?\d+)$/.exec((r.mode ?? '').trim());
+      need(m, 'Choose a square within 25 feet to glide to');
+      const x = Number(m![1]), y = Number(m![2]);
+      need(getPf2eDistanceFt3D(r.actor.x, r.actor.y, 0, x, y, 0) <= 25, 'Leshy Glide moves up to 25 feet forward');
+      const landZ = getTileElevationFt(x, y, r.g.tileMap);
+      const nextZ = Math.max(landZ, r.actor.zFt - 5);
+      const dest = { ...r.actor, x, y, zFt: nextZ };
+      need(!checkCreatureLine(r.actor, dest, r.g.tileMap, 30).blocked && canPlaceFootprint(dest, r.g.encounter, r.g.tileMap, r.state), 'Destination square is blocked');
+      r.note({ detail: `Glides to (${x}, ${y}) at ${nextZ} ft elevation` });
+      return patch(r.state, r.actor.id, (c) => ({
+        ...c,
+        x,
+        y,
+        zFt: nextZ,
+        sourceScopedEffects: nextZ > landZ
+          ? refreshScopedEffect(c.sourceScopedEffects ?? [], { ownerId: c.id, targetId: c.id, sourceId: r.spec.id, option: 'glided' }, { kind: 'turns', actorId: c.id, boundary: 'end', remaining: 1 })
+          : (c.sourceScopedEffects ?? []).filter((e) => e.sourceId !== r.spec.id),
+      }));
+    },
+  },
+  // Briny Beverage (L5 Gnome, Kijimuna heritage, 1/day Interact): gain 20-ft imprecise wavesense in water for 1 minute.
+  'feats:leVsltEM29FfKSr0': {
+    run(r) {
+      owned(r, 'Ancestry');
+      need(/kijimuna/i.test(r.actor.playerHeritage ?? ''), 'Briny Beverage requires Kijimuna Gnome heritage');
+      need(timedActionReady(r.actor, r.spec.id, abilityClock(r), 86400), `${r.spec.name} is already used today`);
+      const nearWater = (() => {
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            const tile = r.g.tileMap.get(`${r.actor.x + dx},${r.actor.y + dy}`);
+            if (tile?.terrain === 'water') return true;
+          }
+        }
+        return false;
+      })();
+      need(nearWater, 'Briny Beverage requires drinking from an adjacent or occupied water tile');
+      r.note({ detail: 'Gains 20-foot imprecise wavesense in water for 1 minute' });
+      return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Briny Beverage', durationRounds: 10, expiresAt: 'start', expiresOnId: r.actor.id, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id }), 86400);
+    },
+  },
+  // Swamp Stealth (L5 Elf, uncommon ORC) & Forest Stealth (L5 Elf, common OGL): 1 action Take Cover + Hide.
+  'feats:qz2gKNsHDMITpGPH': {
+    run(r) {
+      owned(r, 'Ancestry');
+      need((r.actor.skillRanks?.stealth ?? 0) >= 4, 'Swamp Stealth requires expert proficiency in Stealth');
+      const withCover = settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Taking Cover', sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id });
+      const actor = withCover.find((c) => c.id === r.actor.id)!;
+      const shelter = encounterHideShelter(withCover, actor, r.g, 'hide');
+      const natural = r.roll(20);
+      const res = resolveCombatHide(withCover, actor, shelter, natural, undefined, combatEffectClock(withCover, r.g));
+      r.note({ detail: `Takes Cover and Hides (${res.hiddenFrom} observer${res.hiddenFrom === 1 ? '' : 's'} fooled)` });
+      const next = patch(withCover, r.actor.id, (c) => ({ ...c, conditions: res.conditions }));
+      return applyAlarmingDisappearance(next, actor, res.checks.filter((c) => c.degree === 'success' || c.degree === 'criticalSuccess').map((c) => c.observer.id), r.g.nowSeconds);
+    },
+  },
+  'feats:zgriBCYR4TmBoDqO': {
+    run(r) {
+      owned(r, 'Ancestry');
+      need((r.actor.skillRanks?.stealth ?? 0) >= 4, 'Forest Stealth requires expert proficiency in Stealth');
+      const withCover = settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Taking Cover', sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id });
+      const actor = withCover.find((c) => c.id === r.actor.id)!;
+      const shelter = encounterHideShelter(withCover, actor, r.g, 'hide');
+      const natural = r.roll(20);
+      const res = resolveCombatHide(withCover, actor, shelter, natural, undefined, combatEffectClock(withCover, r.g));
+      r.note({ detail: `Takes Cover and Hides (${res.hiddenFrom} observer${res.hiddenFrom === 1 ? '' : 's'} fooled)` });
+      const next = patch(withCover, r.actor.id, (c) => ({ ...c, conditions: res.conditions }));
+      return applyAlarmingDisappearance(next, actor, res.checks.filter((c) => c.degree === 'success' || c.degree === 'criticalSuccess').map((c) => c.observer.id), r.g.nowSeconds);
+    },
+  },
+  // Eclectic Obsession (L5 Gnome, 1/day, prereq Gnome Obsession): temporarily trained in one chosen Lore skill for 10 minutes.
+  'feats:0ihK3qYItmi8eVZs': {
+    freeMode: true,
+    run(r) {
+      owned(r, 'Ancestry');
+      need((r.actor.feats ?? []).some((f) => f.name.trim().toLowerCase() === 'gnome obsession'), 'Eclectic Obsession requires Gnome Obsession');
+      need(timedActionReady(r.actor, r.spec.id, abilityClock(r), 86400), `${r.spec.name} is already used today`);
+      const lore = (r.mode ?? 'General Lore').trim() || 'General Lore';
+      r.note({ detail: `Temporarily trained in ${lore} for 10 minutes (or until critical failure)` });
+      return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Eclectic Obsession', detail: lore, durationRounds: 100, expiresAt: 'start', expiresOnId: r.actor.id, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id }), 86400);
+    },
+  },
+  // Intuitive Illusions (L5 Gnome, free action 1/day at start of turn, prereq Illusion Sense): sustain an active illusion spell for free.
+  'feats:MwjnRpVn3br88Caj': {
+    run(r) {
+      owned(r, 'Ancestry');
+      need((r.actor.feats ?? []).some((f) => f.name.trim().toLowerCase() === 'illusion sense'), 'Intuitive Illusions requires Illusion Sense');
+      need(timedActionReady(r.actor, r.spec.id, abilityClock(r), 86400), `${r.spec.name} is already used today`);
+      r.note({ detail: 'Sustains an active illusion spell as a free action at the start of turn' });
+      return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Intuitive Illusions Sustained', durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id }), 86400);
     },
   },
   // Cadence Call (L6 Marshal, 1/min, flourish): allies in marshal's aura become Quickened (Stride only) until end of their next turn.

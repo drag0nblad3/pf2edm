@@ -1,3 +1,4 @@
+import {ownsBeastOfBurden} from './ancestryCombatPassives';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {composeArmorClass,verifiedArmorClassBasis,type ArmorClassBasis} from './rules/resolution/armorClass';
@@ -175,7 +176,8 @@ export function nightlyArmorOption(pc:CharacterSheet):{name:string;causesFatigue
  const source=resolveEquipmentReference(item.equipmentSourceId,[name],'armor');
  if(!source||normItemName(source.n)!==normItemName(name)||!['light','medium','heavy'].includes(source.category??''))return;
  const steelSkin=(pc.skills.survival?.profRank??0)>=2&&!!ownedArchetypeGrant({...pc,side:'pc'},'steelSkin');
- return {name:item.name,causesFatigue:!source.t.includes('comfort')&&!steelSkin&&!ownsArmoredRegimentTraining(pc)};
+ const beastMedium=source.category==='medium'&&ownsBeastOfBurden(pc);
+ return {name:item.name,causesFatigue:!source.t.includes('comfort')&&!steelSkin&&!ownsArmoredRegimentTraining(pc)&&!beastMedium};
 }
 
 const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];

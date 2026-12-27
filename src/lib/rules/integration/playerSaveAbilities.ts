@@ -112,6 +112,7 @@ const placedAction=(actionId:string)=>(({
  [MIRRORS_REFLECTION]:{label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',ask:'Tap an empty space within 15 ft'},
  [MANIFEST_EIDOLON]:{label:'Manifest Eidolon',actions:3,summary:'Your eidolon appears, then can take a single action',ask:'Tap an open space next to you'},
  [GLIDER_FORM]:{label:'Glider Form',actions:1,summary:'Glide 5 ft down and up to 25 ft forward through the air',ask:'Tap a square within 25 ft to glide to'},
+ 'feats:ShH7Wl7xfJL07DZC':{label:'Leshy Glide',actions:1,summary:'Glide 5 ft down and up to 25 ft forward through the air',ask:'Tap a square within 25 ft to glide to'},
 }) as Readonly<Record<string,{label:string;actions:number;summary:string;ask:string;usesUp?:string}>>)[actionId];
 const SURROUND_SUMMARIES:Readonly<Record<string,string>>={'feats:YUHSK1ivdT1nLJk3':'Bludgeoning damage within 20 ft (30 ft in water), basic Reflex; failure pushes 10 ft, critical failure 20 ft'};
 /** What an area ability would reach from here, read from the same definition and target planner its use runs. */
