@@ -3,9 +3,10 @@ import {actsOnOwnerTurn} from './constructCompanion';
 import {compiledFocusedStrikes,compiledHeldStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
 import {UNSTABLE_EFFECT} from './inventorInnovation';
 import {unstableReady} from './inventorUnstable';
-import type {Combatant,ConditionInstance,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DegreeOfSuccess,SaveKey,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleSource} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {StrikeMove} from './strikeFeatEligibility';
 import type {StrikeDamageContributions} from './strikeContributions';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
@@ -17,6 +18,7 @@ import {farThrowPenalty} from '../combat/levelSixClassFeats';
 import {normalizeTraits} from '../traits/traitRegistry';
 import type {DurationClockContext} from '../effects/durations';
 import {sourceImmunityBlocks} from './combatSourceImmunity';
+import {absoluteActionReady} from './timedActionCooldown';
 
 export const FURIOUS_STRIKE='actions:06frwOOuo4HJtivl',TENDRIL_STRIKE='actions:YpuEmI1fJBZD3kMc';
 /** Single-target Strike variants declared as data: a feat that is "make a
@@ -78,6 +80,12 @@ export interface StrikeVariant {
  recalls?(attacker:Combatant,targetId:string,critical:boolean):number;
  /** Hit or miss, the target is then temporarily immune to it (combatSourceImmunity). */
  immunizes?:true;
+ /** A hit does everything but damage. */
+ noDamage?:true;
+ /** Usable once in this many seconds of campaign time. */
+ everySeconds?:number;
+ /** Once a hit has dealt damage, the target saves against a condition; the DC is the higher of class and spell DC. */
+ saveOnDamage?:{save:SaveKey;failure:ConditionInstance;criticalFailure:ConditionInstance};
  /** A miss lets go of a target the attacker holds. */
  releasesOnMiss?:true;
  /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
@@ -211,6 +219,7 @@ export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant
  if(mode!=='ordinary'||!actsOnOwnerTurn(attacker,turnOwnerId))return v.source.name+' is an action on your own turn';
  if(v.flourish&&attacker.flourishUsed)return 'Flourish already used this turn';
  if(v.traits.includes('press')&&attacker.attacksThisTurn<1)return v.source.name+' needs an earlier attack this turn';
+ if(v.everySeconds&&!absoluteActionReady(attacker.daily,v.source.id,clock?.nowSeconds,v.everySeconds))return v.source.name+' was already used in the last '+v.everySeconds/60+' minutes';
  if(v.unstable&&!unstableReady(attacker))return 'Your innovation cannot take an unstable action now';
  if(v.oncePerTurn&&attacker.turnSourceUses?.includes(v.source.id))return v.source.name+' was already used this round';
  // Paying for this Strike moved the record of the action before it.
@@ -221,6 +230,13 @@ export const strikeVariantDefinitions:readonly ActionDefinition[]=STRIKE_VARIANT
  effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}},...(v.unstable?[{id:v.id+':unstable',type:UNSTABLE_EFFECT,data:{}}]:[])]}));
 export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string,expendSlot?:string):ActionRequest{
  return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{}),...(expendSlot?{expendSlot}:{})}};
+}
+const magicTraits=['magical','arcane','divine','occult','primal'];
+/** What the Strike's own traits make of its damage: magical, and holy or unholy with a sanctified wielder. */
+export function actionTraitSource(source:DamageSourceContext|undefined,attacker:Combatant,traits:readonly string[]=[]):DamageSourceContext|undefined{
+ const own=attacker.traits?.map(t=>t.toLowerCase())??[],kinds=(['holy','unholy'] as const).filter(k=>traits.includes(k)||traits.includes('sanctified')&&own.includes(k));
+ const magical=traits.some(t=>magicTraits.includes(t)),sanctification=kinds.length===1&&!source?.sanctification?kinds[0]:undefined;
+ return magical||sanctification?{...source,...(magical?{magical:true}:{}),...(sanctification?{sanctification}:{})}:source;
 }
 /** Merge a variant's damage contributions into the activity's. */
 /** Extra damage from what was activated for this Strike, on top of any before it. */

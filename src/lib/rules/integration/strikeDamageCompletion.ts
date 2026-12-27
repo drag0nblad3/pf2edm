@@ -20,6 +20,8 @@ import {settleStrikeSaveRider,type StrikeSaveRiderPlan} from './strikeSaveRider'
 import {crashHitChange} from './exemplarCrash';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
 import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
+import {classOrSpellDC,resolveRolledEffectSave} from '../combat/statistics';
+import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
@@ -118,20 +120,24 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  };
  const defender=preview.state.find(c=>c.id===plan.targetId);
  const variant=strikeVariant(instance.actionId),emotional=!!variant?.traits.includes('emotion')&&!!defender?.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
- const riders=preview.damage>0&&defender&&!defender.defeated&&!emotional&&!explicitEffectTraitImmunities(defender,variant?.traits,'limited').length?
-  (variant?.onDamage?.(preview.state.find(c=>c.id===plan.attackerId)!,plan.critical===true)??[]).filter(c=>!explicitConditionImmunity(defender,c)):[];
- if(riders.length){
-   let settled=preview.state;
-   const changes=riders.map((condition,index):StateChange=>({id:instance.id+':variant:damage-condition:'+index,type:'strike.condition',entityId:plan.targetId,source:variant!.source,data:{condition:json(condition)}}));
-   for(const [index,rider] of changes.entries()){
-     settled=applyStrikeChange(settled,rider,undefined,undefined,geometry);
-     events.push({...event(instance,'condition.apply',plan.targetId,{condition:riders[index].name,value:riders[index].value??1}),id:rider.id,actionId:instance.actionId});
-   }
-   return complete([change,...changes],events,settled);
+ const hurt=preview.damage>0&&defender&&!defender.defeated&&!emotional&&!explicitEffectTraitImmunities(defender,variant?.traits,'limited').length?defender:undefined;
+ const riders=[...hurt?variant?.onDamage?.(preview.state.find(c=>c.id===plan.attackerId)!,plan.critical===true)??[]:[]];
+ if(hurt&&variant?.saveOnDamage){
+   const attacker=preview.state.find(c=>c.id===plan.attackerId)!,{save,...outcomes}=variant.saveOnDamage,natural=roll(20),dc=classOrSpellDC(attacker);
+   const check=resolveRolledEffectSave(hurt,save,natural,dc,variant.traits,ancestryRecallSaveModifiers(hurt,attacker),attacker.traits,{magical:variant.traits.some(t=>['magical','arcane','divine','occult','primal'].includes(t)),effectClock:{nowSeconds:geometry?.nowSeconds}});
+   events.push({...event(instance,'check.degree',plan.targetId,{natural,dc,total:check.rollTotal,degree:check.degree,saveType:save,label:variant.source.name}),id:instance.id+':variant:save',actorId:plan.targetId,actionId:instance.actionId});
+   if(check.degree==='failure'||check.degree==='criticalFailure')riders.push({...outcomes[check.degree],sourceId:attacker.id});
+ }
+ const riderChanges:StateChange[]=[];
+ let ridden=preview.state;
+ for(const [index,condition] of riders.filter(c=>!explicitConditionImmunity(hurt!,c)).entries()){
+   const rider:StateChange={id:instance.id+':variant:damage-condition:'+index,type:'strike.condition',entityId:plan.targetId,source:variant!.source,data:{condition:json(condition)}};
+   ridden=applyStrikeChange(ridden,rider,undefined,undefined,geometry);riderChanges.push(rider);
+   events.push({...event(instance,'condition.apply',plan.targetId,{condition:condition.name,value:condition.value??1}),id:rider.id,actionId:instance.actionId});
  }
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
- const changes:StateChange[]=crash?[change,crash]:[change];
- let settled=crash?applyStrikeChange(preview.state,crash):preview.state;
+ const changes:StateChange[]=[change,...riderChanges,...(crash?[crash]:[])];
+ let settled=crash?applyStrikeChange(ridden,crash):ridden;
  const attackerBefore=state.find(c=>c.id===plan.attackerId);
  const hitWeaponId=plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
  const hitWeapon=hitWeaponId?attackerBefore?.weapons.find(w=>w.id===hitWeaponId):undefined;
