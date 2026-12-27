@@ -4,7 +4,7 @@ import {createPrototypeConstruct,selectedConstructChoice,acquiredConstructStage,
 import { applyBuilderCompanionArt } from './builderCompanionArt';
 import { CompanionProfile, ImportedFeat } from '../types/pf2e';
 import { witchPatron } from './rules/integration/witchPatrons';
-import { FAITHFUL_STEED_SOURCE, ownsFaithfulSteed, ancestryFamiliarGrant, createAncestryFamiliar, createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat, ownsClassFamiliarGrant, projectClassFamiliarProfile } from './pf2eCompanions';
+import { FAITHFUL_STEED_SOURCE, ownsFaithfulSteed, COMMANDERS_COMPANION_SOURCE, ownsCommandersCompanion, ancestryFamiliarGrant, createAncestryFamiliar, createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat, ownsClassFamiliarGrant, projectClassFamiliarProfile } from './pf2eCompanions';
 import { druidOrder, druidExploration } from './classFeatSlots';
 import { type DedicationResult } from './archetypeDedications';
 import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
@@ -37,6 +37,9 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
     // The steed is a mount; the player picks one of the mount-capable presets.
     const subtype=ANIMAL_COMPANION_PRESETS.some(p=>p.isMount&&p.subtype===draft.companionSubtype&&(p.minLevel??1)<=lvl)?draft.companionSubtype:ANIMAL_COMPANION_PRESETS.find(p=>p.isMount)!.subtype;
     companions.push({...createAnimalCompanion(subtype,lvl,{name:draft.companionName,isMature:matureCompanion,isMount:true}),companionGrantSourceId:FAITHFUL_STEED_SOURCE});
+  }else if(ownsCommandersCompanion(cls.name,lvl,feats)){
+    const subtype=ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===draft.companionSubtype&&(p.minLevel??1)<=lvl&&!/access/i.test(p.note??''))?.subtype??'Wolf';
+    companions.push({...createAnimalCompanion(subtype,lvl,{name:draft.companionName,isMature:matureCompanion}),companionGrantSourceId:COMMANDERS_COMPANION_SOURCE});
   }else if(rangerCompanion){
     companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{
       name:draft.companionName,

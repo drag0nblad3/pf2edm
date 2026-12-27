@@ -82,7 +82,7 @@ export function settleTauntedHostileAction(state:readonly Combatant[],attackerId
  const {guardians}=guardianTauntContributions(state,attackerId,targetIds,hostile);
  if(!occurrenceId)return;
  let next=[...state];
- for(const guardianId of guardians)next=settleCombatConditionGrants(next,attackerId,[{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:attackerId}],{sourceId:guardianId,applicationId:occurrenceId});
+ for(const guardianId of guardians)next=settleCombatConditionGrants(next,attackerId,[{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:attackerId}],{sourceId:guardianId,applicationId:JSON.stringify([TAUNT,guardianId,occurrenceId])});
  return next;
 }
 const interceptSource={id:INTERCEPT_ATTACK,kind:'class' as const,name:'Intercept Attack'};

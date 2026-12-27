@@ -1,3 +1,4 @@
+import {planHostileTargetHistory,applyHostileTargetHistory} from './classFeatsL4NonCoreMartial';
 import {mayCastReactionSpell,strikeSpellGround} from './reactionSpells';
 import type {ReactionResistance} from './combatDamageInput';
 import {mayRedirectDamage} from './protectorsSacrifice';
@@ -29,7 +30,7 @@ import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 
 export const attackJson=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export interface PlannedAttackDamage {
- targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;alchemicalSplash?:true;magical?:boolean;spell?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:import('../../../types/pf2e').PersistentDamageComponent;
+ targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;alchemicalSplash?:true;magical?:boolean;spell?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:import('../../../types/pf2e').PersistentDamageComponent;additionalPersistent?:import('../../../types/pf2e').PersistentDamageComponent[];
 }
 export interface PlannedAttackSaveRider {
  targetId:string;save:'fortitude'|'reflex'|'will';dc:number;traits:readonly string[];
@@ -100,7 +101,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    working=protectedDamage.state;
    const amount=protectedDamage.packets.reduce((n,p)=>n+p.amount,0);
    const boneArmor=planDamageTriggeredRetaliation(working,d.targetId,[{type:d.type,amount}],g.tileMap);
-   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,...(resisted.has(d.targetId)?{reactionResistances:resisted.get(d.targetId)}:{}),...(protectedDamage.magicShieldHardness===undefined?{}:{magicShieldHardness:protectedDamage.magicShieldHardness}),attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),...('orcFerocity' in protectedDamage?{orcFerocity:protectedDamage.orcFerocity}:{}),...('sacrifice' in protectedDamage?{sacrifice:protectedDamage.sacrifice}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
+   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,...(resisted.has(d.targetId)?{reactionResistances:resisted.get(d.targetId)}:{}),...(protectedDamage.magicShieldHardness===undefined?{}:{magicShieldHardness:protectedDamage.magicShieldHardness}),attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,...(d.persistent||d.additionalPersistent?.length?{persistent:[...(d.persistent?[d.persistent]:[]),...(d.additionalPersistent??[])],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),...('orcFerocity' in protectedDamage?{orcFerocity:protectedDamage.orcFerocity}:{}),...('sacrifice' in protectedDamage?{sacrifice:protectedDamage.sacrifice}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
    working=result.state;
    if(result.damage>0)damagedTargets.add(d.targetId);
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},protectedDamage.lifelinkOwnerId??d.targetId);
@@ -126,6 +127,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
      for(const grant of grants)event('condition.apply',{condition:grant.name},recipient.id);
    }
  }
+ if(b.strike||b.source.kind==='spell')for(const history of planHostileTargetHistory(working,r.id,r.actorId,r.targetIds,b.source))working=applyHostileTargetHistory(working,history);
  if(b.afterEffects){const next=b.afterEffects(working,plan,roll);assertRegenerationMutation(working,next,undefined,g.regeneration);working=next;}
  if(plan.terrainGrant)working=grantCombatTerrain(working,g.encounter,plan.terrainGrant);
  windows.finish();

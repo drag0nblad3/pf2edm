@@ -1,3 +1,4 @@
+import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import { COMMUNITY_KNOWLEDGE, NANITE_SURGE, skillSurgeIssue, spendSkillSurge, type SkillSurgeId } from './skillSurge';
 import { KEEP_UP_APPEARANCES, foolObservers } from './keptAppearances';
 import { THEORETICAL_ACUMEN, spendAcumen } from './theoreticalAcumen';
@@ -39,7 +40,7 @@ import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibilit
 import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition } from '../combat/conditionState';
 import { forcedMovementPermission, settleForcedMovementPath } from '../combat/legacyBoardMovement';
 import { updateCombatantsWithEnemyIntel } from '../combat/enemyDeduction';
-import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
+import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
 import type { EffectDuration } from '../effects/durations';
 import { enterStance } from '../effects/stances';
 import { BOUNCE_BOOST, bounceBoost } from '../combat/jumping';
@@ -80,7 +81,7 @@ import {
   resolveSnapOutOfItMarshal,
   resolvePushBackTheDead,
 } from './marshalFollowups';
-import { NONCORE_MARTIAL_FEAT_SPECS, ownsNonCoreMartialFeat, plantedBannerContains, plantBannerTempHp } from './classFeatsL4NonCoreMartial';
+import { NONCORE_MARTIAL_FEAT_SPECS, ownsNonCoreMartialFeat, plantedBannerContains, plantedBannerCorner, plantBannerTempHp } from './classFeatsL4NonCoreMartial';
 import { NONCORE_CASTER_FEAT_SPECS, ownsNonCoreCasterFeat } from './classFeatsL4NonCoreCasters';
 import { applyCombatHealing } from './combatHealing';
 import { applyLiveCompiledEffect } from './liveCompiledEffects';
@@ -100,6 +101,7 @@ import { UNSTABLE_EFFECT } from './inventorInnovation';
 import { MORTAL_VOW } from './bespellStrikes';
 import { availableHands, equipWeapon } from '../../playerEquipmentRules';
 import { commanderBannerReady } from './commanderBanner';
+import {commanderBannerAffects} from './commanderBannerAura';
 import { GEOLOGIC_ATTUNEMENT, MAGNETIC_FIELD, THERMAL_NIMBUS_SOURCE, markThermalNimbus, polarityOf, setPolarity, type Polarity } from './kineticistAuraJunctions';
 import { HARDWOOD_ARMOR, canCreateShield, createdArmor, endCreatedArmor, freeForImpulses, growArmor } from '../effects/createdArmor';
 import { actorVerifiedArmorClassBasis } from './stagedEquipmentModifiers';
@@ -433,7 +435,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return enterFeatStance(r);
     },
   },
-  [GUARDIAN_FEAT_IDS.shieldingTaunt]: { run: (r) => alreadyPaid(r, (s) => resolveShieldingTaunt(s, r.actor.id, targetOf(r).id, r.g.turnOwnerId ?? r.actor.id, r.g)) },
+  [GUARDIAN_FEAT_IDS.shieldingTaunt]: { run: (r) => alreadyPaid(r, (s) => resolveShieldingTaunt(s, r.actor.id, targetOf(r).id, r.g.turnOwnerId ?? r.actor.id, r.g, r.roll, detail=>r.note({detail}))) },
   [GUARDIAN_FEAT_IDS.armoredCourage]: {
     run: (r) => alreadyPaid(r, (s) => resolveArmoredCourage(s, r.actor.id, { encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds === undefined ? {} : { nowSeconds: r.g.nowSeconds }) })),
   },
@@ -934,11 +936,15 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   [PUSH_BACK_THE_DEAD_ID]: { run: (r) => marshalAlly(r, resolvePushBackTheDead(r.actor, targetOf(r), lineBlocked(r))) },
   [NONCORE_MARTIAL_FEAT_SPECS.plantBanner.id]: {
     // The four corners of the commander's own square.
-    modes: (r) => [[0, 0, 'northwest'], [1, 0, 'northeast'], [0, 1, 'southwest'], [1, 1, 'southeast']].map(([x, y, label]) => ({ key: `${r.actor.x + Number(x)},${r.actor.y + Number(y)}`, label: `Plant it in the ${label} corner` })),
+    modes: (r) => plantedBannerCorner(r.actor)?[{key:'retrieve',label:'Retrieve banner'}]:[[0, 0, 'northwest'], [1, 0, 'northeast'], [0, 1, 'southwest'], [1, 1, 'southeast']].map(([x, y, label]) => ({ key: `${r.actor.x + Number(x)},${r.actor.y + Number(y)}`, label: `Plant it in the ${label} corner` })),
     run(r) {
       need(ownsNonCoreMartialFeat(r.actor, 'plantBanner'), 'Plant Banner is not acquired');
-      need(commanderBannerReady(r.actor), 'You need your banner');
       const id = NONCORE_MARTIAL_FEAT_SPECS.plantBanner.id;
+      if(plantedBannerCorner(r.actor)){
+        need(r.mode==='retrieve'&&plantedBannerContains(r.actor,r.actor,5,r.g),'You must be adjacent to the planted banner');
+        return patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:removeScopedSource(c.sourceScopedEffects??[],c.id,id)}));
+      }
+      need(!r.actor.commanderBanner?.companionId&&commanderBannerReady(r.actor), 'You need your own unplanted banner');
       const planted = patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, id, { targetId: c.id, option: r.mode!, duration: { kind: 'until-removed' } }) }));
       const owner = planted.find((c) => c.id === r.actor.id)!;
       return planted.map((c) => (c.id !== owner.id && c.side === owner.side && !c.defeated && plantedBannerContains(owner, c, 30, r.g) ? plantBannerTempHp(owner, c) : c));
@@ -948,14 +954,19 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     run(r) {
       const id = NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration.id;
       need(ownsNonCoreMartialFeat(r.actor, 'bannersInspiration'), "Banner's Inspiration is not acquired");
-      need(commanderBannerReady(r.actor), 'You need your banner');
-      const allies = r.state.filter((c) => c.id !== r.actor.id && c.side === r.actor.side && !c.defeated && creatureDistanceFt(r.actor, c) <= 30 && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length);
-      need(allies.some((c) => getConditionValue(c, 'Frightened') > 0 || (mentalEffects(c).length && !marked(r.actor, id, c.id, 'immune'))), 'No ally in your banner’s aura would benefit');
-      let next = [...r.state];
+      need(commanderBannerReady(r.actor, true, r.state), 'You need your banner in hand');
+      need(!r.actor.flourishUsed, 'Flourish already used this turn');
+      const binding={sourceId:id,scope:'all-casters' as const};
+      const clock={encounterId:r.g.encounter.id,nowSeconds:r.g.nowSeconds};
+      const immune=(c:Combatant)=>temporaryImmunityActivity(c.sourceScopedEffects??[],binding,c.id,r.actor.id,clock)!==false;
+      const canRetry=Number.isSafeInteger(r.g.nowSeconds)&&r.g.nowSeconds!>=0;
+      const allies = r.state.filter((c) => c.id !== r.actor.id && commanderBannerAffects(r.state,r.actor,c,r.g) && !immune(c) && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length);
+      need(allies.some((c) => getConditionValue(c, 'Frightened') > 0 || (canRetry&&mentalEffects(c).length)), 'No ally in your banner’s aura would benefit');
+      let next = patch(r.state,r.actor.id,c=>({...c,flourishUsed:true}));
       for (const ally of allies) {
         next = patch(next, ally.id, (c) => (getConditionValue(c, 'Frightened') > 0 ? { ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1) } : c));
         const current = next.find((c) => c.id === ally.id)!;
-        const effects = marked(r.actor, id, ally.id, 'immune') ? [] : mentalEffects(current);
+        const effects = canRetry ? mentalEffects(current) : [];
         if (!effects.length) continue;
         const key = r.ask('save:' + ally.id, [
           ...effects.map((e, i) => ({ key: 'effect-' + i, label: `${ally.name}: new save against ${e.label}`, value: e.key, targetId: ally.id })),
@@ -966,7 +977,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         const save = resolveRolledEffectSave(current, effect.origin.save, r.roll(20), effect.origin.dc, effect.origin.traits);
         r.note({ detail: `${ally.name}: ${effect.origin.save} ${save.rollTotal} vs DC ${effect.origin.dc}${succeeded(save.degree) ? ', the effect ends' : ''}`, degree: save.degree, targetId: ally.id });
         if (succeeded(save.degree)) next = patch(next, ally.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => !effect.conditions.includes(k))));
-        next = patch(next, r.actor.id, (c) => mark(c, id, ally.id, 'immune', immunity(r, TEN_MINUTES)));
+        next = patch(next, ally.id, c=>({...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],binding,c.id,r.actor.id,{kind:'elapsed',expiresAtSeconds:r.g.nowSeconds!+TEN_MINUTES},clock)}));
       }
       return next;
     },

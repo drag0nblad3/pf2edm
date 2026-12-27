@@ -168,7 +168,7 @@ export const ruleEventTypes = [
  'encounter.start', 'encounter.end', 'turn.start', 'turn.end',
  'turn.recover', 'action.declared', 'action.started', 'action.choice',
  'action.completed', 'action.disrupted', 'movement.leave', 'movement.enter',
- 'movement.crossReach', 'movement.completed', 'check.before', 'check.after',
+ 'movement.crossReach', 'movement.completed', 'movement.speedLimit', 'check.before', 'check.after',
  'check.degree', 'effect.outcome', 'terrain.update', 'item.interact',
  'damage.before', 'damage.after', 'damage.hpLost', 'condition.apply',
  'condition.increase', 'condition.reduce', 'condition.remove', 'creature.dying',

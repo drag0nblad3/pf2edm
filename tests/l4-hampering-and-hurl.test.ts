@@ -80,6 +80,16 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
   assert.equal(enemyKeys.has('6,4'), false, 'square 10 ft away should not be difficult');
   assert.equal(hamperingStanceDifficultKeys(ally, [guardian, ally], tileMap).size, 0, 'allies ignore Hampering Stance');
 
+  const highTiles=new Map(tileMap);
+  highTiles.set('5,4',{x:5,y:4,terrain:'open',elevationFt:15});
+  assert.equal(hamperingStanceDifficultKeys(enemy,[guardian,enemy],highTiles).has('5,4'),false);
+  const wallTiles=new Map(tileMap);
+  wallTiles.set('5,4',{x:5,y:4,terrain:'wall'});
+  assert.equal(hamperingStanceDifficultKeys(enemy,[guardian,enemy],wallTiles).has('5,4'),false);
+  assert.equal(hamperingStanceDifficultKeys(enemy,[{...guardian,defeated:true},enemy],tileMap).size,0);
+  assert.equal(hamperingStanceDifficultKeys(enemy,[{...guardian,stanceState:undefined},enemy],tileMap).size,0);
+  const large={...guardian,size:'Large' as const};
+  assert.equal(hamperingStanceDifficultKeys(enemy,[large,enemy],tileMap).has('6,5'),true);
   const enemyProfile = movementTraversalProfile(enemy, 'stride', [guardian, enemy], encounter, tileMap);
   const stepInto = movementTraversalStep(enemy, { x: 6, y: 4 }, { x: 5, y: 4 }, tileMap, enemyProfile, 0, false);
   assert.equal(stepInto?.cost, 10, 'enemy moving into hampered square pays 10 ft (difficult terrain)');

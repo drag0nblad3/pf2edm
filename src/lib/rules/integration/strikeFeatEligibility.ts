@@ -1,3 +1,5 @@
+import {COMBAT_ASSESSMENT_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './combatSourceImmunity';
+import type {DurationClockContext} from '../effects/durations';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {availableHands,rangerPreyActive} from '../../playerRules';
 import {withinCreatureReach} from '../combat/gridGeometry';
@@ -12,9 +14,8 @@ export const INTIMIDATING_STRIKE='feat:intimidating-strike';
 export const LEECH_CLIP='feats:OZtoTusMmCJymObT';
 export const SNAGGING_STRIKE='feat:snagging-strike';
 export const COMBAT_ASSESSMENT='feat:combat-assessment';
-export function combatAssessmentAvailable(actor:Combatant,target:Combatant,weapon:WeaponAttack):boolean{
- return actor.side==='pc'&&actor.level>=1&&!actor.finisherUsed&&!actor.combatAssessmentOffer&&!target.combatAssessmentUsed&&!weapon.isRanged&&
-  !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='combat assessment'&&f.level<=actor.level);
+export function combatAssessmentAvailable(actor:Combatant,target:Combatant,weapon:WeaponAttack,clock?:DurationClockContext):boolean{
+ return Number.isSafeInteger(clock?.nowSeconds)&&clock!.nowSeconds!>=0&&!!clock?.encounterId&&!actor.finisherUsed&&!actor.combatAssessmentOffer&&!target.combatAssessmentUsed&&!weapon.isRanged&&ownsSourceImmunity(actor,COMBAT_ASSESSMENT_IMMUNITY)&&!sourceImmunityBlocks(target,COMBAT_ASSESSMENT_IMMUNITY,actor.id,clock);
 }
 export const UNITED_ASSAULT='feat:united-assault';
 export function unitedAssaultAvailable(actor:Combatant):boolean{

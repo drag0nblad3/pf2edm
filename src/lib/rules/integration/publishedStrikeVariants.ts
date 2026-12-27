@@ -11,7 +11,9 @@ import type {NumericModifier} from '../resolution/modifiers';
 import type {StrikeDamageContributions} from './strikeContributions';
 import {PERFECT_FINISHER} from './swashbucklerFinishers';
 import {channelSmiteSlots} from './vitalityRiders';
+import {weaponEquipmentSource} from '../../weaponEquipmentFacts';
 import type {StrikeVariant} from './strikeVariants';
+import {proudNailStrikeExtraDice} from './l4WeaponProjections';
 
 /** Feats that read "make a Strike" and publish what it gains behind a switch
  * the player sets in Foundry. Here using the action is the switch, so the
@@ -22,7 +24,7 @@ interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'|'snapsAllyOut'|'afterStrike'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'recalls'|'snapsAllyOut'|'afterStrike'|'outcomeConditions'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -39,6 +41,20 @@ const formFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack,types:readonly string
  return !a.battleForm?'You must be in a battle form':!last?.hit||last.targetId!==t.id||!deals(used)?'Your last action must be a Strike that dealt '+types.join(' or ')+' damage to this creature':deals(w)?undefined:'Use an unarmed attack that deals '+types.join(' or ')+' damage';
 };
 const rows:readonly PublishedStrike[]=[
+ {id:'feats:HtLFPJeL0QTDLEfq',name:'Shoulder Check',cost:1,traits:['guardian'],needs:(a,_t,w)=>
+  a.wornArmorCategory!=='medium'&&a.wornArmorCategory!=='heavy'?'Requires medium or heavy armor':
+  w.isRanged||!(unarmed(w)&&w.name==='Fist'||['Gauntlet','Spiked Gauntlet'].includes(weaponEquipmentSource(w)?.n??''))?'Strike with a fist or gauntlet':undefined,
+  rest:{outcomeConditions:(a,t,degree)=>{
+   if(degree==='failure')return [];
+   const backfire=degree==='criticalFailure',lasting=degree!=='success';
+   return [{recipient:backfire?'attacker':'target',condition:{name:'Shoulder Check',sourceId:a.id,
+    nextAttack:{offGuard:true,attackerId:backfire?t.id:a.id,meleeOnly:true,...(lasting?{lasting:true as const}:{})},
+    durationRounds:lasting?2:1,expiresOnId:a.id,expiresAt:'end'}}];
+  }}},
+
+ {id:'feats:YHeKwgJq1zkdcV0p',name:'Proud Nail',cost:1,traits:['flourish','guardian'],needs:(a,t,w)=>
+  w.isRanged?'Requires a melee Strike':proudNailStrikeExtraDice(a,t,'feats:YHeKwgJq1zkdcV0p')>0?undefined:'Requires a taunted enemy Off-Guard for ignoring your Taunt',
+  rest:{damage:(a,_w,t)=>({extraDice:proudNailStrikeExtraDice(a,t,'feats:YHeKwgJq1zkdcV0p')})}},
  {id:'feats:Um5owecqPW17dtl2',name:'Taunting Strike',cost:1,traits:['flourish','guardian'],needs:()=>undefined,
   rest:{afterStrike:{actionId:'actions:4DYFJ4TUsNkgFBDb',mode:'visual'}}},
  {id:'feats:gVXefUaMzg7S1vpm',name:'Knock Sense',cost:1,traits:['champion','fighter'],
@@ -69,11 +85,11 @@ const rows:readonly PublishedStrike[]=[
  // The finisher rules (panache, a Precise Strike weapon, the dice, the lost panache) are the shared ones.
  {id:PERFECT_FINISHER,name:'Perfect Finisher',boardKey:'perfect_finisher',cost:1,traits:['finisher','fortune','swashbuckler'],rest:{rollTwice:true},needs:()=>undefined},
  // A commander's Strikes that open the target to allies.
- {id:'feats:f0fpsr8ZSNrWlfAt',name:'Set-Up Strike',cost:1,traits:['commander','flourish'],needs:()=>undefined,
+ {id:'feats:f0fpsr8ZSNrWlfAt',name:'Set-Up Strike',cost:1,traits:['commander','flourish'],needs:(a,t)=>(a.side==='enemy')===(t.side==='enemy')?'Set-Up Strike requires an enemy':undefined,
   rest:{onHit:a=>[{name:'Set-Up Strike',sourceId:a.id,nextAttack:{offGuard:true,alliesOf:a.side},...untilYourNextTurn(a)}]}},
  {id:'feats:3OHdjgDGn4yzMD9b',name:'Guiding Shot',cost:1,traits:['commander','flourish'],needs:(_a,_t,w)=>rangedWeapon(w)?undefined:'Guiding Shot uses a ranged weapon',
   rest:{onHit:(a,critical)=>[{name:'Guiding Shot',sourceId:a.id,nextAttack:{bonus:critical?2:1},...untilYourNextTurn(a)}]}},
- {id:'feats:1rbB6bYDqjR4gVTH',name:'Unsteadying Strike',cost:1,traits:['commander','flourish'],needs:(_a,_t,w)=>w.isRanged?'Unsteadying Strike is a melee Strike':undefined,
+ {id:'feats:1rbB6bYDqjR4gVTH',name:'Unsteadying Strike',cost:1,traits:['commander','flourish'],needs:(a,t,w)=>w.isRanged?'Unsteadying Strike is a melee Strike':(a.side==='enemy')===(t.side==='enemy')?'Unsteadying Strike requires an enemy':undefined,
   rest:{onHit:a=>[{name:'Unsteadying Strike',sourceId:a.id,maneuverPenalties:{grapple:-2,reposition:-2,shove:-2,disarm:-2},...untilYourNextTurn(a)}]}},
  // Inventor: the Strike comes from the innovation itself.
  ...([undefined,'unstable'] as const).map((version):PublishedStrike=>({id:MEGATON_STRIKE+(version?':'+version:''),feat:MEGATON_STRIKE,name:'Megaton Strike',cost:2,traits:version?['inventor','unstable']:['inventor'],needs:megatonWeapon,
