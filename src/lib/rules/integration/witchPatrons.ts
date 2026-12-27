@@ -45,9 +45,6 @@ export function witchBasicLesson(name:string|undefined,spell:string|undefined){
  if(!lesson)return undefined;
  return {name:lesson.name,hex:lesson.hex,spell:lesson.spells.find(s=>normalize(s)===normalize(spell??''))??lesson.spells[0]};
 }
-export function witchFocusCapacity(spells:readonly {isCantrip?:boolean;rank:number}[]):number {
- return Math.min(3,spells.filter(s=>!s.isCantrip&&s.rank>0).length);
-}
 
 export const WITCH_ARMAMENTS = ['Eldritch Nails','Iron Teeth','Living Hair'] as const;
 export type WitchArmament=typeof WITCH_ARMAMENTS[number];

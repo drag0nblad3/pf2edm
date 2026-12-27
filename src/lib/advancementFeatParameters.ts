@@ -1,4 +1,5 @@
 import {TACTICAL_EXPANSION,commanderExpansionOptions} from './commanderTactics';
+import {atRank} from './skillRank';
 import {ACCLIMATED_MOUNT,acclimatedTerrains,ADVANCED_WEAPONRY_OPTIONS,ENERGY_HEART_OPTIONS,ENERGY_HEART_TYPES,RANGED_COMBATANT_TYPES} from './pf2eCompanions';
 import {VARIABLE_CORE,VARIABLE_CORE_TYPES} from './rules/integration/inventorInnovation';
 import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity} from '../data/characterBuilder/languages';
@@ -147,7 +148,7 @@ function acquireLoreLanguageDedication(pc:CharacterSheet,feat:CompendiumFeat,rec
   return {...child,id:record.id+'-multilingual-'+i,slot:'Granted by Linguist Dedication'};
  });
  if(grants.some(f=>f.publishedFeatSourceId!=='feats:P9HCz0uR6xPHuw72'||isDniFeat(f.name,f.publishedFeatSourceId)))return;
- return {...pc,skills:{...pc.skills,society:{...society,profRank:rank,modifier:society.modifier+rank-society.profRank+(society.profRank===0?pc.level:0)}},
+ return {...pc,skills:{...pc.skills,society:atRank(society,rank,pc.level)},
   languages:[...pc.languages,...languages],feats:[...pc.feats,...grants]};
 }
 
@@ -204,7 +205,7 @@ function acquirePastLife(pc:CharacterSheet,record:ImportedFeat):CharacterSheet|u
  const grant={...child,id:record.id+'-additional-lore',slot:'Past Life grant'};
  const lores=builderAdditionalLores([grant],pc.lores,pc.level,pc.attributes.int);
  if(lores.length!==pc.lores.length+1)return;
- return {...pc,feats:[...pc.feats,grant],lores,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:2,modifier:pc.skills[skill].modifier+pc.level+2}}};
+ return {...pc,feats:[...pc.feats,grant],lores,skills:{...pc.skills,[skill]:atRank(pc.skills[skill],2,pc.level)}};
 }
 const evolutionSkills=[
  {source:'feats:qxh4evekG28Gt1vj',name:'Arcane Evolution',tradition:'arcane'},
@@ -547,7 +548,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
   const skill=ALL_SKILLS.find(s=>s.key===record.extra)?.key;
   if(!record.slot||record.publishedFeatSourceId!==feat.sourceId||!skill||!evolutionSkillOptions(before,feat).includes(skill))return;
-  return {...pc,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:2,modifier:pc.skills[skill].modifier+pc.level+2}}};
+  return {...pc,skills:{...pc.skills,[skill]:atRank(pc.skills[skill],2,pc.level)}};
  }
  if(kind==='ancestry-skill'){
   const row=chosenAncestrySkillGrant(feat);
@@ -555,7 +556,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
   if(!row||!ownedFixedAncestrySource([record],pc.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')||!validateAdvancementParameter(before,feat,record.extra).ok)return;
   const key=ALL_SKILLS.find(s=>s.key===record.extra)?.key,stat=key&&pc.skills[key];
   if(!key||!stat)return;
-  return applyAncestryLevelUp(stat.profRank===0?{...pc,skills:{...pc.skills,[key]:{...stat,profRank:2,modifier:stat.modifier+pc.level+2}}}:pc,feat,record);
+  return applyAncestryLevelUp(stat.profRank===0?{...pc,skills:{...pc.skills,[key]:atRank(stat,2,pc.level)}}:pc,feat,record);
  }
  if(kind==='past-life')return acquirePastLife(pc,record);
  if(kind==='settlement-scholastics')return acquireSettlement(pc,record);
@@ -614,6 +615,6 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
  if(kind==='skill-training'){
    const skill=skillTrainingChoice(record.name,record.extra);
    if(!skill||pc.skills[skill]?.profRank!==0)return undefined;
-   return {...pc,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:2,modifier:pc.skills[skill].modifier+pc.level+2}}};
+   return {...pc,skills:{...pc.skills,[skill]:atRank(pc.skills[skill],2,pc.level)}};
  }
 }

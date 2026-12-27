@@ -6,7 +6,8 @@ import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
 import {appendClassFeatFocusGrants,reviewedWardenSpell,isWardenSpell} from './rules/spellcasting/classFeatFocusGrants';
 import {archetypeInnateCaster} from './rules/spellcasting/archetypeInnateCantrips';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
-import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
+import {focusPointMaximum} from './rules/spellcasting/focusPool';
+import {necromancerGraveSpells} from './necromancerGraveSpells';
 import {buildAnimistPrepared,apparitionSpellPool,primaryVessel,animistFocusCapacity} from './animistApparitions';
 import {buildNecromancerDirge} from './reducedPreparedCasting';
 import { reviewedArchetypeSlots } from './rules/spellcasting/archetypeSlots';
@@ -278,11 +279,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
   }
 
-  const extraFocus=dedications.focusSpells.filter(s=>s.name==="Protector's Sacrifice"||s.name==='Perfect Strike').length;
-  // Entreat Spirit establishes a pool only if the emissary has none. It is not an additional point on top of existing focus capacity.
-  const capacitySpells=focusSpells.filter(s=>s.publishedSpellSourceId!=='spells:Yph1UqZU8vMc9bJG');
-  const ordinaryFocusPool = cls.name==='Necromancer'?necromancerFocusCapacity(capacitySpells):cls.name==='Animist'&&capacitySpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,capacitySpells.length):(order||['Ranger','Oracle','Magus','Monk','Summoner','Champion'].includes(cls.name)) ? Math.min(3,new Set(capacitySpells.filter(s=>!s.isCantrip).map(s=>s.name.toLowerCase())).size) : capacitySpells.length > 0 ? Math.min(3,capacitySpells.length,1+extraFocus) : 0;
-  const focusPool=Math.max(ordinaryFocusPool,focusSpells.some(s=>s.publishedSpellSourceId==='spells:Yph1UqZU8vMc9bJG')?1:0);
+  const focusPool=focusPointMaximum({className:cls.name,level:lvl,feats,focusSpells,animistApparitions:draft.animistApparitions});
 
   const scholastics=archetypeInnateCaster(feats,lvl,mods.cha,tradition?spellProf:2);
   if(scholastics)spellcasters.push(scholastics);

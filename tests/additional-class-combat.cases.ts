@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 const necromancer=buildCharacterSheetFromDraft(createRecommendedDraft('Necromancer',1));
 const inventor7=buildCharacterSheetFromDraft(createRecommendedDraft('Inventor',7));
-import {necromancerGraveSpells,necromancerFocusCapacity,refreshGraveSpell} from '../src/lib/necromancerGraveSpells';
+import {focusPointMaximum} from '../src/lib/rules/spellcasting/focusPool';
+import {necromancerGraveSpells,refreshGraveSpell} from '../src/lib/necromancerGraveSpells';
 assert.equal(necromancer.focusPointsMax,2);
 assert.equal(necromancer.focusPointsCurrent,2);
 assert.deepEqual(necromancer.focusSpells.map(s=>s.name).sort(),['Bone Spear','Create Thrall','Necrotic Bomb','Thrall Charge']);
 assert.equal(necromancer.focusSpells.filter(s=>s.isCantrip).length,2);
 assert.ok(necromancer.focusSpells.every(s=>s.manualOnly&&s.isFocus));
-assert.equal(necromancerFocusCapacity(necromancer.focusSpells),2);
+assert.equal(focusPointMaximum(necromancer),2);
 assert.deepEqual(necromancerGraveSpells(1,[]),[]);
 for(const [pick,spell] of [['Blood','Blood Infusion'],['Flesh','Dead Weight'],['Spirit','Life Tap']]){
  const d=createRecommendedDraft('Necromancer',1);

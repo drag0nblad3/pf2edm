@@ -52,7 +52,6 @@ import {rollD20,rollFormula,degreeLabel} from '../../pf2eRules';
 import {buildCastOptions,type CastOption} from '../../spellcasting';
 import {hasActionGrant} from '../imports/actionGrants';
 import {shortBattleMedicineImmunity} from '../exploration/medicineFeats';
-import {resolveScopedModifier} from '../imports/scopedModifiers';
 import {SUDDEN_CHARGE} from './suddenCharge';
 import {hasMomentOfClarity,hasBarbarianFeat,applyRageFatigue,shakeItOffReduction,lowerFrightened } from '../../playerRules';
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
@@ -521,28 +520,29 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
     if(activeCombatant.finisherUsed&&['double_slice','slam_down','hunted_shot','flurry_of_blows','confident_finisher','unbalancing_finisher','retreating_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
-    const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
+    const combined=(label:string,weapons:WeaponAttack[],cost:number)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
       const activity=label.toLowerCase().replace(/ /g,'-') as PairedActivityId;
       const geometry=boardStrikeGeometry();
-      if(geometry.strike&&!pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike).length){
+      const issue=geometry.strike?pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike)[0]:'Missing Strike geometry';
+      if(!issue){
         const stun=activity==='flurry-of-blows'&&stunningBlowsAvailable(activeCombatant)&&window.confirm('Attempt Stunning Blows if either Strike deals damage?');
         const feint=activity==='flurry-of-blows'&&stumblingFeintAvailable(activeCombatant)&&window.confirm('Use Stumbling Feint before the first Strike?');
         return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id),stun,feint),geometry);
       }
+      // Only the engine plays melee pairs. A bow that pins its target to a surface still needs the older shot.
+      if(activity!=='hunted-shot'){pushLog({actorName:activeCombatant.name,side:'pc',action:label+' unavailable',detail:issue+'.'});return false;}
       const dist=creatureDistanceFt(activeCombatant,target);
       if(weapons.some(w=>!weaponReady(activeCombatant,w)||(w.isRanged?dist>(strikeRangeIncrement(activeCombatant,w)??60)*6:!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,w)))||w.reload>0&&w.loaded===false))return false;
-      const scoped=sameMAP?resolveScopedModifier(activeCombatant,'double-slice-second',weapons[1]):undefined;
-      if(scoped&&(scoped.provenance==='unsupported'||scoped.provenance==='not-granted'))return false;
       const hits:DamagePacket[][]=[],persistent:DamageComponent[]=[];let crit=false,allCrit=true;
       const collectDamage=(ps:DamagePacket[],pd:DamageComponent[],c:boolean)=>{hits.push(ps);persistent.push(...pd);crit||=c;allCrit&&=c;};
       let firstAttempt:TurnWeaponAttempt|undefined,firstRolled=false;
       const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,onWeaponAttempt:attempt=>{firstAttempt=attempt;},onAttackRoll:()=>{firstRolled=true;},labelOverride:label+' (1st)'});
       if(!first)return false;
       const secondActor={...consumeFeintAttackEffects(activeCombatant,target.id,!weapons[0].isRanged),lastWeaponStrikeRound:countsAsWeaponStrike(weapons[0])?round:activeCombatant.lastWeaponStrikeRound,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:firstRolled?consumeMonsterHunterReward(consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),'Monster Hunter',target.id):removeCondition(activeCombatant.conditions,'Sure Strike'),devisedRoll:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?null:activeCombatant.devisedRoll,devisedTargetId:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?undefined:activeCombatant.devisedTargetId,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
-      executeStrike(secondActor,firstRolled?{...target,conditions:consumeMonsterHunterReward(target.conditions,'Monster Warden',activeCombatant.id)}:target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
-      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,strike:true,criticalAttack:allCrit});}
-      if(label!=='Double Slice')markFlourish();
+      executeStrike(secondActor,firstRolled?{...target,conditions:consumeMonsterHunterReward(target.conditions,'Monster Warden',activeCombatant.id)}:target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+1,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
+      if(hits.length){const packets=combineStrikePackets(hits);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,strike:true,criticalAttack:allCrit});}
+      markFlourish();
       return true;
     };
     if (key === 'twin_feint') {
@@ -558,7 +558,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Double Slice', detail: 'Requires a qualifying weapon in each hand.' });
         return;
       }
-      combined('Double Slice',melee.slice(0,2),2,true,true);
+      combined('Double Slice',melee.slice(0,2),2);
     } else if (key === 'slam_down') {
       const geometry=boardStrikeGeometry(),why=(w:WeaponAttack)=>strikeIntoManeuverIssue(storedCombatants,activeCombatant.id,SLAM_DOWN,target.id,w.id,geometry.strike);
       const weapons=canPay(activeCombatant,2)?activeCombatant.weapons.filter(w=>!why(w)):[];
