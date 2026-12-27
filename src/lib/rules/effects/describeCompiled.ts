@@ -70,7 +70,7 @@ function frequency(f:Data):string{
  return 'Recharges after '+(f.delay.kind==='die'?'1d'+f.delay.sides+' '+f.clock+'s':spanText(f.delay.rounds*6));
 }
 function immunity(i:Data):string{
- const all=i.degrees.length===4;
+ const all=Object.keys(degrees).every(d=>i.degrees.includes(d));
  return 'Then immune for '+spanText(i.seconds)+(all?'':' after a '+list(i.degrees.map((d:string)=>degrees[d]),'or'))+(i.scope==='same-caster'?' to this user':'');
 }
 /** A save against damage and conditions, as every item, creature and spell states it. */

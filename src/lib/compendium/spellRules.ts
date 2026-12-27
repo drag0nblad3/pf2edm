@@ -22,7 +22,7 @@ function actionCastSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEnt
   const casts=row.actionCasts!.map(cast=>{const at=spellAtCost(hit,cast,effectiveRank);return projectPrimitiveSaveSpell(spellFromCompendium(at,identity,effectiveRank),at,effectiveRank);});
   // Ground that only slows asks for no roll at all.
   if(casts.some((c,i)=>c.manualOnly||!c.saveOutcomes&&!c.isSpellAttack&&!row.actionCasts![i].areaTerrain))return;
-  const variants=casts.map(({actions,targetType,targetCount,rangeFt,areaRadiusFt,isSpellAttack,saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})=>JSON.parse(JSON.stringify({actions,targetType,targetCount,rangeFt,areaRadiusFt,...(isSpellAttack?{isSpellAttack}:{}),saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})) as SpellCastVariant);
+  const variants=casts.map(({actions,targetType,targetCount,rangeFt,areaRadiusFt,isSpellAttack,saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,saveImmunity,traits})=>JSON.parse(JSON.stringify({actions,targetType,targetCount,rangeFt,areaRadiusFt,...(isSpellAttack?{isSpellAttack}:{}),saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,saveImmunity,traits})) as SpellCastVariant);
   return {...casts[0],actions:'variable',traits:hit.t,castVariants:{rank:effectiveRank,variants}};
 }
 /**
